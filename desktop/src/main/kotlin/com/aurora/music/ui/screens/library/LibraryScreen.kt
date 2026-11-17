@@ -37,7 +37,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -831,13 +830,24 @@ internal data class QuickTile(
 )
 
 @Composable
-private fun QuickTiles(tiles: List<QuickTile>, compact: Boolean, actions: LibActions) {
+private fun QuickTiles(tiles: List<QuickTile>, compact: Boolean, actions: LibActions) =
+    QuickTileGrid(tiles.size, compact) { index, modifier -> QuickTileCard(tiles[index], actions, modifier) }
+
+@Composable
+internal fun QuickTileGrid(count: Int, compact: Boolean, tile: @Composable (index: Int, modifier: Modifier) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val min = if (compact) CompactTileMinWidth else TileMinWidth
         val columns = floor((maxWidth + TileGap) / (min + TileGap)).toInt().coerceAtLeast(1)
-        val tileWidth = if (columns == 1) maxWidth else ((maxWidth - TileGap * (columns - 1)) / columns).coerceAtMost(TileMaxWidth)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(TileGap), verticalArrangement = Arrangement.spacedBy(TileGap)) {
-            tiles.forEach { t -> QuickTileCard(t, actions, Modifier.width(tileWidth)) }
+        val capped = columns > 1 && (maxWidth - TileGap * (columns - 1)) / columns > TileMaxWidth
+        // rows are laid out here rather than by a flow row, which wrapped a tile whenever pixel rounding made a row
+        // a hair too wide and so flickered between column counts while the pane was dragged
+        Column(verticalArrangement = Arrangement.spacedBy(TileGap)) {
+            (0 until count).chunked(columns).forEach { line ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TileGap)) {
+                    line.forEach { i -> tile(i, if (capped) Modifier.width(TileMaxWidth) else Modifier.weight(1f)) }
+                    if (!capped) repeat(columns - line.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
         }
     }
 }
