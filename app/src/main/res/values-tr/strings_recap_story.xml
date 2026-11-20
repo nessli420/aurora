@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="story_play">%1$s hikâyeni oynat</string>
+    <string name="story_so_far">Şimdiye kadar</string>
+    <string name="story_intro_month">Ayını dolduran müziğe birlikte göz atalım.</string>
+    <string name="story_intro_year">Yılını dolduran müziğe birlikte göz atalım.</string>
+    <string name="story_listened_for">Dinleme süren</string>
+    <string name="story_played">Çalma sayın</string>
+    <string name="story_plays_days">%1$s · %2$s</string>
+    <string name="story_more">%2$s döneminden %%%1$d fazla</string>
+    <string name="story_less">%2$s döneminden %%%1$d az</string>
+    <string name="story_same">%1$s ile hemen hemen aynı</string>
+    <string name="story_top_song">En çok dinlediğin şarkı</string>
+    <string name="story_top_artist">En çok dinlediğin sanatçı</string>
+    <string name="story_artist_share">Dinlemenin %%%1$d kadarı</string>
+    <string name="story_months_best">En yoğun ayın %1$s oldu</string>
+    <string name="story_genres">En sevdiğin türler</string>
+    <string name="story_part_morning">Bir sabah dinleyicisi</string>
+    <string name="story_part_afternoon">Bir öğleden sonra dinleyicisi</string>
+    <string name="story_part_evening">Bir akşam dinleyicisi</string>
+    <string name="story_part_night">Bir gece kuşu</string>
+    <string name="story_clock_body">Dinlemenin %%%1$d kadarı, en çok %2$s civarında</string>
+    <string name="story_streak">En uzun serin</string>
+    <string name="story_streak_body">gün üst üste</string>
+    <string name="story_streak_dates">%1$s - %2$s</string>
+    <string name="story_discoveries">Senin için yeni</string>
+    <string name="story_new_songs">Yeni şarkılar</string>
+    <string name="story_discoveries_top">En çok dinlediğin yeni isimler</string>
+    <string name="story_habits">Nasıl dinliyorsun</string>
+    <string name="story_places">Nerede dinledin</string>
+    <string name="story_facts">Eğlenceli bilgiler</string>
+    <string name="story_fact_first">Her şey %2$s tarihinde %1$s ile başladı.</string>
+    <string name="story_fact_repeat">%1$s tekrar tekrar çaldı: %3$s tarihinde %2$d×.</string>
+    <string name="story_fact_busiest">En yoğun günün %1$s oldu, %2$s müzikle.</string>
+    <string name="story_fact_days">Hepsi bir arada %1$s müzik ediyor.</string>
+    <string name="story_outro">İşte %1$s</string>
+    <string name="story_card_song">En çok dinlenen şarkı</string>
+    <string name="story_card_genre">En çok dinlenen tür</string>
+    <string name="story_full_recap">Tüm özeti gör</string>
+    <string name="story_replay">Yeniden izle</string>
+</resources>

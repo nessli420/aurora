@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="story_play">Story für %1$s abspielen</string>
+    <string name="story_so_far">Bisher</string>
+    <string name="story_intro_month">Lass uns auf die Musik zurückblicken, die deinen Monat geprägt hat.</string>
+    <string name="story_intro_year">Lass uns auf die Musik zurückblicken, die dein Jahr geprägt hat.</string>
+    <string name="story_listened_for">Deine Hörzeit</string>
+    <string name="story_played">Deine Wiedergaben</string>
+    <string name="story_plays_days">%1$s · %2$s</string>
+    <string name="story_more">%1$d%% mehr als %2$s</string>
+    <string name="story_less">%1$d%% weniger als %2$s</string>
+    <string name="story_same">Etwa so viel wie %1$s</string>
+    <string name="story_top_song">Dein Top-Titel</string>
+    <string name="story_top_artist">Dein Top-Künstler</string>
+    <string name="story_artist_share">%1$d%% deiner Hörzeit</string>
+    <string name="story_months_best">%1$s war dein stärkster Monat</string>
+    <string name="story_genres">Deine Top-Genres</string>
+    <string name="story_part_morning">Ein Morgenmensch</string>
+    <string name="story_part_afternoon">Ein Nachmittagshörer</string>
+    <string name="story_part_evening">Ein Abendhörer</string>
+    <string name="story_part_night">Eine Nachteule</string>
+    <string name="story_clock_body">%1$d%% deiner Hörzeit, am meisten gegen %2$s</string>
+    <string name="story_streak">Deine längste Serie</string>
+    <string name="story_streak_body">Tage am Stück</string>
+    <string name="story_streak_dates">Vom %1$s bis %2$s</string>
+    <string name="story_discoveries">Neu für dich</string>
+    <string name="story_new_songs">Neue Titel</string>
+    <string name="story_discoveries_top">Die neuen Namen, die du am meisten gehört hast</string>
+    <string name="story_habits">So hörst du</string>
+    <string name="story_places">Wo du gehört hast</string>
+    <string name="story_facts">Fun Facts</string>
+    <string name="story_fact_first">Alles begann mit %1$s am %2$s.</string>
+    <string name="story_fact_repeat">%1$s lief bei dir in Dauerschleife: %2$d× am %3$s.</string>
+    <string name="story_fact_busiest">Dein stärkster Tag war der %1$s, mit %2$s Musik.</string>
+    <string name="story_fact_days">Zusammen sind das %1$s Musik.</string>
+    <string name="story_outro">Das war %1$s</string>
+    <string name="story_card_song">Top-Titel</string>
+    <string name="story_card_genre">Top-Genre</string>
+    <string name="story_full_recap">Ganzen Rückblick ansehen</string>
+    <string name="story_replay">Nochmal ansehen</string>
+</resources>

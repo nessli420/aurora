@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="story_play">播放你的 %1$s 回顾</string>
+    <string name="story_so_far">目前为止</string>
+    <string name="story_intro_month">一起回顾填满你这个月的音乐。</string>
+    <string name="story_intro_year">一起回顾填满你这一年的音乐。</string>
+    <string name="story_listened_for">你听了</string>
+    <string name="story_played">你播放了</string>
+    <string name="story_plays_days">%1$s · %2$s</string>
+    <string name="story_more">比 %2$s 多 %1$d%%</string>
+    <string name="story_less">比 %2$s 少 %1$d%%</string>
+    <string name="story_same">和 %1$s 差不多</string>
+    <string name="story_top_song">你最爱的歌曲</string>
+    <string name="story_top_artist">你最爱的艺人</string>
+    <string name="story_artist_share">占你收听时长的 %1$d%%</string>
+    <string name="story_months_best">%1$s 是你听得最多的月份</string>
+    <string name="story_genres">你最爱的流派</string>
+    <string name="story_part_morning">晨间听众</string>
+    <string name="story_part_afternoon">午后听众</string>
+    <string name="story_part_evening">傍晚听众</string>
+    <string name="story_part_night">夜猫子</string>
+    <string name="story_clock_body">占你收听时长的 %1$d%%，高峰在 %2$s 左右</string>
+    <string name="story_streak">你的最长连续纪录</string>
+    <string name="story_streak_body">天连续收听</string>
+    <string name="story_streak_dates">从 %1$s 到 %2$s</string>
+    <string name="story_discoveries">新发现</string>
+    <string name="story_new_songs">新歌曲</string>
+    <string name="story_discoveries_top">你听得最多的新名字</string>
+    <string name="story_habits">你的收听方式</string>
+    <string name="story_places">你在哪里收听</string>
+    <string name="story_facts">趣味事实</string>
+    <string name="story_fact_first">一切始于 %2$s 的 %1$s。</string>
+    <string name="story_fact_repeat">你在 %3$s 把 %1$s 循环了 %2$d×。</string>
+    <string name="story_fact_busiest">你收听最多的一天是 %1$s，共 %2$s。</string>
+    <string name="story_fact_days">加起来一共是 %1$s 的音乐。</string>
+    <string name="story_outro">这就是你的 %1$s</string>
+    <string name="story_card_song">热门歌曲</string>
+    <string name="story_card_genre">热门流派</string>
+    <string name="story_full_recap">查看完整回顾</string>
+    <string name="story_replay">再看一次</string>
+</resources>

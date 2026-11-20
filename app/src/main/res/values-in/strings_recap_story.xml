@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="story_play">Putar cerita %1$s kamu</string>
+    <string name="story_so_far">Sejauh ini</string>
+    <string name="story_intro_month">Mari menengok musik yang mengisi bulanmu.</string>
+    <string name="story_intro_year">Mari menengok musik yang mengisi tahunmu.</string>
+    <string name="story_listened_for">Kamu mendengarkan selama</string>
+    <string name="story_played">Kamu memutar</string>
+    <string name="story_plays_days">%1$s dalam %2$s</string>
+    <string name="story_more">%1$d%% lebih banyak dari %2$s</string>
+    <string name="story_less">%1$d%% lebih sedikit dari %2$s</string>
+    <string name="story_same">Kurang lebih sama dengan %1$s</string>
+    <string name="story_top_song">Lagu teratasmu</string>
+    <string name="story_top_artist">Artis teratasmu</string>
+    <string name="story_artist_share">%1$d%% dari waktu dengarmu</string>
+    <string name="story_months_best">%1$s adalah bulan tersibukmu</string>
+    <string name="story_genres">Genre teratasmu</string>
+    <string name="story_part_morning">Pendengar pagi</string>
+    <string name="story_part_afternoon">Pendengar siang</string>
+    <string name="story_part_evening">Pendengar malam</string>
+    <string name="story_part_night">Burung hantu</string>
+    <string name="story_clock_body">%1$d%% dari waktu dengarmu, paling ramai sekitar %2$s</string>
+    <string name="story_streak">Rentetan terpanjangmu</string>
+    <string name="story_streak_body">hari berturut-turut</string>
+    <string name="story_streak_dates">Dari %1$s sampai %2$s</string>
+    <string name="story_discoveries">Baru untukmu</string>
+    <string name="story_new_songs">Lagu baru</string>
+    <string name="story_discoveries_top">Nama baru yang paling sering kamu putar</string>
+    <string name="story_habits">Cara kamu mendengarkan</string>
+    <string name="story_places">Tempat kamu mendengarkan</string>
+    <string name="story_facts">Fakta seru</string>
+    <string name="story_fact_first">Semuanya dimulai dengan %1$s pada %2$s.</string>
+    <string name="story_fact_repeat">Kamu memutar %1$s berulang-ulang: %2$d× pada %3$s.</string>
+    <string name="story_fact_busiest">Hari tersibukmu adalah %1$s, dengan %2$s musik.</string>
+    <string name="story_fact_days">Totalnya %1$s musik.</string>
+    <string name="story_outro">Itulah %1$s</string>
+    <string name="story_card_song">Lagu teratas</string>
+    <string name="story_card_genre">Genre teratas</string>
+    <string name="story_full_recap">Lihat rekap lengkap</string>
+    <string name="story_replay">Tonton lagi</string>
+</resources>

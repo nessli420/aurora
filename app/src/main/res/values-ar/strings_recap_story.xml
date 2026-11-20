@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="story_play">شغّل قصة %1$s</string>
+    <string name="story_so_far">حتى الآن</string>
+    <string name="story_intro_month">لنستعد الموسيقى التي ملأت شهرك.</string>
+    <string name="story_intro_year">لنستعد الموسيقى التي ملأت عامك.</string>
+    <string name="story_listened_for">استمعت لمدة</string>
+    <string name="story_played">شغّلت</string>
+    <string name="story_plays_days">%1$s · %2$s</string>
+    <string name="story_more">أكثر بنسبة %1$d%% من %2$s</string>
+    <string name="story_less">أقل بنسبة %1$d%% من %2$s</string>
+    <string name="story_same">تقريبًا مثل %1$s</string>
+    <string name="story_top_song">أغنيتك الأولى</string>
+    <string name="story_top_artist">فنانك الأول</string>
+    <string name="story_artist_share">%1$d%% من استماعك</string>
+    <string name="story_months_best">كان %1$s أكثر شهر استمعت فيه</string>
+    <string name="story_genres">أنواعك المفضلة</string>
+    <string name="story_part_morning">مستمع صباحي</string>
+    <string name="story_part_afternoon">مستمع بعد الظهر</string>
+    <string name="story_part_evening">مستمع مسائي</string>
+    <string name="story_part_night">بومة ليلية</string>
+    <string name="story_clock_body">%1$d%% من استماعك، وذروته نحو %2$s</string>
+    <string name="story_streak">أطول سلسلة لك</string>
+    <string name="story_streak_body">أيام متتالية</string>
+    <string name="story_streak_dates">من %1$s إلى %2$s</string>
+    <string name="story_discoveries">جديد عليك</string>
+    <string name="story_new_songs">أغانٍ جديدة</string>
+    <string name="story_discoveries_top">الأسماء الجديدة التي شغّلتها أكثر</string>
+    <string name="story_habits">كيف تستمع</string>
+    <string name="story_places">أين استمعت</string>
+    <string name="story_facts">حقائق طريفة</string>
+    <string name="story_fact_first">بدأ كل شيء مع %1$s في %2$s.</string>
+    <string name="story_fact_repeat">كررت %1$s: %2$d× في %3$s.</string>
+    <string name="story_fact_busiest">أكبر يوم لك كان %1$s، مع %2$s من الموسيقى.</string>
+    <string name="story_fact_days">المجموع %1$s من الموسيقى.</string>
+    <string name="story_outro">هكذا كان %1$s</string>
+    <string name="story_card_song">الأغنية الأولى</string>
+    <string name="story_card_genre">النوع الأول</string>
+    <string name="story_full_recap">عرض الملخص الكامل</string>
+    <string name="story_replay">شاهد مرة أخرى</string>
+</resources>

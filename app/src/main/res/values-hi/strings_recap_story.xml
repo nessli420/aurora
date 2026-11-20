@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="story_play">अपनी %1$s की कहानी चलाएँ</string>
+    <string name="story_so_far">अब तक</string>
+    <string name="story_intro_month">आइए उस संगीत को याद करें जिसने आपका महीना भरा।</string>
+    <string name="story_intro_year">आइए उस संगीत को याद करें जिसने आपका साल भरा।</string>
+    <string name="story_listened_for">आपने इतनी देर सुना</string>
+    <string name="story_played">आपने इतनी बार चलाया</string>
+    <string name="story_plays_days">%1$s · %2$s</string>
+    <string name="story_more">%2$s से %1$d%% ज़्यादा</string>
+    <string name="story_less">%2$s से %1$d%% कम</string>
+    <string name="story_same">लगभग %1$s जितना</string>
+    <string name="story_top_song">आपका टॉप गाना</string>
+    <string name="story_top_artist">आपके टॉप कलाकार</string>
+    <string name="story_artist_share">आपकी सुनवाई का %1$d%%</string>
+    <string name="story_months_best">%1$s आपका सबसे बड़ा महीना था</string>
+    <string name="story_genres">आपकी टॉप शैलियाँ</string>
+    <string name="story_part_morning">सुबह के श्रोता</string>
+    <string name="story_part_afternoon">दोपहर के श्रोता</string>
+    <string name="story_part_evening">शाम के श्रोता</string>
+    <string name="story_part_night">रात के उल्लू</string>
+    <string name="story_clock_body">आपकी सुनवाई का %1$d%%, सबसे ज़्यादा लगभग %2$s</string>
+    <string name="story_streak">आपकी सबसे लंबी लगातार अवधि</string>
+    <string name="story_streak_body">दिन लगातार</string>
+    <string name="story_streak_dates">%1$s से %2$s तक</string>
+    <string name="story_discoveries">आपके लिए नया</string>
+    <string name="story_new_songs">नए गाने</string>
+    <string name="story_discoveries_top">नए नाम जिन्हें आपने सबसे ज़्यादा सुना</string>
+    <string name="story_habits">आप कैसे सुनते हैं</string>
+    <string name="story_places">आपने कहाँ सुना</string>
+    <string name="story_facts">मज़ेदार बातें</string>
+    <string name="story_fact_first">सब कुछ %2$s को %1$s से शुरू हुआ।</string>
+    <string name="story_fact_repeat">आपने %1$s को बार-बार सुना: %3$s को %2$d×।</string>
+    <string name="story_fact_busiest">आपका सबसे बड़ा दिन %1$s था, %2$s संगीत के साथ।</string>
+    <string name="story_fact_days">कुल मिलाकर यह %1$s का संगीत है।</string>
+    <string name="story_outro">यह था %1$s</string>
+    <string name="story_card_song">टॉप गाना</string>
+    <string name="story_card_genre">टॉप शैली</string>
+    <string name="story_full_recap">पूरा रीकैप देखें</string>
+    <string name="story_replay">फिर से देखें</string>
+</resources>

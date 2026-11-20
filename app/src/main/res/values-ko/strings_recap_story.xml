@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="story_play">%1$s 스토리 재생</string>
+    <string name="story_so_far">지금까지</string>
+    <string name="story_intro_month">이번 달을 채운 음악을 돌아볼게요.</string>
+    <string name="story_intro_year">올해를 채운 음악을 돌아볼게요.</string>
+    <string name="story_listened_for">들은 시간</string>
+    <string name="story_played">재생 횟수</string>
+    <string name="story_plays_days">%1$s · %2$s</string>
+    <string name="story_more">%2$s보다 %1$d%% 더 많아요</string>
+    <string name="story_less">%2$s보다 %1$d%% 더 적어요</string>
+    <string name="story_same">%1$s와 거의 같아요</string>
+    <string name="story_top_song">가장 많이 들은 곡</string>
+    <string name="story_top_artist">가장 많이 들은 아티스트</string>
+    <string name="story_artist_share">전체 감상의 %1$d%%</string>
+    <string name="story_months_best">%1$s이 가장 많이 들은 달이에요</string>
+    <string name="story_genres">즐겨 들은 장르</string>
+    <string name="story_part_morning">아침형 리스너</string>
+    <string name="story_part_afternoon">오후형 리스너</string>
+    <string name="story_part_evening">저녁형 리스너</string>
+    <string name="story_part_night">올빼미형 리스너</string>
+    <string name="story_clock_body">전체 감상의 %1$d%%, %2$s쯤이 가장 많았어요</string>
+    <string name="story_streak">최장 연속 기록</string>
+    <string name="story_streak_body">일 연속</string>
+    <string name="story_streak_dates">%1$s ~ %2$s</string>
+    <string name="story_discoveries">새로운 발견</string>
+    <string name="story_new_songs">새로 들은 곡</string>
+    <string name="story_discoveries_top">가장 많이 들은 새 아티스트</string>
+    <string name="story_habits">감상 스타일</string>
+    <string name="story_places">감상한 장소</string>
+    <string name="story_facts">재미있는 사실</string>
+    <string name="story_fact_first">모든 건 %2$s의 %1$s에서 시작됐어요.</string>
+    <string name="story_fact_repeat">%3$s에 %1$s을 %2$d× 반복해서 들었어요.</string>
+    <string name="story_fact_busiest">가장 많이 들은 날은 %1$s, %2$s 동안 들었어요.</string>
+    <string name="story_fact_days">모두 합치면 %1$s 분량의 음악이에요.</string>
+    <string name="story_outro">%1$s 결산</string>
+    <string name="story_card_song">인기 곡</string>
+    <string name="story_card_genre">인기 장르</string>
+    <string name="story_full_recap">전체 결산 보기</string>
+    <string name="story_replay">다시 보기</string>
+</resources>

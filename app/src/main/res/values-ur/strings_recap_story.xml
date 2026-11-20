@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="story_play">اپنی %1$s کی کہانی چلائیں</string>
+    <string name="story_so_far">اب تک</string>
+    <string name="story_intro_month">آئیے اُس موسیقی کو یاد کریں جس نے آپ کا مہینہ بھرا۔</string>
+    <string name="story_intro_year">آئیے اُس موسیقی کو یاد کریں جس نے آپ کا سال بھرا۔</string>
+    <string name="story_listened_for">آپ نے اتنی دیر سنا</string>
+    <string name="story_played">آپ نے اتنی بار چلایا</string>
+    <string name="story_plays_days">%1$s · %2$s</string>
+    <string name="story_more">%2$s سے %1$d%% زیادہ</string>
+    <string name="story_less">%2$s سے %1$d%% کم</string>
+    <string name="story_same">تقریباً %1$s جتنا</string>
+    <string name="story_top_song">آپ کا سرفہرست گانا</string>
+    <string name="story_top_artist">آپ کا سرفہرست فنکار</string>
+    <string name="story_artist_share">آپ کی سماعت کا %1$d%%</string>
+    <string name="story_months_best">%1$s آپ کا سب سے بڑا مہینہ تھا</string>
+    <string name="story_genres">آپ کی سرفہرست اصناف</string>
+    <string name="story_part_morning">صبح کے سامع</string>
+    <string name="story_part_afternoon">دوپہر کے سامع</string>
+    <string name="story_part_evening">شام کے سامع</string>
+    <string name="story_part_night">رات کا اُلّو</string>
+    <string name="story_clock_body">آپ کی سماعت کا %1$d%%، سب سے زیادہ تقریباً %2$s</string>
+    <string name="story_streak">آپ کا سب سے طویل سلسلہ</string>
+    <string name="story_streak_body">دن مسلسل</string>
+    <string name="story_streak_dates">%1$s سے %2$s تک</string>
+    <string name="story_discoveries">آپ کے لیے نیا</string>
+    <string name="story_new_songs">نئے گانے</string>
+    <string name="story_discoveries_top">نئے نام جو آپ نے سب سے زیادہ سنے</string>
+    <string name="story_habits">آپ کیسے سنتے ہیں</string>
+    <string name="story_places">آپ نے کہاں سنا</string>
+    <string name="story_facts">دلچسپ باتیں</string>
+    <string name="story_fact_first">سب کچھ %2$s کو %1$s سے شروع ہوا۔</string>
+    <string name="story_fact_repeat">آپ نے %1$s کو بار بار سنا: %3$s کو %2$d×۔</string>
+    <string name="story_fact_busiest">آپ کا سب سے بڑا دن %1$s تھا، %2$s موسیقی کے ساتھ۔</string>
+    <string name="story_fact_days">مجموعی طور پر یہ %1$s کی موسیقی ہے۔</string>
+    <string name="story_outro">یہ تھا %1$s</string>
+    <string name="story_card_song">سرفہرست گانا</string>
+    <string name="story_card_genre">سرفہرست صنف</string>
+    <string name="story_full_recap">پورا خلاصہ دیکھیں</string>
+    <string name="story_replay">دوبارہ دیکھیں</string>
+</resources>

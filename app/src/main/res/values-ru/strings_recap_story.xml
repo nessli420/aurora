@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="story_play">Смотреть историю: %1$s</string>
+    <string name="story_so_far">Пока что</string>
+    <string name="story_intro_month">Вспомним музыку, которой был наполнен ваш месяц.</string>
+    <string name="story_intro_year">Вспомним музыку, которой был наполнен ваш год.</string>
+    <string name="story_listened_for">Вы слушали</string>
+    <string name="story_played">Вы включили</string>
+    <string name="story_plays_days">%1$s · %2$s</string>
+    <string name="story_more">На %1$d%% больше, чем %2$s</string>
+    <string name="story_less">На %1$d%% меньше, чем %2$s</string>
+    <string name="story_same">Примерно столько же, сколько %1$s</string>
+    <string name="story_top_song">Ваш главный трек</string>
+    <string name="story_top_artist">Ваш главный исполнитель</string>
+    <string name="story_artist_share">%1$d%% вашего прослушивания</string>
+    <string name="story_months_best">%1$s — ваш самый насыщенный месяц</string>
+    <string name="story_genres">Ваши любимые жанры</string>
+    <string name="story_part_morning">Утренний слушатель</string>
+    <string name="story_part_afternoon">Дневной слушатель</string>
+    <string name="story_part_evening">Вечерний слушатель</string>
+    <string name="story_part_night">Ночная сова</string>
+    <string name="story_clock_body">%1$d%% вашего прослушивания, чаще всего около %2$s</string>
+    <string name="story_streak">Ваша самая длинная серия</string>
+    <string name="story_streak_body">дн. подряд</string>
+    <string name="story_streak_dates">С %1$s по %2$s</string>
+    <string name="story_discoveries">Новое для вас</string>
+    <string name="story_new_songs">Новые треки</string>
+    <string name="story_discoveries_top">Новые имена, которые вы слушали чаще всего</string>
+    <string name="story_habits">Как вы слушаете</string>
+    <string name="story_places">Где вы слушали</string>
+    <string name="story_facts">Интересные факты</string>
+    <string name="story_fact_first">Всё началось с %1$s — %2$s.</string>
+    <string name="story_fact_repeat">%1$s на повторе: %2$d× — %3$s.</string>
+    <string name="story_fact_busiest">Самый насыщенный день — %1$s: %2$s музыки.</string>
+    <string name="story_fact_days">Всего это %1$s музыки.</string>
+    <string name="story_outro">Таким был %1$s</string>
+    <string name="story_card_song">Главный трек</string>
+    <string name="story_card_genre">Главный жанр</string>
+    <string name="story_full_recap">Открыть полный итог</string>
+    <string name="story_replay">Смотреть снова</string>
+</resources>

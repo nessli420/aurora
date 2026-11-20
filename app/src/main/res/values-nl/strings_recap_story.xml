@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="story_play">Speel je verhaal van %1$s af</string>
+    <string name="story_so_far">Tot nu toe</string>
+    <string name="story_intro_month">Laten we terugkijken op de muziek die je maand vulde.</string>
+    <string name="story_intro_year">Laten we terugkijken op de muziek die je jaar vulde.</string>
+    <string name="story_listened_for">Je luisterde</string>
+    <string name="story_played">Je speelde</string>
+    <string name="story_plays_days">%1$s op %2$s</string>
+    <string name="story_more">%1$d%% meer dan %2$s</string>
+    <string name="story_less">%1$d%% minder dan %2$s</string>
+    <string name="story_same">Ongeveer evenveel als %1$s</string>
+    <string name="story_top_song">Je topnummer</string>
+    <string name="story_top_artist">Je topartiest</string>
+    <string name="story_artist_share">%1$d%% van je luistertijd</string>
+    <string name="story_months_best">%1$s was je grootste maand</string>
+    <string name="story_genres">Je topgenres</string>
+    <string name="story_part_morning">Een ochtendluisteraar</string>
+    <string name="story_part_afternoon">Een middagluisteraar</string>
+    <string name="story_part_evening">Een avondluisteraar</string>
+    <string name="story_part_night">Een nachtuil</string>
+    <string name="story_clock_body">%1$d%% van je luistertijd, het drukst rond %2$s</string>
+    <string name="story_streak">Je langste reeks</string>
+    <string name="story_streak_body">dagen op rij</string>
+    <string name="story_streak_dates">Van %1$s tot %2$s</string>
+    <string name="story_discoveries">Nieuw voor jou</string>
+    <string name="story_new_songs">Nieuwe nummers</string>
+    <string name="story_discoveries_top">De nieuwe namen die je het meest speelde</string>
+    <string name="story_habits">Hoe je luistert</string>
+    <string name="story_places">Waar je luisterde</string>
+    <string name="story_facts">Leuke weetjes</string>
+    <string name="story_fact_first">Het begon allemaal met %1$s op %2$s.</string>
+    <string name="story_fact_repeat">Je had %1$s op repeat: %2$d× op %3$s.</string>
+    <string name="story_fact_busiest">Je grootste dag was %1$s, met %2$s muziek.</string>
+    <string name="story_fact_days">Bij elkaar is dat %1$s muziek.</string>
+    <string name="story_outro">Dat was %1$s</string>
+    <string name="story_card_song">Topnummer</string>
+    <string name="story_card_genre">Topgenre</string>
+    <string name="story_full_recap">Bekijk het hele overzicht</string>
+    <string name="story_replay">Opnieuw bekijken</string>
+</resources>
