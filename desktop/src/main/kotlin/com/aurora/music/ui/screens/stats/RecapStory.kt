@@ -81,6 +81,8 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aurora.music.desktop.DesktopContainer
 import com.aurora.music.desktop.audio.DesktopPlaybackEngine
+import com.aurora.music.desktop.audio.RepeatMode
+import com.aurora.music.desktop.audio.EnginePhase
 import com.aurora.music.desktop.player.PlayerController
 import com.aurora.music.desktop.ui.FilePickers
 import com.aurora.music.desktop.ui.LocalDesktopContainer
@@ -167,16 +169,32 @@ fun RecapStoryDialog(window: RecapWindow, onDismiss: () -> Unit, onOpenStats: ((
     }
 }
 
-// an engine of its own, so story songs never touch the queue, the play history or scrobbling; made on the first song
+// one engine per song, queued at its start point before its slide comes up, so music starts with the slide;
+// engines of their own, so story songs never touch the queue, the play history or scrobbling
 private class StorySoundtrack(private val container: DesktopContainer, private val scope: CoroutineScope) {
-    private var engine: DesktopPlaybackEngine? = null
+    private val engines = HashMap<String, DesktopPlaybackEngine>()
+    private val levels = HashMap<DesktopPlaybackEngine, Float>()
+    private val playing = HashSet<DesktopPlaybackEngine>()
+    private val found = HashMap<String, Song>()
     private var job: Job? = null
     private var wanted: List<PlayEvent>? = null
-    private var current: String? = null
-    private val found = HashMap<String, Song>()
-    private var level = 0f
+    private var current: DesktopPlaybackEngine? = null
     var muted = false
-        set(value) { field = value; engine?.setVolume(if (value) 0f else level) }
+        set(value) { field = value; engines.values.forEach { level(it, if (value || it !== current) 0f else 1f) } }
+
+    // starts inside the song rather than at its intro, and loops so a long story never runs out of music
+    private fun engineFor(song: Song) = engines.getOrPut(song.id) {
+        DesktopPlaybackEngine(resolver = container.streamResolver).apply {
+            setVolume(0f)
+            setRepeat(RepeatMode.ONE)
+            setQueue(listOf(song), 0, song.durationSec * 400L, play = false)
+        }
+    }
+
+    // finds every slide's song up front and queues it
+    fun warm(tracks: List<List<PlayEvent>>) {
+        scope.launch { tracks.distinct().take(MAX_SONGS).forEach { list -> list.firstNotNullOfOrNull { find(it) }?.let(::engineFor) } }
+    }
 
     // a slide sharing the playing song lets it run on
     fun play(candidates: List<PlayEvent>) {
@@ -185,15 +203,34 @@ private class StorySoundtrack(private val container: DesktopContainer, private v
         job?.cancel()
         job = scope.launch {
             val song = candidates.firstNotNullOfOrNull { find(it) } ?: return@launch
-            if (song.id == current) return@launch
-            current = song.id
-            val out = engine ?: DesktopPlaybackEngine(resolver = container.streamResolver).also { engine = it }
-            fade(out, 0f)
-            // start inside the song rather than at its intro
-            out.setQueue(listOf(song), 0, song.durationSec * 400L, play = true)
-            if (song.durationSec <= 0) withTimeoutOrNull(15_000) { out.state.first { it.durationMs > 0 } }?.let { out.seekTo(it.durationMs * 2 / 5) }
-            fade(out, 1f)
+            val next = engineFor(song)
+            if (next === current && next in playing) return@launch
+            val mark = next.state.value.positionMs
+            next.play()
+            playing += next
+            // the song before keeps playing until this one's position moves, so a slide never falls silent between songs
+            val ready = withTimeoutOrNull(15_000) {
+                next.state.first { it.phase == EnginePhase.READY && it.playWhenReady && it.positionMs !in mark until mark + 200 }
+            } ?: return@launch
+            current = next
+            if (song.durationSec <= 0 && ready.durationMs > 0 && ready.positionMs < 1_000) next.seekTo(ready.durationMs * 2 / 5)
+            // fades out whatever else still sounds, a slide swiped past mid-fade included
+            val others = playing.filter { it !== next }
+            val from = others.associateWith { levels[it] ?: 0f }
+            val start = levels[next] ?: 0f
+            for (step in 1..16) {
+                val t = step / 16f
+                others.forEach { level(it, from.getValue(it) * (1 - t)) }
+                level(next, if (muted) 0f else start + (1f - start) * t)
+                delay(25)
+            }
+            others.forEach { it.pause(); playing -= it }
         }
+    }
+
+    private fun level(engine: DesktopPlaybackEngine, value: Float) {
+        levels[engine] = value
+        engine.setVolume(value)
     }
 
     // its own id first, then the same recording on the active source
@@ -202,21 +239,9 @@ private class StorySoundtrack(private val container: DesktopContainer, private v
         ?: container.repository.findOnActive(Song(play.songId, play.title, play.artist, play.album, play.artworkUrl, play.durationSec)))
         ?.also { found[play.songId] = it }
 
-    private suspend fun fade(out: DesktopPlaybackEngine, to: Float) {
-        val from = level
-        for (step in 1..12) {
-            level = from + (to - from) * step / 12f
-            out.setVolume(if (muted) 0f else level)
-            delay(25)
-        }
-    }
+    fun close() { job?.cancel(); engines.values.forEach { it.close() } }
 
-    // finds every slide's song up front, so later slides start without a lookup
-    fun warm(tracks: List<List<PlayEvent>>) {
-        scope.launch { tracks.distinct().forEach { list -> list.firstNotNullOfOrNull { find(it) } } }
-    }
-
-    fun close() { job?.cancel(); engine?.close() }
+    private companion object { const val MAX_SONGS = 6 }
 }
 
 // desktop windows have no system bars to recolour
