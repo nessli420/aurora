@@ -59,6 +59,8 @@ fun mixKinds(hiddenHomeSections: Set<String>): Set<MixKind> = if (HomeSection.MI
     if (HomeSection.MIX_RECOMMENDED !in hiddenHomeSections) add(MixKind.RECOMMENDED)
     if (HomeSection.MIX_DISCOVER !in hiddenHomeSections) add(MixKind.DISCOVER)
     if (HomeSection.MIX_STATIONS !in hiddenHomeSections) add(MixKind.STATION)
+    if (HomeSection.MIX_GENRES !in hiddenHomeSections) add(MixKind.GENRE)
+    if (HomeSection.MIX_REPEAT !in hiddenHomeSections) { add(MixKind.REPEAT); add(MixKind.REWIND) }
 }
 
 class MadeForYou(
@@ -80,7 +82,7 @@ class MadeForYou(
     private val settleMs: Long = 4_000,
 ) {
     private class SavedMix(val slot: String? = null, val kind: String? = null, val day: Long? = null, val index: Int? = null,
-        val part: String? = null, val artists: List<String>? = null, val songs: List<SavedTrack>? = null, val art: String? = null)
+        val part: String? = null, val artists: List<String>? = null, val songs: List<SavedTrack>? = null, val art: String? = null, val name: String? = null)
 
     private class SavedFace(val url: String? = null, val day: Long? = null)
 
@@ -209,11 +211,11 @@ class MadeForYou(
         val songs = m.songs.orEmpty().map { it.toSong() }.filter { it.id.isNotEmpty() }
         if (songs.isEmpty() && !tile) return null
         return GeneratedMix(m.slot ?: return null, kind, m.day ?: return null, m.index ?: 0,
-            DayPart.entries.firstOrNull { it.name == m.part }, m.artists.orEmpty(), songs, m.art.orEmpty())
+            DayPart.entries.firstOrNull { it.name == m.part }, m.artists.orEmpty(), songs, m.art.orEmpty(), m.name.orEmpty())
     }
 
     private fun saved(c: Cache, tracks: Boolean) = c.mixes.map { m ->
-        SavedMix(m.slot, m.kind.name, m.day, m.index, m.part?.name, m.artists, if (tracks) m.songs.map { it.toSavedTrack() } else null, m.art)
+        SavedMix(m.slot, m.kind.name, m.day, m.index, m.part?.name, m.artists, if (tracks) m.songs.map { it.toSavedTrack() } else null, m.art, m.name.ifEmpty { null })
     }
 
     private fun writeTiles(c: Cache) {
@@ -267,7 +269,7 @@ class MadeForYou(
         val input = try { gather(kinds, clock, current?.shown.orEmpty()) } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
         if (input == null) { attempted = attempt to now(); return@withLock }
         val prepared = withContext(Dispatchers.Default) { MixBuilder.prepare(input) }
-        val stations = stations(prepared.stationArtists)
+        val stations = stations(prepared.stationSeeds)
         val (built, faces) = pictured(withContext(Dispatchers.Default) { prepared.build(stations) }, cache?.faces.orEmpty(), clock.day)
         if (key != key()) return@withLock
         val next = Cache(key, clock.day, kinds, built, remember(current?.shown.orEmpty(), built, clock.day), faces)
@@ -285,6 +287,15 @@ class MadeForYou(
         val gate = Semaphore(6)
         seeds.map { seed ->
             async {
+                val song = seed.song
+                if (song != null) {
+                    // the same recording on each source starts that source's radio
+                    val key = mixTrackKey(song)
+                    val copies = views.map { view -> async { gate.withPermit { quietly(8_000, emptyList()) { repository.search("${seed.artist} ${song.title}", view).songs } } } }
+                        .awaitAll().mapNotNull { songs -> songs.take(10).firstOrNull { mixTrackKey(it) == key } }
+                    val starts = (listOf(song) + copies).distinctBy { it.id }.take(4)
+                    return@async Station(seed.artist, emptyList(), starts.map { s -> async { gate.withPermit { quietly(8_000, emptyList()) { repository.radio(s.id) } }.take(40) } }.awaitAll().flatten(), song)
+                }
                 val wanted = mixArtistKey(seed.artist)
                 val found = (if (views.isEmpty()) listOf(async { gate.withPermit { quietly(8_000, emptyList()) { repository.search(seed.artist).songs } } })
                     else views.map { view -> async { gate.withPermit { quietly(8_000, emptyList()) { repository.search(seed.artist, view).songs } } } })
@@ -307,6 +318,8 @@ class MadeForYou(
         val fresh = known.filterValues { day - (it.day ?: 0) in 0..FACE_DAYS && !it.url.isNullOrBlank() }
         val done = mixes.map { mix ->
             async {
+                // a song station wears its song
+                if (mix.art.isNotBlank()) return@async mix to null
                 val face = chosen[mix.slot] ?: return@async mix to null
                 val artist = mixArtistKey(face.artist)
                 // an artist's picture rarely changes, so the source is only asked again after a couple of weeks
@@ -326,8 +339,10 @@ class MadeForYou(
             val kept = keys.filterValues { day - it <= SHOWN_DAYS }.entries.sortedByDescending { it.value }.take(SHOWN_CAP)
             if (kept.isNotEmpty()) out[slot] = kept.associate { it.key to it.value }
         }
-        val stationed = old[MixBuilder.STATION_ARTISTS].orEmpty() + built.filter { it.kind == MixKind.STATION }.mapNotNull { it.artists.firstOrNull() }.associate { mixArtistKey(it) to day }
+        val stationed = old[MixBuilder.STATION_ARTISTS].orEmpty() + built.filter { it.kind == MixKind.STATION && it.name.isEmpty() }.mapNotNull { it.artists.firstOrNull() }.associate { mixArtistKey(it) to day }
         stationed.filterValues { day - it <= SHOWN_DAYS }.takeIf { it.isNotEmpty() }?.let { out[MixBuilder.STATION_ARTISTS] = it }
+        val sung = old[MixBuilder.STATION_SONGS].orEmpty() + built.filter { it.kind == MixKind.STATION && it.name.isNotEmpty() }.mapNotNull { it.songs.firstOrNull() }.associate { mixTrackKey(it) to day }
+        sung.filterValues { day - it <= SHOWN_DAYS }.takeIf { it.isNotEmpty() }?.let { out[MixBuilder.STATION_SONGS] = it }
         return out
     }
 

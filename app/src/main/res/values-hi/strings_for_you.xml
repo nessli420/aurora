@@ -14,5 +14,10 @@
     <string name="foryou_saved">"एक कॉपी आपकी लाइब्रेरी में सेव की गई"</string>
     <string name="foryou_removed">"सेव की गई कॉपी हटाई गई"</string>
     <string name="foryou_station">"%1$s रेडियो"</string>
-    <string name="foryou_stations">"कलाकार रेडियो"</string>
+    <string name="foryou_stations">"रेडियो"</string>
+    <string name="foryou_genre">"%1$s मिक्स"</string>
+    <string name="foryou_repeat">"ऑन रिपीट"</string>
+    <string name="foryou_rewind">"रिवाइंड"</string>
+    <string name="foryou_setting_genres">"जॉनर मिक्स"</string>
+    <string name="foryou_setting_repeat">"ऑन रिपीट और रिवाइंड"</string>
 </resources>

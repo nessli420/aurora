@@ -14,5 +14,10 @@
     <string name="foryou_saved">"Kopie in deiner Bibliothek gespeichert"</string>
     <string name="foryou_removed">"Gespeicherte Kopie entfernt"</string>
     <string name="foryou_station">"%1$s Radio"</string>
-    <string name="foryou_stations">"Künstlerradios"</string>
+    <string name="foryou_stations">"Radios"</string>
+    <string name="foryou_genre">"%1$s-Mix"</string>
+    <string name="foryou_repeat">"Dauerschleife"</string>
+    <string name="foryou_rewind">"Rückblick"</string>
+    <string name="foryou_setting_genres">"Genremixe"</string>
+    <string name="foryou_setting_repeat">"Dauerschleife und Rückblick"</string>
 </resources>

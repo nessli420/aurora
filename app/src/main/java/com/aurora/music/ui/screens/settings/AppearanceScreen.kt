@@ -341,6 +341,8 @@ fun AppearanceScreen(contentPadding: PaddingValues, onBack: () -> Unit, page: St
                         HomeSection.MIX_RECOMMENDED to appString(R.string.foryou_recommended),
                         HomeSection.MIX_DISCOVER to appString(R.string.foryou_discover),
                         HomeSection.MIX_STATIONS to appString(R.string.foryou_stations),
+                        HomeSection.MIX_GENRES to appString(R.string.foryou_setting_genres),
+                        HomeSection.MIX_REPEAT to appString(R.string.foryou_setting_repeat),
                     )
                     val homeSections = mixSections + listOf(
                         HomeSection.HERO to appString(R.string.text_new_release_hero_c354b3),

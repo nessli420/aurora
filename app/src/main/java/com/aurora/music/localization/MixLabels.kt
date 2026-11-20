@@ -13,7 +13,10 @@ fun GeneratedMix.mixTitle(): String = when (kind) {
     MixKind.DAILY -> appString(R.string.foryou_daily, index)
     MixKind.RECOMMENDED -> appString(R.string.foryou_recommended)
     MixKind.DISCOVER -> appString(R.string.foryou_discover)
-    MixKind.STATION -> appString(R.string.foryou_station, artists.firstOrNull().orEmpty())
+    MixKind.STATION -> appString(R.string.foryou_station, name.ifEmpty { artists.firstOrNull().orEmpty() })
+    MixKind.GENRE -> appString(R.string.foryou_genre, name)
+    MixKind.REPEAT -> appString(R.string.foryou_repeat)
+    MixKind.REWIND -> appString(R.string.foryou_rewind)
     MixKind.TIME -> appString(when (part) {
         DayPart.MORNING -> R.string.foryou_morning
         DayPart.AFTERNOON -> R.string.foryou_afternoon
@@ -22,8 +25,8 @@ fun GeneratedMix.mixTitle(): String = when (kind) {
     })
 }
 
-// a station is named after its artist, so the line under it names the others
-fun GeneratedMix.mixSubtitle(): String = (if (kind == MixKind.STATION) artists.drop(1) else artists).let { names ->
+// an artist's station is named after them, so the line under it names the others
+fun GeneratedMix.mixSubtitle(): String = (if (kind == MixKind.STATION && name.isEmpty()) artists.drop(1) else artists).let { names ->
     if (names.isEmpty()) appString(R.string.foryou_title) else appString(R.string.foryou_artists_more, names.joinToString(", "))
 }
 

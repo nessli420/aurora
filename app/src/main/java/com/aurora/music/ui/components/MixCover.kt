@@ -4,10 +4,13 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Nightlight
+import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material.icons.filled.WbTwilight
@@ -52,7 +55,9 @@ fun MixCover(slot: String, accent: Color, modifier: Modifier = Modifier, picture
         "time-night" -> Icons.Filled.Bedtime
         "recommended" -> Icons.Filled.AutoAwesome
         "discover" -> Icons.Filled.Explore
-        else -> null
+        "repeat" -> Icons.Filled.Repeat
+        "rewind" -> Icons.Filled.History
+        else -> if (slot.startsWith("genre-")) Icons.Filled.Album else null
     }
     val bars = remember(slot) { Random(slot.hashCode()).let { r -> FloatArray(22) { 0.25f + r.nextFloat() * 0.75f } } }
     val measurer = rememberTextMeasurer()
@@ -83,7 +88,7 @@ fun MixCover(slot: String, accent: Color, modifier: Modifier = Modifier, picture
                 val text = measurer.measure(number, TextStyle(color = ink, fontWeight = FontWeight.Black, fontSize = (size.minDimension * if (header) 0.5f else 0.46f).toSp()))
                 drawText(text, topLeft = if (header) Offset(edge * 2 + mark, size.height * 0.14f) else Offset(size.width * 0.1f, size.height * 0.19f))
             }
-            if (slot.startsWith("artist-")) translate(edge, top + mark + edge * 0.7f) {
+            if (slot.startsWith("artist-") || slot.startsWith("song-")) translate(edge, top + mark + edge * 0.7f) {
                 with(station) { draw(Size(size.minDimension * 0.2f, size.minDimension * 0.2f), colorFilter = ColorFilter.tint(ink)) }
             }
         }
