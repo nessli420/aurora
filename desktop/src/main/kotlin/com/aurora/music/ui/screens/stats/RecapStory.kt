@@ -1,5 +1,9 @@
 package com.aurora.music.ui.screens.stats
 
+import com.aurora.music.model.Song
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Easing
@@ -21,6 +25,8 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Flag
@@ -73,8 +79,12 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.aurora.music.desktop.DesktopContainer
+import com.aurora.music.desktop.audio.DesktopPlaybackEngine
+import com.aurora.music.desktop.player.PlayerController
 import com.aurora.music.desktop.ui.FilePickers
 import com.aurora.music.desktop.ui.LocalDesktopContainer
+import kotlinx.coroutines.flow.first
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 import com.aurora.music.R
@@ -108,30 +118,43 @@ import kotlin.math.roundToLong
 
 private const val SLIDE_MS = 7_000
 
+// player is the app's own; the story pauses it and resumes it afterwards when one is given
 @Composable
-fun RecapStoryDialog(window: RecapWindow, onDismiss: () -> Unit, onOpenStats: (() -> Unit)? = null) {
+fun RecapStoryDialog(window: RecapWindow, onDismiss: () -> Unit, onOpenStats: (() -> Unit)? = null, player: PlayerController? = null) {
     val container = LocalDesktopContainer.current
     val prefs by container.settingsStore.insightsPrefs.collectAsStateWithLifecycle<InsightsPrefs?>(initialValue = null)
-    val slides by produceState<List<StorySlide>?>(null, window, prefs) {
+    val story by produceState<Pair<List<StorySlide>, List<List<PlayEvent>>>?>(null, window, prefs) {
         val insights = prefs ?: return@produceState
         value = withContext(Dispatchers.Default) {
             val zone = ZoneId.systemDefault()
             val from = window.start.atStartOfDay(zone).toInstant().toEpochMilli()
-            val report = if (!insights.enabled) null else runCatching {
-                Insights.build(container.listeningDetails.plays(from, window.end.atStartOfDay(zone).toInstant().toEpochMilli()),
-                    container.listeningDetails.firstArtistPlays(), from, zone)
-            }.getOrNull()
-            RecapStories.build(container.playHistory.snapshot(), window, report, insights.enabled && insights.places, zone = zone)
+            val plays = if (!insights.enabled) emptyList() else runCatching {
+                container.listeningDetails.plays(from, window.end.atStartOfDay(zone).toInstant().toEpochMilli())
+            }.getOrDefault(emptyList())
+            val report = if (!insights.enabled) null else runCatching { Insights.build(plays, container.listeningDetails.firstArtistPlays(), from, zone) }.getOrNull()
+            val history = container.playHistory.snapshot()
+            val slides = RecapStories.build(history, window, report, insights.enabled && insights.places, zone = zone)
+            slides to RecapStories.soundtrack(history, window, slides, plays, zone)
         }
     }
     val scope = rememberCoroutineScope()
+    val soundtrack = remember { StorySoundtrack(container, scope) }
+    // the music that was playing pauses for the story and carries on after it
+    DisposableEffect(Unit) {
+        val wasPlaying = player?.state?.value?.isPlaying == true
+        if (wasPlaying) player?.togglePlay()
+        onDispose {
+            soundtrack.close()
+            if (wasPlaying && player?.state?.value?.isPlaying == false) player.togglePlay()
+        }
+    }
     var status by remember { mutableStateOf<String?>(null) }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        val list = slides
+        val loaded = story
         when {
-            list == null -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { LoadingState(Modifier.align(Alignment.Center)) }
-            list.isEmpty() -> LaunchedEffect(Unit) { onDismiss() }
-            else -> StoryPlayer(window, list, status, onDismiss, onOpenStats) { image ->
+            loaded == null -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { LoadingState(Modifier.align(Alignment.Center)) }
+            loaded.first.isEmpty() -> LaunchedEffect(Unit) { onDismiss() }
+            else -> StoryPlayer(window, loaded.first, loaded.second, soundtrack, status, onDismiss, onOpenStats) { image ->
                 val file = FilePickers.saveFile(appString(R.string.text_save_picture_ccdb19), "Aurora-story-${window.key.replace(':', '-')}.png") ?: return@StoryPlayer
                 scope.launch {
                     status = withContext(Dispatchers.IO) {
@@ -142,6 +165,58 @@ fun RecapStoryDialog(window: RecapWindow, onDismiss: () -> Unit, onOpenStats: ((
             }
         }
     }
+}
+
+// an engine of its own, so story songs never touch the queue, the play history or scrobbling; made on the first song
+private class StorySoundtrack(private val container: DesktopContainer, private val scope: CoroutineScope) {
+    private var engine: DesktopPlaybackEngine? = null
+    private var job: Job? = null
+    private var wanted: List<PlayEvent>? = null
+    private var current: String? = null
+    private val found = HashMap<String, Song>()
+    private var level = 0f
+    var muted = false
+        set(value) { field = value; engine?.setVolume(if (value) 0f else level) }
+
+    // a slide sharing the playing song lets it run on
+    fun play(candidates: List<PlayEvent>) {
+        if (candidates.isEmpty() || candidates == wanted) return
+        wanted = candidates
+        job?.cancel()
+        job = scope.launch {
+            val song = candidates.firstNotNullOfOrNull { find(it) } ?: return@launch
+            if (song.id == current) return@launch
+            current = song.id
+            val out = engine ?: DesktopPlaybackEngine(resolver = container.streamResolver).also { engine = it }
+            fade(out, 0f)
+            // start inside the song rather than at its intro
+            out.setQueue(listOf(song), 0, song.durationSec * 400L, play = true)
+            if (song.durationSec <= 0) withTimeoutOrNull(15_000) { out.state.first { it.durationMs > 0 } }?.let { out.seekTo(it.durationMs * 2 / 5) }
+            fade(out, 1f)
+        }
+    }
+
+    // its own id first, then the same recording on the active source
+    private suspend fun find(play: PlayEvent): Song? = found[play.songId] ?: ((if (isImportedSongId(play.songId)) null
+        else runCatching { container.repository.songFor(play.songId) }.getOrNull())
+        ?: container.repository.findOnActive(Song(play.songId, play.title, play.artist, play.album, play.artworkUrl, play.durationSec)))
+        ?.also { found[play.songId] = it }
+
+    private suspend fun fade(out: DesktopPlaybackEngine, to: Float) {
+        val from = level
+        for (step in 1..12) {
+            level = from + (to - from) * step / 12f
+            out.setVolume(if (muted) 0f else level)
+            delay(25)
+        }
+    }
+
+    // finds every slide's song up front, so later slides start without a lookup
+    fun warm(tracks: List<List<PlayEvent>>) {
+        scope.launch { tracks.distinct().forEach { list -> list.firstNotNullOfOrNull { find(it) } } }
+    }
+
+    fun close() { job?.cancel(); engine?.close() }
 }
 
 // desktop windows have no system bars to recolour
@@ -178,8 +253,8 @@ private fun toneOf(slide: StorySlide): Tone = when (slide) {
 }
 
 @Composable
-private fun StoryPlayer(window: RecapWindow, slides: List<StorySlide>, status: String?, onClose: () -> Unit, onOpenStats: (() -> Unit)?,
-    onSave: (ImageBitmap) -> Unit) {
+private fun StoryPlayer(window: RecapWindow, slides: List<StorySlide>, tracks: List<List<PlayEvent>>, soundtrack: StorySoundtrack, status: String?,
+    onClose: () -> Unit, onOpenStats: (() -> Unit)?, onSave: (ImageBitmap) -> Unit) {
     val pager = rememberPagerState { slides.size }
     val scope = rememberCoroutineScope()
     val progress = remember { Animatable(0f) }
@@ -187,6 +262,9 @@ private fun StoryPlayer(window: RecapWindow, slides: List<StorySlide>, status: S
     var replay by remember { mutableIntStateOf(0) }
     var timed by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     val page = pager.settledPage
+    var muted by remember { mutableStateOf(soundtrack.muted) }
+    LaunchedEffect(tracks) { soundtrack.warm(tracks) }
+    LaunchedEffect(page) { soundtrack.play(tracks.getOrNull(page).orEmpty()) }
     // the timer runs only while the story is open and nobody holds it, the last slide stays put
     LaunchedEffect(page, replay, paused) {
         if (timed != page to replay) { timed = page to replay; progress.snapTo(0f) }
@@ -250,6 +328,10 @@ private fun StoryPlayer(window: RecapWindow, slides: List<StorySlide>, status: S
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("AURORA", Modifier.weight(1f).padding(start = 12.dp), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Black,
                     letterSpacing = 3.sp, color = ink)
+                IconButton(onClick = { muted = !muted; soundtrack.muted = muted }) {
+                    Icon(if (muted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
+                        appString(if (muted) R.string.story_unmute else R.string.text_mute_0f0973), tint = ink)
+                }
                 IconButton(onClick = onClose) { Icon(Icons.Filled.Close, appString(R.string.text_close_bbfa77), tint = ink) }
             }
         }

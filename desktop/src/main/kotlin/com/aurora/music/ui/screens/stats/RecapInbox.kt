@@ -100,7 +100,7 @@ fun RecapInboxScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOpen: 
     fun open(window: RecapWindow) { inbox.markRead(setOf(window.key)); onOpen(window) }
     var story by remember { mutableStateOf<RecapWindow?>(null) }
     fun play(window: RecapWindow): (() -> Unit)? = if (!RecapStories.isOpen(window)) null else ({ inbox.markRead(setOf(window.key)); story = window })
-    story?.let { window -> RecapStoryDialog(window, { story = null }) { story = null; onOpen(window) } }
+    story?.let { window -> RecapStoryDialog(window, { story = null }, { story = null; onOpen(window) }, com.aurora.music.desktop.ui.LocalPlayer.current) }
     val gridState = rememberLazyGridState()
     val full: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
     Column(Modifier.fillMaxSize()) {

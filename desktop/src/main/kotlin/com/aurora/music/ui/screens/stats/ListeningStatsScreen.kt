@@ -217,7 +217,7 @@ fun ListeningStatsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onPl
         picking = false
         window = RecapWindow.containing(window.period, date)
     }
-    if (playingStory) RecapStoryDialog(window, { playingStory = false })
+    if (playingStory) RecapStoryDialog(window, { playingStory = false }, player = com.aurora.music.desktop.ui.LocalPlayer.current)
     if (editingEarlier) EarlierListeningDialog(earlierMs, onDismiss = { editingEarlier = false }) { ms ->
         editingEarlier = false
         scope.launch { settings.setHistoricalListeningMs(ms) }
