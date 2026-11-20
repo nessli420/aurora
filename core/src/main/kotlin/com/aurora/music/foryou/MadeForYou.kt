@@ -59,6 +59,7 @@ fun mixKinds(hiddenHomeSections: Set<String>): Set<MixKind> = if (HomeSection.MI
     if (HomeSection.MIX_RECOMMENDED !in hiddenHomeSections) add(MixKind.RECOMMENDED)
     if (HomeSection.MIX_DISCOVER !in hiddenHomeSections) add(MixKind.DISCOVER)
     if (HomeSection.MIX_STATIONS !in hiddenHomeSections) add(MixKind.STATION)
+    if (HomeSection.MIX_SONG_STATIONS !in hiddenHomeSections) add(MixKind.SONG)
     if (HomeSection.MIX_GENRES !in hiddenHomeSections) add(MixKind.GENRE)
     if (HomeSection.MIX_REPEAT !in hiddenHomeSections) { add(MixKind.REPEAT); add(MixKind.REWIND) }
 }
@@ -339,9 +340,9 @@ class MadeForYou(
             val kept = keys.filterValues { day - it <= SHOWN_DAYS }.entries.sortedByDescending { it.value }.take(SHOWN_CAP)
             if (kept.isNotEmpty()) out[slot] = kept.associate { it.key to it.value }
         }
-        val stationed = old[MixBuilder.STATION_ARTISTS].orEmpty() + built.filter { it.kind == MixKind.STATION && it.name.isEmpty() }.mapNotNull { it.artists.firstOrNull() }.associate { mixArtistKey(it) to day }
+        val stationed = old[MixBuilder.STATION_ARTISTS].orEmpty() + built.filter { it.kind == MixKind.STATION }.mapNotNull { it.artists.firstOrNull() }.associate { mixArtistKey(it) to day }
         stationed.filterValues { day - it <= SHOWN_DAYS }.takeIf { it.isNotEmpty() }?.let { out[MixBuilder.STATION_ARTISTS] = it }
-        val sung = old[MixBuilder.STATION_SONGS].orEmpty() + built.filter { it.kind == MixKind.STATION && it.name.isNotEmpty() }.mapNotNull { it.songs.firstOrNull() }.associate { mixTrackKey(it) to day }
+        val sung = old[MixBuilder.STATION_SONGS].orEmpty() + built.filter { it.kind == MixKind.SONG }.mapNotNull { it.songs.firstOrNull() }.associate { mixTrackKey(it) to day }
         sung.filterValues { day - it <= SHOWN_DAYS }.takeIf { it.isNotEmpty() }?.let { out[MixBuilder.STATION_SONGS] = it }
         return out
     }

@@ -91,10 +91,10 @@ import com.aurora.music.data.starredQueue
 import com.aurora.music.foryou.GeneratedMix
 import com.aurora.music.foryou.MIX_COVER_PREFIX
 import com.aurora.music.foryou.MIX_KIND
-import com.aurora.music.foryou.MixKind
 import com.aurora.music.localization.appPlural
 import com.aurora.music.localization.appString
 import com.aurora.music.localization.asPlaylist
+import com.aurora.music.localization.mixRowsOf
 import com.aurora.music.model.Album
 import com.aurora.music.model.Playlist
 import com.aurora.music.model.Song
@@ -168,12 +168,12 @@ internal fun HomeSpotlight(
     val recent = if (HomeSection.RECENT in hidden) emptyList() else data.recentlyPlayed
     val chart = if (HomeSection.MOST in hidden) emptyList() else data.mostPlayed.take(5)
     val starred = if (HomeSection.FAVOURITE in hidden) emptyList() else data.starred
-    val (forYou, stations) = remember(mixes, state.selectedFeed) {
-        (if (state.selectedFeed == "library") mixes else emptyList()).partition { it.kind != MixKind.STATION }
-            .let { (own, artists) -> own.map { it.asPlaylist() } to artists.map { it.asPlaylist() } }
+    val mixRows = remember(mixes, state.selectedFeed) {
+        mixRowsOf(if (state.selectedFeed == "library") mixes else emptyList()).map { (title, row) -> title to row.map { it.asPlaylist() } }
     }
-    // one set of mixes rides beside the tiles; the stations follow in a row of their own when both exist
-    val (sideTitle, side) = if (forYou.isNotEmpty()) R.string.foryou_title to forYou else R.string.foryou_stations to stations
+    // the first row of mixes rides beside the tiles; the others follow in rows of their own
+    val sideTitle = mixRows.firstOrNull()?.first ?: R.string.foryou_title
+    val side = mixRows.firstOrNull()?.second.orEmpty()
     val clock = rememberEntrance()
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val width = maxWidth - gutter * 2
@@ -219,8 +219,8 @@ internal fun HomeSpotlight(
                     side = if (side.isEmpty()) null else ({ Mixes(appString(sideTitle), side) { onOpenDetail(MIX_KIND, it) } }),
                 )
             }
-            if (forYou.isNotEmpty() && stations.isNotEmpty()) item(key = "stations") {
-                Box(Modifier.rise(clock, 2)) { Mixes(appString(R.string.foryou_stations), stations) { onOpenDetail(MIX_KIND, it) } }
+            mixRows.drop(1).forEach { (title, row) ->
+                item(key = "mixes:$title") { Box(Modifier.rise(clock, 2)) { Mixes(appString(title), row) { onOpenDetail(MIX_KIND, it) } } }
             }
 
             if (state.loading && data == HomeData()) {

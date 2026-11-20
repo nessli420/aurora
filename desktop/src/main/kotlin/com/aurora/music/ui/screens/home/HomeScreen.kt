@@ -3,6 +3,7 @@ package com.aurora.music.ui.screens.home
 import androidx.compose.material.icons.outlined.Computer
 import com.aurora.music.localization.appString
 import com.aurora.music.localization.asPlaylist
+import com.aurora.music.localization.mixRowsOf
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.ui.theme.paperFrame
 import com.aurora.music.ui.theme.isPaperTheme
@@ -178,8 +179,7 @@ fun HomeScreen(
         }
 
         if (mixes.isNotEmpty() && state.selectedFeed == "library") {
-            val rows = mixes.partition { it.kind != com.aurora.music.foryou.MixKind.STATION }
-            listOf(R.string.foryou_title to rows.first, R.string.foryou_stations to rows.second).forEach { (title, row) ->
+            mixRowsOf(mixes).forEach { (title, row) ->
                 if (row.isNotEmpty()) item(key = "mixes:$title") {
                     val tiles = androidx.compose.runtime.remember(row) { row.map { it.asPlaylist() } }
                     PageSection(appString(title)) {

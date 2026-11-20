@@ -85,10 +85,10 @@ import com.aurora.music.data.starredQueue
 import com.aurora.music.foryou.GeneratedMix
 import com.aurora.music.foryou.MIX_COVER_PREFIX
 import com.aurora.music.foryou.MIX_KIND
-import com.aurora.music.foryou.MixKind
 import com.aurora.music.localization.appPlural
 import com.aurora.music.localization.appString
 import com.aurora.music.localization.asPlaylist
+import com.aurora.music.localization.mixRowsOf
 import com.aurora.music.model.Album
 import com.aurora.music.model.Playlist
 import com.aurora.music.model.Song
@@ -157,9 +157,8 @@ internal fun HomeSpotlight(
     val recent = remember(data.recentlyPlayed, hidden) { if (HomeSection.RECENT in hidden) emptyList() else data.recentlyPlayed.take(6) }
     val chart = remember(data.mostPlayed, hidden) { if (HomeSection.MOST in hidden) emptyList() else data.mostPlayed.take(5) }
     val featured = data.starred.firstOrNull().takeIf { HomeSection.FAVOURITE !in hidden }
-    val (forYou, stations) = remember(mixes, state.selectedFeed) {
-        if (state.selectedFeed == "library") mixes.partition { it.kind != MixKind.STATION } else emptyList<GeneratedMix>() to emptyList<GeneratedMix>()
-    }
+    val mixRows = remember(mixes, state.selectedFeed) { if (state.selectedFeed == "library") mixRowsOf(mixes) else emptyList() }
+    val forYou = mixRows.firstOrNull { it.first == R.string.foryou_title }?.second.orEmpty()
     val beside = tablet && recent.isNotEmpty() && forYou.isNotEmpty()
     val clock = rememberEntrance()
     val listState = rememberLazyListState()
@@ -200,7 +199,7 @@ internal fun HomeSpotlight(
                     }
                 }
             }
-            listOf(R.string.foryou_title to forYou.takeIf { !beside }.orEmpty(), R.string.foryou_stations to stations).forEach { (title, row) ->
+            mixRows.filterNot { beside && it.first == R.string.foryou_title }.forEach { (title, row) ->
                 if (row.isNotEmpty()) {
                     val enter = entering()
                     item(key = "mixes:$title") {

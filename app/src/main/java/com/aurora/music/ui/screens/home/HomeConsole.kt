@@ -82,11 +82,12 @@ import com.aurora.music.data.label
 import com.aurora.music.data.starredQueue
 import com.aurora.music.foryou.GeneratedMix
 import com.aurora.music.foryou.MIX_KIND
-import com.aurora.music.foryou.MixKind
 import com.aurora.music.localization.AppStrings
 import com.aurora.music.localization.appPlural
 import com.aurora.music.localization.appString
 import com.aurora.music.localization.asPlaylist
+import com.aurora.music.localization.mixRowsOf
+import com.aurora.music.localization.rowTitle
 import com.aurora.music.localization.localizedMediaType
 import com.aurora.music.localization.localizedSignalLabel
 import com.aurora.music.model.Album
@@ -165,15 +166,12 @@ internal fun HomeConsole(
     val hero = remember(data.newReleases, data.sections, hidden) { if (HomeSection.HERO in hidden) null else heroesOf(data).firstOrNull() }
     val chart = remember(data.mostPlayed, hidden) { if (HomeSection.MOST in hidden) emptyList() else data.mostPlayed.take(4) }
     val favourite = data.starred.firstOrNull().takeIf { HomeSection.FAVOURITE !in hidden }
-    val (forYou, stations) = remember(mixes, state.selectedFeed) {
-        if (state.selectedFeed == "library") mixes.partition { it.kind != MixKind.STATION } else emptyList<GeneratedMix>() to emptyList<GeneratedMix>()
+    val mixRows = remember(mixes, state.selectedFeed) { if (state.selectedFeed == "library") mixRowsOf(mixes) else emptyList() }
+    val featured = remember(mixRows, sections, blank) {
+        if (blank) null else featuredOf(mixRows.firstOrNull()?.second?.firstOrNull(), sections.firstOrNull())
     }
-    val featured = remember(forYou, stations, sections, blank) {
-        if (blank) null else featuredOf(forYou.firstOrNull() ?: stations.firstOrNull(), sections.firstOrNull())
-    }
-    val shelfMixes = remember(forYou, stations, featured) {
-        listOf(R.string.foryou_title to forYou, R.string.foryou_stations to stations)
-            .map { (title, row) -> title to row.filterNot { it.id == featured?.mix }.map { it.asPlaylist() } }
+    val shelfMixes = remember(mixRows, featured) {
+        mixRows.map { (title, row) -> title to row.filterNot { it.id == featured?.mix }.map { it.asPlaylist() } }
     }
     // feeds and library views are the same choices in the same order; only their ids can differ
     val view = remember(state.feeds, state.selectedFeed) {
@@ -356,7 +354,7 @@ internal fun titleCase(text: String): String {
 
 private fun featuredOf(mix: GeneratedMix?, section: HomeFeedSection?): Featured? {
     if (mix != null) return mix.asPlaylist().let {
-        Featured(appString(if (mix.kind == MixKind.STATION) R.string.foryou_stations else R.string.foryou_title), it.title, it.subtitle, it.coverUrl, it.accent, it.id, null)
+        Featured(appString(mix.rowTitle()), it.title, it.subtitle, it.coverUrl, it.accent, it.id, null)
     }
     val label = section?.title ?: return null
     return when (val item = section.items.getOrNull(1)) {

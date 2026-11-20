@@ -106,10 +106,10 @@ import com.aurora.music.desktop.ui.LocalDesktopContainer
 import com.aurora.music.foryou.GeneratedMix
 import com.aurora.music.foryou.MIX_COVER_PREFIX
 import com.aurora.music.foryou.MIX_KIND
-import com.aurora.music.foryou.MixKind
 import com.aurora.music.localization.appPlural
 import com.aurora.music.localization.appString
 import com.aurora.music.localization.asPlaylist
+import com.aurora.music.localization.mixRowsOf
 import com.aurora.music.model.Album
 import com.aurora.music.model.Artist
 import com.aurora.music.model.Playlist
@@ -193,9 +193,8 @@ internal fun HomeDrift(
     val heroes = remember(data.newReleases, data.sections, hidden) { if (HomeSection.HERO in hidden) emptyList() else heroesOf(data) }
     val heroAlbums = if (HomeSection.HERO in hidden) 0 else HeroCount
     val recent = if (HomeSection.RECENT in hidden) emptyList() else data.recentlyPlayed
-    val (forYou, stations) = remember(mixes, state.selectedFeed) {
-        (if (state.selectedFeed == "library") mixes else emptyList()).partition { it.kind != MixKind.STATION }
-            .let { (own, artists) -> own.map { it.asPlaylist() } to artists.map { it.asPlaylist() } }
+    val mixShelves = remember(mixes, state.selectedFeed) {
+        mixRowsOf(if (state.selectedFeed == "library") mixes else emptyList()).map { (title, row) -> title to row.map { it.asPlaylist() } }
     }
     val history = LocalDesktopContainer.current.playHistory
     val streak by produceState(0, history) { value = withContext(Dispatchers.Default) { history.streak().first } }
@@ -213,7 +212,7 @@ internal fun HomeDrift(
         fun covers(key: String, title: Int, items: List<Album>) = if (items.isEmpty()) null else Block(key, SHELF) { paired, _ ->
             Section(appString(title)) { Shelf(items, paired, { it.id }) { album, slot -> AlbumTile(album, slot) { onOpenDetail("album", album.id) } } }
         }
-        val mixRows = listOfNotNull(stacks("mixes", R.string.foryou_title, MIX_KIND, forYou), stacks("stations", R.string.foryou_stations, MIX_KIND, stations))
+        val mixRows = mixShelves.mapNotNull { (title, row) -> stacks("mixes:$title", title, MIX_KIND, row) }
         val lead = listOfNotNull(
             data.mostPlayed.take(5).takeIf { it.isNotEmpty() && HomeSection.MOST !in hidden }?.let { chart ->
                 Block("most", TALL) { _, _ -> Section(appString(R.string.text_most_played_14202e)) { Chart(chart) { onOpenDetail("album", it.id) } } }

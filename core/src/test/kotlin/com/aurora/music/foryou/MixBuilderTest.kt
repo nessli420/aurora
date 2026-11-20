@@ -238,7 +238,7 @@ class MixBuilderTest {
     @Test fun aPlayingEditionIsFollowedByItsSlotOrTheNewTimeOfDay() {
         val tiles = listOf(GeneratedMix("time-evening", MixKind.TIME, 2), GeneratedMix("daily-1", MixKind.DAILY, 2),
             GeneratedMix("daily-2", MixKind.DAILY, 2), GeneratedMix("artist-1", MixKind.STATION, 2),
-            GeneratedMix("genre-shoegaze", MixKind.GENRE, 2), GeneratedMix("repeat", MixKind.REPEAT, 2), GeneratedMix("song-1", MixKind.STATION, 2, name = "Another Song"))
+            GeneratedMix("genre-shoegaze", MixKind.GENRE, 2), GeneratedMix("repeat", MixKind.REPEAT, 2), GeneratedMix("song-1", MixKind.SONG, 2, name = "Another Song"))
         assertEquals("a genre mix stays its genre's", "genre-shoegaze@2", mixSuccessor("genre-shoegaze@1", tiles)?.id)
         assertEquals("repeat@2", mixSuccessor("repeat@1", tiles)?.id)
         assertNull("the next day's song station is another song's", mixSuccessor("song-1@1", tiles))
@@ -366,7 +366,7 @@ class MixBuilderTest {
         val around = (1..40).map { song("around$it", "Neighbour ${it % 20}") }
         val material = Station(seed.artist, emptyList(), around + around.take(6) + seed + Song("mixtape", "Rock Mix Vol 2", "DJ Nobody", "", "", 4000), seed)
         val mix = build(events = emptyList(), known = many, stations = listOf(material)).slot("song-1")!!
-        assertEquals(MixKind.STATION, mix.kind)
+        assertEquals(MixKind.SONG, mix.kind)
         assertEquals(seed.title, mix.name)
         assertEquals(seed.artist, mix.artists.first())
         assertEquals("it opens with the song, which is in once", listOf(seed.id), mix.songs.filter { it.id == seed.id }.map { it.id }.also { assertEquals(seed.id, mix.songs.first().id) })
@@ -377,6 +377,8 @@ class MixBuilderTest {
         val shown = mapOf(MixBuilder.STATION_SONGS to songs.associate { mixTrackKey(it.song!!.artist, it.song!!.title) to clock.day })
         val next = MixBuilder.prepare(input(events = emptyList(), known = many, shown = shown, at = MixClock(now + day, 0))).stationSeeds.mapNotNull { it.song }
         assertTrue("yesterday's songs sit out", next.map { it.id }.intersect(songs.map { it.song!!.id }.toSet()).isEmpty())
+        assertTrue("its own switch", MixBuilder.prepare(MixInput(emptyList(), clock, many, kinds = setOf(MixKind.STATION))).stationSeeds.none { it.song != null })
+        assertTrue(MixBuilder.prepare(MixInput(emptyList(), clock, many, kinds = setOf(MixKind.SONG))).stationSeeds.all { it.song != null })
     }
 
     @Test fun switchedOffKindsAreNotBuilt() {

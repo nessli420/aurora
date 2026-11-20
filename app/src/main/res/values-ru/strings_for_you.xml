@@ -14,10 +14,11 @@
     <string name="foryou_saved">"Копия сохранена в медиатеке"</string>
     <string name="foryou_removed">"Сохранённая копия удалена"</string>
     <string name="foryou_station">"Радио: %1$s"</string>
-    <string name="foryou_stations">"Радио"</string>
+    <string name="foryou_stations">"Радио артистов"</string>
     <string name="foryou_genre">"Микс: %1$s"</string>
     <string name="foryou_repeat">"На повторе"</string>
     <string name="foryou_rewind">"Перемотка"</string>
     <string name="foryou_setting_genres">"Миксы по жанрам"</string>
     <string name="foryou_setting_repeat">"На повторе и Перемотка"</string>
+    <string name="foryou_song_stations">"Радио по трекам"</string>
 </resources>

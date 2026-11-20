@@ -341,6 +341,7 @@ fun AppearanceScreen(contentPadding: PaddingValues, onBack: () -> Unit, page: St
                         HomeSection.MIX_RECOMMENDED to appString(R.string.foryou_recommended),
                         HomeSection.MIX_DISCOVER to appString(R.string.foryou_discover),
                         HomeSection.MIX_STATIONS to appString(R.string.foryou_stations),
+                        HomeSection.MIX_SONG_STATIONS to appString(R.string.foryou_song_stations),
                         HomeSection.MIX_GENRES to appString(R.string.foryou_setting_genres),
                         HomeSection.MIX_REPEAT to appString(R.string.foryou_setting_repeat),
                     )

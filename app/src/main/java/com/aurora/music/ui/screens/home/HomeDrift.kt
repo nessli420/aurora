@@ -87,10 +87,10 @@ import com.aurora.music.data.ThemeStyle
 import com.aurora.music.data.starredQueue
 import com.aurora.music.foryou.GeneratedMix
 import com.aurora.music.foryou.MIX_KIND
-import com.aurora.music.foryou.MixKind
 import com.aurora.music.localization.appPlural
 import com.aurora.music.localization.appString
 import com.aurora.music.localization.asPlaylist
+import com.aurora.music.localization.mixRowsOf
 import com.aurora.music.model.Album
 import com.aurora.music.model.Song
 import com.aurora.music.model.accent
@@ -154,9 +154,7 @@ internal fun HomeDrift(
     val heroes = remember(data.newReleases, data.sections, hidden) { if (HomeSection.HERO in hidden) emptyList() else heroesOf(data) }
     val chart = remember(data.mostPlayed, hidden) { if (HomeSection.MOST in hidden) emptyList() else data.mostPlayed.take(5) }
     val featured = data.starred.firstOrNull().takeIf { HomeSection.FAVOURITE !in hidden }
-    val (forYou, stations) = remember(mixes, state.selectedFeed) {
-        if (state.selectedFeed == "library") mixes.partition { it.kind != MixKind.STATION } else emptyList<GeneratedMix>() to emptyList<GeneratedMix>()
-    }
+    val mixRows = remember(mixes, state.selectedFeed) { if (state.selectedFeed == "library") mixRowsOf(mixes) else emptyList() }
     val clock = rememberEntrance()
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val width = maxWidth
@@ -206,7 +204,7 @@ internal fun HomeDrift(
                 }
             }
 
-            listOf(R.string.foryou_title to forYou, R.string.foryou_stations to stations).forEach { (title, row) ->
+            mixRows.forEach { (title, row) ->
                 if (row.isNotEmpty()) section("mixes:$title") {
                     val tiles = remember(row) { row.map { it.asPlaylist() } }
                     DriftShelf(appString(title)) {

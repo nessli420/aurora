@@ -19,7 +19,7 @@ import kotlin.math.pow
 import kotlin.math.sqrt
 import kotlin.random.Random
 
-enum class MixKind { TIME, DAILY, RECOMMENDED, DISCOVER, STATION, GENRE, REPEAT, REWIND }
+enum class MixKind { TIME, DAILY, RECOMMENDED, DISCOVER, STATION, GENRE, REPEAT, REWIND, SONG }
 
 // with a song the station is that song's, not the artist's
 class StationSeed(val artist: String, val songs: List<Song>, val song: Song? = null)
@@ -83,7 +83,7 @@ fun queueMix(queue: List<Song>, index: Int): String? {
 fun mixSuccessor(playing: String, tiles: List<GeneratedMix>): GeneratedMix? {
     if (tiles.any { it.id == playing }) return null
     val slot = mixSlotOf(playing)
-    return tiles.firstOrNull { it.kind != MixKind.STATION && if (slot.startsWith("time-")) it.kind == MixKind.TIME else it.slot == slot }
+    return tiles.firstOrNull { it.kind != MixKind.STATION && it.kind != MixKind.SONG && if (slot.startsWith("time-")) it.kind == MixKind.TIME else it.slot == slot }
 }
 
 // behind the playing song once its mix moved on: what the listener queued themself, then the new edition without what was heard
@@ -222,8 +222,8 @@ object MixBuilder {
     const val MIN_DISCOVER = 10
     const val MAX_DAILY = 6
     const val MAX_STATIONS = 5
-    const val MAX_SONG_STATIONS = 4
-    const val MAX_GENRES = 4
+    const val MAX_SONG_STATIONS = 6
+    const val MAX_GENRES = 6
     const val MIN_REPEAT = 10
     // the pseudo slots station artists and station songs rest under, next to the track keys of real slots
     const val STATION_ARTISTS = "station-artists"
@@ -264,7 +264,7 @@ object MixBuilder {
         MixKind.DAILY, MixKind.TIME, MixKind.GENRE -> 1
         MixKind.RECOMMENDED, MixKind.REWIND -> 3
         MixKind.DISCOVER -> 7
-        MixKind.STATION -> 2
+        MixKind.STATION, MixKind.SONG -> 2
         MixKind.REPEAT -> 0
     }
 
@@ -278,6 +278,7 @@ object MixBuilder {
         MixKind.GENRE -> "genre-" + name.replace(' ', '-')
         MixKind.REPEAT -> "repeat"
         MixKind.REWIND -> "rewind"
+        MixKind.SONG -> SONG_SLOT + index
     }
 
     fun build(input: MixInput): List<GeneratedMix> = Build(input).run(input.stations)
@@ -516,14 +517,13 @@ object MixBuilder {
         }
 
         fun stationSeeds(): List<StationSeed> {
-            if (MixKind.STATION !in input.kinds) return emptyList()
             val random = Random(seedFor(STATION_ARTISTS))
             val shown = input.shown[STATION_ARTISTS].orEmpty()
-            val artists = topArtists.take(STATION_POOL).filter { it.key !in NO_ARTIST }
+            val artists = (if (MixKind.STATION in input.kinds) topArtists.take(STATION_POOL) else emptyList()).filter { it.key !in NO_ARTIST }
                 .map { Triple(it, random.nextDouble().pow(1.0 / it.love), shown[it.key]?.let { day -> clock.day - day in 1..rest(MixKind.STATION) } == true) }
                 .sortedWith(compareBy<Triple<Artist, Double, Boolean>> { it.third }.thenByDescending { it.second }).take(MAX_STATIONS)
             return artists.map { (artist, _, _) -> StationSeed(artist.name, artist.tracks.sortedWith(compareByDescending<Track> { love(it) }.thenBy { it.song.id }).map { it.song }) } +
-                songSeeds(artists.mapTo(HashSet()) { it.first.key })
+                if (MixKind.SONG in input.kinds) songSeeds(artists.mapTo(HashSet()) { it.first.key }) else emptyList()
         }
 
         // loved songs start stations of their own: one per artist, none for an artist who has a station today
@@ -549,10 +549,10 @@ object MixBuilder {
                 evidence.merge(t.key, 1, Int::plus)
                 around.putIfAbsent(t.key, t)
             }
-            val slot = SONG_SLOT + index
-            val picked = choose(MixKind.STATION, slot, around.values.map { it to 0.5 + 0.5 * minOf(evidence[it.key] ?: 1, 3) + 0.5 * minOf(fit(it), 2.0) }, 2, count = TARGET - 1)
+            val slot = slot(MixKind.SONG, index)
+            val picked = choose(MixKind.SONG, slot, around.values.map { it to 0.5 + 0.5 * minOf(evidence[it.key] ?: 1, 3) + 0.5 * minOf(fit(it), 2.0) }, 2, count = TARGET - 1)
             if (picked.size + 1 < MIN) return null
-            val mix = mix(MixKind.STATION, slot, picked, index)
+            val mix = mix(MixKind.SONG, slot, picked, index)
             val names = listOf(material.artist) + mix.artists.filter { mixArtistKey(it) != seed.artist }.take(2)
             return mix.copy(artists = names, songs = listOf(seed.song) + mix.songs, art = seed.song.artworkUrl, name = seed.song.title)
         }
@@ -645,10 +645,8 @@ object MixBuilder {
             if (MixKind.RECOMMENDED in input.kinds) recommended(taken)?.let(out::add)
             if (MixKind.REWIND in input.kinds) rewind()?.let(out::add)
             if (MixKind.DISCOVER in input.kinds) discover(taken)?.let(out::add)
-            if (MixKind.STATION in input.kinds) {
-                stations.filter { it.song == null }.forEach { material -> station(out.count { it.kind == MixKind.STATION } + 1, material)?.let(out::add) }
-                stations.filter { it.song != null }.forEach { material -> songStation(out.count { it.slot.startsWith(SONG_SLOT) } + 1, material)?.let(out::add) }
-            }
+            if (MixKind.STATION in input.kinds) stations.filter { it.song == null }.forEach { material -> station(out.count { it.kind == MixKind.STATION } + 1, material)?.let(out::add) }
+            if (MixKind.SONG in input.kinds) stations.filter { it.song != null }.forEach { material -> songStation(out.count { it.kind == MixKind.SONG } + 1, material)?.let(out::add) }
             return out
         }
 

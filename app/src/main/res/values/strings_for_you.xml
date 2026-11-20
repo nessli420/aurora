@@ -14,10 +14,11 @@
     <string name="foryou_saved">"Saved a copy to your Library"</string>
     <string name="foryou_removed">"Removed the saved copy"</string>
     <string name="foryou_station">"%1$s Radio"</string>
-    <string name="foryou_stations">"Stations"</string>
+    <string name="foryou_stations">"Artist stations"</string>
     <string name="foryou_genre">"%1$s Mix"</string>
     <string name="foryou_repeat">"On Repeat"</string>
     <string name="foryou_rewind">"Rewind"</string>
     <string name="foryou_setting_genres">"Genre mixes"</string>
     <string name="foryou_setting_repeat">"On Repeat and Rewind"</string>
+    <string name="foryou_song_stations">"Song stations"</string>
 </resources>

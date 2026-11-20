@@ -258,7 +258,7 @@ class MadeForYouTest {
     @Test fun aStationAsksTheSourcesForItsArtistAndWearsTheirFace() = runBlocking {
         val w = World()
         w.made.refresh()
-        val stations = w.made.mixes.value.filter { it.kind == MixKind.STATION && it.name.isEmpty() }
+        val stations = w.made.mixes.value.filter { it.kind == MixKind.STATION }
         assertEquals(MixBuilder.MAX_STATIONS, stations.size)
         assertEquals((1..stations.size).map { "artist-$it" }, stations.map { it.slot })
         stations.forEach { station ->
@@ -273,7 +273,7 @@ class MadeForYouTest {
         assertEquals(stations.size, stations.map { it.artists.first() }.distinct().size)
 
         // the sixth artist has no station of their own, so one of their songs gets one
-        val song = w.made.mixes.value.single { it.kind == MixKind.STATION && it.name.isNotEmpty() }
+        val song = w.made.mixes.value.single { it.kind == MixKind.SONG }
         assertEquals("song-1", song.slot)
         assertEquals(song.songs.first().title, song.name)
         assertTrue(song.artists.first() !in stations.map { it.artists.first() } && song.songs.first().artist == song.artists.first())
@@ -283,13 +283,13 @@ class MadeForYouTest {
 
         time += day
         w.made.refresh()
-        val next = w.made.mixes.value.filter { it.kind == MixKind.STATION && it.name.isEmpty() }
+        val next = w.made.mixes.value.filter { it.kind == MixKind.STATION }
         assertNotEquals("and another song has the station the next day", song.name, w.made.mixes.value.firstOrNull { it.slot == "song-1" }?.name)
         assertTrue("with six artists and five stations, the one that sat out is in today", (next.map { it.artists.first() } - stations.map { it.artists.first() }.toSet()).isNotEmpty())
     }
 
     @Test fun eachMixWearsAPictureOfOneOfItsArtists() = runBlocking {
-        val w = World(MixKind.entries.toSet() - MixKind.STATION, extras = false)
+        val w = World(MixKind.entries.toSet() - MixKind.STATION - MixKind.SONG, extras = false)
         w.made.refresh()
         val mixes = w.made.mixes.value
         val daily = mixes.filter { it.kind == MixKind.DAILY }
@@ -454,7 +454,8 @@ class MadeForYouTest {
         assertEquals(MixKind.entries.toSet(), mixKinds(emptySet()))
         assertEquals(emptySet<MixKind>(), mixKinds(setOf(HomeSection.MIXES)))
         assertEquals(setOf(MixKind.TIME, MixKind.RECOMMENDED, MixKind.STATION),
-            mixKinds(setOf(HomeSection.MIX_DAILY, HomeSection.MIX_DISCOVER, HomeSection.MIX_GENRES, HomeSection.MIX_REPEAT, HomeSection.HERO)))
+            mixKinds(setOf(HomeSection.MIX_DAILY, HomeSection.MIX_DISCOVER, HomeSection.MIX_GENRES, HomeSection.MIX_REPEAT, HomeSection.MIX_SONG_STATIONS, HomeSection.HERO)))
+        assertEquals(MixKind.entries.toSet() - MixKind.SONG, mixKinds(setOf(HomeSection.MIX_SONG_STATIONS)))
         assertEquals(MixKind.entries.toSet() - MixKind.STATION, mixKinds(setOf(HomeSection.MIX_STATIONS)))
         assertEquals(MixKind.entries.toSet() - MixKind.GENRE, mixKinds(setOf(HomeSection.MIX_GENRES)))
         assertEquals("one switch for what comes straight from the history", MixKind.entries.toSet() - MixKind.REPEAT - MixKind.REWIND, mixKinds(setOf(HomeSection.MIX_REPEAT)))
