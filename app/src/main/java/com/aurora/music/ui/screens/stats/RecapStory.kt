@@ -1,6 +1,29 @@
 package com.aurora.music.ui.screens.stats
 
+import android.content.Context
 import android.graphics.Bitmap
+import android.net.Uri
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.ResolvingDataSource
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import com.aurora.music.data.AppContainer
+import com.aurora.music.model.Song
+import com.aurora.music.playback.PreferredPlayback
+import com.aurora.music.playback.YoutubeMediaSourceFactory
+import com.aurora.music.playback.YoutubeStreamException
+import com.aurora.music.playback.songMediaItem
+import com.aurora.music.viewmodel.PlayerViewModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -24,6 +47,8 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Flag
@@ -105,21 +130,37 @@ private const val SLIDE_MS = 7_000
 @Composable
 fun RecapStoryDialog(window: RecapWindow, onDismiss: () -> Unit, onOpenStats: (() -> Unit)? = null) {
     val context = LocalContext.current
-    val container = (context.applicationContext as AuroraApplication).container
+    val app = context.applicationContext as AuroraApplication
+    val container = app.container
     val prefs by container.settingsStore.insightsPrefs.collectAsStateWithLifecycle<InsightsPrefs?>(initialValue = null)
-    val slides by produceState<List<StorySlide>?>(null, window, prefs) {
+    val story by produceState<Pair<List<StorySlide>, List<List<PlayEvent>>>?>(null, window, prefs) {
         val insights = prefs ?: return@produceState
         value = withContext(Dispatchers.Default) {
             val zone = ZoneId.systemDefault()
             val from = window.start.atStartOfDay(zone).toInstant().toEpochMilli()
-            val report = if (!insights.enabled) null else runCatching {
-                Insights.build(container.listeningDetails.plays(from, window.end.atStartOfDay(zone).toInstant().toEpochMilli()),
-                    container.listeningDetails.firstArtistPlays(), from, zone)
-            }.getOrNull()
-            RecapStories.build(container.playHistory.snapshot(), window, report, insights.enabled && insights.places, zone = zone)
+            val plays = if (!insights.enabled) emptyList() else runCatching {
+                container.listeningDetails.plays(from, window.end.atStartOfDay(zone).toInstant().toEpochMilli())
+            }.getOrDefault(emptyList())
+            val report = if (!insights.enabled) null else runCatching { Insights.build(plays, container.listeningDetails.firstArtistPlays(), from, zone) }.getOrNull()
+            val history = container.playHistory.snapshot()
+            val slides = RecapStories.build(history, window, report, insights.enabled && insights.places, zone = zone)
+            slides to RecapStories.soundtrack(history, window, slides, plays, zone)
         }
     }
     val scope = rememberCoroutineScope()
+    val soundtrack = remember { StorySoundtrack(context, container, scope) }
+    val player = remember { ViewModelProvider(app)[PlayerViewModel::class.java] }
+    // the music that was playing pauses for the story and carries on after it
+    DisposableEffect(Unit) {
+        val wasPlaying = player.state.value.isPlaying
+        if (wasPlaying) player.togglePlay()
+        onDispose {
+            soundtrack.close()
+            if (wasPlaying && !player.state.value.isPlaying) player.togglePlay()
+        }
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { soundtrack.pause() }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { soundtrack.resume() }
     var status by remember { mutableStateOf<String?>(null) }
     var pending by remember { mutableStateOf<Bitmap?>(null) }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri ->
@@ -133,17 +174,90 @@ fun RecapStoryDialog(window: RecapWindow, onDismiss: () -> Unit, onOpenStats: ((
         }
     }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        val list = slides
+        val loaded = story
         when {
-            list == null -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { LoadingState(Modifier.align(Alignment.Center)) }
-            list.isEmpty() -> LaunchedEffect(Unit) { onDismiss() }
-            else -> StoryPlayer(window, list, status, onDismiss, onOpenStats) { image ->
+            loaded == null -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { LoadingState(Modifier.align(Alignment.Center)) }
+            loaded.first.isEmpty() -> LaunchedEffect(Unit) { onDismiss() }
+            else -> StoryPlayer(window, loaded.first, loaded.second, soundtrack, status, onDismiss, onOpenStats) { image ->
                 val bitmap = image.asAndroidBitmap()
                 pending = if (bitmap.config == Bitmap.Config.HARDWARE) bitmap.copy(Bitmap.Config.ARGB_8888, false) else bitmap
                 save.launch("Aurora-story-${window.key.replace(':', '-')}.png")
             }
         }
     }
+}
+
+// a player of its own, so story songs never touch the queue, the play history or scrobbling
+@androidx.annotation.OptIn(UnstableApi::class)
+private class StorySoundtrack(context: Context, private val container: AppContainer, private val scope: CoroutineScope) {
+    private val player: ExoPlayer
+    private val sources: YoutubeMediaSourceFactory
+    private var job: Job? = null
+    private var wanted: List<PlayEvent>? = null
+    private var current: String? = null
+    private val found = HashMap<String, Song>()
+    var muted = false
+        set(value) { field = value; player.volume = if (value) 0f else 1f }
+
+    init {
+        val resolver = container.youtubeResolver
+        val data = ResolvingDataSource.Factory(DefaultDataSource.Factory(context)) { spec ->
+            when (spec.uri.scheme) {
+                "aurora-yt" -> spec.withUri(Uri.parse(resolver.resolveSentinel(spec.uri) ?: throw YoutubeStreamException("This YouTube stream is unavailable.")))
+                "aurora-extension" -> spec.withUri(container.extensions.resolve(spec.uri))
+                else -> spec
+            }
+        }
+        sources = YoutubeMediaSourceFactory(DefaultMediaSourceFactory(data), resolver,
+            preferred = { PreferredPlayback.resolve(context, container.repository, it, container::localCopy) },
+            soundcloud = container::resolveSoundCloud, standIn = container::playOrStandIn)
+        player = ExoPlayer.Builder(context).setMediaSourceFactory(sources)
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
+            .build()
+    }
+
+    // a slide sharing the playing song lets it run on
+    fun play(candidates: List<PlayEvent>) {
+        if (candidates.isEmpty() || candidates == wanted) return
+        wanted = candidates
+        job?.cancel()
+        job = scope.launch {
+            val song = candidates.firstNotNullOfOrNull { find(it) } ?: return@launch
+            if (song.id == current) return@launch
+            current = song.id
+            fade(0f)
+            // start inside the song rather than at its intro
+            player.setMediaItem(songMediaItem(song, container.repository), song.durationSec * 400L)
+            player.prepare()
+            player.play()
+            withTimeoutOrNull(15_000) { while (player.playbackState != Player.STATE_READY) delay(50) } ?: return@launch
+            if (song.durationSec <= 0 && player.duration > 0) player.seekTo(player.duration * 2 / 5)
+            fade(1f)
+        }
+    }
+
+    // its own id first, then the same recording on the active source
+    private suspend fun find(play: PlayEvent): Song? = found[play.songId] ?: ((if (isImportedSongId(play.songId)) null
+        else runCatching { container.repository.songFor(play.songId) }.getOrNull())
+        ?: container.repository.findOnActive(Song(play.songId, play.title, play.artist, play.album, play.artworkUrl, play.durationSec)))
+        ?.also { found[play.songId] = it }
+
+    private suspend fun fade(to: Float) {
+        val from = player.volume
+        for (step in 1..12) {
+            player.volume = if (muted) 0f else from + (to - from) * step / 12f
+            delay(25)
+        }
+    }
+
+    // finds every slide's song up front and starts resolving the streams, so later slides start without a wait
+    fun warm(tracks: List<List<PlayEvent>>) {
+        scope.launch { tracks.distinct().forEach { list -> list.firstNotNullOfOrNull { find(it) }?.let { sources.prefetch(songMediaItem(it, container.repository)) } } }
+    }
+
+    fun pause() = player.pause()
+    fun resume() { if (current != null) player.play() }
+    fun close() { job?.cancel(); player.release() }
 }
 
 // the story window draws under the system bars, so their icons follow the slide's ink
@@ -184,8 +298,8 @@ private fun toneOf(slide: StorySlide): Tone = when (slide) {
 }
 
 @Composable
-private fun StoryPlayer(window: RecapWindow, slides: List<StorySlide>, status: String?, onClose: () -> Unit, onOpenStats: (() -> Unit)?,
-    onSave: (ImageBitmap) -> Unit) {
+private fun StoryPlayer(window: RecapWindow, slides: List<StorySlide>, tracks: List<List<PlayEvent>>, soundtrack: StorySoundtrack, status: String?,
+    onClose: () -> Unit, onOpenStats: (() -> Unit)?, onSave: (ImageBitmap) -> Unit) {
     val pager = rememberPagerState { slides.size }
     val scope = rememberCoroutineScope()
     val progress = remember { Animatable(0f) }
@@ -193,6 +307,9 @@ private fun StoryPlayer(window: RecapWindow, slides: List<StorySlide>, status: S
     var replay by remember { mutableIntStateOf(0) }
     var timed by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     val page = pager.settledPage
+    var muted by remember { mutableStateOf(soundtrack.muted) }
+    LaunchedEffect(tracks) { soundtrack.warm(tracks) }
+    LaunchedEffect(page) { soundtrack.play(tracks.getOrNull(page).orEmpty()) }
     // the timer runs only while the story is open and nobody holds it, the last slide stays put
     LaunchedEffect(page, replay, paused) {
         if (timed != page to replay) { timed = page to replay; progress.snapTo(0f) }
@@ -240,6 +357,10 @@ private fun StoryPlayer(window: RecapWindow, slides: List<StorySlide>, status: S
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("AURORA", Modifier.weight(1f).padding(start = 12.dp), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Black,
                     letterSpacing = 3.sp, color = ink)
+                IconButton(onClick = { muted = !muted; soundtrack.muted = muted }) {
+                    Icon(if (muted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
+                        appString(if (muted) R.string.story_unmute else R.string.text_mute_0f0973), tint = ink)
+                }
                 IconButton(onClick = onClose) { Icon(Icons.Filled.Close, appString(R.string.text_close_bbfa77), tint = ink) }
             }
         }
