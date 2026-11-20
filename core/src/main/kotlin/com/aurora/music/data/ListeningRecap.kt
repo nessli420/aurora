@@ -81,7 +81,7 @@ object ListeningRecaps {
     fun available(history: List<PlayEvent>, today: LocalDate = LocalDate.now(), zone: ZoneId = ZoneId.systemDefault()): List<RecapWindow> =
         history.map { Instant.ofEpochMilli(it.timestamp).atZone(zone).toLocalDate() }.distinct()
             .flatMap { date -> RecapPeriod.entries.filter { it != RecapPeriod.ALL }.map { RecapWindow.containing(it, date) } }
-            .distinctBy { it.key }.filter { !it.end.isAfter(today) }.sortedWith(compareByDescending<RecapWindow> { it.end }.thenByDescending { it.period.ordinal })
+            .distinctBy { it.key }.filter { !it.end.isAfter(today) || RecapStories.isOpen(it, today) }.sortedWith(compareByDescending<RecapWindow> { it.end }.thenByDescending { it.period.ordinal })
 }
 
 // an imported play whose export states no play time adds no minutes instead of a guessed track length

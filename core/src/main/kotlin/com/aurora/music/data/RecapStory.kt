@@ -34,12 +34,19 @@ sealed interface StorySlide {
 }
 
 object RecapStories {
-    fun supports(period: RecapPeriod): Boolean = period == RecapPeriod.MONTH || period == RecapPeriod.YEAR
+    // a year's story opens on 14 December, a month's on its second-last day; days and weeks have none
+    fun opensOn(window: RecapWindow): LocalDate? = when (window.period) {
+        RecapPeriod.MONTH -> window.end.minusDays(2)
+        RecapPeriod.YEAR -> window.start.withMonth(12).withDayOfMonth(14)
+        else -> null
+    }
+
+    fun isOpen(window: RecapWindow, today: LocalDate = LocalDate.now()): Boolean = opensOn(window)?.let { !today.isBefore(it) } ?: false
 
     // detailed is passed only while detailed statistics are on, places only while places are on; a slide without recorded data is left out
     fun build(history: List<PlayEvent>, window: RecapWindow, detailed: InsightsReport? = null, places: Boolean = false,
               today: LocalDate = LocalDate.now(), zone: ZoneId = ZoneId.systemDefault()): List<StorySlide> {
-        if (!supports(window.period)) return emptyList()
+        if (!isOpen(window, today)) return emptyList()
         val recap = ListeningRecaps.build(history, window, zone)
         if (recap.plays == 0 && recap.millis == 0L) return emptyList()
         val yearly = window.period == RecapPeriod.YEAR

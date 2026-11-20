@@ -126,7 +126,7 @@ fun ListeningStatsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onPl
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     TextButton({ editingEarlier = true }) { Text(appString(if (earlierMs > 0) R.string.text_edit_530164 else R.string.earlier_listening_add)) }
                 }
-                if (RecapStories.supports(window.period) && (recap.plays > 0 || recap.millis > 0)) {
+                if (RecapStories.isOpen(window) && (recap.plays > 0 || recap.millis > 0)) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).paperClip(RoundedCornerShape(18.dp))
                         .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.tertiaryContainer)))
                         .pressClickable { playingStory = true }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {

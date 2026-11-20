@@ -47,7 +47,27 @@ class RecapStoryTest {
         val fact = slides.one<StorySlide.Facts>().facts.single() as FunFact.OnRepeat
         assertEquals(3, fact.plays); assertEquals(LocalDate.of(2026, 6, 4), fact.day)
         assertFalse(slides.one<StorySlide.Intro>().inProgress)
-        assertTrue(RecapStories.build(history, june, today = LocalDate.of(2026, 6, 10), zone = utc).one<StorySlide.Intro>().inProgress)
+        assertTrue(RecapStories.build(history, june, today = LocalDate.of(2026, 6, 28), zone = utc).isEmpty())
+        assertTrue(RecapStories.build(history, june, today = LocalDate.of(2026, 6, 29), zone = utc).one<StorySlide.Intro>().inProgress)
+    }
+
+    @Test fun storiesOpenOnTheSecondLastDayOfAMonthAndOn14December() {
+        assertEquals(LocalDate.of(2024, 2, 28), RecapStories.opensOn(RecapWindow.containing(RecapPeriod.MONTH, LocalDate.of(2024, 2, 1))))
+        assertEquals(LocalDate.of(2025, 2, 27), RecapStories.opensOn(RecapWindow.containing(RecapPeriod.MONTH, LocalDate.of(2025, 2, 1))))
+        assertEquals(LocalDate.of(2026, 11, 29), RecapStories.opensOn(RecapWindow.containing(RecapPeriod.MONTH, LocalDate.of(2026, 11, 5))))
+        assertEquals(LocalDate.of(2026, 12, 30), RecapStories.opensOn(RecapWindow.containing(RecapPeriod.MONTH, LocalDate.of(2026, 12, 5))))
+        val year = RecapWindow.containing(RecapPeriod.YEAR, LocalDate.of(2026, 3, 1))
+        assertFalse(RecapStories.isOpen(year, LocalDate.of(2026, 12, 13)))
+        assertTrue(RecapStories.isOpen(year, LocalDate.of(2026, 12, 14)))
+        assertFalse(RecapStories.isOpen(RecapWindow.containing(RecapPeriod.WEEK, LocalDate.of(2026, 3, 1)), LocalDate.of(2027, 1, 1)))
+        val history = listOf(PlayEvent("s", "Song", "Artist", "", "", "", "", 200, LocalDateTime.of(2026, 11, 5, 20, 0).toInstant(utc).toEpochMilli(), 180_000))
+        fun inbox(today: LocalDate) = ListeningRecaps.available(history, today, utc).map { it.key }.toSet()
+        assertFalse("MONTH:2026-11-01" in inbox(LocalDate.of(2026, 11, 28)))
+        assertTrue("MONTH:2026-11-01" in inbox(LocalDate.of(2026, 11, 29)))
+        assertFalse("YEAR:2026-01-01" in inbox(LocalDate.of(2026, 12, 13)))
+        assertTrue("YEAR:2026-01-01" in inbox(LocalDate.of(2026, 12, 14)))
+        assertTrue(RecapStories.build(history, year, today = LocalDate.of(2026, 12, 13), zone = utc).isEmpty())
+        assertTrue(RecapStories.build(history, year, today = LocalDate.of(2026, 12, 14), zone = utc).isNotEmpty())
     }
 
     @Test fun yearlyStoryLeavesOutDetailedAndPlaceSlidesWhileThoseAreOff() {

@@ -101,7 +101,7 @@ fun RecapInboxScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOpen: 
     val remaining = windows.drop(1)
     fun open(window: RecapWindow) { inbox.markRead(setOf(window.key)); onOpen(window) }
     var story by remember { mutableStateOf<RecapWindow?>(null) }
-    fun play(window: RecapWindow): (() -> Unit)? = if (!RecapStories.supports(window.period)) null else ({ inbox.markRead(setOf(window.key)); story = window })
+    fun play(window: RecapWindow): (() -> Unit)? = if (!RecapStories.isOpen(window)) null else ({ inbox.markRead(setOf(window.key)); story = window })
     story?.let { window -> RecapStoryDialog(window, { story = null }) { story = null; onOpen(window) } }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
