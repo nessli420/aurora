@@ -2,6 +2,8 @@ package com.aurora.music.ui.screens.stats
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.net.Uri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
@@ -187,17 +189,24 @@ fun RecapStoryDialog(window: RecapWindow, onDismiss: () -> Unit, onOpenStats: ((
     }
 }
 
-// a player of its own, so story songs never touch the queue, the play history or scrobbling
+// one player per song, buffered at its start point before its slide comes up, so music starts with the slide;
+// players of their own, so story songs never touch the queue, the play history or scrobbling
 @androidx.annotation.OptIn(UnstableApi::class)
-private class StorySoundtrack(context: Context, private val container: AppContainer, private val scope: CoroutineScope) {
-    private val player: ExoPlayer
+private class StorySoundtrack(private val context: Context, private val container: AppContainer, private val scope: CoroutineScope) {
     private val sources: YoutubeMediaSourceFactory
+    private val players = HashMap<String, ExoPlayer>()
+    private val found = HashMap<String, Song>()
     private var job: Job? = null
     private var wanted: List<PlayEvent>? = null
-    private var current: String? = null
-    private val found = HashMap<String, Song>()
+    private var current: ExoPlayer? = null
+    private var foreground = true
+    private val audio = context.getSystemService(AudioManager::class.java)
+    private val attributes = AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build()
+    // the players share one focus request, since each holding its own would make them pause one another
+    private val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setAudioAttributes(attributes.audioAttributesV21.audioAttributes)
+        .setOnAudioFocusChangeListener { if (it < 0) current?.pause() else if (foreground) current?.play() }.build()
     var muted = false
-        set(value) { field = value; player.volume = if (value) 0f else 1f }
+        set(value) { field = value; players.values.forEach { it.volume = if (value || it !== current) 0f else 1f } }
 
     init {
         val resolver = container.youtubeResolver
@@ -211,9 +220,21 @@ private class StorySoundtrack(context: Context, private val container: AppContai
         sources = YoutubeMediaSourceFactory(DefaultMediaSourceFactory(data), resolver,
             preferred = { PreferredPlayback.resolve(context, container.repository, it, container::localCopy) },
             soundcloud = container::resolveSoundCloud, standIn = container::playOrStandIn)
-        player = ExoPlayer.Builder(context).setMediaSourceFactory(sources)
-            .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
-            .build()
+    }
+
+    // starts inside the song rather than at its intro, and loops so a long story never runs out of music
+    private fun playerFor(song: Song): ExoPlayer = players.getOrPut(song.id) {
+        ExoPlayer.Builder(context).setMediaSourceFactory(sources).setAudioAttributes(attributes, false).build().apply {
+            volume = 0f
+            repeatMode = Player.REPEAT_MODE_ONE
+            setMediaItem(songMediaItem(song, container.repository), song.durationSec * 400L)
+            prepare()
+        }
+    }
+
+    // finds every slide's song up front and buffers it
+    fun warm(tracks: List<List<PlayEvent>>) {
+        scope.launch { tracks.distinct().take(MAX_SONGS).forEach { list -> list.firstNotNullOfOrNull { find(it) }?.let(::playerFor) } }
     }
 
     // a slide sharing the playing song lets it run on
@@ -223,16 +244,26 @@ private class StorySoundtrack(context: Context, private val container: AppContai
         job?.cancel()
         job = scope.launch {
             val song = candidates.firstNotNullOfOrNull { find(it) } ?: return@launch
-            if (song.id == current) return@launch
-            current = song.id
-            fade(0f)
-            // start inside the song rather than at its intro
-            player.setMediaItem(songMediaItem(song, container.repository), song.durationSec * 400L)
-            player.prepare()
-            player.play()
-            withTimeoutOrNull(15_000) { while (player.playbackState != Player.STATE_READY) delay(50) } ?: return@launch
-            if (song.durationSec <= 0 && player.duration > 0) player.seekTo(player.duration * 2 / 5)
-            fade(1f)
+            val next = playerFor(song)
+            if (next === current && next.playWhenReady) return@launch
+            if (current == null) audio.requestAudioFocus(focus)
+            val mark = next.currentPosition
+            if (foreground) next.play()
+            // the song before keeps playing until this one's audio clock moves, so a slide never falls silent between songs
+            withTimeoutOrNull(15_000) { while (!next.isPlaying || next.currentPosition in mark until mark + 200) delay(50) } ?: return@launch
+            current = next
+            if (song.durationSec <= 0 && next.duration > 0 && next.currentPosition < 1_000) next.seekTo(next.duration * 2 / 5)
+            // fades out whatever else still sounds, a slide swiped past mid-fade included
+            val others = players.values.filter { it !== next && it.playWhenReady }
+            val from = others.associateWith { it.volume }
+            val start = next.volume
+            for (step in 1..16) {
+                val t = step / 16f
+                others.forEach { it.volume = from.getValue(it) * (1 - t) }
+                next.volume = if (muted) 0f else start + (1f - start) * t
+                delay(25)
+            }
+            others.forEach { it.pause() }
         }
     }
 
@@ -242,22 +273,15 @@ private class StorySoundtrack(context: Context, private val container: AppContai
         ?: container.repository.findOnActive(Song(play.songId, play.title, play.artist, play.album, play.artworkUrl, play.durationSec)))
         ?.also { found[play.songId] = it }
 
-    private suspend fun fade(to: Float) {
-        val from = player.volume
-        for (step in 1..12) {
-            player.volume = if (muted) 0f else from + (to - from) * step / 12f
-            delay(25)
-        }
+    fun pause() { foreground = false; players.values.forEach { it.pause() } }
+    fun resume() { foreground = true; current?.play() }
+    fun close() {
+        job?.cancel()
+        players.values.forEach { it.release() }
+        audio.abandonAudioFocusRequest(focus)
     }
 
-    // finds every slide's song up front and starts resolving the streams, so later slides start without a wait
-    fun warm(tracks: List<List<PlayEvent>>) {
-        scope.launch { tracks.distinct().forEach { list -> list.firstNotNullOfOrNull { find(it) }?.let { sources.prefetch(songMediaItem(it, container.repository)) } } }
-    }
-
-    fun pause() = player.pause()
-    fun resume() { if (current != null) player.play() }
-    fun close() { job?.cancel(); player.release() }
+    private companion object { const val MAX_SONGS = 6 }
 }
 
 // the story window draws under the system bars, so their icons follow the slide's ink
