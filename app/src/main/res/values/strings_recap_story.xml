@@ -38,4 +38,5 @@
     <string name="story_card_genre">Top genre</string>
     <string name="story_full_recap">See the full recap</string>
     <string name="story_replay">Watch again</string>
+    <string name="story_unmute">Unmute</string>
 </resources>

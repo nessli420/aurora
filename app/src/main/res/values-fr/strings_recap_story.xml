@@ -38,4 +38,5 @@
     <string name="story_card_genre">Genre principal</string>
     <string name="story_full_recap">Voir le récap complet</string>
     <string name="story_replay">Revoir</string>
+    <string name="story_unmute">Réactiver le son</string>
 </resources>

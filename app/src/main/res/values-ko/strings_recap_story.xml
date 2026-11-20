@@ -38,4 +38,5 @@
     <string name="story_card_genre">인기 장르</string>
     <string name="story_full_recap">전체 결산 보기</string>
     <string name="story_replay">다시 보기</string>
+    <string name="story_unmute">음소거 해제</string>
 </resources>

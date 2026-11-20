@@ -38,4 +38,5 @@
     <string name="story_card_genre">Главный жанр</string>
     <string name="story_full_recap">Открыть полный итог</string>
     <string name="story_replay">Смотреть снова</string>
+    <string name="story_unmute">Включить звук</string>
 </resources>

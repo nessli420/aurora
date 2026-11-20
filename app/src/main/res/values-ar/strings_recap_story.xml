@@ -38,4 +38,5 @@
     <string name="story_card_genre">النوع الأول</string>
     <string name="story_full_recap">عرض الملخص الكامل</string>
     <string name="story_replay">شاهد مرة أخرى</string>
+    <string name="story_unmute">إلغاء الكتم</string>
 </resources>

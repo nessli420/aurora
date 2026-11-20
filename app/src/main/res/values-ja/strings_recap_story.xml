@@ -38,4 +38,5 @@
     <string name="story_card_genre">トップジャンル</string>
     <string name="story_full_recap">すべての記録を見る</string>
     <string name="story_replay">もう一度見る</string>
+    <string name="story_unmute">ミュート解除</string>
 </resources>

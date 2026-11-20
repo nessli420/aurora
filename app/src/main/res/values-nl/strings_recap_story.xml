@@ -38,4 +38,5 @@
     <string name="story_card_genre">Topgenre</string>
     <string name="story_full_recap">Bekijk het hele overzicht</string>
     <string name="story_replay">Opnieuw bekijken</string>
+    <string name="story_unmute">Geluid aan</string>
 </resources>

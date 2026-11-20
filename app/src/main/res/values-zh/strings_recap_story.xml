@@ -38,4 +38,5 @@
     <string name="story_card_genre">热门流派</string>
     <string name="story_full_recap">查看完整回顾</string>
     <string name="story_replay">再看一次</string>
+    <string name="story_unmute">取消静音</string>
 </resources>
