@@ -4,8 +4,10 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Timeline
+import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.datasource.TransferListener
 import androidx.media3.exoplayer.drm.DrmSessionManagerProvider
 import androidx.media3.exoplayer.source.CompositeMediaSource
@@ -29,6 +31,10 @@ import kotlinx.coroutines.launch
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.coroutineContext
+
+// a youtube item's video decodes only while a surface shows it (a controller's surface reports -1), hidden its decoder rebuild at every join starved the audio
+internal fun TrackSelectionParameters.withVideoShown(surfaceWidth: Int, surfaceHeight: Int): TrackSelectionParameters =
+    buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, surfaceWidth == 0 && surfaceHeight == 0).build()
 
 /** A YouTube item that could not be resolved or opened; the service skips it instead of stopping. */
 class YoutubeStreamException(message: String, cause: Throwable? = null) : IOException(message, cause)

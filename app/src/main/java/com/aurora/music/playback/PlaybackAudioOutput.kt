@@ -159,6 +159,7 @@ internal class PlaybackAudioOutput(
                 }
                 super.buildAudioRenderers(context, extensionRendererMode, mediaCodecSelector, enableDecoderFallback,
                     audioSink, eventHandler, eventListener, out)
+                GaplessAudioRenderer.install(out, context, codecAdapterFactory, mediaCodecSelector, enableDecoderFallback, eventHandler, eventListener, audioSink)
             }
             override fun buildAudioSink(
                 context: Context,
@@ -209,7 +210,7 @@ internal class PlaybackAudioOutput(
                 }
                 return GaplessAudioSink(TappingAudioSink(exclusiveSink, visualizer, initialEvidence.beforeMeter, haptics,
                     onVolume = { initialEvidence.downstreamGain = it }) { initialEvidence.decoded = it }, ::gapMs,
-                    inert = true)
+                    inert = bitPerfect && usbMode == UsbOutputMode.DIRECT)
             }
         }
         // prefer ffmpeg decoder so non-flac content decodes to float32
@@ -253,6 +254,7 @@ internal class PlaybackAudioOutput(
                 out: java.util.ArrayList<androidx.media3.exoplayer.Renderer>) {
                 super.buildAudioRenderers(context, extensionRendererMode, mediaCodecSelector, enableDecoderFallback,
                     audioSink, eventHandler, eventListener, out)
+                GaplessAudioRenderer.install(out, context, codecAdapterFactory, mediaCodecSelector, enableDecoderFallback, eventHandler, eventListener, audioSink)
             }
             override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink {
                 val routedOutput = ConfirmedAudioRoute(context) { changed() }
@@ -269,7 +271,7 @@ internal class PlaybackAudioOutput(
                         { processing.outputRatePolicy }, { routedOutput.supportedSampleRates() }).also { wrapped -> fadeEvidence.precisionSink = wrapped }
                 } ?: base
                 return GaplessAudioSink(TappingAudioSink(sink, visualizer, fadeEvidence.beforeMeter,
-                    onVolume = { fadeEvidence.downstreamGain = it }) { fadeEvidence.decoded = it }, ::gapMs, inert = true)
+                    onVolume = { fadeEvidence.downstreamGain = it }) { fadeEvidence.decoded = it }, ::gapMs)
             }
         }
         return build(factory).also { attachSignalEvidence(it, fadeEvidence) }

@@ -150,7 +150,7 @@ class PlaybackService : MediaLibraryService() {
             // stop exoplayer reading the file while the native flac engine handles decode + usb
             com.decent.usbaudio.media3.UsbAudioSink.wrapLoadControl(loadControl) { output.usbSink?.isNativeEngineActive == true }
         } else loadControl)
-        player = playerBuilder.build()
+        player = playerBuilder.build().also { it.trackSelectionParameters = it.trackSelectionParameters.withVideoShown(0, 0) }
         output.attachMainDeck(player)
 
         // share session id so the system dsp effects created on it apply to playback
@@ -186,6 +186,9 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private fun serviceListener(owner: ExoPlayer) = object : Player.Listener {
+            override fun onSurfaceSizeChanged(width: Int, height: Int) {
+                owner.trackSelectionParameters = owner.trackSelectionParameters.withVideoShown(width, height)
+            }
             // added before the session's listener, so this runs before media3 republishes the queue
             override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
                 if (owner === mediaSession?.player) sessionCallback.gatePlatformQueue(mediaSession, timeline.windowCount)
@@ -555,10 +558,7 @@ class PlaybackService : MediaLibraryService() {
             .setAudioAttributes(player.audioAttributes, false)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
-            .build().also {
-                it.trackSelectionParameters = it.trackSelectionParameters.buildUpon()
-                    .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_VIDEO, true).build()
-            }
+            .build().also { it.trackSelectionParameters = it.trackSelectionParameters.withVideoShown(0, 0) }
     }.also {
         it.volume = 0f
         if (container.audioSessionId != 0) it.setAudioSessionId(container.audioSessionId)
