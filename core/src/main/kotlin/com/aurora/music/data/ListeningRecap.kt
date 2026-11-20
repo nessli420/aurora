@@ -45,7 +45,7 @@ data class ListeningRecap(val window: RecapWindow, val plays: Int, val millis: L
 }
 
 object ListeningRecaps {
-    private fun norm(s: String) = s.trim().lowercase(Locale.ROOT).replace(Regex("\\s+"), " ")
+    internal fun norm(s: String) = s.trim().lowercase(Locale.ROOT).replace(Regex("\\s+"), " ")
     fun build(history: List<PlayEvent>, window: RecapWindow, zone: ZoneId = ZoneId.systemDefault()): ListeningRecap {
         val start = window.start.atStartOfDay(zone).toInstant().toEpochMilli()
         val end = window.end.atStartOfDay(zone).toInstant().toEpochMilli()

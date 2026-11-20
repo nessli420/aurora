@@ -1,0 +1,110 @@
+package com.aurora.music.data
+
+import org.junit.Assert.*
+import org.junit.Test
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneOffset
+
+class RecapStoryTest {
+    private val utc = ZoneOffset.UTC
+    private val today = LocalDate.of(2027, 1, 15)
+    private val june = RecapWindow.containing(RecapPeriod.MONTH, LocalDate.of(2026, 6, 1))
+    private val year = RecapWindow.containing(RecapPeriod.YEAR, LocalDate.of(2026, 1, 1))
+
+    private fun at(month: Int, day: Int, hour: Int = 21) = LocalDateTime.of(2026, month, day, hour, 0).toInstant(utc).toEpochMilli()
+    private fun play(month: Int, day: Int, title: String = "Song", artist: String = "Artist", hour: Int = 21, ms: Long? = 180_000,
+        origin: String? = null, id: String = "id-$title") =
+        PlayEvent(id, title, artist, "Album $artist", "album", "artist", "", 200, at(month, day, hour), ms, origin)
+
+    private fun detailed(vararg zones: String?): InsightsReport {
+        val plays = zones.mapIndexed { i, z ->
+            val start = at(3, 1 + i)
+            DetailedPlay("p$i", start, start + 180_000, 180_000, PlayedTrack("s$i", "Song", "Artist", "Album", "al", "ar", 200),
+                PlayContext(genre = if (i % 2 == 0) "Ambient" else "Jazz", shuffle = i % 2 == 0, zone = z), PlayEnding.COMPLETED)
+        }
+        return Insights.build(plays, emptyMap(), at(1, 1, 0), utc)
+    }
+
+    private inline fun <reified T : StorySlide> List<StorySlide>.one(): T = filterIsInstance<T>().single()
+
+    @Test fun emptyMonthAndUnsupportedPeriodsHaveNoStory() {
+        val history = listOf(play(5, 3), play(7, 9))
+        assertTrue(RecapStories.build(history, june, today = today, zone = utc).isEmpty())
+        assertTrue(RecapStories.build(emptyList(), year, today = today, zone = utc).isEmpty())
+        assertTrue(RecapStories.build(history, RecapWindow.containing(RecapPeriod.WEEK, LocalDate.of(2026, 5, 3)), today = today, zone = utc).isEmpty())
+    }
+
+    @Test fun monthlyStoryIsShortAndComparesWithTheMonthBefore() {
+        val history = listOf(play(5, 20, "Old")) + (1..3).map { play(6, 4, "Loop") } + listOf(play(6, 9, "Other", "Second"))
+        val slides = RecapStories.build(history, june, today = today, zone = utc)
+        assertEquals(listOf(StorySlide.Intro::class, StorySlide.Minutes::class, StorySlide.TopSong::class, StorySlide.TopArtist::class,
+            StorySlide.Facts::class, StorySlide.Outro::class), slides.map { it::class })
+        val minutes = slides.one<StorySlide.Minutes>()
+        assertEquals(12L, minutes.minutes); assertEquals(4, minutes.plays); assertEquals(2, minutes.activeDays); assertEquals(3L, minutes.previousMinutes)
+        assertEquals("Loop", slides.one<StorySlide.TopSong>().song.name)
+        assertEquals(75, slides.one<StorySlide.TopArtist>().percent)
+        val fact = slides.one<StorySlide.Facts>().facts.single() as FunFact.OnRepeat
+        assertEquals(3, fact.plays); assertEquals(LocalDate.of(2026, 6, 4), fact.day)
+        assertFalse(slides.one<StorySlide.Intro>().inProgress)
+        assertTrue(RecapStories.build(history, june, today = LocalDate.of(2026, 6, 10), zone = utc).one<StorySlide.Intro>().inProgress)
+    }
+
+    @Test fun yearlyStoryLeavesOutDetailedAndPlaceSlidesWhileThoseAreOff() {
+        val history = listOf(play(2, 1, "A"), play(2, 2, "A"), play(2, 3, "B", hour = 8), play(5, 1, "C", "Other"))
+        val off = RecapStories.build(history, year, today = today, zone = utc)
+        assertTrue(off.none { it is StorySlide.Genres || it is StorySlide.Habits || it is StorySlide.Places })
+        assertNull(off.one<StorySlide.Outro>().genre)
+        assertEquals(listOf("A", "B", "C"), off.filterIsInstance<StorySlide.Top>().first { it.kind == StoryTop.SONGS }.items.map { it.name })
+        assertEquals(1, off.one<StorySlide.Months>().best)
+        val streak = off.one<StorySlide.Streak>()
+        assertEquals(3, streak.days); assertEquals(LocalDate.of(2026, 2, 1), streak.from); assertEquals(LocalDate.of(2026, 2, 3), streak.to)
+        val clock = off.one<StorySlide.Clock>()
+        assertEquals(21, clock.peakHour); assertEquals(PartOfDay.EVENING, clock.part); assertEquals(75, clock.percent)
+
+        val report = detailed(PlaceZones.HOME, PlaceZones.WORK, null)
+        val noPlaces = RecapStories.build(history, year, report, places = false, today = today, zone = utc)
+        assertEquals(listOf("Ambient", "Jazz"), noPlaces.one<StorySlide.Genres>().genres.map { it.label })
+        assertEquals(67, noPlaces.one<StorySlide.Habits>().shuffled)
+        assertEquals(100, noPlaces.one<StorySlide.Habits>().finished)
+        assertTrue(noPlaces.none { it is StorySlide.Places })
+        assertEquals("Ambient", noPlaces.one<StorySlide.Outro>().genre)
+        val withPlaces = RecapStories.build(history, year, report, places = true, today = today, zone = utc)
+        assertEquals(setOf(PlaceZones.HOME, PlaceZones.WORK), withPlaces.one<StorySlide.Places>().zones.map { it.zone }.toSet())
+        val unplaced = RecapStories.build(history, year, detailed(null, null), places = true, today = today, zone = utc)
+        assertTrue(unplaced.none { it is StorySlide.Places })
+    }
+
+    @Test fun importedPlaysCountButAddNoGuessedMinutesOrBlankArtists() {
+        val origin = "youtube@1"
+        val history = listOf(
+            play(6, 2, "Imported", "", ms = 200_000, origin = "apple@1", id = "${IMPORTED_SONG_PREFIX}|imported"),
+            play(6, 3, "No time", "Somebody", ms = null, origin = origin, id = "${IMPORTED_SONG_PREFIX}somebody|no time"),
+            play(6, 3, "No time", "Somebody", ms = null, origin = origin, id = "${IMPORTED_SONG_PREFIX}somebody|no time"),
+        )
+        val slides = RecapStories.build(history, june, today = today, zone = utc)
+        val minutes = slides.one<StorySlide.Minutes>()
+        assertEquals(3L, minutes.minutes); assertEquals(3, minutes.plays); assertEquals(2, minutes.unknownTime)
+        val artist = slides.one<StorySlide.TopArtist>()
+        assertEquals("Somebody", artist.artist.name); assertEquals(0, artist.percent)
+        assertEquals("", slides.one<StorySlide.TopSong>().song.id)
+        assertTrue(RecapStories.build(history.drop(1), june, today = today, zone = utc).one<StorySlide.Minutes>().minutes == 0L)
+    }
+
+    @Test fun discoveriesNeedEarlierHistoryAndCountOnlyNewNames() {
+        val firstYear = listOf(play(3, 1, "A", "Known"), play(3, 2, "B", "Fresh"))
+        assertTrue(RecapStories.build(firstYear, year, today = today, zone = utc).none { it is StorySlide.Discoveries })
+        val history = firstYear + PlayEvent("old", "A", "Known", "", "", "", "", 200, LocalDateTime.of(2025, 4, 1, 12, 0).toInstant(utc).toEpochMilli(), 180_000)
+        val found = RecapStories.build(history, year, today = today, zone = utc).one<StorySlide.Discoveries>()
+        assertEquals(1, found.artists); assertEquals(1, found.songs); assertEquals("Fresh", found.top.single().name)
+    }
+
+    @Test fun yearlyFactsComeOnlyFromRecordedPlays() {
+        val history = (1..10).map { play(1, it, "Day $it", ms = 3 * 3_600_000) }
+        val facts = RecapStories.build(history, year, today = today, zone = utc).one<StorySlide.Facts>().facts
+        assertEquals(FunFact.FirstPlay("Day 1", "Artist", "", LocalDate.of(2026, 1, 1)), facts[0])
+        assertTrue(facts[1] is FunFact.BusiestDay)
+        assertEquals(FunFact.WholeDays(1), facts[2])
+        assertTrue(facts.none { it is FunFact.OnRepeat })
+    }
+}
