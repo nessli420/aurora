@@ -51,6 +51,30 @@ class RecapStoryTest {
         assertTrue(RecapStories.build(history, june, today = LocalDate.of(2026, 6, 29), zone = utc).one<StorySlide.Intro>().inProgress)
     }
 
+    @Test fun eachSlidePlaysItsSubjectsMostPlayedSongsFirst() {
+        val history = (1..4).map { play(3, it, "Hit", "Star") } + (1..2).map { play(3, 10 + it, "Deep cut", "Star") } +
+            (1..3).map { play(4, it, "Solo", "Other") } + (1..6).map { play(5, it, "Ghost", "Other", id = "${IMPORTED_SONG_PREFIX}other|ghost", origin = "spotify@1") } +
+            (1..9).map { play(7, it, "Nameless", "", id = "${IMPORTED_SONG_PREFIX}|nameless", origin = "apple@1") }
+        fun detailedPlay(i: Int, title: String, genre: String) = at(6, i).let {
+            DetailedPlay("g$i", it, it + 180_000, 180_000, PlayedTrack("id-$title", title, "Star", "Album Star", "al", "ar", 200), PlayContext(genre = genre), PlayEnding.COMPLETED)
+        }
+        val detailed = (1..3).map { detailedPlay(it, "Deep cut", "Jazz") } + detailedPlay(4, "Hit", "Pop")
+        val slides = RecapStories.build(history, year, Insights.build(detailed, emptyMap(), at(1, 1, 0), utc), today = today, zone = utc)
+        val tracks = RecapStories.soundtrack(history, year, slides, detailed, utc)
+        fun titlesOf(test: (StorySlide) -> Boolean) = tracks[slides.indexOfFirst(test)].map { it.title }
+        assertEquals(listOf("Nameless", "Ghost"), slides.filterIsInstance<StorySlide.Top>().first { it.kind == StoryTop.SONGS }.items.take(2).map { it.name })
+        // the imported ghost is looked up by name on the active source; the play naming no artist never is
+        assertEquals(listOf("Ghost", "Hit"), titlesOf { it is StorySlide.Top && it.kind == StoryTop.SONGS })
+        assertEquals(listOf("Ghost", "Solo", "Hit"), titlesOf { it is StorySlide.Top && it.kind == StoryTop.ARTISTS })
+        // the top album belongs to the nameless plays, so the album slide falls back to the period's songs
+        assertEquals(listOf("Ghost", "Hit"), titlesOf { it is StorySlide.Top && it.kind == StoryTop.ALBUMS })
+        assertEquals(listOf("Deep cut", "Ghost", "Hit"), titlesOf { it is StorySlide.Genres })
+        assertEquals(listOf("Ghost", "Hit"), titlesOf { it is StorySlide.Intro })
+        assertEquals("id-Hit", tracks[slides.indexOfFirst { it is StorySlide.Outro }][1].songId)
+        assertEquals(slides.size, tracks.size)
+        assertTrue(tracks.all { list -> list.isNotEmpty() && list.none { it.artist.isBlank() } })
+    }
+
     @Test fun storiesOpenOnTheSecondLastDayOfAMonthAndOn14December() {
         assertEquals(LocalDate.of(2024, 2, 28), RecapStories.opensOn(RecapWindow.containing(RecapPeriod.MONTH, LocalDate.of(2024, 2, 1))))
         assertEquals(LocalDate.of(2025, 2, 27), RecapStories.opensOn(RecapWindow.containing(RecapPeriod.MONTH, LocalDate.of(2025, 2, 1))))

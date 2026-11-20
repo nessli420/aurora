@@ -543,6 +543,12 @@ class MusicRepository(
         source.songFor(id)?.let { tag(it, source) }
     }
 
+    // the same recording on the active source, for a song known only by name or from a source that isn't active now
+    suspend fun findOnActive(song: Song): Song? = withContext(mapping) {
+        val source = backend?.takeUnless { offline } ?: return@withContext null
+        findTwin(source, song)?.let { tag(it, source) }
+    }
+
     val searchSources: List<SearchSourceChoice> get() = if (offline) emptyList() else backend?.searchSources.orEmpty()
 
     suspend fun enrichSearchDurations(results: SearchResults): SearchResults = kotlinx.coroutines.coroutineScope {

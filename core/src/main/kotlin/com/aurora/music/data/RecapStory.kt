@@ -99,6 +99,41 @@ object RecapStories {
         else -> PartOfDay.NIGHT
     }
 
+    // songs each slide may play, best first: its own song's, artist's, album's or genre's most played, then the period's;
+    // the player takes the first it finds on the active source, so a play naming no artist is never a candidate
+    fun soundtrack(history: List<PlayEvent>, window: RecapWindow, slides: List<StorySlide>, detailed: List<DetailedPlay> = emptyList(),
+                   zone: ZoneId = ZoneId.systemDefault()): List<List<PlayEvent>> {
+        val start = window.start.atStartOfDay(zone).toInstant().toEpochMilli()
+        val end = window.end.atStartOfDay(zone).toInstant().toEpochMilli()
+        val heard = history.filter { it.timestamp in start until end && it.qualifiesAsPlay && it.songId.isNotBlank() && it.artist.isNotBlank() }
+        fun artist(name: String) = ListeningRecaps.norm(name)
+        fun song(artist: String, title: String) = artist(artist) + "|" + ListeningRecaps.norm(title)
+        // the copy played most, preferring one with a real id over an import
+        fun pick(group: List<PlayEvent>) = group.filterNot { isImportedSongId(it.songId) }.ifEmpty { group }.groupBy { it.songId }.maxBy { it.value.size }.value.first()
+        fun ranked(plays: List<PlayEvent>) = plays.groupBy { song(it.artist, it.title) }.values.sortedByDescending { it.size }.take(2).map(::pick)
+        fun top(test: (PlayEvent) -> Boolean) = ranked(heard.filter(test))
+        val overall = ranked(heard)
+        return slides.map { slide ->
+            val own = when (slide) {
+                is StorySlide.TopSong -> top { song(it.artist, it.title) == song(slide.song.artist, slide.song.name) }
+                is StorySlide.TopArtist -> top { artist(it.artist) == artist(slide.artist.name) }
+                is StorySlide.Top -> slide.items.first().let { lead ->
+                    when (slide.kind) {
+                        StoryTop.SONGS -> top { song(it.artist, it.title) == song(lead.artist, lead.name) }
+                        StoryTop.ARTISTS -> top { artist(it.artist) == artist(lead.name) }
+                        StoryTop.ALBUMS -> top { artist(it.artist) == artist(lead.artist) && ListeningRecaps.norm(it.album) == ListeningRecaps.norm(lead.name) }
+                    }
+                }
+                is StorySlide.Discoveries -> slide.top.firstOrNull()?.let { lead -> top { artist(it.artist) == artist(lead.name) } }.orEmpty()
+                is StorySlide.Genres -> ranked(detailed.filter { it.startedAt in start until end && Insights.counts(it) && it.track.artist.isNotBlank() &&
+                    it.track.songId.isNotBlank() && Insights.genreOf(it).equals(slide.genres.first().label, ignoreCase = true) }
+                    .map { PlayEvent(it.track.songId, it.track.title, it.track.artist, it.track.album, it.track.albumId, it.track.artistId, "", it.track.durationSec, it.startedAt, it.listenedMs) })
+                else -> emptyList()
+            }
+            (own + overall).distinctBy { song(it.artist, it.title) }
+        }
+    }
+
     private fun pct(value: Float) = (value * 100).roundToInt()
     private fun percent(part: Long, total: Long) = if (total <= 0) 0 else (part * 100 / total).toInt()
 
