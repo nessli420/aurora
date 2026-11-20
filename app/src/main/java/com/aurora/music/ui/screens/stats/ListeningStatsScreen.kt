@@ -48,6 +48,9 @@ import kotlinx.coroutines.launch
 import com.aurora.music.data.RecapWindow
 import com.aurora.music.data.RecapPeriod
 import com.aurora.music.data.ListeningRecaps
+import com.aurora.music.data.RecapStories
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -82,6 +85,7 @@ fun ListeningStatsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onPl
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var window by remember(initialWindow) { mutableStateOf(initialWindow ?: RecapWindow.containing(RecapPeriod.DAY, java.time.LocalDate.now().minusDays(1))) }
     var byMinutes by remember { mutableStateOf(false) }
+    var playingStory by remember { mutableStateOf(false) }
     val recap by produceState(ListeningRecaps.build(emptyList(), window), history, window) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { ListeningRecaps.build(history, window) } }
     val previous by produceState(ListeningRecaps.build(emptyList(), window.move(-1)), history, window) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { ListeningRecaps.build(history, window.move(-1)) } }
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -121,6 +125,15 @@ fun ListeningStatsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onPl
                     if (earlierMs > 0) Text(appString(R.string.earlier_listening_included, listeningDuration(earlierMs), listeningDuration(recap.millis)), Modifier.weight(1f),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     TextButton({ editingEarlier = true }) { Text(appString(if (earlierMs > 0) R.string.text_edit_530164 else R.string.earlier_listening_add)) }
+                }
+                if (RecapStories.supports(window.period) && (recap.plays > 0 || recap.millis > 0)) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).paperClip(RoundedCornerShape(18.dp))
+                        .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.tertiaryContainer)))
+                        .pressClickable { playingStory = true }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.PlayArrow, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Text(appString(R.string.story_play, window.label), Modifier.weight(1f).padding(start = 12.dp), style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onPrimaryContainer, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
                 }
                 if (onOpenInsights != null && insights.enabled) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).paperClip(RoundedCornerShape(18.dp))
@@ -164,6 +177,7 @@ fun ListeningStatsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onPl
             }
         }
     }
+    if (playingStory) RecapStoryDialog(window, { playingStory = false })
     if (editingEarlier) EarlierListeningDialog(earlierMs, onDismiss = { editingEarlier = false }) { ms ->
         editingEarlier = false
         scope.launch { settings.setHistoricalListeningMs(ms) }

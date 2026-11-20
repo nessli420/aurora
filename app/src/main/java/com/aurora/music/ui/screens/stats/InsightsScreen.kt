@@ -345,7 +345,7 @@ private fun selectionLabel(s: HeatSelection): String {
     return "$days · ${hour(s.hours.first)}–${"%02d:59".format(s.hours.last)}"
 }
 
-private fun zoneName(zone: String) = when (zone) {
+internal fun zoneName(zone: String) = when (zone) {
     PlaceZones.HOME -> appString(R.string.insights_zone_home)
     PlaceZones.WORK -> appString(R.string.insights_zone_work)
     PlaceZones.AWAY -> appString(R.string.insights_zone_away)
@@ -362,7 +362,7 @@ private fun outputName(output: String) = when (output) {
     else -> appString(R.string.insights_out_other)
 }
 
-private fun badgeText(badge: Badge): Pair<String, String> {
+internal fun badgeText(badge: Badge): Pair<String, String> {
     val value = if (badge.kind == InsightBadge.EXPLORER) "${badge.value}" else "${badge.value}%"
     return when (badge.kind) {
         InsightBadge.NIGHT_LISTENER -> appString(R.string.insights_badge_night) to appString(R.string.insights_badge_night_fact, value)

@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material3.*
 import com.aurora.music.ui.theme.TextButton
@@ -99,6 +100,9 @@ fun RecapInboxScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOpen: 
     val featured = windows.firstOrNull()
     val remaining = windows.drop(1)
     fun open(window: RecapWindow) { inbox.markRead(setOf(window.key)); onOpen(window) }
+    var story by remember { mutableStateOf<RecapWindow?>(null) }
+    fun play(window: RecapWindow): (() -> Unit)? = if (!RecapStories.supports(window.period)) null else ({ inbox.markRead(setOf(window.key)); story = window })
+    story?.let { window -> RecapStoryDialog(window, { story = null }) { story = null; onOpen(window) } }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, appString(R.string.text_back_b52b36)) }
@@ -128,16 +132,16 @@ fun RecapInboxScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOpen: 
                     subtitle = if (filter == "ALL") appString(R.string.text_listen_today_and_come_back_tomorrow_for_your_first_recap_9a9aec) else appString(R.string.recap_pending))
             }
             else {
-                item(key = "featured:${featured.key}") { RecapNotification(featured, inbox.history, featured.key !in inbox.seen, true) { open(featured) } }
+                item(key = "featured:${featured.key}") { RecapNotification(featured, inbox.history, featured.key !in inbox.seen, true, play(featured)) { open(featured) } }
                 val new = remaining.filter { it.key !in inbox.seen }
                 val read = remaining.filter { it.key in inbox.seen }
                 if (new.isNotEmpty()) {
                     item { Text(appString(R.string.text_ready_to_open_3b5015), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
-                    items(new, key = { it.key }) { window -> RecapNotification(window, inbox.history, true, false) { open(window) } }
+                    items(new, key = { it.key }) { window -> RecapNotification(window, inbox.history, true, false, play(window)) { open(window) } }
                 }
                 if (read.isNotEmpty()) {
                     item { Text(appString(R.string.text_your_archive_3a5ad5), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
-                    items(read, key = { it.key }) { window -> RecapNotification(window, inbox.history, false, false) { open(window) } }
+                    items(read, key = { it.key }) { window -> RecapNotification(window, inbox.history, false, false, play(window)) { open(window) } }
                 }
             }
         }
@@ -145,7 +149,7 @@ fun RecapInboxScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOpen: 
 }
 
 @Composable
-private fun RecapNotification(window: RecapWindow, history: List<PlayEvent>, unread: Boolean, featured: Boolean, onOpen: () -> Unit) {
+private fun RecapNotification(window: RecapWindow, history: List<PlayEvent>, unread: Boolean, featured: Boolean, onPlay: (() -> Unit)?, onOpen: () -> Unit) {
     val recap by produceState<ListeningRecap?>(null, history, window) { value = withContext(Dispatchers.Default) { ListeningRecaps.build(history, window) } }
     val top = recap?.artists?.maxByOrNull { it.millis }
     val palette = MaterialTheme.colorScheme
@@ -165,6 +169,12 @@ private fun RecapNotification(window: RecapWindow, history: List<PlayEvent>, unr
         }
         recap?.let { data ->
             Text(appString(R.string.text_min_listened_plays_e46cc3, (data.minutes), (data.plays)), style = if (featured) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium, fontWeight = if (featured) FontWeight.Bold else FontWeight.Normal, color = textColor)
+        }
+        if (onPlay != null) Row(Modifier.paperClip(CircleShape).background(palette.primary).pressClickable(onClick = onPlay).padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.PlayArrow, null, Modifier.size(18.dp), tint = palette.onPrimary)
+            Text(appString(R.string.story_play, window.label), Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelLarge, color = palette.onPrimary,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (featured) Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(appString(R.string.text_open_your_recap_fc027d), modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = textColor)
