@@ -126,7 +126,7 @@ class PlaybackService : MediaLibraryService() {
             else cueSource(uri).let { if (it == uri) dataSpec else dataSpec.withUri(it) }
         }
         val resolvedDataSourceFactory = androidx.media3.datasource.ResolvingDataSource.Factory(
-            androidx.media3.datasource.DefaultDataSource.Factory(this), ytResolver,
+            resolver.failover.factory(androidx.media3.datasource.DefaultDataSource.Factory(this)), ytResolver,
         )
         val dataSourceFactory = com.aurora.music.playback.sacd.SacdDataSource.Factory(this, container.audioCache.factory(resolvedDataSourceFactory))
         networkMedia = NetworkMediaPreparer(this, dataSourceFactory, container.settingsStore.processingSettings,
@@ -236,8 +236,10 @@ class PlaybackService : MediaLibraryService() {
                     events.contains(Player.EVENT_REPEAT_MODE_CHANGED)
                 ) updateCustomLayout()
                 if (events.contains(Player.EVENT_TIMELINE_CHANGED)) shuffleQueue.maybeNeutralize()
-                if (p.playWhenReady && (events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION) || events.contains(Player.EVENT_TIMELINE_CHANGED) ||
-                        events.contains(Player.EVENT_PLAY_WHEN_READY_CHANGED))) {
+                // only once the current song plays, so the next one's resolve doesn't compete with a tap's start
+                if (p.playWhenReady && p.playbackState == Player.STATE_READY && (events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION) ||
+                        events.contains(Player.EVENT_TIMELINE_CHANGED) || events.contains(Player.EVENT_PLAY_WHEN_READY_CHANGED) ||
+                        events.contains(Player.EVENT_PLAYBACK_STATE_CHANGED))) {
                     val next = p.nextMediaItemIndex
                     if (next != C.INDEX_UNSET) musicSourceFactory.prefetch(p.getMediaItemAt(next))
                 }

@@ -210,7 +210,7 @@ private class StorySoundtrack(private val context: Context, private val containe
 
     init {
         val resolver = container.youtubeResolver
-        val data = ResolvingDataSource.Factory(DefaultDataSource.Factory(context)) { spec ->
+        val data = ResolvingDataSource.Factory(resolver.failover.factory(DefaultDataSource.Factory(context))) { spec ->
             when (spec.uri.scheme) {
                 "aurora-yt" -> spec.withUri(Uri.parse(resolver.resolveSentinel(spec.uri) ?: throw YoutubeStreamException("This YouTube stream is unavailable.")))
                 "aurora-extension" -> spec.withUri(container.extensions.resolve(spec.uri))

@@ -35,6 +35,7 @@ class YoutubeResolver(private val http: OkHttpClient = OkHttpClient(), private v
     // stream key to the chosen audio stream's kbps, which webm and m4a containers rarely carry
     private val bitrates = ConcurrentHashMap<String, Int>()
     @Volatile private var initialized = false
+    val failover = StreamFailover()
 
     fun signatureTimestamp(videoId: String): Int? {
         ensureInit()
@@ -222,9 +223,6 @@ class YoutubeResolver(private val http: OkHttpClient = OkHttpClient(), private v
             ensureInit()
             val info = StreamInfo.getInfo(ServiceList.YouTube, "https://www.youtube.com/watch?v=$videoId")
             val live = info.streamType in setOf(StreamType.LIVE_STREAM, StreamType.AUDIO_LIVE_STREAM)
-            val audio = info.audioStreams.filter { it.isUrl && it.content.isNotBlank() && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP }
-                .sortedByDescending { it.averageBitrate }.distinctBy { it.content }.take(6)
-                .firstOrNull { canOpenStream(it.content) }
             val videos = (info.videoOnlyStreams + info.videoStreams)
                 .filter { it.isUrl && it.content.isNotBlank() && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP }
             fun height(stream: org.schabi.newpipe.extractor.stream.VideoStream) = stream.getResolution().orEmpty().takeWhile { it.isDigit() }.toIntOrNull() ?: 0
@@ -232,22 +230,28 @@ class YoutubeResolver(private val http: OkHttpClient = OkHttpClient(), private v
                 .ifEmpty { videos.sortedBy(::height) }
                 .sortedWith(compareByDescending<org.schabi.newpipe.extractor.stream.VideoStream>(::height)
                     .thenByDescending { it.fps })
-            val video = if (live) null else candidates.distinctBy { it.content }.take(6).firstOrNull { canOpenStream(it.content) }
-            val muxed = if (audio != null || live) null else info.videoStreams
+            // nothing is test-opened here: the player's first open falls through to the next stream (StreamFailover)
+            val audio = info.audioStreams.filter { it.isUrl && it.content.isNotBlank() && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP }
+                .sortedByDescending { it.averageBitrate }.distinctBy { it.content }.take(6)
+            val muxed = info.videoStreams
                 .filter { it.isUrl && it.content.isNotBlank() && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP }
-                .sortedBy(::height).distinctBy { it.content }.take(6).firstOrNull { canOpenStream(it.content) }
+                .sortedBy(::height).distinctBy { it.content }.take(6).map { it.content }
+            val videoUrls = candidates.distinctBy { it.content }.take(6).map { it.content }
+            // the audio stream ends the video's list, so refused videos leave the song playable without one
+            val video = if (live || audio.isEmpty() || videoUrls.isEmpty()) null else failover.offer(videoUrls + audio.first().content)
             val stream = when {
                 live && info.hlsUrl.isNotBlank() -> PlaybackStream(info.hlsUrl, "application/x-mpegURL")
                 live && info.dashMpdUrl.isNotBlank() -> PlaybackStream(info.dashMpdUrl, "application/dash+xml")
                 live -> null
-                audio != null -> PlaybackStream(audio.content, videoUrl = video?.content).also { rememberBitrate("video:$videoId", audio.averageBitrate) }
-                muxed != null -> PlaybackStream(muxed.content)
+                audio.isNotEmpty() -> PlaybackStream(failover.offer(audio.map { it.content } + muxed), videoUrl = video)
+                    .also { rememberBitrate("video:$videoId", audio.first().averageBitrate) }
+                muxed.isNotEmpty() -> PlaybackStream(failover.offer(muxed))
                 info.hlsUrl.isNotBlank() -> PlaybackStream(info.hlsUrl, "application/x-mpegURL")
                 info.dashMpdUrl.isNotBlank() -> PlaybackStream(info.dashMpdUrl, "application/dash+xml")
                 else -> null
             }
             stream?.also {
-                if (audio == null) rememberBitrate("video:$videoId", 0)
+                if (audio.isEmpty()) rememberBitrate("video:$videoId", 0)
                 remember("video:$videoId", it.url)
                 val now = System.currentTimeMillis()
                 playbackCache.entries.removeAll { entry -> entry.value.expiresAt <= now }
