@@ -340,7 +340,9 @@ class AppContainer(context: Context) {
     val discord = DiscordRpc(appContext, settingsStore, scope)
 
     val trackChoices = TrackChoices(appContext.filesDir)
-    val youtubeResolver by lazy { com.aurora.music.playback.YoutubeResolver(http) { trackChoices.matchFor(it)?.videoId } }
+    val youtubeResolver by lazy {
+        com.aurora.music.playback.YoutubeResolver(http, java.io.File(appContext.cacheDir, "youtube-streams.json")) { trackChoices.matchFor(it)?.videoId }
+    }
     val youtubeMusicCredentials = WebCredentials.youtubeMusic(appContext)
     val spotifyCredentials = WebCredentials.spotify(appContext)
     val soundcloudCredentials = WebCredentials.soundcloud(appContext)

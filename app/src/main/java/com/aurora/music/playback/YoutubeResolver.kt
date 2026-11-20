@@ -24,7 +24,11 @@ import org.schabi.newpipe.extractor.downloader.Request as NpRequest
 import org.schabi.newpipe.extractor.downloader.Response as NpResponse
 
 // blocks on network must run off main thread
-class YoutubeResolver(private val http: OkHttpClient = OkHttpClient(), private val chosenVideo: (String) -> String? = { null }) {
+class YoutubeResolver(
+    private val http: OkHttpClient = OkHttpClient(),
+    private val store: java.io.File? = null,
+    private val chosenVideo: (String) -> String? = { null },
+) {
 
     private data class CachedStream(val url: String, val expiresAt: Long)
     private val cache = ConcurrentHashMap<String, CachedStream>()
@@ -35,7 +39,14 @@ class YoutubeResolver(private val http: OkHttpClient = OkHttpClient(), private v
     // stream key to the chosen audio stream's kbps, which webm and m4a containers rarely carry
     private val bitrates = ConcurrentHashMap<String, Int>()
     @Volatile private var initialized = false
-    val failover = StreamFailover()
+    // a fresh link serves the same file when the format and size match
+    val failover = StreamFailover { a, b -> a == b || param(a, "itag") != null && param(a, "itag") == param(b, "itag") && param(a, "clen") == param(b, "clen") }
+    // resolved songs outlive the app while their links do; a refused link is resolved again (StreamFailover)
+    private class SavedStream(val key: String? = null, val videoId: String? = null, val maxHeight: Int? = null,
+        val audio: List<String>? = null, val video: List<String>? = null, val bitrate: Int? = 0, val expiresAt: Long? = 0)
+    private val saved = LinkedHashMap<String, SavedStream>()
+    @Volatile private var restored = store == null
+    private val gson = com.google.gson.Gson()
 
     fun signatureTimestamp(videoId: String): Int? {
         ensureInit()
@@ -214,11 +225,14 @@ class YoutubeResolver(private val http: OkHttpClient = OkHttpClient(), private v
     private fun hasVideoPhrase(value: String, phrase: String): Boolean =
         phrase.isNotBlank() && " $value ".contains(" $phrase ")
 
-    fun resolvePlayback(videoId: String, maxHeight: Int? = null): PlaybackStream? {
+    fun resolvePlayback(videoId: String, maxHeight: Int? = null, fresh: Boolean = false): PlaybackStream? {
         if (!videoId.matches(Regex("[A-Za-z0-9_-]{11}"))) return null
         val qualityKey = maxHeight?.coerceAtLeast(144) ?: Int.MAX_VALUE
         val cacheKey = "$videoId:${maxHeight?.coerceAtLeast(144) ?: "max"}"
-        playbackCache[cacheKey]?.takeIf { it.expiresAt > System.currentTimeMillis() }?.let { return it.stream }
+        if (!fresh) {
+            restoreSaved()
+            playbackCache[cacheKey]?.takeIf { it.expiresAt > System.currentTimeMillis() }?.let { return it.stream }
+        }
         return runCatching {
             ensureInit()
             val info = StreamInfo.getInfo(ServiceList.YouTube, "https://www.youtube.com/watch?v=$videoId")
@@ -237,15 +251,17 @@ class YoutubeResolver(private val http: OkHttpClient = OkHttpClient(), private v
                 .filter { it.isUrl && it.content.isNotBlank() && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP }
                 .sortedBy(::height).distinctBy { it.content }.take(6).map { it.content }
             val videoUrls = candidates.distinctBy { it.content }.take(6).map { it.content }
+            val audioUrls = audio.map { it.content } + muxed
             // the audio stream ends the video's list, so refused videos leave the song playable without one
-            val video = if (live || audio.isEmpty() || videoUrls.isEmpty()) null else failover.offer(videoUrls + audio.first().content)
+            val video = if (live || audio.isEmpty() || videoUrls.isEmpty()) null
+                else failover.offer(videoUrls + audio.first().content, refresh(videoId, maxHeight) { it.videoUrl })
             val stream = when {
                 live && info.hlsUrl.isNotBlank() -> PlaybackStream(info.hlsUrl, "application/x-mpegURL")
                 live && info.dashMpdUrl.isNotBlank() -> PlaybackStream(info.dashMpdUrl, "application/dash+xml")
                 live -> null
-                audio.isNotEmpty() -> PlaybackStream(failover.offer(audio.map { it.content } + muxed), videoUrl = video)
+                audio.isNotEmpty() -> PlaybackStream(failover.offer(audioUrls, refresh(videoId, maxHeight) { it.url }), videoUrl = video)
                     .also { rememberBitrate("video:$videoId", audio.first().averageBitrate) }
-                muxed.isNotEmpty() -> PlaybackStream(failover.offer(muxed))
+                muxed.isNotEmpty() -> PlaybackStream(failover.offer(muxed, refresh(videoId, maxHeight) { it.url }))
                 info.hlsUrl.isNotBlank() -> PlaybackStream(info.hlsUrl, "application/x-mpegURL")
                 info.dashMpdUrl.isNotBlank() -> PlaybackStream(info.dashMpdUrl, "application/dash+xml")
                 else -> null
@@ -254,11 +270,62 @@ class YoutubeResolver(private val http: OkHttpClient = OkHttpClient(), private v
                 if (audio.isEmpty()) rememberBitrate("video:$videoId", 0)
                 remember("video:$videoId", it.url)
                 val now = System.currentTimeMillis()
+                val expiresAt = if (live) now + 60_000 else linkExpiry(it.url) ?: (now + 600_000)
                 playbackCache.entries.removeAll { entry -> entry.value.expiresAt <= now }
                 if (playbackCache.size >= 256) playbackCache.clear()
-                playbackCache[cacheKey] = CachedPlayback(it, minOf(cache["video:$videoId"]!!.expiresAt, now + if (live) 60_000 else 600_000))
+                playbackCache[cacheKey] = CachedPlayback(it, expiresAt)
+                if (!live && audio.isNotEmpty()) save(SavedStream(cacheKey, videoId, maxHeight, audioUrls.take(4),
+                    if (video == null) emptyList() else videoUrls.take(2) + audio.first().content, audio.first().averageBitrate, expiresAt))
             }
         }.getOrElse { Log.w(TAG, "Stream extraction failed for $videoId: ${it.javaClass.simpleName}"); null }
+    }
+
+    private fun refresh(videoId: String, maxHeight: Int?, pick: (PlaybackStream) -> String?): () -> List<String>? =
+        { resolvePlayback(videoId, maxHeight, fresh = true)?.let(pick)?.let(failover::urls) }
+
+    // the links carry their own expiry; ten minutes of slack covers a song started just before it
+    private fun linkExpiry(url: String): Long? = param(url, "expire")?.toLongOrNull()?.times(1000)?.minus(10 * 60_000)
+
+    private fun param(url: String, name: String): String? = runCatching {
+        java.net.URI(url).rawQuery.orEmpty().split('&').firstOrNull { it.startsWith("$name=") }?.substringAfter('=')
+    }.getOrNull()
+
+    private fun restoreSaved() {
+        if (restored) return
+        synchronized(saved) {
+            if (restored) return
+            restored = true
+            val now = System.currentTimeMillis()
+            val list = runCatching {
+                gson.fromJson<List<SavedStream>>(checkNotNull(store).readText(), object : com.google.gson.reflect.TypeToken<List<SavedStream>>() {}.type)
+            }.getOrNull().orEmpty()
+            for (entry in list) {
+                val key = entry.key ?: continue
+                val videoId = entry.videoId ?: continue
+                val audio = entry.audio?.takeIf { it.isNotEmpty() } ?: continue
+                val expiresAt = entry.expiresAt?.takeIf { it > now } ?: continue
+                saved[key] = entry
+                val video = entry.video?.takeIf { it.isNotEmpty() }?.let { failover.offer(it, refresh(videoId, entry.maxHeight) { s -> s.videoUrl }) }
+                playbackCache[key] = CachedPlayback(PlaybackStream(failover.offer(audio, refresh(videoId, entry.maxHeight) { s -> s.url }), videoUrl = video), expiresAt)
+                rememberBitrate("video:$videoId", entry.bitrate ?: 0)
+            }
+        }
+    }
+
+    private fun save(entry: SavedStream) {
+        val file = store ?: return
+        synchronized(saved) {
+            val now = System.currentTimeMillis()
+            saved.remove(entry.key)
+            saved[entry.key!!] = entry
+            saved.values.removeAll { (it.expiresAt ?: 0) <= now }
+            while (saved.size > 64) saved.remove(saved.keys.first())
+            runCatching {
+                val temp = java.io.File(file.path + ".tmp")
+                temp.writeText(gson.toJson(saved.values.toList()))
+                if (!temp.renameTo(file)) { file.delete(); temp.renameTo(file) }
+            }
+        }
     }
 
     private fun canOpenStream(url: String): Boolean {

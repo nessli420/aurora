@@ -143,9 +143,9 @@ class PlaybackService : MediaLibraryService() {
             .setHandleAudioBecomingNoisy(true)
             // hold cpu and wifi so a backgrounded device does not sleep through the next youtube resolve
             .setWakeMode(C.WAKE_MODE_NETWORK)
-        // later media3 defaults: start after 1 s of audio, resume after 2 s (1.5.1 waits 2.5 s and 5 s)
+        // start after half a second of audio (streams arrive at twice real time or faster), resume after 2 s
         val loadControl = androidx.media3.exoplayer.DefaultLoadControl.Builder()
-            .setBufferDurationsMs(50_000, 50_000, 1_000, 2_000).build()
+            .setBufferDurationsMs(50_000, 50_000, 500, 2_000).build()
         playerBuilder.setLoadControl(if (output.bitPerfect) {
             // stop exoplayer reading the file while the native flac engine handles decode + usb
             com.decent.usbaudio.media3.UsbAudioSink.wrapLoadControl(loadControl) { output.usbSink?.isNativeEngineActive == true }

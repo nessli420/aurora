@@ -94,9 +94,22 @@ class YoutubeMediaSourceFactory(
     }
 
     private suspend fun resolve(item: MediaItem): YoutubeResolution {
-        val selected = prepare(preferred(item))
-        val uri = selected.localConfiguration!!.uri
-        if (uri.scheme !in SCHEMES) return YoutubeResolution(selected, YoutubeResolver.PlaybackStream(uri.toString()))
+        // youtube resolves while the library looks for a better copy, a tap used to wait for both in turn; detached,
+        // so a copy that wins doesn't wait for the blocking extraction to notice it was cancelled
+        val youtube = prefetchScope.async { resolveYoutube(prepare(item)) }
+        try {
+            val selected = prepare(preferred(item))
+            val uri = selected.localConfiguration!!.uri
+            if (uri.scheme in SCHEMES) return youtube.await()
+            youtube.cancel()
+            return YoutubeResolution(selected, YoutubeResolver.PlaybackStream(uri.toString()))
+        } catch (e: CancellationException) {
+            youtube.cancel()
+            throw e
+        }
+    }
+
+    private suspend fun resolveYoutube(selected: MediaItem): YoutubeResolution {
         var error: Throwable? = null
         // Extraction and stream probes fail transiently on flaky or just-woken networks; a later attempt usually succeeds.
         for (attempt in 0 until RESOLVE_ATTEMPTS) {

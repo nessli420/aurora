@@ -35,4 +35,31 @@ class StreamFailoverTest {
         val error = assertThrows(Refused::class.java) { failover.open(url, refused) { throw Refused(it) } }
         assertEquals("b", error.url)
     }
+
+    @Test fun whenEveryStreamIsRefusedTheyAreFetchedAgainOnce() {
+        val failover = StreamFailover()
+        var refreshes = 0
+        val url = failover.offer(listOf("a", "b")) { refreshes++; listOf("c", "d") }
+        val tried = mutableListOf<String>()
+        assertEquals("d", failover.open(url, refused) { tried += it; if (it != "d") throw Refused(it) else it })
+        assertEquals(listOf("a", "b", "c", "d"), tried)
+        assertEquals(1, refreshes)
+        assertThrows(Refused::class.java) { failover.open(url, refused) { throw Refused(it) } }
+        assertEquals(1, refreshes)
+    }
+
+    @Test fun aResumedReadOnlyContinuesTheSameFileFromAFreshLink() {
+        val failover = StreamFailover { a, b -> a.first() == b.first() }
+        val url = failover.offer(listOf("a1", "b1")) { listOf("b2", "a2") }
+        val tried = mutableListOf<String>()
+        assertEquals("a2", failover.open(url, refused, resumed = true) { tried += it; if (it.endsWith("1")) throw Refused(it) else it })
+        assertEquals(listOf("a1", "a2"), tried)
+    }
+
+    @Test fun aChosenStreamThatStopsAnsweringFallsThroughAgain() {
+        val failover = StreamFailover()
+        val url = failover.offer(listOf("a", "b"))
+        assertEquals("a", failover.open(url, refused) { it })
+        assertEquals("b", failover.open(url, refused) { if (it == "a") throw Refused(it) else it })
+    }
 }
