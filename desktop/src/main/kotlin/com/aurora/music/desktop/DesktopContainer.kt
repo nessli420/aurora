@@ -183,7 +183,10 @@ class DesktopContainer(
 
     private suspend fun soundcloudSource() = backend as? com.aurora.music.data.SoundCloudBackend
         ?: backends.catalogue(ServerType.SOUNDCLOUD) as? com.aurora.music.data.SoundCloudBackend
-    private val soundcloudStandIn by lazy { com.aurora.music.data.SoundCloudStandIn(::soundcloudSource) { catalogueMatch.value.relaxed } }
+    private val preferSoundCloud = settingsStore.playbackPrefs.map { it.preferSoundCloud }.stateIn(scope, SharingStarted.Eagerly, false)
+    private val soundcloudStandIn by lazy {
+        com.aurora.music.data.SoundCloudStandIn(::soundcloudSource, relaxed = { catalogueMatch.value.relaxed }, preferred = { preferSoundCloud.value })
+    }
 
     private val audioCacheDelegate = lazy { com.aurora.music.desktop.audio.AudioCache(java.io.File(paths.cache, "audio-streams"), http, settingsStore, offline = { offlineFlag }) }
     val audioCache by audioCacheDelegate
