@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="stand_in_skipped">“%1$s” 건너뜀: YouTube와 SoundCloud 모두에서 재생할 수 없습니다</string>
+    <string name="prefer_soundcloud_title">"SoundCloud 스트림 우선"</string>
+    <string name="prefer_soundcloud_detail">"SoundCloud에 같은 녹음의 전체 버전이 있으면 YouTube보다 SoundCloud 버전을 먼저 재생합니다. 미리 듣기, Go+ 전용 버전, 찾을 수 없는 곡은 계속 YouTube에서 재생됩니다."</string>
 </resources>

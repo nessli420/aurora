@@ -112,6 +112,7 @@ internal object SettingsSearchIndex {
         e(R.string.text_data_saver_07147b, R.string.text_cap_streaming_to_96_kbps_on_mobile_data_4a7eaa, Routes.SETTINGS_PLAYBACK),
         e(R.string.text_playback_speed_6ff42b, null, Routes.SETTINGS_PLAYBACK),
         e(R.string.text_skip_silences_015ea3, R.string.skip_silence_hint, Routes.SETTINGS_PLAYBACK),
+        e(R.string.prefer_soundcloud_title, R.string.prefer_soundcloud_detail, Routes.SETTINGS_PLAYBACK),
         e(R.string.text_gapless_playback_439221, R.string.text_play_tracks_back_to_back_with_no_gap_e1d3d9, Routes.SETTINGS_PLAYBACK),
         e(R.string.mirror_spotify_title, R.string.mirror_spotify_detail, Routes.SETTINGS_PLAYBACK),
         e(R.string.text_apply_preset_rules_16028a, null, Routes.SETTINGS_PRESET_RULES),

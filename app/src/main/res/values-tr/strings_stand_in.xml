@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="stand_in_skipped">“%1$s” atlandı: YouTube da SoundCloud da çalamadı</string>
+    <string name="prefer_soundcloud_title">"SoundCloud akışlarını tercih et"</string>
+    <string name="prefer_soundcloud_detail">"SoundCloud'da aynı kaydın tamamı varsa şarkının SoundCloud sürümünü YouTube'dan önce çalar. Önizlemeler, yalnızca Go+ sürümler ve bulunamayan şarkılar YouTube'dan çalmaya devam eder."</string>
 </resources>

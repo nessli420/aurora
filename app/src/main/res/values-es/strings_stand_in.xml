@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="stand_in_skipped">Se omitió “%1$s”: ni YouTube ni SoundCloud pudieron reproducirla</string>
+    <string name="prefer_soundcloud_title">"Preferir streams de SoundCloud"</string>
+    <string name="prefer_soundcloud_detail">"Reproduce la copia de SoundCloud de una canción antes que la de YouTube cuando SoundCloud tiene la misma grabación completa. Las vistas previas, las copias solo para Go+ y las canciones que faltan siguen sonando desde YouTube."</string>
 </resources>

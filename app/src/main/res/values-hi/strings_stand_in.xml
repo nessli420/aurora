@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="stand_in_skipped">“%1$s” छोड़ा गया: YouTube या SoundCloud इसे नहीं चला सके</string>
+    <string name="prefer_soundcloud_title">"SoundCloud स्ट्रीम को प्राथमिकता दें"</string>
+    <string name="prefer_soundcloud_detail">"जब SoundCloud पर वही रिकॉर्डिंग पूरी हो, तो गाने का SoundCloud वाला संस्करण YouTube से पहले चलाता है। प्रीव्यू, सिर्फ़ Go+ वाले संस्करण और न मिलने वाले गाने YouTube से ही चलते हैं।"</string>
 </resources>

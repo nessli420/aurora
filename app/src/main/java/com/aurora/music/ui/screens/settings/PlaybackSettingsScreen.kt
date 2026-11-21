@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AllInclusive
 import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.AutoStories
+import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Podcasts
 import androidx.compose.material.icons.filled.DataSaverOn
@@ -113,6 +114,9 @@ fun PlaybackSettingsScreen(
                     SettingsRowDivider()
                     SettingsSwitchRow(Icons.Filled.GraphicEq, appString(R.string.text_skip_silences_015ea3),
                         appString(if (directUsb) R.string.skip_silence_usb_hint else R.string.skip_silence_hint), prefs.skipSilence) { v -> scope.launch { store.setSkipSilence(v) } }
+                    SettingsRowDivider()
+                    SettingsSwitchRow(Icons.Filled.Cloud, appString(R.string.prefer_soundcloud_title), appString(R.string.prefer_soundcloud_detail),
+                        prefs.preferSoundCloud) { v -> scope.launch { store.setPreferSoundCloud(v) } }
                     if (canMirror) {
                         SettingsRowDivider()
                         SettingsSwitchRow(Icons.Filled.History, appString(R.string.mirror_spotify_title), appString(R.string.mirror_spotify_detail),

@@ -57,6 +57,7 @@ class AppContainer(context: Context) {
         prefs.scrobble && !private
     }.stateIn(scope, SharingStarted.Eagerly, false)
     private val mirrorSpotify = settingsStore.playbackPrefs.map { it.mirrorSpotify }.stateIn(scope, SharingStarted.Eagerly, false)
+    private val preferSoundCloud = settingsStore.playbackPrefs.map { it.preferSoundCloud }.stateIn(scope, SharingStarted.Eagerly, false)
     val playbackReports = PlaybackReportDispatcher(scope, allowed = { playbackReportingAllowed.value }) {
         _sourceErrors.tryEmit(appContext.getString(com.aurora.music.R.string.playback_history_sync_failed))
     }
@@ -235,7 +236,9 @@ class AppContainer(context: Context) {
     }
 
     private suspend fun soundcloudSource() = backend as? SoundCloudBackend ?: backends.catalogue(ServerType.SOUNDCLOUD) as? SoundCloudBackend
-    private val soundcloudStandIn by lazy { SoundCloudStandIn(::soundcloudSource) { catalogueMatch.value.relaxed } }
+    private val soundcloudStandIn by lazy {
+        SoundCloudStandIn(::soundcloudSource, relaxed = { catalogueMatch.value.relaxed }, preferred = { preferSoundCloud.value })
+    }
 
     suspend fun playOrStandIn(item: androidx.media3.common.MediaItem, youtube: suspend () -> com.aurora.music.playback.YoutubeResolver.PlaybackStream?): com.aurora.music.playback.YoutubeResolver.PlaybackStream? {
         val meta = item.mediaMetadata

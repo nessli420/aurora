@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="stand_in_skipped">“%1$s” dilewati: YouTube maupun SoundCloud tidak dapat memutarnya</string>
+    <string name="prefer_soundcloud_title">"Utamakan streaming SoundCloud"</string>
+    <string name="prefer_soundcloud_detail">"Memutar salinan SoundCloud dari sebuah lagu sebelum YouTube jika SoundCloud punya rekaman yang sama secara utuh. Pratinjau, salinan khusus Go+, dan lagu yang tidak ada tetap diputar dari YouTube."</string>
 </resources>

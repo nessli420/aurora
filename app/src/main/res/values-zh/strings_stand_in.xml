@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="stand_in_skipped">已跳过“%1$s”：YouTube 和 SoundCloud 都无法播放</string>
+    <string name="prefer_soundcloud_title">"优先使用 SoundCloud 音源"</string>
+    <string name="prefer_soundcloud_detail">"当 SoundCloud 上有同一录音的完整版本时，先播放 SoundCloud 版本，再考虑 YouTube。仅有试听片段、仅限 Go+ 或找不到的歌曲仍从 YouTube 播放。"</string>
 </resources>

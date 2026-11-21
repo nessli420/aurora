@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="stand_in_skipped">«%1$s» пропущено: ни YouTube, ни SoundCloud не смогли это воспроизвести</string>
+    <string name="prefer_soundcloud_title">"Предпочитать потоки SoundCloud"</string>
+    <string name="prefer_soundcloud_detail">"Воспроизводит версию трека из SoundCloud раньше версии из YouTube, если в SoundCloud есть та же запись целиком. Превью, версии только для Go+ и отсутствующие треки по-прежнему играют из YouTube."</string>
 </resources>

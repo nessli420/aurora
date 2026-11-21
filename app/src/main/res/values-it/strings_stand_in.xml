@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="stand_in_skipped">“%1$s” saltato: né YouTube né SoundCloud sono riusciti a riprodurlo</string>
+    <string name="prefer_soundcloud_title">"Preferisci gli stream di SoundCloud"</string>
+    <string name="prefer_soundcloud_detail">"Riproduce la versione SoundCloud di un brano prima di quella di YouTube, quando SoundCloud ha la stessa registrazione completa. Anteprime, versioni solo Go+ e brani mancanti continuano a suonare da YouTube."</string>
 </resources>
