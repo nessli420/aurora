@@ -121,6 +121,7 @@ internal fun readPlaybackPrefs(p: Preferences): PlaybackPrefs =
         scrobble = p[Keys.SCROBBLE] ?: true,
         autoplayRadio = p[Keys.AUTOPLAY_RADIO] ?: true,
         mirrorSpotify = p[Keys.MIRROR_SPOTIFY] ?: false,
+        preferSoundCloud = p[Keys.PREFER_SOUNDCLOUD] ?: false,
         resumePodcasts = p[Keys.RESUME_PODCASTS] ?: true,
         resumeLongTracks = p[Keys.RESUME_LONG_TRACKS] ?: true,
         longFormSkipButtons = p[Keys.LONG_FORM_SKIP_BUTTONS] ?: true,

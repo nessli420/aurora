@@ -131,6 +131,7 @@ data class PlaybackPrefs(
     val scrobble: Boolean = true,
     val autoplayRadio: Boolean = true,
     val mirrorSpotify: Boolean = false,
+    val preferSoundCloud: Boolean = false,
     val resumePodcasts: Boolean = true,
     val resumeLongTracks: Boolean = true,
     val longFormSkipButtons: Boolean = true,

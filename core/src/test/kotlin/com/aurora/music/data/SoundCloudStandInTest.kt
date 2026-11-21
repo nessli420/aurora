@@ -41,6 +41,17 @@ class SoundCloudStandInTest {
         assertEquals(listOf("/tracks/1"), api.asked.filter { it.startsWith("/tracks/") })
     }
 
+    @Test fun preferredSoundcloudPlaysFirstAndYoutubeCoversAPreviewOnlyCopy() = runBlocking {
+        val full = Api(listOf(track(1, "Loving Machine", "TV Girl", 227)))
+        var asked = 0
+        val preferred = SoundCloudStandIn({ SoundCloudBackend(Session.guest(ServerType.SOUNDCLOUD, "Guest"), full) }, preferred = { true })
+        assertEquals("https://playback.example/hls.m3u8", preferred.play(song, { asked++; "youtube" }) { it })
+        assertEquals(0, asked)
+        val preview = Api(listOf(track(1, "Loving Machine", "TV Girl", 227, coding(snipped = true))))
+        assertEquals("youtube", SoundCloudStandIn({ SoundCloudBackend(Session.guest(ServerType.SOUNDCLOUD, "Guest"), preview) }, preferred = { true })
+            .play(song, { "youtube" }) { it })
+    }
+
     @Test fun previewsAndDrmOnlyUploadsNeverStandIn() = runBlocking {
         val api = Api(listOf(
             track(1, "Loving Machine", "TV Girl", 227, coding(snipped = true)),
@@ -68,6 +79,18 @@ class SoundCloudStandInTest {
         assertTrue(SoundCloudStandIn.matches(song.copy(durationSec = 0), candidates, relaxed = true).isEmpty())
     }
 
+    @Test fun aTitleArtistUploadWithATagStandsInWhenTheLengthAgrees() {
+        val youtube = Song("yt", "U Weren't Here I Really Miss You", "Cult Member & Mia Martina", "", "", 161)
+        fun sc(id: String, title: String, artist: String, seconds: Int) = Song(id, title, artist, "", "", seconds)
+        val candidates = listOf(
+            sc("slowed", "Cult Member - U Werent Here I Really Miss You (slowed by Kickítç)", "Kickítç", 174),
+            sc("hq", "U Weren't Here I Really Miss You - Cult Member (HQ)", "Cult Member", 160),
+            sc("flip", "U Weren't Here I Really Miss You (DISCO FLIP XD)", "RoTTing Remains 0f S1ut, Cult Member", 129),
+            sc("loud", "cult member - u weren't here i really miss you [HQ] (432Hz + LOUD)", "STEEZMEISTER", 163),
+        )
+        assertEquals(listOf("hq"), SoundCloudStandIn.matches(youtube, candidates, relaxed = false).map { it.id })
+    }
+
     @Test fun nothingConfidentMeansNoStandIn() = runBlocking {
         val api = Api(listOf(track(1, "Loving Machine (sped up)", "TV Girl", 216), track(2, "Loving Machine", "TV Girl", 250)))
         assertNull(standIn(api).stream(song))
@@ -86,10 +109,15 @@ class SoundCloudStandInTest {
         repeat(2) { assertNull(missing.stream(song)) }
         assertEquals(1, miss.searches())
 
+        // a refused search pauses soundcloud instead of asking again on every song
         val down = Api(listOf(track(1, "Loving Machine", "TV Girl", 227))).apply { failSearch = true }
-        val offline = standIn(down)
+        var clock = 0L
+        val offline = SoundCloudStandIn({ SoundCloudBackend(Session.guest(ServerType.SOUNDCLOUD, "Guest"), down) }, now = { clock })
         assertNull(offline.stream(song))
         down.failSearch = false
+        assertNull(offline.stream(song))
+        assertEquals(1, down.searches())
+        clock += SoundCloudStandIn.DOWN_MS + 1
         assertNotNull(offline.stream(song))
         assertEquals(2, down.searches())
     }
