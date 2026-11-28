@@ -28,8 +28,21 @@ class HomeScreenTest {
         starred = Sample.songs.filter { it.liked },
     )
 
-    private fun home(name: String, state: HomeUiState, prefs: UiPrefs = UiPrefs(), events: MutableList<String> = mutableListOf()) =
+    // every layout puts the search bar under its greeting, and a click on it opens the search page
+    @Test fun everyLayoutHasASearchBarThatOpensSearch() {
+        for ((layout, at) in SEARCH_BARS) {
+            val events = mutableListOf<String>()
+            home("home-search-$layout", HomeUiState(loading = false, data = library), UiPrefs(pageLayout = layout), events, search = true).use { scene ->
+                scene.shot()
+                scene.click(at.first, at.second)
+                assertEquals("layout $layout", listOf("search"), events)
+            }
+        }
+    }
+
+    private fun home(name: String, state: HomeUiState, prefs: UiPrefs = UiPrefs(), events: MutableList<String> = mutableListOf(), search: Boolean = false) =
         BrowseScene(name, 1208, 820, prefs) {
+            androidx.compose.runtime.CompositionLocalProvider(com.aurora.music.desktop.ui.LocalPlayer provides com.aurora.music.ui.uxaudit.AuditPlayer()) {
             HomeScreen(
                 contentPadding = PaddingValues(),
                 state = state,
@@ -42,7 +55,9 @@ class HomeScreenTest {
                 onSelectFeed = { events += "feed:$it" },
                 onAddSource = { events += "add" },
                 onOpenNotifications = { events += "inbox" },
+                onOpenSearch = if (search) ({ events += "search" }) else null,
             )
+            }
         }
 
     @Test fun libraryHomeRendersAndRoutesClicks() {
@@ -107,3 +122,5 @@ class HomeScreenTest {
 }
 
 private val HOLD_DRIFT = (72f to 165f) to (182f to 165f)
+
+private val SEARCH_BARS = listOf(PageLayout.CLASSIC to (300f to 140f), PageLayout.SPOTLIGHT to (300f to 140f), PageLayout.CONSOLE to (300f to 122f), PageLayout.DRIFT to (300f to 213f))

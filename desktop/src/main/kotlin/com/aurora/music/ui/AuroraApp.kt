@@ -1221,6 +1221,7 @@ private fun Shell(
                                     sourceLabel = session?.typeLabel?.localizedMediaType().orEmpty(),
                                     onOpenSignalPath = { navController.navigate(Routes.SIGNAL_PATH) { launchSingleTop = true } },
                                     onOpenStats = { navController.navigate(Routes.STATS) { launchSingleTop = true } },
+                                    onOpenSearch = { navigateTopLevel(Routes.SEARCH) },
                                     onPlayCollection = { kind, id, shuffle -> playCollection(kind, id, shuffle) },
                                 )
                             }

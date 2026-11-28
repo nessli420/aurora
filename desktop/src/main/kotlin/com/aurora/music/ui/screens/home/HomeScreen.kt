@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.home
 
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Computer
 import com.aurora.music.localization.appString
 import com.aurora.music.localization.asPlaylist
@@ -139,15 +140,16 @@ fun HomeScreen(
     sourceLabel: String = "",
     onOpenSignalPath: (() -> Unit)? = null,
     onOpenStats: (() -> Unit)? = null,
+    onOpenSearch: (() -> Unit)? = null,
 ) {
     // each page layout is its own file; classic is the rest of this one
     when (LocalUiPrefs.current.pageLayout) {
         com.aurora.music.data.PageLayout.SPOTLIGHT -> return HomeSpotlight(contentPadding, state, onOpenDetail, onPlayAlbum, onPlayAll, onLoadMore, onRetry,
-            onSelectFeed, onOpenNotifications, onAddSource, mixes, onPlayCollection)
+            onSelectFeed, onOpenNotifications, onAddSource, mixes, onPlayCollection, onOpenSearch = onOpenSearch)
         com.aurora.music.data.PageLayout.CONSOLE -> return HomeConsole(contentPadding, state, sourceLabel, onOpenDetail, onPlayAlbum, onPlayAll, onLoadMore, onRetry,
-            onSelectFeed, onOpenNotifications, onAddSource, mixes, onPlayCollection, onOpenSignalPath, onOpenStats)
+            onSelectFeed, onOpenNotifications, onAddSource, mixes, onPlayCollection, onOpenSignalPath, onOpenStats, onOpenSearch = onOpenSearch)
         com.aurora.music.data.PageLayout.DRIFT -> return HomeDrift(contentPadding, state, sourceLabel, onOpenDetail, onPlayAlbum, onPlayAll, onLoadMore, onRetry,
-            onSelectFeed, onOpenNotifications, onAddSource, mixes, onPlayCollection)
+            onSelectFeed, onOpenNotifications, onAddSource, mixes, onPlayCollection, onOpenSearch = onOpenSearch)
     }
     val hiddenSongs = com.aurora.music.ui.components.LocalHiddenSongs.current
     val data = androidx.compose.runtime.remember(state.data, hiddenSongs) { state.data.copy(starred = hiddenSongs.visible(state.data.starred)) }
@@ -169,6 +171,7 @@ fun HomeScreen(
                 RecapInboxButton(onOpenNotifications)
             }
         }
+        if (onOpenSearch != null) item(key = "search") { HomeSearchBar(onOpenSearch) }
         if (state.feeds.size > 1) {
             item(key = "feeds") {
                 com.aurora.music.ui.components.ChoiceTabs(state.feeds.map { Triple(it.id, it.label,
@@ -588,4 +591,27 @@ internal fun IconPill(icon: ImageVector, desc: String, onClick: () -> Unit) {
 }
 
 internal fun greeting(): String = appString(R.string.text_good_evening_47f6d5).lowercase().replaceFirstChar { it.titlecase() }
+
+// looks like the search page's field and opens it, where the cursor is already waiting; the home page itself
+// keeps no focus, so the keyboard shortcuts still work while it's shown
+@Composable
+internal fun HomeSearchBar(onOpenSearch: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val label = appString(R.string.text_artists_albums_or_songs_d1863c)
+    Row(
+        modifier
+            .widthIn(max = PageMetrics.SearchFieldMaxWidth).fillMaxWidth().height(56.dp)
+            .clip(com.aurora.music.ui.theme.paperSquare(androidx.compose.foundation.shape.RoundedCornerShape(com.aurora.music.ui.theme.themedCorner(16.dp))))
+            .background(colors.surfaceContainerHigh)
+            .clickable(onClickLabel = appString(R.string.text_search_bce064), role = androidx.compose.ui.semantics.Role.Button, onClick = onOpenSearch)
+            .pointerHoverIcon(androidx.compose.ui.input.pointer.PointerIcon.Text)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Filled.Search, null, tint = colors.primary)
+        Spacer(Modifier.width(12.dp))
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant, maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+    }
+}
 

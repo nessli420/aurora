@@ -156,6 +156,7 @@ internal fun HomeSpotlight(
     onAddSource: () -> Unit,
     mixes: List<GeneratedMix>,
     onPlayCollection: (kind: String, id: String, shuffle: Boolean) -> Unit,
+    onOpenSearch: (() -> Unit)? = null,
 ) {
     val hiddenSongs = LocalHiddenSongs.current
     val data = remember(state.data, hiddenSongs) { state.data.copy(starred = hiddenSongs.visible(state.data.starred)) }
@@ -197,6 +198,7 @@ internal fun HomeSpotlight(
                     RecapInboxButton(onOpenNotifications)
                 }
             }
+            if (onOpenSearch != null) item(key = "search") { HomeSearchBar(onOpenSearch) }
 
             if (heroes.isNotEmpty()) item(key = "hero") {
                 HeroBlock(heroes, width, ui.tabletHeroScale / TabletSetting.HERO.default, Modifier.rise(clock, 0),

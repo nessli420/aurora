@@ -178,6 +178,7 @@ internal fun HomeConsole(
     onPlayCollection: (kind: String, id: String, shuffle: Boolean) -> Unit,
     onOpenSignalPath: (() -> Unit)?,
     onOpenStats: (() -> Unit)?,
+    onOpenSearch: (() -> Unit)? = null,
 ) {
     val hiddenSongs = LocalHiddenSongs.current
     val data = remember(state.data, hiddenSongs) { state.data.copy(starred = hiddenSongs.visible(state.data.starred)) }
@@ -286,6 +287,7 @@ internal fun HomeConsole(
                     RecapInboxButton(onOpenNotifications)
                 }
             }
+            if (onOpenSearch != null) item(key = "search", contentType = "search") { HomeSearchBar(onOpenSearch) }
             lines.forEachIndexed { i, line ->
                 item(key = line.first().key, contentType = "modules") { ModuleRow(line, width, if (i < 4) Modifier.rise(clock, i) else Modifier) }
             }

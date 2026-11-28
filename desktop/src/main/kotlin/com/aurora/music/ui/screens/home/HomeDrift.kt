@@ -178,6 +178,7 @@ internal fun HomeDrift(
     onAddSource: () -> Unit,
     mixes: List<GeneratedMix>,
     onPlayCollection: (kind: String, id: String, shuffle: Boolean) -> Unit,
+    onOpenSearch: (() -> Unit)? = null,
 ) {
     val hiddenSongs = LocalHiddenSongs.current
     val data = remember(state.data, hiddenSongs) { state.data.copy(starred = hiddenSongs.visible(state.data.starred)) }
@@ -261,6 +262,7 @@ internal fun HomeDrift(
                     }
                 }
             }
+            if (onOpenSearch != null) item(key = "search") { HomeSearchBar(onOpenSearch) }
 
             if (heroes.isNotEmpty()) item(key = "hero") {
                 Carousel(heroes, width, ui.tabletHeroScale / TabletSetting.HERO.default, clock, onOpen = { onOpenDetail(it.kind, it.id) },
