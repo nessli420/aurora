@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lastfm_create_api_account">"Last.fm API खाता बनाएँ"</string>
+    <string name="lastfm_create_api_account_summary">"आपके ब्राउज़र में last.fm खोलता है। कोई भी ऐप नाम चलेगा, फिर API key और shared secret यहाँ कॉपी करें"</string>
+</resources>

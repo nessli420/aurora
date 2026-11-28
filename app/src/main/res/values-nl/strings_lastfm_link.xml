@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lastfm_create_api_account">"Last.fm API-account maken"</string>
+    <string name="lastfm_create_api_account_summary">"Opent last.fm in je browser. Elke appnaam werkt, kopieer daarna de API-sleutel en het gedeelde geheim hierheen"</string>
+</resources>

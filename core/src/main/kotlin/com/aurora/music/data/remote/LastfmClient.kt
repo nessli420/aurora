@@ -128,7 +128,9 @@ class LastfmClient(private val apiKey: String, private val secret: String, priva
     private data class UserObj(val name: String? = null, val playcount: String? = null, val image: List<Img>? = null)
     private data class Img(@SerializedName("#text") val text: String? = null, val size: String? = null)
 
-    private companion object {
-        const val BASE = "https://ws.audioscrobbler.com/2.0/"
+    companion object {
+        private const val BASE = "https://ws.audioscrobbler.com/2.0/"
+        // where the api key and shared secret the connect screen asks for are made
+        const val API_ACCOUNT_URL = "https://www.last.fm/api/account/create"
     }
 }

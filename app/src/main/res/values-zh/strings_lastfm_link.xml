@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lastfm_create_api_account">"创建 Last.fm API 账户"</string>
+    <string name="lastfm_create_api_account_summary">"在浏览器中打开 last.fm。应用名称随意填写，然后把 API 密钥和共享密钥复制到这里"</string>
+</resources>

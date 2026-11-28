@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lastfm_create_api_account">"Criar uma conta de API do Last.fm"</string>
+    <string name="lastfm_create_api_account_summary">"Abre o last.fm no navegador. Qualquer nome de app serve; depois copie aqui a chave de API e o segredo compartilhado"</string>
+</resources>

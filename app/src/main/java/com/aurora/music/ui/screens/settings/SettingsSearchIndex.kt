@@ -88,6 +88,7 @@ internal object SettingsSearchIndex {
         e(R.string.text_connect_discord_8794ce, R.string.text_authorize_your_discord_account_a1f52f, Routes.SETTINGS_INTEGRATIONS),
         e(R.string.text_discord_presence_81fe83, R.string.text_connected_c2f9b7, Routes.SETTINGS_INTEGRATIONS),
         e(R.string.text_connect_last_fm_406205, R.string.text_create_an_api_account_then_link_your_profile_5a93ca, Routes.SETTINGS_INTEGRATIONS),
+        e(R.string.lastfm_create_api_account, R.string.lastfm_create_api_account_summary, Routes.SETTINGS_INTEGRATIONS),
         e(R.string.text_create_a_free_acoustid_key_928b23, R.string.text_opens_acoustid_org_in_your_browser_6e6b1f, Routes.SETTINGS_INTEGRATIONS),
         e(R.string.text_artist_information_d5c3fc, R.string.text_look_up_biographies_and_images_9931d4, Routes.SETTINGS_INTEGRATIONS),
         e(R.string.genius_meanings, R.string.genius_meanings_desc, Routes.SETTINGS_INTEGRATIONS),

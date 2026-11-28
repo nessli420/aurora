@@ -224,6 +224,10 @@ private fun LastfmAccountControls(
     var draft by remember { mutableStateOf<Pair<String, String>?>(null) }
     DebouncedSave(draft) { (key, secret) -> container.settingsStore.setLastfmKeys(key, secret) }
     val (apiKey, secret) = draft ?: keys
+    // the keys come from an api account on last.fm, which is easy to miss without a way there
+    SettingsNavRow(Icons.AutoMirrored.Filled.OpenInNew, appString(R.string.lastfm_create_api_account), appString(R.string.lastfm_create_api_account_summary)) {
+        openUrl(ctx, com.aurora.music.data.remote.LastfmClient.API_ACCOUNT_URL)
+    }
     OutlinedTextField(apiKey, { draft = it to secret }, label = { Text(appString(R.string.text_api_key_cf678c)) }, singleLine = true, modifier = fieldModifier())
     OutlinedTextField(secret, { draft = apiKey to it }, label = { Text(appString(R.string.text_shared_secret_4e19fd)) }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = fieldModifier())
     if (pendingToken.isBlank()) {

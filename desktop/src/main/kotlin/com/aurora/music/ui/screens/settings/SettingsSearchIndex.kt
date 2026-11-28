@@ -81,6 +81,7 @@ internal object SettingsSearchIndex {
         e(R.string.animated_covers_folder, R.string.animated_covers_folder_none, Routes.SETTINGS_INTEGRATIONS),
         e(R.string.text_disconnect_last_fm_e2c81c, R.string.text_replacement_rules_will_be_kept_6ce6ce, Routes.SETTINGS_INTEGRATIONS),
         e(R.string.text_connect_last_fm_406205, R.string.text_create_an_api_account_then_link_your_profile_5a93ca, Routes.SETTINGS_INTEGRATIONS),
+        e(R.string.lastfm_create_api_account, R.string.lastfm_create_api_account_summary, Routes.SETTINGS_INTEGRATIONS),
         e(R.string.text_no_replacement_rules_b1f9fb, R.string.text_example_ye_kanye_west_ded92b, Routes.SETTINGS_INTEGRATIONS),
         e(R.string.text_add_artist_replacement_1379e2, R.string.text_use_the_replacement_only_for_an_exact_artist_match_da4cc7, Routes.SETTINGS_INTEGRATIONS),
         e(R.string.text_save_level_samples_c79a47, R.string.text_every_30_seconds_up_to_2_880_samples_stored_locally_39373d, Routes.SETTINGS_LISTENING),

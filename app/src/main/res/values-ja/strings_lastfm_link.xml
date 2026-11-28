@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lastfm_create_api_account">"Last.fm の API アカウントを作成"</string>
+    <string name="lastfm_create_api_account_summary">"ブラウザで last.fm を開きます。アプリ名は何でも構いません。その後 API キーと共有シークレットをここにコピーしてください"</string>
+</resources>

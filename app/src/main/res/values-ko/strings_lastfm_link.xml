@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lastfm_create_api_account">"Last.fm API 계정 만들기"</string>
+    <string name="lastfm_create_api_account_summary">"브라우저에서 last.fm을 엽니다. 앱 이름은 무엇이든 괜찮으며, 그다음 API 키와 공유 비밀을 여기에 복사하세요"</string>
+</resources>
