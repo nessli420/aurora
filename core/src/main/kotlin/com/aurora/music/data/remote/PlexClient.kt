@@ -41,6 +41,8 @@ class PlexClient(
     private val clientIdentifier = session.clientToken.ifBlank { "aurora-${UUID.randomUUID()}" }
     private val originals = ConcurrentHashMap<String, String>()
     private val artwork = ConcurrentHashMap<String, String>()
+    // audiobooks and other long items play the original: the transcoder streams without a length, which the player can only treat as live and unseekable
+    private val longForm: MutableSet<String> = ConcurrentHashMap.newKeySet()
     private val sectionsLock = Mutex()
     private var sections: Pair<Long, List<PlexDirectory>>? = null
 
@@ -151,10 +153,13 @@ class PlexClient(
             ?.let(::safeServerUrl)?.let { originals[id] = it.toString() }
         listOf(item.thumb, item.parentThumb, item.grandparentThumb, item.composite)
             .firstNotNullOfOrNull { it?.let(::safeServerUrl) }?.let { artwork[id] = it.toString() }
+        val seconds = ((item.duration ?: 0L) / 1000L).coerceIn(0, Int.MAX_VALUE.toLong()).toInt()
+        if (com.aurora.music.data.LongForm.skips(id, seconds, item.genres.orEmpty().firstOrNull()?.tag.orEmpty())) longForm += id else longForm -= id
     }
 
     fun streamUrl(songId: String, maxBitrate: Int, lossless: Boolean): String {
         if (lossless || maxBitrate <= 0) return originals[songId]?.let { mediaUrl(it) }.orEmpty()
+        if (songId in longForm) originals[songId]?.let { return mediaUrl(it) }
         return mediaUrl("/music/:/transcode/universal/start.mp3", mapOf(
             "path" to "/library/metadata/${validId(songId)}",
             "protocol" to "http",

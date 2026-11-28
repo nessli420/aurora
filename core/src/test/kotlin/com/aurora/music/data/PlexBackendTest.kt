@@ -258,6 +258,27 @@ class PlexBackendTest {
         }
     }
 
+    // the transcoder streams without a length, which plays as live and can't seek, so books and long items play their original
+    @Test fun longItemsAndAudiobookChaptersPlayTheirOriginalUnderABitrateCap() = runBlocking {
+        Fixture().use { fixture ->
+            fixture.respond = { request ->
+                when (request.requestUrl!!.pathSegments.last()) {
+                    "201" -> page(listOf(track("201").replace("\"duration\":123456", "\"duration\":10800000")))
+                    "202" -> page(listOf(track("202", extra = ",\"Genre\":[{\"tag\":\"Audiobook\"}]")))
+                    else -> page(listOf(track("203")))
+                }
+            }
+            val source = PlexBackend(PlexClient(session(fixture), testClientInfo, OkHttpClient()), { 128 }, { it })
+            listOf("201", "202").forEach { id ->
+                val song = requireNotNull(source.songFor(id))
+                assertEquals("/library/parts/$id/file.flac", song.streamUrl.toHttpUrl().encodedPath)
+                assertEquals("/library/parts/$id/file.flac", source.streamUrl(id, 128, false).toHttpUrl().encodedPath)
+            }
+            assertEquals("/music/:/transcode/universal/start.mp3", requireNotNull(source.songFor("203")).streamUrl.toHttpUrl().encodedPath)
+            assertEquals("/music/:/transcode/universal/start.mp3", source.streamUrl("203", 128, false).toHttpUrl().encodedPath)
+        }
+    }
+
     @Test fun fourStarAndFiveStarRatingsMapToLikes() = runBlocking {
         Fixture().use { fixture ->
             fixture.respond = { request ->
