@@ -2,6 +2,8 @@ package com.aurora.music.desktop.video
 
 import androidx.compose.ui.graphics.toAwtImage
 import com.aurora.music.desktop.platform.desktopFileUri
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -49,6 +51,19 @@ class VideoPlayerTest {
     }
 
     private fun VideoPlayer.color(): Int = frame.value!!.toAwtImage().getRGB(32, 24) and 0xffffff
+
+    @Test fun idleCompanionCanFollowPlaybackWithoutNetworkClients() = runBlocking {
+        val video = CompanionVideo(
+            resolver = { error("Idle playback initialized YouTube") },
+            canvasFor = { error("Idle playback requested a canvas") },
+            sourceFor = { error("Idle playback requested an audio source") },
+            http = { error("Idle playback initialized HTTP") },
+            canvasDir = temp.root,
+        )
+        video.clearIfSongChanged("current")
+        video.sync(audioMs = 500, playing = true, speed = 1f)
+        assertEquals(CompanionVideoState(), video.state.first())
+    }
 
     @Test fun decodesPacesAndSeeksFrames() {
         VideoPlayer(desktopFileUri(gif().path)).use { player ->

@@ -110,6 +110,7 @@ if (hostWindows) {
     val syncNative by tasks.registering(Sync::class) {
         dependsOn(buildNative)
         from(nativeBuildDir.map { it.dir("bin") }) { include("*.dll") }
+        from(layout.projectDirectory.file("packaging/startup.gif"))
         // jna loads its dispatch dll from here instead of unpacking a fresh copy to temp each launch
         from(configurations.runtimeClasspath.map { classpath ->
             zipTree(classpath.incoming.artifactView {
@@ -250,6 +251,7 @@ afterEvaluate {
     // $APPDIR only exists in the packaged launcher, so it never goes in application.jvmArgs; jpackage's args file unescapes one backslash
     if (hostWindows) tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask>().configureEach {
         launcherJvmArgs.add("-Djna.boot.library.path=\$APPDIR\\\\resources")
+        launcherJvmArgs.add("-splash:\$APPDIR/resources/startup.gif")
     }
 }
 

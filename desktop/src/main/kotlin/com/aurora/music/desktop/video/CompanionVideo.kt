@@ -27,10 +27,10 @@ data class CompanionVideoState(val ready: Boolean = false, val loading: Boolean 
 
 /** A song's canvas, or its music video kept in step with the audio; the video is always muted. */
 class CompanionVideo(
-    private val resolver: YoutubeResolver,
+    private val resolver: () -> YoutubeResolver,
     private val canvasFor: suspend (Song) -> String?,
     private val sourceFor: (Song) -> ResolvedStream,
-    private val http: OkHttpClient,
+    private val http: () -> OkHttpClient,
     private val canvasDir: File,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -65,14 +65,14 @@ class CompanionVideo(
                 return@launch
             }
             if (song.artist.isBlank()) { clear(); onUnavailable(); return@launch }
-            val match = withContext(Dispatchers.IO) { resolver.findMusicVideo(song.artist, song.title, song.durationSec) }
+            val match = withContext(Dispatchers.IO) { resolver().findMusicVideo(song.artist, song.title, song.durationSec) }
             ensureActive()
             if (match == null || songId != song.id) { clear(); onUnavailable(); return@launch }
             videoId = match.videoId
             val key = song.id to match.videoId
             synchronized(planCache) { planCache[key] }?.let { plan = it }
-            if (plan == null) alignJob = scope.launch {
-                val audio = runCatching { resolver.resolveVideo(match.videoId) }.getOrNull() ?: return@launch
+            if (plan == null) alignJob = scope.launch(Dispatchers.IO) {
+                val audio = runCatching { resolver().resolveVideo(match.videoId) }.getOrNull() ?: return@launch
                 val found = runCatching {
                     VideoAudioAligner.plan(sourceFor(song), ResolvedStream(audio, userAgent = YoutubeResolver.USER_AGENT))
                 }.getOrNull() ?: return@launch
@@ -104,7 +104,7 @@ class CompanionVideo(
         return runCatching {
             canvasDir.mkdirs()
             canvasDir.listFiles()?.forEach { it.delete() }
-            http.newCall(Request.Builder().url(url).header("User-Agent", YoutubeResolver.USER_AGENT).build()).execute().use { response ->
+            http().newCall(Request.Builder().url(url).header("User-Agent", YoutubeResolver.USER_AGENT).build()).execute().use { response ->
                 val body = response.body?.takeIf { response.isSuccessful } ?: return url
                 file.writeAtomically { body.byteStream().copyTo(it) }
             }
@@ -149,7 +149,7 @@ class CompanionVideo(
         qualityJob?.cancel()
         qualityJob = scope.launch {
             mutable.value = current.copy(loading = true)
-            val url = withContext(Dispatchers.IO) { runCatching { resolver.resolveVisualStream(id, height?.coerceAtLeast(144)) }.getOrNull() }
+            val url = withContext(Dispatchers.IO) { runCatching { resolver().resolveVisualStream(id, height?.coerceAtLeast(144)) }.getOrNull() }
             ensureActive()
             if (url == null || videoId != id) { mutable.value = mutable.value.copy(loading = false); return@launch }
             val next = VideoPlayer(url, HttpOptions(userAgent = YoutubeResolver.USER_AGENT))

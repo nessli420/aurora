@@ -83,8 +83,12 @@ fun main() {
     // the menu bar icon is drawn as a template, so macos tints it to suit a light or dark menu bar
     if (HostPlatform.isMac) System.setProperty("apple.awt.enableTemplateImages", "true")
     // skiko's setup on linux needs compose's autodpi property first, and its laf branch would touch swing off the edt
-    if (HostPlatform.isWindows && System.getProperty("skiko.rendering.laf.global") == "false") {
-        thread(isDaemon = true, name = "skiko-warm") { runCatching { org.jetbrains.skiko.Library.load() } }
+    if (HostPlatform.isWindows) {
+        thread(isDaemon = true, name = "window-warmup") {
+            if (System.getProperty("skiko.rendering.laf.global") == "false") runCatching { org.jetbrains.skiko.Library.load() }
+            // The first window needs the Windows build check and its JNA bindings.
+            WindowBackdrop.supported
+        }
     }
     AppLog.d(TAG, "Starting Aurora ${BuildInfo.VERSION_NAME} on Java ${Runtime.version()}${since()}")
     val shown = CompletableDeferred<Unit>()
@@ -126,6 +130,7 @@ fun main() {
         var revealed by remember { mutableStateOf(!glassAtStart && !(customTitleBar && (HostPlatform.isWindows || HostPlatform.isMac))) }
         var caption by remember { mutableStateOf<CaptionFrame?>(null) }
         var quitting by remember { mutableStateOf(false) }
+        var frameReady by remember { mutableStateOf(false) }
         val closeToTray by settings.closeToTray.collectAsState(HostPlatform.isMac)
         val translucentSetting by settings.translucentWindow.collectAsState(initialTranslucent)
         val paperTheme by remember { container.settingsStore.uiPrefs.map { it.themeStyle == com.aurora.music.data.ThemeStyle.PAPER } }
@@ -239,7 +244,9 @@ fun main() {
             }
         }
 
-        if (trayAvailable && !quitting) AppTray(icon, player, onShow = ::show, onQuit = ::quit)
+        if (trayAvailable && !quitting && (!HostPlatform.isWindows || frameReady || !visible)) {
+            AppTray(icon, player, onShow = ::show, onQuit = ::quit)
+        }
 
         Window(
             onCloseRequest = ::close,
@@ -271,6 +278,8 @@ fun main() {
                 withFrameNanos { }
                 AppLog.d(TAG, "First frame${since()}")
                 shown.complete(Unit)
+                frameReady = true
+                if (HostPlatform.isWindows) DesktopRuntime.warmFfmpeg(paths)
             }
             val fullscreen = borderless || windowState.placement == WindowPlacement.Fullscreen
             // a window covering the whole screen skips dwm composition whenever it can, so its backdrop blinks in and out

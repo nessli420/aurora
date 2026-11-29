@@ -17,9 +17,15 @@ object DesktopRuntime {
             runCatching { check(SystemNative.setAppUserModelId(APP_USER_MODEL_ID)) }
                 .onFailure { AppLog.w(TAG, "Could not set the app user model id", it) }
         }
+        // A video or download can reach JavaCPP before the background warmup.
+        System.setProperty("org.bytedeco.javacpp.cachedir", paths.javacpp.absolutePath)
+        if (!HostPlatform.isWindows) warmFfmpeg(paths)
+        return instance
+    }
+
+    fun warmFfmpeg(paths: DesktopPaths) {
         thread(isDaemon = true, name = "ffmpeg-init") {
             runCatching { FfmpegRuntime.init(paths.javacpp) }.onFailure { AppLog.e(TAG, "FFmpeg failed to load", it) }
         }
-        return instance
     }
 }
