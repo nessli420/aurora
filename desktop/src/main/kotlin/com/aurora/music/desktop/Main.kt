@@ -127,8 +127,8 @@ fun main() {
         var composeWindow by remember { mutableStateOf<androidx.compose.ui.awt.ComposeWindow?>(null) }
         var borderless by remember { mutableStateOf(false) }
         var visible by remember { mutableStateOf(true) }
-        // windows and macos set up their title bar on the hidden window, before it first shows
-        var revealed by remember { mutableStateOf(!glassAtStart && !(customTitleBar && (HostPlatform.isWindows || HostPlatform.isMac))) }
+        // Apply the Windows taskbar identity and custom chrome before the window first shows.
+        var revealed by remember { mutableStateOf(!HostPlatform.isWindows && !glassAtStart && !(customTitleBar && HostPlatform.isMac)) }
         var caption by remember { mutableStateOf<CaptionFrame?>(null) }
         var quitting by remember { mutableStateOf(false) }
         var frameReady by remember { mutableStateOf(false) }
@@ -261,15 +261,19 @@ fun main() {
         ) {
             var windowHandle by remember { mutableStateOf(0L) }
             var translucent by remember { mutableStateOf(false) }
-            LaunchedEffect(window) {
-                composeWindow = window
+            DisposableEffect(window) {
                 window.minimumSize = Dimension(960, 600)
                 if (!revealed) {
                     if (glassAtStart) WindowBackdrop.prepare(window)
                     if (customTitleBar && HostPlatform.isMac) com.aurora.music.desktop.mac.MacTitleBar.install(window.rootPane)
                     else if (customTitleBar) caption = CaptionFrame.install(window)
-                    revealed = true
                 }
+                val taskbar = DesktopRuntime.attachTaskbarIdentity(window)
+                revealed = true
+                onDispose { taskbar?.close() }
+            }
+            LaunchedEffect(window) {
+                composeWindow = window
                 while (!window.isDisplayable) delay(16)
                 val handle = window.windowHandle
                 windowHandle = handle

@@ -5,6 +5,7 @@ object SystemNative {
 
     external fun keepAwake(enabled: Boolean): Boolean
     external fun allowForeground(pid: Long): Boolean
+    external fun windowTaskbarIdentity(hwnd: Long, appId: String?, icon: String?): Int
     external fun protect(data: ByteArray, entropy: ByteArray?): ByteArray?
     external fun unprotect(data: ByteArray, entropy: ByteArray?): ByteArray?
 

@@ -4,6 +4,8 @@
 #include <dpapi.h>
 #include <dwmapi.h>
 #include <ShObjIdl_core.h>
+#include <propkey.h>
+#include <shellapi.h>
 #include <winrt/Windows.Foundation.h>
 #include <winrt/Windows.UI.ViewManagement.h>
 
@@ -135,6 +137,39 @@ JNIEXPORT jint JNICALL
 Java_com_aurora_music_desktop_natives_SystemNative_appUserModelId(JNIEnv* env, jobject, jstring id) {
     if (!id) return E_INVALIDARG;
     return SetCurrentProcessExplicitAppUserModelID(aurora::wide(env, id).c_str());
+}
+
+JNIEXPORT jint JNICALL
+Java_com_aurora_music_desktop_natives_SystemNative_windowTaskbarIdentity(JNIEnv* env, jobject, jlong window, jstring id, jstring icon) {
+    const HWND root = window ? GetAncestor(reinterpret_cast<HWND>(window), GA_ROOT) : nullptr;
+    if (!root) return HRESULT_FROM_WIN32(ERROR_INVALID_WINDOW_HANDLE);
+    // The Compose event thread may or may not already have a COM apartment.
+    struct Apartment {
+        HRESULT result = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+        ~Apartment() { if (SUCCEEDED(result)) CoUninitialize(); }
+    } apartment;
+    if (FAILED(apartment.result) && apartment.result != RPC_E_CHANGED_MODE) return apartment.result;
+    winrt::com_ptr<IPropertyStore> store;
+    const HRESULT opened = SHGetPropertyStoreForWindow(root, IID_PPV_ARGS(store.put()));
+    if (FAILED(opened)) return opened;
+
+    auto set = [&](const PROPERTYKEY& key, jstring text) {
+        auto value = aurora::wide(env, text);
+        PROPVARIANT property{};
+        if (text) {
+            property.vt = VT_LPWSTR;
+            property.pwszVal = value.data();
+        }
+        return store->SetValue(key, property);
+    };
+    constexpr PROPERTYKEY iconKey = INIT_PKEY_AppUserModel_RelaunchIconResource;
+    constexpr PROPERTYKEY idKey = INIT_PKEY_AppUserModel_ID;
+    // Setting the ID tells Explorer to read the window's relaunch properties.
+    const HRESULT iconResult = set(iconKey, icon);
+    if (FAILED(iconResult) && id) return iconResult;
+    const HRESULT idResult = set(idKey, id);
+    if (FAILED(idResult) && id) set(iconKey, nullptr);
+    return FAILED(iconResult) ? iconResult : idResult;
 }
 
 JNIEXPORT jboolean JNICALL

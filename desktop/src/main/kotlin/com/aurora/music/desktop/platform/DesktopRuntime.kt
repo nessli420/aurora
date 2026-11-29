@@ -1,5 +1,6 @@
 package com.aurora.music.desktop.platform
 
+import androidx.compose.ui.awt.ComposeWindow
 import com.aurora.music.desktop.audio.decode.FfmpegRuntime
 import com.aurora.music.desktop.natives.SystemNative
 import com.aurora.music.util.AppLog
@@ -27,5 +28,17 @@ object DesktopRuntime {
         thread(isDaemon = true, name = "ffmpeg-init") {
             runCatching { FfmpegRuntime.init(paths.javacpp) }.onFailure { AppLog.e(TAG, "FFmpeg failed to load", it) }
         }
+    }
+
+    fun attachTaskbarIdentity(window: ComposeWindow): AutoCloseable? {
+        if (!HostPlatform.isWindows || System.getProperty("jpackage.app-version") == null) return null
+        return runCatching {
+            val launcher = ProcessHandle.current().info().command().orElseThrow()
+            if (!window.isDisplayable) window.addNotify()
+            val handle = window.windowHandle
+            // jpackage embeds our multi-resolution Paper icon as group-icon resource 1.
+            check(SystemNative.windowTaskbarIdentity(handle, APP_USER_MODEL_ID, "$launcher,-1") == 0)
+            AutoCloseable { SystemNative.windowTaskbarIdentity(handle, null, null) }
+        }.onFailure { AppLog.w(TAG, "Could not set the taskbar icon", it) }.getOrNull()
     }
 }
