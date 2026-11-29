@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="playlist_shuffle_off">"Riproduzione casuale disattivata"</string>
+    <string name="playlist_shuffle_on">"Riproduzione casuale attiva"</string>
     <string name="autoplay_title">"Riproduzione automatica"</string>
     <string name="autoplay_detail">"Quando la coda finisce, continua con brani simili a quelli che stavi ascoltando"</string>
     <string name="autoplay_heading">"Riproduzione automatica"</string>

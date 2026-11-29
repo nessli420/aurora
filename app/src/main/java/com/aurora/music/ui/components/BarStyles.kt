@@ -1,5 +1,7 @@
 package com.aurora.music.ui.components
 
+import com.aurora.music.ui.playing.PlaybackArtworkMenu
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
@@ -172,7 +174,9 @@ private fun SpotlightMini(state: PlayerUiState, onExpand: () -> Unit, onTogglePl
             .padding(start = 10.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Artwork(song.artworkUrl, song.accent, Modifier.size(miniSize(46.dp, 40.dp, 56.dp)), corner = 12.dp)
+        PlaybackArtworkMenu(song.id, onExpand) {
+            Artwork(song.artworkUrl, song.accent, Modifier.size(miniSize(46.dp, 40.dp, 56.dp)), corner = 12.dp)
+        }
         Spacer(Modifier.width(10.dp))
         TrackText(state, Modifier.weight(1f), artist = colors.onSurface.copy(alpha = 0.8f))
         if (ui.miniStyle != MiniStyle.COMPACT && !isMix && LocalCanLike.current(song.id)) {
@@ -237,7 +241,9 @@ private fun ConsoleMini(state: PlayerUiState, onExpand: () -> Unit, onTogglePlay
             .padding(start = 14.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Artwork(song.artworkUrl, song.accent, Modifier.size(miniSize(40.dp, 36.dp, 50.dp)), corner = 9.dp)
+        PlaybackArtworkMenu(song.id, onExpand) {
+            Artwork(song.artworkUrl, song.accent, Modifier.size(miniSize(40.dp, 36.dp, 50.dp)), corner = 9.dp)
+        }
         Spacer(Modifier.width(10.dp))
         TrackText(state, Modifier.weight(1f))
         FormatChip(song, Modifier.padding(start = 10.dp))
@@ -303,7 +309,9 @@ private fun DriftCapsule(state: PlayerUiState, tabs: List<BarTab>, onExpand: () 
                     (if (titled) Modifier.weight(1f) else Modifier).paperClip(CircleShape).clickable(onClick = onExpand),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    RingCover(state, Modifier.size(height - 14.dp))
+                    PlaybackArtworkMenu(state.current.id, onExpand) {
+                        RingCover(state, Modifier.size(height - 14.dp))
+                    }
                     if (titled) TrackText(state, Modifier.weight(1f).padding(start = 10.dp, end = 4.dp))
                 }
                 PlayButton(state.isPlaying, filled = false, onClick = onTogglePlay)

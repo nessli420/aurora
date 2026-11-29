@@ -170,9 +170,12 @@ class AppleMusicBackendTest {
             }
         }
         assertEquals(listOf("p.MIX"), backend.allPlaylists().map { it.id })
-        val liked = backend.starredSongs()
+        val detail = backend.detail("liked", "liked")!!
+        assertEquals("", detail.info.artUrl)
+        val liked = detail.tracks
         assertEquals(listOf("11", "22"), liked.map { it.id })
         assertTrue(liked.all { it.liked })
+        assertTrue(liked.all { it.artworkUrl.isNotBlank() })
         assertEquals(2, backend.starredCount())
         assertEquals(1, asked.count { it.startsWith("/v1/me/library/playlists?") })
     }

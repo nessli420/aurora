@@ -76,6 +76,8 @@ fun FolderScreen(
     refreshing: Boolean = false,
     onRefresh: () -> Unit = {},
     origin: String? = null,
+    focus: com.aurora.music.data.SongFocus? = null,
+    onFocusMissing: () -> Unit = {},
 ) {
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val header = title.ifBlank { content?.title ?: appString(R.string.text_folders_19adc4) }
@@ -116,8 +118,11 @@ fun FolderScreen(
                 }
             else -> {
                 val bottom = contentPadding.calculateBottomPadding() + 24.dp
+                val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+                val highlighted = com.aurora.music.ui.playing.highlightedSong(focus, content.songs, listState, onMissing = onFocusMissing)
                 LazyColumn(
                     Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                    state = listState,
                     contentPadding = PaddingValues(bottom = bottom),
                 ) {
                     items(content.folders.size) { i ->
@@ -127,10 +132,11 @@ fun FolderScreen(
                     if (content.folders.isNotEmpty() && content.songs.isNotEmpty()) {
                         item { Spacer(Modifier.height(8.dp)) }
                     }
-                    items(content.songs.size) { i ->
+                    items(content.songs.size, key = { it }) { i ->
                         val s = content.songs[i]
                         SongRow(
                             s, isPlaying = s.id == currentSongId && isPlaying, isLiked = likedIds.contains(s.id),
+                            modifier = if (i == highlighted) Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.20f)) else Modifier,
                             onClick = { onPlayAll(content.songs, i) }, onToggleLike = { onToggleLike(s.id) },
                             onAddToQueue = { onAddToQueue(s) }, onPlayNext = { onPlayNext(s) },
                             onGoToAlbum = if (s.albumId.isNotBlank()) ({ onOpenDetail("album", s.albumId) }) else null,

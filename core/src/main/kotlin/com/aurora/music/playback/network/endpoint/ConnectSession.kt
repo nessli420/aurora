@@ -1,5 +1,6 @@
 package com.aurora.music.playback.network.endpoint
 
+import com.aurora.music.model.Song
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -76,8 +77,10 @@ class ConnectSession(
         }
     }
 
-    suspend fun send(command: ConnectCommand): Boolean = try {
-        val (status, next) = sending.withLock { client.connectCommand(command) }
+    suspend fun send(command: ConnectCommand): Boolean = sending.withLock { sendLocked(command) }
+
+    private suspend fun sendLocked(command: ConnectCommand): Boolean = try {
+        val (status, next) = client.connectCommand(command)
         commands++
         apply(status, next)
         true
@@ -93,6 +96,20 @@ class ConnectSession(
     }
 
     fun post(command: ConnectCommand) { scope.launch { send(command) } }
+
+    /** Send the original order so the receiver can restore it when shuffle is turned off. */
+    fun playCollection(songs: List<Song>, pickedIndex: Int?, shuffle: Boolean) {
+        if (songs.isEmpty()) return
+        val start = pickedIndex?.coerceIn(songs.indices) ?: if (shuffle) songs.indices.random() else 0
+        val from = (start - 100).coerceIn(0, (songs.size - 500).coerceAtLeast(0))
+        val window = songs.subList(from, minOf(songs.size, from + 500))
+        val command = ConnectCommand.Play(window.map(ConnectTrack::of), start - from, 0, true)
+        scope.launch {
+            sending.withLock {
+                if (sendLocked(command) && shuffle) sendLocked(ConnectCommand.Shuffle(true))
+            }
+        }
+    }
 
     fun artwork(id: String): ByteArray? = client.artwork(id)
 

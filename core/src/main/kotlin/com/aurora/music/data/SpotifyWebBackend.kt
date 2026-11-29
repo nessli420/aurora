@@ -349,7 +349,7 @@ class SpotifyWebBackend(
         val page = likedPage(0, TRACK_PAGE)
         mark(cursor("liked", "", page.songs.size), page.consumed)
         return DetailData(
-            DetailInfo("Liked Songs", session.username, page.songs.firstOrNull()?.artworkUrl.orEmpty(),
+            DetailInfo("Liked Songs", session.username, "",
                 accentArgbFor("liked"), false, page.total, "Liked", statsLine = true),
             page.songs,
         )

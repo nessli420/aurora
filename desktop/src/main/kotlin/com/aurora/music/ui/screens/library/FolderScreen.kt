@@ -78,6 +78,8 @@ fun FolderScreen(
     onEditTags: ((Song) -> Unit)? = null,
     serverTagEditing: Boolean = false,
     origin: String? = null,
+    focus: com.aurora.music.data.SongFocus? = null,
+    onFocusMissing: () -> Unit = {},
 ) {
     val header = title.ifBlank { content?.title ?: appString(R.string.text_folders_19adc4) }
     val gutter = LocalPageGutter.current
@@ -106,6 +108,7 @@ fun FolderScreen(
             else -> {
                 val bottom = contentPadding.calculateBottomPadding() + 24.dp
                 val listState = rememberLazyListState()
+                val highlighted = com.aurora.music.ui.playing.highlightedSong(focus, content.songs, listState, onMissing = onFocusMissing)
                 LazyColumn(
                     Modifier.fillMaxSize(),
                     state = listState,
@@ -121,10 +124,11 @@ fun FolderScreen(
                             SongListHeader(Modifier.padding(top = if (content.folders.isNotEmpty()) PageMetrics.SectionGap else 0.dp), showIndex = false)
                         }
                     }
-                    items(content.songs.size) { i ->
+                    items(content.songs.size, key = { it }) { i ->
                         val s = content.songs[i]
                         SongRow(
                             s, isPlaying = s.id == currentSongId && isPlaying, isLiked = likedIds.contains(s.id),
+                            modifier = if (i == highlighted) Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.20f)) else Modifier,
                             onClick = { onPlayAll(content.songs, i) }, onToggleLike = { onToggleLike(s.id) },
                             onAddToQueue = { onAddToQueue(s) }, onPlayNext = { onPlayNext(s) },
                             onGoToAlbum = if (s.albumId.isNotBlank()) ({ onOpenDetail("album", s.albumId) }) else null,

@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="whats_new_offline_title">"Offline verfügbar"</string>
+    <string name="whats_new_offline_body">"Öffne ⋮ in einer Playlist oder in deinen Lieblingssongs, um zu sehen, was gespeichert ist. Lade fehlende Titel herunter, stoppe den Download und setze ihn später fort."</string>
+    <string name="whats_new_saved_tracks_title">"Deine heruntergeladenen Songs"</string>
+    <string name="whats_new_saved_tracks_body">"Unter Downloads in deiner Bibliothek kommst du direkt zu deinen Songs. Sortiere sie nach Titel, Interpret, Album, Hinzufügedatum oder Dauer."</string>
+    <string name="whats_new_playlist_play_title">"So spielt deine Playlist"</string>
+    <string name="whats_new_playlist_play_body">"Änderst du den Zufallsmodus in der gerade laufenden Playlist, wird die Warteschlange sofort angepasst. Bei pausierter Wiedergabe oder in einer anderen Playlist wählst du den Modus und drückst dann auf Wiedergabe."</string>
+    <string name="whats_new_find_playing">"„In Playlist anzeigen“ springt direkt zum laufenden Song."</string>
+    <string name="whats_new_undo_queue">"Wenn du die Warteschlange ersetzt, kannst du die vorherige wiederherstellen."</string>
     <string name="whats_new_layouts_title">"Vier Layouts"</string>
     <string name="whats_new_layouts_body">"Klassisch, Spotlight, Konsole und Drift ordnen Start und Bibliothek jeweils anders an. Die Leisten, der Vollbild-Player und die Suche ziehen mit oder bekommen ein eigenes Layout."</string>
     <string name="whats_new_foryou_title">"Für dich gemacht"</string>

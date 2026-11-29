@@ -74,8 +74,9 @@ import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Replay10
-import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.filled.AllInclusive
+import com.aurora.music.data.CollectionShuffle
+import com.aurora.music.ui.playing.icon
+import com.aurora.music.ui.playing.labelRes
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Speed
@@ -377,6 +378,9 @@ fun PlayerScreen(
                 if (showMenu) page?.let { SongPageMenu(song, it) { page = null; showMenu = false } }
                 com.aurora.music.ui.components.SongMenu(expanded = showMenu && page == null, onDismissRequest = { showMenu = false }) {
                     com.aurora.music.ui.components.SongMenuSection(0) {
+                        if (state.origin != null || PlayerPane.QUEUE !in panes) {
+                            com.aurora.music.ui.playing.FindPlayingSongMenuItem { showMenu = false }
+                        }
                         DropdownMenuItem(text = { Text(appString(R.string.text_mix_studio_668363)) }, onClick = { showMenu = false; onOpenMix() }, leadingIcon = { Icon(Icons.Filled.GraphicEq, null) })
                         DropdownMenuItem(
                             text = { Text(appString(R.string.text_visualizer_7177c7)) },
@@ -736,15 +740,14 @@ fun PlayerScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                val shuffle = CollectionShuffle.from(state.shuffle, state.smartShuffle)
                 if (state.skipButtons) Icon(
                     Icons.Filled.Replay10, appString(R.string.skip_back_seconds, com.aurora.music.data.LongForm.SKIP_SEC),
                     tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(44.dp).paperClip(CircleShape).clickable { skipBy(-com.aurora.music.data.LongForm.SKIP_SEC) }.padding(8.dp),
                 ) else if (djControl != null) Spacer(Modifier.size(44.dp)) else Icon(
-                    // a second tap on shuffle mixes autoplay picks in, and the button wears autoplay's sign
-                    if (state.isMix) Icons.Filled.GraphicEq else if (state.smartShuffle) Icons.Filled.AllInclusive else Icons.Filled.Shuffle,
-                    if (state.isMix) appString(R.string.text_edit_mix_transitions_76ee01)
-                    else if (state.smartShuffle) appString(R.string.shuffle_autoplay) else appString(R.string.text_shuffle_5b772b),
+                    if (state.isMix) Icons.Filled.GraphicEq else shuffle.icon,
+                    appString(if (state.isMix) R.string.text_edit_mix_transitions_76ee01 else shuffle.labelRes),
                     tint = animateColorAsState(if (state.shuffle || state.isMix) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         Motion.state(), label = "shuffleTint").value,
                     modifier = Modifier.size(44.dp).paperClip(CircleShape).clickable(onClick = if (state.isMix) onOpenMix else onToggleShuffle).padding(8.dp),

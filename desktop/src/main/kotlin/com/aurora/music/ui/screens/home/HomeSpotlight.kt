@@ -188,7 +188,7 @@ internal fun HomeSpotlight(
             verticalArrangement = Arrangement.spacedBy(PageMetrics.SectionGap),
         ) {
             item(key = "header") {
-                PageHeader(greeting()) {
+                PageHeader(greeting(), titleStyle = MaterialTheme.typography.displaySmall) {
                     if (state.feeds.size > 1) Row(
                         Modifier.widthIn(max = (width - 320.dp).coerceAtLeast(0.dp)).horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),

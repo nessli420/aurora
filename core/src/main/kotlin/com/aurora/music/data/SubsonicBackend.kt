@@ -333,7 +333,7 @@ class SubsonicBackend(
             "liked" -> {
                 val songs = starred2().response.starred2?.song?.map { it.toModel() }.orEmpty()
                 DetailData(
-                    DetailInfo("Liked Songs", "${songs.size} songs you love", songs.firstOrNull()?.artworkUrl ?: "", accentArgbFor("liked"), false, songs.size, "Liked"),
+                    DetailInfo("Liked Songs", "${songs.size} songs you love", "", accentArgbFor("liked"), false, songs.size, "Liked"),
                     songs,
                 )
             }

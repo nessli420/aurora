@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="downloaded_collections_tab">"Koleksiyonlar"</string>
     <string name="track_sort_button">"Şarkıları sırala"</string>
     <string name="track_sort_heading">"Sıralama ölçütü"</string>
     <string name="track_sort_custom">"Özel sıra"</string>

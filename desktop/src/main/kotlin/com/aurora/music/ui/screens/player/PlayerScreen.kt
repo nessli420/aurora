@@ -75,8 +75,9 @@ import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Replay10
-import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.filled.AllInclusive
+import com.aurora.music.data.CollectionShuffle
+import com.aurora.music.ui.playing.icon
+import com.aurora.music.ui.playing.labelRes
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Speed
@@ -302,6 +303,7 @@ fun PlayerScreen(
                 )
                 if (showMenu && linking) CopyLinkMenu(song) { linking = false; showMenu = false }
                 DropdownMenu(expanded = showMenu && !linking, onDismissRequest = { showMenu = false }) {
+                    com.aurora.music.ui.playing.FindPlayingSongMenuItem { showMenu = false }
                     if (onOpenMix != null) DropdownMenuItem(text = { Text(appString(R.string.text_mix_studio_668363)) },
                         onClick = { showMenu = false; onOpenMix() }, leadingIcon = { Icon(Icons.Filled.GraphicEq, null) })
                     if (state.hasTrack && state.supportsCanvas && canvasPlayer == null) DropdownMenuItem(
@@ -560,14 +562,13 @@ fun PlayerScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                val shuffle = CollectionShuffle.from(state.shuffle, state.smartShuffle)
                 if (state.skipButtons) Icon(
                     Icons.Filled.Replay10, appString(R.string.skip_back_seconds, LongForm.SKIP_SEC),
                     tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(44.dp).paperClip(CircleShape).clickable { skipBy(-LongForm.SKIP_SEC) }.pointerHoverIcon(PointerIcon.Hand).padding(8.dp),
                 ) else if (djControl != null) Spacer(Modifier.size(44.dp)) else Icon(
-                    // a second tap on shuffle mixes autoplay picks in, and the button wears autoplay's sign
-                    if (state.smartShuffle) Icons.Filled.AllInclusive else Icons.Filled.Shuffle,
-                    appString(if (state.smartShuffle) R.string.shuffle_autoplay else R.string.text_shuffle_5b772b),
+                    shuffle.icon, appString(shuffle.labelRes),
                     tint = animateColorAsState(if (state.shuffle) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         Motion.state(), label = "shuffleTint").value,
                     modifier = Modifier.size(44.dp).paperClip(CircleShape).clickable(onClick = onToggleShuffle).pointerHoverIcon(PointerIcon.Hand).padding(8.dp),

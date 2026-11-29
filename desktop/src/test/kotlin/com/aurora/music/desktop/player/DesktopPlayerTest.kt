@@ -1,5 +1,6 @@
 package com.aurora.music.desktop.player
 
+import com.aurora.music.data.CollectionShuffle
 import com.aurora.music.data.ListenBrainzScrobbler
 import com.aurora.music.data.QueueStore
 import com.aurora.music.data.SavedQueue
@@ -13,6 +14,7 @@ import com.aurora.music.desktop.audio.EngineEvent
 import com.aurora.music.desktop.audio.EnginePhase
 import com.aurora.music.desktop.audio.FakeBackend
 import com.aurora.music.desktop.audio.PlaybackEngine
+import com.aurora.music.desktop.audio.ShuffleTarget
 import com.aurora.music.desktop.audio.Tracks
 import com.aurora.music.desktop.audio.TransitionReason
 import com.aurora.music.desktop.platform.DesktopPaths
@@ -84,6 +86,77 @@ class DesktopPlayerTest {
 
     private fun DesktopPlayer.queueIds() = on { state.value.queue.map { it.id } }
 
+    @Test fun undoReplacementRestoresThePausedOccurrencePositionAndCollection() {
+        val engine = FakeEngine()
+        val player = player(engine)
+        val previous = listOf(song("a"), song("b"), song("a"))
+        on {
+            player.playCollection("playlist", "p", previous, 2, previous.size)
+            engine.pause()
+            engine.at(14_729)
+            engine.setRepeat(EngineRepeat.ONE)
+        }
+        val before = engine.state.value
+        val origin = on { player.state.value.origin }
+        on {
+            player.shufflePlay(songs(5))
+            player.undoQueueReplacement(requireNotNull(player.queueUndo.value))
+        }
+        assertEquals(before.entries.map { it.song }, engine.state.value.entries.map { it.song })
+        assertEquals(2, engine.state.value.index)
+        assertEquals(14_729L, engine.state.value.positionMs)
+        assertFalse(engine.state.value.playWhenReady)
+        assertFalse(engine.state.value.shuffle)
+        assertEquals(EngineRepeat.ONE, engine.state.value.repeat)
+        assertEquals(origin, on { player.state.value.origin })
+        assertNull(player.queueUndo.value)
+    }
+
+    @Test fun onlyTheLatestReplacementCanUndoAndItsShuffleOrderSurvives() {
+        val engine = FakeEngine()
+        val player = player(engine)
+        on { player.play(song("first")); player.shufflePlay(songs(6)) }
+        val stale = requireNotNull(player.queueUndo.value)
+        val shuffled = engine.ids()
+        on { player.play(song("last")); player.undoQueueReplacement(stale) }
+        assertEquals(listOf("last"), engine.ids())
+        on { player.undoQueueReplacement(requireNotNull(player.queueUndo.value)) }
+        assertEquals(shuffled, engine.ids())
+        assertEquals(songs(6).map { it.id }, engine.state.value.shuffleRestoreIds)
+        assertTrue(engine.state.value.playWhenReady)
+        on { player.play(song("local")); player.playFromConnect(songs(3), 1) }
+        assertNull(player.queueUndo.value)
+        on { player.play(song("new")); player.stopPlayback() }
+        assertNull(player.queueUndo.value)
+    }
+
+    @Test fun explicitCollectionModesKeepThePickedRowAndResetThePreviousMode() {
+        val engine = FakeEngine()
+        val player = player(engine)
+        val songs = songs(8)
+        on { player.playCollection("liked", "all", songs, 5, songs.size, CollectionShuffle.SMART) }
+        settle()
+        assertEquals("s5", engine.ids().first())
+        assertEquals("liked:all", on { player.state.value.origin })
+        assertTrue(on { player.state.value.smartShuffle })
+        assertEquals(songs.map { it.id }, engine.state.value.shuffleRestoreIds)
+        on { player.playCollection("playlist", "p", songs, null, songs.size, CollectionShuffle.SHUFFLE) }
+        settle()
+        assertEquals("playlist:p", on { player.state.value.origin })
+        assertTrue(engine.state.value.shuffle)
+        assertFalse(on { player.state.value.smartShuffle })
+        val token = requireNotNull(player.queueUndo.value)
+        on { player.undoQueueReplacement(token) }
+        settle()
+        assertEquals("s5", on { player.state.value.current.id })
+        assertTrue(on { player.state.value.smartShuffle })
+        on { player.playCollection("playlist", "p", songs, null, songs.size, CollectionShuffle.OFF) }
+        settle()
+        assertEquals(songs.map { it.id }, engine.ids())
+        assertEquals("s0", on { player.state.value.current.id })
+        assertFalse(on { player.state.value.shuffle || player.state.value.smartShuffle })
+    }
+
     @Test fun shufflePlayRemembersTheOriginalOrderForRestore() {
         val engine = FakeEngine()
         val player = player(engine)
@@ -104,6 +177,70 @@ class DesktopPlayerTest {
         assertEquals(current, engine.state.value.current!!.song.id)
         assertEquals(songs.map { it.id }, player.queueIds())
         assertFalse(on { player.state.value.shuffle })
+    }
+
+    @Test fun quickLiveShuffleTapsCycleInOrderAndKeepThePlayingOccurrence() {
+        val engine = FakeEngine()
+        val commands = ArrayDeque<() -> Unit>()
+        val delayed = object : PlaybackEngine by engine {
+            override fun setShuffle(target: ShuffleTarget, originalOrder: List<String>?) {
+                commands.addLast { engine.setShuffle(target, originalOrder) }
+            }
+        }
+        fun flushCommands() {
+            while (commands.isNotEmpty()) commands.removeFirst()()
+        }
+        val player = player(delayed)
+        val tracks = songs(8)
+        on {
+            player.playAll(listOf(song("previous")))
+            player.playCollection("playlist", "live", tracks, 3, tracks.size)
+            flushCommands()
+            engine.at(83_000)
+        }
+        settle()
+        val playing = requireNotNull(engine.state.value.current)
+        val undo = requireNotNull(player.queueUndo.value)
+        on {
+            player.toggleShuffle()
+            player.toggleShuffle()
+            flushCommands()
+        }
+        settle()
+        assertTrue(on { player.state.value.smartShuffle })
+        assertTrue(engine.state.value.shuffle)
+        assertEquals(playing, engine.state.value.entries.first())
+        on { player.toggleShuffle(); flushCommands() }
+        settle()
+        assertFalse(on { player.state.value.shuffle || player.state.value.smartShuffle })
+        assertEquals(tracks.map { it.id }, engine.ids())
+        assertEquals(playing, engine.state.value.current)
+        assertEquals(83_000L, engine.state.value.positionMs)
+        assertTrue(engine.state.value.effectivelyPlaying)
+        assertEquals("playlist:live", on { player.state.value.origin })
+        assertEquals(undo, player.queueUndo.value)
+
+        on {
+            player.toggleShuffle()
+            player.toggleShuffle()
+            player.playCollection("playlist", "replacement", tracks, null, tracks.size, CollectionShuffle.SHUFFLE)
+            flushCommands()
+        }
+        settle()
+        assertEquals("playlist:replacement", on { player.state.value.origin })
+        assertTrue(engine.state.value.shuffle)
+        assertFalse(on { player.state.value.smartShuffle })
+
+        on {
+            player.playCollection("playlist", "ordered", tracks, null, tracks.size, CollectionShuffle.OFF)
+            player.toggleShuffle()
+            flushCommands()
+        }
+        settle()
+        on { flushCommands() }
+        settle()
+        assertTrue(engine.state.value.shuffle)
+        assertFalse(on { player.state.value.smartShuffle })
     }
 
     @Test fun togglingShuffleMovesTheCurrentTrackFirstAndRestoresAroundIt() {

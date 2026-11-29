@@ -159,11 +159,13 @@ import com.aurora.music.model.Song
 import com.aurora.music.ui.components.HoverTooltip
 import com.aurora.music.ui.components.AdaptiveShelf
 import com.aurora.music.ui.components.Artwork
+import com.aurora.music.ui.artwork.LikedSongsArtwork
 import com.aurora.music.ui.components.EmptyState
 import com.aurora.music.ui.components.PageHeader
 import com.aurora.music.ui.components.PageSection
 import com.aurora.music.ui.components.SongListHeader
 import com.aurora.music.ui.components.SongRow
+import com.aurora.music.ui.offline.DownloadedLibraryTab
 import com.aurora.music.ui.layout.LocalPageGutter
 import com.aurora.music.ui.layout.PageMetrics
 import com.aurora.music.ui.theme.LocalUiPrefs
@@ -240,6 +242,18 @@ internal data class LibRow(
 internal class TableColumn(val label: String, val weight: Float = 0f, val width: Dp = 0.dp)
 
 internal fun LibRow.gridKey(index: Int): String = if (id.isBlank()) "$kind[$index]" else "$kind:$id"
+
+internal fun likedRow(state: LibraryUiState) = LibRow(appString(R.string.text_liked_songs_58c3a9),
+    if (state.likedSongCount > 0) appPlural(R.plurals.track_count, state.likedSongCount) else "", "", accentFor("liked"), state.likedId, "liked")
+
+internal fun com.aurora.music.data.Pin.libraryRow() = LibRow(title, subtitle.ifBlank { kindLabel(kind) },
+    if (kind == "liked") "" else coverUrl, accentFor(id), id, kind, circle = kind == "artist")
+
+@Composable
+internal fun LibRow.LibraryArtwork(modifier: Modifier, corner: Dp) {
+    if (kind == "liked") LikedSongsArtwork(modifier, corner = corner)
+    else Artwork(art, accent, modifier, corner = corner)
+}
 
 internal class LibActions(
     val onOpenLiked: (String) -> Unit,
@@ -328,13 +342,15 @@ fun LibraryScreen(
     CompositionLocalProvider(LocalLibrarySelection provides selectedItem, LocalLibInsets provides insets) {
     var showCreate by remember { mutableStateOf(false) }
     val tabPrefs = LocalUiPrefs.current.libraryTabs
-    val visibleTabs = tabPrefs.visible.filter { canDownload || it != LibraryFilter.DOWNLOADED }.ifEmpty { listOf(LibraryFilter.ALL) }
+    val hasDownloads = state.downloads.songs.isNotEmpty() || state.downloads.collections.isNotEmpty()
+    val visibleTabs = tabPrefs.visible.filter { canDownload || hasDownloads || it != LibraryFilter.DOWNLOADED }.ifEmpty { listOf(LibraryFilter.ALL) }
     val pageLayout = LocalUiPrefs.current.pageLayout
     val console = pageLayout == com.aurora.music.data.PageLayout.CONSOLE
     // console's pane of tabs needs the room classic's labelled tabs do
     val browser = console && !compact
     // a hidden tab never stays on screen; console's hub is the all tab, so that one always can
-    val filter = state.filter.takeIf { it in visibleTabs || console && it == LibraryFilter.ALL } ?: if (console) LibraryFilter.ALL else visibleTabs.first()
+    val filter = state.filter.takeIf { it in visibleTabs || console && it == LibraryFilter.ALL ||
+        it == LibraryFilter.DOWNLOADED && (canDownload || hasDownloads) } ?: if (console) LibraryFilter.ALL else visibleTabs.first()
     val sort = state.sort
     val layout = state.layout
     val cardMin = cardMinWidth(LocalUiPrefs.current.libraryColumns, room)
@@ -423,7 +439,7 @@ fun LibraryScreen(
 
         val bottom = if (browser) 12.dp else contentPadding.calculateBottomPadding() + 24.dp
 
-        if (state.loading && state.albums.isEmpty() && state.playlists.isEmpty() && state.songs.isEmpty()) {
+        if (filter != LibraryFilter.DOWNLOADED && state.loading && state.albums.isEmpty() && state.playlists.isEmpty() && state.songs.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 com.aurora.music.ui.components.LottieLoader(modifier = Modifier.size(72.dp))
             }
@@ -464,15 +480,15 @@ fun LibraryScreen(
                 onEditTags = onEditTags, serverTagEditing = serverTagEditing, onLoadMoreSongs = onLoadMoreSongs,
                 onPlayAllSongs = onPlayAllSongs, onPlaySong = onPlaySong,
             )
-            LibraryFilter.DOWNLOADED -> {
-                val dlRows = remember(state.downloadedRows) {
-                    state.downloadedRows.map { LibRow(it.title, appString(R.string.downloaded_collection), it.coverUrl, it.accent, it.id, it.kind) }
+            LibraryFilter.DOWNLOADED -> DownloadedLibraryTab(
+                state.downloads, state.view, com.aurora.music.desktop.ui.LocalDesktopContainer.current.settingsStore,
+                insets.start, insets.end, bottom, likedIds, currentSongId, isPlaying, onPlayAll, onToggleLike, onPlayNext,
+                onAddToQueue, onRemoveDownload, onOpenDetail, onEditTags, serverTagEditing,
+            ) { collections ->
+                val rows = remember(collections) {
+                    collections.map { LibRow(it.title, it.subtitle, it.coverUrl, it.accent, it.id, it.kind) }
                 }
-                if (dlRows.isEmpty()) {
-                    EmptyHint(Icons.Filled.Download, appString(R.string.text_no_downloads_yet_9647c1), appString(R.string.text_albums_and_playlists_you_download_live_here_e4c7ba))
-                } else {
-                    RowsContent(dlRows, emptyList(), layout, cardMin, sort, bottom, actions, open)
-                }
+                RowsContent(rows, emptyList(), layout, cardMin, LibrarySort.ALPHABETICAL, bottom, actions, open)
             }
             else -> {
                 if (folder != null) FolderHeader(folder, actions) { openFolder = tree?.parentOf(folder.id)?.id?.ifEmpty { null } }
@@ -591,8 +607,8 @@ private fun LibraryToolbar(
             }
             item { LibraryTabsMenu(tabs, canDownload, onTabs) }
         }
-        if (filter != LibraryFilter.ALL) SortButton(sort, iconOnly = compact, onSort = onSort)
-        if (filter != LibraryFilter.ALL && filter != LibraryFilter.SONGS) {
+        if (filter != LibraryFilter.ALL && filter != LibraryFilter.DOWNLOADED) SortButton(sort, iconOnly = compact, onSort = onSort)
+        if (filter != LibraryFilter.ALL && filter != LibraryFilter.SONGS && filter != LibraryFilter.DOWNLOADED) {
             Spacer(Modifier.width(6.dp))
             LayoutToggle(layout, onToggleLayout)
         }
@@ -750,9 +766,7 @@ private fun AllOverview(
     val listState = rememberLazyListState()
     val seeAll = appString(R.string.text_see_all_2941c5)
     val pinRows = remember(pins) {
-        pins.map { p ->
-            LibRow(p.title, p.subtitle.ifBlank { kindLabel(p.kind) }, p.coverUrl, accentFor(p.id), p.id, p.kind, circle = p.kind == "artist")
-        }
+        pins.map { it.libraryRow() }
     }
     val playlistRows = remember(state.smartPlaylists, state.playlists) {
         state.smartPlaylists.map { sp ->
@@ -770,12 +784,9 @@ private fun AllOverview(
     ) {
         item {
             // 0 doubles as not counted yet, so no number rather than a wrong 0
-            val liked = LibRow(
-                appString(R.string.text_liked_songs_58c3a9), if (state.likedSongCount > 0) appPlural(R.plurals.track_count, (state.likedSongCount)) else "", state.likedCover,
-                accentFor("liked"), state.likedId, "liked",
-            )
+            val liked = likedRow(state)
             val tiles = buildList {
-                if (state.signedIn) add(QuickTile(liked.title, liked.subtitle, Icons.Filled.Favorite, state.likedCover, row = liked) { onOpen(liked) })
+                if (state.signedIn) add(QuickTile(liked.title, liked.subtitle, Icons.Filled.Favorite, "", row = liked) { onOpen(liked) })
                 addAll(collectionTiles(state, canDownload, onFilter, onOpenFolders, onOpenRadio, onOpenPodcasts, onOpenYouTubeDownload, onAiDj, aiDjDetail, followedCount, onOpenFollowed))
                 pinRows.forEach { r -> add(QuickTile(r.title, r.subtitle, null, r.art, row = r, pinned = true) { onOpen(r) }) }
             }
@@ -822,7 +833,8 @@ internal fun collectionTiles(state: LibraryUiState, canDownload: Boolean, onFilt
     followedCount: Int = 0, onOpenFollowed: () -> Unit = {}): List<QuickTile> = buildList {
     if (onAiDj != null) add(QuickTile(appString(R.string.ai_dj_title), aiDjDetail, Icons.Filled.AutoAwesome, "") { onAiDj() })
     add(QuickTile(appString(R.string.followed_artists), appPlural(R.plurals.artist_count, followedCount), Icons.Filled.Group, "") { onOpenFollowed() })
-    if (canDownload) add(QuickTile(appString(R.string.text_downloads_a862c2), appPlural(R.plurals.item_count, (state.downloadedRows.size)), Icons.Filled.Download, "") { onFilter(LibraryFilter.DOWNLOADED) })
+    if (canDownload || state.downloads.songs.isNotEmpty() || state.downloads.collections.isNotEmpty())
+        add(QuickTile(appString(R.string.text_downloads_a862c2), appPlural(R.plurals.track_count, state.downloads.songs.size), Icons.Filled.Download, "") { onFilter(LibraryFilter.DOWNLOADED) })
     if (state.supportsFolders) add(QuickTile(appString(R.string.text_folders_19adc4), appString(R.string.text_browse_files_524932), Icons.Filled.Folder, "") { onOpenFolders() })
     if (onOpenRadio != null) add(QuickTile(appString(R.string.text_radio_b11bf1), appString(R.string.text_live_stations_f40694), Icons.Filled.Radio, "") { onOpenRadio() })
     if (onOpenPodcasts != null) add(QuickTile(appString(R.string.text_podcasts_fd52b4), appString(R.string.text_shows_episodes_526d46), Icons.Filled.Podcasts, "") { onOpenPodcasts() })
@@ -909,7 +921,9 @@ private fun QuickTileCard(tile: QuickTile, actions: LibActions, modifier: Modifi
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val circle = row?.circle == true
-            if (tile.art.isNotBlank() || tile.icon == null) {
+            if (row?.kind == "liked") {
+                LikedSongsArtwork(Modifier.size(TileArt), corner = themedCorner(10.dp))
+            } else if (tile.art.isNotBlank() || tile.icon == null) {
                 Artwork(tile.art, row?.accent ?: MaterialTheme.colorScheme.primary, Modifier.size(TileArt), corner = if (circle) TileArt else 10.dp)
             } else {
                 Box(
@@ -1312,7 +1326,7 @@ internal fun buildRows(state: LibraryUiState, filter: LibraryFilter, sort: Libra
     val pinned = pins.map { it.kind to it.id }.toSet()
     val deduped = sorted.filterNot { (it.kind to it.id) in pinned }
     val liked = LibRow(
-        appString(R.string.text_liked_songs_58c3a9), if (state.likedSongCount > 0) appString(R.string.playlist_track_count, appPlural(R.plurals.track_count, (state.likedSongCount))) else appString(R.string.text_playlist_cd95b4), state.likedCover, accentFor("liked"), state.likedId, "liked",
+        appString(R.string.text_liked_songs_58c3a9), if (state.likedSongCount > 0) appString(R.string.playlist_track_count, appPlural(R.plurals.track_count, (state.likedSongCount))) else appString(R.string.text_playlist_cd95b4), "", accentFor("liked"), state.likedId, "liked",
         detail = appString(R.string.text_playlist_cd95b4), cells = listOf(state.likedSongCount.takeIf { it > 0 }?.toString().orEmpty()),
     )
     return listOf(liked) + deduped
@@ -1451,7 +1465,7 @@ internal fun LibListItem(row: LibRow, columns: List<TableColumn>, actions: LibAc
     ) {
         Box {
             if (row.icon != null) IconTile(row.icon, Modifier.size(ListArt))
-            else Artwork(row.art, row.accent, Modifier.size(ListArt), corner = if (row.circle) ListArt else 10.dp)
+            else row.LibraryArtwork(Modifier.size(ListArt), corner = if (row.circle) ListArt else 10.dp)
             if (row.badge.isNotBlank()) Badge(row.badge, Modifier.align(Alignment.BottomStart), small = true)
         }
         Spacer(Modifier.width(CellGap))
@@ -1511,7 +1525,7 @@ internal fun LibCard(row: LibRow, actions: LibActions, onClick: () -> Unit) {
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
             if (row.icon != null) IconTile(row.icon, Modifier.fillMaxSize())
-            else Artwork(row.art, row.accent, Modifier.fillMaxSize(), corner = if (row.circle) 400.dp else 14.dp)
+            else row.LibraryArtwork(Modifier.fillMaxSize(), corner = if (row.circle) 400.dp else 14.dp)
             if (selected) Box(Modifier.matchParentSize().border(3.dp, MaterialTheme.colorScheme.primary, com.aurora.music.ui.theme.paperSquare(artShape(row))))
             if (row.badge.isNotBlank()) Badge(row.badge, Modifier.align(Alignment.TopStart))
             if (showActions) {

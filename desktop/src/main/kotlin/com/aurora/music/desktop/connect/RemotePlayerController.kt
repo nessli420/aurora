@@ -1,6 +1,7 @@
 package com.aurora.music.desktop.connect
 
 import com.aurora.music.R
+import com.aurora.music.data.CollectionShuffle
 import com.aurora.music.data.PlaybackCollectionIdentity
 import com.aurora.music.desktop.natives.AudioDevice
 import com.aurora.music.desktop.natives.DeviceKind
@@ -109,16 +110,13 @@ internal class RemotePlayerController(
 
     private fun send(command: ConnectCommand) = session.post(command)
 
-    private fun play(songs: List<Song>, start: Int) {
-        if (songs.isEmpty()) return
-        val from = (start - 100).coerceIn(0, (songs.size - 500).coerceAtLeast(0))
-        val window = songs.subList(from, minOf(songs.size, from + 500))
-        send(ConnectCommand.Play(window.map(ConnectTrack::of), (start - from).coerceIn(0, window.lastIndex), 0, true))
-    }
+    private fun play(songs: List<Song>, start: Int) = session.playCollection(songs, start, shuffle = false)
 
     override fun playAll(songs: List<Song>, startIndex: Int, collection: PlaybackCollectionIdentity?) = play(songs, startIndex)
     override fun play(song: Song) = play(listOf(song), 0)
-    override fun playCollection(kind: String, id: String, loaded: List<Song>, startIndex: Int, total: Int) = play(loaded, startIndex)
+    override fun playCollection(kind: String, id: String, loaded: List<Song>, startIndex: Int?, total: Int, mode: CollectionShuffle) {
+        session.playCollection(loaded, startIndex, shuffle = mode != CollectionShuffle.OFF)
+    }
     override fun shuffleCollection(kind: String, id: String, loaded: List<Song>, total: Int) = play(loaded.shuffled(), 0)
     override fun shufflePlay(songs: List<Song>, collection: PlaybackCollectionIdentity?) = play(songs.shuffled(), 0)
     override fun startSonicRadio(seed: Song, onResult: (String) -> Unit) = Unit

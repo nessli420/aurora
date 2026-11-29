@@ -33,7 +33,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.MoreVert
@@ -51,7 +50,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -64,13 +62,11 @@ import com.aurora.music.R
 import com.aurora.music.data.LibraryTabs
 import com.aurora.music.data.Pin
 import com.aurora.music.data.PlaylistFolder
-import com.aurora.music.localization.appPlural
 import com.aurora.music.localization.appString
 import com.aurora.music.model.LibraryFilter
 import com.aurora.music.model.LibraryLayout
 import com.aurora.music.model.LibrarySort
 import com.aurora.music.model.label
-import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.components.EmptyState
 import com.aurora.music.ui.components.Eyebrow
 import com.aurora.music.ui.components.HoverTooltip
@@ -89,7 +85,6 @@ import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.ui.theme.paperFrame
 import com.aurora.music.ui.theme.paperSquare
 import com.aurora.music.ui.theme.pressClickable
-import com.aurora.music.util.accentFor
 import com.aurora.music.viewmodel.LibraryUiState
 import java.util.Locale
 
@@ -154,8 +149,8 @@ internal fun LibrarySpotlightHeader(
             }
             item { LibraryTabsMenu(tabs, canDownload, onTabs) }
         }
-        if (filter != LibraryFilter.ALL) SortButton(sort, iconOnly = compact, onSort = onSort)
-        if (filter != LibraryFilter.ALL && filter != LibraryFilter.SONGS) {
+        if (filter != LibraryFilter.ALL && filter != LibraryFilter.DOWNLOADED) SortButton(sort, iconOnly = compact, onSort = onSort)
+        if (filter != LibraryFilter.ALL && filter != LibraryFilter.SONGS && filter != LibraryFilter.DOWNLOADED) {
             Spacer(Modifier.width(6.dp))
             LayoutToggle(layout, onToggleLayout)
         }
@@ -187,11 +182,10 @@ internal fun LibrarySpotlightAll(
     val artists = remember(state.artists) { state.artists.map { artistRow(it, 0) } }
     val order = remember(playlists.size, albums.size, artists.size) { interleave(playlists.size, albums.size, artists.size) }
     val pinned = remember(pins) {
-        pins.map { p -> LibRow(p.title, p.subtitle.ifBlank { kindLabel(p.kind) }, p.coverUrl, accentFor(p.id), p.id, p.kind, circle = p.kind == "artist") }
+        pins.map { it.libraryRow() }
     }
     // 0 doubles as not counted yet, so no number rather than a wrong 0
-    val liked = if (!state.signedIn) null else LibRow(appString(R.string.text_liked_songs_58c3a9),
-        if (state.likedSongCount > 0) appPlural(R.plurals.track_count, state.likedSongCount) else "", state.likedCover, accentFor("liked"), state.likedId, "liked")
+    val liked = if (state.signedIn) likedRow(state) else null
     val clock = rememberEntrance()
     val line: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
     fun rowAt(index: Int): LibRow {
@@ -297,12 +291,7 @@ private fun TintCard(row: LibRow, label: String, compact: Boolean, actions: LibA
                 .pointerHoverIcon(PointerIcon.Hand),
         ) {
             Row(Modifier.fillMaxSize().padding(horizontal = if (compact) 16.dp else 22.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (isLiked && row.art.isBlank()) Box(
-                    Modifier.size(art).paperClip(MaterialTheme.shapes.medium)
-                        .background(Brush.linearGradient(listOf(colors.primary.copy(alpha = 0.85f), colors.tertiary.copy(alpha = 0.85f)))),
-                    contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Filled.Favorite, null, tint = colors.onPrimary, modifier = Modifier.size(art * 0.4f)) }
-                else Artwork(row.art, row.accent, Modifier.size(art), corner = if (row.circle) art else 18.dp)
+                row.LibraryArtwork(Modifier.size(art), corner = if (row.circle) art else 18.dp)
                 Spacer(Modifier.width(18.dp))
                 Column(Modifier.weight(1f)) {
                     Eyebrow(label, soft)

@@ -17,7 +17,6 @@ import com.aurora.music.model.Song
 import com.aurora.music.util.TrackMatch
 import com.aurora.music.util.accentArgbFor
 
-private const val LOOSE_DOWNLOADS = "songs"
 const val DOWNLOADED_ALBUM = "downloaded-album"
 
 data class HomeData(
@@ -99,6 +98,8 @@ data class DownloadRow(
     val accentArgb: Long,
 )
 
+data class DownloadedLibrary(val songs: List<Song> = emptyList(), val collections: List<DownloadRow> = emptyList())
+
 // server-agnostic facade online delegates to backend offline serves downloaded files
 class MusicRepository(
     private val backendProvider: () -> MediaBackend?,
@@ -119,6 +120,7 @@ class MusicRepository(
     // reads map and dedup here, one at a time, so callers can stay on the main thread
     private val mapping: CoroutineContext = Dispatchers.Default.limitedParallelism(1),
     private val onPlaylistDeleted: suspend (account: String, id: String) -> Unit = { _, _ -> },
+    private val localPlaybackCopy: (Song) -> Song? = { null },
 ) {
     private val backend: MediaBackend? get() = backendProvider()
     private val offline: Boolean get() = offlineProvider() && backend?.supportsOfflineBrowsing != true
@@ -269,7 +271,13 @@ class MusicRepository(
     private fun cachedSongs(): List<Song> = cachedSongsProvider().map { it.copy(id = "cached:${it.streamUrl.substringAfter("://")}") }
 
     // downloads from liked songs, or of songs liked anywhere before they were saved
-    private fun offlineLiked(view: String? = null): List<Song> = offlineSongs(view).filter { it.liked }
+    private fun offlineLiked(view: String?): List<Song> {
+        val selected = likedNamespaces(view)
+        return offlineSongs(view).filter { song ->
+            song.liked && (selected == null || song.id.substringBefore(MERGE_NAMESPACE_SEP) in selected ||
+                song.playbackSource?.providerId?.let(::providerNamespace) in selected)
+        }
+    }
 
     private fun offlineArtists(view: String?): List<Artist> = offlineSongs(view).filter { it.artistId.isNotBlank() }
         .groupBy { it.artistId }.map { (id, songs) -> Artist(id, songs.first().artist, songs.first().artworkUrl, 0) }.sortedBy { it.name }
@@ -291,12 +299,17 @@ class MusicRepository(
 
     private fun fileUri(path: String): String = if (path.isBlank()) "" else downloadManager.fileUri(path)
 
-    fun downloadedLibrary(): List<DownloadRow> {
-        val collections = visibleCollections()
+    fun downloadedLibrary(view: String? = null): DownloadedLibrary {
+        val selected = DownloadSource.forView(view)
+        val visible = visibleDownloads().filter { inView(it, view) && it.hasAudioFile() }
+        val ids = visible.mapTo(HashSet()) { it.id }
+        val collections = visibleCollections().filter { col ->
+            selected == null || col.trackIds.any(ids::contains) ||
+                col.trackIds.none(downloadManager.downloads.value::containsKey) && DownloadSource.of(null, col.serverId) == selected
+        }
         val colRows = collections.map { DownloadRow(it.id, it.kind, it.title, it.subtitle, fileUri(it.coverPath), accentArgbFor(it.id)) }
         val recordedTracks = collections.flatMap { it.trackIds }.toSet()
         val colIds = collections.map { it.id }.toSet()
-        val visible = visibleDownloads()
         val inferred = visible
             .filter { it.id !in recordedTracks && it.albumId.isNotBlank() && it.albumId !in colIds }
             .groupBy { it.albumId }
@@ -305,9 +318,11 @@ class MusicRepository(
                 // opens only the tracks that were downloaded rather than the whole album
                 DownloadRow(aid, DOWNLOADED_ALBUM, f.album.ifBlank { "Album" }, f.artist, fileUri(f.coverPath), accentArgbFor(aid))
             }
-        val loose = looseDownloads(collections, visible)
-        val looseRow = loose.firstOrNull()?.let { listOf(DownloadRow(LOOSE_DOWNLOADS, "downloaded", "Downloaded songs", "${loose.size} tracks", fileUri(it.coverPath), accentArgbFor(LOOSE_DOWNLOADS))) }.orEmpty()
-        return looseRow + (colRows + inferred).sortedBy { it.title }
+        val songs = visible.map { download ->
+            // Older indexes have no download date; the audio file was written when the transfer finished.
+            artwork(download.toSong(downloadManager.fileUri).copy(dateAddedSec = java.io.File(download.audioPath).lastModified() / 1000))
+        }
+        return DownloadedLibrary(songs.asReversed(), (colRows + inferred).sortedBy { it.title })
     }
 
     // every track downloaded on its own, also reachable through its album row
@@ -780,9 +795,6 @@ class MusicRepository(
 
     suspend fun detail(kind: String, id: String): DetailData? = withContext(mapping) { loadDetail(kind, id) }
 
-    /** The art the Liked Songs page opens on, for the tile that leads to it. [likedId] is the id that page is opened with. */
-    suspend fun likedCover(likedId: String): String = detail("liked", likedId)?.info?.artUrl.orEmpty()
-
     private suspend fun loadDetail(kind: String, id: String): DetailData? {
         if (kind == "downloaded") {
             val tracks = looseDownloads().map { artwork(it.toSong(downloadManager.fileUri)) }
@@ -806,7 +818,7 @@ class MusicRepository(
             val dls = offlineSongs()
             return when (kind) {
                 "liked" -> offlineLiked(id).let { tracks ->
-                    DetailData(DetailInfo("Liked Songs", "${tracks.size} downloaded songs you love", tracks.firstOrNull()?.artworkUrl.orEmpty(),
+                    DetailData(DetailInfo("Liked Songs", "${tracks.size} downloaded songs you love", "",
                         accentArgbFor("liked"), false, tracks.size, "Liked"), tracks)
                 }
                 "album" -> dls.filter { it.albumId == id || it.playbackSource?.albumId == id }.takeIf { it.isNotEmpty() }?.let { tracks ->
@@ -817,10 +829,20 @@ class MusicRepository(
                 "artist" -> dls.filter { it.artistId == id }.takeIf { it.isNotEmpty() }?.let { tracks ->
                     DetailData(DetailInfo(tracks.first().artist, "${tracks.size} downloaded tracks", tracks.first().artworkUrl, accentArgbFor(id), true, tracks.size, "Artist"), tracks)
                 }
-                "playlist" -> downloadManager.collections.value.firstOrNull { it.id == id }?.let { col ->
+                "playlist" -> downloadManager.collections.value.firstOrNull { it.id == id && it.kind == kind }?.let { col ->
                     val byId = downloadManager.downloads.value
-                    val tracks = col.trackIds.mapNotNull { byId[it]?.toSong(downloadManager.fileUri) }
-                    DetailData(DetailInfo(col.title, col.subtitle, fileUri(col.coverPath), accentArgbFor(id), false, tracks.size, "Playlist"), tracks)
+                    val tracks = col.trackIds.mapNotNull { trackId ->
+                        val entry = byId[trackId] ?: return@mapNotNull null
+                        val matches = when {
+                            MERGE_NAMESPACE_SEP in trackId -> true
+                            col.sourceProviderId != null && entry.playbackSource?.providerId != null ->
+                                col.sourceProviderId == entry.playbackSource.providerId
+                            !col.serverId.isNullOrBlank() && !entry.serverId.isNullOrBlank() -> col.serverId == entry.serverId
+                            else -> true
+                        }
+                        if (matches) entry.toSong(downloadManager.fileUri) else null
+                    }
+                    DetailData(DetailInfo(col.title, col.subtitle, fileUri(col.coverPath), accentArgbFor(id), false, col.trackIds.size, "Playlist"), tracks)
                 }
                 else -> null
             }
@@ -839,7 +861,8 @@ class MusicRepository(
         val tracks = result.tracks.map { tag(it, source) }
         val art = when (kind) {
             "album" -> coverUrl(result.info.artUrl, result.tracks.firstOrNull()?.artist.orEmpty(), result.info.title, "", 0)
-            "playlist", "liked" -> result.info.artUrl.ifBlank { tracks.firstOrNull()?.artworkUrl.orEmpty() }
+            "liked" -> ""
+            "playlist" -> result.info.artUrl.ifBlank { tracks.firstOrNull()?.artworkUrl.orEmpty() }
             else -> result.info.artUrl
         }
         return result.copy(info = result.info.copy(artUrl = art), tracks = tracks, albums = result.albums.map { artwork(it) })
@@ -858,6 +881,37 @@ class MusicRepository(
 
     suspend fun detailPage(kind: String, id: String, offset: Int): List<Song> =
         if (offline) emptyList() else sourceSongs { it.detailPage(kind, id, offset) }
+
+    suspend fun collectionOffline(kind: String, id: String, detail: DetailData, account: String?): PlaylistOffline = withContext(mapping) {
+        val source = backend?.takeIf { account == null || it.session.accountKey() == account }
+        val offlineView = offline
+        var listingFailed = false
+        val tracks = if (source == null || offlineView || detail.tracks.size >= detail.info.songCount || savedMix(kind, id) != null)
+            detail.tracks
+        else try {
+            source.collectionTracks(kind, id).map { tag(it, source) }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            listingFailed = true
+            detail.tracks
+        }
+        val songs = if (kind == "liked") {
+            if (!offlineView && source != null && backend === source) {
+                val saved = tracks.mapNotNull { song ->
+                    val provider = sourceOwner(song.id)?.providerId
+                    provider?.let { downloadManager.getByOriginalId(stripMergeNamespace(song.id), it) }?.id
+                        ?: downloadManager.get(song.id)?.takeIf(::ownsDownload)?.id
+                }
+                downloadManager.markLiked(saved, true)
+            }
+            tracks.map { if (it.liked) it else it.copy(liked = true) }
+        } else tracks
+        val batch = OfflineBatchKey(account ?: source?.session?.accountKey().orEmpty(), kind, id)
+        PlaylistOffline(songs, detail.info.songCount, listingFailed, downloadManager, source.takeUnless { offlineView }, localPlaybackCopy, batchKey = batch, info = detail.info) {
+            source != null && backend === source && !offline
+        }
+    }
 
     suspend fun collectionTracks(kind: String, id: String): List<Song> = withContext(mapping) {
         playable(kind, id, if (offline || kind == "smart" || kind == com.aurora.music.foryou.MIX_KIND || savedMix(kind, id) != null) detail(kind, id)?.tracks.orEmpty()

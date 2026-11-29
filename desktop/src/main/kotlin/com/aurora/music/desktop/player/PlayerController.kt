@@ -1,6 +1,7 @@
 package com.aurora.music.desktop.player
 
 import com.aurora.music.R
+import com.aurora.music.data.CollectionShuffle
 import com.aurora.music.data.PlaybackCollectionIdentity
 import com.aurora.music.data.SignalPath
 import com.aurora.music.desktop.natives.AudioDevice
@@ -19,6 +20,7 @@ enum class RepeatMode { OFF, ALL, ONE }
 val EMPTY_SONG = Song("", appString(R.string.text_nothing_playing_13ae37), "", "", "", 0)
 
 private val IdleSignalPath: StateFlow<SignalPath> = MutableStateFlow(SignalPath())
+private val NoQueueUndo: StateFlow<Long?> = MutableStateFlow(null)
 
 data class PlayerUiState(
     val current: Song = EMPTY_SONG,
@@ -79,6 +81,8 @@ interface PlayerController {
     val volume: StateFlow<Float>
     val signalPath: StateFlow<SignalPath> get() = IdleSignalPath
     val messages: Flow<String> get() = emptyFlow()
+    val queueUndo: StateFlow<Long?> get() = NoQueueUndo
+    fun undoQueueReplacement(token: Long) {}
     val video: StateFlow<com.aurora.music.desktop.video.VideoPlayer?> get() = kotlinx.coroutines.flow.MutableStateFlow(null)
 
     fun requestMusicVideo(canvas: Boolean, onResult: (String) -> Unit) {}
@@ -90,7 +94,9 @@ interface PlayerController {
 
     fun playAll(songs: List<Song>, startIndex: Int = 0, collection: PlaybackCollectionIdentity? = null)
     fun play(song: Song)
-    fun playCollection(kind: String, id: String, loaded: List<Song>, startIndex: Int, total: Int)
+    fun playCollection(kind: String, id: String, loaded: List<Song>, startIndex: Int, total: Int) =
+        playCollection(kind, id, loaded, startIndex, total, CollectionShuffle.OFF)
+    fun playCollection(kind: String, id: String, loaded: List<Song>, startIndex: Int?, total: Int, mode: CollectionShuffle)
     fun shuffleCollection(kind: String, id: String, loaded: List<Song>, total: Int)
     fun shufflePlay(songs: List<Song>, collection: PlaybackCollectionIdentity? = null)
     fun startSonicRadio(seed: Song = state.value.current, onResult: (String) -> Unit = {})

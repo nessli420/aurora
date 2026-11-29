@@ -2,12 +2,13 @@ package com.aurora.music.playback
 
 import android.os.SystemClock
 import android.os.Bundle
-import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelProvider
 import androidx.media3.common.MediaItem
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import androidx.test.platform.app.InstrumentationRegistry
 import com.aurora.music.AuroraApplication
+import com.aurora.music.data.CollectionShuffle
 import com.aurora.music.model.Song
 import com.aurora.music.viewmodel.PlayerViewModel
 import org.junit.After
@@ -24,6 +25,53 @@ class QueueReplacementDeviceTest {
 
     @Before fun setup() = fixture.keepTargetForegroundForAudioFocus()
     @After fun cleanup() = fixture.removeFixturesAndFinishActivity()
+
+    @Test fun quickLiveShuffleTapsKeepPlayingAndRestoreThePhysicalQueue() = withQueue(songCount = 6, durationSec = 30) { vm, controller, songs ->
+        fixture.main { vm.playCollection("playlist", "live", songs, 3, songs.size) }
+        awaitQueue(controller, songs.map { it.id })
+        fixture.main { controller.seekTo(4_000) }
+        fixture.await("playing the selected song at its seek position", controller) { fixture.main {
+            controller.isPlaying && controller.currentMediaItem?.mediaId == songs[3].id && controller.currentPosition >= 4_000
+        } }
+        val undo = vm.queueUndo.value
+        fixture.main { vm.toggleShuffle(); vm.toggleShuffle() }
+        fixture.await("both live shuffle taps reach the player", controller) { fixture.main {
+            controller.shuffleModeEnabled && vm.state.value.smartShuffle && controller.getMediaItemAt(0).mediaId == songs[3].id
+        } }
+        fixture.main { vm.toggleShuffle() }
+        awaitQueue(controller, songs.map { it.id })
+        fixture.await("ordered playback continues at the same song and position", controller) { fixture.main {
+            !controller.shuffleModeEnabled && !vm.state.value.smartShuffle && controller.isPlaying &&
+                controller.currentMediaItemIndex == 3 && controller.currentPosition >= 4_000
+        } }
+        assertEquals("playlist:live", vm.state.value.origin)
+        assertEquals(undo, vm.queueUndo.value)
+    }
+
+    @Test fun selectedCollectionModeStartsTheTappedSongAndOrderedPlayRestoresTrackOrder() = withQueue(songCount = 6) { vm, controller, songs ->
+        fixture.main { vm.playCollection("liked", "all", songs, 4, songs.size, CollectionShuffle.SMART) }
+        fixture.await("smart shuffle starts on the picked song", controller) { fixture.main {
+            controller.shuffleModeEnabled && vm.state.value.smartShuffle && controller.currentMediaItem?.mediaId == songs[4].id
+        } }
+        fixture.main {
+            assertEquals("liked:all", vm.state.value.origin)
+            assertEquals(songs[4].id, controller.getMediaItemAt(0).mediaId)
+            vm.playCollection("playlist", "other", songs, null, songs.size, CollectionShuffle.SHUFFLE)
+        }
+        fixture.await("plain shuffle replaces smart shuffle", controller) { fixture.main {
+            controller.shuffleModeEnabled && !vm.state.value.smartShuffle && vm.state.value.origin == "playlist:other"
+        } }
+        fixture.main { vm.playCollection("playlist", "other", songs, null, songs.size, CollectionShuffle.OFF) }
+        awaitQueue(controller, songs.map { it.id })
+        fixture.await("ordered play starts with shuffle off", controller) { fixture.main {
+            !controller.shuffleModeEnabled && !vm.state.value.smartShuffle && controller.currentMediaItem?.mediaId == songs.first().id
+        } }
+        fixture.main { vm.playCollection("liked", "all", listOf(songs.last()), null, 1, CollectionShuffle.SHUFFLE) }
+        fixture.await("single liked song owns the queue", controller) { fixture.main {
+            controller.currentMediaItem?.mediaId == songs.last().id && vm.state.value.origin == "liked:all"
+        } }
+        fixture.await("a one-song playlist still adopts shuffle", controller) { fixture.main { controller.shuffleModeEnabled } }
+    }
 
     @Test fun unchangedLargeQueueStillFillsBeforeAndAfterTheStartItem() = withQueue { vm, controller, songs ->
         val startIndex = 1_290
@@ -43,7 +91,7 @@ class QueueReplacementDeviceTest {
     }
 
     @Test fun smallReplacementDoesNotReceivePreviousQueueChunks() = withQueue { vm, controller, songs ->
-        val replacement = songs.first().copy(id = "queue-small-replacement")
+        val replacement = songs.first().let { it.copy(id = "${it.id}-small-replacement") }
         fixture.main {
             vm.playAll(songs)
             assertTrue(vm.state.value.queue.size < songs.size)
@@ -52,6 +100,46 @@ class QueueReplacementDeviceTest {
         awaitQueue(controller, listOf(replacement.id))
         assertStableQueue(controller, listOf(replacement.id))
         assertEquals(listOf(replacement.id), vm.state.value.queue.map { it.id })
+    }
+
+    @Test fun undoRestoresPausedDuplicateAtItsPositionAndOrigin() = withQueue(songCount = 5) { vm, controller, songs ->
+        val original = listOf(songs[0], songs[1], songs[0], songs[2])
+        val origin = "playlist:device-test"
+        fixture.main { vm.playAll(original, startIndex = 2, origin = origin) }
+        awaitQueue(controller, original.map { it.id })
+        fixture.main {
+            controller.pause()
+            controller.seekTo(2, 1_350L)
+        }
+        fixture.await("second occurrence is paused at the saved position", controller) { fixture.main {
+            controller.currentMediaItemIndex == 2 && !controller.playWhenReady &&
+                controller.currentPosition in 1_300L..1_400L && !vm.state.value.isPlaying
+        } }
+
+        fixture.main { vm.playAll(songs.takeLast(2)) }
+        awaitQueue(controller, songs.takeLast(2).map { it.id })
+        val undo = requireNotNull(vm.queueUndo.value)
+        fixture.main { vm.undoQueueReplacement(undo) }
+        awaitQueue(controller, original.map { it.id })
+        fixture.await("undo returns to the same occurrence, timestamp, and playlist", controller) { fixture.main {
+            controller.currentMediaItemIndex == 2 && !controller.playWhenReady &&
+                controller.currentPosition in 1_250L..1_450L && vm.state.value.origin == origin
+        } }
+        assertEquals(null, vm.queueUndo.value)
+    }
+
+    @Test fun immediateUndoDuringBackfillRestoresTheWholeQueue() = withQueue(songCount = 520) { vm, controller, songs ->
+        fixture.main {
+            vm.playAll(songs, 290)
+            vm.play(songs.first())
+            vm.undoQueueReplacement(requireNotNull(vm.queueUndo.value))
+            controller.pause()
+        }
+        awaitQueue(controller, songs.map { it.id })
+        fixture.main {
+            assertEquals(290, controller.currentMediaItemIndex)
+            assertEquals(songs[290].id, controller.currentMediaItem?.mediaId)
+        }
     }
 
     @Test fun stoppingDuringBackfillKeepsThePlayerEmpty() = withQueue { vm, controller, songs ->
@@ -68,18 +156,19 @@ class QueueReplacementDeviceTest {
     }
 
     @Test fun anotherControllerReplacementStopsPreviousBackfill() = withQueue { vm, controller, songs ->
+        val replacementId = "${songs.first().id}-external-replacement"
         fixture.main { vm.playAll(songs) }
         fixture.await("large queue reaches the service", controller) {
             fixture.main { controller.mediaItemCount >= 120 }
         }
         fixture.main {
             assertTrue("backfill must still be pending", controller.mediaItemCount < songs.size)
-            controller.setMediaItem(MediaItem.Builder().setMediaId("queue-external-replacement")
+            controller.setMediaItem(MediaItem.Builder().setMediaId(replacementId)
                 .setUri(songs.first().streamUrl).build())
             controller.pause()
         }
-        awaitQueue(controller, listOf("queue-external-replacement"))
-        assertStableQueue(controller, listOf("queue-external-replacement"))
+        awaitQueue(controller, listOf(replacementId))
+        assertStableQueue(controller, listOf(replacementId))
     }
 
     @Test fun replacementRetainingTheSameItemTokenStillStopsPreviousBackfill() = withQueue { vm, controller, songs ->
@@ -157,6 +246,8 @@ class QueueReplacementDeviceTest {
         fixture.main { vm.toggleShuffle() }
         fixture.await("small queue shuffles", controller) { fixture.main { controller.shuffleModeEnabled } }
         fixture.main { vm.toggleShuffle() }
+        fixture.await("small queue enters smart shuffle", controller) { vm.state.value.smartShuffle }
+        fixture.main { vm.toggleShuffle() }
         fixture.await("small queue unshuffles", controller) { fixture.main { !controller.shuffleModeEnabled } }
         awaitQueue(controller, small.map { it.id })
     }
@@ -178,25 +269,28 @@ class QueueReplacementDeviceTest {
         return worst
     }
 
-    private fun withQueue(songCount: Int = 2_400, block: (PlayerViewModel, MediaController, List<Song>) -> Unit) {
+    private fun withQueue(songCount: Int = 2_400, durationSec: Int = 3, block: (PlayerViewModel, MediaController, List<Song>) -> Unit) {
         fixture.withProcessingFixture(0) { controller, _ ->
-            val audio = fixture.wav("queue-replacement", 48_000, 48_000 * 3) { _, _ -> 0 }
+            val audio = fixture.wav("queue-replacement", 48_000, 48_000 * durationSec) { _, _ -> 0 }
             val uri = audio.toURI().toString()
+            val fixtureId = audio.nameWithoutExtension
+            val seedId = "$fixtureId-seed"
+            // The foreground activity already observes and persists this service's queue.
+            val vm = fixture.main { ViewModelProvider(app)[PlayerViewModel::class.java] }
             fixture.main {
-                controller.setMediaItem(MediaItem.Builder().setMediaId("queue-connection-seed").setUri(uri).build())
+                controller.setMediaItem(MediaItem.Builder().setMediaId(seedId).setUri(uri).build())
             }
-            val lifecycle = ViewModelStore()
-            val vm = fixture.main { PlayerViewModel(app).also { lifecycle.put("queue", it) } }
             try {
                 fixture.await("view model controller connects", controller) {
-                    vm.state.value.current.id == "queue-connection-seed"
+                    vm.state.value.current.id == seedId
                 }
                 val songs = List(songCount) { index ->
-                    Song("queue-large-$index", "Queue $index", "", "", "", 3, streamUrl = uri)
+                    Song("$fixtureId-$index", "Queue $index", "", "", "", durationSec, streamUrl = uri)
                 }
                 block(vm, controller, songs)
             } finally {
-                fixture.main { vm.stopPlayback(); lifecycle.clear() }
+                fixture.main { vm.stopPlayback() }
+                awaitQueue(controller, emptyList())
             }
         }
     }

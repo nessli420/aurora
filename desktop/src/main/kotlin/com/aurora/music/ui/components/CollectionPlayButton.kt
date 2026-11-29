@@ -12,8 +12,6 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -28,14 +26,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.aurora.music.R
 import com.aurora.music.localization.appString
+import com.aurora.music.ui.playing.LocalQueuePlayback
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.ui.theme.pressClickable
-
-// the queue as collection headers see it: the page that made it, whether it plays, and pause or resume
-@Immutable
-data class QueuePlayback(val origin: String? = null, val playing: Boolean = false, val toggle: () -> Unit = {})
-
-val LocalQueuePlayback = compositionLocalOf { QueuePlayback() }
 
 // a collection header's play button; on the page whose queue is playing it pauses and resumes instead of starting over
 @Composable
@@ -47,12 +40,19 @@ fun CollectionPlayButton(
     accent: Color = MaterialTheme.colorScheme.primary,
     label: String = appString(R.string.text_play_5d12bd),
     iconOnly: Boolean = false,
+    showNowPlaying: Boolean = false,
 ) {
     val queue = LocalQueuePlayback.current
     val here = origin != null && origin == queue.origin
     val playing = here && queue.playing
-    val click = if (here) queue.toggle else onPlay
-    val text = if (playing) appString(R.string.text_pause_781961) else label
+    val click = if (here && !showNowPlaying) queue.toggle else onPlay
+    val nowPlaying = playing && showNowPlaying
+    val text = when {
+        nowPlaying -> appString(R.string.tablet_now_playing)
+        playing -> appString(R.string.text_pause_781961)
+        else -> label
+    }
+    val pause = if (nowPlaying) appString(R.string.text_pause_781961) else null
     if (iconOnly) {
         FilledIconButton(onClick = click, enabled = enabled, modifier = modifier.pointerHoverIcon(PointerIcon.Hand).semantics { contentDescription = text }) {
             PlayPauseIcon(playing, LocalContentColor.current, Modifier.size(24.dp))
@@ -63,13 +63,13 @@ fun CollectionPlayButton(
     Row(
         modifier
             .paperClip(RoundedCornerShape(50))
-            .pressClickable(enabled, role = Role.Button, onClick = click)
+            .pressClickable(enabled, onClickLabel = pause, role = Role.Button, onClick = click)
             .background(Brush.horizontalGradient(listOf(accent, accent.copy(alpha = 0.78f))))
             .pointerHoverIcon(PointerIcon.Hand)
             .padding(horizontal = 28.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PlayPauseIcon(playing, ink, Modifier.size(20.dp))
+        if (nowPlaying) PlayingBars(ink, Modifier.size(20.dp)) else PlayPauseIcon(playing, ink, Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
         Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Black, color = ink)
     }

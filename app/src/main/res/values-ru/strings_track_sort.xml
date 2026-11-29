@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="downloaded_collections_tab">"Коллекции"</string>
     <string name="track_sort_button">"Сортировать треки"</string>
     <string name="track_sort_heading">"Сортировать по"</string>
     <string name="track_sort_custom">"Свой порядок"</string>

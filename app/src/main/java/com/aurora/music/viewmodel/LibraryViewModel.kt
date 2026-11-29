@@ -3,6 +3,7 @@ package com.aurora.music.viewmodel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.aurora.music.data.DownloadedLibrary
 import com.aurora.music.AuroraApplication
 import com.aurora.music.data.ALL_LIBRARY_VIEW
 import com.aurora.music.model.Album
@@ -49,9 +50,8 @@ data class LibraryUiState(
     val sortedFor: LibrarySort = LibrarySort.RECENT,
     val songsLoadingMore: Boolean = false,
     val canLoadMoreSongs: Boolean = false,
-    val downloadedRows: List<com.aurora.music.data.DownloadRow> = emptyList(),
+    val downloads: DownloadedLibrary = DownloadedLibrary(),
     val likedSongCount: Int = 0,
-    val likedCover: String = "",
     val supportsFolders: Boolean = false,
     // a guest source has no liked songs or playlists of its own
     val signedIn: Boolean = true,
@@ -99,11 +99,16 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { container.libraryReload.drop(1).collect { if (!_state.value.refreshing) load() } }
         viewModelScope.launch { container.audioCache.songs.collect { if (container.offline.value) load() } }
         viewModelScope.launch {
-            combine(container.downloadManager.downloads, container.downloadManager.collections) { _, _ -> }.collectLatest {
-                val epoch = container.accountEpoch.value
-                val rows = withContext(Dispatchers.Default) { container.repository.downloadedLibrary() }
-                // a switch meanwhile leaves the rows to the reload it starts
-                if (epoch == container.accountEpoch.value) _state.update { s -> s.copy(downloadedRows = rows) }
+            val view = _state.map { it.view }.distinctUntilChanged()
+            var shownAccount = container.accountEpoch.value
+            combine(container.downloadManager.downloads, container.downloadManager.collections, container.offline,
+                container.accountEpoch, view) { _, _, _, epoch, selected -> epoch to selected }.collectLatest { (epoch, selected) ->
+                if (shownAccount != epoch) {
+                    _state.update { it.copy(downloads = DownloadedLibrary()) }
+                    shownAccount = epoch
+                }
+                val downloads = withContext(Dispatchers.IO) { container.repository.downloadedLibrary(selected) }
+                if (epoch == container.accountEpoch.value && selected == _state.value.view) _state.update { it.copy(downloads = downloads) }
             }
         }
         viewModelScope.launch {
@@ -165,8 +170,8 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
         if (s.views.none { it.id == id }) return
         selectedView = id
         if (s.view == id) return
-        _state.update { it.copy(view = id, playlists = emptyList(), playlistFolders = null, albums = emptyList(), artists = emptyList(),
-            songs = emptyList(), sortedSongs = emptyList(), likedSongCount = 0, likedCover = "", canLoadMoreSongs = false, songsLoadingMore = false) }
+        _state.update { it.copy(view = id, downloads = DownloadedLibrary(), playlists = emptyList(), playlistFolders = null, albums = emptyList(), artists = emptyList(),
+            songs = emptyList(), sortedSongs = emptyList(), likedSongCount = 0, canLoadMoreSongs = false, songsLoadingMore = false) }
         load()
     }
 
@@ -196,12 +201,6 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
         // this number can take every source's whole liked list, so the lists do not wait for it
         val epoch = container.accountEpoch.value
         countJob = viewModelScope.launch {
-            // the Liked Songs tile shows the art its page opens on, so it reads the liked list, not the library's first song
-            launch {
-                val likedId = if (views.isEmpty()) "liked" else view
-                val cover = try { repo.likedCover(likedId) } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
-                if (cover != null && scope() == scope && epoch == container.accountEpoch.value) _state.update { it.copy(likedCover = cover) }
-            }
             val count = try { repo.starredCount(scope) } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
             if (count != null && scope() == scope && epoch == container.accountEpoch.value) _state.update { it.copy(likedSongCount = count) }
         }
@@ -217,11 +216,10 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
         val (playlists, albums, artists) = lists
         val (songs, folders) = loaded
         songsOffset = SONG_PAGE
-        val rows = withContext(Dispatchers.Default) { repo.downloadedLibrary() }
         // a view switch while this was loading belongs to the newer load
         if (scope() != scope) return
         _state.update {
-            it.copy(loading = false, playlists = playlists, playlistFolders = folders, albums = albums, artists = artists, songs = songs, songsLoadingMore = false, canLoadMoreSongs = songs.size >= SONG_PAGE, downloadedRows = rows, supportsFolders = container.repository.supportsFolders, signedIn = repo.signedIn(scope))
+            it.copy(loading = false, playlists = playlists, playlistFolders = folders, albums = albums, artists = artists, songs = songs, songsLoadingMore = false, canLoadMoreSongs = songs.size >= SONG_PAGE, supportsFolders = container.repository.supportsFolders, signedIn = repo.signedIn(scope))
         }
         // warm the full-library cache in the background so the first Play is instant
         fullSongsAsync()

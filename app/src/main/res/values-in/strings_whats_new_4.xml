@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="whats_new_offline_title">"Siap didengarkan offline"</string>
+    <string name="whats_new_offline_body">"Buka ⋮ di playlist atau Lagu yang Disukai untuk melihat lagu yang sudah tersimpan. Unduh lagu yang belum ada, hentikan unduhan, lalu lanjutkan nanti."</string>
+    <string name="whats_new_saved_tracks_title">"Lagu yang sudah diunduh"</string>
+    <string name="whats_new_saved_tracks_body">"Buka Unduhan di Koleksi Kamu untuk langsung melihat lagu. Urutkan menurut judul, artis, album, tanggal ditambahkan, atau durasi."</string>
+    <string name="whats_new_playlist_play_title">"Pilih cara memutar playlist"</string>
+    <string name="whats_new_playlist_play_body">"Saat kamu mengubah mode acak pada playlist yang sedang diputar, antrean langsung diperbarui. Jika pemutaran dijeda atau kamu membuka playlist lain, pilih mode lalu tekan Putar."</string>
+    <string name="whats_new_find_playing">"Tampilkan di playlist langsung membawamu ke lagu yang sedang diputar."</string>
+    <string name="whats_new_undo_queue">"Jika antrean terganti, batalkan perubahan untuk mengembalikan antrean sebelumnya."</string>
     <string name="whats_new_layouts_title">"Empat tata letak"</string>
     <string name="whats_new_layouts_body">"Klasik, Spotlight, Konsol, dan Drift masing-masing menata Beranda dan Pustaka dengan caranya sendiri. Bilah, pemutar layar penuh, dan Cari bisa mengikuti atau punya tata letak sendiri."</string>
     <string name="whats_new_foryou_title">"Dibuat untukmu"</string>

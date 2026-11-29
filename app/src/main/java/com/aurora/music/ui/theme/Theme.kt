@@ -28,6 +28,10 @@ import com.aurora.music.data.ThemeStyle
 import com.aurora.music.data.UiPrefs
 import com.aurora.music.util.rememberDominantTarget
 
+// Android glass draws its effects in individual components; its Material palette is already opaque.
+@Composable
+internal fun solidColors(): ColorScheme = MaterialTheme.colorScheme
+
 private val DarkColors = darkColorScheme(
     primary = AuroraRose,
     onPrimary = Color.White,

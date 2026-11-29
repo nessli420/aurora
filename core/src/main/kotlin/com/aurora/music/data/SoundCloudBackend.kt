@@ -261,7 +261,7 @@ class SoundCloudBackend(
     }
 
     override suspend fun detail(kind: String, id: String): DetailData? = when (kind) {
-        "liked" -> starredSongs().let { DetailData(DetailInfo("Liked Songs", "SoundCloud", it.firstOrNull()?.artworkUrl.orEmpty(), accentArgbFor("liked"), false, it.size, "Liked"), it) }
+        "liked" -> starredSongs().let { DetailData(DetailInfo("Liked Songs", "SoundCloud", "", accentArgbFor("liked"), false, it.size, "Liked"), it) }
         "album", "playlist" -> {
             val set = api.get(if (id.startsWith(SYSTEM_PLAYLIST)) "/system-playlists/$id" else "/playlists/$id").asJsonObject
             val tracks = hydrate(set.items("tracks")).let { list ->

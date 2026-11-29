@@ -65,13 +65,13 @@ import com.aurora.music.R
 import com.aurora.music.data.LibraryTabs
 import com.aurora.music.data.Pin
 import com.aurora.music.data.PlaylistFolder
-import com.aurora.music.localization.appPlural
 import com.aurora.music.localization.appString
 import com.aurora.music.model.LibraryFilter
 import com.aurora.music.model.LibraryLayout
 import com.aurora.music.model.LibrarySort
 import com.aurora.music.model.label
 import com.aurora.music.ui.components.Artwork
+import com.aurora.music.ui.artwork.LikedSongsArtwork
 import com.aurora.music.ui.components.ReflowingRow
 import com.aurora.music.ui.components.coverHover
 import com.aurora.music.ui.screens.home.DriftButton
@@ -91,7 +91,6 @@ import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.ui.theme.paperSquare
 import com.aurora.music.ui.theme.pressClickable
 import com.aurora.music.ui.theme.themedCorner
-import com.aurora.music.util.accentFor
 import com.aurora.music.viewmodel.LibraryUiState
 
 private val CrateGap = 36.dp
@@ -157,8 +156,8 @@ internal fun LibraryDriftHeader(
             gap = 16.dp + 18.dp * toolbarRoom) { onFilter(visibleTabs[it]) }
         Spacer(Modifier.width(8.dp))
         LibraryTabsMenu(tabs, canDownload, onTabs)
-        if (filter != LibraryFilter.ALL) SortButton(sort, iconOnly = compact, onSort = onSort)
-        if (filter != LibraryFilter.ALL && filter != LibraryFilter.SONGS) {
+        if (filter != LibraryFilter.ALL && filter != LibraryFilter.DOWNLOADED) SortButton(sort, iconOnly = compact, onSort = onSort)
+        if (filter != LibraryFilter.ALL && filter != LibraryFilter.SONGS && filter != LibraryFilter.DOWNLOADED) {
             Spacer(Modifier.width(6.dp))
             LayoutToggle(layout, onToggleLayout)
         }
@@ -189,13 +188,12 @@ internal fun LibraryDriftAll(
     val albums = remember(state.albums) { state.albums.map { albumRow(it) } }
     val artists = remember(state.artists) { state.artists.map { artistRow(it, 0) } }
     // 0 doubles as not counted yet, so no number rather than a wrong 0
-    val liked = LibRow(appString(R.string.text_liked_songs_58c3a9),
-        if (state.likedSongCount > 0) appPlural(R.plurals.track_count, state.likedSongCount) else "", state.likedCover, accentFor("liked"), state.likedId, "liked")
+    val liked = likedRow(state)
     val circles = buildList {
-        if (state.signedIn) add(QuickTile(liked.title, liked.subtitle, Icons.Filled.Favorite, state.likedCover, row = liked) { onOpen(liked) })
+        if (state.signedIn) add(QuickTile(liked.title, liked.subtitle, Icons.Filled.Favorite, "", row = liked) { onOpen(liked) })
         addAll(tiles)
         pins.forEach { p ->
-            val row = LibRow(p.title, p.subtitle.ifBlank { kindLabel(p.kind) }, p.coverUrl, accentFor(p.id), p.id, p.kind, circle = p.kind == "artist")
+            val row = p.libraryRow()
             add(QuickTile(row.title, row.subtitle, null, row.art, row = row, pinned = true) { onOpen(row) })
         }
     }
@@ -297,7 +295,8 @@ private fun CollectionDisc(tile: QuickTile, actions: LibActions, modifier: Modif
                 Modifier.size(TileSize).then(if (row != null && isSelected(row)) Modifier.border(3.dp, colors.primary, shape) else Modifier),
                 contentAlignment = Alignment.Center,
             ) {
-                if (tile.art.isNotBlank() || tile.icon == null) Artwork(tile.art, row?.accent ?: colors.primary, Modifier.matchParentSize(), corner = TileSize)
+                if (row?.kind == "liked") LikedSongsArtwork(Modifier.matchParentSize(), corner = TileSize)
+                else if (tile.art.isNotBlank() || tile.icon == null) Artwork(tile.art, row?.accent ?: colors.primary, Modifier.matchParentSize(), corner = TileSize)
                 else Box(Modifier.matchParentSize().spotSurface(shape, outlined = true), contentAlignment = Alignment.Center) {
                     Icon(tile.icon, null, tint = colors.primary, modifier = Modifier.size(32.dp))
                 }

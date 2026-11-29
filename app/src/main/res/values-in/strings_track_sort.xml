@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="downloaded_collections_tab">"Koleksi"</string>
     <string name="track_sort_button">"Urutkan lagu"</string>
     <string name="track_sort_heading">"Urutkan menurut"</string>
     <string name="track_sort_custom">"Urutan khusus"</string>

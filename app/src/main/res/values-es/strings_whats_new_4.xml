@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="whats_new_offline_title">"Listo sin conexión"</string>
+    <string name="whats_new_offline_body">"Abre ⋮ en una lista o en tus canciones favoritas para ver qué has guardado. Puedes descargar lo que falta, detener la descarga y retomarla después."</string>
+    <string name="whats_new_saved_tracks_title">"Tus canciones descargadas"</string>
+    <string name="whats_new_saved_tracks_body">"Abre Descargas en Tu biblioteca para ir directamente a tus canciones. Ordénalas por título, artista, álbum, fecha de incorporación o duración."</string>
+    <string name="whats_new_playlist_play_title">"Elige cómo reproducir una lista"</string>
+    <string name="whats_new_playlist_play_body">"Si cambias el modo aleatorio en la lista que estás escuchando, la cola se actualiza al instante. Si la lista está en pausa o abres otra, elige un modo y pulsa Reproducir."</string>
+    <string name="whats_new_find_playing">"Mostrar en la lista te lleva directamente a la canción que suena."</string>
+    <string name="whats_new_undo_queue">"Si reemplazas la cola, puedes deshacer el cambio y recuperar la anterior."</string>
     <string name="whats_new_layouts_title">"Cuatro diseños"</string>
     <string name="whats_new_layouts_body">"Clásico, Spotlight, Consola y Drift organizan Inicio y la biblioteca cada uno a su manera. Las barras, el reproductor a pantalla completa y Buscar pueden seguirlos o tener un diseño propio."</string>
     <string name="whats_new_foryou_title">"Hecho para ti"</string>

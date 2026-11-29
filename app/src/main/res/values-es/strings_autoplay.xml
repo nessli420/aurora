@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="playlist_shuffle_off">"Modo aleatorio desactivado"</string>
+    <string name="playlist_shuffle_on">"Modo aleatorio activado"</string>
     <string name="autoplay_title">"Reproducción automática"</string>
     <string name="autoplay_detail">"Cuando se acabe tu cola, sigue sonando música parecida a la que has escuchado"</string>
     <string name="autoplay_heading">"Reproducción automática"</string>

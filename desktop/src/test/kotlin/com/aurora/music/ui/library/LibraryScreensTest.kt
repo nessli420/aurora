@@ -19,14 +19,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.aurora.music.data.PageLayout
+import com.aurora.music.data.Pin
+import com.aurora.music.data.TrackSort
+import com.aurora.music.data.TrackSortOrder
 import com.aurora.music.model.LibraryFilter
 import com.aurora.music.model.LibraryLayout
 import com.aurora.music.model.LibrarySort
+import com.aurora.music.model.Song
 import com.aurora.music.ui.screens.detail.DetailScreen
 import com.aurora.music.ui.screens.library.AlphabetRail
 import com.aurora.music.ui.screens.library.DuplicatesScreen
 import com.aurora.music.ui.screens.library.FolderScreen
 import com.aurora.music.ui.screens.library.LibraryScreen
+import com.aurora.music.ui.screens.library.libraryRow
 import com.aurora.music.ui.screens.library.SmartPlaylistEditScreen
 import com.aurora.music.ui.testing.distinctColors
 import com.aurora.music.ui.testing.region
@@ -43,10 +48,17 @@ class LibraryScreensTest {
     private val label = "browse-b"
     private val padding = PaddingValues(bottom = 96.dp)
 
+    @Test fun likedPinIgnoresOldArtWhileAnOrdinaryPlaylistWithTheSameNameKeepsItsCover() {
+        val pin = Pin(id = "liked", kind = "liked", title = "Liked Songs", coverUrl = Samples.art(4))
+        assertEquals("", pin.libraryRow().art)
+        assertEquals(pin.coverUrl, pin.copy(kind = "playlist").libraryRow().art)
+    }
+
     @Composable
-    private fun Library(state: LibraryUiState, selected: String? = null, onOpenDetail: (String, String) -> Unit = { _, _ -> }) = LibraryScreen(
+    private fun Library(state: LibraryUiState, selected: String? = null, onFilter: (LibraryFilter) -> Unit = {},
+                        onPlay: (List<Song>, Int) -> Unit = { _, _ -> }, onOpenDetail: (String, String) -> Unit = { _, _ -> }) = LibraryScreen(
         contentPadding = padding, state = state, username = "Mara", likedIds = setOf("s1", "s3", "a1"), currentSongId = "s2", isPlaying = true,
-        onFilter = {}, onSort = {}, onToggleLayout = {}, onOpenDrawer = {}, onPlayAll = { _, _ -> }, onAddToQueue = {}, onPlayNext = {},
+        onFilter = onFilter, onSort = {}, onToggleLayout = {}, onOpenDrawer = {}, onPlayAll = onPlay, onAddToQueue = {}, onPlayNext = {},
         onToggleLike = {}, onOpenDetail = onOpenDetail, downloadedIds = setOf("s4"), onDownload = {}, onRemoveDownload = {}, onOpenSearch = {},
         onCreatePlaylist = { _, _, _ -> true }, onCreateSmart = {}, onEditSmart = {}, onDeleteSmart = {}, onImportM3u = {}, onExportPlaylist = { _, _, _ -> },
         onOpenFolders = {}, onPlayCollection = { _, _ -> }, onShuffleCollection = { _, _ -> }, onQueueCollection = { _, _ -> },
@@ -55,6 +67,30 @@ class LibraryScreensTest {
 
     private fun shot(name: String, width: Int = 1180, height: Int = 860, dark: Boolean = true, content: @Composable () -> Unit) =
         Harness(width, height, dark, content).use { it.settle().save(label, name) }
+
+    @Test fun downloadsTileOpensSortedSongsEvenWithItsTabHidden() {
+        val library = Samples.library(LibraryFilter.ALL).copy(signedIn = false)
+        var filter by mutableStateOf(LibraryFilter.ALL)
+        var played: Pair<List<Song>, Int>? = null
+        Harness(1180, 860) {
+            val settings = com.aurora.music.desktop.ui.LocalDesktopContainer.current.settingsStore
+            androidx.compose.runtime.LaunchedEffect(settings) {
+                settings.setTrackSort("downloaded:${library.view}", TrackSortOrder(TrackSort.TITLE))
+            }
+            val prefs = LocalUiPrefs.current
+            CompositionLocalProvider(LocalUiPrefs provides prefs.copy(libraryTabs = prefs.libraryTabs.toggle(LibraryFilter.DOWNLOADED))) {
+                Library(library.copy(filter = filter), onFilter = { filter = it }, onPlay = { songs, index -> played = songs to index })
+            }
+        }.use { h ->
+            h.settle(450).use { it.save(label, "downloads-tile") }
+            h.click(500f, 166f)
+            h.settle(450).use { it.save(label, "downloads-tracks") }
+            assertEquals(LibraryFilter.DOWNLOADED, filter)
+            h.click(130f, 208f)
+            h.settle(100).close()
+            assertEquals(library.downloads.songs.sortedBy { it.title } to 0, played)
+        }
+    }
 
     @Test fun sortKeepsLibraryAndQueueOrderInSync() {
         val songs = Samples.songs

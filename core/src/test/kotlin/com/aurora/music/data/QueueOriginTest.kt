@@ -1,12 +1,32 @@
 package com.aurora.music.data
 
 import com.aurora.music.foryou.MIX_KIND
+import com.aurora.music.model.Song
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class QueueOriginTest {
+    private fun song(id: String) = Song(id, "Song", "Artist", "", "", 150)
+
+    @Test fun findUsesTheCollectionThatMadeTheQueueAndKeepsNamespacedIds() {
+        assertEquals("playlist" to "2:library/one", QueueOrigin.collection("playlist:2:library/one"))
+        assertEquals("folder" to "", QueueOrigin.collection("folder:"))
+        assertNull(QueueOrigin.collection(null))
+        assertNull(QueueOrigin.collection("playlist:"))
+        assertNull(QueueOrigin.collection("invalid"))
+    }
+
+    @Test fun findLocatesTheSameOccurrenceInCollectionOrder() {
+        val a = song("1:same")
+        val b = song("2:same")
+        val queue = listOf(a, b, a)
+        val focus = SongFocus.fromQueue(a, queue, 2)
+        assertEquals(3, focus.indexIn(listOf(b, a, b, a)))
+        assertEquals(-1, focus.indexIn(listOf(b, a)))
+        assertEquals(-1, focus.indexIn(listOf(b, b)))
+    }
     @Test fun onlyThePageThatStartedTheQueueMatches() {
         val playing = QueueOrigin.of("playlist", "1:evening")
         assertEquals(playing, QueueOrigin.of("playlist", "1:evening"))

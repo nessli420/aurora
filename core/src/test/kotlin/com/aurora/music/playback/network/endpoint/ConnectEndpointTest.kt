@@ -39,6 +39,7 @@ class ConnectEndpointTest {
                 is ConnectCommand.Playing -> state.copy(playing = command.value)
                 is ConnectCommand.Jump -> state.copy(index = command.index)
                 is ConnectCommand.Volume -> state.copy(volume = command.value)
+                is ConnectCommand.Shuffle -> state.copy(shuffle = command.value)
                 is ConnectCommand.Play -> state.copy(queue = command.tracks, index = command.index, playing = command.playing)
                 else -> state
             }
@@ -174,6 +175,24 @@ class ConnectEndpointTest {
         val parsed = (ConnectJson.command(ConnectJson.encode(ConnectCommand.Play(listOf(merged), 0, 0, true))) as ConnectCommand.Play).tracks.single()
         assertEquals(merged.copy(title = "Linebreak", artist = "AB"), parsed)
         assertEquals(merged.id, ConnectJson.status(ConnectJson.encode(ConnectStatus(queue = listOf(merged)))).queue.single().id)
+    }
+
+    @Test fun playlistStartOnAnotherDeviceSelectsTheRowBeforeApplyingShuffle() = runBlocking {
+        val host = FakeHost()
+        val server = EndpointServer("Desk", { identity }, emptyList(), {}, noAds, { "127.0.0.1" }, "windows", connect = host)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        try {
+            val paired = RendererClient(server.start(port = 0)).use { it.pair("Phone", server.beginPairing().code) }
+            ConnectSession(paired, scope).use { session ->
+                val songs = (0..5).map { ConnectTrack("s$it", "Track $it").toSong() }
+                session.playCollection(songs, 3, shuffle = true)
+                val status = withTimeout(5_000) { session.status.first { it?.shuffle == true }!! }
+                assertEquals("s3", status.current?.id)
+                val play = host.executed.first() as ConnectCommand.Play
+                assertEquals(songs.map { it.id }, play.tracks.map { it.id })
+                assertEquals(listOf(play, ConnectCommand.Shuffle(true)), host.executed)
+            }
+        } finally { scope.cancel(); server.stop() }
     }
 
     @Test fun typedAddressesDefaultToTheConnectPort() {

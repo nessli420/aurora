@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="whats_new_offline_title">"オフライン再生の準備"</string>
+    <string name="whats_new_offline_body">"プレイリストや「お気に入りの曲」で ⋮ を開くと、保存済みの曲を確認できます。未保存の曲をダウンロードし、途中で停止して後から再開できます。"</string>
+    <string name="whats_new_saved_tracks_title">"ダウンロードした曲"</string>
+    <string name="whats_new_saved_tracks_body">"ライブラリの「ダウンロード」を開くと曲が直接表示されます。曲名、アーティスト、アルバム、追加日、再生時間で並べ替えられます。"</string>
+    <string name="whats_new_playlist_play_title">"プレイリストの再生方法を選択"</string>
+    <string name="whats_new_playlist_play_body">"再生中のプレイリストでシャッフルモードを変えると、すぐにキューに反映されます。一時停止中や別のプレイリストでは、モードを選んでから再生を押してください。"</string>
+    <string name="whats_new_find_playing">"「プレイリストに表示」で、再生中の曲に直接移動できます。"</string>
+    <string name="whats_new_undo_queue">"キューを入れ替えた後でも、操作を取り消して元のキューに戻せます。"</string>
     <string name="whats_new_layouts_title">"4つのレイアウト"</string>
     <string name="whats_new_layouts_body">"クラシック、スポットライト、コンソール、ドリフトが、ホームとライブラリをそれぞれ違う形で並べます。バー、フルスクリーンプレーヤー、検索は合わせることも、独自のレイアウトにすることもできます。"</string>
     <string name="whats_new_foryou_title">"あなたのために"</string>

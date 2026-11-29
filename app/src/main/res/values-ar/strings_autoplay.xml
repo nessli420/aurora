@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="playlist_shuffle_off">"التشغيل العشوائي متوقف"</string>
+    <string name="playlist_shuffle_on">"التشغيل العشوائي مفعّل"</string>
     <string name="autoplay_title">"التشغيل التلقائي"</string>
     <string name="autoplay_detail">"عند انتهاء قائمة الانتظار، تابع تشغيل أغانٍ تشبه ما كنت تستمع إليه"</string>
     <string name="autoplay_heading">"التشغيل التلقائي"</string>

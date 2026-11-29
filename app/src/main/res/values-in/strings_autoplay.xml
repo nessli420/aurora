@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="playlist_shuffle_off">"Acak nonaktif"</string>
+    <string name="playlist_shuffle_on">"Acak aktif"</string>
     <string name="autoplay_title">"Putar otomatis"</string>
     <string name="autoplay_detail">"Saat antrean habis, terus putar lagu yang mirip dengan yang kamu dengarkan"</string>
     <string name="autoplay_heading">"Putar otomatis"</string>

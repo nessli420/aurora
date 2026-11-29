@@ -111,8 +111,9 @@ internal object Samples {
     fun library(filter: com.aurora.music.model.LibraryFilter, layout: com.aurora.music.model.LibraryLayout = com.aurora.music.model.LibraryLayout.LIST, sort: com.aurora.music.model.LibrarySort = com.aurora.music.model.LibrarySort.RECENT) = LibraryUiState(
         filter = filter, sort = sort, layouts = mapOf(filter to layout), loading = false,
         albums = albums, artists = artistList, playlists = playlists, songs = songs,
-        downloadedRows = listOf(DownloadRow("a0", "album", "Nocturne", "Lunar Tide", art(0), accents[0]), DownloadRow("p2", "playlist", "Late Night Drive", "", art(5), accents[1])),
-        likedSongCount = 128, likedCover = art(4), supportsFolders = true, smartPlaylists = listOf(smart),
+        downloads = com.aurora.music.data.DownloadedLibrary(songs.take(4),
+            listOf(DownloadRow("a0", "album", "Nocturne", "Lunar Tide", art(0), accents[0]), DownloadRow("p2", "playlist", "Late Night Drive", "", art(5), accents[1]))),
+        likedSongCount = 128, supportsFolders = true, smartPlaylists = listOf(smart),
     )
 
     val albumDetail = DetailData(

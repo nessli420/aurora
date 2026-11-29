@@ -54,6 +54,7 @@ import com.aurora.music.localization.appString
 import com.aurora.music.model.LibraryFilter
 import com.aurora.music.model.LibrarySort
 import com.aurora.music.model.label
+import com.aurora.music.ui.artwork.LikedSongsArtwork
 import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.layout.LocalWindowLayout
 import com.aurora.music.ui.screens.home.ConsoleLabel
@@ -148,7 +149,7 @@ private fun tabCount(state: LibraryUiState, tab: LibraryFilter): String {
         LibraryFilter.ALBUMS -> state.albums.size
         LibraryFilter.ARTISTS -> state.artists.size
         LibraryFilter.SONGS -> state.songs.size
-        LibraryFilter.DOWNLOADED -> state.downloadedRows.size
+        LibraryFilter.DOWNLOADED -> state.downloads.songs.size
     }
     return if (count <= 0) "" else if (tab == LibraryFilter.SONGS && state.canLoadMoreSongs) "$count+" else count.toString()
 }
@@ -184,12 +185,12 @@ internal fun LibraryConsoleAll(
         onCustomizeTabs()
     }
     val cells = buildList {
-        drillIns.forEach { tab -> add(QuickTile(tab.label, tabCount(state, tab), tabIcon(tab), "", onLongClick = customize) { onFilter(tab) }) }
+        drillIns.forEach { tab -> add(QuickTile(tab.label, tabCount(state, tab), tabIcon(tab), onLongClick = customize) { onFilter(tab) }) }
         // 0 doubles as not counted yet, so no number rather than a wrong 0
         if (state.signedIn) add(QuickTile(appString(R.string.text_liked_songs_58c3a9), if (state.likedSongCount > 0) appPlural(R.plurals.track_count, state.likedSongCount) else "",
-            Icons.Filled.Favorite, state.likedCover, onLongClick = actions.onOpenAllLiked, menu = actions.likedPicker) { onOpenDetail("liked", state.likedId) })
+            Icons.Filled.Favorite, likedSongs = true, onLongClick = actions.onOpenAllLiked, menu = actions.likedPicker) { onOpenDetail("liked", state.likedId) })
         addAll(tiles)
-        add(QuickTile(appString(R.string.text_mix_studio_668363), "", Icons.Filled.Apps, "", onClick = onOpenMix))
+        add(QuickTile(appString(R.string.text_mix_studio_668363), "", Icons.Filled.Apps, onClick = onOpenMix))
     }
     val customizeLabel = appString(R.string.library_tabs_customize)
     val likedLabel = appString(R.string.liked_sources_choose)
@@ -250,7 +251,8 @@ private fun HubCell(tile: QuickTile, longClickLabel: String, modifier: Modifier)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             tile.menu?.invoke()
-            Icon(tile.icon, null, tint = colors.primary, modifier = Modifier.size(20.dp))
+            if (tile.likedSongs) LikedSongsArtwork(Modifier.size(28.dp), corner = 7.dp)
+            else Icon(tile.icon, null, tint = colors.primary, modifier = Modifier.size(20.dp))
             Spacer(Modifier.weight(1f))
             // a tile's detail line leads with its number when it has one
             Text(tile.subtitle.takeWhile { it.isDigit() || it == '+' }, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant, maxLines = 1)
@@ -262,13 +264,15 @@ private fun HubCell(tile: QuickTile, longClickLabel: String, modifier: Modifier)
 @Composable
 private fun PinChip(pin: Pin, onClick: () -> Unit) {
     val accent = accentFor(pin.id)
-    val tint = spotlightTint(pin.coverUrl, accent)
+    val liked = pin.kind == "liked"
+    val tint = if (liked) spotlightTint("", MaterialTheme.colorScheme.primary) else spotlightTint(pin.coverUrl, accent)
     Row(
         Modifier.height(48.dp).widthIn(max = 220.dp).paperFrame(MaterialTheme.shapes.medium, { background(tint) }, fill = tint)
             .pressClickable(onClick = onClick).padding(start = 6.dp, end = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Artwork(pin.coverUrl, accent, Modifier.size(36.dp), corner = if (pin.kind == "artist") 36.dp else 9.dp)
+        if (liked) LikedSongsArtwork(Modifier.size(36.dp), corner = 9.dp)
+        else Artwork(pin.coverUrl, accent, Modifier.size(36.dp), corner = if (pin.kind == "artist") 36.dp else 9.dp)
         Spacer(Modifier.width(10.dp))
         Text(pin.title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }

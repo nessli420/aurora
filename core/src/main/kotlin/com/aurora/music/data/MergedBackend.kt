@@ -317,7 +317,7 @@ class MergedBackend(
     private fun likedScope(id: String): MediaBackend {
         if (nested) return this
         if (id in VIEW_IDS) return libraryView(id)
-        val keys = id.split(',').takeIf { parts -> parts.all { MERGE_NAMESPACE_PATTERN.matches(it) } }?.toSet() ?: return this
+        val keys = likedNamespaces(id) ?: return this
         return synchronized(views) {
             views.getOrPut(id) { MergedBackend(sources.filter { mergeNamespace(it.session) in keys }, session, priority, downloads, catalogueMatch, nested = true, downUntil = downUntil) }
         }
@@ -328,7 +328,7 @@ class MergedBackend(
             val songs = likedScope(id).starredSongs()
             val subtitle = if (id == ALL_LIKED_ID) "${songs.size} songs from every source" else "${songs.size} songs you love"
             return DetailData(
-                DetailInfo("Liked Songs", subtitle, songs.firstOrNull()?.artworkUrl ?: "", accentArgbFor("liked"), false, songs.size, "Liked"),
+                DetailInfo("Liked Songs", subtitle, "", accentArgbFor("liked"), false, songs.size, "Liked"),
                 songs,
             )
         }
@@ -498,7 +498,8 @@ const val MERGE_NAMESPACE_SEP = '\u0001'   // same control char as SourceRouter.
 
 // the prefix a merged library puts on a source's ids; likes are filed per account under the same key,
 // and songs from a source outside the merge are wrapped the same way
-fun mergeNamespace(session: Session): String = "s" + PlaybackSourceIdentity.fromSession(session, "").providerId!!.removePrefix("provider:")
+internal fun providerNamespace(providerId: String): String = "s" + providerId.removePrefix("provider:")
+fun mergeNamespace(session: Session): String = providerNamespace(PlaybackSourceIdentity.fromSession(session, "").providerId!!)
 fun Song.inNamespace(session: Session): Song = if (MERGE_NAMESPACE_SEP in id) this else copy(id = "${mergeNamespace(session)}$MERGE_NAMESPACE_SEP$id")
 
 // home feed of the device and servers alone, beside the combined home every merged source fills
@@ -515,6 +516,7 @@ fun likedSourcesId(picked: Collection<String>, all: Collection<String>): String 
 class PartialLikes(val liked: Set<String>, val unanswered: Set<String>) : Exception("some sources did not answer")
 
 private val MERGE_NAMESPACE_PATTERN = Regex("s[0-9a-f]{64}")
+internal fun likedNamespaces(id: String?): Set<String>? = id?.split(',')?.takeIf { parts -> parts.all(MERGE_NAMESPACE_PATTERN::matches) }?.toSet()
 
 fun stripMergeNamespace(id: String): String {
     val i = id.indexOf(MERGE_NAMESPACE_SEP)

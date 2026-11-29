@@ -170,7 +170,7 @@ class LocalBackend(
             "liked" -> {
                 val tracks = starredSongs()
                 DetailData(
-                    info = DetailInfo("Liked Songs", "${tracks.size} song${if (tracks.size == 1) "" else "s"}", tracks.firstOrNull()?.artworkUrl ?: "", accentArgbFor("liked"), false, tracks.size, "Liked"),
+                    info = DetailInfo("Liked Songs", "${tracks.size} song${if (tracks.size == 1) "" else "s"}", "", accentArgbFor("liked"), false, tracks.size, "Liked"),
                     tracks = tracks,
                 )
             }

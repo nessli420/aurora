@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="downloaded_collections_tab">"संग्रह"</string>
     <string name="track_sort_button">"गाने क्रम में लगाएँ"</string>
     <string name="track_sort_heading">"इसके अनुसार क्रम"</string>
     <string name="track_sort_custom">"अपना क्रम"</string>

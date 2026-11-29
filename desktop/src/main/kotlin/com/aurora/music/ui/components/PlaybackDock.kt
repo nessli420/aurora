@@ -1,5 +1,7 @@
 package com.aurora.music.ui.components
 
+import com.aurora.music.ui.playing.PlaybackArtworkMenu
+
 import com.aurora.music.ui.theme.likePop
 import com.aurora.music.data.LongForm
 import com.aurora.music.ui.theme.paperClip
@@ -38,8 +40,9 @@ import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Replay10
-import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.filled.AllInclusive
+import com.aurora.music.data.CollectionShuffle
+import com.aurora.music.ui.playing.icon
+import com.aurora.music.ui.playing.labelRes
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Speaker
@@ -218,7 +221,7 @@ internal fun DockTrack(
             .padding(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        art()
+        PlaybackArtworkMenu(song.id, onExpand, art)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f, fill = false)) {
             MarqueeText(song.title, if (LocalUiPrefs.current.miniStyle == MiniStyle.PROMINENT) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall,
@@ -242,9 +245,9 @@ internal fun DockLike(state: PlayerUiState, onToggleLike: () -> Unit) {
 @Composable
 internal fun DockShuffle(state: PlayerUiState, onToggleShuffle: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val mode = CollectionShuffle.from(state.shuffle, state.smartShuffle)
     IconButton(onClick = onToggleShuffle) {
-        Icon(if (state.smartShuffle) Icons.Filled.AllInclusive else Icons.Filled.Shuffle,
-            appString(if (state.smartShuffle) R.string.shuffle_autoplay else R.string.text_shuffle_5b772b), modifier = Modifier.size(20.dp),
+        Icon(mode.icon, appString(mode.labelRes), modifier = Modifier.size(20.dp),
             tint = if (state.shuffle) colors.primary else colors.onSurfaceVariant)
     }
 }

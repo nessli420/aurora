@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="playlist_shuffle_off">"شفل بند ہے"</string>
+    <string name="playlist_shuffle_on">"شفل آن ہے"</string>
     <string name="autoplay_title">"آٹو پلے"</string>
     <string name="autoplay_detail">"جب آپ کی قطار ختم ہو تو سنے ہوئے گانوں جیسے گانے چلتے رہیں"</string>
     <string name="autoplay_heading">"آٹو پلے"</string>

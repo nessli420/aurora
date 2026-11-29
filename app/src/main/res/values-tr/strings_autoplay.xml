@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="playlist_shuffle_off">"Karışık çalma kapalı"</string>
+    <string name="playlist_shuffle_on">"Karışık çalma açık"</string>
     <string name="autoplay_title">"Otomatik oynatma"</string>
     <string name="autoplay_detail">"Sıran bittiğinde dinlediklerine benzer şarkıları çalmaya devam et"</string>
     <string name="autoplay_heading">"Otomatik oynatma"</string>

@@ -371,6 +371,7 @@ class DesktopContainer(
         mixes = { madeForYou.detail(it) },
         ownPlaylists = localStore,
         onPlaylistDeleted = { account, id -> settingsStore.setPlaylistAutoDownload(account, id, false) },
+        localPlaybackCopy = ::localCopy,
     )
 
     val madeForYou by lazy {

@@ -9,8 +9,13 @@ import com.aurora.music.data.PlayHistoryStore
 import com.aurora.music.data.PlaybackCollectionIdentity
 import com.aurora.music.data.PlaybackReportDispatcher
 import com.aurora.music.data.QueueOrigin
+import com.aurora.music.data.CollectionShuffle
+import com.aurora.music.data.ShuffleTaps
+import com.aurora.music.data.shuffledStartingAt
 import com.aurora.music.data.QueueStore
 import com.aurora.music.data.SavedQueue
+import com.aurora.music.data.QueueUndo
+import com.aurora.music.data.ReplacedQueue
 import com.aurora.music.data.SavedTrack
 import com.aurora.music.data.SettingsStore
 import com.aurora.music.data.SignalPath
@@ -167,6 +172,9 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     private var volumeSave: Job? = null
     private var unmuteVolume = DesktopSettings.DEFAULT_UNMUTE_VOLUME
     private var queueGeneration = 0
+    private val undo = QueueUndo()
+    override val queueUndo = undo.token
+    private var pendingShuffleOrder: List<String>? = null
     // states still showing the queue that a replace or stop is about to discard
     private var retiredEntries: List<QueueEntry>? = null
     private var origin: String? = null
@@ -192,6 +200,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     // bumped with every new queue, so picks fetched for an old one are dropped
     private var smartContext = 0L
     private var syncedShuffle = false
+    private val shuffleTaps = ShuffleTaps()
     private var playbackPrefs = com.aurora.music.data.PlaybackPrefs()
     private var resumeId = ""
     private var resumePositionMs = 0L
@@ -332,8 +341,11 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
 
     private fun sync(s: EngineState) {
         reporting.sample(s, uptime())
-        if (s.entries === retiredEntries) return
+        // setQueue and setShuffle are separate engine commands. A newly installed queue briefly
+        // reports shuffle off while its original order is still being attached.
+        if (s.entries === retiredEntries || (pendingShuffleOrder != null && !s.shuffle)) return
         retiredEntries = null
+        pendingShuffleOrder = null
         if (s.entries !== syncedEntries) {
             syncedEntries = s.entries
             syncedQueue = s.entries.map { it.song }
@@ -393,6 +405,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         if (smartShuffle && !s.shuffle) { smartShuffle = false; dropSmart() }
         val shuffledNow = s.shuffle && !syncedShuffle
         syncedShuffle = s.shuffle
+        drainShuffleTaps(s)
         // shuffle mixes only your songs; autoplay's picks stay after them
         // regrouping syncs again with the new order, which is the one to fill
         if (!(shuffledNow && autoplayIds.isNotEmpty() && regroupAutoplay(s))) {
@@ -701,23 +714,53 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     private fun SavedQueue.restorableSongs(): List<Song> =
         tracks.orEmpty().map { it.toSong() }.filter { it.id.isNotEmpty() && it.streamUrl.isNotEmpty() }
 
-    private fun restoreQueue(sq: SavedQueue, songs: List<Song> = sq.restorableSongs()) {
+    private fun restoreQueue(sq: SavedQueue, songs: List<Song> = sq.restorableSongs(),
+        positionMs: Long = sq.positionSec * 1000L, play: Boolean = false) {
         if (songs.isEmpty()) return
         val idx = sq.currentIndex.coerceIn(0, songs.lastIndex)
         val repeat = when (sq.repeat) { 1 -> RepeatMode.ALL; 2 -> RepeatMode.ONE; else -> RepeatMode.OFF }
-        // buffer at saved position but stay paused
-        replaceQueue(songs, idx, sq.positionSec * 1000L, play = false, origin = sq.origin)
+        replaceQueue(songs, idx, positionMs, play, origin = sq.origin)
         autoplayIds = sq.autoplay.orEmpty().toSet()
         smartShuffle = sq.shuffle && sq.smartShuffle == true
         smartIds = sq.smartPicks.orEmpty().toSet()
         smartPending = false
         engine.setRepeat(EngineRepeat.valueOf(repeat.name))
-        if (sq.shuffle) engine.setShuffle(ShuffleTarget.ON, sq.shuffleOrder ?: songs.map { it.id })
-        else engine.setShuffle(ShuffleTarget.OFF)
+        setDeliveredShuffle(if (sq.shuffle) sq.shuffleOrder ?: songs.map { it.id } else null)
         _state.update {
-            it.copy(queue = songs, current = songs[idx], positionSec = sq.positionSec.toFloat(), isPlaying = false,
+            it.copy(queue = songs, current = songs[idx], positionSec = positionMs / 1000f, isPlaying = play,
                 currentIndex = idx, shuffle = sq.shuffle, repeat = repeat, origin = sq.origin)
         }
+    }
+
+    private fun rememberReplacedQueue() {
+        val engineState = engine.state.value
+        val pending = engineState.entries === retiredEntries
+        val ui = _state.value
+        val songs = when {
+            pending -> ui.queue
+            engineState.entries === syncedEntries -> syncedQueue
+            else -> engineState.entries.map { it.song }
+        }
+        if (songs.isEmpty() || djActive || playingAccountKey != deps.accountKey()) {
+            undo.clear()
+            return
+        }
+        val repeat = if (pending) ui.repeat else RepeatMode.valueOf(engineState.repeat.name)
+        val settings = SavedQueue(
+            currentIndex = if (pending) ui.currentIndex else engineState.index,
+            shuffle = if (pending) ui.shuffle else engineState.shuffle,
+            shuffleOrder = if (pending) pendingShuffleOrder else engineState.shuffleRestoreIds,
+            repeat = when (repeat) { RepeatMode.ALL -> 1; RepeatMode.ONE -> 2; RepeatMode.OFF -> 0 },
+            origin = origin, autoplay = autoplayIds.toList(), smartShuffle = smartShuffle, smartPicks = smartIds.toList(),
+        )
+        undo.offer(ReplacedQueue(songs, settings, if (pending) (ui.positionSec * 1000).toLong() else engineState.positionMs,
+            if (pending) ui.isPlaying else engineState.playWhenReady), deps.accountEpoch.value)
+    }
+
+    override fun undoQueueReplacement(token: Long) {
+        val queue = undo.take(token, deps.accountEpoch.value) ?: return
+        if (playingAccountKey != deps.accountKey() || djActive) return
+        restoreQueue(queue.settings, queue.songs, queue.positionMs, queue.playWhenReady)
     }
 
     private fun replaceQueue(songs: List<Song>, index: Int, positionMs: Long = 0, play: Boolean = true, origin: String? = null) {
@@ -734,6 +777,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
 
     // a new queue keeps shuffle with autoplay on and gets picks of its own
     private fun newSmartContext() {
+        shuffleTaps.clear()
         smartJob?.cancel()
         smartContext++
         smartIds = emptySet()
@@ -745,6 +789,8 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     private fun currentIndex(): Int = if (retiredEntries != null) _state.value.currentIndex else engine.state.value.index
 
     override fun stopPlayback() {
+        undo.clear()
+        pendingShuffleOrder = null
         cancelQueueFill()
         autoplayJob?.cancel()
         autoplayIds = emptySet()
@@ -813,19 +859,24 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
 
     override fun playAll(songs: List<Song>, startIndex: Int, collection: PlaybackCollectionIdentity?) = playAll(songs, startIndex, collection, null)
 
-    private fun playAll(songs: List<Song>, startIndex: Int, collection: PlaybackCollectionIdentity?, origin: String?) {
+    internal fun playFromConnect(songs: List<Song>, startIndex: Int) = playAll(songs, startIndex, null, null, offerUndo = false)
+
+    private fun playAll(songs: List<Song>, startIndex: Int, collection: PlaybackCollectionIdentity?, origin: String?, offerUndo: Boolean = true) {
         val picked = songs.getOrNull(startIndex)
         // a lone song is an explicit pick and plays even when hidden
         val kept = if (songs.size > 1) deps.repository.visible(songs) else songs
-        if (kept.size != songs.size) return playAll(kept, kept.indexOfFirst { it === picked }.coerceAtLeast(0), collection, origin)
+        if (kept.size != songs.size) return playAll(kept, kept.indexOfFirst { it === picked }.coerceAtLeast(0), collection, origin, offerUndo)
         if (songs.isEmpty()) return
+        if (offerUndo) rememberReplacedQueue() else undo.clear()
+        smartShuffle = false
+        pendingShuffleOrder = null
         playingAccountKey = deps.accountKey()
         val contextual = songs.map { it.copy(playbackCollection = collection) }
         val idx = startIndex.coerceIn(0, songs.lastIndex)
         replaceQueue(contextual, idx, origin = origin)
         // fresh context plays in order make sure shuffle is off
-        engine.setShuffle(ShuffleTarget.OFF)
-        _state.update { it.copy(queue = contextual, currentIndex = idx, current = contextual[idx], positionSec = 0f, isPlaying = true, shuffle = false, origin = origin) }
+        setDeliveredShuffle(null)
+        _state.update { it.copy(queue = contextual, currentIndex = idx, current = contextual[idx], positionSec = 0f, isPlaying = true, shuffle = false, smartShuffle = false, smartPicks = emptySet(), origin = origin) }
     }
 
     override fun play(song: Song) = playAll(listOf(song), 0)
@@ -893,19 +944,19 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
 
     override fun aiDjHear() { aiDj?.stopListening(djQueue) }
 
-    override fun playCollection(kind: String, id: String, loaded: List<Song>, startIndex: Int, total: Int) {
+    override fun playCollection(kind: String, id: String, loaded: List<Song>, startIndex: Int?, total: Int, mode: CollectionShuffle) {
         val collection = deps.repository.playbackCollectionIdentity(kind, id)
-        val picked = loaded.getOrNull(startIndex)
+        val origin = QueueOrigin.of(kind, id)
+        val picked = startIndex?.let(loaded::getOrNull)
         val songs = deps.repository.playable(kind, id, loaded, picked)
-        playAll(songs, songs.indexOfFirst { it === picked }.coerceAtLeast(0), collection, QueueOrigin.of(kind, id))
-        fillQueue(kind, id, loaded, total, shuffle = false, collection = collection)
+        if (songs.isEmpty()) return
+        if (mode == CollectionShuffle.OFF) playAll(songs, songs.indexOfFirst { it === picked }.coerceAtLeast(0), collection, origin)
+        else shufflePlay(songs, collection, origin, picked, mode == CollectionShuffle.SMART)
+        fillQueue(kind, id, loaded, total, shuffle = mode != CollectionShuffle.OFF, collection = collection)
     }
 
-    override fun shuffleCollection(kind: String, id: String, loaded: List<Song>, total: Int) {
-        val collection = deps.repository.playbackCollectionIdentity(kind, id)
-        shufflePlay(deps.repository.playable(kind, id, loaded), collection, QueueOrigin.of(kind, id))
-        fillQueue(kind, id, loaded, total, shuffle = true, collection = collection)
-    }
+    override fun shuffleCollection(kind: String, id: String, loaded: List<Song>, total: Int) =
+        playCollection(kind, id, loaded, null, total, CollectionShuffle.from(true, smartShuffle))
 
     private fun cancelQueueFill() {
         queueFillJob?.cancel()
@@ -1002,17 +1053,25 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
 
     override fun shufflePlay(songs: List<Song>, collection: PlaybackCollectionIdentity?) = shufflePlay(songs, collection, null)
 
-    private fun shufflePlay(songs: List<Song>, collection: PlaybackCollectionIdentity?, origin: String?) {
+    private fun shufflePlay(songs: List<Song>, collection: PlaybackCollectionIdentity?, origin: String?, picked: Song? = null, smart: Boolean = smartShuffle) {
         val kept = deps.repository.visible(songs)
-        if (kept.size != songs.size) return shufflePlay(kept, collection, origin)
+        if (kept.size != songs.size) return shufflePlay(kept, collection, origin, picked, smart)
         if (songs.isEmpty()) return
+        rememberReplacedQueue()
+        smartShuffle = smart
         playingAccountKey = deps.accountKey()
         val contextual = songs.map { it.copy(playbackCollection = collection) }
-        val shuffled = contextual.shuffled()
+        val shuffled = contextual.shuffledStartingAt(picked?.let { track -> songs.indexOfFirst { it === track } })
         replaceQueue(shuffled, 0, origin = origin)
         // pass the original order so disabling shuffle restores it
-        engine.setShuffle(ShuffleTarget.ON, songs.map { it.id })
-        _state.update { it.copy(queue = shuffled, currentIndex = 0, current = shuffled[0], positionSec = 0f, isPlaying = true, shuffle = true, origin = origin) }
+        setDeliveredShuffle(songs.map { it.id })
+        _state.update { it.copy(queue = shuffled, currentIndex = 0, current = shuffled[0], positionSec = 0f, isPlaying = true, shuffle = true, smartShuffle = smart, smartPicks = emptySet(), origin = origin) }
+    }
+
+    private fun setDeliveredShuffle(order: List<String>?) {
+        pendingShuffleOrder = order
+        shuffleTaps.awaitMode(order != null)
+        engine.setShuffle(if (order == null) ShuffleTarget.OFF else ShuffleTarget.ON, order)
     }
 
     override fun addToQueue(song: Song) {
@@ -1125,20 +1184,25 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     // off, then shuffle, then shuffle with autoplay picks mixed in, then off again
     override fun toggleShuffle() {
         if (djActive) return
+        shuffleTaps.enqueue()
         val s = engine.state.value
-        when {
-            !s.shuffle -> engine.setShuffle(ShuffleTarget.ON)
-            !smartShuffle && !_state.value.isMix -> {
+        if (s.entries !== retiredEntries) drainShuffleTaps(s)
+    }
+
+    private fun drainShuffleTaps(s: EngineState) {
+        while (true) when (shuffleTaps.next(s.shuffle, smartShuffle, !_state.value.isMix) ?: return) {
+            CollectionShuffle.SHUFFLE -> return engine.setShuffle(ShuffleTarget.ON)
+            CollectionShuffle.SMART -> {
                 smartShuffle = true
                 smartPending = true
                 _state.update { it.copy(smartShuffle = true) }
                 maybeSmart(s)
             }
-            else -> {
+            CollectionShuffle.OFF -> {
                 smartShuffle = false
                 _state.update { it.copy(smartShuffle = false) }
                 dropSmart()
-                engine.setShuffle(ShuffleTarget.OFF)
+                return engine.setShuffle(ShuffleTarget.OFF)
             }
         }
     }

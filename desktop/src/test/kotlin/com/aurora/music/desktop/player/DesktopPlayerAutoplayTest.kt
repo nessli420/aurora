@@ -1,5 +1,6 @@
 package com.aurora.music.desktop.player
 
+import com.aurora.music.data.CollectionShuffle
 import com.aurora.music.data.MediaBackend
 import com.aurora.music.data.MusicRepository
 import com.aurora.music.data.PlaybackReportTarget
@@ -106,6 +107,18 @@ class DesktopPlayerAutoplayTest {
         await("the picks to leave") { engine.state.value.entries.size == 4 }
         assertEquals(listOf("s0", "s1", "s2", "mine"), ids())
         await("the heading to go") { player.state.value.autoplayFrom == -1 }
+    }
+
+    @Test fun startingWithSmartShuffleIncludesAutoplayPicksBehindTheTappedRow() {
+        val songs = (0..6).map { song("s$it") }
+        on { player.playCollection("playlist", "p", songs, 3, songs.size, CollectionShuffle.SMART) }
+        await("smart picks from the new collection") { player.state.value.smartPicks.size == 2 }
+        val queue = on { ids() }
+        assertEquals("s3", queue.first())
+        assertEquals(listOf(4, 8), queue.indices.filter { queue[it] in player.state.value.smartPicks })
+        on { player.playCollection("playlist", "p", songs, 1, songs.size, CollectionShuffle.SHUFFLE) }
+        await("plain shuffle clears the picks") { ids().first() == "s1" && !player.state.value.smartShuffle }
+        assertEquals(songs.map { it.id }.toSet(), on { ids().toSet() })
     }
 
     @Test fun aSecondShuffleTapMixesPicksInAndAThirdTakesThemOut() {

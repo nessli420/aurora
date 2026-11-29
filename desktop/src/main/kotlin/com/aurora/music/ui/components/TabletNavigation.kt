@@ -1,5 +1,7 @@
 package com.aurora.music.ui.components
 
+import com.aurora.music.ui.artwork.LikedSongsArtwork
+
 import androidx.compose.animation.AnimatedVisibility
 import com.aurora.music.ui.theme.paperClip
 import androidx.compose.animation.animateColorAsState
@@ -167,14 +169,14 @@ fun TabletSidebar(
             if (pins.isNotEmpty()) {
                 item { SidebarHeading(appString(R.string.text_pinned_f93121)) }
                 items(pins) { pin ->
-                    CollectionItem(pin.title, pin.subtitle, pin.coverUrl, accentFor(pin.id), circle = pin.kind == "artist",
+                    CollectionItem(pin.title, pin.subtitle, pin.coverUrl, accentFor(pin.id), kind = pin.kind,
                         selected = pin.id == selectedId) { onOpenCollection(pin.kind, pin.id) }
                 }
             }
             if (others.isNotEmpty()) {
                 item { SidebarHeading(appString(R.string.text_playlists_77b69f)) }
                 items(others) { playlist ->
-                    CollectionItem(playlist.title, playlist.subtitle, playlist.coverUrl, playlist.accent, circle = false,
+                    CollectionItem(playlist.title, playlist.subtitle, playlist.coverUrl, playlist.accent, kind = "playlist",
                         selected = playlist.id == selectedId) { onOpenCollection("playlist", playlist.id) }
                 }
             }
@@ -197,7 +199,7 @@ private fun SidebarHeading(text: String) {
 }
 
 @Composable
-private fun CollectionItem(title: String, subtitle: String, coverUrl: String, accent: Color, circle: Boolean, selected: Boolean, onClick: () -> Unit) {
+private fun CollectionItem(title: String, subtitle: String, coverUrl: String, accent: Color, kind: String, selected: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val container by animateColorAsState(colors.primary.copy(alpha = if (selected) 0.16f else 0f), Motion.state(), label = "sidebarCollection")
     Row(
@@ -207,7 +209,8 @@ private fun CollectionItem(title: String, subtitle: String, coverUrl: String, ac
             .heightIn(min = 52.dp).padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Artwork(coverUrl, accent, Modifier.size(40.dp), corner = if (circle) 40.dp else 8.dp)
+        if (kind == "liked") LikedSongsArtwork(Modifier.size(40.dp), corner = 8.dp)
+        else Artwork(coverUrl, accent, Modifier.size(40.dp), corner = if (kind == "artist") 40.dp else 8.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.labelLarge, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,

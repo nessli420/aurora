@@ -1,5 +1,7 @@
 package com.aurora.music.ui.components
 
+import com.aurora.music.ui.playing.PlaybackArtworkMenu
+
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.R
@@ -109,7 +111,9 @@ fun MiniPlayer(
             modifier = Modifier.fillMaxWidth().padding(rowPad),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Artwork(song.artworkUrl, song.accent, Modifier.size(artSize), corner = 10.dp)
+            PlaybackArtworkMenu(song.id, onExpand) {
+                Artwork(song.artworkUrl, song.accent, Modifier.size(artSize), corner = 10.dp)
+            }
             Spacer(Modifier.width(10.dp))
             TrackLabel(song, Modifier.weight(1f)) { track ->
                 MarqueeText(
@@ -206,7 +210,9 @@ private fun GlassMiniPlayer(
             .padding(start = (height - art) / 2, end = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Artwork(song.artworkUrl, song.accent, Modifier.size(art), corner = 10.dp)
+        PlaybackArtworkMenu(song.id, onExpand) {
+            Artwork(song.artworkUrl, song.accent, Modifier.size(art), corner = 10.dp)
+        }
         Spacer(Modifier.width(12.dp))
         TrackLabel(song, Modifier.weight(1f)) { track ->
             MarqueeText(track.title, MaterialTheme.typography.titleSmall, colors.onSurface, fontWeight = FontWeight.SemiBold, paused = state.expanded)

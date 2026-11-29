@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="downloaded_collections_tab">"컬렉션"</string>
     <string name="track_sort_button">"곡 정렬"</string>
     <string name="track_sort_heading">"정렬 기준"</string>
     <string name="track_sort_custom">"사용자 지정 순서"</string>

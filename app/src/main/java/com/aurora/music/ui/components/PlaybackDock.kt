@@ -1,5 +1,7 @@
 package com.aurora.music.ui.components
 
+import com.aurora.music.ui.playing.PlaybackArtworkMenu
+
 import androidx.compose.animation.animateColorAsState
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.ui.theme.likePop
@@ -120,7 +122,9 @@ fun PlaybackDock(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val artSize = Modifier.size((if (roomy) 62.dp else 54.dp) * scale)
-                    if (bars == BarStyle.DRIFT) RingCover(state, artSize) else Artwork(song.artworkUrl, song.accent, artSize, corner = 10.dp)
+                    PlaybackArtworkMenu(song.id, onExpand) {
+                        if (bars == BarStyle.DRIFT) RingCover(state, artSize) else Artwork(song.artworkUrl, song.accent, artSize, corner = 10.dp)
+                    }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f, fill = false)) {
                         MarqueeText(song.title, MaterialTheme.typography.titleSmall, colors.onSurface, fontWeight = FontWeight.Bold, paused = state.expanded)

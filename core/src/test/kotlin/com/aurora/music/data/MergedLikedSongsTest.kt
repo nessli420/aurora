@@ -5,12 +5,19 @@ import com.aurora.music.model.Artist
 import com.aurora.music.model.Playlist
 import com.aurora.music.model.Song
 import com.aurora.music.util.TrackMatch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
 
 class MergedLikedSongsTest {
+    @get:Rule val folder = TemporaryFolder()
     private class Source(override val session: Session, private val liked: List<Song>, private val extraIds: Set<String>, private val down: Boolean = false) : MediaBackend {
         override suspend fun ping() = true
         override suspend fun home() = HomeData(starred = liked)
@@ -69,5 +76,37 @@ class MergedLikedSongsTest {
         assertNotEquals(TrackMatch.norm("かき"), TrackMatch.norm("がき"))
         assertEquals(TrackMatch.norm("Song"), TrackMatch.norm("Song (feat. Someone)"))
         assertNotEquals(TrackMatch.identity("!!!"), TrackMatch.identity("…"))
+    }
+
+    @Test fun readyOfflineKeepsTheChosenLikedViewAndDownloadsBothSourcesWithALocalPrimary() = runBlocking {
+        val local = Session("local://device", "listener", "", "", ServerType.LOCAL)
+        val serverTrack = song("42", "From Server", "Server Artist", 210).copy(streamUrl = "aurora-cache://server")
+        val serviceTrack = song("42", "From Service", "Service Artist", 120).copy(streamUrl = "aurora-cache://service")
+        val server = source("server", listOf(serverTrack))
+        val service = Source(Session("https://spotify.invalid", "listener", "", "", ServerType.SPOTIFY), listOf(serviceTrack), emptySet())
+        val merged = MergedBackend(listOf(server, service), local)
+        val manager = DownloadManager(folder.newFolder(), { File(it).toURI().toString() }, { null },
+            copyCached = { url, file, _ -> file.writeText(url) })
+        var offline = false
+        val repository = MusicRepository({ merged }, manager, offlineProvider = { offline })
+        suspend fun checklist(id: String) = repository.collectionOffline("liked", id, repository.detail("liked", id)!!, local.accountKey())
+        val spotify = checklist("spotify")
+        val serviceId = "${mergeNamespace(service.session)}${MERGE_NAMESPACE_SEP}42"
+        assertEquals(listOf(serviceId), spotify.observe().first().entries.map { it.song.id })
+        assertTrue(spotify.downloadMissing())
+        withTimeout(5000) { spotify.observe().first { it.ready == 1 } }
+        val all = checklist(ALL_LIKED_ID)
+        val status = all.observe().first()
+        assertEquals(2, status.total)
+        assertEquals(1, status.ready)
+        val serverId = "${mergeNamespace(server.session)}${MERGE_NAMESPACE_SEP}42"
+        assertEquals(listOf(serverId), status.missing.map { it.song.id })
+        assertTrue(all.downloadMissing())
+        withTimeout(5000) { all.observe().first { it.ready == 2 } }
+        assertEquals(setOf(serviceId, serverId), manager.downloads.value.keys)
+        offline = true
+        assertEquals(setOf(serviceId, serverId), checklist(ALL_LIKED_ID).observe().first().entries.map { it.song.id }.toSet())
+        assertEquals(listOf(serviceId), checklist("spotify").observe().first().entries.map { it.song.id })
+        assertEquals(listOf(serverId), checklist(mergeNamespace(server.session)).observe().first().entries.map { it.song.id })
     }
 }

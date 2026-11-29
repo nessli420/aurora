@@ -1,7 +1,7 @@
 package com.aurora.music.data
 
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
-import okhttp3.OkHttpClient
+import okhttp3.Call
 import okhttp3.Request
 import java.io.File
 import java.io.IOException
@@ -12,7 +12,7 @@ object RangedDownload {
 
     fun isThrottled(url: String) = url.toHttpUrlOrNull()?.host?.let { it == "googlevideo.com" || it.endsWith(".googlevideo.com") } == true
 
-    fun fetch(http: OkHttpClient, url: String, file: File, onProgress: (Float) -> Unit) {
+    fun fetch(http: Call.Factory, url: String, file: File, onProgress: (Float) -> Unit) {
         file.outputStream().use { output ->
             var position = 0L
             var total = -1L

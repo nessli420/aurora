@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="playlist_shuffle_off">"Перемешивание выключено"</string>
+    <string name="playlist_shuffle_on">"Перемешивание включено"</string>
     <string name="autoplay_title">"Автовоспроизведение"</string>
     <string name="autoplay_detail">"Когда очередь закончится, играть дальше треки, похожие на те, что вы слушали"</string>
     <string name="autoplay_heading">"Автовоспроизведение"</string>

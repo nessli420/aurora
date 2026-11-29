@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="playlist_shuffle_off">"Shuffle uit"</string>
+    <string name="playlist_shuffle_on">"Shuffle aan"</string>
     <string name="autoplay_title">"Automatisch afspelen"</string>
     <string name="autoplay_detail">"Als je wachtrij op is, blijven er nummers spelen die lijken op wat je luisterde"</string>
     <string name="autoplay_heading">"Automatisch afspelen"</string>

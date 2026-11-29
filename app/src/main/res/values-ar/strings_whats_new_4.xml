@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="whats_new_offline_title">"جاهزة بلا إنترنت"</string>
+    <string name="whats_new_offline_body">"افتح ⋮ في قائمة تشغيل أو في الأغاني المفضلة لمعرفة ما حُفظ. يمكنك تنزيل الأغاني الناقصة وإيقاف التنزيل واستئنافه لاحقًا."</string>
+    <string name="whats_new_saved_tracks_title">"أغانيك المنزّلة"</string>
+    <string name="whats_new_saved_tracks_body">"افتح التنزيلات في مكتبتك للوصول مباشرةً إلى أغانيك. رتّبها حسب العنوان أو الفنان أو الألبوم أو تاريخ الإضافة أو المدة."</string>
+    <string name="whats_new_playlist_play_title">"اختر طريقة تشغيل القائمة"</string>
+    <string name="whats_new_playlist_play_body">"عندما تغيّر وضع التشغيل العشوائي في القائمة التي تستمع إليها، تتحدّث قائمة الانتظار فورًا. إذا أوقفت التشغيل مؤقتًا أو فتحت قائمة أخرى، فاختر الوضع ثم اضغط على تشغيل."</string>
+    <string name="whats_new_find_playing">"ينقلك خيار العرض في قائمة التشغيل مباشرةً إلى الأغنية التي تستمع إليها."</string>
+    <string name="whats_new_undo_queue">"يمكنك التراجع عن استبدال قائمة الانتظار لاستعادة القائمة السابقة."</string>
     <string name="whats_new_layouts_title">"أربعة تخطيطات"</string>
     <string name="whats_new_layouts_body">"كلاسيكي وسبوتلايت وكونسول ودريفت، لكلٍّ منها طريقته في ترتيب الرئيسية والمكتبة. ويمكن للأشرطة والمشغّل بملء الشاشة والبحث أن تتبعها أو أن يكون لها تخطيط خاص."</string>
     <string name="whats_new_foryou_title">"صُنع لك"</string>

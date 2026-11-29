@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="playlist_shuffle_off">"シャッフルはオフ"</string>
+    <string name="playlist_shuffle_on">"シャッフルはオン"</string>
     <string name="autoplay_title">"自動再生"</string>
     <string name="autoplay_detail">"キューが終わったら、聴いていた曲に似た曲を流し続けます"</string>
     <string name="autoplay_heading">"自動再生"</string>

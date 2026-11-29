@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="downloaded_collections_tab">Collections</string>
     <string name="track_sort_button">"Sort songs"</string>
     <string name="track_sort_heading">"Sort by"</string>
     <string name="track_sort_custom">"Custom order"</string>

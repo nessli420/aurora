@@ -396,7 +396,7 @@ class SpotifyBackend internal constructor(
                 val page = api.savedTracks(limit = PAGE, offset = 0)
                 val tracks = page.items?.mapNotNull { it.track?.toSong() }.orEmpty()
                 DetailData(
-                    info = DetailInfo("Liked Songs", "${page.total} songs", tracks.firstOrNull()?.artworkUrl ?: "", accentArgbFor("liked"), false, page.total, "Liked"),
+                    info = DetailInfo("Liked Songs", "${page.total} songs", "", accentArgbFor("liked"), false, page.total, "Liked"),
                     tracks = tracks,
                 )
             }

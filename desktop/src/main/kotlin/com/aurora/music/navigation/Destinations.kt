@@ -79,7 +79,7 @@ object Routes {
         "podcast?feed=${encode(feed)}&title=${encode(title)}&image=${encode(image)}&author=${encode(author)}"
 
     const val DETAIL = "detail/{kind}/{id}"
-    fun detail(kind: String, id: String) = "detail/$kind/$id"
+    fun detail(kind: String, id: String) = "detail/$kind/${encode(id)}"
 
     // folder ids contain slashes so ride as encoded query params
     const val FOLDERS = "folders?fid={fid}&title={title}"

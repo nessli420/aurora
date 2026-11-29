@@ -52,7 +52,7 @@ internal class FakePlayer(devices: List<AudioDevice> = SampleDevices) : PlayerCo
 
     override fun playAll(songs: List<Song>, startIndex: Int, collection: PlaybackCollectionIdentity?) = Unit
     override fun play(song: Song) = Unit
-    override fun playCollection(kind: String, id: String, loaded: List<Song>, startIndex: Int, total: Int) = Unit
+    override fun playCollection(kind: String, id: String, loaded: List<Song>, startIndex: Int?, total: Int, mode: com.aurora.music.data.CollectionShuffle) = Unit
     override fun shuffleCollection(kind: String, id: String, loaded: List<Song>, total: Int) = Unit
     override fun shufflePlay(songs: List<Song>, collection: PlaybackCollectionIdentity?) = Unit
     override fun startSonicRadio(seed: Song, onResult: (String) -> Unit) = Unit

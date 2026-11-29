@@ -69,7 +69,7 @@ internal class DesktopConnectHost(private val player: DesktopPlayer, private val
                 is ConnectCommand.Play -> {
                     val start = songs.indexOfFirst { it.id == command.tracks[command.index].id }
                     if (start < 0) throw RendererException("not_available", "Those songs aren't available on that device.", 409)
-                    player.playAll(songs, start)
+                    player.playFromConnect(songs, start)
                     if (command.positionMs > 0 && songs[start].durationSec > 0) player.seekTo(command.positionMs / (songs[start].durationSec * 1000f))
                     if (!command.playing && player.state.value.isPlaying) player.togglePlay()
                 }

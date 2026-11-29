@@ -94,6 +94,7 @@ import com.aurora.music.localization.mixRowsOf
 import com.aurora.music.model.Album
 import com.aurora.music.model.Song
 import com.aurora.music.model.accent
+import com.aurora.music.ui.artwork.LikedSongsArtwork
 import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.components.Eyebrow
 import com.aurora.music.ui.components.LocalHiddenSongs
@@ -118,7 +119,7 @@ import kotlin.math.abs
 
 internal val DriftGutter = 24.dp
 
-internal enum class DriftForm { STACK, COVER, CIRCLE }
+internal enum class DriftForm { STACK, COVER, CIRCLE, LIKED }
 
 @Composable
 internal fun HomeDrift(
@@ -396,6 +397,7 @@ internal fun DriftTile(
         horizontalAlignment = if (round) Alignment.CenterHorizontally else Alignment.Start,
     ) {
         when (form) {
+            DriftForm.LIKED -> LikedSongsArtwork(Modifier.padding(top = 8.dp).size(136.dp), corner = 14.dp)
             DriftForm.STACK -> FanStack(art, accent, 120.dp, clock)
             DriftForm.COVER -> DriftCover(art, accent, MaterialTheme.shapes.large, Modifier.padding(top = 8.dp).size(136.dp))
             DriftForm.CIRCLE -> Artwork(art, accent, Modifier.padding(top = 8.dp).size(100.dp), corner = 100.dp)

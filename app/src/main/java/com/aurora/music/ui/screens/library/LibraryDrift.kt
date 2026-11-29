@@ -65,6 +65,7 @@ import com.aurora.music.model.Album
 import com.aurora.music.model.LibraryFilter
 import com.aurora.music.model.LibrarySort
 import com.aurora.music.model.label
+import com.aurora.music.ui.artwork.LikedSongsArtwork
 import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.layout.LocalWindowLayout
 import com.aurora.music.ui.screens.home.ConsoleLabel
@@ -173,9 +174,9 @@ internal fun LibraryDriftAll(
     val strip = buildList {
         // 0 doubles as not counted yet, so no number rather than a wrong 0
         if (state.signedIn) add(QuickTile(appString(R.string.text_liked_songs_58c3a9), if (state.likedSongCount > 0) appPlural(R.plurals.track_count, state.likedSongCount) else "",
-            Icons.Filled.Favorite, state.likedCover, onLongClick = actions.onOpenAllLiked, menu = actions.likedPicker) { onOpenDetail("liked", state.likedId) })
+            Icons.Filled.Favorite, likedSongs = true, onLongClick = actions.onOpenAllLiked, menu = actions.likedPicker) { onOpenDetail("liked", state.likedId) })
         addAll(tiles)
-        add(QuickTile(appString(R.string.text_mix_studio_668363), "", Icons.Filled.Apps, "", onClick = onOpenMix))
+        add(QuickTile(appString(R.string.text_mix_studio_668363), "", Icons.Filled.Apps, onClick = onOpenMix))
     }
     fun opening(tab: LibraryFilter): (() -> Unit)? = if (tab in tabs) ({ onFilter(tab) }) else null
     val clock = rememberEntrance()
@@ -203,7 +204,7 @@ internal fun LibraryDriftAll(
                             items(pins.size) { i ->
                                 val pin = pins[i]
                                 DriftTile(pin.title, pin.subtitle, pin.coverUrl, accentFor(pin.id),
-                                    when (pin.kind) { "artist" -> DriftForm.CIRCLE; "album" -> DriftForm.COVER; else -> DriftForm.STACK }, clock) { onOpenDetail(pin.kind, pin.id) }
+                                    when (pin.kind) { "liked" -> DriftForm.LIKED; "artist" -> DriftForm.CIRCLE; "album" -> DriftForm.COVER; else -> DriftForm.STACK }, clock) { onOpenDetail(pin.kind, pin.id) }
                             }
                         }
                     }
@@ -282,7 +283,8 @@ private fun CollectionDisc(tile: QuickTile) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         tile.menu?.invoke()
-        Box(Modifier.size(68.dp).spotSurface(paperSquare(CircleShape), colors.surface, outlined = true), contentAlignment = Alignment.Center) {
+        if (tile.likedSongs) LikedSongsArtwork(Modifier.size(68.dp))
+        else Box(Modifier.size(68.dp).spotSurface(paperSquare(CircleShape), colors.surface, outlined = true), contentAlignment = Alignment.Center) {
             Icon(tile.icon, null, tint = colors.primary, modifier = Modifier.size(26.dp))
         }
         Spacer(Modifier.height(8.dp))

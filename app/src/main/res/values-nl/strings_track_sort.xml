@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="downloaded_collections_tab">"Collecties"</string>
     <string name="track_sort_button">"Nummers sorteren"</string>
     <string name="track_sort_heading">"Sorteren op"</string>
     <string name="track_sort_custom">"Eigen volgorde"</string>

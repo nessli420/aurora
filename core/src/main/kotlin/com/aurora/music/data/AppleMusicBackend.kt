@@ -169,7 +169,7 @@ class AppleMusicBackend(
 
     override suspend fun detail(kind: String, id: String): DetailData? = when {
         kind == "liked" -> starredSongs().let {
-            DetailData(DetailInfo("Liked Songs", session.username, it.firstOrNull()?.artworkUrl.orEmpty(), accentArgbFor("liked"), false, it.size, "Liked"), it)
+            DetailData(DetailInfo("Liked Songs", session.username, "", accentArgbFor("liked"), false, it.size, "Liked"), it)
         }
         kind == "playlist" && onDevice(id) -> {
             val p = guestLikes?.playlist(session.type, id) ?: throw FileNotFoundException("Apple Music could not find this item.")

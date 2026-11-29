@@ -279,7 +279,8 @@ internal fun HomeConsole(
             verticalArrangement = Arrangement.spacedBy(Gap),
         ) {
             item(key = "header", contentType = "header") {
-                PageHeader(greeting(), eyebrow = state.feeds.firstOrNull { it.id == state.selectedFeed }?.label ?: sourceLabel) {
+                PageHeader(greeting(), eyebrow = state.feeds.firstOrNull { it.id == state.selectedFeed }?.label ?: sourceLabel,
+                    titleStyle = MaterialTheme.typography.displaySmall) {
                     if (state.feeds.size > 1) ConsoleSegments(state.feeds.map { it.label }, state.feeds.indexOfFirst { it.id == state.selectedFeed },
                         Modifier.widthIn(max = (width - 320.dp).coerceAtLeast(0.dp)), hold = { state.holdFor(state.feeds[it].id, onSelectFeed) }) { onSelectFeed(state.feeds[it].id) }
                     RecapInboxButton(onOpenNotifications)

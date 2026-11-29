@@ -2,20 +2,26 @@ package com.aurora.music.data
 
 import com.aurora.music.data.remote.AuroraHttp
 import com.aurora.music.data.rules.RuleSource
+import com.aurora.music.model.DetailInfo
 import com.aurora.music.model.Song
 import com.aurora.music.util.accentArgbFor
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import okhttp3.Call
 import okhttp3.Request
 import java.io.File
 import java.io.IOException
@@ -74,6 +80,9 @@ sealed interface DownloadState {
     data object Failed : DownloadState
 }
 
+private fun File.hasAudioBytes() = isFile && canRead() && length() > 0
+internal fun DownloadedSong.hasAudioFile() = File(audioPath).hasAudioBytes()
+
 data class DownloadedCollection(
     val id: String,
     val kind: String,
@@ -113,8 +122,17 @@ class DownloadManager(
         val resolveUrl: (suspend (String, Int, Boolean) -> String)?)
 
     private class PendingCollection(val owner: DownloadOwner, var collection: DownloadedCollection)
+    internal class OfflineBatch(val key: OfflineBatchKey) {
+        var feeding = true
+        var transfers = 0
+        var hasPlaylistManifest = false
+    }
     private class PendingSong(val owner: DownloadOwner, var source: MediaBackend?) {
         val requestedBy = mutableSetOf<String?>() // null is an individual track request
+        val batches = mutableSetOf<OfflineBatch>()
+        lateinit var job: Job
+        var call: Call? = null
+        var liked = false
     }
 
     private val dir = dir.apply { mkdirs() }
@@ -125,6 +143,9 @@ class DownloadManager(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val pendingSongs = mutableMapOf<String, PendingSong>()
     private val pendingCollections = mutableMapOf<String, PendingCollection>()
+    private val batches = mutableMapOf<OfflineBatchKey, OfflineBatch>()
+    private val _offlineBatches = MutableStateFlow<Set<OfflineBatchKey>>(emptySet())
+    internal val offlineBatches = _offlineBatches.asStateFlow()
     private val downloadGate = Semaphore(PARALLEL_DOWNLOADS)
 
     // parsed off main, every reader and writer waits on the lazy so nothing sees an empty index
@@ -149,6 +170,20 @@ class DownloadManager(
 
     @Synchronized
     private fun queueCollection(id: String, kind: String, title: String, subtitle: String, coverUrl: String, songs: List<Song>, source: MediaBackend?): Boolean {
+        if (!prepareCollection(id, kind, title, subtitle, coverUrl, songs, source)) return false
+        val identityFor = source?.let { it::playbackSourceIdentity } ?: playbackSourceProvider
+        return songs.distinctBy { it.id }.map { queueSong(if (kind == "liked") it.copy(liked = true) else it, source, identityFor, id) }.all { it }
+    }
+
+    @Synchronized
+    internal fun prepareOfflinePlaylist(batch: OfflineBatch, info: DetailInfo, songs: List<Song>, source: MediaBackend, complete: Boolean): Boolean {
+        if (!isCurrentBatch(batch)) return true
+        val accepted = prepareCollection(batch.key.id, "playlist", info.title, info.subtitle, info.artUrl, songs, source, saveManifest = complete)
+        batch.hasPlaylistManifest = accepted && complete
+        return accepted
+    }
+
+    private fun prepareCollection(id: String, kind: String, title: String, subtitle: String, coverUrl: String, songs: List<Song>, source: MediaBackend?, saveManifest: Boolean = true): Boolean {
         val identityFor = source?.let { it::playbackSourceIdentity } ?: playbackSourceProvider
         val tracks = songs.distinctBy { it.id }
         val mismatched = songs.filter { hasSourceMismatch(it, identityFor, allowLocalMatch = source != null) }
@@ -168,7 +203,6 @@ class DownloadManager(
         val pending = pendingCollections[id]
         if (pending != null) {
             if (!owner.matches(pending.owner) || kind != pending.collection.kind) return false
-            if (source == null) return true
         }
         // After a failed transfer only the collection index may still identify the owner of a raw ID.
         // Merged track IDs already encode their provider and can legitimately span several playlists' owners.
@@ -185,6 +219,7 @@ class DownloadManager(
             if (source == null) conflicts.forEach { setState(it.id, DownloadState.Failed) }
             return false
         }
+        if (!saveManifest) return true
         val coverPath = existing?.coverPath?.takeIf { it.isNotBlank() && File(it).isFile }.orEmpty()
         val collection = DownloadedCollection(id, kind, title, subtitle, coverPath, songs.map { it.id }, serverId, identity, providerId)
         if (source != null || coverUrl.isBlank()) storeCollection(collection)
@@ -195,7 +230,7 @@ class DownloadManager(
             val folder = folderFor(DownloadSource.of(label, serverId))
             downloadCollectionCover(PendingCollection(owner, collection), coverUrl, File(folder, "col_${fileStem(serverId, id)}.jpg"))
         }
-        return tracks.map { queueSong(if (kind == "liked") it.copy(liked = true) else it, source, identityFor, id) }.all { it }
+        return true
     }
 
     private fun downloadCollectionCover(pending: PendingCollection, coverUrl: String, coverFile: File) {
@@ -255,6 +290,8 @@ class DownloadManager(
     @Synchronized
     fun removeCollection(col: DownloadedCollection, canRemoveTrack: (DownloadedSong) -> Boolean = { true }): Boolean {
         if (_collections.value.none { it == col }) return false
+        batches.values.filter { it.hasPlaylistManifest && it.key.kind == col.kind && it.key.id == col.id }
+            .forEach { stopOfflineBatch(it.key) }
         pendingCollections.remove(col.id)
         val otherCollections = (_collections.value + pendingCollections.values.map { it.collection }).filter { it.id != col.id }
         val otherTracks = otherCollections.flatMapTo(HashSet()) { it.trackIds }
@@ -306,6 +343,23 @@ class DownloadManager(
     fun isDownloaded(id: String): Boolean = _downloads.value.containsKey(id)
     fun get(id: String): DownloadedSong? = _downloads.value[id]
 
+    internal fun readableLocalAudio(url: String): Boolean = runCatching {
+        val source = CueClip.source(url)
+        when {
+            source.startsWith("file:") -> File(URI(source)).hasAudioBytes()
+            source.startsWith("content:") -> openStream(source)?.use { it.read() >= 0 } == true
+            else -> false
+        }
+    }.getOrDefault(false)
+
+    internal fun supportsDownloadUrl(url: String) = when {
+        url.startsWith("https://") || url.startsWith("http://") || url.startsWith("aurora-yt://") ||
+            url.startsWith("aurora-sc://") -> true
+        url.startsWith("aurora-cache:") -> copyCached != null
+        url.startsWith("aurora-extension:") -> copyExtension != null
+        else -> false
+    }
+
     // also matches merged-namespaced keys downloads keyed by wrapped id but localize looks up raw id
     fun getByOriginalId(originalId: String, providerId: String? = null): DownloadedSong? =
         _downloads.value[originalId]?.takeIf { providerId == null || it.playbackSource?.providerId == providerId }
@@ -337,7 +391,63 @@ class DownloadManager(
     @Synchronized
     fun downloadSong(song: Song): Boolean = queueSong(song, null, playbackSourceProvider, null)
 
-    private fun queueSong(song: Song, source: MediaBackend?, identityFor: (Song) -> PlaybackSourceIdentity?, collectionId: String?): Boolean {
+    internal suspend fun startOfflineBatch(key: OfflineBatchKey, enqueue: (OfflineBatch) -> Boolean): Boolean {
+        val batch = synchronized(this) {
+            if (key in batches) return true
+            OfflineBatch(key).also { batches[key] = it; _offlineBatches.value = batches.keys.toSet() }
+        }
+        // Closing the dialog cancels its waiter, but the manager owns both the feed and its transfers.
+        return scope.async {
+            try {
+                enqueue(batch)
+            } finally {
+                synchronized(this@DownloadManager) {
+                    batch.feeding = false
+                    finishBatchIfIdle(batch)
+                }
+            }
+        }.await()
+    }
+
+    @Synchronized
+    internal fun isCurrentBatch(batch: OfflineBatch) = batches[batch.key] === batch
+
+    @Synchronized
+    internal fun queueOfflineSong(batch: OfflineBatch, song: Song): Boolean {
+        if (!isCurrentBatch(batch)) return true
+        return queueSong(song, null, playbackSourceProvider, null, batch)
+    }
+
+    @Synchronized
+    internal fun stopOfflineBatch(key: OfflineBatchKey) {
+        val batch = batches.remove(key) ?: return
+        _offlineBatches.value = batches.keys.toSet()
+        val stopped = mutableSetOf<String>()
+        val iterator = pendingSongs.iterator()
+        while (iterator.hasNext()) {
+            val (id, pending) = iterator.next()
+            if (!pending.batches.remove(batch) || pending.batches.isNotEmpty() || pending.requestedBy.isNotEmpty()) continue
+            iterator.remove()
+            stopped += id
+            pending.job.cancel()
+            pending.call?.cancel()
+        }
+        if (stopped.isNotEmpty()) _states.update { it - stopped }
+    }
+
+    private fun finishBatchIfIdle(batch: OfflineBatch) {
+        if (!batch.feeding && batch.transfers == 0 && batches.remove(batch.key, batch))
+            _offlineBatches.value = batches.keys.toSet()
+    }
+
+    private fun PendingSong.claim(collectionId: String?, batch: OfflineBatch?, liked: Boolean) {
+        if (batch == null) requestedBy.add(collectionId)
+        else if (batches.add(batch)) batch.transfers++
+        if (liked || batch?.key?.kind == "liked") this.liked = true
+    }
+
+    private fun queueSong(song: Song, source: MediaBackend?, identityFor: (Song) -> PlaybackSourceIdentity?,
+                          collectionId: String?, batch: OfflineBatch? = null): Boolean {
         if (source == null && hasSourceMismatch(song, identityFor)) {
             com.aurora.music.util.AppLog.w("Downloads", "source mismatch for a download")
             setState(song.id, DownloadState.Failed)
@@ -348,7 +458,7 @@ class DownloadManager(
         val owner = DownloadOwner(identity?.providerId, serverId)
         _downloads.value[song.id]?.let { existing ->
             val matches = owner.matches(DownloadOwner(existing.playbackSource?.providerId, existing.serverId.orEmpty()))
-            if (!matches || source == null || File(existing.audioPath).isFile) {
+            if (!matches || existing.hasAudioFile()) {
                 if (source == null) setState(song.id, if (matches) DownloadState.Done else DownloadState.Failed)
                 return matches
             }
@@ -357,12 +467,11 @@ class DownloadManager(
         }
         pendingSongs[song.id]?.let { pending ->
             if (!owner.matches(pending.owner)) {
-                if (source == null) setState(song.id, DownloadState.Failed)
                 return false
             }
-            pending.requestedBy.add(collectionId)
-            // An explicit download can also claim a track that was queued automatically.
-            if (pending.source != null) pending.source = source
+            // Keep the automatic policy available if the only explicit claimant is a cancellable batch.
+            if (batch == null && (pending.source != null || pending.requestedBy.isEmpty())) pending.source = source
+            pending.claim(collectionId, batch, song.liked)
             return true
         }
         val request = runCatching {
@@ -377,9 +486,10 @@ class DownloadManager(
                 if (extension || cached) null else source?.let { it::downloadUrl } ?: downloadUrlResolverProvider(),
             )
         }.getOrElse { setState(song.id, DownloadState.Failed); return false }
-        pendingSongs[song.id] = PendingSong(owner, source).apply { requestedBy.add(collectionId) }
+        val pending = PendingSong(owner, source).apply { claim(collectionId, batch, song.liked) }
+        pendingSongs[song.id] = pending
         setState(song.id, DownloadState.Queued)
-        scope.launch { downloadGate.withPermit { doDownload(song.copy(playbackSource = identity), request) } }
+        pending.job = scope.launch { downloadGate.withPermit { doDownload(song.copy(playbackSource = identity), request, pending) } }
         return true
     }
 
@@ -433,45 +543,68 @@ class DownloadManager(
     private fun folderFor(source: DownloadSource) = File(dir, source.folder).apply { mkdirs() }
 
     // An explicit removal can release the last request while a transfer is in flight.
-    private fun finishSongRequest(id: String): Boolean =
-        !pendingSongs.remove(id)?.requestedBy.isNullOrEmpty() ||
+    private fun stillRequested(id: String, pending: PendingSong) =
+        pending.batches.isNotEmpty() || pending.requestedBy.isNotEmpty() ||
             _collections.value.any { id in it.trackIds } || pendingCollections.values.any { id in it.collection.trackIds }
 
-    private suspend fun doDownload(song: Song, request: DownloadRequest) {
+    private fun finishSongRequest(id: String, pending: PendingSong) {
+        pendingSongs.remove(id, pending)
+        pending.batches.forEach { batch -> batch.transfers--; finishBatchIfIdle(batch) }
+    }
+
+    private suspend fun doDownload(song: Song, request: DownloadRequest, pending: PendingSong) {
         synchronized(this) {
+            if (pendingSongs[song.id] !== pending) return
             // Network, account or power settings may have changed while waiting for a transfer slot.
-            val source = pendingSongs[song.id]?.source
-            if (source != null && !automaticDownloadsAllowed(source)) {
-                pendingSongs.remove(song.id)
+            val source = pending.source
+            if (source != null && pending.batches.isEmpty() && !automaticDownloadsAllowed(source)) {
+                finishSongRequest(song.id, pending)
                 _states.update { it - song.id }
                 return
             }
+            setState(song.id, DownloadState.Downloading(0f))
         }
         val stem = fileStem(request.serverId, song.id)
         val folder = folderFor(DownloadSource.of(song.playbackSource?.providerLabel, request.serverId))
+        var staging: File? = null
         try {
-            setState(song.id, DownloadState.Downloading(0f))
+            // A provider may finish writing after cancellation. Only this attempt can touch its staging directory.
+            val work = Files.createTempDirectory(folder.toPath(), "transfer_").toFile()
+            staging = work
             val audioFile = File(folder, "$stem.audio")
+            val audio = File(work, "audio")
+            val cover = File(work, "cover")
+            val calls = object : Call.Factory {
+                override fun newCall(request: Request): Call = synchronized(this@DownloadManager) {
+                    if (pendingSongs[song.id] !== pending) throw CancellationException()
+                    http.newCall(request).also { pending.call = it }
+                }
+            }
             // resolve aurora-yt sentinel via the songs full sentinel which holds the search query
             val resolvedUrl = request.resolveUrl?.invoke(song.id, request.bitrate, request.bitrate == 0)
                 ?.takeIf { it.isNotBlank() } ?: request.url
             val audioUrl = if (resolvedUrl.startsWith("aurora-yt://")) {
                 val sentinel = if (song.streamUrl.startsWith("aurora-yt://")) song.streamUrl else resolvedUrl
-                resolveSentinel(sentinel) ?: throw IOException("No stream found for this track")
+                runInterruptible { resolveSentinel(sentinel) } ?: throw IOException("No stream found for this track")
             } else resolvedUrl
-            val progress = progressReporter(song.id)
+            val progress = progressReporter(song.id, pending)
             val hls = !request.cached && !request.extension && HlsAudioDownload.isPlaylist(audioUrl)
-            if (hls) HlsAudioDownload.download(http, audioUrl, audioFile, File(folder, "$stem.part"), progress)
-            else if (request.cached) requireNotNull(copyCached) { "Cached audio is unavailable." }(audioUrl, audioFile, progress)
-            else if (request.extension) requireNotNull(copyExtension) { "Extension downloads are unavailable." }(audioUrl, audioFile, progress)
-            else downloadTo(audioUrl, audioFile, progress)
+            runInterruptible {
+                if (hls) HlsAudioDownload.download(calls, audioUrl, audio, File(work, "media"), progress)
+                else if (request.cached) requireNotNull(copyCached) { "Cached audio is unavailable." }(audioUrl, audio, progress)
+                else if (request.extension) requireNotNull(copyExtension) { "Extension downloads are unavailable." }(audioUrl, audio, progress)
+                else downloadTo(audioUrl, audio, calls, progress)
+            }
+            if (!audio.hasAudioBytes()) throw IOException("The source returned empty audio")
             val coverFile = File(folder, "$stem.jpg")
-            runCatching { if (!request.cached && song.artworkUrl.isNotBlank()) downloadTo(song.artworkUrl, coverFile) {} }
+            val fetchedCover = !request.cached && song.artworkUrl.isNotBlank() && runCatching {
+                runInterruptible { downloadTo(song.artworkUrl, cover, calls) {} }
+            }.isSuccess
             val entry = DownloadedSong(
                 id = song.id, title = song.title, artist = song.artist, album = song.album,
                 albumId = song.albumId, artistId = song.artistId, durationSec = song.durationSec,
                 audioPath = audioFile.absolutePath,
-                coverPath = if (coverFile.exists()) coverFile.absolutePath else "",
+                coverPath = if (fetchedCover) coverFile.absolutePath else "",
                 // the stitched stream is aac in mp4, and the player reads a bare m4a as lossless alac
                 suffix = if (hls) "aac" else if (request.bitrate == 0) song.suffix else "mp3",
                 bitrateKbps = if (request.bitrate == 0) song.bitrateKbps else request.bitrate,
@@ -483,29 +616,37 @@ class DownloadManager(
                 liked = song.liked,
             )
             synchronized(this) {
-                if (!finishSongRequest(song.id)) {
-                    audioFile.delete()
-                    coverFile.delete()
+                if (pendingSongs[song.id] !== pending) return
+                if (!stillRequested(song.id, pending)) {
                     _states.update { it - song.id }
                 } else {
-                    _downloads.update { it + (song.id to entry) }
+                    val coverSaved = fetchedCover && runCatching {
+                        Files.move(cover.toPath(), coverFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                    }.isSuccess
+                    Files.move(audio.toPath(), audioFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                    val saved = entry.copy(coverPath = if (coverSaved) entry.coverPath else "", liked = pending.liked)
+                    _downloads.update { it + (song.id to saved) }
                     saveIndex()
                     setState(song.id, DownloadState.Done)
                 }
+                finishSongRequest(song.id, pending)
             }
         } catch (e: Exception) {
-            com.aurora.music.util.AppLog.w("Downloads", "download failed: ${e.message}")
-            runCatching { File(folder, "$stem.audio").delete(); File(folder, "$stem.part").delete() }
             synchronized(this) {
-                if (!finishSongRequest(song.id)) _states.update { it - song.id }
+                if (pendingSongs[song.id] !== pending) return
+                com.aurora.music.util.AppLog.w("Downloads", "download failed: ${e.message}")
+                if (!stillRequested(song.id, pending)) _states.update { it - song.id }
                 else setState(song.id, DownloadState.Failed)
+                finishSongRequest(song.id, pending)
             }
+        } finally {
+            staging?.deleteRecursively()
         }
     }
 
     private fun fileStem(serverId: String, id: String): String = sha256Hex("$serverId\u0000$id")
 
-    private fun progressReporter(id: String): (Float) -> Unit {
+    private fun progressReporter(id: String, pending: PendingSong): (Float) -> Unit {
         var last = 0f
         var lastAt = System.nanoTime()
         return { p ->
@@ -513,21 +654,24 @@ class DownloadManager(
             if ((p >= 1f && last < 1f) || (kotlin.math.abs(p - last) >= 0.01f && now - lastAt >= PROGRESS_INTERVAL_NS)) {
                 last = p
                 lastAt = now
-                setState(id, DownloadState.Downloading(p))
+                synchronized(this) {
+                    if (pendingSongs[id] !== pending) throw CancellationException()
+                    setState(id, DownloadState.Downloading(p))
+                }
             }
         }
     }
 
-    private fun downloadTo(url: String, file: File, onProgress: (Float) -> Unit) {
+    private fun downloadTo(url: String, file: File, calls: Call.Factory = http, onProgress: (Float) -> Unit) {
         if (url.startsWith("content://") || url.startsWith("file://")) {
             val input = openStream(url) ?: throw IOException("Missing cover")
             input.use { source -> file.outputStream().use { source.copyTo(it) } }
             onProgress(1f)
             return
         }
-        if (RangedDownload.isThrottled(url)) return RangedDownload.fetch(http, url, file, onProgress)
+        if (RangedDownload.isThrottled(url)) return RangedDownload.fetch(calls, url, file, onProgress)
         val request = Request.Builder().url(url).build()
-        http.newCall(request).execute().use { resp ->
+        calls.newCall(request).execute().use { resp ->
             if (!resp.isSuccessful) throw IOException("HTTP ${resp.code}")
             val body = resp.body ?: throw IOException("empty body")
             val total = body.contentLength()

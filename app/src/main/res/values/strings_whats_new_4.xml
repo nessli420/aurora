@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="whats_new_offline_title">"Ready offline"</string>
+    <string name="whats_new_offline_body">"Open ⋮ in a playlist or Liked Songs to check what’s saved. Download missing tracks, stop, and pick up where you left off."</string>
+    <string name="whats_new_saved_tracks_title">"Your downloaded songs"</string>
+    <string name="whats_new_saved_tracks_body">"Open Downloads in Your Library to go straight to your songs. Sort by title, artist, album, date added, or duration."</string>
+    <string name="whats_new_playlist_play_title">"Choose how a playlist plays"</string>
+    <string name="whats_new_playlist_play_body">"Changing shuffle on the playlist marked Now Playing updates the queue immediately. For a paused or different playlist, choose a mode, then press Play."</string>
+    <string name="whats_new_find_playing">"Show in playlist takes you straight to the song that’s playing."</string>
+    <string name="whats_new_undo_queue">"Undo queue replacement brings back your previous queue."</string>
     <string name="whats_new_layouts_title">"Four layouts"</string>
     <string name="whats_new_layouts_body">"Classic, Spotlight, Console and Drift each arrange Home and Library their own way. The bars, the full-screen player and Search can follow along or get a layout of their own."</string>
     <string name="whats_new_foryou_title">"Made for you"</string>

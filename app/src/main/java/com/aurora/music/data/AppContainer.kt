@@ -221,6 +221,8 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     val aiDjMode by lazy { com.aurora.music.ai.DjMode(aiDj, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), aiDjVoice, aiDjEars) }
     // set while the playback service runs
     @Volatile var aiDjQueue: com.aurora.music.ai.DjMode.Queue? = null
+    // Read on the playback main thread while snapshotting an already shuffled timeline.
+    var playbackShuffleOrder: (() -> List<String>?)? = null
     fun downloadAiDjVoiceModel() = aiDjVoiceModels.download(canDownload)
     suspend fun deleteAiDjVoiceModel() = aiDjVoiceModels.delete { aiDjWhisper.release() }
 
@@ -399,7 +401,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     private var mobileDataDownloads: Boolean = false
 
     // Wait for both stored preferences and a validated network before starting unattended downloads.
-    private val playlistNetworkAllowed = kotlinx.coroutines.flow.combine(
+    internal val playlistNetworkAllowed = kotlinx.coroutines.flow.combine(
         settingsStore.offlineMode, settingsStore.mobileDataDownloads, connection,
     ) { offline, mobileData, network -> network?.let { downloadAllowed(offline, it.online, it.wifi, mobileData) } }
         .stateIn(scope, SharingStarted.Eagerly, null)
@@ -493,6 +495,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
         mixes = { madeForYou.detail(it) },
         ownPlaylists = localStore,
         onPlaylistDeleted = { account, id -> settingsStore.setPlaylistAutoDownload(account, id, false) },
+        localPlaybackCopy = ::localCopy,
     )
 
     private val scheduledPlaylistJob = java.util.concurrent.atomic.AtomicReference<Job?>(null)

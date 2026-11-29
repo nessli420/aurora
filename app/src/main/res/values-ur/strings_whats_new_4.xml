@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="whats_new_offline_title">"آف لائن سننے کے لیے تیار"</string>
+    <string name="whats_new_offline_body">"پلے لسٹ یا پسندیدہ گانوں میں ⋮ کھول کر دیکھیں کہ کون سے گانے محفوظ ہیں۔ باقی گانے ڈاؤن لوڈ کریں، درمیان میں روکیں اور بعد میں وہیں سے جاری رکھیں۔"</string>
+    <string name="whats_new_saved_tracks_title">"آپ کے ڈاؤن لوڈ کردہ گانے"</string>
+    <string name="whats_new_saved_tracks_body">"اپنی لائبریری میں ڈاؤن لوڈز کھولیں تو گانے فوراً نظر آئیں گے۔ انہیں عنوان، فنکار، البم، شامل کرنے کی تاریخ یا دورانیے کے مطابق ترتیب دیں۔"</string>
+    <string name="whats_new_playlist_play_title">"پلے لسٹ چلانے کا انداز چنیں"</string>
+    <string name="whats_new_playlist_play_body">"چلتی ہوئی پلے لسٹ میں شفل کا موڈ بدلیں تو قطار فوراً بدل جاتی ہے۔ اگر پلے لسٹ رکی ہوئی ہے یا آپ نے کوئی اور پلے لسٹ کھولی ہے تو موڈ چنیں اور پھر پلے دبائیں۔"</string>
+    <string name="whats_new_find_playing">"پلے لسٹ میں دکھائیں منتخب کرنے سے آپ سیدھے اس گانے پر پہنچ جاتے ہیں جو چل رہا ہے۔"</string>
+    <string name="whats_new_undo_queue">"اگر آپ قطار بدل دیں تو تبدیلی واپس لے کر پچھلی قطار بحال کر سکتے ہیں۔"</string>
     <string name="whats_new_layouts_title">"چار لے آؤٹس"</string>
     <string name="whats_new_layouts_body">"کلاسک، اسپاٹ لائٹ، کنسول اور ڈرفٹ ہوم اور لائبریری کو اپنے اپنے انداز میں ترتیب دیتے ہیں۔ بارز، فل اسکرین پلیئر اور تلاش ان کے ساتھ چل سکتے ہیں یا ان کا اپنا لے آؤٹ ہو سکتا ہے۔"</string>
     <string name="whats_new_foryou_title">"آپ کے لیے تیار کردہ"</string>

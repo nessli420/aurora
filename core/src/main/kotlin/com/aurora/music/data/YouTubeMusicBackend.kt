@@ -145,7 +145,7 @@ class YouTubeMusicBackend(
     override suspend fun detail(kind: String, id: String): DetailData? {
         if (kind == "liked") {
             val tracks = starredSongs()
-            return DetailData(DetailInfo("Liked Songs", "YouTube Music", tracks.firstOrNull()?.artworkUrl.orEmpty(), accentArgbFor("liked"), false, tracks.size, "Liked"), tracks)
+            return DetailData(DetailInfo("Liked Songs", "YouTube Music", "", accentArgbFor("liked"), false, tracks.size, "Liked"), tracks)
         }
         if (kind !in setOf("album", "artist", "playlist")) return null
         val browseId = if (kind == "playlist") "VL${id.removePrefix("VL")}" else id

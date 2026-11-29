@@ -36,7 +36,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.outlined.Settings
@@ -97,6 +96,7 @@ import com.aurora.music.model.Album
 import com.aurora.music.model.Artist
 import com.aurora.music.model.Song
 import com.aurora.music.model.accent
+import com.aurora.music.ui.artwork.LikedSongsArtwork
 import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.components.Eyebrow
 import com.aurora.music.ui.components.LocalHiddenSongs
@@ -498,7 +498,7 @@ private fun LikedModule(count: Int, modifier: Modifier, onOpen: () -> Unit, onSh
     val colors = MaterialTheme.colorScheme
     ConsoleModule(modifier.heightIn(min = 150.dp), onClick = onOpen) {
         Row(Modifier.fillMaxWidth()) {
-            Icon(Icons.Filled.Favorite, null, tint = colors.primary, modifier = Modifier.size(24.dp))
+            LikedSongsArtwork(Modifier.size(40.dp))
             Spacer(Modifier.weight(1f))
             Box(
                 Modifier.size(44.dp).paperFrame(CircleShape, { background(colors.onSurface.copy(alpha = 0.1f)) }).pressClickable(role = Role.Button, onClick = onShuffle),

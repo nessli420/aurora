@@ -47,6 +47,7 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -263,10 +264,13 @@ private fun AutoplayHeading() {
 
 @Composable
 fun QueueActions(queue: List<Song>, currentIndex: Int, editable: Boolean, onClear: () -> Unit, onSaveAsPlaylist: (String) -> Unit,
-    onOpenMix: (() -> Unit)? = null) {
+    onOpenMix: (() -> Unit)? = null, onUndo: (() -> Unit)? = null) {
     var showSaveDialog by remember { mutableStateOf(false) }
     val hasUpcoming = currentIndex + 1 < queue.size
     val colors = MaterialTheme.colorScheme
+    if (onUndo != null) androidx.compose.material3.IconButton(onClick = onUndo) {
+        Icon(Icons.AutoMirrored.Filled.Undo, appString(R.string.undo_queue_replacement), tint = colors.onSurfaceVariant)
+    }
     androidx.compose.material3.IconButton(onClick = { showSaveDialog = true }, enabled = queue.isNotEmpty()) {
         Icon(Icons.AutoMirrored.Filled.PlaylistAdd, appString(R.string.text_save_queue_as_playlist_7f09d8),
             tint = if (queue.isEmpty()) colors.onSurfaceVariant.copy(alpha = 0.35f) else colors.onSurfaceVariant, modifier = Modifier.size(22.dp))

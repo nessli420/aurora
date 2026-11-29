@@ -1,7 +1,7 @@
 package com.aurora.music.data
 
 import okhttp3.HttpUrl.Companion.toHttpUrl
-import okhttp3.OkHttpClient
+import okhttp3.Call
 import okhttp3.Request
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
@@ -14,7 +14,7 @@ import java.nio.ByteBuffer
 internal object HlsAudioDownload {
     fun isPlaylist(url: String) = runCatching { url.toHttpUrl().encodedPath.endsWith(".m3u8") }.getOrDefault(false)
 
-    fun download(http: OkHttpClient, url: String, file: File, temp: File, onProgress: (Float) -> Unit) {
+    fun download(http: Call.Factory, url: String, file: File, temp: File, onProgress: (Float) -> Unit) {
         var base = url.toHttpUrl()
         var playlist = text(http, base.toString())
         // a multi-quality playlist points at the real one
@@ -100,9 +100,9 @@ internal object HlsAudioDownload {
         body.writeTo(out)
     }
 
-    private fun text(http: OkHttpClient, url: String) = String(bytes(http, url), Charsets.UTF_8)
+    private fun text(http: Call.Factory, url: String) = String(bytes(http, url), Charsets.UTF_8)
 
-    private fun bytes(http: OkHttpClient, url: String): ByteArray = http.newCall(Request.Builder().url(url).build()).execute().use {
+    private fun bytes(http: Call.Factory, url: String): ByteArray = http.newCall(Request.Builder().url(url).build()).execute().use {
         if (!it.isSuccessful) throw IOException("HTTP ${it.code}")
         it.body?.bytes() ?: throw IOException("empty body")
     }

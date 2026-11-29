@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="playlist_shuffle_off">"Zufallswiedergabe aus"</string>
+    <string name="playlist_shuffle_on">"Zufallswiedergabe an"</string>
     <string name="autoplay_title">"Autoplay"</string>
     <string name="autoplay_detail">"Wenn deine Warteschlange endet, laufen Songs weiter, die zu dem passen, was du gehört hast"</string>
     <string name="autoplay_heading">"Autoplay"</string>

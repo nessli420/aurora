@@ -39,18 +39,17 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.DownloadDone
+import androidx.compose.material.icons.filled.OfflinePin
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -79,8 +78,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.aurora.music.model.Song
+import com.aurora.music.data.CollectionShuffle
+import com.aurora.music.ui.playing.DetailPlaybackMenuItems
+import com.aurora.music.ui.playing.rememberDetailPlayback
+import com.aurora.music.ui.artwork.LikedSongsArtwork
 import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.components.CoverKey
 import com.aurora.music.ui.components.Eyebrow
@@ -154,15 +158,21 @@ fun DetailScreen(
     onToggleHidden: ((Song) -> Unit)? = null,
     // "kind:id"; playlists and liked songs remember their sort under it
     collectionKey: String? = null,
+    focus: com.aurora.music.data.SongFocus? = null,
+    onFocusMissing: () -> Unit = {},
     // an artist page follows instead of liking
     follow: com.aurora.music.ui.components.FollowUi? = null,
     onToggleFollow: () -> Unit = {},
+    onOpenOffline: (() -> Unit)? = null,
+    onPlayPlaylist: (List<Song>, Int?, Int, CollectionShuffle) -> Unit = { songs, index, _, mode ->
+        if (index == null && mode != CollectionShuffle.OFF) onShufflePlay(songs) else onPlayAll(songs, index ?: 0)
+    },
 ) {
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val glass = isGlassTheme()
     val ambient = LocalGlassAmbient.current
     val sortStore = (androidx.compose.ui.platform.LocalContext.current.applicationContext as com.aurora.music.AuroraApplication).container.settingsStore
-    val sorts by sortStore.trackSorts.collectAsStateWithLifecycle(initialValue = emptyMap())
+    val sorts by sortStore.trackSorts.collectAsStateWithLifecycle(initialValue = null)
     val sortScope = androidx.compose.runtime.rememberCoroutineScope()
     var headerMenu by remember { mutableStateOf(false) }
     var showEdit by remember { mutableStateOf(false) }
@@ -189,23 +199,29 @@ fun DetailScreen(
     val isSongMix = info.typeLabel.equals("Playlist", true) || info.typeLabel.equals("Smart playlist", true) || info.typeLabel.equals("Liked", true) || itemKind == com.aurora.music.foryou.MIX_KIND
     // play, shuffle and the list all follow the chosen sort
     val sortKey = collectionKey?.takeIf { isSongMix }
-    val sortOrder = sortKey?.let { sorts[it] } ?: com.aurora.music.data.TrackSortOrder()
+    val sortOrder = sortKey?.let { sorts?.get(it) } ?: com.aurora.music.data.TrackSortOrder()
     val tracks = remember(data.tracks, sortOrder) { sortOrder.apply(data.tracks) }
+    val playback = rememberDetailPlayback(itemKind, collectionKey, tracks, info.songCount, onPlayAll, onShufflePlay, onPlayPlaylist)
     val hiddenSongs = com.aurora.music.ui.components.LocalHiddenSongs.current
     // artists often lack a server image fall back to enriched wiki photo
+    val likedSongs = itemKind == "liked"
     val effectiveArt = info.artUrl.ifBlank { artistInfo?.imageUrl.orEmpty() }
     val albumCover = if (itemKind == "album") CoverKey(info.title, info.subtitle, tracks.firstOrNull { it.path.isNotBlank() }?.path.orEmpty()) else null
-    val accentTarget by com.aurora.music.util.rememberDominantTarget(effectiveArt, info.accent)
+    val baseScheme = MaterialTheme.colorScheme
+    val accentTarget = if (likedSongs) baseScheme.primary else com.aurora.music.util.rememberDominantTarget(effectiveArt, info.accent).value
     val anchors = remember(data.tracks, itemKind, info.isArtist, info.title) {
         if (itemKind == "album" || info.isArtist) com.aurora.music.ui.screens.player.sourcesAnchors(data.tracks, itemKind == "album", info.title) else emptyList()
     }
     // only the header and chips read the tween; the scheme and rows take the target once
     val accent by androidx.compose.animation.animateColorAsState(accentTarget, Motion.state(MotionTokens.SLOW), label = "dominant")
-    val baseScheme = MaterialTheme.colorScheme
     val accentInk = com.aurora.music.ui.theme.readableAccent(accentTarget, baseScheme.background.luminance() < 0.5f)
     com.aurora.music.ui.theme.ProvideContextAccent(accentInk)
-    val albumScheme = remember(baseScheme, accentInk) {
+    val albumScheme = if (likedSongs) baseScheme else remember(baseScheme, accentInk) {
         baseScheme.copy(primary = accentInk, onPrimary = if (accentInk.luminance() > 0.5f) Color.Black else Color.White)
+    }
+    val headerArtwork: @Composable (Modifier, Dp) -> Unit = { modifier, corner ->
+        if (likedSongs) LikedSongsArtwork(modifier, corner = corner)
+        else Artwork(effectiveArt, info.accent, modifier, corner = corner, animated = albumCover)
     }
     // the header accent animates on open so list derivations stay out of the per-frame path
     val genres = remember(tracks, isSongMix) {
@@ -224,6 +240,9 @@ fun DetailScreen(
     }
 
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val sortedFocus = focus.takeIf { sortKey == null || sorts != null }
+    val highlighted = com.aurora.music.ui.playing.highlightedSong(sortedFocus, tracks, listState, state.loadingMore,
+        state.canLoadMore, onLoadMore, onFocusMissing)
     androidx.compose.runtime.LaunchedEffect(listState, state.canLoadMore) {
         androidx.compose.runtime.snapshotFlow {
             val li = listState.layoutInfo
@@ -246,17 +265,18 @@ fun DetailScreen(
             ) {
                 // two groups, so a narrow or large-type screen wraps the secondary actions together instead of orphaning one
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                com.aurora.music.ui.components.CollectionPlayButton(collectionKey, { onPlayAll(tracks, 0) }, enabled = tracks.isNotEmpty(), accent = accent)
+                com.aurora.music.ui.components.CollectionPlayButton(playback.playButtonOrigin, playback.clickPlay,
+                    enabled = tracks.isNotEmpty(), accent = accent, showNowPlaying = playback.playlist)
+                val shuffleTint = if (playback.shuffleEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                 if (glass) {
                     Spacer(Modifier.width(10.dp))
-                    GlassIconButton(Icons.Filled.Shuffle, appString(R.string.text_shuffle_5b772b), onClick = { onShufflePlay(tracks) },
-                        modifier = Modifier.size(44.dp), enabled = tracks.isNotEmpty())
+                    GlassIconButton(playback.shuffleIcon, appString(playback.shuffleLabel), onClick = playback.clickShuffle,
+                        modifier = Modifier.size(44.dp), tint = shuffleTint, enabled = tracks.isNotEmpty())
                 } else {
                 Spacer(Modifier.width(6.dp))
                 Icon(
-                    Icons.Filled.Shuffle, appString(R.string.text_shuffle_5b772b),
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(48.dp).paperClip(CircleShape).clickable(enabled = tracks.isNotEmpty()) { onShufflePlay(tracks) }.padding(12.dp),
+                    playback.shuffleIcon, appString(playback.shuffleLabel), tint = shuffleTint,
+                    modifier = Modifier.size(48.dp).paperClip(CircleShape).clickable(enabled = tracks.isNotEmpty(), onClick = playback.clickShuffle).padding(12.dp),
                 )
                 }
                 com.aurora.music.ui.theme.TextButton(onClick = onMix, enabled = tracks.isNotEmpty()) {
@@ -300,8 +320,13 @@ fun DetailScreen(
                         else Icon(Icons.Filled.MoreVert, appString(R.string.text_more_4bab2d), tint = tint, modifier = Modifier.size(48.dp).paperClip(CircleShape).clickable { headerMenu = true }.padding(12.dp))
                         val isPlaylist = info.typeLabel.equals("Playlist", true)
                         DropdownMenu(expanded = headerMenu, onDismissRequest = { headerMenu = false }) {
-                            DropdownMenuItem(text = { Text(appString(R.string.text_play_5d12bd)) }, enabled = tracks.isNotEmpty(), onClick = { headerMenu = false; onPlayAll(tracks, 0) }, leadingIcon = { Icon(Icons.Filled.PlayArrow, null) })
-                            DropdownMenuItem(text = { Text(appString(R.string.text_shuffle_5b772b)) }, enabled = tracks.isNotEmpty(), onClick = { headerMenu = false; onShufflePlay(tracks) }, leadingIcon = { Icon(Icons.Filled.Shuffle, null) })
+                            com.aurora.music.ui.playing.FindPlayingSongMenuItem { headerMenu = false }
+                            if (onOpenOffline != null) DropdownMenuItem(
+                                text = { Text(appString(R.string.playlist_offline)) },
+                                leadingIcon = { Icon(Icons.Filled.OfflinePin, null) },
+                                onClick = { headerMenu = false; onOpenOffline() },
+                            )
+                            DetailPlaybackMenuItems(playback, enabled = tracks.isNotEmpty()) { headerMenu = false }
                             DropdownMenuItem(text = { Text(appString(R.string.text_add_all_to_queue_6cb104)) }, enabled = tracks.isNotEmpty(), onClick = { headerMenu = false; hiddenSongs.visible(tracks).forEach { onAddToQueue(it) } }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.QueueMusic, null) })
                             if (autoDownload != null) DropdownMenuItem(
                                 text = { Text(appString(R.string.playlist_auto_download)) },
@@ -363,7 +388,7 @@ fun DetailScreen(
                 }
                 Row(Modifier.fillMaxWidth().padding(horizontal = gutter, vertical = 8.dp), verticalAlignment = Alignment.Bottom) {
                     val art = headerArt
-                    Artwork(effectiveArt, info.accent, Modifier.size(art), corner = if (info.isArtist) art / 2 else 20.dp, animated = albumCover)
+                    headerArtwork(Modifier.size(art), if (info.isArtist) art / 2 else 20.dp)
                     Spacer(Modifier.width(24.dp))
                     Column(Modifier.weight(1f)) {
                         Eyebrow(info.typeLabel.localizedMediaType().uppercase(java.util.Locale.getDefault()), accent)
@@ -400,12 +425,10 @@ fun DetailScreen(
                 if (wideHeader) {
                     Box(Modifier.matchParentSize().background(Brush.verticalGradient(
                         listOf(accent.copy(alpha = .22f), MaterialTheme.colorScheme.background))))
-                    Artwork(effectiveArt, info.accent,
-                        Modifier.align(Alignment.CenterStart).padding(start = 24.dp, top = 48.dp).size(260.dp),
-                        corner = if (info.isArtist) 130.dp else 20.dp, animated = albumCover)
+                    headerArtwork(Modifier.align(Alignment.CenterStart).padding(start = 24.dp, top = 48.dp).size(260.dp),
+                        if (info.isArtist) 130.dp else 20.dp)
                 } else {
-                Artwork(effectiveArt, info.accent, Modifier.matchParentSize().then(if (cover != null) Modifier.layerBackdrop(cover) else Modifier),
-                    corner = 0.dp, animated = albumCover)
+                headerArtwork(Modifier.matchParentSize().then(if (cover != null) Modifier.layerBackdrop(cover) else Modifier), 0.dp)
                 Box(
                     Modifier.matchParentSize().background(
                         Brush.verticalGradient(
@@ -577,15 +600,16 @@ fun DetailScreen(
             }
         }
 
-        items(shown.size, contentType = { "song" }) { i ->
+        items(shown.size, key = { it }, contentType = { "song" }) { i ->
             val s = shown[i]
             SongRow(
                 song = s,
                 isPlaying = s.id == currentSongId && isPlaying,
                 isLiked = likedIds.contains(s.id),
-                onClick = { onPlayAll(shown, i) },
+                onClick = { playback.clickSong(shown, i) },
                 onToggleLike = { onToggleLike(s.id) },
-                modifier = Modifier.padding(horizontal = 8.dp),
+                modifier = Modifier.padding(horizontal = 8.dp).then(if (i == highlighted && s.id == focus?.id)
+                    Modifier.background(accentInk.copy(alpha = 0.20f)) else Modifier),
                 onAddToQueue = { onAddToQueue(s) },
                 onPlayNext = { onPlayNext(s) },
                 onGoToAlbum = if (!info.isArtist && s.albumId.isNotBlank()) ({ onOpenDetail("album", s.albumId) }) else null,

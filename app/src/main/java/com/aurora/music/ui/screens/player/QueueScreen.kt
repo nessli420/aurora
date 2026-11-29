@@ -41,6 +41,7 @@ import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -107,6 +108,7 @@ fun QueueScreen(
     autoplayFrom: Int = -1,
     // songs shuffle with autoplay mixed in among yours, marked with its sign
     smartPicks: Set<String> = emptySet(),
+    onUndo: (() -> Unit)? = null,
 ) {
     val accent = MaterialTheme.colorScheme.primary
     var locked by remember { mutableStateOf(false) }
@@ -132,7 +134,7 @@ fun QueueScreen(
             QueueContent(
                 queue = queue, currentIndex = currentIndex, isPlaying = isPlaying,
                 onJump = onJump, onRemove = onRemove, onMove = onMove, onClear = onClear,
-                onSaveAsPlaylist = onSaveAsPlaylist, onOpenMix = onOpenMix, editable = editable,
+                onSaveAsPlaylist = onSaveAsPlaylist, onOpenMix = onOpenMix, editable = editable, onUndo = onUndo,
                 onClose = onClose, onLockChange = { locked = it }, autoplayFrom = autoplayFrom, smartPicks = smartPicks,
                 modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 880.dp).fillMaxSize()
                     .windowInsetsPadding(WindowInsets.systemBars).padding(horizontal = 16.dp),
@@ -159,6 +161,7 @@ fun QueueContent(
     showTitle: Boolean = true,
     showActions: Boolean = true,
     onLockChange: (Boolean) -> Unit = {},
+    onUndo: (() -> Unit)? = null,
     autoplayFrom: Int = -1,
     smartPicks: Set<String> = emptySet(),
 ) {
@@ -206,6 +209,7 @@ fun QueueContent(
                     if (showTitle) Text(appString(R.string.text_queue_d325fc), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
                     Spacer(Modifier.weight(1f))
                     if (showActions) Row(if (glass) Modifier.glassChip() else Modifier) {
+                        if (onUndo != null) UndoQueueButton(onUndo)
                         Icon(
                             Icons.AutoMirrored.Filled.PlaylistAdd, appString(R.string.text_save_queue_as_playlist_7f09d8),
                             tint = if (queue.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f) else MaterialTheme.colorScheme.onSurface,
@@ -346,10 +350,12 @@ fun QueueContent(
 }
 
 @Composable
-fun QueueActions(queue: List<Song>, currentIndex: Int, editable: Boolean, onClear: () -> Unit, onSaveAsPlaylist: (String) -> Unit) {
+fun QueueActions(queue: List<Song>, currentIndex: Int, editable: Boolean, onClear: () -> Unit, onSaveAsPlaylist: (String) -> Unit,
+    onUndo: (() -> Unit)? = null) {
     var showSaveDialog by remember { mutableStateOf(false) }
     val hasUpcoming = currentIndex + 1 < queue.size
     val colors = MaterialTheme.colorScheme
+    if (onUndo != null) UndoQueueButton(onUndo)
     androidx.compose.material3.IconButton(onClick = { showSaveDialog = true }, enabled = queue.isNotEmpty()) {
         Icon(Icons.AutoMirrored.Filled.PlaylistAdd, appString(R.string.text_save_queue_as_playlist_7f09d8),
             tint = if (queue.isEmpty()) colors.onSurfaceVariant.copy(alpha = 0.35f) else colors.onSurfaceVariant, modifier = Modifier.size(22.dp))
@@ -363,6 +369,13 @@ fun QueueActions(queue: List<Song>, currentIndex: Int, editable: Boolean, onClea
             onSave = { name -> onSaveAsPlaylist(name); showSaveDialog = false },
             onDismiss = { showSaveDialog = false },
         )
+    }
+}
+
+@Composable
+private fun UndoQueueButton(onUndo: () -> Unit) {
+    androidx.compose.material3.IconButton(onClick = onUndo) {
+        Icon(Icons.AutoMirrored.Filled.Undo, appString(R.string.undo_queue_replacement))
     }
 }
 

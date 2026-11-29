@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_offline">Ready offline</string>
+    <string name="playlist_offline_count">%1$d of %2$d available offline</string>
+    <string name="playlist_offline_device_count">%1$d available on this device</string>
+    <string name="playlist_offline_liked_go_online">Go online to check your full Liked Songs.</string>
+    <string name="playlist_offline_checking">Checking tracks…</string>
+    <string name="playlist_offline_missing">Missing download</string>
+    <string name="playlist_offline_downloading">Downloading</string>
+    <string name="playlist_offline_failed">Download failed</string>
+    <string name="playlist_offline_unavailable">Unavailable from this source</string>
+    <string name="playlist_offline_unlisted">Tracks unavailable from this source: %1$d</string>
+    <string name="playlist_offline_unchecked">Tracks still to check: %1$d</string>
+    <string name="playlist_offline_check_again">Check again</string>
+    <string name="playlist_offline_download_missing">Download missing</string>
+    <string name="playlist_offline_stop">Stop downloading</string>
+    <string name="playlist_offline_network">Go online using a connection allowed for downloads.</string>
+    <string name="playlist_offline_none_downloadable">No missing tracks can be downloaded from this source.</string>
+</resources>

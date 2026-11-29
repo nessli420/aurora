@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="whats_new_offline_title">"오프라인 재생 준비"</string>
+    <string name="whats_new_offline_body">"재생목록이나 좋아요 표시한 곡에서 ⋮를 열어 저장된 곡을 확인하세요. 빠진 곡만 다운로드하고 중간에 멈췄다가 나중에 이어받을 수 있습니다."</string>
+    <string name="whats_new_saved_tracks_title">"다운로드한 곡"</string>
+    <string name="whats_new_saved_tracks_body">"내 라이브러리에서 다운로드를 열면 곡이 바로 표시됩니다. 제목, 아티스트, 앨범, 추가한 날짜, 재생 시간순으로 정렬할 수 있습니다."</string>
+    <string name="whats_new_playlist_play_title">"재생목록 재생 방식 선택"</string>
+    <string name="whats_new_playlist_play_body">"재생 중인 재생목록에서 셔플 모드를 바꾸면 대기열에 바로 반영됩니다. 일시 정지 중이거나 다른 재생목록을 열었다면 모드를 고른 뒤 재생을 누르세요."</string>
+    <string name="whats_new_find_playing">"‘재생목록에서 보기’를 누르면 재생 중인 곡으로 바로 이동합니다."</string>
+    <string name="whats_new_undo_queue">"대기열을 교체한 뒤 실행 취소하면 이전 대기열로 돌아갑니다."</string>
     <string name="whats_new_layouts_title">"네 가지 레이아웃"</string>
     <string name="whats_new_layouts_body">"클래식, 스포트라이트, 콘솔, 드리프트가 홈과 보관함을 각자의 방식으로 배치합니다. 바, 전체 화면 플레이어, 검색은 이를 따르거나 별도의 레이아웃을 쓸 수 있습니다."</string>
     <string name="whats_new_foryou_title">"나를 위한 믹스"</string>

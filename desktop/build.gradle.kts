@@ -186,7 +186,7 @@ compose.desktop {
             if (hostMac) targetFormats(TargetFormat.Dmg)
             packageName = "Aurora"
             packageVersion = appVersion.getProperty("versionName")
-            description = "Aurora music player"
+            description = "Aurora"
             vendor = "Aurora"
             appResourcesRootDir.set(appResources)
             modules("java.instrument", "java.management", "java.naming", "java.net.http", "java.sql", "jdk.crypto.ec", "jdk.dynalink", "jdk.httpserver", "jdk.unsupported")
@@ -448,6 +448,9 @@ val generateBuildInfo by tasks.registering {
 }
 
 kotlin.sourceSets.named("main") {
+    kotlin.srcDir(rootProject.layout.projectDirectory.dir("app/src/main/java/com/aurora/music/ui/artwork"))
+    kotlin.srcDir(rootProject.layout.projectDirectory.dir("app/src/main/java/com/aurora/music/ui/offline"))
+    kotlin.srcDir(rootProject.layout.projectDirectory.dir("app/src/main/java/com/aurora/music/ui/playing"))
     kotlin.srcDir(macPort.dir("src/main/kotlin"))
     kotlin.srcDir(generateAndroidStrings.flatMap { it.kotlinDir })
     kotlin.srcDir(generateBuildInfo)

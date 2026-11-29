@@ -1,0 +1,4 @@
+<resources>
+    <string name="queue_replaced">Queue replaced</string>
+    <string name="undo_queue_replacement">Undo queue replacement</string>
+</resources>

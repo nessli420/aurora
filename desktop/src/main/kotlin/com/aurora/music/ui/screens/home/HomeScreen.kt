@@ -167,7 +167,7 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(PageMetrics.SectionGap),
     ) {
         item(key = "header") {
-            PageHeader(greeting()) {
+            PageHeader(greeting(), titleStyle = MaterialTheme.typography.displaySmall) {
                 RecapInboxButton(onOpenNotifications)
             }
         }

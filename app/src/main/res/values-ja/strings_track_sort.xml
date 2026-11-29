@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="downloaded_collections_tab">"コレクション"</string>
     <string name="track_sort_button">"曲を並べ替え"</string>
     <string name="track_sort_heading">"並べ替え"</string>
     <string name="track_sort_custom">"カスタム順"</string>

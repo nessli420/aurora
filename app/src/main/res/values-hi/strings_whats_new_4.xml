@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="whats_new_offline_title">"ऑफ़लाइन सुनने के लिए तैयार"</string>
+    <string name="whats_new_offline_body">"प्लेलिस्ट या पसंदीदा गानों में ⋮ खोलकर देखें कि कौन से गाने सहेजे गए हैं। बाकी गाने डाउनलोड करें, बीच में रोकें और बाद में वहीं से जारी रखें।"</string>
+    <string name="whats_new_saved_tracks_title">"आपके डाउनलोड किए गए गाने"</string>
+    <string name="whats_new_saved_tracks_body">"अपनी लाइब्रेरी में डाउनलोड खोलते ही आपके गाने दिखेंगे। उन्हें शीर्षक, कलाकार, एल्बम, जोड़े जाने की तारीख या अवधि के अनुसार क्रम में लगाएँ।"</string>
+    <string name="whats_new_playlist_play_title">"प्लेलिस्ट चलाने का तरीका चुनें"</string>
+    <string name="whats_new_playlist_play_body">"चल रही प्लेलिस्ट में शफ़ल मोड बदलने पर कतार तुरंत बदल जाती है। अगर प्लेलिस्ट रुकी हुई है या आपने कोई दूसरी प्लेलिस्ट खोली है, तो मोड चुनें और फिर प्ले दबाएँ।"</string>
+    <string name="whats_new_find_playing">"प्लेलिस्ट में दिखाएँ चुनने पर आप सीधे उस गाने पर पहुँचेंगे जो चल रहा है।"</string>
+    <string name="whats_new_undo_queue">"कतार बदलने के बाद आप बदलाव को पूर्ववत करके पिछली कतार वापस ला सकते हैं।"</string>
     <string name="whats_new_layouts_title">"चार लेआउट"</string>
     <string name="whats_new_layouts_body">"क्लासिक, स्पॉटलाइट, कंसोल और ड्रिफ्ट होम और लाइब्रेरी को अपने-अपने तरीके से सजाते हैं। बार, फ़ुल-स्क्रीन प्लेयर और खोज इनके साथ चल सकते हैं या उनका अपना लेआउट हो सकता है।"</string>
     <string name="whats_new_foryou_title">"आपके लिए बनाया गया"</string>

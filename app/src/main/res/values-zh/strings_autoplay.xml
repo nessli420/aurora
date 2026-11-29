@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="playlist_shuffle_off">"随机播放已关闭"</string>
+    <string name="playlist_shuffle_on">"随机播放已开启"</string>
     <string name="autoplay_title">"自动播放"</string>
     <string name="autoplay_detail">"队列播完后，继续播放与你所听歌曲相似的歌曲"</string>
     <string name="autoplay_heading">"自动播放"</string>

@@ -170,6 +170,7 @@ class PlaybackService : MediaLibraryService() {
 
         djQueue.follow(player)
         container.aiDjQueue = djQueue
+        container.playbackShuffleOrder = { shuffleQueue.originalOrder }
         djQueue.watch(scope, ::updateCustomLayout)
 
         playbackReporting.observe(player)
@@ -604,12 +605,14 @@ class PlaybackService : MediaLibraryService() {
             CMD_SHUFFLE -> if (container.aiDjMode.state.value.active && customCommand.customExtras.getInt("target", -1) != 0) Unit
             else if (remotePlayer != null) remotePlayer!!.setShuffle(customCommand.customExtras.getInt("target", -1))
             else if (networkPlayer != null) {
-                networkPlayer!!.shuffle(customCommand.customExtras.getInt("target", -1),
-                    customCommand.customExtras.getStringArrayList("order"))
+                val extras = customCommand.customExtras
+                if (extras.getBoolean("delivered")) networkPlayer!!.adoptShuffle(extras.getStringArrayList("order"))
+                else networkPlayer!!.shuffle(extras.getInt("target", -1), extras.getStringArrayList("order"))
             } else if (mixPlayer != null) {
                 return Futures.immediateFuture(SessionResult(androidx.media3.session.SessionError.ERROR_NOT_SUPPORTED))
             } else {
                 // shuffle with autoplay's picks leave with it, before the queue goes back in order
+                if (customCommand.customExtras.getBoolean("delivered")) shuffleQueue.originalOrder = null
                 customCommand.customExtras.getStringArrayList("drop")?.let(shuffleQueue::dropAhead)
                 shuffleQueue.setShuffle(
                     customCommand.customExtras.getInt("target", -1),
@@ -992,6 +995,7 @@ class PlaybackService : MediaLibraryService() {
     override fun onDestroy() {
         container.aiDjMode.stop()
         container.aiDjQueue = null
+        container.playbackShuffleOrder = null
         djQueue.close()
         musicHaptics.close()
         playbackReporting.close()

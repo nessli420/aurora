@@ -16,6 +16,8 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -24,6 +26,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.TooltipArea
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -48,14 +52,13 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.DownloadDone
+import androidx.compose.material.icons.filled.OfflinePin
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
@@ -106,10 +109,14 @@ import com.aurora.music.localization.appString
 import com.aurora.music.localization.localizedMediaType
 import com.aurora.music.model.Album
 import com.aurora.music.model.Song
+import com.aurora.music.data.CollectionShuffle
+import com.aurora.music.ui.playing.DetailPlaybackMenuItems
+import com.aurora.music.ui.playing.rememberDetailPlayback
 import com.aurora.music.model.accent
 import com.aurora.music.ui.components.AdaptiveShelf
 import com.aurora.music.ui.components.AlbumCard
 import com.aurora.music.ui.components.Artwork
+import com.aurora.music.ui.artwork.LikedSongsArtwork
 import com.aurora.music.ui.components.CoverKey
 import com.aurora.music.ui.components.Eyebrow
 import com.aurora.music.ui.components.LottieLoader
@@ -118,6 +125,7 @@ import com.aurora.music.ui.components.ReflowingRow
 import com.aurora.music.ui.components.SectionHeader
 import com.aurora.music.ui.components.SongListHeader
 import com.aurora.music.ui.components.FullPageButton
+import com.aurora.music.ui.components.HoverTooltip
 import com.aurora.music.ui.components.SongRow
 import com.aurora.music.ui.layout.LocalPageGutter
 import com.aurora.music.ui.layout.PageMetrics
@@ -146,7 +154,7 @@ private val CountPattern = Regex("\\d+\\s+(songs?|tracks?)(\\s+you love)?", Rege
 private const val PopularPreview = 5
 private val SectionHeaderHeight = 32.dp
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun DetailScreen(
     contentPadding: PaddingValues,
@@ -185,21 +193,27 @@ fun DetailScreen(
     onToggleHidden: ((Song) -> Unit)? = null,
     // "kind:id"; playlists and liked songs remember their sort under it
     collectionKey: String? = null,
+    focus: com.aurora.music.data.SongFocus? = null,
+    onFocusMissing: () -> Unit = {},
     // an artist page follows instead of liking
     follow: com.aurora.music.ui.components.FollowUi? = null,
     onToggleFollow: () -> Unit = {},
     autoDownloadEnabled: Boolean? = null,
     onAutoDownloadChange: (Boolean) -> Unit = {},
+    onOpenOffline: (() -> Unit)? = null,
+    onPlayPlaylist: (List<Song>, Int?, Int, CollectionShuffle) -> Unit = { songs, index, _, mode ->
+        if (index == null && mode != CollectionShuffle.OFF) onShufflePlay(songs) else onPlayAll(songs, index ?: 0)
+    },
 ) {
     val sortStore = com.aurora.music.desktop.ui.LocalDesktopContainer.current.settingsStore
-    val sorts by sortStore.trackSorts.collectAsStateWithLifecycle(initialValue = emptyMap())
+    val sorts by sortStore.trackSorts.collectAsStateWithLifecycle(initialValue = null)
     val sortScope = androidx.compose.runtime.rememberCoroutineScope()
     var headerMenu by remember { mutableStateOf(false) }
     var showEdit by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var searchOpen by remember { mutableStateOf(false) }
     var genreFilter by remember(state.data?.info) { mutableStateOf<String?>(null) }
-    var popularExpanded by remember(state.data?.info) { mutableStateOf(false) }
+    var popularExpanded by remember(state.data?.info) { mutableStateOf(focus != null) }
     val searchFocus = remember { FocusRequester() }
     val gutter = LocalPageGutter.current
     val data = state.data
@@ -223,14 +237,16 @@ fun DetailScreen(
     val sortKey = collectionKey?.takeIf {
         info.typeLabel.equals("Playlist", true) || info.typeLabel.equals("Smart playlist", true) || info.typeLabel.equals("Liked", true)
     }
-    val sortOrder = sortKey?.let { sorts[it] } ?: com.aurora.music.data.TrackSortOrder()
+    val sortOrder = sortKey?.let { sorts?.get(it) } ?: com.aurora.music.data.TrackSortOrder()
     val tracks = remember(data.tracks, sortOrder) { sortOrder.apply(data.tracks) }
+    val playback = rememberDetailPlayback(itemKind, collectionKey, tracks, info.songCount, onPlayAll, onShufflePlay, onPlayPlaylist)
     val hiddenSongs = com.aurora.music.ui.components.LocalHiddenSongs.current
     val effectiveArt = artistInfo?.imageUrl?.takeIf { info.isArtist && it.isNotBlank() } ?: info.artUrl
     val albumCover = if (itemKind == "album") CoverKey(info.title, info.subtitle,
         tracks.firstNotNullOfOrNull { CoverKey.localPath(it).takeIf(String::isNotBlank) }.orEmpty()) else null
     val tintArtwork = if (effectiveArt.startsWith(com.aurora.music.foryou.MIX_COVER_PREFIX)) effectiveArt.substringAfter('|', "") else effectiveArt
-    val accentTarget by rememberDominantColor(tintArtwork, info.accent)
+    val isLikedCollection = itemKind == "liked"
+    val accentTarget = if (isLikedCollection) MaterialTheme.colorScheme.primary else rememberDominantColor(tintArtwork, info.accent).value
     // only the header and chips read the tween; the scheme and rows take the target once
     val accent by animateColorAsState(accentTarget, Motion.state(MotionTokens.SLOW), label = "dominant")
     val anchors = remember(data.tracks, itemKind, info.isArtist, info.title) {
@@ -238,8 +254,8 @@ fun DetailScreen(
     }
     val baseScheme = MaterialTheme.colorScheme
     val accentInk = readableAccent(accentTarget, baseScheme.onBackground.luminance() > 0.5f)
-    val albumScheme = remember(baseScheme, accentInk) {
-        baseScheme.copy(primary = accentInk, onPrimary = if (accentInk.luminance() > 0.5f) Color.Black else Color.White)
+    val albumScheme = remember(baseScheme, accentInk, isLikedCollection) {
+        if (isLikedCollection) baseScheme else baseScheme.copy(primary = accentInk, onPrimary = if (accentInk.luminance() > 0.5f) Color.Black else Color.White)
     }
 
     val listState = rememberLazyListState()
@@ -285,10 +301,14 @@ fun DetailScreen(
     }
     val actionsRow: @Composable (Modifier, Boolean) -> Unit = { rowModifier, wrap ->
         ReflowingRow(if (wrap) 4.dp else 0.dp, 4.dp, rowModifier) { motion ->
-            com.aurora.music.ui.components.CollectionPlayButton(collectionKey, { onPlayAll(tracks, 0) }, motion, enabled = tracks.isNotEmpty(), accent = accent)
+            com.aurora.music.ui.components.CollectionPlayButton(playback.playButtonOrigin, playback.clickPlay, motion,
+                enabled = tracks.isNotEmpty(), accent = accent, showNowPlaying = playback.playlist)
             Spacer(Modifier.width(10.dp))
-            HeaderIcon(Icons.Filled.Shuffle, appString(R.string.text_shuffle_5b772b), MaterialTheme.colorScheme.onSurface, motion, enabled = tracks.isNotEmpty()) {
-                onShufflePlay(tracks)
+            val shuffleLabel = appString(playback.shuffleLabel)
+            TooltipArea(tooltip = { HoverTooltip(shuffleLabel) }, modifier = motion, delayMillis = 400) {
+                HeaderIcon(playback.shuffleIcon, shuffleLabel,
+                    if (playback.shuffleEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                    enabled = tracks.isNotEmpty(), onClick = playback.clickShuffle)
             }
             onMix?.let { mix ->
                 HeaderIcon(Icons.Filled.GraphicEq, appString(R.string.text_mix_fd7391), MaterialTheme.colorScheme.onSurface, motion, enabled = tracks.size >= 2) { mix() }
@@ -327,8 +347,13 @@ fun DetailScreen(
             HeaderIcon(Icons.Filled.MoreVert, appString(R.string.text_more_4bab2d), tint) { headerMenu = true }
             val isPlaylist = info.typeLabel.equals("Playlist", true)
             DropdownMenu(expanded = headerMenu, onDismissRequest = { headerMenu = false }) {
-                DropdownMenuItem(text = { Text(appString(R.string.text_play_5d12bd)) }, enabled = tracks.isNotEmpty(), onClick = { headerMenu = false; onPlayAll(tracks, 0) }, leadingIcon = { Icon(Icons.Filled.PlayArrow, null) })
-                DropdownMenuItem(text = { Text(appString(R.string.text_shuffle_5b772b)) }, enabled = tracks.isNotEmpty(), onClick = { headerMenu = false; onShufflePlay(tracks) }, leadingIcon = { Icon(Icons.Filled.Shuffle, null) })
+                com.aurora.music.ui.playing.FindPlayingSongMenuItem { headerMenu = false }
+                if (onOpenOffline != null) DropdownMenuItem(
+                    text = { Text(appString(R.string.playlist_offline)) },
+                    leadingIcon = { Icon(Icons.Filled.OfflinePin, null) },
+                    onClick = { headerMenu = false; onOpenOffline() },
+                )
+                DetailPlaybackMenuItems(playback, enabled = tracks.isNotEmpty()) { headerMenu = false }
                 DropdownMenuItem(text = { Text(appString(R.string.text_add_all_to_queue_6cb104)) }, enabled = tracks.isNotEmpty(), onClick = { headerMenu = false; hiddenSongs.visible(tracks).forEach { onAddToQueue(it) } }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.QueueMusic, null) })
                 if (autoDownloadEnabled != null) DropdownMenuItem(
                     text = { Text(appString(R.string.playlist_auto_download)) },
@@ -364,15 +389,26 @@ fun DetailScreen(
             }
         }
     }
+    val sortedFocus = focus.takeIf { sortKey == null || sorts != null }
+    val highlighted = com.aurora.music.ui.playing.highlightedSong(sortedFocus, tracks, listState, state.loadingMore,
+        state.canLoadMore, onLoadMore, onFocusMissing, groupedPreview = if (info.isArtist) PopularPreview else 1)
     val trackRow: @Composable (List<Song>, Int, Int?, Modifier) -> Unit = { list, i, number, rowModifier ->
         val s = list[i]
+        val focused = i == highlighted && s.id == focus?.id
+        val row = if (focused) rowModifier.background(accentInk.copy(alpha = 0.20f)) else rowModifier
+        // The first few artist tracks share one lazy item alongside the artist biography.
+        val focusModifier = if (focused && info.isArtist && i < PopularPreview) {
+            val requester = remember { BringIntoViewRequester() }
+            LaunchedEffect(requester) { requester.bringIntoView() }
+            row.bringIntoViewRequester(requester)
+        } else row
         SongRow(
             song = s,
             isPlaying = s.id == currentSongId && isPlaying,
             isLiked = likedIds.contains(s.id),
-            onClick = { onPlayAll(list, i) },
+            onClick = { playback.clickSong(list, i) },
             onToggleLike = { onToggleLike(s.id) },
-            modifier = rowModifier,
+            modifier = focusModifier,
             index = number,
             onAddToQueue = { onAddToQueue(s) },
             onPlayNext = { onPlayNext(s) },
@@ -393,7 +429,8 @@ fun DetailScreen(
     MaterialTheme(colorScheme = albumScheme) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
     val pageHeight = maxHeight
-    val wideHeader = maxWidth >= 480.dp
+    // The lazy header has its own composition, so it must observe pane-mode changes there.
+    val wideHeader by rememberUpdatedState(maxWidth >= 480.dp)
     val padding = pagePadding(contentPadding)
     val contentWidth = (maxWidth - gutter * 2).coerceAtLeast(0.dp)
     val aboutInfo = artistInfo?.takeIf {
@@ -429,7 +466,8 @@ fun DetailScreen(
                             menuButton(MaterialTheme.colorScheme.onSurface, Modifier.offset(x = 12.dp))
                         }
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                            Artwork(effectiveArt, info.accent, Modifier.size(headerArt), corner = if (info.isArtist) headerArt / 2 else 20.dp, animated = albumCover)
+                            if (isLikedCollection) LikedSongsArtwork(Modifier.size(headerArt), corner = 20.dp)
+                            else Artwork(effectiveArt, info.accent, Modifier.size(headerArt), corner = if (info.isArtist) headerArt / 2 else 20.dp, animated = albumCover)
                             Spacer(Modifier.width(artGap))
                             Column(Modifier.weight(1f)) {
                                 Eyebrow(info.typeLabel.localizedMediaType().uppercase(java.util.Locale.getDefault()), accentInk)
@@ -454,7 +492,8 @@ fun DetailScreen(
                     Column(Modifier.fillMaxWidth()) {
                         Box(Modifier.fillMaxWidth().height(minOf(420.dp, pageHeight * 0.55f))) {
                             Box(Modifier.matchParentSize().detailArtworkFade()) {
-                                Artwork(effectiveArt, info.accent, Modifier.matchParentSize(), corner = 0.dp, animated = albumCover)
+                                if (isLikedCollection) LikedSongsArtwork(Modifier.matchParentSize(), corner = 0.dp)
+                                else Artwork(effectiveArt, info.accent, Modifier.matchParentSize(), corner = 0.dp, animated = albumCover)
                                 Box(Modifier.fillMaxWidth().height(130.dp).background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.45f), Color.Transparent))))
                             }
                             Row(Modifier.fillMaxWidth().padding(top = 4.dp, start = gutter - 12.dp, end = gutter - 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -551,7 +590,7 @@ fun DetailScreen(
                 )
             }
             if (popular.isNotEmpty() || sideBySide) {
-                item(key = "popular") {
+                item(key = 0) {
                     Row(Modifier.fillMaxWidth().animateContentSize(Motion.state()).padding(top = 28.dp)) {
                         Column(Modifier.width(popularWidth)) {
                             popularHeader(Modifier)
@@ -567,7 +606,7 @@ fun DetailScreen(
                         }
                     }
                 }
-                if (popular.size > PopularPreview) items(popular.size - PopularPreview) { j ->
+                if (popular.size > PopularPreview) items(popular.size - PopularPreview, key = { it + 1 }) { j ->
                     val i = j + PopularPreview
                     trackRow(popular, i, i + 1, Modifier.width(popularWidth))
                 }
@@ -599,7 +638,7 @@ fun DetailScreen(
             item(key = "columns") {
                 SongListHeader(Modifier.padding(top = 20.dp), showIndex = true, showArt = !isAlbum, showAlbum = !isAlbum)
             }
-            items(shown.size) { i -> trackRow(shown, i, numberOf(i), Modifier) }
+            items(shown.size, key = { it }) { i -> trackRow(shown, i, numberOf(i), Modifier) }
             if (shown.isEmpty() && !state.loadingMore && !state.canLoadMore) item(key = "empty") {
                 if (tracks.isEmpty()) EmptyState(Icons.Filled.MusicNote, appString(R.string.text_no_songs_e6bbe2))
                 else EmptyState(Icons.Filled.Search, appString(R.string.text_no_results_b993b0))

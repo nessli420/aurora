@@ -115,8 +115,10 @@ import com.aurora.music.model.LibraryLayout
 import com.aurora.music.model.LibrarySort
 import com.aurora.music.model.Playlist
 import com.aurora.music.model.Song
+import com.aurora.music.ui.artwork.LikedSongsArtwork
 import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.components.SongRow
+import com.aurora.music.ui.offline.DownloadedLibraryTab
 import com.aurora.music.util.accentFor
 import com.aurora.music.viewmodel.LibraryUiState
 import kotlinx.coroutines.Dispatchers
@@ -260,11 +262,13 @@ fun LibraryScreen(
     var showCreate by remember { mutableStateOf(false) }
     var showTabs by remember { mutableStateOf(false) }
     val tabPrefs = com.aurora.music.ui.theme.LocalUiPrefs.current.libraryTabs
-    val visibleTabs = tabPrefs.visible.filter { canDownload || it != LibraryFilter.DOWNLOADED }.ifEmpty { listOf(LibraryFilter.ALL) }
+    val hasDownloads = state.downloads.songs.isNotEmpty() || state.downloads.collections.isNotEmpty()
+    val visibleTabs = tabPrefs.visible.filter { canDownload || hasDownloads || it != LibraryFilter.DOWNLOADED }.ifEmpty { listOf(LibraryFilter.ALL) }
     val pageLayout = com.aurora.music.ui.theme.LocalUiPrefs.current.pageLayout
     val console = pageLayout == com.aurora.music.data.PageLayout.CONSOLE
     // a hidden tab never stays on screen; console's hub is the all tab, so that one always can
-    val filter = state.filter.takeIf { it in visibleTabs || console && it == LibraryFilter.ALL } ?: if (console) LibraryFilter.ALL else visibleTabs.first()
+    val filter = state.filter.takeIf { it in visibleTabs || console && it == LibraryFilter.ALL ||
+        it == LibraryFilter.DOWNLOADED && (canDownload || hasDownloads) } ?: if (console) LibraryFilter.ALL else visibleTabs.first()
     val sort = state.sort
     val layout = state.layout
     val libColumns = com.aurora.music.ui.theme.LocalUiPrefs.current.libraryColumns.coerceIn(2, 4)
@@ -394,7 +398,7 @@ fun LibraryScreen(
         Spacer(Modifier.height(6.dp))
 
         // ---- contextual tool row ----
-        if (filter != LibraryFilter.ALL) {
+        if (filter != LibraryFilter.ALL && filter != LibraryFilter.DOWNLOADED) {
             var sortMenu by remember { mutableStateOf(false) }
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box {
@@ -433,7 +437,7 @@ fun LibraryScreen(
 
         val bottom = contentPadding.calculateBottomPadding() + 24.dp
 
-        if (state.loading && state.albums.isEmpty() && state.playlists.isEmpty() && state.songs.isEmpty()) {
+        if (filter != LibraryFilter.DOWNLOADED && state.loading && state.albums.isEmpty() && state.playlists.isEmpty() && state.songs.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 com.aurora.music.ui.components.LottieLoader(modifier = Modifier.size(72.dp))
             }
@@ -480,16 +484,15 @@ fun LibraryScreen(
                 onEditTags = onEditTags, serverTagEditing = serverTagEditing, onLoadMoreSongs = onLoadMoreSongs,
                 onPlayAllSongs = onPlayAllSongs, onPlaySong = onPlaySong, onVisibleSongs = onVisibleSongs,
             )
-            LibraryFilter.DOWNLOADED -> {
-                val dlRows = remember(state.downloadedRows) {
-                    state.downloadedRows.map { LibRow(it.title, appString(R.string.downloaded_collection), it.coverUrl, it.accent, it.id, it.kind) }
-                        .distinctBy { "${it.kind}:${it.id}" }
+            LibraryFilter.DOWNLOADED -> DownloadedLibraryTab(
+                state.downloads, state.view, (androidx.compose.ui.platform.LocalContext.current.applicationContext as com.aurora.music.AuroraApplication).container.settingsStore,
+                16.dp, 16.dp, bottom, likedIds, currentSongId, isPlaying, onPlayAll, onToggleLike, onPlayNext,
+                onAddToQueue, onRemoveDownload, onOpenDetail, onEditTags, serverTagEditing,
+            ) { collections ->
+                val rows = remember(collections) {
+                    collections.map { LibRow(it.title, it.subtitle, it.coverUrl, it.accent, it.id, it.kind) }
                 }
-                if (dlRows.isEmpty()) {
-                    EmptyHint(Icons.Filled.Download, appString(R.string.text_no_downloads_yet_9647c1), appString(R.string.text_albums_and_playlists_you_download_live_here_e4c7ba))
-                } else {
-                    RowsContent(dlRows, layout, libColumns, sort, bottom, actions) { r -> onOpenDetail(r.kind, r.id) }
-                }
+                RowsContent(rows, layout, libColumns, LibrarySort.ALPHABETICAL, bottom, actions) { r -> onOpenDetail(r.kind, r.id) }
             }
             else -> {
                 // large merged libraries build rows off the main thread; small ones stay synchronous so a tab tap never flashes empty
@@ -508,7 +511,7 @@ fun LibraryScreen(
                 }
                 if (shownFolder != null) FolderHeader(shownFolder, actions) { openFolder = tree?.parentOf(shownFolder.id)?.id?.ifEmpty { null } }
                 val inputs = arrayOf<Any?>(sort, pins, state.playlists, state.smartPlaylists, state.albums, state.artists,
-                    state.likedSongCount, state.likedCover, tree, shownFolder, followedOnly,
+                    state.likedSongCount, state.likedId, tree, shownFolder, followedOnly,
                     if (filter == LibraryFilter.ARTISTS) state.songs else null,
                     if (filter == LibraryFilter.ARTISTS) state.localPlayCounts else null)
                 // a heavy rebuild keeps the last rows on screen so the list and its scroll survive
@@ -640,7 +643,7 @@ private fun AllOverview(
         item {
             val tiles = buildList {
                 // 0 doubles as not counted yet, so no number rather than a wrong 0
-                if (state.signedIn) add(QuickTile(appString(R.string.text_liked_songs_58c3a9), if (state.likedSongCount > 0) appPlural(R.plurals.track_count, (state.likedSongCount)) else "", Icons.Filled.Favorite, state.likedCover,
+                if (state.signedIn) add(QuickTile(appString(R.string.text_liked_songs_58c3a9), if (state.likedSongCount > 0) appPlural(R.plurals.track_count, (state.likedSongCount)) else "", Icons.Filled.Favorite, likedSongs = true,
                     onLongClick = onOpenAllLiked, menu = likedPicker) { onOpenDetail("liked", state.likedId) })
                 addAll(collectionTiles(state, canDownload, onFilter, onOpenFolders, onOpenRadio, onOpenPodcasts, onOpenYouTubeDownload, onAiDj, aiDjDetail, followedCount, onOpenFollowed))
             }
@@ -655,7 +658,7 @@ private fun AllOverview(
                         ShelfCard(
                             title = p.title, subtitle = p.kind.replaceFirstChar { it.uppercase() }, art = p.coverUrl,
                             accent = accentFor(p.id), circle = p.kind == "artist", badge = "",
-                            width = 112.dp, selectionKey = "${p.kind}:${p.id}",
+                            width = 112.dp, selectionKey = "${p.kind}:${p.id}", likedSongs = p.kind == "liked",
                         ) { onOpenDetail(p.kind, p.id) }
                     }
                 }
@@ -713,13 +716,14 @@ private fun AllOverview(
 internal fun collectionTiles(state: LibraryUiState, canDownload: Boolean, onFilter: (LibraryFilter) -> Unit, onOpenFolders: () -> Unit, onOpenRadio: () -> Unit,
     onOpenPodcasts: () -> Unit, onOpenYouTubeDownload: () -> Unit, onAiDj: (() -> Unit)?, aiDjDetail: String,
     followedCount: Int = 0, onOpenFollowed: () -> Unit = {}): List<QuickTile> = buildList {
-    if (onAiDj != null) add(QuickTile(appString(R.string.ai_dj_title), aiDjDetail, Icons.Filled.AutoAwesome, "") { onAiDj() })
-    add(QuickTile(appString(R.string.followed_artists), appPlural(R.plurals.artist_count, followedCount), Icons.Filled.Group, "") { onOpenFollowed() })
-    if (canDownload) add(QuickTile(appString(R.string.text_downloads_a862c2), appPlural(R.plurals.item_count, (state.downloadedRows.size)), Icons.Filled.Download, "") { onFilter(LibraryFilter.DOWNLOADED) })
-    if (state.supportsFolders) add(QuickTile(appString(R.string.text_folders_19adc4), appString(R.string.text_browse_files_524932), Icons.Filled.Folder, "") { onOpenFolders() })
-    add(QuickTile(appString(R.string.text_radio_b11bf1), appString(R.string.text_live_stations_f40694), Icons.Filled.Radio, "") { onOpenRadio() })
-    add(QuickTile(appString(R.string.text_podcasts_fd52b4), appString(R.string.text_shows_episodes_526d46), Icons.Filled.Podcasts, "") { onOpenPodcasts() })
-    add(QuickTile(appString(R.string.youtube_download_title), appString(R.string.youtube_download_tile_detail), Icons.Filled.CloudDownload, "") { onOpenYouTubeDownload() })
+    if (onAiDj != null) add(QuickTile(appString(R.string.ai_dj_title), aiDjDetail, Icons.Filled.AutoAwesome) { onAiDj() })
+    add(QuickTile(appString(R.string.followed_artists), appPlural(R.plurals.artist_count, followedCount), Icons.Filled.Group) { onOpenFollowed() })
+    if (canDownload || state.downloads.songs.isNotEmpty() || state.downloads.collections.isNotEmpty())
+        add(QuickTile(appString(R.string.text_downloads_a862c2), appPlural(R.plurals.track_count, state.downloads.songs.size), Icons.Filled.Download) { onFilter(LibraryFilter.DOWNLOADED) })
+    if (state.supportsFolders) add(QuickTile(appString(R.string.text_folders_19adc4), appString(R.string.text_browse_files_524932), Icons.Filled.Folder) { onOpenFolders() })
+    add(QuickTile(appString(R.string.text_radio_b11bf1), appString(R.string.text_live_stations_f40694), Icons.Filled.Radio) { onOpenRadio() })
+    add(QuickTile(appString(R.string.text_podcasts_fd52b4), appString(R.string.text_shows_episodes_526d46), Icons.Filled.Podcasts) { onOpenPodcasts() })
+    add(QuickTile(appString(R.string.youtube_download_title), appString(R.string.youtube_download_tile_detail), Icons.Filled.CloudDownload) { onOpenYouTubeDownload() })
 }
 
 @Composable
@@ -736,7 +740,7 @@ internal data class QuickTile(
     val title: String,
     val subtitle: String,
     val icon: ImageVector,
-    val art: String,
+    val likedSongs: Boolean = false,
     val onLongClick: (() -> Unit)? = null,
     val menu: (@Composable () -> Unit)? = null,
     val onClick: () -> Unit,
@@ -772,8 +776,8 @@ private fun QuickTileCard(tile: QuickTile, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         tile.menu?.invoke()
-        if (tile.art.isNotBlank()) {
-            Artwork(tile.art, MaterialTheme.colorScheme.primary, Modifier.size(38.dp), corner = 10.dp)
+        if (tile.likedSongs) {
+            LikedSongsArtwork(Modifier.size(38.dp))
         } else {
             Box(
                 Modifier.size(38.dp).paperClip(RoundedCornerShape(10.dp))
@@ -831,6 +835,7 @@ internal fun ShelfCard(
     centered: Boolean = false,
     selectionKey: String = "",
     titleLines: Int = 1,
+    likedSongs: Boolean = false,
     onClick: () -> Unit,
 ) {
     Column(
@@ -838,7 +843,8 @@ internal fun ShelfCard(
         horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
     ) {
         Box {
-            Artwork(art, accent, Modifier.fillMaxWidth().aspectRatio(1f), corner = if (circle) 200.dp else 14.dp)
+            if (likedSongs) LikedSongsArtwork(Modifier.fillMaxWidth().aspectRatio(1f), corner = 14.dp)
+            else Artwork(art, accent, Modifier.fillMaxWidth().aspectRatio(1f), corner = if (circle) 200.dp else 14.dp)
             if (badge.isNotBlank()) {
                 Text(
                     badge,
@@ -1161,7 +1167,7 @@ internal fun buildRows(state: LibraryUiState, filter: LibraryFilter, sort: Libra
     // playlists tab keeps liked songs on top pinned entries stay deduped
     val pinned = pins.map { it.kind to it.id }.toSet()
     val deduped = sorted.filterNot { (it.kind to it.id) in pinned }
-    val liked = LibRow(appString(R.string.text_liked_songs_58c3a9), if (state.likedSongCount > 0) appString(R.string.playlist_track_count, appPlural(R.plurals.track_count, (state.likedSongCount))) else appString(R.string.text_playlist_cd95b4), state.likedCover, accentFor("liked"), state.likedId, "liked")
+    val liked = LibRow(appString(R.string.text_liked_songs_58c3a9), if (state.likedSongCount > 0) appString(R.string.playlist_track_count, appPlural(R.plurals.track_count, (state.likedSongCount))) else appString(R.string.text_playlist_cd95b4), "", accentFor("liked"), state.likedId, "liked")
     return (listOf(liked) + deduped).distinctBy { "${it.kind}:${it.id}" }
 }
 
@@ -1180,7 +1186,8 @@ private fun LibListItem(row: LibRow, actions: LibActions, onClick: () -> Unit) {
     ) {
         if (row.kind == "liked") actions.likedPicker()
         Box {
-            if (row.icon != null) IconTile(row.icon, Modifier.size(56.dp))
+            if (row.kind == "liked") LikedSongsArtwork(Modifier.size(56.dp), corner = 14.dp)
+            else if (row.icon != null) IconTile(row.icon, Modifier.size(56.dp))
             else Artwork(row.art, row.accent, Modifier.size(56.dp), corner = if (row.circle) 56.dp else 14.dp)
             if (row.badge.isNotBlank()) {
                 Text(
@@ -1220,7 +1227,8 @@ internal fun LibGridItem(row: LibRow, actions: LibActions, onClick: () -> Unit) 
         .background(selectionTint("${row.kind}:${row.id}")).likedLongPress(row, actions, onClick, PressScaleIndication).padding(6.dp)) {
         if (row.kind == "liked") actions.likedPicker()
         Box {
-            if (row.icon != null) IconTile(row.icon, Modifier.fillMaxWidth().aspectRatio(1f), big = true)
+            if (row.kind == "liked") LikedSongsArtwork(Modifier.fillMaxWidth().aspectRatio(1f), corner = 12.dp)
+            else if (row.icon != null) IconTile(row.icon, Modifier.fillMaxWidth().aspectRatio(1f), big = true)
             else Artwork(row.art, row.accent, Modifier.fillMaxWidth().aspectRatio(1f), corner = if (row.circle) 200.dp else 12.dp)
             if (row.badge.isNotBlank()) {
                 Text(

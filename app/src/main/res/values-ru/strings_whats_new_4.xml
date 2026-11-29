@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="whats_new_offline_title">"Готово к прослушиванию офлайн"</string>
+    <string name="whats_new_offline_body">"Откройте ⋮ в плейлисте или в любимых треках, чтобы узнать, какие песни сохранены. Можно скачать недостающие треки, остановить загрузку и продолжить позже."</string>
+    <string name="whats_new_saved_tracks_title">"Скачанные треки"</string>
+    <string name="whats_new_saved_tracks_body">"Откройте «Загрузки» в медиатеке, чтобы сразу увидеть треки. Сортируйте их по названию, исполнителю, альбому, дате добавления или длительности."</string>
+    <string name="whats_new_playlist_play_title">"Выберите режим воспроизведения"</string>
+    <string name="whats_new_playlist_play_body">"Если изменить режим перемешивания в плейлисте, который сейчас играет, очередь сразу обновится. Если воспроизведение на паузе или открыт другой плейлист, выберите режим и нажмите «Воспроизвести»."</string>
+    <string name="whats_new_find_playing">"Команда «Показать в плейлисте» переносит к треку, который сейчас играет."</string>
+    <string name="whats_new_undo_queue">"Если вы заменили очередь воспроизведения, отмените изменение, чтобы вернуть прежнюю очередь."</string>
     <string name="whats_new_layouts_title">"Четыре макета"</string>
     <string name="whats_new_layouts_body">"Классический, Spotlight, Консоль и Дрифт по-своему располагают Главную и медиатеку. Панели, полноэкранный плеер и поиск могут следовать за ними или получить собственный макет."</string>
     <string name="whats_new_foryou_title">"Создано для вас"</string>

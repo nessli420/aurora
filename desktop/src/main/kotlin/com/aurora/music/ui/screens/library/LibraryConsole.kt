@@ -71,13 +71,11 @@ import com.aurora.music.R
 import com.aurora.music.data.LibraryTabs
 import com.aurora.music.data.Pin
 import com.aurora.music.data.PlaylistFolder
-import com.aurora.music.localization.appPlural
 import com.aurora.music.localization.appString
 import com.aurora.music.model.LibraryFilter
 import com.aurora.music.model.LibraryLayout
 import com.aurora.music.model.LibrarySort
 import com.aurora.music.model.label
-import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.components.EmptyState
 import com.aurora.music.ui.components.PageHeader
 import com.aurora.music.ui.components.coverHover
@@ -97,7 +95,6 @@ import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.ui.theme.paperFrame
 import com.aurora.music.ui.theme.paperSquare
 import com.aurora.music.ui.theme.pressClickable
-import com.aurora.music.util.accentFor
 import com.aurora.music.viewmodel.LibraryUiState
 
 private val SideWidth = 244.dp
@@ -131,9 +128,6 @@ internal fun LibraryConsoleFrame(console: Boolean, browser: Boolean, contentPadd
     }
 }
 
-private fun likedRow(state: LibraryUiState) = LibRow(appString(R.string.text_liked_songs_58c3a9),
-    if (state.likedSongCount > 0) appPlural(R.plurals.track_count, state.likedSongCount) else "", state.likedCover, accentFor("liked"), state.likedId, "liked")
-
 // what classic's all tab counts for each type; nothing rather than a zero that may only mean not loaded
 private fun tabCount(state: LibraryUiState, tab: LibraryFilter): String {
     val count = when (tab) {
@@ -142,7 +136,7 @@ private fun tabCount(state: LibraryUiState, tab: LibraryFilter): String {
         LibraryFilter.ALBUMS -> state.albums.size
         LibraryFilter.ARTISTS -> state.artists.size
         LibraryFilter.SONGS -> state.songs.size
-        LibraryFilter.DOWNLOADED -> state.downloadedRows.size
+        LibraryFilter.DOWNLOADED -> state.downloads.songs.size
     }
     return if (count <= 0) "" else if (tab == LibraryFilter.SONGS && state.canLoadMoreSongs) "$count+" else count.toString()
 }
@@ -254,8 +248,8 @@ internal fun LibraryConsoleHeader(
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
             search(Modifier.weight(1f))
-            if (filter != LibraryFilter.ALL) SortButton(sort, iconOnly = !roomy, onSort = onSort)
-            if (filter != LibraryFilter.ALL && filter != LibraryFilter.SONGS) LayoutToggle(layout, onToggleLayout)
+            if (filter != LibraryFilter.ALL && filter != LibraryFilter.DOWNLOADED) SortButton(sort, iconOnly = !roomy, onSort = onSort)
+            if (filter != LibraryFilter.ALL && filter != LibraryFilter.SONGS && filter != LibraryFilter.DOWNLOADED) LayoutToggle(layout, onToggleLayout)
             LibraryTabsMenu(tabs, canDownload, onTabs)
             if (state.signedIn) ConsoleButton(Icons.Filled.Add, appString(R.string.text_new_playlist_a5474a), iconOnly = !roomy, onClick = onCreate)
         }
@@ -290,8 +284,8 @@ internal fun LibraryConsoleHeader(
             Spacer(Modifier.width(8.dp))
             Text(tabCount(state, filter), style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant, maxLines = 1)
         }
-        SortButton(sort, iconOnly = true, onSort = onSort)
-        if (filter != LibraryFilter.SONGS) {
+        if (filter != LibraryFilter.DOWNLOADED) SortButton(sort, iconOnly = true, onSort = onSort)
+        if (filter != LibraryFilter.SONGS && filter != LibraryFilter.DOWNLOADED) {
             Spacer(Modifier.width(6.dp))
             LayoutToggle(layout, onToggleLayout)
         }
@@ -324,7 +318,7 @@ internal fun LibraryConsoleAll(
         state.artists.map { artistRow(it, counts[it.name.lowercase()] ?: 0) }
     }
     val pinned = remember(pins) {
-        pins.map { p -> LibRow(p.title, p.subtitle.ifBlank { kindLabel(p.kind) }, p.coverUrl, accentFor(p.id), p.id, p.kind, circle = p.kind == "artist") }
+        pins.map { it.libraryRow() }
     }
     val lists = listOf(LibraryFilter.PLAYLISTS to playlists, LibraryFilter.ALBUMS to albums, LibraryFilter.ARTISTS to artists).filter { it.second.isNotEmpty() }
     val liked = likedRow(state)
@@ -412,7 +406,7 @@ private fun PinChips(pins: List<LibRow>, actions: LibActions, onOpen: (LibRow) -
                         .pressClickable { onOpen(pin) }.pointerHoverIcon(PointerIcon.Hand).coverHover(pin.art).padding(start = 6.dp, end = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Artwork(pin.art, pin.accent, Modifier.size(36.dp), corner = if (pin.circle) 36.dp else 9.dp)
+                    pin.LibraryArtwork(Modifier.size(36.dp), corner = if (pin.circle) 36.dp else 9.dp)
                     Spacer(Modifier.width(10.dp))
                     Text(pin.title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }

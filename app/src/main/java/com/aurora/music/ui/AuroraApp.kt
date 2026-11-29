@@ -1,5 +1,11 @@
 package com.aurora.music.ui
 
+import com.aurora.music.data.SongFocus
+import com.aurora.music.ui.playing.LocalFindPlayingSong
+import com.aurora.music.ui.playing.rememberFindPlayingSong
+import com.aurora.music.ui.playing.showSongIn
+import com.aurora.music.ui.playing.songFocus
+
 import androidx.compose.material.icons.outlined.Check
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.ui.theme.chromeScrim
@@ -9,7 +15,11 @@ import com.aurora.music.ui.theme.screenEnter
 import com.aurora.music.ui.components.longPressFirst
 import com.aurora.music.localization.localizedMediaType
 
-import com.aurora.music.localization.appPlural
+import com.aurora.music.ui.offline.PlaylistOfflineDialog
+import com.aurora.music.data.CollectionShuffle
+import com.aurora.music.ui.playing.LocalQueuePlayback
+import com.aurora.music.ui.playing.QueuePlayback
+import com.aurora.music.ui.offline.downloadDetail
 
 import com.aurora.music.localization.appString
 import com.aurora.music.R
@@ -268,6 +278,15 @@ fun AuroraApp() {
     }.collectAsStateWithLifecycle(initialValue = 0)
 
     val snackbarHostState = remember { SnackbarHostState() }
+    val queueUndo by playerVM.queueUndo.collectAsStateWithLifecycle()
+    val undoReplacement: (() -> Unit)? = queueUndo?.let { token -> { playerVM.undoQueueReplacement(token) } }
+    androidx.compose.runtime.LaunchedEffect(playerVM, queueUndo) {
+        val token = queueUndo ?: return@LaunchedEffect
+        snackbarHostState.currentSnackbarData?.dismiss()
+        if (snackbarHostState.showSnackbar(appString(R.string.queue_replaced), appString(R.string.text_undo_39fc72),
+                duration = androidx.compose.material3.SnackbarDuration.Long) == androidx.compose.material3.SnackbarResult.ActionPerformed)
+            playerVM.undoQueueReplacement(token)
+    }
     androidx.compose.runtime.LaunchedEffect(container) {
         container.sourceErrors.collect { message ->
             if (snackbarHostState.currentSnackbarData == null) snackbarHostState.showSnackbar(message)
@@ -709,6 +728,7 @@ fun AuroraApp() {
     }
     val nowPlayingPaneActions: @Composable (PlayerPane) -> Unit = { pane ->
         if (pane == PlayerPane.QUEUE) com.aurora.music.ui.screens.player.QueueActions(
+            onUndo = undoReplacement,
             queue = playerState.queue,
             currentIndex = playerState.currentIndex,
             editable = !playerState.isMix,
@@ -721,8 +741,8 @@ fun AuroraApp() {
         container.madeForYou.saved.collect { confirm(appString(if (it) R.string.foryou_saved else R.string.foryou_removed)) }
     }
 
-    val detailContent: @Composable (String, String, DetailViewModel, androidx.compose.foundation.layout.PaddingValues, () -> Unit, (String, String) -> Unit) -> Unit =
-        { kind, id, detailVM, padding, onBack, onOpen ->
+    val detailContent: @Composable (SongFocus?, String, String, DetailViewModel, androidx.compose.foundation.layout.PaddingValues, () -> Unit, (String, String) -> Unit) -> Unit =
+        { focus, kind, id, detailVM, padding, onBack, onOpen ->
             androidx.compose.runtime.LaunchedEffect(kind, id) { detailVM.load(kind, id) }
             val detailState by detailVM.state.collectAsStateWithLifecycle()
             val account = remember(session) { session?.accountKey() }
@@ -734,6 +754,14 @@ fun AuroraApp() {
                 val subscriptions by container.settingsStore.autoDownloadPlaylists.collectAsStateWithLifecycle(initialValue = null)
                 subscriptions?.contains(autoDownloadKey)?.takeIf { it || !offlineMode }
             } else null
+            var showOffline by rememberSaveable(kind, id, account) { mutableStateOf(false) }
+            if (showOffline) detailState.data?.let { data ->
+                val allowed by container.playlistNetworkAllowed.collectAsStateWithLifecycle()
+                PlaylistOfflineDialog(container.repository, kind, id, data, account,
+                    allowDownload = !offlineMode && allowed == true,
+                    checkDownloadAllowed = { container.playlistNetworkAllowed.value == true },
+                    offlineMode = offlineMode, onDismiss = { showOffline = false })
+            }
             // resolve liked state for visible tracks so hearts show beyond page 1
             androidx.compose.runtime.LaunchedEffect(detailState.data?.tracks?.size) {
                 detailState.data?.tracks?.let { ts -> playerVM.checkLikedList(ts) }
@@ -742,12 +770,15 @@ fun AuroraApp() {
                 contentPadding = padding,
                 state = detailState,
                 collectionKey = "$kind:$id",
+                focus = focus,
+                onFocusMissing = { confirm(appString(R.string.find_song_missing)) },
                 likedIds = playerState.likedIds,
                 currentSongId = playerState.current.id,
                 isPlaying = playerState.isPlaying,
                 onBack = onBack,
                 onPlayAll = { songs, index -> playerVM.playCollection(kind, id, songs, index, detailState.data?.info?.songCount ?: songs.size) },
                 onShufflePlay = { songs -> playerVM.shuffleCollection(kind, id, songs, detailState.data?.info?.songCount ?: songs.size) },
+                onPlayPlaylist = { songs, index, total, mode -> playerVM.playCollection(kind, id, songs, index, total, mode) },
                 onMix = {
                     playerVM.setExpanded(false)
                     mixRequest = com.aurora.music.mix.MixCollectionRequest(kind, id, detailState.data?.info?.title ?: appString(R.string.text_collection_30c54a))
@@ -770,16 +801,11 @@ fun AuroraApp() {
                 onDownload = onDownload,
                 onRemoveDownload = onRemoveDownload,
                 onDownloadAll = {
-                    val d = detailState.data
-                    if (d != null) {
-                        val started = if (kind == "album" || kind == "playlist") {
-                            container.downloadManager.downloadCollection(id, kind, d.info.title, d.info.subtitle, d.info.artUrl, d.tracks)
-                        } else {
-                            container.downloadManager.downloadAll(d.tracks)
+                    detailState.data?.let { data ->
+                        scope.launch {
+                            confirm(downloadDetail(container.repository, container.downloadManager,
+                                kind, id, data, account) { container.playlistNetworkAllowed.value == true })
                         }
-                        val n = d.tracks.count { !container.repository.isDownloaded(it.id) }
-                        confirm(if (!started) appString(R.string.download_start_failed)
-                            else if (n > 0) appString(R.string.downloading_tracks, appPlural(R.plurals.track_count, n)) else appString(R.string.text_already_downloaded_8acc8a))
                     }
                 },
                 onRemoveDownloads = {
@@ -793,6 +819,7 @@ fun AuroraApp() {
                     }
                 },
                 autoDownload = autoDownload,
+                onOpenOffline = if (kind == "playlist" || kind == "liked") ({ showOffline = true }) else null,
                 onAutoDownloadChange = { enabled ->
                     if (autoDownloadKey != null) scope.launch {
                         container.settingsStore.setPlaylistAutoDownload(autoDownloadKey.account, id, enabled)
@@ -1091,8 +1118,25 @@ fun AuroraApp() {
         com.aurora.music.ui.components.LocalHiddenSongs provides hiddenIndex,
         com.aurora.music.ui.components.LocalHideSong provides hideSong,
         com.aurora.music.ui.components.LocalBlockArtist provides blockArtist,
-        com.aurora.music.ui.components.LocalQueuePlayback provides remember(playerVM, playerState.origin, playerState.isPlaying) {
-            com.aurora.music.ui.components.QueuePlayback(playerState.origin, playerState.isPlaying, playerVM::togglePlay)
+        LocalFindPlayingSong provides rememberFindPlayingSong(playerState.origin, playerState.hasTrack && !playerState.remote,
+            playerState.queue.isNotEmpty()) { collection ->
+            if (collection == null) {
+                showQueue = true
+            } else {
+                val live = playerVM.state.value
+                val focus = SongFocus.fromQueue(playerVM.anchor(live.current), live.queue, live.currentIndex)
+                leavePlayer { navController.showSongIn(collection.first, collection.second, focus, fromExpandedPlayer = live.expanded) }
+            }
+        },
+        LocalQueuePlayback provides remember(playerVM, playerState.origin, playerState.isPlaying, playerState.shuffle, playerState.smartShuffle, playerState.remote) {
+            QueuePlayback(playerState.origin, playerState.isPlaying, CollectionShuffle.from(playerState.shuffle, playerState.smartShuffle),
+                smartAvailable = !playerState.remote, toggle = playerVM::togglePlay,
+                cyclePlayingShuffle = { origin ->
+                    val live = playerVM.state.value
+                    val matches = live.isPlaying && live.origin == origin
+                    if (matches) playerVM.toggleShuffle()
+                    matches
+                })
         },
         com.aurora.music.ui.components.LocalLikeMenu provides remember(playerVM) { com.aurora.music.ui.components.LikeMenu(playerVM::likeOptions, playerVM::setLikedOn, playerVM::likedSources) },
         com.aurora.music.ui.components.LocalRepostMenu provides remember(container) { com.aurora.music.ui.components.RepostMenu(container.repository, scope, ::confirm) },
@@ -1526,7 +1570,7 @@ fun AuroraApp() {
                                         .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.35f)),
                                 ) {
                                     val paneVM: DetailViewModel = viewModel(key = "library-detail")
-                                    detailContent(selected[0], selected[1], paneVM, inner, { librarySelection = null }) { k, i ->
+                                    detailContent(null, selected[0], selected[1], paneVM, inner, { librarySelection = null }) { k, i ->
                                         if (k in listOf("album", "artist", "playlist")) librarySelection = "$k:$i" else openDetail(k, i)
                                     }
                                 }
@@ -1564,6 +1608,8 @@ fun AuroraApp() {
                             onPlayAll = { songs, index -> playerVM.playCollection("folder", fid, songs, index, songs.size) },
                             onShufflePlay = { songs -> playerVM.shuffleCollection("folder", fid, songs, songs.size) },
                             origin = com.aurora.music.data.QueueOrigin.of("folder", fid),
+                            focus = entry.songFocus(),
+                            onFocusMissing = { confirm(appString(R.string.find_song_missing)) },
                             onAddToQueue = { playerVM.addToQueue(it); confirm(appString(R.string.text_added_to_queue_9d7749)) },
                             onPlayNext = { playerVM.playNext(it); confirm(appString(R.string.text_playing_next_b23445)) },
                             onToggleLike = { playerVM.toggleLike(it) },
@@ -1616,7 +1662,7 @@ fun AuroraApp() {
                     composable(Routes.DETAIL) { entry ->
                         val kind = entry.arguments?.getString("kind").orEmpty()
                         val id = entry.arguments?.getString("id").orEmpty()
-                        detailContent(kind, id, viewModel(), inner, { navController.popBackStack() }, { k, i -> openDetail(k, i) })
+                        detailContent(entry.songFocus(), kind, id, viewModel(), inner, { navController.popBackStack() }, { k, i -> openDetail(k, i) })
                     }
                     composable(
                         Routes.TAG_EDIT,
@@ -1943,6 +1989,7 @@ fun AuroraApp() {
                 exit = slideOutVertically(Motion.exit(MotionTokens.STANDARD)) { it } + fadeOut(Motion.exit(MotionTokens.STANDARD)),
             ) {
                 com.aurora.music.ui.screens.player.QueueScreen(
+                    onUndo = undoReplacement,
                     queue = playerState.queue,
                     currentIndex = playerState.currentIndex,
                     editable = !playerState.isMix,

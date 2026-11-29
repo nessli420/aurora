@@ -62,6 +62,7 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -139,6 +140,7 @@ fun PageHeader(
     subtitle: String? = null,
     onBack: (() -> Unit)? = null,
     eyebrow: String? = null,
+    titleStyle: TextStyle = MaterialTheme.typography.headlineMedium,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     Row(
@@ -162,7 +164,7 @@ fun PageHeader(
             if (!eyebrow.isNullOrBlank()) Eyebrow(eyebrow.uppercase(java.util.Locale.getDefault()), MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             Text(
                 title,
-                style = MaterialTheme.typography.headlineMedium,
+                style = titleStyle,
                 fontWeight = FontWeight.Black,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

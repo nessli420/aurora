@@ -25,7 +25,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shuffle
@@ -37,7 +36,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -57,7 +55,7 @@ import com.aurora.music.model.Artist
 import com.aurora.music.model.LibraryFilter
 import com.aurora.music.model.LibrarySort
 import com.aurora.music.model.label
-import com.aurora.music.ui.components.Artwork
+import com.aurora.music.ui.artwork.LikedSongsArtwork
 import com.aurora.music.ui.components.EmptyState
 import com.aurora.music.ui.components.Eyebrow
 import com.aurora.music.ui.layout.LocalWindowLayout
@@ -164,7 +162,7 @@ internal fun LibrarySpotlightAll(
     val order = remember(playlists.size, state.albums.size, state.artists.size) { interleave(playlists.size, state.albums.size, state.artists.size) }
     val albumLabel = appString(R.string.text_album_dfb4c9)
     val artistLabel = appString(R.string.text_artist_6c3f3d)
-    val strip = tiles + QuickTile(appString(R.string.text_mix_studio_668363), appString(R.string.text_edit_mix_transitions_76ee01), Icons.Filled.Apps, "", onClick = onOpenMix)
+    val strip = tiles + QuickTile(appString(R.string.text_mix_studio_668363), appString(R.string.text_edit_mix_transitions_76ee01), Icons.Filled.Apps, onClick = onOpenMix)
     val clock = rememberEntrance()
     LazyVerticalGrid(
         columns = if (LocalWindowLayout.current.useNavigationRail) GridCells.Adaptive((360f / columns).coerceAtLeast(120f).dp) else GridCells.Fixed(columns),
@@ -190,7 +188,7 @@ internal fun LibrarySpotlightAll(
                         ShelfCard(
                             title = p.title, subtitle = p.kind.replaceFirstChar { it.uppercase() }, art = p.coverUrl,
                             accent = accentFor(p.id), circle = p.kind == "artist", badge = "",
-                            width = 112.dp, selectionKey = "${p.kind}:${p.id}",
+                            width = 112.dp, selectionKey = "${p.kind}:${p.id}", likedSongs = p.kind == "liked",
                         ) { onOpenDetail(p.kind, p.id) }
                     }
                 }
@@ -265,7 +263,7 @@ private fun StripCard(tile: QuickTile) {
 @Composable
 private fun LikedCard(state: LibraryUiState, actions: LibActions, modifier: Modifier, onOpen: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val tint = spotlightTint(state.likedCover)
+    val tint = spotlightTint("", colors.primary)
     val soft = colors.onSurface.copy(alpha = 0.85f)
     Row(
         modifier.fillMaxWidth().heightIn(min = 124.dp).paperFrame(MaterialTheme.shapes.large, { background(tint) }, fill = tint)
@@ -275,12 +273,7 @@ private fun LikedCard(state: LibraryUiState, actions: LibActions, modifier: Modi
         verticalAlignment = Alignment.CenterVertically,
     ) {
         actions.likedPicker()
-        if (state.likedCover.isNotBlank()) Artwork(state.likedCover, colors.primary, Modifier.size(92.dp), corner = 16.dp)
-        else Box(
-            Modifier.size(92.dp).paperClip(MaterialTheme.shapes.medium)
-                .background(Brush.linearGradient(listOf(colors.primary.copy(alpha = 0.85f), colors.tertiary.copy(alpha = 0.85f)))),
-            contentAlignment = Alignment.Center,
-        ) { Icon(Icons.Filled.Favorite, null, tint = colors.onPrimary, modifier = Modifier.size(40.dp)) }
+        LikedSongsArtwork(Modifier.size(92.dp), corner = 16.dp)
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Eyebrow(appString(R.string.text_collection_30c54a).uppercase(Locale.getDefault()), soft)
@@ -291,7 +284,7 @@ private fun LikedCard(state: LibraryUiState, actions: LibActions, modifier: Modi
         Spacer(Modifier.width(12.dp))
         Box(
             Modifier.size(52.dp).paperFrame(CircleShape, { background(colors.inverseSurface) }, fill = PaperTokens.rose)
-                .pressClickable(role = Role.Button) { actions.onShuffle(LibRow(appString(R.string.text_liked_songs_58c3a9), "", state.likedCover, accentFor("liked"), state.likedId, "liked")) },
+                .pressClickable(role = Role.Button) { actions.onShuffle(LibRow(appString(R.string.text_liked_songs_58c3a9), "", "", colors.primary, state.likedId, "liked")) },
             contentAlignment = Alignment.Center,
         ) {
             Icon(Icons.Filled.Shuffle, appString(R.string.text_shuffle_5b772b), tint = if (isPaperTheme()) PaperTokens.ink else colors.inverseOnSurface, modifier = Modifier.size(24.dp))

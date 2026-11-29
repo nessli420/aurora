@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="playlist_shuffle_off">"शफ़ल बंद"</string>
+    <string name="playlist_shuffle_on">"शफ़ल चालू"</string>
     <string name="autoplay_title">"ऑटोप्ले"</string>
     <string name="autoplay_detail">"जब आपकी कतार खत्म हो, तो आपके सुने गानों जैसे गाने चलते रहें"</string>
     <string name="autoplay_heading">"ऑटोप्ले"</string>
