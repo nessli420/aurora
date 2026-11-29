@@ -11,12 +11,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import com.aurora.music.data.PageLayout
 import com.aurora.music.model.LibraryFilter
 import com.aurora.music.model.LibraryLayout
 import com.aurora.music.model.LibrarySort
@@ -28,6 +30,7 @@ import com.aurora.music.ui.screens.library.LibraryScreen
 import com.aurora.music.ui.screens.library.SmartPlaylistEditScreen
 import com.aurora.music.ui.testing.distinctColors
 import com.aurora.music.ui.testing.region
+import com.aurora.music.ui.theme.LocalUiPrefs
 import com.aurora.music.viewmodel.DetailUiState
 import com.aurora.music.viewmodel.LibraryUiState
 import com.aurora.music.viewmodel.sortLibrarySongs
@@ -137,6 +140,25 @@ class LibraryScreensTest {
         }
         shots.forEach { assertTrue(it.distinctColors(6) > 60) }
         shots.map { it.pixels().contentHashCode() }.let { assertEquals(it.size, it.distinct().size) }
+    }
+
+    @Test fun eachLibraryLayoutCanShrinkAndExpandWithACollectionOpen() {
+        var width by mutableStateOf(960.dp)
+        var page by mutableStateOf(PageLayout.CLASSIC)
+        val sample = Samples.library(LibraryFilter.ALL)
+        Harness(1000, 780) {
+            CompositionLocalProvider(LocalUiPrefs provides LocalUiPrefs.current.copy(pageLayout = page)) {
+                Box(Modifier.width(width)) { Library(sample, selected = "album:a0") }
+            }
+        }.use { h ->
+            for (layout in listOf(PageLayout.CLASSIC, PageLayout.SPOTLIGHT, PageLayout.CONSOLE, PageLayout.DRIFT)) {
+                page = layout
+                for (w in listOf(960, 690, 540, 721, 960)) {
+                    width = w.dp
+                    h.settle(180).use { assertTrue("$layout at $w", it.distinctColors(6) > 60) }
+                }
+            }
+        }
     }
 
     @Test fun splitPaneHostsDetailBesideLibrary() {

@@ -4,6 +4,8 @@ import androidx.compose.animation.AnimatedVisibility
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.ui.theme.fade
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -107,7 +109,9 @@ fun AdaptiveShelf(
     BoxWithConstraints(modifier.fillMaxWidth().hoverable(interaction)) {
         val available = if (constraints.hasBoundedWidth) maxWidth else minItemWidth * 4 + spacing * 3
         val columns = shelfColumns(available, minItemWidth, spacing)
-        val itemWidth = shelfItemWidth(available, minItemWidth, spacing)
+        // Only crossing into another column needs an animation. Between crossings, follow the divider directly.
+        val visibleColumns by animateFloatAsState(columns.toFloat(), spring(stiffness = Spring.StiffnessMedium), label = "shelfColumns")
+        val itemWidth = ((available + spacing) / visibleColumns - spacing).coerceAtLeast(1.dp)
         val fade = if (bleed > 0.dp) bleed else 24.dp
         val startFade by animateFloatAsState(if (state.canScrollBackward) 1f else 0f, label = "shelfStartFade")
         val endFade by animateFloatAsState(if (state.canScrollForward) 1f else 0f, label = "shelfEndFade")

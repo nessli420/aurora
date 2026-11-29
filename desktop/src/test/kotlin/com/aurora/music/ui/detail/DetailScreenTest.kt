@@ -1,7 +1,13 @@
 package com.aurora.music.ui.detail
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.aurora.music.data.DetailData
@@ -20,6 +26,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.jetbrains.skia.Bitmap
+import org.jetbrains.skia.Image
 
 class DetailScreenTest {
     private val label = "browse-b"
@@ -40,12 +48,88 @@ class DetailScreenTest {
         assertTrue(image.distinctColors(6) > 200)
     }
 
+    @Test fun coverResizesWithThePaneOnBothSidesOfTheOldBreakpoint() {
+        var width by mutableIntStateOf(700)
+        Harness(920, 860) {
+            Box(Modifier.width(width.dp)) { Detail(DetailUiState(loading = false, data = Samples.albumDetail), "album") }
+        }.use { scene ->
+            scene.settle(900).close()
+            fun rightEdge(at: Int): Int {
+                width = at
+                repeat(4) { scene.frame().close() }
+                return scene.frame(600).save(label, "detail-cover-$at").use { image ->
+                    Bitmap.makeFromImage(image).use { bitmap ->
+                        (80..300).first { x ->
+                            val c = Color(bitmap.getColor(x, 140))
+                            c.red - c.green < 0.25f || c.red < 0.5f
+                        }
+                    }
+                }
+            }
+            val early = rightEdge(700)
+            val middle = rightEdge(750)
+            val before = rightEdge(799)
+            val after = rightEdge(801)
+            assertTrue("cover still jumps when the pane crosses 800 dp: $before -> $after", after - before in 0..2)
+            assertTrue("cover size should follow each step of the drag: $early, $middle, $before", middle > early + 2 && before > middle + 2)
+            assertEquals("reversing the drag returns the cover to its earlier width", middle, rightEdge(750))
+        }
+    }
+
     @Test fun blankArtworkFallsBackToInfoAccent() {
         val data = DetailData(Samples.albumDetail.info.copy(artUrl = ""), Samples.albumDetail.tracks)
         val image = shot("detail-album-noart") { Detail(DetailUiState(loading = false, data = data), "album") }
         val expected = readableAccent(data.info.accent, darkBackground = true)
         fun near(c: Color) = kotlin.math.abs(c.red - expected.red) + kotlin.math.abs(c.green - expected.green) + kotlin.math.abs(c.blue - expected.blue) < 0.03f
         assertTrue(image.pixels().count { near(Color(it)) } > 400)
+    }
+
+    private fun playlistWithGreenTrack() = DetailData(
+        Samples.playlistDetail.info.copy(title = "Midnight Bloom and Velvet Skyline", subtitle = "First line\nSecond line"),
+        listOf(Samples.songs.first().copy(artworkUrl = Samples.art(7))),
+    )
+
+    private fun firstSong(frame: Image): Int = frame.use { image ->
+        Bitmap.makeFromImage(image).use { bitmap ->
+            (250..680).first { y ->
+                val pixel = Color(bitmap.getColor(96, y))
+                pixel.green - pixel.red > 0.30f && pixel.green > pixel.blue
+            }
+        }
+    }
+
+    @Test fun songRowsEaseUpWhenAPlaylistTitleFitsOnOneLine() {
+        val data = playlistWithGreenTrack()
+        var width by mutableIntStateOf(630)
+        Harness(960, 820) {
+            Box(Modifier.width(width.dp)) { Detail(DetailUiState(loading = false, data = data), "liked") }
+        }.use { scene ->
+            val before = firstSong(scene.settle(900))
+            width = 800
+            val moving = List(28) { firstSong(scene.frame()) }
+            val after = firstSong(scene.settle(600))
+            assertTrue("the title did not unwrap: $before -> $after", before > after + 4)
+            assertTrue("first song jumped up immediately: $moving", moving.distinct().count { it in after + 1 until before } >= 2)
+        }
+    }
+
+    @Test fun songsFollowTheFullBleedHeaderTransitionInBothDirections() {
+        val data = playlistWithGreenTrack()
+        var width by mutableIntStateOf(479)
+        Harness(960, 820) {
+            Box(Modifier.width(width.dp)) { Detail(DetailUiState(loading = false, data = data), "liked") }
+        }.use { scene ->
+            val narrow = firstSong(scene.settle(1000))
+            width = 481
+            val growing = List(30) { firstSong(scene.frame()) }
+            val wide = firstSong(scene.settle(400))
+            assertTrue("expected the wide header to use less height: $narrow -> $wide", wide < narrow - 32)
+            assertTrue("leaving the full-bleed header jumped the songs: $growing", growing.distinct().count { it in wide + 2 until narrow - 2 } >= 3)
+            width = 479
+            val shrinking = List(30) { firstSong(scene.frame()) }
+            assertTrue("returning to the full-bleed header jumped the songs: $shrinking", shrinking.distinct().count { it in wide + 2 until narrow - 2 } >= 3)
+            assertEquals(narrow, firstSong(scene.settle(400)))
+        }
     }
 
     @Test fun artistShowsAboutAndReleaseShelves() {

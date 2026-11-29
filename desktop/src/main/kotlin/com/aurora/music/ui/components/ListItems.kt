@@ -111,6 +111,18 @@ private const val TitleWeight = 0.42f
 private const val AlbumWeight = 0.33f
 private val addedFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
 
+// Use the live width for both the heading and every visible row, including rows scrolled into view mid-drag.
+private fun songColumnReveal(width: Dp, tableMinWidth: Dp): Float {
+    val t = ((width - tableMinWidth + 48.dp) / 96.dp).coerceIn(0f, 1f)
+    return t * t * (3f - 2f * t)
+}
+
+private fun RowScope.albumCell(weight: Float, reveal: Float) =
+    Modifier.weight(weight).alpha(reveal).padding(start = ColumnGap * reveal)
+
+private fun dateCell(reveal: Float) =
+    Modifier.width(DateWidth * reveal).alpha(reveal).padding(start = ColumnGap * reveal)
+
 // a guest source's songs, albums and artists can't be liked
 val LocalCanLike = androidx.compose.runtime.staticCompositionLocalOf<(String) -> Boolean> { { true } }
 
@@ -252,9 +264,8 @@ fun SongRow(
         }
     }) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-    val table = maxWidth >= tableMinWidth
-    val albumColumn = showAlbum && table
-    val dateColumn = showDateAdded && table
+    val reveal = songColumnReveal(maxWidth, tableMinWidth)
+    val albumWeight = if (showAlbum) AlbumWeight * reveal else 0f
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         modifier = Modifier
@@ -292,7 +303,7 @@ fun SongRow(
             }
             Spacer(Modifier.width(CellGap))
         }
-        Column(Modifier.weight(if (albumColumn) TitleWeight else 1f)) {
+        Column(Modifier.weight(TitleWeight + AlbumWeight - albumWeight)) {
             Text(
                 song.title,
                 style = titleStyle ?: MaterialTheme.typography.titleSmall,
@@ -318,17 +329,17 @@ fun SongRow(
                 Text(song.artist, style = MaterialTheme.typography.bodySmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        if (albumColumn) {
+        if (albumWeight > 0f) {
             Text(
                 song.album,
                 style = MaterialTheme.typography.bodySmall,
                 color = muted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(AlbumWeight).padding(start = ColumnGap),
+                modifier = albumCell(albumWeight, reveal),
             )
         }
-        if (dateColumn) {
+        if (showDateAdded && reveal > 0f) {
             val added = remember(song.dateAddedSec) {
                 song.dateAddedSec.takeIf { it > 0 }?.let { addedFormat.format(Instant.ofEpochSecond(it).atZone(ZoneId.systemDefault())) }.orEmpty()
             }
@@ -338,7 +349,7 @@ fun SongRow(
                 color = muted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.width(DateWidth).padding(start = ColumnGap),
+                modifier = dateCell(reveal),
             )
         }
         // a column of its own, so a row with nothing to say still lines up with the others
@@ -399,9 +410,8 @@ fun SongListHeader(
     tableMinWidth: Dp = PageMetrics.SongTableMinWidth,
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        val table = maxWidth >= tableMinWidth
-        val albumColumn = showAlbum && table
-        val dateColumn = showDateAdded && table
+        val reveal = songColumnReveal(maxWidth, tableMinWidth)
+        val albumWeight = if (showAlbum) AlbumWeight * reveal else 0f
         val muted = MaterialTheme.colorScheme.onSurfaceVariant
         val label: @Composable RowScope.(String, Modifier, TextAlign) -> Unit = { text, cell, align ->
             Text(text, style = MaterialTheme.typography.labelMedium, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -414,9 +424,9 @@ fun SongListHeader(
                     Spacer(Modifier.width(CellGap))
                 }
                 if (showArt) Spacer(Modifier.width(ArtSize + CellGap))
-                label(appString(R.string.text_title_768e0c), Modifier.weight(if (albumColumn) TitleWeight else 1f), TextAlign.Start)
-                if (albumColumn) label(appString(R.string.text_album_dfb4c9), Modifier.weight(AlbumWeight).padding(start = ColumnGap), TextAlign.Start)
-                if (dateColumn) label(appString(R.string.text_date_added_56ab7a), Modifier.width(DateWidth).padding(start = ColumnGap), TextAlign.Start)
+                label(appString(R.string.text_title_768e0c), Modifier.weight(TitleWeight + AlbumWeight - albumWeight), TextAlign.Start)
+                if (albumWeight > 0f) label(appString(R.string.text_album_dfb4c9), albumCell(albumWeight, reveal), TextAlign.Start)
+                if (showDateAdded && reveal > 0f) label(appString(R.string.text_date_added_56ab7a), dateCell(reveal), TextAlign.Start)
                 if (badge != null) label(badge, Modifier.width(BadgeWidth).padding(start = ColumnGap), TextAlign.Start)
                 Spacer(Modifier.width(RowInset + ActionSize))
                 Box(Modifier.width(DurationWidth).padding(end = 8.dp), contentAlignment = Alignment.CenterEnd) {

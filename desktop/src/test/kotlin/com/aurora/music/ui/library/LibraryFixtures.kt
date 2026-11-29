@@ -168,6 +168,8 @@ internal class Harness(private val width: Int, private val height: Int, dark: Bo
         }
     }
 
+    fun frame(millis: Long = 16): Image = ui.frame(millis)
+
     fun settle(millis: Long = 900): Image {
         var image = ui.frame(50)
         val end = System.currentTimeMillis() + millis

@@ -17,12 +17,16 @@ import com.aurora.music.localization.appString
 import com.aurora.music.R
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.TooltipArea
@@ -53,9 +57,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -117,10 +118,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -136,14 +138,17 @@ import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.util.lerp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.round
 import androidx.compose.ui.unit.sp
 import com.aurora.music.data.ThemeStyle
@@ -179,11 +184,11 @@ import com.aurora.music.model.accent
 import com.aurora.music.model.label
 import com.aurora.music.ui.theme.themedCorner
 
-internal val LocalLibrarySelection = androidx.compose.runtime.compositionLocalOf<String?> { null }
+internal val LocalLibrarySelection = compositionLocalOf<String?> { null }
 
 internal data class LibInsets(val start: Dp, val end: Dp)
 
-internal val LocalLibInsets = staticCompositionLocalOf { LibInsets(24.dp, 24.dp) }
+internal val LocalLibInsets = compositionLocalOf { LibInsets(24.dp, 24.dp) }
 
 private val RowInset = 8.dp
 private val RailReserve = 40.dp
@@ -196,7 +201,6 @@ private val TileMinWidth = 260.dp
 private val CompactTileMinWidth = 170.dp
 private val TileArt = 40.dp
 private val SplitCardMin = 116.dp
-private val TileMaxWidth = 320.dp
 private val CompactWidth = 720.dp
 private val RailLetter = 12.dp
 
@@ -234,6 +238,8 @@ internal data class LibRow(
 )
 
 internal class TableColumn(val label: String, val weight: Float = 0f, val width: Dp = 0.dp)
+
+internal fun LibRow.gridKey(index: Int): String = if (id.isBlank()) "$kind[$index]" else "$kind:$id"
 
 internal class LibActions(
     val onOpenLiked: (String) -> Unit,
@@ -317,7 +323,8 @@ fun LibraryScreen(
     BoxWithConstraints(Modifier.fillMaxSize()) {
     val paneWidth = maxWidth
     val compact = paneWidth < CompactWidth
-    val insets = LibInsets(gutter, if (compact && selectedItem != null) 16.dp else gutter)
+    val room = ((paneWidth - 400.dp) / 640.dp).coerceIn(0f, 1f)
+    val insets = LibInsets(gutter, if (selectedItem != null) lerp(16.dp, gutter, room) else gutter)
     CompositionLocalProvider(LocalLibrarySelection provides selectedItem, LocalLibInsets provides insets) {
     var showCreate by remember { mutableStateOf(false) }
     val tabPrefs = LocalUiPrefs.current.libraryTabs
@@ -330,7 +337,7 @@ fun LibraryScreen(
     val filter = state.filter.takeIf { it in visibleTabs || console && it == LibraryFilter.ALL } ?: if (console) LibraryFilter.ALL else visibleTabs.first()
     val sort = state.sort
     val layout = state.layout
-    val cardMin = cardMinWidth(LocalUiPrefs.current.libraryColumns, compact)
+    val cardMin = cardMinWidth(LocalUiPrefs.current.libraryColumns, room)
     val tree = state.playlistFolders.takeIf { folderEdits != null }
     var openFolder by remember(state.view) { mutableStateOf<String?>(null) }
     // a folder deleted or moved away meanwhile drops back to the top
@@ -372,7 +379,7 @@ fun LibraryScreen(
     }
 
     val consoleTiles = { collectionTiles(state, canDownload, onFilter, onOpenFolders, onOpenRadio, onOpenPodcasts, onOpenYouTubeDownload, onAiDj, aiDjDetail, followed.size, openFollowed) }
-    LibraryConsoleFrame(browser, contentPadding, side = { modifier ->
+    LibraryConsoleFrame(console, browser, contentPadding, side = { modifier ->
         LibraryConsoleSide(state, sourceLabel, filter, visibleTabs, consoleTiles(), actions, modifier, onFilter, onSelectView, open, onOpenMix)
     }) {
         val stats = if (compact) null else buildList {
@@ -443,7 +450,7 @@ fun LibraryScreen(
                     onOpen = { row -> open(row); if (row.kind == "folder") onFilter(LibraryFilter.PLAYLISTS) }, onSignIn = onSignIn,
                 )
                 else -> AllOverview(
-                    state = state, pins = pins, canDownload = canDownload, compact = compact, bottom = bottom, cardMin = cardMin, actions = actions,
+                    state = state, pins = pins, canDownload = canDownload, bottom = bottom, cardMin = cardMin, actions = actions,
                     onFilter = onFilter, onOpen = open,
                     onOpenFolders = onOpenFolders, onOpenRadio = onOpenRadio, onOpenPodcasts = onOpenPodcasts, onOpenYouTubeDownload = onOpenYouTubeDownload,
                     onAiDj = onAiDj, aiDjDetail = aiDjDetail, followedCount = followed.size, onOpenFollowed = openFollowed,
@@ -492,10 +499,10 @@ fun LibraryScreen(
     }
 }
 
-private fun cardMinWidth(columns: Int, compact: Boolean): Dp = when (columns.coerceIn(2, 4)) {
-    3 -> if (compact) 96.dp else 148.dp
-    4 -> if (compact) 80.dp else 128.dp
-    else -> if (compact) SplitCardMin else PageMetrics.ShelfMinItemWidth
+private fun cardMinWidth(columns: Int, room: Float): Dp = when (columns.coerceIn(2, 4)) {
+    3 -> lerp(96.dp, 148.dp, room)
+    4 -> lerp(80.dp, 128.dp, room)
+    else -> lerp(SplitCardMin, PageMetrics.ShelfMinItemWidth, room)
 }
 
 @Composable
@@ -648,9 +655,8 @@ internal fun SortButton(sort: LibrarySort, iconOnly: Boolean, onSort: (LibrarySo
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(Icons.Filled.SwapVert, if (iconOnly) sort.label else label, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-            if (!iconOnly) {
-                Spacer(Modifier.width(6.dp))
-                Text(sort.label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            AnimatedVisibility(!iconOnly, enter = expandHorizontally() + fadeIn(), exit = shrinkHorizontally() + fadeOut()) {
+                Text(sort.label, Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -693,17 +699,17 @@ private fun LibTab(label: String, icon: ImageVector, selected: Boolean, iconOnly
     val on by animateFloatAsState(if (selected) 1f else 0f, Motion.state(), label = "libTab")
     val tint = lerp(MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.colorScheme.primary, on)
     val bare = iconOnly && !selected
-    val tab: @Composable () -> Unit = {
+    TooltipArea(tooltip = { HoverTooltip(label) }, delayMillis = 400) {
         Column(
             Modifier.paperClip(RoundedCornerShape(themedCorner(12.dp))).clickable(onClickLabel = label, onClick = onClick).pointerHoverIcon(PointerIcon.Hand).padding(horizontal = 10.dp, vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(Modifier.height(20.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(icon, if (bare) label else null, tint = tint, modifier = Modifier.size(16.dp))
-                if (!bare) {
-                    Spacer(Modifier.width(6.dp))
+                AnimatedVisibility(!bare, enter = expandHorizontally() + fadeIn(), exit = shrinkHorizontally() + fadeOut()) {
                     Text(
                         label,
+                        modifier = Modifier.padding(start = 6.dp),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = if (selected) FontWeight.Black else FontWeight.Medium,
                         color = lerp(MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.colorScheme.onSurface, on),
@@ -719,7 +725,6 @@ private fun LibTab(label: String, icon: ImageVector, selected: Boolean, iconOnly
             )
         }
     }
-    if (bare) TooltipArea(tooltip = { HoverTooltip(label) }, delayMillis = 400) { tab() } else tab()
 }
 
 @Composable
@@ -727,7 +732,6 @@ private fun AllOverview(
     state: LibraryUiState,
     pins: List<com.aurora.music.data.Pin>,
     canDownload: Boolean,
-    compact: Boolean,
     bottom: Dp,
     cardMin: Dp,
     actions: LibActions,
@@ -775,7 +779,7 @@ private fun AllOverview(
                 addAll(collectionTiles(state, canDownload, onFilter, onOpenFolders, onOpenRadio, onOpenPodcasts, onOpenYouTubeDownload, onAiDj, aiDjDetail, followedCount, onOpenFollowed))
                 pinRows.forEach { r -> add(QuickTile(r.title, r.subtitle, null, r.art, row = r, pinned = true) { onOpen(r) }) }
             }
-            QuickTiles(tiles, compact, actions)
+            QuickTiles(tiles, actions)
         }
 
         if (playlistRows.isNotEmpty()) {
@@ -836,23 +840,46 @@ internal data class QuickTile(
 )
 
 @Composable
-private fun QuickTiles(tiles: List<QuickTile>, compact: Boolean, actions: LibActions) =
-    QuickTileGrid(tiles.size, compact) { index, modifier -> QuickTileCard(tiles[index], actions, modifier) }
+private fun QuickTiles(tiles: List<QuickTile>, actions: LibActions) =
+    QuickTileGrid(tiles.size) { index, modifier -> QuickTileCard(tiles[index], actions, modifier) }
 
 @Composable
-internal fun QuickTileGrid(count: Int, compact: Boolean, tile: @Composable (index: Int, modifier: Modifier) -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val min = if (compact) CompactTileMinWidth else TileMinWidth
-        val columns = floor((maxWidth + TileGap) / (min + TileGap)).toInt().coerceAtLeast(1)
-        val capped = columns > 1 && (maxWidth - TileGap * (columns - 1)) / columns > TileMaxWidth
-        // rows are laid out here rather than by a flow row, which wrapped a tile whenever pixel rounding made a row
-        // a hair too wide and so flickered between column counts while the pane was dragged
-        Column(verticalArrangement = Arrangement.spacedBy(TileGap)) {
-            (0 until count).chunked(columns).forEach { line ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TileGap)) {
-                    line.forEach { i -> tile(i, if (capped) Modifier.width(TileMaxWidth) else Modifier.weight(1f)) }
-                    if (!capped) repeat(columns - line.size) { Spacer(Modifier.weight(1f)) }
-                }
+internal fun QuickTileGrid(
+    count: Int, modifier: Modifier = Modifier, minWidth: Dp = TileMinWidth, gap: Dp = TileGap,
+    tile: @Composable (index: Int, modifier: Modifier) -> Unit,
+) {
+    if (count == 0) return
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val minimumColumns = if (maxWidth >= minOf(CompactTileMinWidth, minWidth) * 2 + gap) 2 else 1
+        val columns = maxOf(minimumColumns, ((maxWidth + gap) / (minWidth + gap)).toInt()).coerceAtMost(count)
+        val animatedColumns by animateFloatAsState(columns.toFloat(), spring(stiffness = Spring.StiffnessMedium), label = "libraryTileColumns")
+
+        Layout(content = { repeat(count) { tile(it, Modifier) } }) { children, constraints ->
+            val width = constraints.maxWidth
+            val current = animatedColumns.coerceIn(1f, count.toFloat())
+            val from = floor(current).toInt()
+            val to = ceil(current).toInt()
+            val progress = current - from
+            val rowGap = gap.roundToPx()
+            val columnGap = minOf(rowGap, width / (to - 1).coerceAtLeast(1))
+            val span = width + columnGap
+
+            // Both grids use the live pane width, so even during a transition their right edge follows the divider.
+            fun edge(index: Int, offset: Int) = lerp(
+                (index % from + offset) * span / from,
+                (index % to + offset) * span / to,
+                progress,
+            )
+            val tiles = children.mapIndexed { index, child ->
+                val tileWidth = edge(index, 1) - columnGap - edge(index, 0)
+                child.measure(Constraints.fixedWidth(tileWidth))
+            }
+            val tileHeight = tiles.maxOf { it.height }
+            val rowStep = tileHeight + rowGap
+            fun top(index: Int) = lerp(index / from * rowStep, index / to * rowStep, progress)
+            val height = (top(tiles.lastIndex) + tileHeight).coerceIn(constraints.minHeight, constraints.maxHeight)
+            layout(width, height) {
+                tiles.forEachIndexed { index, placeable -> placeable.placeRelative(edge(index, 0), top(index)) }
             }
         }
     }
@@ -1072,17 +1099,17 @@ private fun RowsContent(
         val rowStart = insets.start - RowInset
         val rowEnd = if (rail) maxOf(insets.end - RowInset, RailReserve) else (insets.end - RowInset).coerceAtLeast(0.dp)
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val table = columns.isNotEmpty() && maxWidth - rowStart - rowEnd >= PageMetrics.SongTableMinWidth
-            val shown = if (table) columns else emptyList()
+            val reveal = ((maxWidth - rowStart - rowEnd - PageMetrics.SongTableMinWidth + 48.dp) / 96.dp).coerceIn(0f, 1f)
+            val shown = if (reveal > 0f) columns else emptyList()
             Column(Modifier.fillMaxSize()) {
-                if (table) LibTableHeader(shown, Modifier.padding(start = rowStart, end = rowEnd))
+                if (shown.isNotEmpty()) LibTableHeader(shown, reveal, Modifier.padding(start = rowStart, end = rowEnd))
                 Box(Modifier.fillMaxSize()) {
                     LazyColumn(
                         Modifier.fillMaxSize(),
                         state = listState,
                         contentPadding = PaddingValues(start = rowStart, end = rowEnd, top = 4.dp, bottom = bottom),
                     ) {
-                        items(rows.size) { i -> LibListItem(rows[i], shown, actions) { onOpen(rows[i]) } }
+                        items(rows.size) { i -> LibListItem(rows[i], shown, actions, reveal) { onOpen(rows[i]) } }
                     }
                     if (rail) {
                         AlphabetRail(
@@ -1096,36 +1123,32 @@ private fun RowsContent(
             }
         }
     } else {
-        val gridState = rememberLazyGridState()
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(cardMin),
-            modifier = Modifier.fillMaxSize(),
-            state = gridState,
-            contentPadding = PaddingValues(start = insets.start, end = insets.end, top = 8.dp, bottom = bottom),
-            horizontalArrangement = Arrangement.spacedBy(PageMetrics.ShelfSpacing),
-            verticalArrangement = Arrangement.spacedBy(24.dp),
-        ) {
-            items(rows.size) { i -> LibCard(rows[i], actions) { onOpen(rows[i]) } }
+        LibraryCardGrid(cardMin, bottom, rows.size, key = { rows[it].gridKey(it) }) { i ->
+            LibCard(rows[i], actions) { onOpen(rows[i]) }
         }
     }
 }
 
 private fun titleWeight(columns: List<TableColumn>): Float = if (columns.any { it.weight > 0f }) 0.42f else 1f
 
-private fun RowScope.cell(column: TableColumn): Modifier =
-    (if (column.weight > 0f) Modifier.weight(column.weight) else Modifier.width(column.width)).padding(start = ColumnGap)
+private fun RowScope.cell(column: TableColumn, reveal: Float): Modifier =
+    (if (column.weight > 0f) Modifier.weight(column.weight * reveal) else Modifier.width(column.width * reveal))
+        .graphicsLayer { alpha = reveal }.padding(start = ColumnGap * reveal)
 
 @Composable
-private fun LibTableHeader(columns: List<TableColumn>, modifier: Modifier = Modifier) {
+private fun LibTableHeader(columns: List<TableColumn>, reveal: Float, modifier: Modifier = Modifier) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Column(modifier.fillMaxWidth()) {
+    Column(modifier.fillMaxWidth().clipToBounds().graphicsLayer { alpha = reveal }.layout { child, constraints ->
+        val header = child.measure(constraints)
+        layout(header.width, (header.height * reveal).roundToInt()) { header.placeRelative(0, 0) }
+    }) {
         Row(Modifier.fillMaxWidth().height(36.dp).padding(horizontal = RowInset), verticalAlignment = Alignment.CenterVertically) {
             Spacer(Modifier.width(ListArt + CellGap))
             Text(appString(R.string.text_title_768e0c), style = MaterialTheme.typography.labelMedium, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(titleWeight(columns)))
             columns.forEach { c ->
                 Text(
                     c.label, style = MaterialTheme.typography.labelMedium, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    textAlign = if (c.weight > 0f) TextAlign.Start else TextAlign.End, modifier = cell(c),
+                    textAlign = if (c.weight > 0f) TextAlign.Start else TextAlign.End, modifier = cell(c, reveal),
                 )
             }
             Spacer(Modifier.width(RowInset + ActionSize))
@@ -1407,7 +1430,7 @@ private fun Badge(text: String, modifier: Modifier = Modifier, small: Boolean = 
 }
 
 @Composable
-internal fun LibListItem(row: LibRow, columns: List<TableColumn>, actions: LibActions, onClick: () -> Unit) {
+internal fun LibListItem(row: LibRow, columns: List<TableColumn>, actions: LibActions, reveal: Float = 1f, onClick: () -> Unit) {
     var contextAt by remember { mutableStateOf<Offset?>(null) }
     var menuOpen by remember { mutableStateOf(false) }
     val interaction = remember { MutableInteractionSource() }
@@ -1443,7 +1466,7 @@ internal fun LibListItem(row: LibRow, columns: List<TableColumn>, actions: LibAc
         columns.forEachIndexed { i, c ->
             Text(
                 row.cells.getOrElse(i) { "" }, style = MaterialTheme.typography.bodySmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                textAlign = if (c.weight > 0f) TextAlign.Start else TextAlign.End, modifier = cell(c),
+                textAlign = if (c.weight > 0f) TextAlign.Start else TextAlign.End, modifier = cell(c, reveal),
             )
         }
         Spacer(Modifier.width(RowInset))

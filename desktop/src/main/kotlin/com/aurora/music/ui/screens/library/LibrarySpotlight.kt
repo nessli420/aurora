@@ -1,5 +1,9 @@
 package com.aurora.music.ui.screens.library
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
+
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.TooltipArea
 import androidx.compose.foundation.background
@@ -23,10 +27,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -73,9 +75,9 @@ import com.aurora.music.ui.components.EmptyState
 import com.aurora.music.ui.components.Eyebrow
 import com.aurora.music.ui.components.HoverTooltip
 import com.aurora.music.ui.components.PageHeader
-import com.aurora.music.ui.layout.PageMetrics
+import androidx.compose.ui.platform.LocalDensity
+import com.aurora.music.ui.components.ReflowingRow
 import com.aurora.music.ui.screens.home.SpotlightPill
-import com.aurora.music.ui.screens.home.TileGrid
 import com.aurora.music.ui.screens.home.rememberEntrance
 import com.aurora.music.ui.screens.home.rise
 import com.aurora.music.ui.screens.home.spotSurface
@@ -129,12 +131,12 @@ internal fun LibrarySpotlightHeader(
         Modifier.padding(start = insets.start, end = (insets.end - 8.dp).coerceAtLeast(0.dp)),
         subtitle = stats,
     ) {
-        if (state.views.size > 1 && !compact) views(Modifier.widthIn(max = (width - 560.dp).coerceAtLeast(0.dp)))
+        if (state.views.size > 1) AnimatedVisibility(!compact) { views(Modifier.widthIn(max = (width - 560.dp).coerceAtLeast(0.dp))) }
         HeaderAction(Icons.Filled.Search, appString(R.string.text_search_bce064), onOpenSearch)
         onOpenMix?.let { HeaderAction(Icons.Filled.GraphicEq, appString(R.string.text_mix_studio_668363), it) }
         if (state.signedIn) HeaderAction(Icons.Filled.Add, appString(R.string.text_create_playlist_62c988), onCreate)
     }
-    if (state.views.size > 1 && compact) views(Modifier.padding(start = insets.start, end = insets.end, bottom = 4.dp))
+    if (state.views.size > 1) AnimatedVisibility(compact) { views(Modifier.padding(start = insets.start, end = insets.end, bottom = 4.dp)) }
     Row(Modifier.fillMaxWidth().height(52.dp).padding(end = insets.end), verticalAlignment = Alignment.CenterVertically) {
         LazyRow(
             Modifier.weight(1f),
@@ -146,8 +148,9 @@ internal fun LibrarySpotlightHeader(
                 val tab = visibleTabs[i]
                 // a narrow pane keeps the label for the chosen tab only, as classic's tabs do
                 val bare = compact && tab != filter
-                val chip: @Composable () -> Unit = { SpotlightPill(tab.label, tab == filter, accent = true, icon = tabIcon(tab).takeIf { bare }) { onFilter(tab) } }
-                if (bare) TooltipArea(tooltip = { HoverTooltip(tab.label) }, delayMillis = 400) { chip() } else chip()
+                TooltipArea(tooltip = { HoverTooltip(tab.label) }, delayMillis = 400) {
+                    Box(Modifier.animateContentSize()) { SpotlightPill(tab.label, tab == filter, accent = true, icon = tabIcon(tab).takeIf { bare }) { onFilter(tab) } }
+                }
             }
             item { LibraryTabsMenu(tabs, canDownload, onTabs) }
         }
@@ -191,15 +194,17 @@ internal fun LibrarySpotlightAll(
         if (state.likedSongCount > 0) appPlural(R.plurals.track_count, state.likedSongCount) else "", state.likedCover, accentFor("liked"), state.likedId, "liked")
     val clock = rememberEntrance()
     val line: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(cardMin),
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = insets.start, end = insets.end, top = 8.dp, bottom = bottom),
-        horizontalArrangement = Arrangement.spacedBy(PageMetrics.ShelfSpacing),
-        verticalArrangement = Arrangement.spacedBy(24.dp),
-    ) {
+    fun rowAt(index: Int): LibRow {
+        val slot = order[index]
+        return when (slot % 3) {
+            0 -> playlists[slot / 3]
+            1 -> albums[slot / 3]
+            else -> artists[slot / 3]
+        }
+    }
+    LibraryCardGrid(cardMin, bottom, order.size, key = { rowAt(it).gridKey(it) }, headers = {
         item(span = line, contentType = "strip") {
-            TileGrid(Modifier.rise(clock, 0), minWidth = 170.dp, stretch = true) { tiles.forEach { StripCard(it) } }
+            QuickTileGrid(tiles.size, Modifier.rise(clock, 0), minWidth = 170.dp) { i, _ -> StripCard(tiles[i]) }
         }
         if (liked != null || pinned.isNotEmpty()) item(span = line, contentType = "featured") {
             Featured(liked, pinned, width - insets.start - insets.end, compact, actions, Modifier.rise(clock, 1), onOpen)
@@ -212,15 +217,9 @@ internal fun LibrarySpotlightAll(
                     action = appString(if (guest) R.string.guest_sign_in else R.string.home_add_source), onAction = onSignIn)
             }
         }
-        items(order.size, contentType = { "card" }) { i ->
-            val slot = order[i]
-            val row = when (slot % 3) {
-                0 -> playlists[slot / 3]
-                1 -> albums[slot / 3]
-                else -> artists[slot / 3]
-            }
-            LibCard(row, actions) { onOpen(row) }
-        }
+    }) { i ->
+        val row = rowAt(i)
+        LibCard(row, actions) { onOpen(row) }
     }
 }
 
@@ -259,15 +258,20 @@ private fun Featured(liked: LibRow?, pins: List<LibRow>, width: Dp, compact: Boo
     val perRow = ((width + CardGap) / (PinMinWidth + CardGap)).toInt().coerceAtLeast(1)
     val beside = if (liked == null) 0 else ((width - LikedMinWidth) / (PinMinWidth + CardGap)).toInt().coerceIn(0, pins.size)
     val pinLabel = appString(R.string.text_pinned_f93121).uppercase(Locale.getDefault())
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(CardGap)) {
-        if (liked != null) Row(horizontalArrangement = Arrangement.spacedBy(CardGap)) {
-            TintCard(liked, appString(R.string.text_collection_30c54a).uppercase(Locale.getDefault()), compact, actions, Modifier.weight(2f)) { onOpen(liked) }
-            pins.take(beside).forEach { pin -> TintCard(pin, pinLabel, compact, actions, Modifier.weight(1f)) { onOpen(pin) } }
+    val density = LocalDensity.current
+    val headUnit = (width - CardGap * beside) / (2 + beside)
+    // Round down so fractional display scaling never sends the last card to another line.
+    fun slotWidth(size: Dp) = with(density) { size.toPx().toInt().coerceAtLeast(0).toDp() }
+    ReflowingRow(CardGap, CardGap, modifier) { motion ->
+        if (liked != null) {
+            TintCard(liked, appString(R.string.text_collection_30c54a).uppercase(Locale.getDefault()), compact, actions,
+                motion.width(slotWidth(headUnit * 2))) { onOpen(liked) }
         }
-        pins.drop(beside).chunked(perRow).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(CardGap)) {
-                row.forEach { pin -> TintCard(pin, pinLabel, compact, actions, Modifier.weight(1f)) { onOpen(pin) } }
-            }
+        pins.forEachIndexed { i, pin ->
+            val lineStart = beside + (i - beside) / perRow * perRow
+            val slots = minOf(perRow, pins.size - lineStart)
+            val cell = if (i < beside) headUnit else (width - CardGap * (slots - 1)) / slots
+            TintCard(pin, pinLabel, compact, actions, motion.width(slotWidth(cell))) { onOpen(pin) }
         }
     }
 }
@@ -278,7 +282,7 @@ private fun TintCard(row: LibRow, label: String, compact: Boolean, actions: LibA
     val isLiked = row.kind == "liked"
     val tint = spotlightTint(row.art, if (isLiked) Color.Unspecified else row.accent)
     val soft = colors.onSurface.copy(alpha = 0.85f)
-    val art = if (compact) 64.dp else 104.dp
+    val art by animateDpAsState(if (compact) 64.dp else 104.dp, label = "featuredCover")
     val shape = MaterialTheme.shapes.large
     val ink = if (isPaperTheme()) PaperTokens.ink else colors.inverseOnSurface
     var contextAt by remember { mutableStateOf<Offset?>(null) }

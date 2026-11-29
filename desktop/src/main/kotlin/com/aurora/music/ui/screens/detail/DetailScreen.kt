@@ -7,17 +7,23 @@ import com.aurora.music.ui.theme.paperClip
 import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,6 +36,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -64,16 +71,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -85,12 +92,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.lerp as lerpTextStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import com.aurora.music.R
-import com.aurora.music.data.ThemeStyle
 import com.aurora.music.data.remote.ArtistInfo
 import com.aurora.music.localization.appPlural
 import com.aurora.music.localization.appString
@@ -105,6 +114,7 @@ import com.aurora.music.ui.components.CoverKey
 import com.aurora.music.ui.components.Eyebrow
 import com.aurora.music.ui.components.LottieLoader
 import com.aurora.music.ui.components.PageSection
+import com.aurora.music.ui.components.ReflowingRow
 import com.aurora.music.ui.components.SectionHeader
 import com.aurora.music.ui.components.SongListHeader
 import com.aurora.music.ui.components.FullPageButton
@@ -112,7 +122,6 @@ import com.aurora.music.ui.components.SongRow
 import com.aurora.music.ui.layout.LocalPageGutter
 import com.aurora.music.ui.layout.PageMetrics
 import com.aurora.music.ui.layout.pagePadding
-import com.aurora.music.ui.theme.LocalUiPrefs
 import com.aurora.music.ui.theme.auroraPanel
 import com.aurora.music.ui.theme.readableAccent
 import com.aurora.music.util.rememberDominantColor
@@ -220,7 +229,8 @@ fun DetailScreen(
     val effectiveArt = artistInfo?.imageUrl?.takeIf { info.isArtist && it.isNotBlank() } ?: info.artUrl
     val albumCover = if (itemKind == "album") CoverKey(info.title, info.subtitle,
         tracks.firstNotNullOfOrNull { CoverKey.localPath(it).takeIf(String::isNotBlank) }.orEmpty()) else null
-    val accentTarget by rememberDominantColor(effectiveArt, info.accent)
+    val tintArtwork = if (effectiveArt.startsWith(com.aurora.music.foryou.MIX_COVER_PREFIX)) effectiveArt.substringAfter('|', "") else effectiveArt
+    val accentTarget by rememberDominantColor(tintArtwork, info.accent)
     // only the header and chips read the tween; the scheme and rows take the target once
     val accent by animateColorAsState(accentTarget, Motion.state(MotionTokens.SLOW), label = "dominant")
     val anchors = remember(data.tracks, itemKind, info.isArtist, info.title) {
@@ -266,39 +276,36 @@ fun DetailScreen(
     }
     val onArtist = albumArtistId?.let { id -> { onOpenDetail("artist", id) } }
 
-    val searchToggle: @Composable () -> Unit = {
+    val searchToggle: @Composable (Modifier) -> Unit = { modifier ->
         HeaderIcon(
             if (searchOpen) Icons.Filled.Close else Icons.Filled.Search,
             appString(if (searchOpen) R.string.text_close_search_0906f9 else R.string.text_search_tracks_8bc43d),
-            MaterialTheme.colorScheme.onSurfaceVariant,
+            MaterialTheme.colorScheme.onSurfaceVariant, modifier,
         ) { searchOpen = !searchOpen; if (!searchOpen) query = "" }
     }
     val actionsRow: @Composable (Modifier, Boolean) -> Unit = { rowModifier, wrap ->
-        FlowRow(
-            rowModifier,
-            horizontalArrangement = if (wrap) Arrangement.spacedBy(4.dp) else Arrangement.Start,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-            itemVerticalAlignment = Alignment.CenterVertically,
-        ) {
-            com.aurora.music.ui.components.CollectionPlayButton(collectionKey, { onPlayAll(tracks, 0) }, enabled = tracks.isNotEmpty(), accent = accent)
+        ReflowingRow(if (wrap) 4.dp else 0.dp, 4.dp, rowModifier) { motion ->
+            com.aurora.music.ui.components.CollectionPlayButton(collectionKey, { onPlayAll(tracks, 0) }, motion, enabled = tracks.isNotEmpty(), accent = accent)
             Spacer(Modifier.width(10.dp))
-            HeaderIcon(Icons.Filled.Shuffle, appString(R.string.text_shuffle_5b772b), MaterialTheme.colorScheme.onSurface, enabled = tracks.isNotEmpty()) {
+            HeaderIcon(Icons.Filled.Shuffle, appString(R.string.text_shuffle_5b772b), MaterialTheme.colorScheme.onSurface, motion, enabled = tracks.isNotEmpty()) {
                 onShufflePlay(tracks)
             }
             onMix?.let { mix ->
-                HeaderIcon(Icons.Filled.GraphicEq, appString(R.string.text_mix_fd7391), MaterialTheme.colorScheme.onSurface, enabled = tracks.size >= 2) { mix() }
+                HeaderIcon(Icons.Filled.GraphicEq, appString(R.string.text_mix_fd7391), MaterialTheme.colorScheme.onSurface, motion, enabled = tracks.size >= 2) { mix() }
             }
             if (!wrap) Spacer(Modifier.weight(1f))
-            if (follow != null) com.aurora.music.ui.components.FollowButton(follow, onToggleFollow, Modifier.padding(end = 4.dp))
-            if (sortKey != null) com.aurora.music.ui.components.TrackSortButton(sortOrder, accent, enabled = tracks.size > 1) { choice ->
-                sortScope.launch { sortStore.setTrackSort(sortKey, sortOrder.pick(choice)) }
+            if (follow != null) com.aurora.music.ui.components.FollowButton(follow, onToggleFollow, motion.padding(end = 4.dp))
+            if (sortKey != null) Box(motion) {
+                com.aurora.music.ui.components.TrackSortButton(sortOrder, accent, enabled = tracks.size > 1) { choice ->
+                    sortScope.launch { sortStore.setTrackSort(sortKey, sortOrder.pick(choice)) }
+                }
             }
             if (canLikeItem && (itemKind == "album" || itemKind == "playlist" || (itemKind == "artist" && follow == null) || itemKind == com.aurora.music.foryou.MIX_KIND)) {
                 val likeTint by animateColorAsState(if (isItemLiked) accent else MaterialTheme.colorScheme.onSurface, Motion.state(), label = "like")
                 HeaderIcon(
                     if (isItemLiked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                     appString(if (isItemLiked) R.string.text_unlike_e4fc40 else R.string.text_like_c7e02c),
-                    likeTint,
+                    likeTint, motion,
                     glyph = Modifier.likePop(isItemLiked, collectionKey ?: info.title),
                     onClick = onToggleItemLike,
                 )
@@ -309,10 +316,10 @@ fun DetailScreen(
                 HeaderIcon(
                     if (allDownloaded) Icons.Filled.DownloadDone else Icons.Filled.Download,
                     appString(if (allDownloaded) R.string.text_remove_downloads_cbe8be else R.string.text_download_a479c9),
-                    downloadTint,
+                    downloadTint, motion,
                 ) { if (allDownloaded) onRemoveDownloads() else onDownloadAll() }
             }
-            if (searchable) searchToggle()
+            if (searchable) searchToggle(motion)
         }
     }
     val menuButton: @Composable (Color, Modifier) -> Unit = { tint, modifier ->
@@ -385,30 +392,18 @@ fun DetailScreen(
 
     MaterialTheme(colorScheme = albumScheme) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
-    val pageWidth = maxWidth
     val pageHeight = maxHeight
-    val wideHeader = pageWidth >= 480.dp
-    val shortViewport = maxHeight < 700.dp
-    val headerArt = when {
-        shortViewport -> 144.dp
-        maxWidth >= 1400.dp -> 232.dp
-        maxWidth >= 800.dp -> 200.dp
-        else -> 160.dp
-    }
-    val titleStyle = when {
-        shortViewport -> MaterialTheme.typography.headlineLarge
-        maxWidth >= 1400.dp -> MaterialTheme.typography.displayLarge
-        maxWidth >= 1100.dp -> MaterialTheme.typography.displayMedium
-        else -> MaterialTheme.typography.headlineLarge
-    }
+    val wideHeader = maxWidth >= 480.dp
     val padding = pagePadding(contentPadding)
-    val contentWidth = maxWidth - gutter * 2
+    val contentWidth = (maxWidth - gutter * 2).coerceAtLeast(0.dp)
     val aboutInfo = artistInfo?.takeIf {
         info.isArtist && (it.bio.isNotBlank() || it.tags.isNotEmpty() || it.country.isNotBlank() || it.yearsActive.isNotBlank())
     }
     val sideBySide = aboutInfo != null && maxWidth >= 1200.dp
     val columnGap = 32.dp
-    val popularWidth = (contentWidth - columnGap) * 0.6f
+    val aboutWidth = ((contentWidth - columnGap) * 0.4f).coerceAtLeast(0.dp)
+    val aboutProgress by animateFloatAsState(if (sideBySide) 1f else 0f, spring(stiffness = Spring.StiffnessMedium), label = "artistAbout")
+    val popularWidth = (contentWidth - (aboutWidth + columnGap) * aboutProgress).coerceAtLeast(0.dp)
 
     val isSongMix = info.typeLabel.equals("Playlist", true) || info.typeLabel.equals("Smart playlist", true) || info.typeLabel.equals("Liked", true) || itemKind == com.aurora.music.foryou.MIX_KIND
     val genres = remember(tracks, isSongMix) {
@@ -422,86 +417,74 @@ fun DetailScreen(
     fun numberOf(i: Int) = if (shown === tracks) i + 1 else positions[shown[i].id]
 
     LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = padding) {
-        if (wideHeader) item(key = "header") {
-            Column(
-                Modifier.bleed(gutter / 2).padding(top = 12.dp)
-                    .clip(panelShape())
-                    .background(Brush.verticalGradient(listOf(accent.copy(alpha = 0.28f), accent.copy(alpha = 0.06f))))
-                    .padding(start = gutter / 2, end = gutter / 2, top = 4.dp, bottom = 24.dp),
-            ) {
-                Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
-                    HeaderIcon(Icons.AutoMirrored.Filled.ArrowBack, appString(R.string.text_back_b52b36), MaterialTheme.colorScheme.onSurface,
-                        Modifier.offset(x = (-12).dp), onClick = onBack)
-                    Spacer(Modifier.weight(1f))
-                    if (onExpand != null) FullPageButton(onExpand, Modifier.offset(x = 12.dp), tint = MaterialTheme.colorScheme.onSurface)
-                    menuButton(MaterialTheme.colorScheme.onSurface, Modifier.offset(x = 12.dp))
-                }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                    Artwork(effectiveArt, info.accent, Modifier.size(headerArt), corner = if (info.isArtist) headerArt / 2 else 20.dp, animated = albumCover)
-                    Spacer(Modifier.width(if (pageWidth >= 800.dp) 32.dp else 24.dp))
-                    Column(Modifier.weight(1f)) {
-                        Eyebrow(info.typeLabel.localizedMediaType().uppercase(java.util.Locale.getDefault()), accentInk)
-                        Spacer(Modifier.height(6.dp))
-                        com.aurora.music.ui.screens.player.SourcesTitle(anchors, !info.isArtist) {
-                            Text(info.title, style = titleStyle, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = it)
+        item(key = "header") {
+            DetailHeaderLayout(wideHeader, Modifier.bleed(gutter)) { wide ->
+                if (wide) {
+                    WideDetailHeader(pageHeight, gutter, accent) { headerArt, artGap, titleStyle ->
+                        Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
+                            HeaderIcon(Icons.AutoMirrored.Filled.ArrowBack, appString(R.string.text_back_b52b36), MaterialTheme.colorScheme.onSurface,
+                                Modifier.offset(x = (-12).dp), onClick = onBack)
+                            Spacer(Modifier.weight(1f))
+                            if (onExpand != null) FullPageButton(onExpand, Modifier.offset(x = 12.dp), tint = MaterialTheme.colorScheme.onSurface)
+                            menuButton(MaterialTheme.colorScheme.onSurface, Modifier.offset(x = 12.dp))
                         }
-                        if (description != null) {
-                            Spacer(Modifier.height(4.dp))
-                            Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                            Artwork(effectiveArt, info.accent, Modifier.size(headerArt), corner = if (info.isArtist) headerArt / 2 else 20.dp, animated = albumCover)
+                            Spacer(Modifier.width(artGap))
+                            Column(Modifier.weight(1f)) {
+                                Eyebrow(info.typeLabel.localizedMediaType().uppercase(java.util.Locale.getDefault()), accentInk)
+                                Spacer(Modifier.height(6.dp))
+                                com.aurora.music.ui.screens.player.SourcesTitle(anchors, !info.isArtist) {
+                                    Text(info.title, style = titleStyle, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = it.animateContentSize(Motion.state()))
+                                }
+                                if (description != null) {
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.animateContentSize(Motion.state()))
+                                }
+                                Spacer(Modifier.height(8.dp))
+                                MetaLine(albumArtist, onArtist, metaParts, MaterialTheme.colorScheme.onSurface, MaterialTheme.colorScheme.onSurfaceVariant)
+                                Spacer(Modifier.height(16.dp))
+                                actionsRow(Modifier.fillMaxWidth(), true)
+                            }
                         }
-                        Spacer(Modifier.height(8.dp))
-                        MetaLine(albumArtist, onArtist, metaParts, MaterialTheme.colorScheme.onSurface, MaterialTheme.colorScheme.onSurfaceVariant)
-                        Spacer(Modifier.height(16.dp))
-                        actionsRow(Modifier.fillMaxWidth(), true)
+                    }
+                } else {
+                    Column(Modifier.fillMaxWidth()) {
+                        Box(Modifier.fillMaxWidth().height(minOf(420.dp, pageHeight * 0.55f))) {
+                            Box(Modifier.matchParentSize().detailArtworkFade()) {
+                                Artwork(effectiveArt, info.accent, Modifier.matchParentSize(), corner = 0.dp, animated = albumCover)
+                                Box(Modifier.fillMaxWidth().height(130.dp).background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.45f), Color.Transparent))))
+                            }
+                            Row(Modifier.fillMaxWidth().padding(top = 4.dp, start = gutter - 12.dp, end = gutter - 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                HeaderIcon(Icons.AutoMirrored.Filled.ArrowBack, appString(R.string.text_back_b52b36), Color.White, onClick = onBack)
+                                Spacer(Modifier.weight(1f))
+                                if (onExpand != null) FullPageButton(onExpand, tint = Color.White)
+                                menuButton(Color.White, Modifier)
+                            }
+                            // the art fades into the page, so light pages need dark type under the title
+                            val lightPage = MaterialTheme.colorScheme.background.luminance() > 0.5f
+                            val ink = if (lightPage) MaterialTheme.colorScheme.onSurface else Color.White
+                            Column(Modifier.align(Alignment.BottomStart).padding(start = gutter, end = gutter, bottom = 14.dp)) {
+                                Eyebrow(info.typeLabel.localizedMediaType().uppercase(java.util.Locale.getDefault()), if (lightPage) MaterialTheme.colorScheme.primary else accent)
+                                Spacer(Modifier.height(6.dp))
+                                com.aurora.music.ui.screens.player.SourcesTitle(anchors, !info.isArtist) {
+                                    Text(info.title, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Black, color = ink,
+                                        maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = it)
+                                }
+                                if (description != null) {
+                                    Spacer(Modifier.height(2.dp))
+                                    Text(description, style = MaterialTheme.typography.bodyMedium, color = ink.copy(alpha = 0.85f),
+                                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                }
+                                Spacer(Modifier.height(4.dp))
+                                MetaLine(albumArtist, onArtist, metaParts, ink, ink.copy(alpha = 0.85f))
+                            }
+                        }
+                        actionsRow(Modifier.fillMaxWidth().padding(horizontal = gutter, vertical = 8.dp), false)
                     }
                 }
-            }
-        }
-        if (!wideHeader) item(key = "header") {
-            Column(Modifier.bleed(gutter)) {
-                Box(Modifier.fillMaxWidth().height(minOf(420.dp, pageHeight * 0.55f))) {
-                    Artwork(effectiveArt, info.accent, Modifier.matchParentSize(), corner = 0.dp, animated = albumCover)
-                    Box(
-                        Modifier.matchParentSize().background(
-                            Brush.verticalGradient(
-                                colorStops = arrayOf(
-                                    0f to Color.Transparent,
-                                    0.42f to MaterialTheme.colorScheme.background.copy(alpha = 0.10f),
-                                    0.74f to MaterialTheme.colorScheme.background.copy(alpha = 0.72f),
-                                    1f to MaterialTheme.colorScheme.background,
-                                )
-                            )
-                        )
-                    )
-                    Box(Modifier.fillMaxWidth().height(130.dp).background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.45f), Color.Transparent))))
-                    Row(Modifier.fillMaxWidth().padding(top = 4.dp, start = gutter - 12.dp, end = gutter - 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        HeaderIcon(Icons.AutoMirrored.Filled.ArrowBack, appString(R.string.text_back_b52b36), Color.White, onClick = onBack)
-                        Spacer(Modifier.weight(1f))
-                        if (onExpand != null) FullPageButton(onExpand, tint = Color.White)
-                        menuButton(Color.White, Modifier)
-                    }
-                    // the art fades into the page, so light pages need dark type under the title
-                    val lightPage = MaterialTheme.colorScheme.background.luminance() > 0.5f
-                    val ink = if (lightPage) MaterialTheme.colorScheme.onSurface else Color.White
-                    Column(Modifier.align(Alignment.BottomStart).padding(start = gutter, end = gutter, bottom = 14.dp)) {
-                        Eyebrow(info.typeLabel.localizedMediaType().uppercase(java.util.Locale.getDefault()), if (lightPage) MaterialTheme.colorScheme.primary else accent)
-                        Spacer(Modifier.height(6.dp))
-                        com.aurora.music.ui.screens.player.SourcesTitle(anchors, !info.isArtist) {
-                            Text(info.title, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Black, color = ink,
-                                maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = it)
-                        }
-                        if (description != null) {
-                            Spacer(Modifier.height(2.dp))
-                            Text(description, style = MaterialTheme.typography.bodyMedium, color = ink.copy(alpha = 0.85f),
-                                maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        }
-                        Spacer(Modifier.height(4.dp))
-                        MetaLine(albumArtist, onArtist, metaParts, ink, ink.copy(alpha = 0.85f))
-                    }
-                }
-                actionsRow(Modifier.fillMaxWidth().padding(horizontal = gutter, vertical = 8.dp), false)
             }
         }
 
@@ -534,11 +517,7 @@ fun DetailScreen(
         }
 
         if (genres.size > 1) item(key = "genres") {
-            FlowRow(
-                Modifier.fillMaxWidth().padding(top = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
+            ReflowingRow(8.dp, 8.dp, Modifier.fillMaxWidth().padding(top = 16.dp)) { motion ->
                 (listOf<String?>(null) + genres).forEach { genre ->
                     val selected = if (genre == null) genreFilter == null else genreFilter.equals(genre, true)
                     val chipInk by animateColorAsState(if (selected) accent else MaterialTheme.colorScheme.onSurface, Motion.state(), label = "genreInk")
@@ -549,7 +528,7 @@ fun DetailScreen(
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = if (selected) FontWeight.Black else FontWeight.Medium,
                         color = chipInk,
-                        modifier = Modifier
+                        modifier = motion
                             .paperClip(RoundedCornerShape(50))
                             .background(chipFill)
                             .border(1.dp, chipLine, com.aurora.music.ui.theme.paperSquare(RoundedCornerShape(50)))
@@ -571,29 +550,27 @@ fun DetailScreen(
                     onAction = { popularExpanded = !popularExpanded },
                 )
             }
-            if (sideBySide) {
-                item(key = "popular-about") {
-                    Row(Modifier.fillMaxWidth().padding(top = 28.dp)) {
-                        Column(Modifier.weight(0.6f)) {
+            if (popular.isNotEmpty() || sideBySide) {
+                item(key = "popular") {
+                    Row(Modifier.fillMaxWidth().animateContentSize(Motion.state()).padding(top = 28.dp)) {
+                        Column(Modifier.width(popularWidth)) {
                             popularHeader(Modifier)
                             Spacer(Modifier.height(PageMetrics.HeaderToContent))
                             repeat(minOf(popular.size, PopularPreview)) { i -> trackRow(popular, i, i + 1, Modifier) }
                             if (popular.isEmpty() && tracks.isNotEmpty()) EmptyState(Icons.Filled.Search, appString(R.string.text_no_results_b993b0))
                         }
-                        Spacer(Modifier.width(columnGap))
-                        ArtistAbout(aboutInfo, accent, Modifier.weight(0.4f), card = true)
+                        if (aboutInfo != null && aboutProgress > 0f) {
+                            Box(Modifier.weight(1f).clipToBounds()) {
+                                ArtistAbout(aboutInfo, accent, Modifier.wrapContentWidth(Alignment.Start, unbounded = true)
+                                    .width(aboutWidth + columnGap).padding(start = columnGap), card = true)
+                            }
+                        }
                     }
                 }
                 if (popular.size > PopularPreview) items(popular.size - PopularPreview) { j ->
                     val i = j + PopularPreview
                     trackRow(popular, i, i + 1, Modifier.width(popularWidth))
                 }
-            } else if (popular.isNotEmpty()) {
-                item(key = "popular") {
-                    popularHeader(Modifier.padding(top = 28.dp))
-                    Spacer(Modifier.height(PageMetrics.HeaderToContent))
-                }
-                items(popular.size) { i -> trackRow(popular, i, i + 1, Modifier) }
             } else if (tracks.isNotEmpty()) {
                 item(key = "empty") { EmptyState(Icons.Filled.Search, appString(R.string.text_no_results_b993b0)) }
             }
@@ -613,8 +590,10 @@ fun DetailScreen(
                     }
                 }
             }
-            if (!sideBySide && aboutInfo != null) item(key = "about") {
-                ArtistAbout(aboutInfo, accent, Modifier.padding(top = PageMetrics.SectionGap), card = false)
+            if (aboutInfo != null) item(key = "about") {
+                AnimatedVisibility(!sideBySide) {
+                    ArtistAbout(aboutInfo, accent, Modifier.padding(top = PageMetrics.SectionGap), card = false)
+                }
             }
         } else {
             item(key = "columns") {
@@ -648,16 +627,52 @@ fun DetailScreen(
     }
 }
 
+@Composable
+private fun WideDetailHeader(
+    pageHeight: Dp,
+    gutter: Dp,
+    accent: Color,
+    content: @Composable (art: Dp, gap: Dp, title: TextStyle) -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val heightRoom = ((pageHeight - 620.dp) / 160.dp).coerceIn(0f, 1f)
+        val widthRoom = ((maxWidth - 640.dp) / 240.dp).coerceIn(0f, 1f)
+        val largeRoom = ((maxWidth - 1200.dp) / 200.dp).coerceIn(0f, 1f)
+        val art = lerp(144.dp, lerp(lerp(160.dp, 200.dp, widthRoom), 232.dp, largeRoom), heightRoom)
+        val typography = MaterialTheme.typography
+        val mediumTitle = lerpTextStyle(typography.headlineLarge, typography.displayMedium,
+            ((maxWidth - 1000.dp) / 160.dp).coerceIn(0f, 1f) * heightRoom)
+        Column(
+            Modifier.padding(start = gutter / 2, end = gutter / 2, top = 12.dp)
+                .detailHeaderGlow(accent)
+                .padding(start = gutter / 2, end = gutter / 2, top = 4.dp, bottom = 24.dp),
+        ) {
+            content(art, lerp(24.dp, 32.dp, widthRoom), lerpTextStyle(mediumTitle, typography.displayLarge, largeRoom * heightRoom))
+        }
+    }
+}
+
+@Composable
+private fun DetailHeaderLayout(wide: Boolean, modifier: Modifier, content: @Composable (Boolean) -> Unit) {
+    // The transition keeps a composition for each mode. Both need the current cover size and callbacks mid-drag.
+    val latestContent by rememberUpdatedState(content)
+    AnimatedContent(
+        targetState = wide,
+        modifier = modifier,
+        transitionSpec = {
+            (fadeIn(Motion.enter()) togetherWith fadeOut(Motion.exit()))
+                .using(SizeTransform(clip = false) { _, _ -> spring(stiffness = Spring.StiffnessMedium) })
+        },
+        label = "detailHeaderLayout",
+    ) { latestContent(it) }
+}
+
 private fun Modifier.bleed(amount: Dp): Modifier = layout { measurable, constraints ->
     val extra = amount.roundToPx()
     val width = constraints.maxWidth + extra * 2
     val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
     layout(constraints.maxWidth, placeable.height) { placeable.place(-extra, 0) }
 }
-
-@Composable
-private fun panelShape(): Shape =
-    if (LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA) RoundedCornerShape(themedCorner(28.dp)) else MaterialTheme.shapes.extraLarge
 
 private fun totalLength(seconds: Int): String {
     val minutes = ((seconds + 30) / 60).coerceAtLeast(1)
@@ -748,13 +763,13 @@ private fun ArtistAbout(info: ArtistInfo, accent: Color, modifier: Modifier, car
             }
             if (info.tags.isNotEmpty()) {
                 Spacer(Modifier.height(10.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ReflowingRow(8.dp, 8.dp) { motion ->
                     info.tags.forEach { tag ->
                         Text(
                             tag,
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Medium,
-                            modifier = Modifier.paperClip(RoundedCornerShape(50))
+                            modifier = motion.paperClip(RoundedCornerShape(50))
                                 .background(if (card) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerHigh)
                                 .padding(horizontal = 12.dp, vertical = 6.dp),
                         )

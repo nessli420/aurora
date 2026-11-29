@@ -1,5 +1,8 @@
 package com.aurora.music.ui.screens.library
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.animateContentSize
+
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -10,7 +13,6 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,7 +24,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -66,6 +72,7 @@ import com.aurora.music.model.LibraryLayout
 import com.aurora.music.model.LibrarySort
 import com.aurora.music.model.label
 import com.aurora.music.ui.components.Artwork
+import com.aurora.music.ui.components.ReflowingRow
 import com.aurora.music.ui.components.coverHover
 import com.aurora.music.ui.screens.home.DriftButton
 import com.aurora.music.ui.screens.home.DriftHeading
@@ -92,7 +99,6 @@ private val CrateMinWidth = 340.dp
 private val WallGap = 12.dp
 private val WallMinWidth = 146.dp
 private val DiscSize = 128.dp
-private val DiscGap = 30.dp
 private val TileSize = 96.dp
 
 @Composable
@@ -120,6 +126,7 @@ internal fun LibraryDriftHeader(
     val colors = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
     val inner = width - insets.start - insets.end
+    val toolbarRoom = ((width - 640.dp) / 160.dp).coerceIn(0f, 1f)
     val clock = rememberEntrance()
     Row(
         Modifier.fillMaxWidth().padding(start = insets.start, end = insets.end, top = 24.dp).rise(clock, 0),
@@ -128,7 +135,9 @@ internal fun LibraryDriftHeader(
         DriftTitle(appString(R.string.text_library_b8100f), Modifier.weight(1f))
         HeaderAction(Icons.Filled.Search, appString(R.string.text_search_bce064), onOpenSearch)
         onOpenMix?.let { HeaderAction(Icons.Filled.GraphicEq, appString(R.string.text_mix_studio_668363), it) }
-        if (state.signedIn) DriftButton(Icons.Filled.Add, appString(R.string.text_new_playlist_a5474a), iconOnly = compact, onClick = onCreate)
+        if (state.signedIn) Box(Modifier.animateContentSize()) {
+            DriftButton(Icons.Filled.Add, appString(R.string.text_new_playlist_a5474a), iconOnly = compact, onClick = onCreate)
+        }
     }
     if (!stats.isNullOrBlank() || state.views.size > 1) Row(
         Modifier.fillMaxWidth().padding(start = insets.start, end = insets.end, top = 8.dp).rise(clock, 1),
@@ -143,9 +152,9 @@ internal fun LibraryDriftHeader(
             state.views.forEach { view -> SpotlightPill(view.displayLabel, view.id == state.view) { onSelectView(view.id) } }
         }
     }
-    Row(Modifier.fillMaxWidth().padding(start = insets.start, end = insets.end, top = if (compact) 4.dp else 16.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        DriftTabs(visibleTabs.map { it.label }, visibleTabs.indexOf(filter), if (compact) type.titleMedium else type.headlineLarge, Modifier.weight(1f),
-            gap = if (compact) 16.dp else 34.dp) { onFilter(visibleTabs[it]) }
+    Row(Modifier.fillMaxWidth().padding(start = insets.start, end = insets.end, top = 4.dp + 12.dp * toolbarRoom, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        DriftTabs(visibleTabs.map { it.label }, visibleTabs.indexOf(filter), androidx.compose.ui.text.lerp(type.titleMedium, type.headlineLarge, toolbarRoom), Modifier.weight(1f),
+            gap = 16.dp + 18.dp * toolbarRoom) { onFilter(visibleTabs[it]) }
         Spacer(Modifier.width(8.dp))
         LibraryTabsMenu(tabs, canDownload, onTabs)
         if (filter != LibraryFilter.ALL) SortButton(sort, iconOnly = compact, onSort = onSort)
@@ -192,13 +201,11 @@ internal fun LibraryDriftAll(
     }
     val crateColumns = ((inner + CrateGap) / (CrateMinWidth + CrateGap)).toInt().coerceAtLeast(1)
     val wallColumns = ((inner + WallGap) / (WallMinWidth + WallGap)).toInt().coerceAtLeast(2)
-    val cell = (inner - WallGap * (wallColumns - 1)) / wallColumns
-    val discColumns = ((inner + DiscGap) / (DiscSize + DiscGap)).toInt().coerceAtLeast(2)
+    val coverColumns by animateFloatAsState(wallColumns.toFloat(), label = "albumWallColumns")
+    val cell = ((inner + WallGap) / coverColumns - WallGap).coerceAtLeast(0.dp)
     // the first album takes two cells each way and the next ones fill the two short lines beside it
     val beside = wallColumns - 2
-    val crates = remember(playlists, crateColumns) { playlists.chunked(crateColumns) }
-    val wall = remember(albums, wallColumns) { albums.drop(1 + beside * 2).chunked(wallColumns) }
-    val discs = remember(artists, discColumns) { artists.chunked(discColumns) }
+    val lead = minOf(albums.size, 1 + beside * 2)
     val clock = rememberEntrance()
     val fan = { Motion.EaseOut.transform(clock.value) }
     val heading: @Composable (LibraryFilter, Int) -> Unit = { tab, count ->
@@ -206,13 +213,16 @@ internal fun LibraryDriftAll(
             DriftHeading(tab.label, note = count.toString(), onOpen = if (tab in tabs) ({ onFilter(tab) }) else null)
         }
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = insets.start, end = insets.end, top = 20.dp, bottom = bottom)) {
-        item(contentType = "collections") {
-            FlowRow(Modifier.rise(clock, 1), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                circles.forEach { CollectionDisc(it, actions) }
+    // Each section divides the same line into its own slots. Individual lazy items keep their identity on reflow.
+    val line: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
+    LazyVerticalGrid(GridCells.Fixed(wallColumns * crateColumns), Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = insets.start, end = insets.end, top = 20.dp, bottom = bottom)) {
+        item(span = line, contentType = "collections") {
+            ReflowingRow(14.dp, 18.dp, Modifier.rise(clock, 1)) { motion ->
+                circles.forEach { CollectionDisc(it, actions, motion) }
             }
         }
-        if (playlists.isEmpty() && albums.isEmpty() && artists.isEmpty() && state.songs.isEmpty()) item(contentType = "empty") {
+        if (playlists.isEmpty() && albums.isEmpty() && artists.isEmpty() && state.songs.isEmpty()) item(span = line, contentType = "empty") {
             val guest = !state.signedIn
             Column(Modifier.padding(top = 56.dp).widthIn(max = 620.dp).rise(clock, 2)) {
                 Text(appString(R.string.text_nothing_here_yet_e89225), style = type.displayLarge.let { it.copy(fontSize = it.fontSize * 1.3f, lineHeight = it.lineHeight * 1.3f) },
@@ -223,39 +233,40 @@ internal fun LibraryDriftAll(
             }
         }
         if (playlists.isNotEmpty()) {
-            item(contentType = "heading") { heading(LibraryFilter.PLAYLISTS, playlists.size) }
-            items(crates.size, contentType = { "crates" }) { line ->
-                Row(Modifier.padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(CrateGap)) {
-                    crates[line].forEach { row -> Crate(row, actions, fan, Modifier.weight(1f)) { onOpen(row) } }
-                    repeat(crateColumns - crates[line].size) { Spacer(Modifier.weight(1f)) }
-                }
+            item(span = line, contentType = "heading") { heading(LibraryFilter.PLAYLISTS, playlists.size) }
+            items(playlists.size, key = { playlists[it].gridKey(it) },
+                span = { GridItemSpan(wallColumns) }, contentType = { "crate" }) { i ->
+                val column = i % crateColumns
+                val modifier = Modifier.animateItem().padding(start = CrateGap * column / crateColumns,
+                    end = CrateGap * (crateColumns - 1 - column) / crateColumns, bottom = 10.dp)
+                Crate(playlists[i], actions, fan, modifier) { onOpen(playlists[i]) }
             }
         }
         if (albums.isNotEmpty()) {
-            item(contentType = "heading") { heading(LibraryFilter.ALBUMS, albums.size) }
-            item(contentType = "wallLead") {
+            item(span = line, contentType = "heading") { heading(LibraryFilter.ALBUMS, albums.size) }
+            item(span = line, contentType = "wallLead") {
                 Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(WallGap)) {
                     WallCover(albums[0], cell * 2 + WallGap, true, actions) { onOpen(albums[0]) }
-                    if (beside > 0) Column(verticalArrangement = Arrangement.spacedBy(WallGap)) {
-                        albums.drop(1).take(beside * 2).chunked(beside).forEach { line ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(WallGap)) { line.forEach { row -> WallCover(row, cell, false, actions) { onOpen(row) } } }
+                    if (beside > 0) ReflowingRow(WallGap, WallGap) { motion ->
+                        for (i in 1 until lead) {
+                            val row = albums[i]
+                            Box(motion) { WallCover(row, cell, false, actions) { onOpen(row) } }
                         }
                     }
                 }
             }
-            items(wall.size, contentType = { "wall" }) { line ->
-                Row(Modifier.padding(top = WallGap), horizontalArrangement = Arrangement.spacedBy(WallGap)) {
-                    wall[line].forEach { row -> WallCover(row, cell, false, actions) { onOpen(row) } }
+            items(albums.size - lead, key = { "album:${albums[it + lead].id}" }, span = { GridItemSpan(crateColumns) }, contentType = { "wall" }) { i ->
+                val row = albums[i + lead]
+                Box(Modifier.animateItem().padding(start = WallGap * (i % wallColumns) / wallColumns, top = WallGap)
+                    .wrapContentWidth(Alignment.Start, unbounded = true)) {
+                    WallCover(row, cell, false, actions) { onOpen(row) }
                 }
             }
         }
         if (artists.isNotEmpty()) {
-            item(contentType = "heading") { heading(LibraryFilter.ARTISTS, artists.size) }
-            items(discs.size, contentType = { "artists" }) { line ->
-                Row(Modifier.padding(top = 10.dp, bottom = 12.dp)) {
-                    discs[line].forEach { row -> ArtistDisc(row, actions, Modifier.weight(1f)) { onOpen(row) } }
-                    repeat(discColumns - discs[line].size) { Spacer(Modifier.weight(1f)) }
-                }
+            item(span = line, contentType = "heading") { heading(LibraryFilter.ARTISTS, artists.size) }
+            items(artists.size, key = { "artist:${artists[it].id}" }, span = { GridItemSpan(crateColumns) }, contentType = { "artist" }) { i ->
+                ArtistDisc(artists[i], actions, Modifier.animateItem().padding(top = 10.dp, bottom = 12.dp)) { onOpen(artists[i]) }
             }
         }
     }
@@ -272,11 +283,11 @@ private fun MenuBox(row: LibRow?, actions: LibActions, modifier: Modifier = Modi
 }
 
 @Composable
-private fun CollectionDisc(tile: QuickTile, actions: LibActions) {
+private fun CollectionDisc(tile: QuickTile, actions: LibActions, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     val row = tile.row
     val shape = paperSquare(RoundedCornerShape(themedCorner(TileSize)))
-    MenuBox(row, actions) {
+    MenuBox(row, actions, modifier) {
         Column(
             Modifier.width(TileSize + 12.dp).driftLift().paperClip(MaterialTheme.shapes.medium).pressClickable(onClick = tile.onClick)
                 .pointerHoverIcon(PointerIcon.Hand).coverHover(tile.art),

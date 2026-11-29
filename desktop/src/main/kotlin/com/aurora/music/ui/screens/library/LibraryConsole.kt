@@ -1,5 +1,7 @@
 package com.aurora.music.ui.screens.library
 
+import com.aurora.music.ui.components.ReflowingRow
+
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -9,7 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,10 +26,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -44,6 +42,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,6 +50,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.lerp
@@ -106,20 +108,25 @@ private const val PREVIEW_ROWS = 6
 
 // console's browser sets a pane of tabs beside the page; narrower than that, and in every other layout, the page stands alone
 @Composable
-internal fun LibraryConsoleFrame(browser: Boolean, contentPadding: PaddingValues, side: @Composable (Modifier) -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    if (!browser) {
+internal fun LibraryConsoleFrame(console: Boolean, browser: Boolean, contentPadding: PaddingValues, side: @Composable (Modifier) -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    if (!console) {
         Column(Modifier.fillMaxSize(), content = content)
         return
     }
     val insets = LocalLibInsets.current
     val clock = rememberEntrance()
+    val reveal by animateFloatAsState(if (browser) 1f else 0f, label = "libraryConsoleSide")
+    val page = remember { movableContentOf<@Composable ColumnScope.() -> Unit> { body -> Column(Modifier.fillMaxSize(), content = body) } }
     Row(
-        Modifier.fillMaxSize().padding(start = insets.start, end = insets.end, top = 20.dp, bottom = contentPadding.calculateBottomPadding() + 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(PaneGap),
+        Modifier.fillMaxSize().padding(start = insets.start * reveal, end = insets.end * reveal, top = 20.dp * reveal,
+            bottom = (contentPadding.calculateBottomPadding() + 12.dp) * reveal),
     ) {
-        side(Modifier.width(SideWidth).fillMaxHeight().rise(clock, 0))
-        CompositionLocalProvider(LocalLibInsets provides LibInsets(PaneInset, PaneInset)) {
-            ConsoleModule(Modifier.weight(1f).fillMaxHeight().rise(clock, 1), padding = PaddingValues(0.dp), lift = false, content = content)
+        if (reveal > 0f) Box(Modifier.width((SideWidth + PaneGap) * reveal).clipToBounds()) {
+            side(Modifier.wrapContentWidth(Alignment.Start, unbounded = true).width(SideWidth).fillMaxHeight().graphicsLayer { alpha = reveal }.rise(clock, 0))
+        }
+        CompositionLocalProvider(LocalLibInsets provides LibInsets(lerp(insets.start, PaneInset, reveal), lerp(insets.end, PaneInset, reveal))) {
+            if (browser) ConsoleModule(Modifier.weight(1f).fillMaxHeight().rise(clock, 1), padding = PaddingValues(0.dp), lift = false) { page(content) }
+            else Box(Modifier.weight(1f).fillMaxHeight()) { page(content) }
         }
     }
 }
@@ -328,7 +335,6 @@ internal fun LibraryConsoleAll(
         if (onOpenMix != null) add(QuickTile(appString(R.string.text_mix_studio_668363), "", Icons.Filled.GraphicEq, "", onClick = onOpenMix))
     }
     val clock = rememberEntrance()
-    val line: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // side by side each list scrolls by itself and shows everything it has
         if (browser && lists.isNotEmpty() && maxWidth >= ListMinWidth * lists.size) Column(
@@ -343,16 +349,16 @@ internal fun LibraryConsoleAll(
                     }
                 }
             }
-        } else LazyVerticalGrid(
-            columns = GridCells.Adaptive(104.dp),
+        } else LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = insets.start, end = insets.end, top = 6.dp, bottom = bottom),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            items(cells.size, contentType = { "cell" }) { i -> HubCell(cells[i], actions, Modifier.rise(clock, 0)) }
-            if (pinned.isNotEmpty()) item(span = line, contentType = "pinned") { PinChips(pinned, actions, onOpen, Modifier.rise(clock, 1)) }
-            if (lists.isEmpty() && state.songs.isEmpty()) item(span = line, contentType = "empty") {
+            if (cells.isNotEmpty()) item(contentType = "cells") {
+                QuickTileGrid(cells.size, minWidth = 104.dp, gap = 8.dp) { i, modifier -> HubCell(cells[i], actions, modifier.rise(clock, 0)) }
+            }
+            if (pinned.isNotEmpty()) item(contentType = "pinned") { PinChips(pinned, actions, onOpen, Modifier.rise(clock, 1)) }
+            if (lists.isEmpty() && state.songs.isEmpty()) item(contentType = "empty") {
                 val guest = !state.signedIn
                 ConsoleModule(Modifier.fillMaxWidth().rise(clock, 2)) {
                     EmptyState(Icons.Filled.LibraryMusic, appString(R.string.text_nothing_here_yet_e89225),
@@ -361,7 +367,7 @@ internal fun LibraryConsoleAll(
                 }
             }
             lists.forEachIndexed { i, (tab, rows) ->
-                item(key = tab.name, span = line, contentType = "list") {
+                item(key = tab.name, contentType = "list") {
                     // shortcut: a stacked list previews only its first rows and its header opens the whole tab, make the rows lazy items before showing more
                     HubList(tab.label, rows.size, if (i == 0) Modifier.rise(clock, 2) else Modifier, if (tab in tabs) ({ onFilter(tab) }) else null) {
                         rows.take(PREVIEW_ROWS).forEach { row -> LibListItem(row, emptyList(), actions) { onOpen(row) } }
@@ -396,10 +402,10 @@ private fun HubCell(tile: QuickTile, actions: LibActions, modifier: Modifier) {
 private fun PinChips(pins: List<LibRow>, actions: LibActions, onOpen: (LibRow) -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val shape = MaterialTheme.shapes.medium
-    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    ReflowingRow(8.dp, 8.dp, modifier) { motion ->
         pins.forEach { pin ->
             val tint = spotlightTint(pin.art, pin.accent)
-            MenuBox(pin, actions) {
+            MenuBox(pin, actions, motion) {
                 Row(
                     Modifier.height(48.dp).widthIn(max = 240.dp).paperFrame(shape, { background(tint) }, fill = tint)
                         .then(if (isSelected(pin)) Modifier.border(2.dp, colors.primary, paperSquare(shape)) else Modifier)
