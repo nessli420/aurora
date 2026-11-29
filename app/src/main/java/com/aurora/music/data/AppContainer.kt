@@ -5,7 +5,9 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
 
 import android.content.Context
+import android.app.job.JobInfo
 import android.os.Build
+import android.os.PowerManager
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -21,6 +23,7 @@ import com.aurora.music.data.remote.appClientInfo
 import com.aurora.music.data.remote.SpotifyClient
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.flowOn
@@ -31,12 +34,15 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-class AppContainer(context: Context) {
+class AppContainer(context: Context, private val hasVisibleActivity: () -> Boolean) {
 
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -147,6 +153,7 @@ class AppContainer(context: Context) {
         copyExtension = extensions::copyAudio,
         copyCached = audioCache::copyTo,
         downloadUrlResolverProvider = { backend?.let { source -> { id, bitrate, lossless -> source.downloadUrl(id, bitrate, lossless) } } },
+        automaticDownloadsAllowed = { source -> backend === source && playlistDownloadsAllowed() },
     )
 
     private val sourceLocalizer = SourceLocalizer(localMergeSession, downloadManager,
@@ -374,11 +381,10 @@ class AppContainer(context: Context) {
     @Volatile
     private var offlineToggle: Boolean = false
 
-    @Volatile
-    private var networkUp: Boolean = true
-
-    @Volatile
-    private var onWifi: Boolean = true
+    private data class Connection(val online: Boolean, val wifi: Boolean)
+    private val connection = MutableStateFlow<Connection?>(null)
+    private val networkUp: Boolean get() = connection.value?.online ?: true
+    private val onWifi: Boolean get() = connection.value?.wifi ?: true
 
     @Volatile
     private var streamWifi: Int = 0
@@ -391,6 +397,13 @@ class AppContainer(context: Context) {
 
     @Volatile
     private var mobileDataDownloads: Boolean = false
+
+    // Wait for both stored preferences and a validated network before starting unattended downloads.
+    private val playlistNetworkAllowed = kotlinx.coroutines.flow.combine(
+        settingsStore.offlineMode, settingsStore.mobileDataDownloads, connection,
+    ) { offline, mobileData, network -> network?.let { downloadAllowed(offline, it.online, it.wifi, mobileData) } }
+        .stateIn(scope, SharingStarted.Eagerly, null)
+    private val powerManager = appContext.getSystemService(PowerManager::class.java)
 
     val vocalAnalysis = VocalAnalysis(appContext, canStream) { uri ->
         youtubeResolver.resolveSentinel(android.net.Uri.parse(uri))
@@ -479,7 +492,31 @@ class AppContainer(context: Context) {
         hiddenSongs = { hiddenSongs.value },
         mixes = { madeForYou.detail(it) },
         ownPlaylists = localStore,
+        onPlaylistDeleted = { account, id -> settingsStore.setPlaylistAutoDownload(account, id, false) },
     )
+
+    private val scheduledPlaylistJob = java.util.concurrent.atomic.AtomicReference<Job?>(null)
+    private fun playlistDownloadsAllowed() = (hasVisibleActivity() || scheduledPlaylistJob.get()?.isActive == true) &&
+        playlistNetworkAllowed.value == true && powerManager?.isPowerSaveMode != true
+
+    val playlistAutoDownloads = PlaylistAutoDownloads(scope, settingsStore, repository, { backend },
+        ::playlistDownloadsAllowed, appRefreshAllowed = hasVisibleActivity)
+
+    internal suspend fun runPlaylistDownloadJob() {
+        if (!sessionReady.filterNotNull().first() || !playlistNetworkAllowed.filterNotNull().first()) return
+        if (powerManager?.isPowerSaveMode == true) return
+        // Cancellation closes the permit immediately, even if a provider is still returning from I/O.
+        val job = currentCoroutineContext().job
+        scheduledPlaylistJob.set(job)
+        try {
+            val tracks = playlistAutoDownloads.refreshNow()
+            downloadManager.states.first { states ->
+                tracks.none { id -> states[id] is DownloadState.Queued || states[id] is DownloadState.Downloading }
+            }
+        } finally {
+            scheduledPlaylistJob.compareAndSet(job, null)
+        }
+    }
 
     val madeForYou by lazy {
         com.aurora.music.foryou.MadeForYou(repository, playHistory, java.io.File(appContext.filesDir, "made-for-you.json"),
@@ -511,6 +548,7 @@ class AppContainer(context: Context) {
 
     private suspend fun onAccountChanged(session: Session?) {
         recomputeOffline()
+        playlistAutoDownloads.refresh()
         sonicEngine.cancel()
         withContext(Dispatchers.IO) { sonicStore.selectAccount(session?.accountKey().orEmpty()) }
         if (session != null) prefetchLocalIndex()
@@ -534,6 +572,21 @@ class AppContainer(context: Context) {
                 android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, true, mediaStoreObserver)
         }
         scope.launch { followMediaStore() }
+        scope.launch {
+            kotlinx.coroutines.flow.combine(playlistNetworkAllowed, offline, libraryReload) { allowed, offline, _ -> allowed == true && !offline }
+                .collect { if (it) playlistAutoDownloads.refresh() }
+        }
+        scope.launch {
+            kotlinx.coroutines.flow.combine(settingsStore.session, settingsStore.autoDownloadPlaylists,
+                settingsStore.offlineMode, settingsStore.mobileDataDownloads) { session, playlists, offline, mobile ->
+                val account = session?.accountKey()
+                when {
+                    offline || session == null || session.type == ServerType.LOCAL || playlists.none { it.account == account } -> null
+                    mobile -> JobInfo.NETWORK_TYPE_ANY
+                    else -> JobInfo.NETWORK_TYPE_UNMETERED
+                }
+            }.distinctUntilChanged().collect { PlaylistDownloadJob.update(appContext, it) }
+        }
         scope.launch { offline.drop(1).collect { madeForYou.recheck() } }
         scope.launch { madeForYou.warm() }
         scope.launch { runCatching { moveStationLikes(localStore, settingsStore, radioBrowser::byUuids) } }
@@ -614,20 +667,20 @@ class AppContainer(context: Context) {
         fun hasInternet(caps: NetworkCapabilities?) = caps != null &&
             caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
             caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
-        runCatching {
-            val caps = cm.getNetworkCapabilities(cm.activeNetwork)
-            networkUp = hasInternet(caps)
-            onWifi = caps?.let { it.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || it.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) } ?: true
+        fun publishConnectivity(online: Boolean, wifi: Boolean) {
+            connection.value = Connection(online, wifi)
+            recomputeOffline()
+            recomputeBitrate()
         }
-        recomputeOffline(); recomputeBitrate()
+        fun publishCapabilities(caps: NetworkCapabilities?) = publishConnectivity(hasInternet(caps),
+            caps?.let { it.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || it.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) } ?: true)
+        runCatching {
+            publishCapabilities(cm.getNetworkCapabilities(cm.activeNetwork))
+        }
         runCatching {
             cm.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
-                override fun onLost(network: Network) { networkUp = false; recomputeOffline() }
-                override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
-                    networkUp = hasInternet(caps)
-                    onWifi = caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
-                    recomputeOffline(); recomputeBitrate()
-                }
+                override fun onLost(network: Network) = publishConnectivity(false, onWifi)
+                override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) = publishCapabilities(caps)
             })
         }
     }

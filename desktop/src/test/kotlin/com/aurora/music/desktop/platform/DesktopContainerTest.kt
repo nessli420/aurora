@@ -38,6 +38,7 @@ import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.Base64
+import java.util.concurrent.CopyOnWriteArrayList
 import javax.imageio.ImageIO
 
 class DesktopContainerTest {
@@ -210,6 +211,61 @@ class DesktopContainerTest {
                 val collection = downloadManager.collections.await { it.isNotEmpty() }.single()
                 assertArrayEquals(cover, File(downloadManager.get("s1")!!.coverPath).readBytes())
                 assertArrayEquals(cover, File(collection.coverPath).readBytes())
+            }
+        }
+    }
+
+    @Test fun followedPlaylistDownloadsCurrentTracksAndLaterEditsWithoutOpeningItsPage() {
+        MockWebServer().use { server ->
+            val playlists = mapOf("p1" to CopyOnWriteArrayList(listOf("s1")), "p2" to CopyOnWriteArrayList<String>())
+            server.dispatcher = object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest): MockResponse {
+                    val url = requireNotNull(request.requestUrl)
+                    val payload = when (url.encodedPath) {
+                        "/rest/getPlaylist.view" -> {
+                            val id = url.queryParameter("id")
+                            val members = playlists[id] ?: return MockResponse().setResponseCode(404)
+                            val entries = members.joinToString(",") { """{"id":"$it","title":"$it"}""" }
+                            ""","playlist":{"id":"$id","name":"$id","songCount":${members.size},"entry":[$entries]}"""
+                        }
+                        "/rest/updatePlaylist.view" -> {
+                            val members = playlists[url.queryParameter("playlistId")] ?: return MockResponse().setResponseCode(404)
+                            members.addAll(url.queryParameterValues("songIdToAdd").filterNotNull())
+                            ""
+                        }
+                        "/rest/stream.view" -> return MockResponse().setBody("audio-${url.queryParameter("id")}")
+                        else -> return MockResponse().setResponseCode(404)
+                    }
+                    return MockResponse().setHeader("Content-Type", "application/json")
+                        .setBody("""{"subsonic-response":{"status":"ok"$payload}}""")
+                }
+            }
+            server.start()
+            container {
+                sessionReady.await { it != null }
+                val account = subsonic.copy(server = server.url("/").toString().trimEnd('/'))
+                applySession(account)
+                settingsStore.setPlaylistAutoDownload(account.accountKey(), "p1", true)
+                downloadManager.downloads.await { "s1" in it }
+                assertTrue(repository.addToPlaylist("p1", listOf("s2")))
+                val saved = downloadManager.downloads.await { "s2" in it }
+                assertEquals("audio-s2", File(saved.getValue("s2").audioPath).readText())
+                downloadManager.collections.await { lists -> lists.any { it.id == "p1" && it.trackIds == listOf("s1", "s2") } }
+
+                settingsStore.setOfflineMode(true)
+                offline.await { it }
+                playlists.getValue("p1").add("s3")
+                settingsStore.setOfflineMode(false)
+                downloadManager.downloads.await { "s3" in it }
+
+                settingsStore.setPlaylistAutoDownload(account.accountKey(), "p1", false)
+                assertTrue(repository.addToPlaylist("p1", listOf("s4")))
+                assertTrue(repository.addToPlaylist("p2", listOf("other")))
+                settingsStore.setPlaylistAutoDownload(account.accountKey(), "p2", true)
+                val after = downloadManager.downloads.await { "other" in it }
+                assertEquals(setOf("s1", "s2", "s3", "other"), after.keys)
+                assertEquals(listOf("s1", "s2", "s3"), downloadManager.collections.value.single { it.id == "p1" }.trackIds)
+                assertTrue(after.values.all { File(it.audioPath).isFile })
             }
         }
     }

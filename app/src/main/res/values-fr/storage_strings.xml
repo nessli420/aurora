@@ -113,4 +113,5 @@
     </plurals>
     <string name="storage_size_kb">%1$d Ko</string>
     <string name="storage_mobile_data">Autoriser les téléchargements via les données mobiles</string>
+    <string name="playlist_auto_download">Télécharger automatiquement les morceaux</string>
 </resources>

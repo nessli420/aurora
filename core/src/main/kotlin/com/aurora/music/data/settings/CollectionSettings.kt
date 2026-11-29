@@ -24,6 +24,8 @@ interface CollectionSettings {
     suspend fun savePodcast(p: Podcast): Preferences
     suspend fun deletePodcast(feedUrl: String): Preferences
     val likedPlaylists: Flow<Set<String>>
+    val autoDownloadPlaylists: Flow<Set<AutoDownloadPlaylist>>
+    suspend fun setPlaylistAutoDownload(account: String, id: String, enabled: Boolean)
     val recentSearches: Flow<List<String>>
     suspend fun addRecentSearch(query: String)
     suspend fun removeRecentSearch(query: String): Preferences
@@ -94,6 +96,23 @@ internal class CollectionSettingsStore(private val dataStore: DataStore<Preferen
 
     // persisted locally because subsonic has no playlist-star
     override val likedPlaylists: Flow<Set<String>> = dataStore.data.map { it[Keys.LIKED_PLAYLISTS] ?: emptySet() }.distinctUntilChanged().flowOn(Dispatchers.Default)
+
+    private fun autoDownloads(json: String?): Set<AutoDownloadPlaylist> =
+        gson.parseList<AutoDownloadPlaylist?>(json).filterNotNull().filter { !it.account.isNullOrBlank() && !it.id.isNullOrBlank() }.toSet()
+
+    override val autoDownloadPlaylists = dataStore.data.map { it[Keys.AUTO_DOWNLOAD_PLAYLISTS] }
+        .distinctUntilChanged().map(::autoDownloads).flowOn(Dispatchers.Default)
+
+    override suspend fun setPlaylistAutoDownload(account: String, id: String, enabled: Boolean) {
+        if (account.isBlank() || id.isBlank()) return
+        val playlist = AutoDownloadPlaylist(account, id)
+        dataStore.edit { p ->
+            val previous = autoDownloads(p[Keys.AUTO_DOWNLOAD_PLAYLISTS])
+            if ((playlist in previous) != enabled) {
+                p[Keys.AUTO_DOWNLOAD_PLAYLISTS] = gson.toJson(if (enabled) previous + playlist else previous - playlist)
+            }
+        }
+    }
 
     override val recentSearches: Flow<List<String>> = dataStore.data.map { it[Keys.RECENT_SEARCHES] }.distinctUntilChanged().map { gson.parseList<String>(it) }.flowOn(Dispatchers.Default)
 

@@ -1,6 +1,9 @@
 package com.aurora.music
 
+import android.app.Activity
 import android.app.Application
+import android.app.Application.ActivityLifecycleCallbacks
+import android.os.Bundle
 import android.util.Log
 import coil.size.pxOrElse
 import com.aurora.music.data.AppContainer
@@ -17,7 +20,9 @@ class AuroraApplication : Application(), coil.ImageLoaderFactory, androidx.lifec
     override val defaultViewModelProviderFactory: androidx.lifecycle.ViewModelProvider.Factory
         get() = androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.getInstance(this)
 
-    private val built = FutureTask(Callable { AppContainer(this).also { it.aiDjMode } })
+    @Volatile private var startedActivities = 0
+    internal val hasVisibleActivity: Boolean get() = startedActivities > 0
+    private val built = FutureTask(Callable { AppContainer(this, ::hasVisibleActivity).also { it.aiDjMode } })
     @Volatile private var builder: Thread? = null
 
     // throws like the old lateinit before onCreate or from inside the build, so a provider never waits forever
@@ -32,6 +37,15 @@ class AuroraApplication : Application(), coil.ImageLoaderFactory, androidx.lifec
 
     override fun onCreate() {
         super.onCreate()
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            override fun onActivityStarted(activity: Activity) { startedActivities++ }
+            override fun onActivityStopped(activity: Activity) { startedActivities-- }
+            override fun onActivityCreated(activity: Activity, state: Bundle?) {}
+            override fun onActivityResumed(activity: Activity) {}
+            override fun onActivityPaused(activity: Activity) {}
+            override fun onActivitySaveInstanceState(activity: Activity, state: Bundle) {}
+            override fun onActivityDestroyed(activity: Activity) {}
+        })
         AppLog.sink = { level, tag, message, error ->
             when (level) {
                 AppLog.Level.DEBUG -> if (error == null) Log.d(tag, message) else Log.d(tag, message, error)

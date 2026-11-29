@@ -269,11 +269,11 @@ class JellyfinBackend(
             }
             "playlist" -> {
                 val p = client.api.item(uid, id)
-                val tracks = runCatching {
-                    client.api.playlistItems(id, mapOf("userId" to uid, "Fields" to "MediaSources,Genres,DateCreated")).Items
-                }.getOrDefault(emptyList()).map { it.toSong() }
+                val page = client.api.playlistItems(id, mapOf("userId" to uid, "Fields" to "MediaSources,Genres,DateCreated"))
+                val tracks = page.Items.map { it.toSong() }
+                val total = maxOf(page.TotalRecordCount, tracks.size)
                 DetailData(
-                    DetailInfo(p.Name ?: "Playlist", "${tracks.size} songs", client.coverArtUrl(p.imageId()), accentArgbFor(p.Id), false, tracks.size, "Playlist",
+                    DetailInfo(p.Name ?: "Playlist", "$total songs", client.coverArtUrl(p.imageId()), accentArgbFor(p.Id), false, total, "Playlist",
                         editableDescription = p.Overview.orEmpty(), description = p.Overview.orEmpty()),
                     tracks,
                 )
@@ -292,6 +292,7 @@ class JellyfinBackend(
     override suspend fun collectionTracks(kind: String, id: String): List<Song> {
         if (kind !in listOf("artist", "album", "playlist")) return super.collectionTracks(kind, id)
         val result = mutableListOf<Song>()
+        var playlistTotal: Int? = null
         while (true) {
             val params = mutableMapOf("Fields" to "MediaSources,Genres,DateCreated,ArtistItems", "StartIndex" to "${result.size}", "Limit" to "200")
             val page = if (kind == "playlist") client.api.playlistItems(id, params + ("userId" to uid)) else {
@@ -300,6 +301,10 @@ class JellyfinBackend(
                 if (kind == "artist") { params["ArtistIds"] = id; params["Recursive"] = "true" }
                 else params["ParentId"] = id
                 client.api.items(uid, params)
+            }
+            if (kind == "playlist") {
+                check(playlistTotal == null || playlistTotal == page.TotalRecordCount) { "The playlist changed while loading." }
+                playlistTotal = page.TotalRecordCount
             }
             if (page.Items.isEmpty()) {
                 check(result.size >= page.TotalRecordCount) { "The server returned an incomplete tracklist." }

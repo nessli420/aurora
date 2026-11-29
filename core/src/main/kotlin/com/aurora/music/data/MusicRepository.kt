@@ -118,6 +118,7 @@ class MusicRepository(
     private val ownPlaylists: LocalStore? = null,
     // reads map and dedup here, one at a time, so callers can stay on the main thread
     private val mapping: CoroutineContext = Dispatchers.Default.limitedParallelism(1),
+    private val onPlaylistDeleted: suspend (account: String, id: String) -> Unit = { _, _ -> },
 ) {
     private val backend: MediaBackend? get() = backendProvider()
     private val offline: Boolean get() = offlineProvider() && backend?.supportsOfflineBrowsing != true
@@ -208,8 +209,12 @@ class MusicRepository(
         sourceOwner(download.id)?.matches(
             DownloadOwner(download.playbackSource?.providerId, download.serverId.orEmpty())) == true
 
-    private fun ownsCollection(collection: DownloadedCollection): Boolean {
-        if (offline) return true
+    private fun ownsCollection(collection: DownloadedCollection): Boolean = offline || belongsToActiveSource(collection)
+
+    fun isActivePlaylistDownload(id: String): Boolean =
+        downloadManager.collections.value.any { it.id == id && it.kind == "playlist" && belongsToActiveSource(it) }
+
+    private fun belongsToActiveSource(collection: DownloadedCollection): Boolean {
         if (sourceOwner(collection.id)?.matches(DownloadOwner(collection.sourceProviderId, collection.serverId.orEmpty())) == true) return true
         val savedIdentity = collection.playbackCollection?.id ?: return false
         return savedIdentity == backend?.playbackCollectionIdentity(collection.kind, collection.id)?.id
@@ -725,8 +730,12 @@ class MusicRepository(
     }
 
     suspend fun deletePlaylist(id: String): Boolean {
-        val deleted = if (savedMix("playlist", id) != null) { ownPlaylists?.deletePlaylist(id); true } else backend?.deletePlaylist(id) ?: false
-        if (deleted) playlistChangeEvents.tryEmit(id)
+        val source = backend ?: return false
+        val deleted = if (savedMix("playlist", id) != null) { ownPlaylists?.deletePlaylist(id); true } else source.deletePlaylist(id)
+        if (deleted) {
+            onPlaylistDeleted(source.session.accountKey(), id)
+            playlistChangeEvents.tryEmit(id)
+        }
         return deleted
     }
 
@@ -805,7 +814,10 @@ class MusicRepository(
                 else -> null
             }
         }
-        val source = backend ?: return null
+        return backend?.let { onlineDetail(it, kind, id) }
+    }
+
+    private suspend fun onlineDetail(source: MediaBackend, kind: String, id: String): DetailData? {
         savedMix(kind, id)?.let { p ->
             val tracks = ownTracks(p, source)
             return DetailData(DetailInfo(p.title.orEmpty(), "${tracks.size} song${if (tracks.size == 1) "" else "s"}", tracks.firstOrNull { it.artworkUrl.isNotBlank() }?.artworkUrl.orEmpty(),
@@ -820,6 +832,17 @@ class MusicRepository(
             else -> result.info.artUrl
         }
         return result.copy(info = result.info.copy(artUrl = art), tracks = tracks, albums = result.albums.map { artwork(it) })
+    }
+
+    internal suspend fun syncPlaylistDownload(source: MediaBackend, id: String, stillWanted: suspend () -> Boolean): List<Song> = withContext(mapping) {
+        if (backend !== source || offline) return@withContext emptyList()
+        val detail = onlineDetail(source, "playlist", id) ?: return@withContext emptyList()
+        val tracks = if (detail.tracks.size < detail.info.songCount) {
+            source.collectionTracks("playlist", id).map { tag(it, source) }
+        } else detail.tracks
+        // The full track list can exclude unavailable entries counted in the server's total.
+        if (!stillWanted() || backend !== source || offline) return@withContext emptyList()
+        if (downloadManager.reconcilePlaylistDownload(source, id, detail.info.title, detail.info.subtitle, detail.info.artUrl, tracks)) tracks else emptyList()
     }
 
     suspend fun detailPage(kind: String, id: String, offset: Int): List<Song> =

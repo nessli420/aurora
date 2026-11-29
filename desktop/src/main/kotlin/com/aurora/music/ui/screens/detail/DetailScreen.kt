@@ -50,6 +50,7 @@ import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -78,6 +79,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -173,6 +179,8 @@ fun DetailScreen(
     // an artist page follows instead of liking
     follow: com.aurora.music.ui.components.FollowUi? = null,
     onToggleFollow: () -> Unit = {},
+    autoDownloadEnabled: Boolean? = null,
+    onAutoDownloadChange: (Boolean) -> Unit = {},
 ) {
     val sortStore = com.aurora.music.desktop.ui.LocalDesktopContainer.current.settingsStore
     val sorts by sortStore.trackSorts.collectAsStateWithLifecycle(initialValue = emptyMap())
@@ -315,6 +323,15 @@ fun DetailScreen(
                 DropdownMenuItem(text = { Text(appString(R.string.text_play_5d12bd)) }, enabled = tracks.isNotEmpty(), onClick = { headerMenu = false; onPlayAll(tracks, 0) }, leadingIcon = { Icon(Icons.Filled.PlayArrow, null) })
                 DropdownMenuItem(text = { Text(appString(R.string.text_shuffle_5b772b)) }, enabled = tracks.isNotEmpty(), onClick = { headerMenu = false; onShufflePlay(tracks) }, leadingIcon = { Icon(Icons.Filled.Shuffle, null) })
                 DropdownMenuItem(text = { Text(appString(R.string.text_add_all_to_queue_6cb104)) }, enabled = tracks.isNotEmpty(), onClick = { headerMenu = false; hiddenSongs.visible(tracks).forEach { onAddToQueue(it) } }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.QueueMusic, null) })
+                if (autoDownloadEnabled != null) DropdownMenuItem(
+                    text = { Text(appString(R.string.playlist_auto_download)) },
+                    leadingIcon = { Checkbox(checked = autoDownloadEnabled, onCheckedChange = null) },
+                    modifier = Modifier.semantics {
+                        role = Role.Checkbox
+                        toggleableState = ToggleableState(autoDownloadEnabled)
+                    },
+                    onClick = { headerMenu = false; onAutoDownloadChange(!autoDownloadEnabled) },
+                )
                 com.aurora.music.ui.components.LocalStartRadio.current?.let { startRadio ->
                     DropdownMenuItem(text = { Text(appString(R.string.discovery_start_radio)) }, enabled = tracks.isNotEmpty(),
                         onClick = { headerMenu = false; startRadio(tracks.first()) }, leadingIcon = { Icon(Icons.Filled.Radio, null) })

@@ -105,6 +105,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.savedstate.read
 import com.aurora.music.R
+import com.aurora.music.data.AutoDownloadPlaylist
 import com.aurora.music.data.BarStyle
 import com.aurora.music.data.DownloadState
 import com.aurora.music.data.GesturePrefs
@@ -114,6 +115,7 @@ import com.aurora.music.data.RecapWindow
 import com.aurora.music.data.ServerType
 import com.aurora.music.data.TabletSetting
 import com.aurora.music.data.ThemeStyle
+import com.aurora.music.data.accountKey
 import com.aurora.music.desktop.player.PlayerController
 import com.aurora.music.desktop.player.PlayerUiState
 import com.aurora.music.desktop.player.settledState
@@ -736,6 +738,13 @@ private fun Shell(
         { kind, id, detailVM, padding, onBack, onOpen, onExpand ->
             LaunchedEffect(kind, id) { detailVM.load(kind, id) }
             val detailState by detailVM.state.collectAsStateWithLifecycle()
+            val account = remember(session) { session?.accountKey() }
+            val playlist = if (kind == "playlist" && account != null && !localMode && sessionReady == true &&
+                (!offlineMode || repository.isActivePlaylistDownload(id))) AutoDownloadPlaylist(account, id) else null
+            val autoDownloadEnabled = if (playlist != null) {
+                val subscriptions by store.autoDownloadPlaylists.collectAsStateWithLifecycle(initialValue = null)
+                subscriptions?.contains(playlist)?.takeIf { it || !offlineMode }
+            } else null
             LaunchedEffect(detailState.data?.tracks?.size) {
                 detailState.data?.tracks?.let { ts -> player.checkLiked(ts) }
             }
@@ -767,6 +776,10 @@ private fun Shell(
                 downloadedIds = downloadedIds,
                 onDownload = onDownload,
                 onRemoveDownload = onRemoveDownload,
+                autoDownloadEnabled = autoDownloadEnabled,
+                onAutoDownloadChange = { enabled ->
+                    if (playlist != null) scope.launch { store.setPlaylistAutoDownload(playlist.account, playlist.id, enabled) }
+                },
                 onDownloadAll = {
                     detailState.data?.let { d ->
                         val started = if (kind == "album" || kind == "playlist") {
@@ -783,8 +796,13 @@ private fun Shell(
                     }
                 },
                 onRemoveDownloads = {
-                    if (kind == "album" || kind == "playlist") repository.removeDownloadedCollection(id, kind)
-                    detailState.data?.tracks?.forEach { repository.removeDownload(it.id) }
+                    val tracks = detailState.data?.tracks.orEmpty()
+                    scope.launch(Dispatchers.IO) {
+                        if (playlist != null) store.setPlaylistAutoDownload(playlist.account, id, false)
+                        if (account.orEmpty() != container.currentAccountKey()) return@launch
+                        val removed = (kind == "album" || kind == "playlist") && repository.removeDownloadedCollection(id, kind)
+                        if (!removed) tracks.forEach { repository.removeDownload(it.id) }
+                    }
                 },
                 onEditPlaylist = { name, desc ->
                     playlistMutation { repository.updatePlaylist(id, name, desc) }.also { updated ->

@@ -16,6 +16,7 @@ import com.aurora.music.data.MediaBackend
 import com.aurora.music.data.MergedBackend
 import com.aurora.music.data.MusicRepository
 import com.aurora.music.data.PlayHistoryStore
+import com.aurora.music.data.PlaylistAutoDownloads
 import com.aurora.music.data.PlaybackReportDispatcher
 import com.aurora.music.data.QueueStore
 import com.aurora.music.data.ResumePoints
@@ -223,7 +224,7 @@ class DesktopContainer(
     @Volatile private var downloadBitrate: Int = 0
     @Volatile private var preferLocalSources: Boolean = true
     private val sourcePriority = settingsStore.sourcePriority.stateIn(scope, SharingStarted.Eagerly, DEFAULT_SOURCE_PRIORITY)
-    @Volatile private var offlineToggle: Boolean = false
+    @Volatile private var offlineToggle: Boolean? = null
     @Volatile private var offlineFlag: Boolean = false
     private val lrclibEnabled = settingsStore.lrclibEnabled.stateIn(scope, SharingStarted.Eagerly, true)
     private val smartPlaylists = settingsStore.smartPlaylists.stateIn(scope, SharingStarted.Eagerly, emptyList())
@@ -251,6 +252,7 @@ class DesktopContainer(
         playbackSourceProvider = { song -> backend?.playbackSourceIdentity(song) },
         playbackCollectionProvider = { kind, id, name -> repository.playbackCollectionIdentity(kind, id)?.copy(name = name) },
         downloadUrlResolverProvider = { backend?.let { source -> { id, bitrate, lossless -> source.downloadUrl(id, bitrate, lossless) } } },
+        automaticDownloadsAllowed = { source -> backend === source && playlistDownloadsAllowed() },
         copyCached = { uri, file, progress -> audioCache.copyTo(uri, file, progress) },
     )
 
@@ -344,7 +346,7 @@ class DesktopContainer(
     val artworkRepository by lazy {
         val artworkHttp = http.newBuilder().connectTimeout(8, TimeUnit.SECONDS).readTimeout(10, TimeUnit.SECONDS).build()
         ArtworkRepository(paths.artwork, ::openDesktopUri, SkiaArtworkImages,
-            offline = { offlineToggle }, enabled = { settingsStore.artworkLookupEnabled.first() },
+            offline = { offlineToggle == true }, enabled = { settingsStore.artworkLookupEnabled.first() },
             separators = { settingsStore.artistSeparators.first() },
             client = com.aurora.music.data.artwork.CoverArtClient(artworkHttp), http = artworkHttp)
     }
@@ -368,6 +370,7 @@ class DesktopContainer(
         hiddenSongs = { hiddenSongs.value },
         mixes = { madeForYou.detail(it) },
         ownPlaylists = localStore,
+        onPlaylistDeleted = { account, id -> settingsStore.setPlaylistAutoDownload(account, id, false) },
     )
 
     val madeForYou by lazy {
@@ -389,8 +392,17 @@ class DesktopContainer(
 
     private val likeAccounts = com.aurora.music.data.LikeAccounts { if (AccountAuthenticator.supports(it)) backends.build(it) else null }
 
+    // wait for the saved offline preference before starting downloads on launch
+    private fun playlistDownloadsAllowed() = offlineToggle == false && !isLocal
+
+    private val playlistAutoDownloads = PlaylistAutoDownloads(scope, settingsStore, repository, { backend }, ::playlistDownloadsAllowed)
+
     private val sessions: SessionCoordinator = SessionCoordinator(settingsStore, settingsStore, scope, backends::buildActive,
-        backend = { backend }, setBackend = { backend = it }, rememberRestored = ::rememberSession, rememberApplied = ::rememberSession,
+        backend = { backend }, setBackend = {
+            backend = it
+            playlistAutoDownloads.refresh()
+        },
+        rememberRestored = ::rememberSession, rememberApplied = ::rememberSession,
         onAccountChanged = ::onAccountChanged, forgetLibrary = ::forgetAiDjLibrary, supports = AccountAuthenticator::supports)
 
     val sessionReady: StateFlow<Boolean?> = sessions.sessionReady
@@ -414,7 +426,7 @@ class DesktopContainer(
 
     private fun recomputeOffline() {
         // local-files mode never needs the network so it's never offline
-        offlineFlag = !isLocal && offlineToggle
+        offlineFlag = !isLocal && offlineToggle == true
         _offline.value = offlineFlag
     }
 
@@ -444,7 +456,14 @@ class DesktopContainer(
             }
         }
         scope.launch {
-            settingsStore.offlineMode.collect { offlineToggle = it; recomputeOffline() }
+            settingsStore.offlineMode.collect {
+                offlineToggle = it
+                recomputeOffline()
+                playlistAutoDownloads.refresh()
+            }
+        }
+        scope.launch {
+            libraryReload.drop(1).collect { playlistAutoDownloads.refresh() }
         }
         scope.launch {
             settingsStore.preferLocalSources.collect { on ->

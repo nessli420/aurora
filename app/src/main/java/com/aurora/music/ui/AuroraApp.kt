@@ -142,6 +142,8 @@ import com.aurora.music.viewmodel.HomeViewModel
 import com.aurora.music.viewmodel.LibraryViewModel
 import com.aurora.music.viewmodel.PlayerViewModel
 import com.aurora.music.viewmodel.SearchViewModel
+import com.aurora.music.data.AutoDownloadPlaylist
+import com.aurora.music.data.accountKey
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -341,6 +343,7 @@ fun AuroraApp() {
             if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
                 if (likesResumeDue(likesPulledAt, android.os.SystemClock.elapsedRealtime(), container.sessionReady.value, container.offline.value)) pullLikes()
                 container.networkOutput.restoreReceiver()
+                container.playlistAutoDownloads.refresh()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -722,6 +725,15 @@ fun AuroraApp() {
         { kind, id, detailVM, padding, onBack, onOpen ->
             androidx.compose.runtime.LaunchedEffect(kind, id) { detailVM.load(kind, id) }
             val detailState by detailVM.state.collectAsStateWithLifecycle()
+            val account = remember(session) { session?.accountKey() }
+            val autoDownloadKey = if (kind == "playlist" && account != null && !localMode && sessionReady == true &&
+                (!offlineMode || container.repository.isActivePlaylistDownload(id))) {
+                AutoDownloadPlaylist(account, id)
+            } else null
+            val autoDownload = if (autoDownloadKey != null) {
+                val subscriptions by container.settingsStore.autoDownloadPlaylists.collectAsStateWithLifecycle(initialValue = null)
+                subscriptions?.contains(autoDownloadKey)?.takeIf { it || !offlineMode }
+            } else null
             // resolve liked state for visible tracks so hearts show beyond page 1
             androidx.compose.runtime.LaunchedEffect(detailState.data?.tracks?.size) {
                 detailState.data?.tracks?.let { ts -> playerVM.checkLikedList(ts) }
@@ -771,8 +783,20 @@ fun AuroraApp() {
                     }
                 },
                 onRemoveDownloads = {
-                    if (kind == "album" || kind == "playlist") container.repository.removeDownloadedCollection(id, kind)
-                    detailState.data?.tracks?.forEach { container.repository.removeDownload(it.id) }
+                    val tracks = detailState.data?.tracks.orEmpty()
+                    scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                        if (autoDownloadKey != null) container.settingsStore.setPlaylistAutoDownload(autoDownloadKey.account, id, false)
+                        if (container.backend?.session?.accountKey() != account) return@launch
+                        if ((kind != "album" && kind != "playlist") || !container.repository.removeDownloadedCollection(id, kind)) {
+                            tracks.forEach { container.repository.removeDownload(it.id) }
+                        }
+                    }
+                },
+                autoDownload = autoDownload,
+                onAutoDownloadChange = { enabled ->
+                    if (autoDownloadKey != null) scope.launch {
+                        container.settingsStore.setPlaylistAutoDownload(autoDownloadKey.account, id, enabled)
+                    }
                 },
                 onEditPlaylist = { name, desc ->
                     playlistMutation { container.repository.updatePlaylist(id, name, desc) }.also { updated ->

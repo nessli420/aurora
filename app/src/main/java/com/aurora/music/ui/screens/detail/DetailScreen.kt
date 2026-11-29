@@ -54,6 +54,7 @@ import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -72,6 +73,11 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.aurora.music.model.Song
@@ -130,6 +136,8 @@ fun DetailScreen(
     onRemoveDownload: (String) -> Unit,
     onDownloadAll: () -> Unit,
     onRemoveDownloads: () -> Unit,
+    autoDownload: Boolean?,
+    onAutoDownloadChange: (Boolean) -> Unit,
     onEditPlaylist: suspend (String, String) -> Boolean,
     onDeletePlaylist: () -> Unit,
     onLoadMore: () -> Unit = {},
@@ -295,6 +303,15 @@ fun DetailScreen(
                             DropdownMenuItem(text = { Text(appString(R.string.text_play_5d12bd)) }, enabled = tracks.isNotEmpty(), onClick = { headerMenu = false; onPlayAll(tracks, 0) }, leadingIcon = { Icon(Icons.Filled.PlayArrow, null) })
                             DropdownMenuItem(text = { Text(appString(R.string.text_shuffle_5b772b)) }, enabled = tracks.isNotEmpty(), onClick = { headerMenu = false; onShufflePlay(tracks) }, leadingIcon = { Icon(Icons.Filled.Shuffle, null) })
                             DropdownMenuItem(text = { Text(appString(R.string.text_add_all_to_queue_6cb104)) }, enabled = tracks.isNotEmpty(), onClick = { headerMenu = false; hiddenSongs.visible(tracks).forEach { onAddToQueue(it) } }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.QueueMusic, null) })
+                            if (autoDownload != null) DropdownMenuItem(
+                                text = { Text(appString(R.string.playlist_auto_download)) },
+                                leadingIcon = { Checkbox(checked = autoDownload, onCheckedChange = null) },
+                                modifier = Modifier.semantics {
+                                    role = Role.Checkbox
+                                    toggleableState = ToggleableState(autoDownload)
+                                },
+                                onClick = { headerMenu = false; onAutoDownloadChange(!autoDownload) },
+                            )
                             com.aurora.music.ui.components.LocalStartRadio.current?.let { startRadio ->
                                 DropdownMenuItem(text = { Text(appString(R.string.discovery_start_radio)) }, enabled = tracks.isNotEmpty(),
                                     onClick = { headerMenu = false; startRadio(tracks.first()) }, leadingIcon = { Icon(Icons.Filled.Radio, null) })

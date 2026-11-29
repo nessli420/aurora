@@ -108,4 +108,5 @@
     </plurals>
     <string name="storage_size_kb">%1$d KB</string>
     <string name="storage_mobile_data">Allow downloads over mobile data</string>
+    <string name="playlist_auto_download">Automatically download tracks</string>
 </resources>

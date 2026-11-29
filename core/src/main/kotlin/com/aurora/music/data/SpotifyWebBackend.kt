@@ -327,11 +327,10 @@ class SpotifyWebBackend(
     private suspend fun playlistDetail(id: String): DetailData {
         val p = q("fetchPlaylist", "uri" to PLAYLIST + id, "offset" to 0, "limit" to PLAYLIST_PAGE,
             "enableWatchFeedEntrypoint" to false, "includeEpisodeContentRatingsV2" to false).obj("playlistV2")
-        val content = p.obj("content")
-        val items = content.list("items")
-        val tracks = items.mapNotNull(::playlistSong)
-        mark(cursor("playlist", id, tracks.size), items.size)
-        val total = content.int("totalCount").takeIf { it > 0 } ?: tracks.size
+        val page = playlistPage(p.obj("content"))
+        val tracks = page.songs
+        mark(cursor("playlist", id, tracks.size), page.consumed)
+        val total = page.total
         val description = plain(p.string("description"))
         val capabilities = p.obj("currentUserCapabilities")
         val editable = if (capabilities.has("canEditMetadata")) capabilities.bool("canEditMetadata")
@@ -340,7 +339,7 @@ class SpotifyWebBackend(
         return DetailData(
             DetailInfo(p.string("name").ifBlank { "Playlist" }, p.obj("ownerV2").obj("data").string("name"),
                 image(p.obj("images").list("items").firstOrNull() ?: JsonObject()), accentArgbFor(id), false,
-                total, "Playlist", description = description, followers = p.long("followers"), statsLine = true,
+                if (page.consumed == total) tracks.size else total, "Playlist", description = description, followers = p.long("followers"), statsLine = true,
                 editableDescription = description, editable = editable),
             tracks,
         )
@@ -357,15 +356,23 @@ class SpotifyWebBackend(
     }
 
     private fun playlistSong(item: JsonObject): Song? =
-        item.obj("itemV2").obj("data").takeIf { it.string("__typename") == "Track" }?.let { song(it) }
+        item.obj("itemV2").obj("data").takeIf {
+            it.string("__typename") == "Track" && it.obj("playability").get("playable")?.takeIf { flag -> flag.isJsonPrimitive }?.asBoolean != false
+        }?.let { song(it) }
+
+    private fun playlistPage(content: JsonObject): Page {
+        val items = requireNotNull(content.getAsJsonArray("items")) { "Missing playlist entries." }
+        val total = requireNotNull(content.get("totalCount")?.asInt) { "Missing playlist count." }
+        check(total >= items.size()) { "The playlist count is inconsistent." }
+        return Page(items.mapNotNull { if (it.isJsonObject) playlistSong(it.asJsonObject) else null }, items.size(), total)
+    }
 
     private suspend fun page(kind: String, id: String, offset: Int): Page? = when (kind) {
         "liked" -> likedPage(offset, TRACK_PAGE)
         "playlist" -> {
             val content = q("fetchPlaylistContents", "uri" to PLAYLIST + id, "offset" to offset, "limit" to PLAYLIST_PAGE,
                 "includeEpisodeContentRatingsV2" to false).obj("playlistV2").obj("content")
-            val items = content.list("items")
-            Page(items.mapNotNull(::playlistSong), items.size, content.int("totalCount"))
+            playlistPage(content)
         }
         "album" -> albumPage(id, offset).second
         else -> null
@@ -402,10 +409,16 @@ class SpotifyWebBackend(
         "album", "playlist", "liked" -> {
             val out = ArrayList<Song>()
             var server = 0
-            while (out.size < LIKED_CAP) {
+            var playlistTotal: Int? = null
+            while (kind == "playlist" || out.size < LIKED_CAP) {
                 val page = page(kind, id, server) ?: break
+                if (kind == "playlist") {
+                    check(playlistTotal == null || playlistTotal == page.total) { "The playlist changed while loading." }
+                    playlistTotal = page.total
+                }
                 out += page.songs
                 server += page.consumed
+                if (kind == "playlist" && page.consumed == 0) check(server >= page.total) { "Incomplete playlist." }
                 if (page.consumed == 0 || server >= page.total) break
             }
             out

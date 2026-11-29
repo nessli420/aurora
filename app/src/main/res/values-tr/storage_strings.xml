@@ -108,4 +108,5 @@
     </plurals>
     <string name="storage_size_kb">%1$d KB</string>
     <string name="storage_mobile_data">Mobil veriyle indirmeye izin ver</string>
+    <string name="playlist_auto_download">Parçaları otomatik olarak indir</string>
 </resources>

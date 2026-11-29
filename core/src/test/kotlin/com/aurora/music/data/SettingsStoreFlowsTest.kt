@@ -66,6 +66,18 @@ class SettingsStoreFlowsTest {
         assertEquals(PageLayout.DRIFT, store.uiPrefs.first().pageLayout)
     }
 
+    @Test fun playlistAutoDownloadsPersistPerAccountAndCanBeDisabledIndependently() = runBlocking {
+        assertEquals(emptySet<AutoDownloadPlaylist>(), store.autoDownloadPlaylists.first())
+        store.setPlaylistAutoDownload("alice", "playlist", true)
+        store.setPlaylistAutoDownload("bob", "playlist", true)
+        store.setPlaylistAutoDownload("alice", "playlist", true)
+        val reopened = SettingsStore(counted, directory, directory)
+        assertEquals(setOf(AutoDownloadPlaylist("alice", "playlist"), AutoDownloadPlaylist("bob", "playlist")),
+            reopened.autoDownloadPlaylists.first())
+        reopened.setPlaylistAutoDownload("alice", "playlist", false)
+        assertEquals(setOf(AutoDownloadPlaylist("bob", "playlist")), store.autoDownloadPlaylists.first())
+    }
+
     @Test fun barsFollowTheLayoutOnlyWhileMatching() = runBlocking {
         assertEquals(BarStyle.CLASSIC, store.uiPrefs.first().bars)
         store.setPageLayout(PageLayout.CONSOLE)

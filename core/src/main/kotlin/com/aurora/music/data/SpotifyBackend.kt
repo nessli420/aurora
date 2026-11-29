@@ -8,8 +8,10 @@ import com.aurora.music.data.remote.RemoveTracksBody
 import com.aurora.music.data.remote.SpAlbum
 import com.aurora.music.data.remote.SpAlbumRef
 import com.aurora.music.data.remote.SpArtist
+import com.aurora.music.data.remote.SpFullPlaylist
 import com.aurora.music.data.remote.SpPlaylist
 import com.aurora.music.data.remote.SpTrack
+import com.aurora.music.data.remote.SpotifyApi
 import com.aurora.music.data.remote.SpotifyClient
 import com.aurora.music.data.remote.TrackUri
 import com.aurora.music.data.remote.array
@@ -32,18 +34,20 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import okhttp3.Request
+import retrofit2.HttpException
 import java.net.URLEncoder
 import java.util.concurrent.ConcurrentHashMap
 
 // stream urls are sentinel aurora-yt:// uris resolved to a youtube stream at play time
-class SpotifyBackend(
-    private val c: SpotifyClient,
+class SpotifyBackend internal constructor(
+    override val session: Session,
+    private val api: SpotifyApi,
     private val maxBitrateProvider: () -> Int,
     private val localize: (Song) -> Song,
 ) : MediaBackend {
 
-    private val api = c.api
-    override val session: Session = c.session
+    constructor(c: SpotifyClient, maxBitrateProvider: () -> Int, localize: (Song) -> Song) :
+        this(c.session, c.api, maxBitrateProvider, localize)
 
     // invalidated on like/unlike
     @Volatile private var likedCache: List<Song>? = null
@@ -62,37 +66,76 @@ class SpotifyBackend(
 
     // paginated album tracks carry no album object so cache header art/name for the cover
     private val albumMeta = ConcurrentHashMap<String, Pair<String, String>>() // albumId -> (artUrl, name)
+    private val playlistOffsets = ConcurrentHashMap<Pair<String, Int>, Int>()
+
+    private data class PlaylistPage(val songs: List<Song>, val rows: Int, val total: Int) {
+        init { check(total >= rows) { "Inconsistent playlist count." } }
+    }
 
     // fallback for non-owned playlists whose tracks the api 403s for new apps; embed has no per-track art
-    private suspend fun fetchEmbedTracks(id: String): List<Song> = withContext(Dispatchers.IO) {
-        runCatching {
-            val req = Request.Builder()
-                .url("https://open.spotify.com/embed/playlist/$id")
-                .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
-                .build()
-            val html = embedHttp.newCall(req).execute().use { it.body?.string() } ?: return@runCatching emptyList()
-            val script = Regex("<script id=\"__NEXT_DATA__\"[^>]*>(.*?)</script>", RegexOption.DOT_MATCHES_ALL)
-                .find(html)?.groupValues?.get(1) ?: return@runCatching emptyList()
-            val entity = JsonParser.parseString(script).asJsonObject.getAsJsonObject("props").getAsJsonObject("pageProps")
-                .getAsJsonObject("state").getAsJsonObject("data").getAsJsonObject("entity")
-            val cover = entity.obj("coverArt").array("sources").firstOrNull()?.takeIf { it.isJsonObject }?.asJsonObject?.string("url").orEmpty()
-            val plName = entity.string("name").ifBlank { entity.string("title") }
-            val list = entity.get("trackList")?.takeIf { it.isJsonArray }?.asJsonArray ?: return@runCatching emptyList()
-            list.mapNotNull { item ->
-                val t = item.takeIf { it.isJsonObject }?.asJsonObject ?: return@mapNotNull null
-                val uri = t.string("uri")
-                if (!uri.startsWith("spotify:track:")) return@mapNotNull null
-                val tid = uri.substringAfterLast(":")
-                val title = t.string("title")
-                val artist = t.string("subtitle").ifBlank { "Unknown artist" }
-                val durSec = ((t.get("duration")?.takeIf { it.isJsonPrimitive }?.let { runCatching { it.asNumber.toLong() }.getOrNull() } ?: 0L) / 1000).toInt()
-                if (title.isBlank()) return@mapNotNull null
-                localize(Song(
-                    id = tid, title = title, artist = artist, album = plName, artworkUrl = cover,
-                    durationSec = durSec, accentArgb = accentArgbFor(tid), streamUrl = sentinel(tid, title, artist, durSec),
-                ))
+    private suspend fun fetchEmbedTracks(id: String, total: Int): PlaylistPage = withContext(Dispatchers.IO) {
+        val req = Request.Builder()
+            .url("https://open.spotify.com/embed/playlist/$id")
+            .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
+            .build()
+        val html = embedHttp.newCall(req).execute().use { check(it.isSuccessful); requireNotNull(it.body).string() }
+        val script = Regex("<script id=\"__NEXT_DATA__\"[^>]*>(.*?)</script>", RegexOption.DOT_MATCHES_ALL)
+            .find(html)?.groupValues?.get(1) ?: error("Missing embedded playlist.")
+        val entity = JsonParser.parseString(script).asJsonObject.getAsJsonObject("props").getAsJsonObject("pageProps")
+            .getAsJsonObject("state").getAsJsonObject("data").getAsJsonObject("entity")
+        val cover = entity.obj("coverArt").array("sources").firstOrNull()?.takeIf { it.isJsonObject }?.asJsonObject?.string("url").orEmpty()
+        val plName = entity.string("name").ifBlank { entity.string("title") }
+        val list = requireNotNull(entity.getAsJsonArray("trackList")) { "Missing embedded playlist entries." }
+        val songs = list.mapNotNull { item ->
+            val t = item.takeIf { it.isJsonObject }?.asJsonObject ?: return@mapNotNull null
+            val uri = t.string("uri")
+            if (!uri.startsWith("spotify:track:")) return@mapNotNull null
+            val tid = uri.substringAfterLast(":")
+            val title = t.string("title")
+            val artist = t.string("subtitle").ifBlank { "Unknown artist" }
+            val durSec = ((t.get("duration")?.takeIf { it.isJsonPrimitive }?.let { runCatching { it.asNumber.toLong() }.getOrNull() } ?: 0L) / 1000).toInt()
+            if (title.isBlank()) return@mapNotNull null
+            localize(Song(
+                id = tid, title = title, artist = artist, album = plName, artworkUrl = cover,
+                durationSec = durSec, accentArgb = accentArgbFor(tid), streamUrl = sentinel(tid, title, artist, durSec),
+            ))
+        }
+        PlaylistPage(songs, list.size(), total)
+    }
+
+    private suspend fun playlistPage(id: String, offset: Int, header: SpFullPlaylist? = null): PlaylistPage {
+        val page = try {
+            api.playlistItems(id, offset, PAGE)
+        } catch (e: HttpException) {
+            if (e.code() != 403 || offset != 0) throw e
+            val playlist = header ?: api.playlist(id)
+            val total = requireNotNull((playlist.items ?: playlist.tracks)?.total) { "Missing playlist count." }
+            return fetchEmbedTracks(id, total)
+        }
+        val items = requireNotNull(page.items) { "Missing playlist entries." }
+        val songs = items.mapNotNull { entry ->
+            (entry?.item ?: entry?.track)?.takeIf {
+                !it.id.isNullOrBlank() && it.isPlayable != false && (it.type == null || it.type == "track")
+            }?.toSong()
+        }
+        return PlaylistPage(songs, items.size, requireNotNull(page.total) { "Missing playlist count." })
+    }
+
+    private fun rememberPlaylistOffset(id: String, displayed: Int, consumed: Int) {
+        if (playlistOffsets.size > 1024) playlistOffsets.clear()
+        playlistOffsets[id to displayed] = consumed
+    }
+
+    private suspend fun nextPlaylistSongs(id: String, displayed: Int): List<Song> {
+        var offset = playlistOffsets[id to displayed] ?: displayed
+        do {
+            val page = playlistPage(id, offset)
+            offset += page.rows
+            if (page.songs.isNotEmpty() || page.rows == 0 || offset >= page.total) {
+                rememberPlaylistOffset(id, displayed + page.songs.size, offset)
+                return page.songs
             }
-        }.getOrDefault(emptyList())
+        } while (true)
     }
 
     // sequential with delay + cap; bursting thousands of saved tracks trips spotify 429 and breaks the session
@@ -337,27 +380,17 @@ class SpotifyBackend(
                 )
             }
             "playlist" -> {
-                val header = runCatching { api.playlist(id) }.getOrNull()
-                val sub = header?.owner?.displayName?.let { "by $it" } ?: ""
-                val owned = header?.owner?.id?.let { it == session.userId } ?: true
-                val apiPage = runCatching { api.playlistItems(id, 0, PAGE) }.getOrNull()
-                val apiTracks = apiPage?.items?.mapNotNull { (it.item ?: it.track)?.toSong() }.orEmpty()
-                if (apiTracks.isNotEmpty()) {
-                    DetailData(
-                        info = DetailInfo(header?.name ?: "Playlist", sub, img(header?.images), accentArgbFor(id), false, apiPage?.total ?: apiTracks.size, "Playlist",
-                            editableDescription = header?.description.orEmpty(), description = header?.description.orEmpty(), editable = owned),
-                        tracks = apiTracks,
-                    )
-                } else {
-                    // non-owned: api forbids the tracks so scrape the public embed
-                    val embed = fetchEmbedTracks(id)
-                    AppLog.d("SpotifyBE", "playlist $id non-owned → embed tracks=${embed.size}")
-                    DetailData(
-                        info = DetailInfo(header?.name ?: "Playlist", sub, img(header?.images), accentArgbFor(id), false, embed.size, "Playlist",
-                            editableDescription = header?.description.orEmpty(), description = header?.description.orEmpty(), editable = owned),
-                        tracks = embed,
-                    )
-                }
+                val header = api.playlist(id)
+                val sub = header.owner?.displayName?.let { "by $it" } ?: ""
+                val owned = header.owner?.id?.let { it == session.userId } ?: true
+                val page = playlistPage(id, 0, header)
+                rememberPlaylistOffset(id, page.songs.size, page.rows)
+                val count = if (page.rows == page.total) page.songs.size else page.total
+                DetailData(
+                    info = DetailInfo(header.name ?: "Playlist", sub, img(header.images), accentArgbFor(id), false, count, "Playlist",
+                        editableDescription = header.description.orEmpty(), description = header.description.orEmpty(), editable = owned),
+                    tracks = page.songs,
+                )
             }
             "liked" -> {
                 val page = api.savedTracks(limit = PAGE, offset = 0)
@@ -372,6 +405,20 @@ class SpotifyBackend(
     }.getOrNull()
 
     override suspend fun collectionTracks(kind: String, id: String): List<Song> {
+        if (kind == "playlist") {
+            val songs = ArrayList<Song>()
+            var offset = 0
+            var total: Int? = null
+            do {
+                val page = playlistPage(id, offset)
+                check(total == null || total == page.total) { "The playlist changed while loading." }
+                total = page.total
+                songs += page.songs
+                offset += page.rows
+                check(page.rows > 0 || offset >= page.total) { "Incomplete playlist." }
+            } while (offset < page.total)
+            return songs
+        }
         if (kind != "artist") return super.collectionTracks(kind, id)
         val albums = linkedSetOf<String>()
         var offset = 0
@@ -389,7 +436,7 @@ class SpotifyBackend(
     override suspend fun detailPage(kind: String, id: String, offset: Int): List<Song> = runCatching {
         when (kind) {
             "liked" -> api.savedTracks(limit = PAGE, offset = offset).items?.mapNotNull { it.track?.toSong() }.orEmpty()
-            "playlist" -> api.playlistItems(id, offset, PAGE).items?.mapNotNull { (it.item ?: it.track)?.toSong() }.orEmpty()
+            "playlist" -> nextPlaylistSongs(id, offset)
             "album" -> {
                 val meta = albumMeta[id]
                 api.albumTracks(id, offset, PAGE).items?.map { it.toSong(meta?.first ?: "", meta?.second ?: "", id) }.orEmpty()

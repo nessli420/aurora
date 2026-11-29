@@ -113,4 +113,5 @@
     </plurals>
     <string name="storage_size_kb">%1$d KB</string>
     <string name="storage_mobile_data">Consenti download con dati mobili</string>
+    <string name="playlist_auto_download">Scarica automaticamente i brani</string>
 </resources>

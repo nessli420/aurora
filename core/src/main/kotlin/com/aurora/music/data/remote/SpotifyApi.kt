@@ -34,6 +34,8 @@ data class SpTrack(
     val album: SpAlbumRef? = null,
     @SerializedName("duration_ms") val durationMs: Long = 0,
     val explicit: Boolean = false,
+    val type: String? = null,
+    @SerializedName("is_playable") val isPlayable: Boolean? = null,
 )
 
 data class SpArtist(
@@ -78,7 +80,7 @@ data class SpFullPlaylist(
     val items: SpEmbeddedTracks? = null,
     val tracks: SpEmbeddedTracks? = null,
 )
-data class SpEmbeddedTracks(val items: List<SpEmbeddedItem>? = null, val total: Int = 0, val next: String? = null)
+data class SpEmbeddedTracks(val items: List<SpEmbeddedItem?>? = null, val total: Int? = null, val next: String? = null)
 // track is under item new or track legacy
 data class SpEmbeddedItem(val item: SpTrack? = null, val track: SpTrack? = null)
 

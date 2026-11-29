@@ -108,4 +108,5 @@
     </plurals>
     <string name="storage_size_kb">%1$d KB</string>
     <string name="storage_mobile_data">允许使用移动数据下载</string>
+    <string name="playlist_auto_download">自动下载曲目</string>
 </resources>

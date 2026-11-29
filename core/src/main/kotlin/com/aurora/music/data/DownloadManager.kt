@@ -1,6 +1,7 @@
 package com.aurora.music.data
 
 import com.aurora.music.data.remote.AuroraHttp
+import com.aurora.music.data.rules.RuleSource
 import com.aurora.music.model.Song
 import com.aurora.music.util.accentArgbFor
 import com.google.gson.Gson
@@ -20,6 +21,8 @@ import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.net.URI
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.concurrent.atomic.AtomicBoolean
 
 data class DownloadedSong(
@@ -103,10 +106,16 @@ class DownloadManager(
     private val copyExtension: ((String, File, (Float) -> Unit) -> Unit)? = null,
     private val copyCached: ((String, File, (Float) -> Unit) -> Unit)? = null,
     private val downloadUrlResolverProvider: () -> (suspend (String, Int, Boolean) -> String)? = { null },
+    private val automaticDownloadsAllowed: (MediaBackend) -> Boolean = { true },
 ) {
 
     private data class DownloadRequest(val serverId: String, val url: String, val bitrate: Int, val extension: Boolean, val cached: Boolean,
         val resolveUrl: (suspend (String, Int, Boolean) -> String)?)
+
+    private class PendingCollection(val owner: DownloadOwner, var collection: DownloadedCollection)
+    private class PendingSong(val owner: DownloadOwner, var source: MediaBackend?) {
+        val requestedBy = mutableSetOf<String?>() // null is an individual track request
+    }
 
     private val dir = dir.apply { mkdirs() }
     private val indexFile = File(dir, "index.json")
@@ -114,8 +123,8 @@ class DownloadManager(
     private val gson = Gson()
     private val http get() = AuroraHttp.base
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val pendingSongs = mutableMapOf<String, DownloadOwner>()
-    private val pendingCollections = mutableMapOf<String, DownloadOwner>()
+    private val pendingSongs = mutableMapOf<String, PendingSong>()
+    private val pendingCollections = mutableMapOf<String, PendingCollection>()
     private val downloadGate = Semaphore(PARALLEL_DOWNLOADS)
 
     // parsed off main, every reader and writer waits on the lazy so nothing sees an empty index
@@ -131,46 +140,96 @@ class DownloadManager(
     private class OriginalIndex(val source: Map<String, DownloadedSong>, val byOriginal: Map<String, List<DownloadedSong>>)
     @Volatile private var originalIndex: OriginalIndex? = null
 
+    fun downloadCollection(id: String, kind: String, title: String, subtitle: String, coverUrl: String, songs: List<Song>): Boolean =
+        queueCollection(id, kind, title, subtitle, coverUrl, songs, source = null)
+
+    // Use the backend that supplied this snapshot for both identity checks and deferred URL resolution.
+    internal fun reconcilePlaylistDownload(source: MediaBackend, id: String, title: String, subtitle: String, coverUrl: String, songs: List<Song>): Boolean =
+        queueCollection(id, "playlist", title, subtitle, coverUrl, songs, source)
+
     @Synchronized
-    fun downloadCollection(id: String, kind: String, title: String, subtitle: String, coverUrl: String, songs: List<Song>): Boolean {
-        val mismatched = songs.filter(::hasSourceMismatch)
+    private fun queueCollection(id: String, kind: String, title: String, subtitle: String, coverUrl: String, songs: List<Song>, source: MediaBackend?): Boolean {
+        val identityFor = source?.let { it::playbackSourceIdentity } ?: playbackSourceProvider
+        val tracks = songs.distinctBy { it.id }
+        val mismatched = songs.filter { hasSourceMismatch(it, identityFor, allowLocalMatch = source != null) }
         if (mismatched.isNotEmpty()) {
-            mismatched.forEach { setState(it.id, DownloadState.Failed) }
+            if (source == null) mismatched.forEach { setState(it.id, DownloadState.Failed) }
             return false
         }
-        val identity = playbackCollectionProvider(kind, id, title)
-        val serverId = currentServerIdProvider()
-        val providerId = playbackSourceProvider(Song(id, "", "", "", "", 0))?.providerId
-            ?: songs.mapNotNull { sourceIdentity(it)?.providerId }.distinct().singleOrNull()
+        val identity = if (source == null) playbackCollectionProvider(kind, id, title) else source.playbackCollectionIdentity(kind, id, title)
+        val serverId = source?.session?.server ?: currentServerIdProvider()
+        val providerId = identityFor(Song(id, "", "", "", "", 0))?.providerId
+            ?: tracks.mapNotNull { sourceIdentity(it, identityFor)?.providerId }.distinct().singleOrNull()
         val owner = DownloadOwner(providerId, serverId)
         val existing = _collections.value.firstOrNull { it.id == id }
+        if (source != null && existing != null && existing.kind != kind) return false
         if (existing != null && !owner.matches(DownloadOwner(existing.sourceProviderId, existing.serverId.orEmpty())) &&
             (identity?.id == null || identity.id != existing.playbackCollection?.id)) return false
-        pendingCollections[id]?.let { return owner.matches(it) }
-        val conflicts = songs.filter { song ->
-            val songOwner = DownloadOwner(sourceIdentity(song)?.providerId, serverId)
-            _downloads.value[song.id]?.let { !songOwner.matches(DownloadOwner(it.playbackSource?.providerId, it.serverId.orEmpty())) } == true ||
-                pendingSongs[song.id]?.let { !songOwner.matches(it) } == true
+        val pending = pendingCollections[id]
+        if (pending != null) {
+            if (!owner.matches(pending.owner) || kind != pending.collection.kind) return false
+            if (source == null) return true
+        }
+        // After a failed transfer only the collection index may still identify the owner of a raw ID.
+        // Merged track IDs already encode their provider and can legitimately span several playlists' owners.
+        val reserved = if (source == null) emptySet() else _collections.value.asSequence()
+            .filter { it.id != id && !owner.matches(DownloadOwner(it.sourceProviderId, it.serverId.orEmpty())) }
+            .flatMap { it.trackIds.asSequence() }.filter { MERGE_NAMESPACE_SEP !in it }.toHashSet()
+        val conflicts = tracks.filter { song ->
+            val songOwner = DownloadOwner(sourceIdentity(song, identityFor)?.providerId, serverId)
+            song.id in reserved ||
+                _downloads.value[song.id]?.let { !songOwner.matches(DownloadOwner(it.playbackSource?.providerId, it.serverId.orEmpty())) } == true ||
+                pendingSongs[song.id]?.let { !songOwner.matches(it.owner) } == true
         }
         if (conflicts.isNotEmpty()) {
-            conflicts.forEach { setState(it.id, DownloadState.Failed) }
+            if (source == null) conflicts.forEach { setState(it.id, DownloadState.Failed) }
             return false
         }
-        pendingCollections[id] = owner
+        val coverPath = existing?.coverPath?.takeIf { it.isNotBlank() && File(it).isFile }.orEmpty()
+        val collection = DownloadedCollection(id, kind, title, subtitle, coverPath, songs.map { it.id }, serverId, identity, providerId)
+        if (source != null || coverUrl.isBlank()) storeCollection(collection)
+        if (pending != null) {
+            pending.collection = collection
+        } else if (coverUrl.isNotBlank() && (source == null || coverPath.isEmpty())) {
+            val label = tracks.firstNotNullOfOrNull { sourceIdentity(it, identityFor)?.providerLabel }
+            val folder = folderFor(DownloadSource.of(label, serverId))
+            downloadCollectionCover(PendingCollection(owner, collection), coverUrl, File(folder, "col_${fileStem(serverId, id)}.jpg"))
+        }
+        return tracks.map { queueSong(if (kind == "liked") it.copy(liked = true) else it, source, identityFor, id) }.all { it }
+    }
+
+    private fun downloadCollectionCover(pending: PendingCollection, coverUrl: String, coverFile: File) {
+        val id = pending.collection.id
+        pendingCollections[id] = pending
         scope.launch {
+            var temporary: File? = null
             try {
-                val source = DownloadSource.of(songs.firstNotNullOfOrNull { sourceIdentity(it)?.providerLabel }, serverId)
-                val coverFile = File(folderFor(source), "col_${fileStem(serverId, id)}.jpg")
-                runCatching { if (coverUrl.isNotBlank()) downloadTo(coverUrl, coverFile) {} }
-                val collection = DownloadedCollection(id, kind, title, subtitle, if (coverFile.exists()) coverFile.absolutePath else "", songs.map { it.id }, serverId, identity, providerId)
-                _collections.update { (it.filterNot { c -> c.id == id }) + collection }
-                saveCollections()
+                val fetched = runCatching {
+                    File.createTempFile("cover_", ".part", coverFile.parentFile).also { file ->
+                        temporary = file
+                        downloadTo(coverUrl, file) {}
+                    }
+                }.getOrNull()
+                synchronized(this@DownloadManager) {
+                    if (pendingCollections[id] !== pending) return@synchronized
+                    if (fetched != null) runCatching { Files.move(fetched.toPath(), coverFile.toPath(), StandardCopyOption.REPLACE_EXISTING) }
+                    val collection = pending.collection
+                    storeCollection(if (coverFile.isFile) collection.copy(coverPath = coverFile.absolutePath) else collection)
+                }
             } finally {
-                synchronized(this@DownloadManager) { pendingCollections.remove(id) }
+                temporary?.delete()
+                synchronized(this@DownloadManager) { pendingCollections.remove(id, pending) }
             }
         }
-        downloadAll(if (kind == "liked") songs.map { it.copy(liked = true) } else songs)
-        return true
+    }
+
+    private fun storeCollection(collection: DownloadedCollection) {
+        val existing = _collections.value.firstOrNull { it.id == collection.id }
+        if (existing == collection) return
+        _collections.update { current ->
+            if (existing == null) current + collection else current.map { if (it.id == collection.id) collection else it }
+        }
+        saveCollections()
     }
 
     // likes learned online reach downloads so offline liked songs stay current
@@ -196,7 +255,12 @@ class DownloadManager(
     @Synchronized
     fun removeCollection(col: DownloadedCollection, canRemoveTrack: (DownloadedSong) -> Boolean = { true }): Boolean {
         if (_collections.value.none { it == col }) return false
-        removeEntries(col.trackIds.mapNotNull(::get).filter(canRemoveTrack))
+        pendingCollections.remove(col.id)
+        val otherCollections = (_collections.value + pendingCollections.values.map { it.collection }).filter { it.id != col.id }
+        val otherTracks = otherCollections.flatMapTo(HashSet()) { it.trackIds }
+        col.trackIds.forEach { pendingSongs[it]?.requestedBy?.remove(col.id) }
+        val exclusive = col.trackIds.filterNot { it in otherTracks }
+        removeEntries(exclusive.mapNotNull(::get).filter(canRemoveTrack))
         runCatching { if (col.coverPath.isNotBlank()) File(col.coverPath).delete() }
         _collections.update { it.filterNot { c -> c == col } }
         saveCollections()
@@ -211,6 +275,7 @@ class DownloadManager(
     }
 
     // downloads saved before per-source folders move into theirs once; an entry only changes after its file moved
+    @Synchronized
     private fun moveIntoFolders() {
         fun move(path: String, target: File): String? {
             val file = File(path)
@@ -221,10 +286,10 @@ class DownloadManager(
         val songs = _downloads.value.values.mapNotNull { entry ->
             val target = folderFor(DownloadSource.of(entry))
             val audio = move(entry.audioPath, target) ?: return@mapNotNull null
-            entry to entry.copy(audioPath = audio, coverPath = move(entry.coverPath, target) ?: entry.coverPath)
+            entry.copy(audioPath = audio, coverPath = move(entry.coverPath, target) ?: entry.coverPath)
         }
         if (songs.isNotEmpty()) {
-            synchronized(this) { _downloads.update { current -> current + songs.filter { (old, _) -> current[old.id] === old }.associate { it.second.id to it.second } } }
+            _downloads.update { current -> current + songs.associateBy { it.id } }
             saveIndex()
         }
         val byId = _downloads.value
@@ -233,7 +298,7 @@ class DownloadManager(
             move(col.coverPath, folderFor(source))?.let { col to col.copy(coverPath = it) }
         }
         if (covers.isNotEmpty()) {
-            synchronized(this) { _collections.update { current -> current.map { c -> covers.firstOrNull { it.first === c }?.second ?: c } } }
+            _collections.update { current -> current.map { c -> covers.firstOrNull { it.first === c }?.second ?: c } }
             saveCollections()
         }
     }
@@ -255,44 +320,64 @@ class DownloadManager(
     private fun copiedSource(song: Song): Boolean =
         song.streamUrl.startsWith("aurora-extension:") || song.streamUrl.startsWith("aurora-cache:")
 
-    private fun sourceIdentity(song: Song): PlaybackSourceIdentity? = if (copiedSource(song))
-        song.playbackSource ?: playbackSourceProvider(song)
-    else playbackSourceProvider(song.copy(playbackSource = null, streamUrl = "")) ?: song.playbackSource
+    private fun sourceIdentity(song: Song, identityFor: (Song) -> PlaybackSourceIdentity?): PlaybackSourceIdentity? = if (copiedSource(song))
+        song.playbackSource ?: identityFor(song)
+    else identityFor(song.copy(playbackSource = null, streamUrl = "")) ?: song.playbackSource
 
-    private fun hasSourceMismatch(song: Song): Boolean {
+    private fun hasSourceMismatch(song: Song, identityFor: (Song) -> PlaybackSourceIdentity?, allowLocalMatch: Boolean = false): Boolean {
         if (copiedSource(song)) return false
+        // SourceLocalizer keeps the server song ID but tags a matching device file with its playback owner.
+        if (allowLocalMatch && song.playbackSource?.source == RuleSource.LOCAL_FILE &&
+            (song.streamUrl.startsWith("file:") || song.streamUrl.startsWith("content:"))) return false
         val selectedProvider = song.playbackSource?.providerId ?: return false
-        val currentProvider = playbackSourceProvider(song.copy(playbackSource = null, streamUrl = ""))?.providerId ?: return false
+        val currentProvider = identityFor(song.copy(playbackSource = null, streamUrl = ""))?.providerId ?: return false
         return selectedProvider != currentProvider
     }
 
     @Synchronized
-    fun downloadSong(song: Song): Boolean {
-        if (hasSourceMismatch(song)) { com.aurora.music.util.AppLog.w("Downloads", "source mismatch for a download"); setState(song.id, DownloadState.Failed); return false }
-        val identity = sourceIdentity(song)
-        val serverId = currentServerIdProvider()
+    fun downloadSong(song: Song): Boolean = queueSong(song, null, playbackSourceProvider, null)
+
+    private fun queueSong(song: Song, source: MediaBackend?, identityFor: (Song) -> PlaybackSourceIdentity?, collectionId: String?): Boolean {
+        if (source == null && hasSourceMismatch(song, identityFor)) {
+            com.aurora.music.util.AppLog.w("Downloads", "source mismatch for a download")
+            setState(song.id, DownloadState.Failed)
+            return false
+        }
+        val identity = sourceIdentity(song, identityFor)
+        val serverId = source?.session?.server ?: currentServerIdProvider()
         val owner = DownloadOwner(identity?.providerId, serverId)
         _downloads.value[song.id]?.let { existing ->
             val matches = owner.matches(DownloadOwner(existing.playbackSource?.providerId, existing.serverId.orEmpty()))
-            setState(song.id, if (matches) DownloadState.Done else DownloadState.Failed)
-            return matches
+            if (!matches || source == null || File(existing.audioPath).isFile) {
+                if (source == null) setState(song.id, if (matches) DownloadState.Done else DownloadState.Failed)
+                return matches
+            }
+            _downloads.update { it - song.id }
+            saveIndex()
         }
         pendingSongs[song.id]?.let { pending ->
-            if (!owner.matches(pending)) { setState(song.id, DownloadState.Failed); return false }
+            if (!owner.matches(pending.owner)) {
+                if (source == null) setState(song.id, DownloadState.Failed)
+                return false
+            }
+            pending.requestedBy.add(collectionId)
+            // An explicit download can also claim a track that was queued automatically.
+            if (pending.source != null) pending.source = source
             return true
         }
         val request = runCatching {
             val extension = song.streamUrl.startsWith("aurora-extension:")
             val cached = song.streamUrl.startsWith("aurora-cache:")
             val bitrate = if (extension || cached) 0 else downloadBitrateProvider()
+            val streamUrl = source?.let { it::streamUrl } ?: streamUrlProvider
             DownloadRequest(
                 if (extension) "extension://${URI(song.streamUrl).host}" else serverId,
-                if (extension || cached) song.streamUrl else streamUrlProvider(song.id, bitrate, bitrate == 0)?.takeIf { it.isNotBlank() } ?: song.streamUrl,
+                if (extension || cached) song.streamUrl else streamUrl(song.id, bitrate, bitrate == 0)?.takeIf { it.isNotBlank() } ?: song.streamUrl,
                 bitrate, extension, cached,
-                if (extension || cached) null else downloadUrlResolverProvider(),
+                if (extension || cached) null else source?.let { it::downloadUrl } ?: downloadUrlResolverProvider(),
             )
         }.getOrElse { setState(song.id, DownloadState.Failed); return false }
-        pendingSongs[song.id] = owner
+        pendingSongs[song.id] = PendingSong(owner, source).apply { requestedBy.add(collectionId) }
         setState(song.id, DownloadState.Queued)
         scope.launch { downloadGate.withPermit { doDownload(song.copy(playbackSource = identity), request) } }
         return true
@@ -347,7 +432,21 @@ class DownloadManager(
 
     private fun folderFor(source: DownloadSource) = File(dir, source.folder).apply { mkdirs() }
 
+    // An explicit removal can release the last request while a transfer is in flight.
+    private fun finishSongRequest(id: String): Boolean =
+        !pendingSongs.remove(id)?.requestedBy.isNullOrEmpty() ||
+            _collections.value.any { id in it.trackIds } || pendingCollections.values.any { id in it.collection.trackIds }
+
     private suspend fun doDownload(song: Song, request: DownloadRequest) {
+        synchronized(this) {
+            // Network, account or power settings may have changed while waiting for a transfer slot.
+            val source = pendingSongs[song.id]?.source
+            if (source != null && !automaticDownloadsAllowed(source)) {
+                pendingSongs.remove(song.id)
+                _states.update { it - song.id }
+                return
+            }
+        }
         val stem = fileStem(request.serverId, song.id)
         val folder = folderFor(DownloadSource.of(song.playbackSource?.providerLabel, request.serverId))
         try {
@@ -383,15 +482,24 @@ class DownloadManager(
                 genre = song.genre,
                 liked = song.liked,
             )
-            _downloads.update { it + (song.id to entry) }
-            saveIndex()
-            setState(song.id, DownloadState.Done)
+            synchronized(this) {
+                if (!finishSongRequest(song.id)) {
+                    audioFile.delete()
+                    coverFile.delete()
+                    _states.update { it - song.id }
+                } else {
+                    _downloads.update { it + (song.id to entry) }
+                    saveIndex()
+                    setState(song.id, DownloadState.Done)
+                }
+            }
         } catch (e: Exception) {
             com.aurora.music.util.AppLog.w("Downloads", "download failed: ${e.message}")
             runCatching { File(folder, "$stem.audio").delete(); File(folder, "$stem.part").delete() }
-            setState(song.id, DownloadState.Failed)
-        } finally {
-            synchronized(this) { pendingSongs.remove(song.id) }
+            synchronized(this) {
+                if (!finishSongRequest(song.id)) _states.update { it - song.id }
+                else setState(song.id, DownloadState.Failed)
+            }
         }
     }
 
