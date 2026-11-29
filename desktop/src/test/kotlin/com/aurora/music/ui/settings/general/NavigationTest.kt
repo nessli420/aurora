@@ -1,5 +1,8 @@
 package com.aurora.music.ui.settings.general
 
+import com.aurora.music.R
+import com.aurora.music.data.SettingsSearch
+import com.aurora.music.localization.appString
 import com.aurora.music.navigation.NavMenu
 import com.aurora.music.navigation.NavPlacement
 import com.aurora.music.navigation.Routes
@@ -66,5 +69,13 @@ class NavigationTest {
         val androidOnly = setOf("settings_network", "settings_alarm", "settings_gestures", "settings_permissions", "settings_extensions")
         assertTrue(all.none { it.route in androidOnly })
         assertTrue(all.all { it.label.isNotBlank() && it.description.isNotBlank() })
+    }
+
+    @Test fun networkAudioAndAuroraConnectFindTheDesktopConnectControls() {
+        val pages = SettingsDestinations.all.map { SettingsSearch.Candidate(it.route, it.label, it.description) }
+        for (name in listOf(R.string.text_network_audio_3f82b9, R.string.connect_settings_title)) {
+            val query = appString(name)
+            assertEquals(query, Routes.SETTINGS_CONNECT, SettingsSearch.rank(query, pages).firstOrNull())
+        }
     }
 }

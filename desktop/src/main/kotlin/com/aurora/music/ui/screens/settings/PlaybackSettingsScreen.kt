@@ -85,7 +85,7 @@ fun PlaybackSettingsScreen(
                     SettingsSwitchRow(Icons.Filled.Audiotrack, appString(R.string.text_gapless_playback_439221), appString(if (prefs.gapless) R.string.text_play_tracks_back_to_back_with_no_gap_e1d3d9 else R.string.gapless_off_hint), prefs.gapless) { v -> scope.launch { store.setGapless(v) } }
                     SettingsRowDivider()
                     // on unless turned off, as in spotify: the queue never just runs out
-                    SettingsSwitchRow(Icons.Filled.AllInclusive, appString(R.string.autoplay_title), appString(R.string.autoplay_detail), prefs.autoplayRadio) { v -> scope.launch { store.setAutoplayRadio(v) } }
+                    SettingsSwitchRow(Icons.Filled.AllInclusive, appString(R.string.autoplay_title), appString(R.string.text_keep_playing_similar_tracks_when_the_queue_ends_172967), prefs.autoplayRadio) { v -> scope.launch { store.setAutoplayRadio(v) } }
                     SettingsRowDivider()
                     SettingsSwitchRow(Icons.Filled.Cloud, appString(R.string.prefer_soundcloud_title), appString(R.string.prefer_soundcloud_detail),
                         prefs.preferSoundCloud) { v -> scope.launch { store.setPreferSoundCloud(v) } }

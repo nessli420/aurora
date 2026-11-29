@@ -35,7 +35,7 @@ object SettingsDestinations {
     val appearance = SettingsDestination(Routes.SETTINGS_APPEARANCE, R.string.text_appearance_41def7, R.string.text_theme_accent_and_layout_cb0657)
     val lyrics = SettingsDestination(Routes.SETTINGS_LYRICS, R.string.lyrics_settings_title, R.string.lyrics_settings_summary_desktop)
     val visualizer = SettingsDestination(Routes.SETTINGS_VISUALIZER, R.string.text_visualizer_7177c7, R.string.text_spectrum_waveform_radial_and_particles_145442)
-    val connect = SettingsDestination(Routes.SETTINGS_CONNECT, R.string.connect_settings_title, R.string.connect_settings_summary)
+    val connect = SettingsDestination(Routes.SETTINGS_CONNECT, R.string.text_network_audio_3f82b9, R.string.connect_settings_title)
     val integrations = SettingsDestination(Routes.SETTINGS_INTEGRATIONS, R.string.text_integrations_a7881c, R.string.text_scrobbling_presence_lyrics_and_metadata_687ea0)
     val insights = SettingsDestination(Routes.SETTINGS_INSIGHTS, R.string.insights_title, R.string.insights_description)
     val historyImport = SettingsDestination(Routes.SETTINGS_HISTORY_IMPORT, R.string.history_import_title, R.string.history_import_summary)

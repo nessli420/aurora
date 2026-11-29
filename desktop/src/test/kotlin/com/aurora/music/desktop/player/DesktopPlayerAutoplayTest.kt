@@ -75,6 +75,18 @@ class DesktopPlayerAutoplayTest {
     // a plain read, so it also works inside await's check, which already runs on the player's thread
     private fun ids() = engine.state.value.entries.map { it.song.id }
 
+    @Test fun enablingAutoplayAgainRefillsTheSameLastSongWhilePaused() {
+        on { player.play(song("seed")) }
+        await("initial picks") { ids().size > 1 }
+        on { player.togglePlay() }
+        runBlocking { container.settingsStore.setAutoplayRadio(false) }
+        await("picks removed") { ids() == listOf("seed") }
+        runBlocking { container.settingsStore.setAutoplayRadio(true) }
+        await("new picks for the same seed") { ids().size > 1 }
+        assertEquals("seed", engine.state.value.current?.song?.id)
+        assertEquals(false, engine.state.value.playWhenReady)
+    }
+
     @Test fun theLastSongStartingQueuesMoreAheadOfTimeAndYourOwnPlayFirst() {
         on { player.playAll(listOf(song("s0"), song("s1"), song("s2")), 0) }
         Thread.sleep(300)

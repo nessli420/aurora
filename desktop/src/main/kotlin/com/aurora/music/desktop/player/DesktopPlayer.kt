@@ -177,7 +177,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     private var persisted: EngineState? = null
     private var lastPersistMs = 0L
 
-    private var autoplayEnabled = true
+    private var autoplayEnabled: Boolean? = null
     // songs autoplay queued: they sit after the user's own, and turning autoplay off takes them back out
     private var autoplayIds: Set<String> = emptySet()
     private var autoplayJob: Job? = null
@@ -297,8 +297,13 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
                 details.crossfadeMs = p.crossfadeSec * 1000L
                 playbackPrefs = p
                 _state.update { it.copy(longFormSkipButtons = p.longFormSkipButtons) }
-                if (autoplayEnabled && !p.autoplayRadio) dropAutoplay()
-                autoplayEnabled = p.autoplayRadio
+                if (autoplayEnabled != p.autoplayRadio) {
+                    autoplayEnabled = p.autoplayRadio
+                    if (p.autoplayRadio) {
+                        autoplayTriedFor = -1L
+                        maybeAutoplay(engine.state.value)
+                    } else dropAutoplay()
+                }
                 if (_state.value.speed == 1.0f && p.defaultSpeed != 1.0f && _state.value.current.id.isEmpty()) {
                     _state.update { it.copy(speed = p.defaultSpeed) }
                 }
@@ -528,7 +533,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     // once the last song in the queue starts, more like what has been playing follows it, so the music never stops
     private fun maybeAutoplay(s: EngineState) {
         val current = s.current ?: return
-        if (!autoplayEnabled || s.repeat != EngineRepeat.OFF || s.index != s.entries.lastIndex || s.live) return
+        if (autoplayEnabled != true || s.repeat != EngineRepeat.OFF || s.index != s.entries.lastIndex || s.live) return
         if (current.uid == autoplayTriedFor || autoplayJob?.isActive == true || queueFillJob?.isActive == true) return
         if (loadingRadio || _state.value.isMix || aiDj?.state?.value?.active == true || !Autoplay.follows(current.song)) return
         autoplayTriedFor = current.uid
@@ -545,10 +550,8 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
             if (more.isEmpty() || generation != queueGeneration || now.entries.lastOrNull()?.uid != current.uid) return@launch
             autoplayIds = autoplayIds + more.map { it.id }
             queueGeneration++
-            val ended = now.phase == com.aurora.music.desktop.audio.EnginePhase.ENDED
+            // The engine also advances an ended queue on append, preserving whether playback was paused.
             engine.append(more)
-            // the last song finished before the picks arrived, so carry on into them
-            if (ended) { engine.next(); engine.play() }
         }
     }
 
