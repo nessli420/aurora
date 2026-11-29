@@ -208,7 +208,7 @@ interface MediaBackend {
     suspend fun isReposted(id: String): Boolean = false
     suspend fun setReposted(id: String, reposted: Boolean): Boolean = false
 
-    // a composite backend can show one library at a time; others are a single library
+    // A composite library can be browsed as a whole or by source.
     val libraryViews: List<LibraryViewChoice> get() = emptyList()
     fun libraryView(view: String): MediaBackend = this
 
@@ -252,5 +252,14 @@ internal suspend fun pagedAlbums(budgetMs: Long = ALBUM_BUDGET_MS, page: suspend
 data class HomeFeedChoice(val id: String, val label: String)
 data class SearchSourceChoice(val id: String, val label: String)
 data class LibraryViewChoice(val id: String, val label: String)
+
+const val ALL_LIBRARY_VIEW = "all"
+val allLibraryView = LibraryViewChoice(ALL_LIBRARY_VIEW, "All")
+
+fun libraryViewIdForFeed(feed: String): String = when (feed) {
+    "discovery" -> "youtube"
+    LOCAL_HOME_FEED -> "library"
+    else -> feed
+}
 
 data class PlaylistTarget(val id: String, val label: String, val type: ServerType)

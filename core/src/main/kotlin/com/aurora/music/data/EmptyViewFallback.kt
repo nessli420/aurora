@@ -1,9 +1,7 @@
 package com.aurora.music.data
 
 /**
- * Merged mode opens Home and Library on "library": local files plus Navidrome, Jellyfin and Plex. With only
- * streaming accounts merged and no music on the device that view is blank, so when it comes back empty and the
- * user hasn't picked a view themselves, the first streaming view takes over instead of an empty screen.
+ * If Home opens on an empty default feed, show the first streaming feed until the user picks one.
  */
 object EmptyViewFallback {
     const val LIBRARY = "library"

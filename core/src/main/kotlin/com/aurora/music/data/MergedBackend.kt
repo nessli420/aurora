@@ -50,23 +50,26 @@ class MergedBackend(
     private fun readsDevice(source: MediaBackend) = source.session.type == ServerType.LOCAL && (source as? LocalBackend)?.readsDevice != false
     // a library of its own beyond aurora's playlists: the device's files or a server; without one the library is every source
     private val ownLibrary = sources.any { !router.isCatalogue(it) && (it as? LocalBackend)?.readsDevice != false }
-    private val libraryLabel = if (sources.any(::readsDevice)) "Local & servers" else "Library"
+    private val libraryLabel = if (sources.any(::readsDevice)) LOCAL_AND_SERVERS else "Library"
 
     override val homeFeeds: List<HomeFeedChoice> get() = router.choices(::HomeFeedChoice, "library", "Library", "discovery")
     // with no library of its own there is nothing to search beyond the catalogues
     override val searchSources: List<SearchSourceChoice> get() = router.choices(::SearchSourceChoice, "library", libraryLabel, "discovery")
         .let { all -> if (ownLibrary) all else all.filter { it.id != "library" }.takeIf { it.size > 1 }.orEmpty() }
-    override val libraryViews: List<LibraryViewChoice> get() = router.choices(::LibraryViewChoice, "library", libraryLabel, "youtube")
+    override val libraryViews: List<LibraryViewChoice> = router.choices(::LibraryViewChoice, "library", libraryLabel, "youtube").let { groups ->
+        if (groups.isEmpty()) emptyList()
+        else listOf(allLibraryView) + groups.filter { ownLibrary || it.id != "library" }
+    }
 
     // home is every source together; with the device's files merged it can also show only the device and servers
     override val localHome: HomeFeedChoice? get() = if (nested || sources.none(::readsDevice) || sources.none(router::isCatalogue)) null
-        else HomeFeedChoice(LOCAL_HOME_FEED, if (sources.any { !router.isCatalogue(it) && it.session.type != ServerType.LOCAL }) "Local & servers" else "On this device")
+        else HomeFeedChoice(LOCAL_HOME_FEED, if (sources.any { !router.isCatalogue(it) && it.session.type != ServerType.LOCAL }) LOCAL_AND_SERVERS else "On this device")
 
     private val views = HashMap<String, MediaBackend>()
 
     // views reuse the same namespaced ids, so anything they hand out still routes through this backend
     override fun libraryView(view: String): MediaBackend {
-        if (nested) return this
+        if (nested || view == ALL_LIBRARY_VIEW) return this
         return synchronized(views) {
             views.getOrPut(view) {
                 val picked = when (view) {
@@ -485,7 +488,8 @@ class MergedBackend(
         perSource.flatMapIndexed { i, list -> list.map { wrap(it, i) } }
 
     private companion object {
-        val VIEW_IDS = setOf("library", "youtube", "spotify", "soundcloud", "apple")
+        const val LOCAL_AND_SERVERS = "Local & Servers"
+        val VIEW_IDS = setOf(ALL_LIBRARY_VIEW, "library", "youtube", "spotify", "soundcloud", "apple")
         val PLAYLIST_HOMES = setOf(ServerType.LOCAL, ServerType.SUBSONIC, ServerType.JELLYFIN, ServerType.PLEX)
     }
 }
@@ -501,7 +505,7 @@ fun Song.inNamespace(session: Session): Song = if (MERGE_NAMESPACE_SEP in id) th
 const val LOCAL_HOME_FEED = "local"
 
 // liked songs id for every source's likes together, beside the per-view ids
-const val ALL_LIKED_ID = "all"
+const val ALL_LIKED_ID = ALL_LIBRARY_VIEW
 
 // liked songs id for the picked sources' likes, by merge namespace; all of them is every source
 fun likedSourcesId(picked: Collection<String>, all: Collection<String>): String =

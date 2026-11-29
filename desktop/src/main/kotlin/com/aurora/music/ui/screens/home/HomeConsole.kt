@@ -91,6 +91,7 @@ import com.aurora.music.data.RecapWindow
 import com.aurora.music.data.TabletSetting
 import com.aurora.music.data.ThemeStyle
 import com.aurora.music.data.label
+import com.aurora.music.data.libraryViewIdForFeed
 import com.aurora.music.data.starredQueue
 import com.aurora.music.desktop.ui.LocalDesktopContainer
 import com.aurora.music.desktop.ui.LocalPlayer
@@ -203,10 +204,7 @@ internal fun HomeConsole(
     val shelfMixes = remember(mixRows, featured) {
         mixRows.map { (title, row) -> title to row.filterNot { it.id == featured?.mix }.map { it.asPlaylist() } }
     }
-    // feeds and library views are the same choices in the same order; only their ids can differ
-    val view = remember(state.feeds, state.selectedFeed) {
-        container.repository.libraryViews.getOrNull(state.feeds.indexOfFirst { it.id == state.selectedFeed })?.id
-    }
+    val view = state.feeds.firstOrNull { it.id == state.selectedFeed }?.let { libraryViewIdForFeed(it.id) }
     val likedId = view ?: "liked"
     val showLiked = remember(view, state.data) { container.repository.signedIn(view) }
     val hasHistory = remember { container.playHistory.history.value.isNotEmpty() }

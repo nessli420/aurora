@@ -140,7 +140,7 @@ internal fun LibraryDriftHeader(
             Modifier.widthIn(max = if (stats.isNullOrBlank()) inner else inner * 0.6f).horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            state.views.forEach { view -> SpotlightPill(view.label, view.id == state.view) { onSelectView(view.id) } }
+            state.views.forEach { view -> SpotlightPill(view.displayLabel, view.id == state.view) { onSelectView(view.id) } }
         }
     }
     Row(Modifier.fillMaxWidth().padding(start = insets.start, end = insets.end, top = if (compact) 4.dp else 16.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -91,7 +91,7 @@ internal fun LibrarySpotlightHeader(
     onOpenDrawer: () -> Unit,
     onOpenSearch: () -> Unit,
     onCreate: () -> Unit,
-    onCycleView: () -> Unit,
+    onSelectView: (String) -> Unit,
     onFilter: (LibraryFilter) -> Unit,
     onCustomizeTabs: () -> Unit,
 ) {
@@ -117,7 +117,7 @@ internal fun LibrarySpotlightHeader(
         Text(stats, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(start = Gutter, end = Gutter, top = 4.dp))
     }
-    if (state.views.size > 1) LibraryViewPills(state, Gutter, onCycleView)
+    if (state.views.size > 1) LibraryViewPills(state, Gutter, onSelectView)
     Row(
         Modifier.padding(top = 14.dp).horizontalScroll(rememberScrollState()).padding(horizontal = Gutter),
         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
@@ -134,12 +134,10 @@ internal fun LibrarySpotlightHeader(
 }
 
 @Composable
-internal fun LibraryViewPills(state: LibraryUiState, gutter: Dp, onCycleView: () -> Unit) {
-    val at = state.views.indexOfFirst { it.id == state.view }.coerceAtLeast(0)
+internal fun LibraryViewPills(state: LibraryUiState, gutter: Dp, onSelectView: (String) -> Unit) {
     Row(Modifier.padding(top = 14.dp).horizontalScroll(rememberScrollState()).padding(horizontal = gutter), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        state.views.forEachIndexed { i, view ->
-            // shortcut: the view model can only step to the next view, so a far pill starts loads it cancels; call a select-by-id once it has one
-            SpotlightPill(view.label, i == at) { repeat((i - at).mod(state.views.size)) { onCycleView() } }
+        state.views.forEach { view ->
+            SpotlightPill(view.displayLabel, view.id == state.view) { onSelectView(view.id) }
         }
     }
 }

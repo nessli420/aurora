@@ -1,6 +1,8 @@
 package com.aurora.music.desktop.platform
 
 import com.aurora.music.data.DownloadState
+import com.aurora.music.data.DownloadedCollection
+import com.aurora.music.data.DownloadedSong
 import com.aurora.music.data.LocalBackend
 import com.aurora.music.data.LocalProfile
 import com.aurora.music.data.MergedBackend
@@ -15,11 +17,16 @@ import com.aurora.music.desktop.closeAndJoin
 import com.aurora.music.desktop.auth.AccountAuthenticator
 import com.aurora.music.desktop.audio.decode.TestAssets
 import com.aurora.music.model.Song
+import com.aurora.music.viewmodel.LibraryViewModel
 import com.google.gson.Gson
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
@@ -72,6 +79,43 @@ class DesktopContainerTest {
         assertEquals(desktopFileUri(file.path), downloadManager.fileUri(file.path))
         assertTrue(downloadManager.fileUri(file.path).startsWith("file:///"))
         assertEquals(clientInfo, desktopClientInfo)
+    }
+
+    @Test fun libraryOpensOnAllAndCanSwitchBackToAnIndividualSource() {
+        paths.createDirectories()
+        val tracks = listOf("server" to subsonic.server, "spotify" to "https://open.spotify.com").map { (id, server) ->
+            val audio = temp.newFile("$id.mp3")
+            DownloadedSong(id, "Track $id", "Artist $id", "Album $id", "album-$id", "artist-$id", 60,
+                audio.absolutePath, "", serverId = server, liked = true)
+        }
+        File(paths.downloads, "index.json").writeText(Gson().toJson(tracks))
+        val playlists = tracks.map { DownloadedCollection("playlist-${it.id}", "playlist", it.title, "", "", listOf(it.id), it.serverId) }
+        File(paths.downloads, "collections.json").writeText(Gson().toJson(playlists))
+
+        container {
+            settingsStore.setOfflineMode(true)
+            offline.await { it }
+            val library = withContext(Dispatchers.Main) { LibraryViewModel(this@container) }
+            try {
+                val all = library.state.await { !it.loading && it.views.isNotEmpty() && it.likedSongCount > 0 }
+                assertEquals(listOf("all", "library", "spotify"), all.views.map { it.id })
+                assertEquals("all", all.likedId)
+                assertEquals(2, all.likedSongCount)
+                assertEquals(tracks.map { it.id }.toSet(), all.songs.map { it.id }.toSet())
+                assertEquals(tracks.map { it.albumId }.toSet(), all.albums.map { it.id }.toSet())
+                assertEquals(tracks.map { it.artistId }.toSet(), all.artists.map { it.id }.toSet())
+                assertEquals(playlists.map { it.id }.toSet(), all.playlists.map { it.id }.toSet())
+
+                withContext(Dispatchers.Main) { library.selectView("spotify") }
+                val spotify = library.state.await { !it.loading && it.view == "spotify" && it.likedSongCount == 1 }
+                assertEquals("spotify", spotify.likedId)
+                assertEquals(listOf("spotify"), spotify.songs.map { it.id })
+                withContext(Dispatchers.Main) { library.selectView("all") }
+                library.state.await { !it.loading && it.view == "all" && it.likedSongCount == 2 }
+            } finally {
+                library.viewModelScope.cancel()
+            }
+        }
     }
 
     @Test fun localSessionSurvivesARestart() {

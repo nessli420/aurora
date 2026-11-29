@@ -102,6 +102,9 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -120,6 +123,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.aurora.music.data.LIKE_BUCKET
+import com.aurora.music.data.ALL_LIBRARY_VIEW
+import com.aurora.music.data.LibraryViewChoice
 import com.aurora.music.data.accent
 import com.aurora.music.data.likeWindow
 import com.aurora.music.model.accent
@@ -143,6 +148,9 @@ import com.aurora.music.ui.theme.glassChip
 import com.aurora.music.ui.theme.isGlassTheme
 
 internal val LocalLibrarySelection = androidx.compose.runtime.compositionLocalOf<String?> { null }
+
+internal val LibraryViewChoice.displayLabel: String
+    get() = if (id == ALL_LIBRARY_VIEW) appString(R.string.text_all_6a7208) else label
 
 @Composable
 private fun selectionTint(key: String): Color =
@@ -239,7 +247,7 @@ fun LibraryScreen(
     onVisibleSongs: (List<Song>) -> Unit = {},
     selectedItem: String? = null,
     onRefresh: () -> Unit = {},
-    onCycleView: () -> Unit = {},
+    onSelectView: (String) -> Unit = {},
     folderEdits: FolderEdits? = null,
     onSignIn: () -> Unit = {},
     // every source's followed artists, one row each
@@ -312,7 +320,6 @@ fun LibraryScreen(
     Column(Modifier.fillMaxWidth().padding(top = topInset)) {
         // the stats run under the icons on their own line, so they fit without wrapping mid-phrase
         val stats = buildList {
-            state.views.firstOrNull { it.id == state.view }?.let { add(it.label) }
             if (state.playlists.isNotEmpty() || state.smartPlaylists.isNotEmpty()) add(appPlural(R.plurals.playlist_count, (state.playlists.size + state.smartPlaylists.size)))
             if (state.albums.isNotEmpty()) add(appPlural(R.plurals.album_count, (state.albums.size)))
             if (state.artists.isNotEmpty()) add(appPlural(R.plurals.artist_count, (state.artists.size)))
@@ -320,11 +327,11 @@ fun LibraryScreen(
         // each page layout brings its own header and tab control
         when (pageLayout) {
         com.aurora.music.data.PageLayout.SPOTLIGHT -> LibrarySpotlightHeader(state, username, stats, visibleTabs, filter, onOpenDrawer, onOpenSearch,
-            onCreate = { showCreate = true }, onCycleView = onCycleView, onFilter = onFilter, onCustomizeTabs = { showTabs = true })
+            onCreate = { showCreate = true }, onSelectView = onSelectView, onFilter = onFilter, onCustomizeTabs = { showTabs = true })
         com.aurora.music.data.PageLayout.CONSOLE -> LibraryConsoleHeader(state, username, playlistHome, filter, onOpenDrawer, onOpenSearch,
-            onCreate = { showCreate = true }, onCycleView = onCycleView, onFilter = onFilter, onCustomizeTabs = { showTabs = true })
+            onCreate = { showCreate = true }, onSelectView = onSelectView, onFilter = onFilter, onCustomizeTabs = { showTabs = true })
         com.aurora.music.data.PageLayout.DRIFT -> LibraryDriftHeader(state, username, playlistHome, stats, visibleTabs, filter, onOpenDrawer, onOpenSearch,
-            onCreate = { showCreate = true }, onCycleView = onCycleView, onFilter = onFilter, onCustomizeTabs = { showTabs = true })
+            onCreate = { showCreate = true }, onSelectView = onSelectView, onFilter = onFilter, onCustomizeTabs = { showTabs = true })
         else -> {
         // ---- header: identity + stats ----
         val glass = isGlassTheme()
@@ -337,10 +344,6 @@ fun LibraryScreen(
             Spacer(Modifier.width(12.dp))
             Text(appString(R.string.text_library_b8100f), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f))
-            if (state.views.size > 1) {
-                val next = state.views[(state.views.indexOfFirst { it.id == state.view } + 1).mod(state.views.size)]
-                headerIcon(com.aurora.music.ui.components.sourceViewIcon(state.view), appString(R.string.library_switch_view, next.label), onCycleView)
-            }
             headerIcon(Icons.Filled.Search, appString(R.string.text_search_bce064), onOpenSearch)
             if (state.signedIn) headerIcon(Icons.Filled.Add, appString(R.string.text_create_playlist_62c988)) { showCreate = true }
         }
@@ -350,6 +353,7 @@ fun LibraryScreen(
         }
 
         Spacer(Modifier.height(10.dp))
+        if (state.views.size > 1) LibrarySourceTabs(state.views, state.view, onSelectView)
 
         // ---- tab rail: icon + label with accent underline, not pills ----
         TextButton(onClick = onOpenMix, modifier = Modifier.padding(horizontal = 12.dp)) {
@@ -375,7 +379,7 @@ fun LibraryScreen(
         }
         if (showCreate) {
             CreatePlaylistSheet(
-                destination = state.views.firstOrNull { it.id == state.view }?.label ?: playlistHome,
+                destination = state.views.firstOrNull { it.id == state.view && it.id != ALL_LIBRARY_VIEW }?.label ?: playlistHome,
                 targets = playlistTargets,
                 onCreate = onCreatePlaylist,
                 onCreateSmart = { showCreate = false; onCreateSmart() },
@@ -554,10 +558,21 @@ internal fun tabIcon(f: LibraryFilter): ImageVector = when (f) {
 }
 
 @Composable
+internal fun LibrarySourceTabs(views: List<LibraryViewChoice>, selected: String, onSelect: (String) -> Unit) {
+    LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        items(views.size, key = { views[it].id }) { i ->
+            val view = views[i]
+            LibTab(view.displayLabel, com.aurora.music.ui.components.sourceViewIcon(view.id), view.id == selected) { onSelect(view.id) }
+        }
+    }
+}
+
+@Composable
 private fun LibTab(label: String, icon: ImageVector, selected: Boolean, onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
+    val tab = Modifier.semantics { this.selected = selected }
     if (isGlassTheme()) {
         val ink = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-        Row(Modifier.glassChip(selected).combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(horizontal = 14.dp, vertical = 9.dp),
+        Row(tab.glassChip(selected).combinedClickable(role = Role.Tab, onClick = onClick, onLongClick = onLongClick).padding(horizontal = 14.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, null, tint = ink, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
@@ -568,7 +583,7 @@ private fun LibTab(label: String, icon: ImageVector, selected: Boolean, onLongCl
     val on by animateFloatAsState(if (selected) 1f else 0f, Motion.state(), label = "libTab")
     val tint = lerp(MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.colorScheme.primary, on)
     Column(
-        Modifier.paperClip(RoundedCornerShape(12.dp)).combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(horizontal = 10.dp, vertical = 6.dp),
+        tab.paperClip(RoundedCornerShape(12.dp)).combinedClickable(role = Role.Tab, onClick = onClick, onLongClick = onLongClick).padding(horizontal = 10.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

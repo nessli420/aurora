@@ -46,7 +46,7 @@ class MergedSoundCloudTest {
         val searches = mutableListOf<String>()
         val merged = MergedBackend(listOf(source(local, listOf(localSong)), source(yt, listOf(ytSong)), source(soundcloud, listOf(scSong), searches)), soundcloud)
         assertEquals(listOf("library", "discovery", "soundcloud"), merged.homeFeeds.map { it.id })
-        assertEquals(listOf("library", "youtube", "soundcloud"), merged.libraryViews.map { it.id })
+        assertEquals(listOf("all", "library", "youtube", "soundcloud"), merged.libraryViews.map { it.id })
         assertEquals(listOf("sake bomb"), merged.home("soundcloud").sections.flatMap { it.items }.map { (it as HomeFeedItem.Track).song.title })
         assertEquals(listOf("sake bomb"), merged.search("bomb", "soundcloud").songs.map { it.title })
         assertEquals(listOf("bomb"), searches)

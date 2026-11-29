@@ -166,8 +166,11 @@ class MusicRepository(
         return withContext(mapping) { block(source).map { tag(it, source) } }
     }
 
-    val libraryViews: List<LibraryViewChoice> get() = if (offline) offlineSources().map { LibraryViewChoice(it.viewId, it.label) }
-        else backend?.libraryViews.orEmpty()
+    val libraryViews: List<LibraryViewChoice> get() {
+        if (!offline) return backend?.libraryViews.orEmpty()
+        val sources = offlineSources()
+        return if (sources.isEmpty()) emptyList() else listOf(allLibraryView) + sources.map { LibraryViewChoice(it.viewId, it.label) }
+    }
 
     // null is the whole backend; a view narrows a composite one to the library the user picked
     private fun viewOf(view: String?): MediaBackend? = backend?.let { b -> if (view == null) b else b.libraryView(view) }
@@ -274,7 +277,8 @@ class MusicRepository(
     private fun offlinePlaylists(view: String?): List<Playlist> {
         val byId = downloadManager.downloads.value
         return downloadManager.collections.value.filter { col ->
-            col.kind == "playlist" && col.trackIds.firstNotNullOfOrNull { byId[it] }?.let { inView(it, view) } ?: (view == null)
+            col.kind == "playlist" && (col.trackIds.firstNotNullOfOrNull { byId[it] }?.let { inView(it, view) }
+                ?: (view == null || view == ALL_LIBRARY_VIEW))
         }.map { Playlist(it.id, it.title, it.subtitle, fileUri(it.coverPath), it.trackIds.size, accentArgbFor(it.id)) }
     }
 
@@ -410,7 +414,7 @@ class MusicRepository(
     }
 
     suspend fun allPlaylists(view: String? = null): List<Playlist> = withContext(mapping) {
-        if (offline) offlinePlaylists(view) else viewOf(view)?.allPlaylists().orEmpty() + if (view == null) savedMixes() else emptyList()
+        if (offline) offlinePlaylists(view) else viewOf(view)?.allPlaylists().orEmpty() + if (view == null || view == ALL_LIBRARY_VIEW) savedMixes() else emptyList()
     }
 
     // a merged or on-device library lists aurora's playlists through its local source already
@@ -518,7 +522,14 @@ class MusicRepository(
     // a guest catalogue keeps song likes on this device, so the heart still shows for its songs
     fun likesLocally(id: String): Boolean = !offline && id.isNotEmpty() && backend?.likesLocally(backendSongId(id) ?: id) == true
     fun canLikeSong(id: String): Boolean = keptByAurora(id) || canLike(id) || likesLocally(id)
-    fun signedIn(view: String? = null): Boolean = viewOf(view)?.signedIn != false
+    fun signedIn(view: String? = null): Boolean {
+        val source = viewOf(view)
+        if (view == ALL_LIBRARY_VIEW) {
+            if (offline) return true
+            if (source is MergedBackend) return source.sources.any { it.signedIn }
+        }
+        return source?.signedIn != false
+    }
     fun sourceType(song: Song): ServerType? = backend?.sourceType(song)
     suspend fun comments(song: Song, source: ServerType, page: Any? = null): com.aurora.music.data.CommentPage? =
         if (offline) null else backend?.comments(song, source, page)

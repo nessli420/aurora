@@ -2,6 +2,7 @@ package com.aurora.music.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.aurora.music.data.ALL_LIBRARY_VIEW
 import com.aurora.music.desktop.DesktopContainer
 import com.aurora.music.model.Album
 import com.aurora.music.model.Artist
@@ -52,7 +53,7 @@ data class LibraryUiState(
     val smartPlaylists: List<com.aurora.music.data.SmartPlaylist> = emptyList(),
     val localPlayCounts: Map<String, Int> = emptyMap(),
     val views: List<com.aurora.music.data.LibraryViewChoice> = emptyList(),
-    val view: String = "library",
+    val view: String = ALL_LIBRARY_VIEW,
 ) {
     val layout: LibraryLayout get() = layouts[filter] ?: defaultLibraryLayout(filter)
     val likedId: String get() = if (views.isEmpty()) "liked" else view
@@ -123,19 +124,21 @@ class LibraryViewModel(private val container: DesktopContainer) : ViewModel() {
     // the library view to ask for, null when the backend has only one library
     fun scope(): String? = _state.value.let { s -> s.view.takeIf { s.views.isNotEmpty() } }
 
-    // once the user picks a view it stays, even an empty one
-    @Volatile private var viewChosen = false
+    // Restore the user's source when it becomes available again after going offline.
+    private var selectedView: String? = null
 
     fun selectView(id: String) {
         val s = _state.value
-        if (id == s.view || s.views.none { it.id == id }) return
-        viewChosen = true
+        if (s.views.none { it.id == id }) return
+        selectedView = id
+        if (id == s.view) return
         _state.update { it.copy(view = id, playlists = emptyList(), playlistFolders = null, albums = emptyList(), artists = emptyList(), songs = emptyList(),
             likedSongCount = 0, likedCover = "", canLoadMoreSongs = false) }
         load()
     }
 
     private var loadJob: kotlinx.coroutines.Job? = null
+    private var pageJob: kotlinx.coroutines.Job? = null
     private var countJob: kotlinx.coroutines.Job? = null
     private var loadFailed = false
 
@@ -156,11 +159,12 @@ class LibraryViewModel(private val container: DesktopContainer) : ViewModel() {
         fullSongsJob?.cancel()
         fullSongsJob = null
         loadJob?.cancel()
+        pageJob?.cancel()
         countJob?.cancel()
         loadJob = viewModelScope.launch {
             val views = container.repository.libraryViews
-            val view = _state.value.view.takeIf { id -> views.any { it.id == id } } ?: views.firstOrNull()?.id ?: "library"
-            _state.update { it.copy(loading = true, views = views, view = view) }
+            val view = selectedView?.takeIf { id -> views.any { it.id == id } } ?: views.firstOrNull()?.id ?: ALL_LIBRARY_VIEW
+            _state.update { it.copy(loading = true, songsLoadingMore = false, views = views, view = view) }
             val scope = scope()
             val repo = container.repository
             // this number can take every source's whole liked list, so the lists do not wait for it
@@ -197,13 +201,6 @@ class LibraryViewModel(private val container: DesktopContainer) : ViewModel() {
             val rows = withContext(Dispatchers.Default) { repo.downloadedLibrary() }
             // a view switch while this was loading belongs to the newer load
             if (scope() != scope) return@launch
-            // merged streaming accounts with no music on this computer: open their library instead of a blank one
-            val fallback = com.aurora.music.data.EmptyViewFallback.pick(views.map { it.id }, view, viewChosen, loadFailed)
-            if (fallback != null) {
-                _state.update { it.copy(view = fallback) }
-                load()
-                return@launch
-            }
             // a background refresh keeps the walked list until the new walk lands
             val keep = keepSongs && _state.value.songs.size > songs.size
             if (!keep) songsOffset = SONG_PAGE
@@ -218,7 +215,7 @@ class LibraryViewModel(private val container: DesktopContainer) : ViewModel() {
         val s = _state.value
         if (s.songsLoadingMore || !s.canLoadMoreSongs || s.loading) return
         _state.update { it.copy(songsLoadingMore = true) }
-        viewModelScope.launch {
+        pageJob = viewModelScope.launch {
             val off = songsOffset
             val more = container.repository.songsPage(off, SONG_PAGE, scope())
             songsOffset = off + SONG_PAGE

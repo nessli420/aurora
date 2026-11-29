@@ -1429,7 +1429,7 @@ fun AuroraApp() {
                                 contentPadding = inner,
                                 state = libraryState,
                                 onRefresh = libraryVM::refresh,
-                                onCycleView = libraryVM::cycleView,
+                                onSelectView = libraryVM::selectView,
                                 username = profileAppearance.name,
                                 likedIds = playerState.likedIds,
                                 currentSongId = playerState.current.id,

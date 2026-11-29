@@ -1,6 +1,7 @@
 package com.aurora.music.ui.screens.library
 
 import androidx.compose.material.icons.outlined.LibraryMusic
+import androidx.compose.material.icons.outlined.Layers
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.ui.theme.paperFrame
 import androidx.compose.material.icons.outlined.Album
@@ -172,6 +173,8 @@ import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
 import com.aurora.music.data.accent
+import com.aurora.music.data.ALL_LIBRARY_VIEW
+import com.aurora.music.data.LibraryViewChoice
 import com.aurora.music.model.accent
 import com.aurora.music.model.label
 import com.aurora.music.ui.theme.themedCorner
@@ -523,9 +526,11 @@ internal fun tabIcon(f: LibraryFilter): ImageVector = when (f) {
     LibraryFilter.DOWNLOADED -> Icons.Filled.Download
 }
 
-// a merged library keeps each streaming catalogue in a view of its own
+internal val LibraryViewChoice.displayLabel: String
+    get() = if (id == ALL_LIBRARY_VIEW) appString(R.string.text_all_6a7208) else label
+
 @Composable
-private fun LibraryViewTabs(views: List<com.aurora.music.data.LibraryViewChoice>, selected: String, onSelect: (String) -> Unit) {
+private fun LibraryViewTabs(views: List<LibraryViewChoice>, selected: String, onSelect: (String) -> Unit) {
     val insets = LocalLibInsets.current
     LazyRow(
         Modifier.fillMaxWidth().height(48.dp),
@@ -536,13 +541,14 @@ private fun LibraryViewTabs(views: List<com.aurora.music.data.LibraryViewChoice>
         items(views.size) { i ->
             val view = views[i]
             val icon = when (view.id) {
+                ALL_LIBRARY_VIEW -> Icons.Outlined.Layers
                 "youtube", "discovery" -> Icons.Outlined.PlayCircle
                 "spotify" -> Icons.Outlined.GraphicEq
                 "soundcloud" -> Icons.Outlined.Cloud
                 "apple" -> Icons.Outlined.Album
                 else -> Icons.Outlined.LibraryMusic
             }
-            LibTab(label = view.label, icon = icon, selected = view.id == selected, iconOnly = false) { onSelect(view.id) }
+            LibTab(label = view.displayLabel, icon = icon, selected = view.id == selected, iconOnly = false) { onSelect(view.id) }
         }
     }
 }

@@ -104,7 +104,7 @@ internal fun LibraryDriftHeader(
     onOpenDrawer: () -> Unit,
     onOpenSearch: () -> Unit,
     onCreate: () -> Unit,
-    onCycleView: () -> Unit,
+    onSelectView: (String) -> Unit,
     onFilter: (LibraryFilter) -> Unit,
     onCustomizeTabs: () -> Unit,
 ) {
@@ -112,7 +112,7 @@ internal fun LibraryDriftHeader(
     val haptics = LocalHapticFeedback.current
     val clock = rememberEntrance()
     Row(Modifier.fillMaxWidth().padding(start = DriftGutter, end = DriftGutter, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        ConsoleLabel(state.views.firstOrNull { it.id == state.view }?.label ?: source, Modifier.weight(1f))
+        ConsoleLabel(state.views.firstOrNull { it.id == state.view }?.displayLabel ?: source, Modifier.weight(1f))
         Spacer(Modifier.width(12.dp))
         IconPill(Icons.Filled.Search, appString(R.string.text_search_bce064), onOpenSearch)
         if (state.signedIn) {
@@ -133,7 +133,7 @@ internal fun LibraryDriftHeader(
         Text(stats, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(start = DriftGutter, end = DriftGutter, top = 8.dp).rise(clock, 1))
     }
-    if (state.views.size > 1) LibraryViewPills(state, DriftGutter, onCycleView)
+    if (state.views.size > 1) LibraryViewPills(state, DriftGutter, onSelectView)
     Row(
         Modifier.padding(top = 12.dp).horizontalScroll(rememberScrollState()).padding(horizontal = DriftGutter),
         horizontalArrangement = Arrangement.spacedBy(22.dp), verticalAlignment = Alignment.CenterVertically,

@@ -37,7 +37,7 @@ class MergedAppleTest {
         val merged = MergedBackend(listOf(source(local, emptyList()), source(apple, listOf(appleSong), searches)), apple)
         assertEquals(listOf("library", "apple"), merged.homeFeeds.map { it.id })
         assertEquals("Apple Music", merged.searchSources.last().label)
-        assertEquals(listOf("library", "apple"), merged.libraryViews.map { it.id })
+        assertEquals(listOf("all", "library", "apple"), merged.libraryViews.map { it.id })
         assertEquals("Apple Music", merged.home("apple").sections.single().title)
         val found = merged.search("loving machine", "apple").songs.single()
         assertEquals(listOf("loving machine"), searches)

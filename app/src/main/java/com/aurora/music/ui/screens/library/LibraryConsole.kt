@@ -87,14 +87,14 @@ internal fun LibraryConsoleHeader(
     onOpenDrawer: () -> Unit,
     onOpenSearch: () -> Unit,
     onCreate: () -> Unit,
-    onCycleView: () -> Unit,
+    onSelectView: (String) -> Unit,
     onFilter: (LibraryFilter) -> Unit,
     onCustomizeTabs: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     Column(Modifier.padding(start = Side, end = Side, top = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            ConsoleTitle(state.views.firstOrNull { it.id == state.view }?.label ?: source, appString(R.string.text_library_b8100f), Modifier.weight(1f))
+            ConsoleTitle(state.views.firstOrNull { it.id == state.view }?.displayLabel ?: source, appString(R.string.text_library_b8100f), Modifier.weight(1f))
             Spacer(Modifier.width(12.dp))
             if (state.signedIn) {
                 IconPill(Icons.Filled.Add, appString(R.string.text_create_playlist_62c988), onCreate)
@@ -104,8 +104,9 @@ internal fun LibraryConsoleHeader(
         }
         if (state.views.size > 1) {
             val at = state.views.indexOfFirst { it.id == state.view }.coerceAtLeast(0)
-            // shortcut: the view model can only step to the next view, so a far segment starts loads it cancels; call a select-by-id once it has one
-            ConsoleSegments(state.views.size, at, { state.views[it].label }, Modifier.widthIn(max = 560.dp)) { i -> repeat((i - at).mod(state.views.size)) { onCycleView() } }
+            ConsoleSegments(state.views.size, at, { state.views[it].displayLabel }, Modifier.widthIn(max = 560.dp), scrollable = true) { i ->
+                onSelectView(state.views[i].id)
+            }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(

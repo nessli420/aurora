@@ -170,10 +170,10 @@ internal fun LibraryConsoleSide(
     val liked = likedRow(state)
     ConsoleModule(modifier, padding = PaddingValues(start = 10.dp, end = 10.dp, top = PaneInset, bottom = 10.dp), lift = false) {
         Column(Modifier.padding(start = 8.dp, end = 8.dp, bottom = 12.dp)) {
-            (state.views.firstOrNull { it.id == state.view }?.label ?: source).takeIf { it.isNotBlank() }?.let { ConsoleLabel(it) }
+            (state.views.firstOrNull { it.id == state.view }?.displayLabel ?: source).takeIf { it.isNotBlank() }?.let { ConsoleLabel(it) }
             Text(appString(R.string.text_library_b8100f), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (state.views.size > 1) ConsoleSegments(state.views.map { it.label }, state.views.indexOfFirst { it.id == state.view }, Modifier.padding(bottom = 12.dp)) {
+        if (state.views.size > 1) ConsoleSegments(state.views.map { it.displayLabel }, state.views.indexOfFirst { it.id == state.view }, Modifier.padding(bottom = 12.dp)) {
             onSelectView(state.views[it].id)
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
@@ -257,11 +257,11 @@ internal fun LibraryConsoleHeader(
     PageHeader(
         appString(R.string.text_library_b8100f),
         Modifier.padding(start = insets.start, end = (insets.end - 8.dp).coerceAtLeast(0.dp)),
-        eyebrow = state.views.firstOrNull { it.id == state.view }?.label ?: source,
+        eyebrow = state.views.firstOrNull { it.id == state.view }?.displayLabel ?: source,
     ) {
         if (state.signedIn) HeaderAction(Icons.Filled.Add, appString(R.string.text_create_playlist_62c988), onCreate)
     }
-    if (state.views.size > 1) ConsoleSegments(state.views.map { it.label }, state.views.indexOfFirst { it.id == state.view },
+    if (state.views.size > 1) ConsoleSegments(state.views.map { it.displayLabel }, state.views.indexOfFirst { it.id == state.view },
         Modifier.padding(start = insets.start, end = insets.end, bottom = 10.dp)) { onSelectView(state.views[it].id) }
     Row(Modifier.fillMaxWidth().padding(start = insets.start, end = insets.end), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         search(Modifier.weight(1f))

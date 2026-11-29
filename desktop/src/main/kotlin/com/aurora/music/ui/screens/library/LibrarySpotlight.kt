@@ -121,7 +121,7 @@ internal fun LibrarySpotlightHeader(
     val insets = LocalLibInsets.current
     val views: @Composable (Modifier) -> Unit = { modifier ->
         Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            state.views.forEach { view -> SpotlightPill(view.label, view.id == state.view) { onSelectView(view.id) } }
+            state.views.forEach { view -> SpotlightPill(view.displayLabel, view.id == state.view) { onSelectView(view.id) } }
         }
     }
     PageHeader(

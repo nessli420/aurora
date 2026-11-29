@@ -56,12 +56,14 @@ class MergedSpotifyTest {
     @Test fun everyCatalogueGetsItsOwnFeedSourceAndView() {
         val all = MergedBackend(listOf(source(local, emptyList()), source(yt, emptyList()), source(spotify, emptyList())), spotify)
         assertEquals(listOf("library", "discovery", "spotify"), all.homeFeeds.map { it.id })
+        assertEquals(listOf("library", "youtube", "spotify"), all.homeFeeds.map { libraryViewIdForFeed(it.id) })
+        assertEquals("library", libraryViewIdForFeed(LOCAL_HOME_FEED))
         assertEquals(listOf("library", "discovery", "spotify"), all.searchSources.map { it.id })
-        assertEquals(listOf("library", "youtube", "spotify"), all.libraryViews.map { it.id })
+        assertEquals(listOf("all", "library", "youtube", "spotify"), all.libraryViews.map { it.id })
 
         val spotifyOnly = MergedBackend(listOf(source(local, emptyList()), source(spotify, emptyList())), spotify)
         assertEquals(listOf("Library", "Spotify"), spotifyOnly.homeFeeds.map { it.label })
-        assertEquals(listOf("library", "spotify"), spotifyOnly.libraryViews.map { it.id })
+        assertEquals(listOf("all", "library", "spotify"), spotifyOnly.libraryViews.map { it.id })
 
         val serversOnly = MergedBackend(listOf(source(local, emptyList()), source(server, emptyList())), server)
         assertTrue(serversOnly.homeFeeds.isEmpty() && serversOnly.libraryViews.isEmpty() && serversOnly.searchSources.isEmpty())

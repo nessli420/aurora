@@ -23,11 +23,11 @@ class MergedCombinedHomeTest {
         override suspend fun ping() = true
         override suspend fun home() = data
         override suspend fun allAlbums() = albums
-        override suspend fun allArtists() = emptyList<Artist>()
-        override suspend fun allPlaylists() = emptyList<Playlist>()
+        override suspend fun allArtists() = data.artists
+        override suspend fun allPlaylists() = data.playlists
         override suspend fun allSongs() = emptyList<Song>()
-        override suspend fun starredSongs() = emptyList<Song>()
-        override suspend fun starredCount() = 0
+        override suspend fun starredSongs() = data.starred
+        override suspend fun starredCount() = data.starred.size
         override suspend fun starredIds() = emptySet<String>()
         override suspend fun songFor(id: String): Song? = null
         override suspend fun search(query: String) = SearchResults()
@@ -76,7 +76,7 @@ class MergedCombinedHomeTest {
         val merged = MergedBackend(listOf(device(), server(), youtube()), localSession)
         val choice = merged.localHome!!
         assertEquals(LOCAL_HOME_FEED, choice.id)
-        assertEquals("Local & servers", choice.label)
+        assertEquals("Local & Servers", choice.label)
         val home = merged.home(LOCAL_HOME_FEED)
         assertEquals(listOf("Shared", "Device only", "Server only"), home.newReleases.map { it.title })
         assertTrue(home.sections.isEmpty())
@@ -95,12 +95,39 @@ class MergedCombinedHomeTest {
         val storeOnly = LocalBackend(NoDeviceFiles, LocalStore(temp.newFolder()), localSession)
         val yt = youtube()
         val merged = MergedBackend(listOf(storeOnly, yt, soundcloud()), yt.session)
+        val saved = storeOnly.createPlaylistWithId("On this device")
+        val playlist = merged.libraryView("all").allPlaylists().single()
+        assertEquals(storeOnly to saved, merged.sourceOf(playlist.id))
         assertSame(merged, merged.libraryView("library"))
         assertEquals(listOf("YouTube album"), merged.libraryView("library").allAlbums().map { it.title })
-        assertEquals("Library", merged.libraryViews.first().label)
+        assertEquals(listOf("All", "YouTube Music", "SoundCloud"), merged.libraryViews.map { it.label })
         assertEquals(listOf("discovery", "soundcloud"), merged.searchSources.map { it.id })
         assertEquals(emptyList<Album>(), merged.libraryView(LOCAL_HOME_FEED).allAlbums())
         assertTrue(!storeOnly.supportsFolders)
         assertEquals(listOf("Shelf y0", "Shelf c0", "Shelf y1", "Shelf y2"), merged.home("library").sections.map { it.title })
+    }
+
+    @Test fun allLibraryCombinesLikesAlbumsAndArtistsAndKeepsEveryPlaylistRoutable() = runBlocking {
+        val serverSong = Song("1", "On the server", "Artist", "", "", 180)
+        val playlist = Playlist("p", "Favourites", "", "", 1)
+        val artist = Artist("a", "Artist", "", 0)
+        val nas = Source("nas", ServerType.SUBSONIC,
+            HomeData(playlists = listOf(playlist), artists = listOf(artist), starred = listOf(serverSong)),
+            albums = listOf(shared))
+        val streaming = Source("spotify", ServerType.SPOTIFY,
+            HomeData(playlists = listOf(playlist), artists = listOf(artist, artist.copy(id = "b", name = "Other")),
+                starred = listOf(serverSong, serverSong.copy(id = "2", title = "Spotify favourite"))),
+            albums = listOf(shared, album("s2", "Streaming only")))
+        val merged = MergedBackend(listOf(device(), nas, streaming), localSession)
+        assertEquals(listOf("All", "Local & Servers", "Spotify"), merged.libraryViews.map { it.label })
+
+        val all = merged.libraryView(merged.libraryViews.first().id)
+        assertSame(merged, all)
+        assertEquals(listOf("Shared", "Device only", "Streaming only"), all.allAlbums().map { it.title })
+        assertEquals(listOf("Artist", "Other"), all.allArtists().map { it.name })
+        assertEquals(listOf("On the server", "Spotify favourite"), all.detail("liked", "all")!!.tracks.map { it.title })
+        assertEquals(2, all.starredCount())
+        assertEquals(listOf(nas to "p", streaming to "p"), all.allPlaylists().map { merged.sourceOf(it.id) })
+        assertEquals(listOf(nas to "p"), merged.libraryView("library").allPlaylists().map { merged.sourceOf(it.id) })
     }
 }

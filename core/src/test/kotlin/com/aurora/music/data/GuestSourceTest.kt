@@ -78,4 +78,20 @@ class GuestSourceTest {
         directory.deleteRecursively()
         Unit
     }
+
+    @Test fun allShowsPersonalLibraryActionsWhenAnotherSourceIsAGuest() {
+        val guestSource = SoundCloudBackend(guest, publicOnly())
+        val signedInSource = SoundCloudBackend(account, publicOnly())
+        val directory = Files.createTempDirectory("aurora-guest-library-").toFile()
+        try {
+            val downloads = DownloadManager(directory, { it }, { null })
+            var active = MergedBackend(listOf(signedInSource, guestSource), account)
+            val repo = MusicRepository({ active }, downloads)
+            assertTrue(repo.signedIn("all"))
+            active = MergedBackend(listOf(guestSource), guest)
+            assertFalse(repo.signedIn("all"))
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
 }

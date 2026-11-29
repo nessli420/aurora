@@ -6,6 +6,8 @@ import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -79,6 +81,7 @@ import com.aurora.music.data.RecapWindow
 import com.aurora.music.data.SignalPath
 import com.aurora.music.data.ThemeStyle
 import com.aurora.music.data.label
+import com.aurora.music.data.libraryViewIdForFeed
 import com.aurora.music.data.starredQueue
 import com.aurora.music.foryou.GeneratedMix
 import com.aurora.music.foryou.MIX_KIND
@@ -173,10 +176,7 @@ internal fun HomeConsole(
     val shelfMixes = remember(mixRows, featured) {
         mixRows.map { (title, row) -> title to row.filterNot { it.id == featured?.mix }.map { it.asPlaylist() } }
     }
-    // feeds and library views are the same choices in the same order; only their ids can differ
-    val view = remember(state.feeds, state.selectedFeed) {
-        container.repository.libraryViews.getOrNull(state.feeds.indexOfFirst { it.id == state.selectedFeed })?.id
-    }
+    val view = state.selectedFeed.takeIf { id -> state.feeds.any { it.id == id } }?.let(::libraryViewIdForFeed)
     val likedId = view ?: "liked"
     val showLiked = remember(view, state.data) { container.repository.signedIn(view) }
     val stream by container.streamFormat.collectAsStateWithLifecycle()
@@ -424,7 +424,8 @@ internal fun ConsoleTitle(eyebrow: String, title: String, modifier: Modifier = M
 }
 
 @Composable
-internal fun ConsoleSegments(count: Int, selected: Int, label: (Int) -> String, modifier: Modifier = Modifier, hold: (Int) -> (() -> Unit)? = { null }, onSelect: (Int) -> Unit) {
+internal fun ConsoleSegments(count: Int, selected: Int, label: (Int) -> String, modifier: Modifier = Modifier,
+    hold: (Int) -> (() -> Unit)? = { null }, scrollable: Boolean = false, onSelect: (Int) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val paper = isPaperTheme()
     val on = when (LocalUiPrefs.current.themeStyle) {
@@ -433,14 +434,16 @@ internal fun ConsoleSegments(count: Int, selected: Int, label: (Int) -> String, 
         else -> colors.onSurface.copy(alpha = 0.12f)
     }
     Row(
-        modifier.fillMaxWidth().spotSurface(MaterialTheme.shapes.medium, colors.surface, outlined = true).padding(4.dp),
+        modifier.fillMaxWidth().spotSurface(MaterialTheme.shapes.medium, colors.surface, outlined = true)
+            .then(if (scrollable) Modifier.horizontalScroll(rememberScrollState()) else Modifier).padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         repeat(count) { i ->
             val active = i == selected
             val fill = animateColorAsState(if (active) on else on.copy(alpha = 0f), Motion.state(), label = "segment")
+            val width = if (scrollable) Modifier.widthIn(min = 48.dp) else Modifier.weight(if (active) 1.4f else 1f)
             Box(
-                Modifier.weight(if (active) 1.4f else 1f).height(44.dp).paperClip(MaterialTheme.shapes.small).drawBehind { drawRect(fill.value) }
+                width.height(44.dp).paperClip(MaterialTheme.shapes.small).drawBehind { drawRect(fill.value) }
                     .semantics { this.selected = active }.combinedClickable(role = Role.Tab, onLongClick = hold(i)) { onSelect(i) }.padding(horizontal = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {

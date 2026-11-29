@@ -57,10 +57,22 @@ class DownloadFoldersTest {
             entry("c", "Navidrome · server", "http://server", dir, liked = true))))
         val downloads = manager(dir)
         val repository = MusicRepository({ null }, downloads, offlineProvider = { true })
-        assertEquals(listOf("library", "soundcloud"), repository.libraryViews.map { it.id })
+        assertEquals(listOf("all", "library", "soundcloud"), repository.libraryViews.map { it.id })
+        assertEquals(listOf("library", "soundcloud"), repository.homeFeeds.map { it.id })
+        assertEquals(2, repository.starredCount("all"))
         assertEquals(listOf("Song a", "Song b"), repository.songsPage(0, 10, "soundcloud").map { it.title })
         assertEquals(1, repository.starredCount("soundcloud"))
         assertEquals(listOf("Song a", "Song c"), repository.detail("liked", "all")!!.tracks.map { it.title })
         assertEquals(listOf("artist-c"), repository.allArtists("library").map { it.id })
+        assertEquals(setOf("artist-a", "artist-b", "artist-c"), repository.allArtists("all").map { it.id }.toSet())
+    }
+
+    @Test fun offlineAllIncludesPlaylistsWhoseDownloadedTracksAreMissing() = runBlocking {
+        val dir = folder.newFolder("playlists")
+        val saved = DownloadedCollection("p", "playlist", "My playlist", "", "", emptyList())
+        File(dir, "collections.json").writeText(Gson().toJson(listOf(saved)))
+        val repository = MusicRepository({ null }, manager(dir), offlineProvider = { true })
+        assertEquals(listOf("p"), repository.allPlaylists("all").map { it.id })
+        assertTrue(repository.allPlaylists("spotify").isEmpty())
     }
 }
