@@ -1,6 +1,6 @@
 # Windows startup benchmark
 
-A Windows 11 user reported waiting up to ten seconds for Aurora's first window. The packaged Windows launcher now displays an animated Aurora mark while the JVM starts. The measurements below track both that feedback and the main window. [Issue #50](https://github.com/nessli420/aurora/issues/50)
+A Windows 11 user reported waiting up to ten seconds for Aurora's first window. These historical measurements compare the baseline with commit `4fd12a92`, which added a launcher splash and deferred startup work. The current Windows launcher opens the main window directly. [Issue #50](https://github.com/nessli420/aurora/issues/50)
 
 ## Results
 

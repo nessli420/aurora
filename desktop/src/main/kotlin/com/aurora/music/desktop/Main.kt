@@ -13,6 +13,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
@@ -139,7 +140,7 @@ fun main() {
         val micaBackdrop by settings.micaBackdrop.collectAsState(false)
         val glassLook by settings.glassLook.collectAsState(GlassLook())
         val trayAvailable = remember { runCatching { SystemTray.isSupported() }.getOrDefault(false) }
-        val icon = rememberVectorPainter(AuroraLogo)
+        val icon = if (HostPlatform.isWindows) painterResource("aurora-paper.svg") else rememberVectorPainter(AuroraLogo)
         var systemAccent by remember { mutableStateOf(SystemAccent.current()?.let { Color(it) }) }
         DisposableEffect(Unit) {
             val watch = SystemAccent.listen { systemAccent = Color(it) }
