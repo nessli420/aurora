@@ -9,13 +9,19 @@ import com.google.gson.JsonParser
 import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.cef.network.CefCookie
 import java.io.File
@@ -209,14 +215,20 @@ class SpotifyOperations(private val file: File) {
     }
 }
 
+internal interface SpotifyBrowserPage : SpotifyGraphql {
+    val signedIn: Boolean?
+    suspend fun awaitReady(timeoutMs: Long): Boolean
+    fun close()
+}
+
 // one open.spotify.com page
-class SpotifyPage(val page: WebPage, private val operations: SpotifyOperations) : SpotifyGraphql {
+class SpotifyPage(val page: WebPage, private val operations: SpotifyOperations) : SpotifyBrowserPage {
     private class Reply(val status: Int, val body: String, val hash: String)
 
     private val ready = CompletableDeferred<Unit>()
     private val calls = ConcurrentHashMap<Int, CompletableDeferred<Reply>>()
     private val ids = AtomicInteger()
-    @Volatile var signedIn: Boolean? = null
+    @Volatile override var signedIn: Boolean? = null
         private set
     @Volatile var onSignedIn: () -> Unit = {}
 
@@ -242,7 +254,7 @@ class SpotifyPage(val page: WebPage, private val operations: SpotifyOperations) 
         }
     }
 
-    suspend fun awaitReady(timeoutMs: Long): Boolean = withTimeoutOrNull(timeoutMs) { ready.await() } != null
+    override suspend fun awaitReady(timeoutMs: Long): Boolean = withTimeoutOrNull(timeoutMs) { ready.await() } != null
 
     override suspend fun query(operation: String, variables: JsonObject): JsonObject {
         if (!awaitReady(READY_TIMEOUT_MS)) throw SpotifyGraphqlException("web player did not start")
@@ -291,7 +303,7 @@ class SpotifyPage(val page: WebPage, private val operations: SpotifyOperations) 
         }
     }
 
-    fun close() {
+    override fun close() {
         val closed = SpotifyGraphqlException("web player closed")
         ready.completeExceptionally(closed)
         calls.values.forEach { it.completeExceptionally(closed) }
@@ -310,13 +322,21 @@ class SpotifyPage(val page: WebPage, private val operations: SpotifyOperations) 
 }
 
 // a hidden web player signed in as the active account, closed again once it sits idle
-class SpotifyWebBridge(root: File) {
+class SpotifyWebBridge internal constructor(root: File, private val createPage: suspend (String, SpotifyOperations) -> SpotifyBrowserPage) {
+    constructor(root: File) : this(root, { cookie, ops ->
+        Chromium.setCookie(SpotifyWebPlayer.ORIGIN, CefCookie("sp_dc", cookie, ".spotify.com", "/", true, true, Date(), Date(), false, null))
+        SpotifyPage(Chromium.open(SpotifyWebPlayer.ORIGIN, hidden = true, origins = setOf(SpotifyWebPlayer.ORIGIN)), ops)
+    })
+
     val operations = SpotifyOperations(File(root, "spotify-operations.json"))
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val lock = Mutex()
-    private var page: SpotifyPage? = null
+    private val starting = mutableMapOf<String, Deferred<SpotifyBrowserPage>>()
+    private var generation = 0L
+    private var pageGeneration = 0L
+    private var page: SpotifyBrowserPage? = null
     private var pageCookie = ""
-    @Volatile private var failedAt = 0L
+    @Volatile private var lastFailure: Pair<String, Long>? = null
     private val inFlight = AtomicInteger()
     @Volatile private var idle: Job? = null
 
@@ -329,7 +349,7 @@ class SpotifyWebBridge(root: File) {
     }
 
     // spotify rate limits bursts such as a whole liked library; a short back-off keeps pages from going missing
-    private suspend fun run(cookie: String, request: suspend (SpotifyPage) -> JsonObject): JsonObject {
+    private suspend fun run(cookie: String, request: suspend (SpotifyBrowserPage) -> JsonObject): JsonObject {
         var attempt = 0
         while (true) {
             try {
@@ -341,7 +361,7 @@ class SpotifyWebBridge(root: File) {
         }
     }
 
-    private suspend fun runOnce(cookie: String, request: suspend (SpotifyPage) -> JsonObject): JsonObject {
+    private suspend fun runOnce(cookie: String, request: suspend (SpotifyBrowserPage) -> JsonObject): JsonObject {
         if (cookie.isBlank()) throw SpotifyGraphqlException("signed out", 401)
         inFlight.incrementAndGet()
         try {
@@ -356,7 +376,7 @@ class SpotifyWebBridge(root: File) {
                     request(open(cookie))
                 } catch (again: SpotifyGraphqlException) {
                     // still refused, so the saved login itself expired; stop restarting the page for every call
-                    if (again.status == 401) failedAt = System.currentTimeMillis()
+                    if (again.status == 401) lastFailure = cookie to System.currentTimeMillis()
                     throw again
                 }
             }
@@ -366,26 +386,47 @@ class SpotifyWebBridge(root: File) {
         }
     }
 
-    private suspend fun open(cookie: String): SpotifyPage = lock.withLock {
-        page?.takeIf { pageCookie == cookie }?.let { return@withLock it }
-        if (System.currentTimeMillis() - failedAt < RETRY_MS) throw SpotifyGraphqlException("web player unavailable")
+    private suspend fun open(cookie: String): SpotifyBrowserPage {
+        // A tab can leave or time out while Chromium is starting. Other requests still need that same page.
+        val opening = synchronized(starting) {
+            val requested = generation
+            starting[cookie] ?: scope.async { start(cookie, requested) }.also { task ->
+                starting[cookie] = task
+                task.invokeOnCompletion { synchronized(starting) { starting.remove(cookie, task) } }
+            }
+        }
+        return opening.await()
+    }
+
+    private suspend fun start(cookie: String, requested: Long): SpotifyBrowserPage = lock.withLock {
+        page?.takeIf { pageCookie == cookie && pageGeneration == requested }?.let { return@withLock it }
+        val failure = lastFailure
+        if (failure != null && failure.first == cookie && System.currentTimeMillis() - failure.second < RETRY_MS) {
+            throw SpotifyGraphqlException("web player unavailable")
+        }
         val startedAt = System.currentTimeMillis()
         page?.let(::close)
-        Chromium.setCookie(SpotifyWebPlayer.ORIGIN, CefCookie("sp_dc", cookie, ".spotify.com", "/", true, true, Date(), Date(), false, null))
-        val fresh = SpotifyPage(Chromium.open(SpotifyWebPlayer.ORIGIN, hidden = true, origins = setOf(SpotifyWebPlayer.ORIGIN)), operations)
+        // Once Chromium allocates a native page we must receive its handle, even if sign-out cancels this start.
+        val fresh = withContext(NonCancellable) { createPage(cookie, operations) }
+        try {
+            currentCoroutineContext().ensureActive()
+            if (!fresh.awaitReady(BOOT_TIMEOUT_MS)) {
+                lastFailure = cookie to System.currentTimeMillis()
+                AppLog.d(TAG, "hidden web player did not start")
+                throw SpotifyGraphqlException("web player did not start")
+            }
+        } catch (failure: Throwable) {
+            fresh.close()
+            throw failure
+        }
         page = fresh
         pageCookie = cookie
-        if (!fresh.awaitReady(BOOT_TIMEOUT_MS)) {
-            failedAt = System.currentTimeMillis()
-            close(fresh)
-            AppLog.d(TAG, "hidden web player did not start")
-            throw SpotifyGraphqlException("web player did not start")
-        }
+        pageGeneration = requested
         AppLog.d(TAG, "hidden web player ready in ${System.currentTimeMillis() - startedAt} ms, signed in=${fresh.signedIn}")
         fresh
     }
 
-    private fun close(target: SpotifyPage) {
+    private fun close(target: SpotifyBrowserPage) {
         if (page === target) {
             page = null
             pageCookie = ""
@@ -402,14 +443,20 @@ class SpotifyWebBridge(root: File) {
     }
 
     // next query starts a fresh page
-    fun reset() {
-        failedAt = 0L
-        scope.launch { lock.withLock { page?.let(::close) } }
+    suspend fun reset() {
+        val next = synchronized(starting) {
+            lastFailure = null
+            val pending = starting.values.toList()
+            starting.clear()
+            pending.forEach { it.cancel() }
+            ++generation
+        }
+        lock.withLock { if (pageGeneration < next) page?.let(::close) }
     }
 
     private companion object {
         const val TAG = "SpotifyWeb"
-        const val BOOT_TIMEOUT_MS = 30_000L
+        const val BOOT_TIMEOUT_MS = 75_000L
         const val RETRY_MS = 30_000L
         const val IDLE_MS = 3 * 60_000L
         const val RATE_RETRIES = 3

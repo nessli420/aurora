@@ -106,9 +106,11 @@ internal class SourceRouter(
     fun mixed(entries: List<Song>, index: Int) =
         entries.mapNotNull { if (SEP in it.id) it.takeIf { song -> unwrap(song.id) != null } else wrap(it, index) }
 
-    // a catalogue's own view pages in its whole library, so it gets the liked songs' budget
-    suspend fun <T> fanOut(timeoutMs: (MediaBackend) -> Long = { if (nested && isCatalogue(it)) LIKED_TIMEOUT_MS else SOURCE_TIMEOUT_MS }, block: suspend (MediaBackend) -> List<T>): List<List<T>> = coroutineScope {
-        sources.mapIndexed { i, src -> async { reach(i) { withTimeoutOrNull(timeoutMs(src)) { block(src) } } ?: emptyList() } }
+    // A Spotify library request can include starting the web player before fetching its first page.
+    fun libraryTimeout(source: MediaBackend) = if (source.session.type == ServerType.SPOTIFY || nested && isCatalogue(source)) LIKED_TIMEOUT_MS else SOURCE_TIMEOUT_MS
+
+    suspend fun <T> fanOut(timeoutMs: (MediaBackend) -> Long = { if (nested && isCatalogue(it)) LIKED_TIMEOUT_MS else SOURCE_TIMEOUT_MS }, section: String? = null, block: suspend (MediaBackend) -> List<T>): List<List<T>> = coroutineScope {
+        sources.mapIndexed { i, src -> async { reach(i, section) { withTimeoutOrNull(timeoutMs(src)) { block(src) } } ?: emptyList() } }
             .awaitAll()
     }
 
@@ -119,8 +121,13 @@ internal class SourceRouter(
     // instead of stalling every call; servers swallow connection errors into empty lists, hence the slow-empty rule
     fun isDown(index: Int) = (downUntil[namespaces[index]] ?: 0L) > System.currentTimeMillis()
 
-    suspend fun <R> reach(index: Int, call: suspend () -> R?): R? {
-        if (isDown(index)) return null
+    suspend fun <R> reach(index: Int, section: String? = null, call: suspend () -> R?): R? {
+        // Catalogue endpoints can fail independently or have no saved items in one category.
+        val catalogueSection = section != null && isCatalogue(sources[index])
+        val key = if (catalogueSection) "${namespaces[index]}$SEP$section" else namespaces[index]
+        // Opening a catalogue gives it a fresh attempt after it timed out in the combined library.
+        val selectedCatalogue = nested && sources.size == 1 && isCatalogue(sources[index])
+        if (!selectedCatalogue && (downUntil[key] ?: 0L) > System.currentTimeMillis()) return null
         val started = System.currentTimeMillis()
         val result = try {
             call()
@@ -131,8 +138,8 @@ internal class SourceRouter(
         }
         // a search that finds nothing slowly is a normal answer, not a dead source
         val empty = (result as? Collection<*>)?.isEmpty() == true || result == HomeData()
-        val slowEmpty = empty && System.currentTimeMillis() - started >= SLOW_EMPTY_MS
-        if (result == null || slowEmpty) downUntil[namespaces[index]] = System.currentTimeMillis() + DOWN_MS else downUntil.remove(namespaces[index])
+        val slowEmpty = !catalogueSection && empty && System.currentTimeMillis() - started >= SLOW_EMPTY_MS
+        if (result == null || slowEmpty) downUntil[key] = System.currentTimeMillis() + DOWN_MS else downUntil.remove(key)
         return result
     }
 

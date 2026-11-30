@@ -1,4 +1,5 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+import org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.time.Duration
 import java.time.Instant
@@ -15,6 +16,8 @@ val appVersion = Properties().apply {
 }
 val releaseTag = providers.gradleProperty("releaseTag").orNull
 val versionName = appVersion.getProperty("versionName")
+val releaseRevision = appVersion.getProperty("releaseRevision", "0").toInt()
+require(releaseRevision in 0..65535) { "releaseRevision must fit a Windows file version component." }
 require(releaseTag == null || releaseTag.removePrefix("V").removePrefix("v") == versionName) {
     "The release tag must match versionName in version.properties."
 }
@@ -257,6 +260,18 @@ afterEvaluate {
     // $APPDIR only exists in the packaged launcher, so it never goes in application.jvmArgs; jpackage's args file unescapes one backslash
     if (hostWindows) tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask>().configureEach {
         launcherJvmArgs.add("-Djna.boot.library.path=\$APPDIR\\\\resources")
+    }
+}
+
+// Compose accepts three version components in its DSL. JDK 21's Windows installer
+// supports a fourth and uses it to upgrade an earlier build of the same release.
+if (hostWindows && releaseTag != null && releaseRevision > 0) {
+    afterEvaluate {
+        for (format in listOf("packageMsi", "packageExe")) {
+            tasks.named<AbstractJPackageTask>(format) {
+                packageVersion.set("$versionName.$releaseRevision")
+            }
+        }
     }
 }
 

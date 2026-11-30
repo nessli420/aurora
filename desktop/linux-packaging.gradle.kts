@@ -7,8 +7,10 @@ import java.util.Properties
 import java.util.zip.ZipFile
 import javax.imageio.ImageIO
 
-val appVersion: String = Properties().apply { rootProject.file("version.properties").inputStream().use { load(it) } }
-    .getProperty("versionName").replace('-', '~')
+val releaseProperties = Properties().apply { rootProject.file("version.properties").inputStream().use { load(it) } }
+val appVersion = releaseProperties.getProperty("versionName").replace('-', '~')
+val packageRelease = releaseProperties.getProperty("releaseRevision", "0").toInt() + 1
+val debVersion = if (packageRelease == 1) appVersion else "$appVersion-$packageRelease"
 val appId = "aurora-Aurora"
 val homepage = "https://github.com/nessli420/aurora"
 val maintainer = "shuja <raikommix@gmail.com>"
@@ -175,7 +177,8 @@ tasks.register("packageDeb") {
     dependsOn(linuxRoot, linuxJarNatives, linuxChromiumNatives)
     inputs.dir(stageRoot)
     inputs.files(linuxJarNatives, linuxChromiumNatives)
-    val output = binaries.map { it.file("deb/aurora_${appVersion}_amd64.deb") }
+    inputs.property("debVersion", debVersion)
+    val output = binaries.map { it.file("deb/aurora_${debVersion}_amd64.deb") }
     outputs.file(output)
     doLast {
         requireTool("dpkg-deb", "install dpkg-dev to build the .deb")
@@ -201,7 +204,7 @@ tasks.register("packageDeb") {
         File(root, "DEBIAN").mkdirs()
         File(root, "DEBIAN/control").writeText(buildString {
             appendLine("Package: aurora")
-            appendLine("Version: $appVersion")
+            appendLine("Version: $debVersion")
             appendLine("Section: sound")
             appendLine("Priority: optional")
             appendLine("Architecture: amd64")
@@ -225,7 +228,8 @@ tasks.register("packageRpm") {
     dependsOn(linuxRoot, linuxJarNatives, linuxChromiumNatives)
     inputs.dir(stageRoot)
     inputs.files(linuxJarNatives, linuxChromiumNatives)
-    val output = binaries.map { it.file("rpm/aurora-$appVersion-1.x86_64.rpm") }
+    inputs.property("packageRelease", packageRelease)
+    val output = binaries.map { it.file("rpm/aurora-$appVersion-$packageRelease.x86_64.rpm") }
     outputs.file(output)
     doLast {
         requireTool("rpmbuild", "install rpm (or rpm-build) to build the .rpm")
@@ -242,7 +246,7 @@ tasks.register("packageRpm") {
             appendLine()
             appendLine("Name: aurora")
             appendLine("Version: $appVersion")
-            appendLine("Release: 1")
+            appendLine("Release: $packageRelease")
             appendLine("Summary: $summary")
             appendLine("License: Apache-2.0")
             appendLine("URL: $homepage")

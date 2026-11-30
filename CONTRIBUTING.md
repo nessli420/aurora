@@ -23,14 +23,14 @@ Use the included Gradle wrapper. On Windows, replace `./gradlew` with `.\gradlew
 
 The APK is written to `app/build/outputs/apk/debug/app-debug.apk`. Debug builds use a different signing key from published releases. Use an emulator or a separate test device to keep your installed release and its data intact.
 
-For releases, set `versionName` in `version.properties` to the GitHub tag without its `V` prefix and increase `versionCode`. Pass the matching tag to Gradle when building the Android and Windows packages.
+For releases, set `versionName` in `version.properties` to the GitHub tag without its `V` prefix and increase `versionCode`. Start `releaseRevision` at zero for each new version. When replacing downloads under the same tag, increase both `releaseRevision` and `versionCode` so existing installations can upgrade. Pass the matching tag to Gradle when building the Android and Windows packages.
 
 ```sh
 ./gradlew :app:assembleRelease -PreleaseTag=V4.1.0
 ./gradlew :desktop:packageMsi :desktop:packageExe -PreleaseTag=V4.1.0
 ```
 
-Sign the Android APK with the same key as the previous release and name it `Aurora-<version>.apk`. The in-app updater checks GitHub's latest stable release. On Windows the tag sets the installer product version, which Windows uses to recognise upgrades.
+Sign the Android APK with the same key as the previous release and name it `Aurora-<version>.apk`. Keep the public Windows filenames `Aurora-<version>.msi` and `Aurora-<version>.exe` even when the generated installers include a fourth version component. The in-app updater compares release versions, so people who already have that version need to install a same-tag rebuild manually.
 
 ## Make a change
 

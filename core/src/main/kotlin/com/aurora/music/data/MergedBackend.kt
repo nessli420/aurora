@@ -149,20 +149,20 @@ class MergedBackend(
         }
     }
 
-    override suspend fun allAlbums(): List<Album> = matcher.dedupAlbums(wrapAll(router.fanOut { it.allAlbums() }) { a, i -> a.wrap(i) })
-    override suspend fun allArtists(): List<Artist> = matcher.dedupArtists(wrapAll(router.fanOut { it.allArtists() }) { a, i -> a.wrap(i) })
-    override suspend fun allPlaylists(): List<Playlist> = wrapAll(router.fanOut { it.allPlaylists() }) { p, i -> p.wrap(i) }
-    override suspend fun allSongs(): List<Song> = matcher.dedupSongs(wrapAll(router.fanOut { it.allSongs() }) { s, i -> s.wrap(i) })
-    override suspend fun librarySongs(limit: Int): List<Song> = matcher.dedupSongs(wrapAll(router.fanOut { it.librarySongs(limit) }) { s, i -> s.wrap(i) })
+    override suspend fun allAlbums(): List<Album> = matcher.dedupAlbums(wrapAll(router.fanOut(router::libraryTimeout, "albums") { it.allAlbums() }) { a, i -> a.wrap(i) })
+    override suspend fun allArtists(): List<Artist> = matcher.dedupArtists(wrapAll(router.fanOut(router::libraryTimeout, "artists") { it.allArtists() }) { a, i -> a.wrap(i) })
+    override suspend fun allPlaylists(): List<Playlist> = wrapAll(router.fanOut(router::libraryTimeout, "playlists") { it.allPlaylists() }) { p, i -> p.wrap(i) }
+    override suspend fun allSongs(): List<Song> = matcher.dedupSongs(wrapAll(router.fanOut(router::libraryTimeout, "songs") { it.allSongs() }) { s, i -> s.wrap(i) })
+    override suspend fun librarySongs(limit: Int): List<Song> = matcher.dedupSongs(wrapAll(router.fanOut(router::libraryTimeout, "songs") { it.librarySongs(limit) }) { s, i -> s.wrap(i) })
     // each source pages independently so a page is only locally deduped; cross-page dupes are rare and harmless
     override suspend fun songsPage(offset: Int, count: Int): List<Song> =
-        matcher.dedupSongs(wrapAll(router.fanOut { it.songsPage(offset, count) }) { s, i -> s.wrap(i) }).sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+        matcher.dedupSongs(wrapAll(router.fanOut(router::libraryTimeout, "songs") { it.songsPage(offset, count) }) { s, i -> s.wrap(i) }).sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
     override suspend fun starredSongs(): List<Song> =
-        matcher.dedupSongs(wrapAll(router.fanOut(router::likedTimeout) { it.starredSongs() }) { s, i -> s.wrap(i) })
+        matcher.dedupSongs(wrapAll(router.fanOut(router::likedTimeout, "likes") { it.starredSongs() }) { s, i -> s.wrap(i) })
     // the count matches the deduped liked list; a single-source view asks its source directly
     override suspend fun starredCount(): Int = sources.singleOrNull()?.starredCount() ?: starredSongs().size
     override suspend fun starredIds(): Set<String> =
-        sources.indices.zip(router.fanOut(router::likedTimeout) { it.starredIds().toList() }).flatMap { (i, ids) -> ids.map { router.wrapId(i, it) } }.toSet()
+        sources.indices.zip(router.fanOut(router::likedTimeout, "likedIds") { it.starredIds().toList() }).flatMap { (i, ids) -> ids.map { router.wrapId(i, it) } }.toSet()
 
     override suspend fun search(query: String): SearchResults = search(query, "discovery")
 
@@ -212,7 +212,7 @@ class MergedBackend(
 
     override suspend fun playlistFolders(): PlaylistFolder? {
         val i = folderSource.takeIf { it >= 0 } ?: return null
-        return withTimeoutOrNull(SOURCE_TIMEOUT_MS) { sources[i].playlistFolders() }?.mapIds { router.wrapId(i, it) }
+        return withTimeoutOrNull(router.libraryTimeout(sources[i])) { sources[i].playlistFolders() }?.mapIds { router.wrapId(i, it) }
     }
 
     override suspend fun createPlaylistFolder(name: String, parentId: String): Boolean =

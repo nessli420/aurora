@@ -1,7 +1,10 @@
 package com.aurora.music.data
 
 import com.aurora.music.model.Song
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -147,6 +150,50 @@ class MergedSpotifyTest {
         assertEquals(listOf(localSong.id), merged.allSongs().map { stripMergeNamespace(it.id) })
         assertEquals(listOf(localSong.id), merged.allSongs().map { stripMergeNamespace(it.id) })
         assertEquals(1, attempts)
+    }
+
+    @Test fun openingSpotifyAfterAMergedLoadFailedRetriesItsLibrary() = runBlocking {
+        val catalogue = object : MediaBackend by source(spotify, listOf(spotifySong)) {
+            var available = false
+            override suspend fun songsPage(offset: Int, count: Int): List<Song> {
+                if (!available) throw java.io.IOException("web player unavailable")
+                return listOf(spotifySong)
+            }
+        }
+        val merged = MergedBackend(listOf(source(local, listOf(localSong)), catalogue), spotify)
+        val all = merged.libraryView(ALL_LIBRARY_VIEW)
+        fun List<Song>.ids() = map { stripMergeNamespace(it.id) }.toSet()
+
+        assertEquals(setOf(localSong.id), all.songsPage(0, 100).ids())
+        catalogue.available = true
+        assertEquals(setOf(spotifySong.id), merged.libraryView("spotify").songsPage(0, 100).ids())
+        assertEquals(setOf(localSong.id, spotifySong.id), all.songsPage(0, 100).ids())
+    }
+
+    @Test fun allWaitsForSpotifyToStartWhileUnreachableServersKeepTheirShortTimeout() = runTest {
+        fun delayed(session: Session, song: Song) = object : MediaBackend by source(session, listOf(song)) {
+            override suspend fun songsPage(offset: Int, count: Int): List<Song> {
+                delay(30_000)
+                return listOf(song)
+            }
+        }
+        val all = MergedBackend(listOf(source(local, listOf(localSong)), delayed(spotify, spotifySong), delayed(server, serverSong)), spotify)
+        assertEquals(setOf(localSong.id, spotifySong.id), all.songsPage(0, 100).map { stripMergeNamespace(it.id) }.toSet())
+    }
+
+    @Test fun aTimedOutAlbumListingDoesNotHideTheSameCataloguesWorkingSongLibrary() = runTest {
+        val catalogue = object : MediaBackend by source(spotify, listOf(spotifySong)) {
+            override suspend fun allAlbums(): List<com.aurora.music.model.Album> {
+                delay(100_000)
+                return emptyList()
+            }
+        }
+        val all = MergedBackend(listOf(source(local, listOf(localSong)), catalogue), spotify)
+        val albums = async { all.allAlbums() }
+        val initial = all.songsPage(0, 100)
+        assertEquals(2, initial.size)
+        assertTrue(albums.await().isEmpty())
+        assertEquals(initial, all.songsPage(0, 100))
     }
 
     @Test fun spotifySongsPlayFromAServerCopyAndCanvasStaysOnSpotify() = runBlocking {
