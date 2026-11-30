@@ -31,7 +31,7 @@ internal fun AnimatedCoverSettings() {
     val config by covers.config.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) scope.launch { runCatching { covers.setFolder(uri) } }
+        if (uri != null) scope.launch { runCatching { container.folderGrants.setCover(uri) } }
     }
     SettingsSectionTitle(stringResource(R.string.animated_covers_title))
     SettingsGroup {
@@ -49,7 +49,7 @@ internal fun AnimatedCoverSettings() {
             Text(stringResource(R.string.animated_covers_help), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             SettingsReveal(config.folder.isNotBlank()) {
-                TextButton(onClick = { scope.launch { runCatching { covers.setFolder(null) } } }) {
+                TextButton(onClick = { scope.launch { runCatching { container.folderGrants.setCover(null) } } }) {
                     Text(stringResource(R.string.animated_covers_remove))
                 }
             }

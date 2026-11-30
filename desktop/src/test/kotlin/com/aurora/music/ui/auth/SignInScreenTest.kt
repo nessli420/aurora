@@ -5,6 +5,15 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.asSkiaBitmap
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -16,12 +25,14 @@ import com.aurora.music.desktop.ui.LocalDesktopContainer
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.screens.auth.SignInScreen
 import com.aurora.music.ui.testing.differsFrom
+import com.aurora.music.ui.testing.saveTo
 import com.aurora.music.ui.testing.distinctColors
 import com.aurora.music.viewmodel.AuthStep
 import com.aurora.music.viewmodel.AuthViewModel
 import kotlinx.coroutines.flow.first
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import org.jetbrains.skia.Image
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -97,41 +108,55 @@ class SignInScreenTest {
         }
     }
 
+    @OptIn(ExperimentalTestApi::class)
     @Test fun navidromeSignInShowsErrorsThenConnects() {
-        val server = MockWebServer().apply { start() }
-        try {
+        MockWebServer().use { server ->
+            server.start()
             server.enqueue(MockResponse().setResponseCode(401).setBody("{}"))
-            server.enqueue(MockResponse().setHeader("Content-Type", "application/json").setBody("""{"subsonic-response":{"status":"ok","version":"1.16.1"}}"""))
-            val host = "${server.hostName}:${server.port}"
-            scene("sign-in-navidrome").use { scene ->
-                scene.click(398f, 420f)
-                assertEquals(AuthStep.SERVER, vm.state.value.step)
-                assertEquals(ServerType.SUBSONIC, vm.state.value.type)
-                scene.click(549f, 606f)
-                assertEquals(AuthStep.SERVER, vm.state.value.step)
-                vm.onHost(host)
-                scene.settle(200)
-                scene.click(549f, 606f)
-                assertEquals(AuthStep.CREDENTIALS, vm.state.value.step)
-                val empty = scene.shot("-credentials")
-                vm.onUsername("mara")
-                vm.onPassword("wrong")
-                scene.settle(200)
-                scene.click(549f, 667f)
-                scene.await(read = { vm.state.value }) { !it.loading && it.error != null }
-                assertEquals(appString(R.string.text_wrong_username_or_password_85b465), vm.state.value.error)
-                assertTrue(scene.shot("-error").differsFrom(empty))
-                vm.onPassword("secret")
-                scene.settle(200)
-                scene.click(549f, 629f)
-                val session = scene.await(read = { settingsStore.session.first() }) { it != null }!!
-                assertEquals(ServerType.SUBSONIC, session.type)
-                assertEquals("http://$host", session.server)
-                assertEquals("mara", session.username)
-                assertEquals("", vm.state.value.password)
-                assertEquals("/rest/ping.view", server.takeRequest().requestUrl!!.encodedPath)
+            server.enqueue(MockResponse().setHeader("Content-Type", "application/json")
+                .setBody("""{"subsonic-response":{"status":"ok","version":"1.16.1"}}"""))
+            val address = server.url("/")
+            AccountEnvironment().use { environment ->
+                runSkikoComposeUiTest(size = Size(1100f, 900f)) {
+                    setContent { environment.Content { SignIn() } }
+                    onNodeWithText("Navidrome").performClick()
+                    assertEquals(ServerType.SUBSONIC, vm.state.value.type)
+                    onNodeWithText(appString(R.string.text_continue_2e0262)).assertIsNotEnabled()
+                    onNodeWithText("${address.scheme}://").performClick()
+                    onNodeWithText(appString(R.string.text_server_address_b06792))
+                        .performTextReplacement("${address.host}:${address.port}")
+                    onNodeWithText(appString(R.string.text_continue_2e0262)).performClick()
+                    assertEquals(AuthStep.CREDENTIALS, vm.state.value.step)
+                    val credentials = Image.makeFromBitmap(captureToImage().asSkiaBitmap())
+                        .saveTo(accountShots, "sign-in-navidrome-credentials")
+                    onNodeWithText(appString(R.string.text_username_84c290)).performTextReplacement("mara")
+                    val password = onNodeWithText(appString(R.string.text_password_8be3c9))
+                    password.performTextReplacement("wrong")
+                    assertEquals(ServerType.SUBSONIC, vm.state.value.type)
+                    assertEquals("${address.scheme}://", vm.state.value.scheme)
+                    val connect = onNodeWithText(appString(R.string.text_connect_b65463))
+                    connect.performClick()
+                    waitUntil(timeoutMillis = 5_000) { !vm.state.value.loading && vm.state.value.error != null }
+                    val message = appString(R.string.text_wrong_username_or_password_85b465)
+                    assertEquals(message, vm.state.value.error)
+                    onNodeWithText(message).assertIsDisplayed()
+                    val error = Image.makeFromBitmap(captureToImage().asSkiaBitmap())
+                        .saveTo(accountShots, "sign-in-navidrome-error")
+                    assertTrue(error.differsFrom(credentials))
+                    assertEquals("/rest/ping.view", server.takeRequest().requestUrl!!.encodedPath)
+
+                    password.performTextReplacement("secret")
+                    connect.performClick()
+                    waitUntil(timeoutMillis = 5_000) { !vm.state.value.loading && vm.state.value.password.isEmpty() }
+                    val session = kotlinx.coroutines.runBlocking { environment.container.settingsStore.session.first() }!!
+                    assertEquals(ServerType.SUBSONIC, session.type)
+                    assertEquals(address.toString().trimEnd('/'), session.server)
+                    assertEquals("mara", session.username)
+                    assertEquals("", vm.state.value.password)
+                    assertEquals("/rest/ping.view", server.takeRequest().requestUrl!!.encodedPath)
+                }
             }
-        } finally { server.shutdown() }
+        }
     }
 
     @Test fun plexAsksOnlyForATokenAndLinksToHelp() {

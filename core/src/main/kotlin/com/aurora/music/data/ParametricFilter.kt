@@ -6,19 +6,19 @@ object BandType { const val PEAK = 0; const val LOW_SHELF = 1; const val HIGH_SH
 
 enum class FilterType(val code: Int, val id: String, val label: String, val hasGain: Boolean = false, val hasQ: Boolean = true) {
     PEAK(0, "peak.v1", "Peak", true),
-    LOW_SHELF(1, "low_shelf.v1", "Low shelf", true),
-    HIGH_SHELF(2, "high_shelf.v1", "High shelf", true),
-    LOW_PASS(3, "low_pass.v1", "Low pass"),
-    HIGH_PASS(4, "high_pass.v1", "High pass"),
-    BAND_PASS(5, "band_pass.v1", "Band pass"),
+    LOW_SHELF(1, "low_shelf.v1", "Low Shelf", true),
+    HIGH_SHELF(2, "high_shelf.v1", "High Shelf", true),
+    LOW_PASS(3, "low_pass.v1", "Low Pass"),
+    HIGH_PASS(4, "high_pass.v1", "High Pass"),
+    BAND_PASS(5, "band_pass.v1", "Band Pass"),
     NOTCH(6, "notch.v1", "Notch"),
-    ALL_PASS(7, "all_pass.v1", "All pass"),
+    ALL_PASS(7, "all_pass.v1", "All Pass"),
     TILT(8, "tilt.v1", "Tilt", true),
-    BUTTERWORTH_LOW_PASS(9, "butterworth_low_pass.v1", "Butterworth low pass", hasQ = false),
-    BUTTERWORTH_HIGH_PASS(10, "butterworth_high_pass.v1", "Butterworth high pass", hasQ = false),
-    LINKWITZ_RILEY_LOW_PASS(11, "linkwitz_riley_low_pass.v1", "Linkwitz-Riley low pass", hasQ = false),
-    LINKWITZ_RILEY_HIGH_PASS(12, "linkwitz_riley_high_pass.v1", "Linkwitz-Riley high pass", hasQ = false),
-    CUSTOM_BIQUAD(13, "custom_biquad.v1", "Custom biquad", hasQ = false);
+    BUTTERWORTH_LOW_PASS(9, "butterworth_low_pass.v1", "Butterworth Low Pass", hasQ = false),
+    BUTTERWORTH_HIGH_PASS(10, "butterworth_high_pass.v1", "Butterworth High Pass", hasQ = false),
+    LINKWITZ_RILEY_LOW_PASS(11, "linkwitz_riley_low_pass.v1", "Linkwitz-Riley Low Pass", hasQ = false),
+    LINKWITZ_RILEY_HIGH_PASS(12, "linkwitz_riley_high_pass.v1", "Linkwitz-Riley High Pass", hasQ = false),
+    CUSTOM_BIQUAD(13, "custom_biquad.v1", "Custom Biquad", hasQ = false);
 
     val orders: List<Int> get() = when (this) {
         BUTTERWORTH_LOW_PASS, BUTTERWORTH_HIGH_PASS -> listOf(2, 4, 6, 8)

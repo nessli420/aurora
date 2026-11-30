@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_offline">Готово к прослушиванию офлайн</string>
+    <string name="playlist_offline_count">Доступно офлайн: %1$d из %2$d</string>
+    <string name="playlist_offline_device_count">Доступно на этом устройстве: %1$d</string>
+    <string name="playlist_offline_liked_go_online">Подключитесь к интернету, чтобы проверить все понравившиеся песни.</string>
+    <string name="playlist_offline_checking">Проверяем треки…</string>
+    <string name="playlist_offline_missing">Ещё не скачано</string>
+    <string name="playlist_offline_downloading">Скачивается</string>
+    <string name="playlist_offline_failed">Не удалось скачать</string>
+    <string name="playlist_offline_unavailable">Недоступно из этого источника</string>
+    <string name="playlist_offline_unlisted">Треков, недоступных из этого источника: %1$d</string>
+    <string name="playlist_offline_unchecked">Осталось проверить: %1$d</string>
+    <string name="playlist_offline_check_again">Проверить ещё раз</string>
+    <string name="playlist_offline_download_missing">Скачать недостающее</string>
+    <string name="playlist_offline_stop">Остановить скачивание</string>
+    <string name="playlist_offline_network">Подключитесь к сети, в которой разрешено скачивание.</string>
+    <string name="playlist_offline_none_downloadable">Ни один из недостающих треков нельзя скачать из этого источника.</string>
+</resources>

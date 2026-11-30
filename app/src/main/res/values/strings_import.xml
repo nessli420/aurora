@@ -9,8 +9,8 @@
     <string name="import_matching">"Finding songs · %1$d of %2$d"</string>
     <string name="import_saving">"Saving the playlist…"</string>
     <string name="import_count">"%1$d of %2$d songs added"</string>
-    <string name="import_from_library">"Your library"</string>
-    <string name="import_not_found">"Not found"</string>
+    <string name="import_from_library">"Your Library"</string>
+    <string name="import_not_found">"Not Found"</string>
     <string name="import_own_only">"Only songs on this server were added. Turn on Merge all sources to fill the rest from YouTube Music and SoundCloud."</string>
     <string name="import_limited">"Spotify links show the first 100 songs. Export the playlist to a file to bring the rest."</string>
     <string name="import_open">"Open Playlist"</string>

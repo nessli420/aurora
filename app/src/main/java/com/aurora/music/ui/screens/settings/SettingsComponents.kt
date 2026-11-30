@@ -120,7 +120,7 @@ fun SettingsTopBar(title: String, onBack: () -> Unit, showBack: Boolean) {
 @Composable
 fun SettingsSectionTitle(title: String) {
     Text(
-        title.uppercase(java.util.Locale.getDefault()),
+        title,
         style = MaterialTheme.typography.labelMedium,
         fontWeight = FontWeight.Bold,
         color = if (isGlassTheme()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,

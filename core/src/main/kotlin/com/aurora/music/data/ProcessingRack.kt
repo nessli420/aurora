@@ -16,7 +16,7 @@ import java.util.UUID
 data class ProcessingRack(
     val schemaVersion: Int = 4,
     val enabled: Boolean = false,
-    val name: String = "Legacy chain",
+    val name: String = "Legacy Chain",
     val nodes: List<ProcessingRackNode> = emptyList(),
     val autoHeadroom: Boolean = false,
     val output: List<RackInput>? = null,
@@ -38,22 +38,22 @@ data class ProcessingRack(
 
         /** An editable starting point with deliberate output protection after every other effect. */
         fun recommended(audio: AudioPrefs, mono: Boolean = false): ProcessingRack = ProcessingRack(
-            name = "Ordered processing", nodes = listOf(
-                node("gain", "Input gain", RackNodeKind.GAIN, AudioPrefs(dspPreampDb = audio.dspPreampDb)),
+            name = "Ordered Processing", nodes = listOf(
+                node("gain", "Input Gain", RackNodeKind.GAIN, AudioPrefs(dspPreampDb = audio.dspPreampDb)),
                 node("eq", "Equalizer", RackNodeKind.EQ, AudioPrefs(dspGraphicLayout = audio.dspGraphicLayout,
                     dspGraphicBands = audio.dspGraphicBands.take(31), dspParametric = audio.dspParametric.take(64))),
                 node("saturation", "Saturation", RackNodeKind.SATURATION, AudioPrefs(dspSaturation = audio.dspSaturation), audio.dspSaturation == 0f),
-                node("stereo", "Stereo and trim", RackNodeKind.STEREO, AudioPrefs(dspBalance = audio.dspBalance,
+                node("stereo", "Stereo And Trim", RackNodeKind.STEREO, AudioPrefs(dspBalance = audio.dspBalance,
                     dspWidth = if (mono) 0f else audio.dspWidth, dspTrimLeftDb = audio.dspTrimLeftDb, dspTrimRightDb = audio.dspTrimRightDb)),
                 node("crossfeed", "Crossfeed", RackNodeKind.CROSSFEED, AudioPrefs(dspCrossfeed = audio.dspCrossfeed), audio.dspCrossfeed == 0f),
                 node("compressor", "Compressor", RackNodeKind.COMPRESSOR,
                     AudioPrefs(dspCompThreshDb = audio.dspCompThreshDb, dspCompRatio = audio.dspCompRatio), !audio.dspCompEnabled),
-                node("delay", "Channel delay", RackNodeKind.DELAY,
+                node("delay", "Channel Delay", RackNodeKind.DELAY,
                     AudioPrefs(dspDelayLeftMs = audio.dspDelayLeftMs, dspDelayRightMs = audio.dspDelayRightMs),
                     audio.dspDelayLeftMs == 0f && audio.dspDelayRightMs == 0f),
                 node("convolution", "Convolution", RackNodeKind.CONVOLUTION,
                     AudioPrefs(dspConvMakeupDb = audio.dspConvMakeupDb), !audio.dspConvEnabled),
-                node("limiter", "Final limiter", RackNodeKind.LIMITER,
+                node("limiter", "Final Limiter", RackNodeKind.LIMITER,
                     AudioPrefs(dspLimiterCeilingDb = audio.dspLimiterCeilingDb)),
             ),
         )

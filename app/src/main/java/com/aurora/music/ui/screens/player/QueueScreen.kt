@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.player
 
+import com.aurora.music.ui.playing.PlayingBars
 import com.aurora.music.localization.appPlural
 import com.aurora.music.ui.theme.paperClip
 
@@ -244,7 +245,7 @@ fun QueueContent(
                             Text(current.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(current.artist, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        com.aurora.music.ui.components.PlayingBars(accent, Modifier.padding(end = 4.dp).size(22.dp), playing = isPlaying)
+                        PlayingBars(accent, Modifier.padding(end = 4.dp).size(22.dp), animated = isPlaying)
                     }
                 }
 

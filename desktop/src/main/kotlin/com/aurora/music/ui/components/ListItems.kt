@@ -1,5 +1,6 @@
 package com.aurora.music.ui.components
 
+import com.aurora.music.ui.playing.PlayingBars
 import com.aurora.music.ui.theme.pressClickable
 import androidx.compose.material.icons.filled.VisibilityOff
 import com.aurora.music.ui.theme.paperClip
@@ -501,7 +502,7 @@ fun AlbumCard(album: Album, onClick: () -> Unit, modifier: Modifier = Modifier, 
             val label = album.typeLabel.localizedMediaType()
             if (label != appString(R.string.text_album_dfb4c9)) {
                 Text(
-                    label.uppercase(java.util.Locale.getDefault()),
+                    label,
                     fontSize = 9.sp,
                     fontWeight = FontWeight.Black,
                     color = Color.White,

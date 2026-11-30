@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_offline">오프라인 재생 준비</string>
+    <string name="playlist_offline_count">총 %2$d곡 중 %1$d곡을 오프라인에서 재생할 수 있음</string>
+    <string name="playlist_offline_device_count">이 기기에서 재생할 수 있는 곡: %1$d곡</string>
+    <string name="playlist_offline_liked_go_online">좋아요 표시한 곡 전체를 확인하려면 인터넷에 연결하세요.</string>
+    <string name="playlist_offline_checking">곡 확인 중…</string>
+    <string name="playlist_offline_missing">아직 다운로드하지 않음</string>
+    <string name="playlist_offline_downloading">다운로드 중</string>
+    <string name="playlist_offline_failed">다운로드 실패</string>
+    <string name="playlist_offline_unavailable">이 소스에서 이용할 수 없음</string>
+    <string name="playlist_offline_unlisted">이 소스에서 이용할 수 없는 곡: %1$d곡</string>
+    <string name="playlist_offline_unchecked">확인할 곡: %1$d곡</string>
+    <string name="playlist_offline_check_again">다시 확인</string>
+    <string name="playlist_offline_download_missing">저장되지 않은 곡 다운로드</string>
+    <string name="playlist_offline_stop">다운로드 중지</string>
+    <string name="playlist_offline_network">다운로드가 허용된 네트워크에 연결하세요.</string>
+    <string name="playlist_offline_none_downloadable">저장되지 않은 곡 중 이 소스에서 다운로드할 수 있는 곡이 없습니다.</string>
+</resources>

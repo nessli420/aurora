@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_offline">オフライン再生の準備</string>
+    <string name="playlist_offline_count">%2$d 曲中 %1$d 曲がオフラインで再生可能</string>
+    <string name="playlist_offline_device_count">この端末で再生できる曲：%1$d 曲</string>
+    <string name="playlist_offline_liked_go_online">「お気に入りの曲」をすべて確認するには、インターネットに接続してください。</string>
+    <string name="playlist_offline_checking">曲を確認中…</string>
+    <string name="playlist_offline_missing">未ダウンロード</string>
+    <string name="playlist_offline_downloading">ダウンロード中</string>
+    <string name="playlist_offline_failed">ダウンロード失敗</string>
+    <string name="playlist_offline_unavailable">このソースでは利用できません</string>
+    <string name="playlist_offline_unlisted">このソースで利用できない曲：%1$d 曲</string>
+    <string name="playlist_offline_unchecked">未確認の曲：%1$d 曲</string>
+    <string name="playlist_offline_check_again">もう一度確認</string>
+    <string name="playlist_offline_download_missing">未保存の曲をダウンロード</string>
+    <string name="playlist_offline_stop">ダウンロードを停止</string>
+    <string name="playlist_offline_network">ダウンロードが許可されているネットワークに接続してください。</string>
+    <string name="playlist_offline_none_downloadable">未保存の曲のうち、このソースからダウンロードできる曲はありません。</string>
+</resources>

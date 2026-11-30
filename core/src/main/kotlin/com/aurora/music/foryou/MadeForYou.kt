@@ -412,7 +412,7 @@ class MadeForYou(
     suspend fun detail(id: String): DetailData? {
         val mix = find(id) ?: return null
         val name = names(mix)
-        return DetailData(DetailInfo(name.title, name.subtitle, mix.coverUrl, accentArgbFor(mix.slot), false, mix.songs.size, "Made for you"), mix.songs)
+        return DetailData(DetailInfo(name.title, name.subtitle, mix.coverUrl, accentArgbFor(mix.slot), false, mix.songs.size, "Made For You"), mix.songs)
     }
 
     suspend fun toggleLike(id: String): Boolean? = likeLock.withLock {

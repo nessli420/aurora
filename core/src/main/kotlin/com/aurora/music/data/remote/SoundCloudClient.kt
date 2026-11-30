@@ -31,7 +31,8 @@ fun interface SoundCloudTransport {
     suspend fun sendWithCheck(method: String, path: String): JsonElement = send(method, path)
 }
 
-class SoundCloudCheckException : IOException("SoundCloud wants to check you're human. Go to Settings → Accounts and choose Verify SoundCloud.")
+class SoundCloudCheckException : IOException("Open SoundCloud, complete the account check, and try again.")
+class SoundCloudRateLimitException(val retryAfterMs: Long? = null) : IOException("SoundCloud is receiving too many requests. Try again later.")
 
 // soundcloud's bot check turns away writes that don't come from a real browser, so the app can hand them to one
 fun interface SoundCloudBrowser {
@@ -113,6 +114,7 @@ class SoundCloudClient(
         val auth = auth()
         val origin = auth?.origin ?: WEB
         val url = base.newBuilder().setQueryParameter("client_id", clientId(refresh)).build()
+        var retryAfterMs: Long? = null
         val (code, text) = if (method != "GET" && browser != null && auth != null) browser.fetch(origin, method, url.toString(), auth.token, payload?.first, payload?.second ?: JSON, prompt)
         else {
             val request = Request.Builder().url(url)
@@ -122,7 +124,13 @@ class SoundCloudClient(
                 .method(method, if (method == "GET" || method == "DELETE" && payload == null) null
                     else (payload?.first ?: "{}").toRequestBody((payload?.second ?: JSON).toMediaType())).build()
             runCatching { http.newCall(request).execute() }.getOrElse { throw IOException("Could not connect to SoundCloud. Please retry.") }
-                .use { it.code to it.body?.string().orEmpty() }
+                .use { response ->
+                    if (response.code == 429) {
+                        retryAfterMs = response.header("Retry-After")?.toLongOrNull()?.takeIf { it in 0..Int.MAX_VALUE.toLong() }?.times(1000)
+                            ?: response.headers.getDate("Retry-After")?.let { (it.time - System.currentTimeMillis()).coerceAtLeast(0) }
+                    }
+                    response.code to response.body?.string().orEmpty()
+                }
         }
         if (method != "GET" && code !in 200..299) com.aurora.music.util.AppLog.d("SoundCloud", "$method ${base.encodedPath} -> $code ${text.take(120)}")
         // a fresh client id won't pass the bot check either, and asking again would open its window a second time
@@ -130,6 +138,7 @@ class SoundCloudClient(
         if (code == 401 || (code == 403 && !refresh)) return null
         if (code == 403) throw IOException("SoundCloud did not allow this request. Please try again.")
         if (code == 404) throw IOException("SoundCloud could not find this item.")
+        if (code == 429) throw SoundCloudRateLimitException(retryAfterMs)
         if (code !in 200..299) throw IOException("SoundCloud request failed ($code). Try again later.")
         if (text.isBlank()) return JsonNull.INSTANCE
         return runCatching { JsonParser.parseString(text) }.getOrElse { throw IOException("SoundCloud returned an unreadable response.") }

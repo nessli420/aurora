@@ -13,8 +13,8 @@ data class RadioStation(
     val homepage: String? = "",
     val custom: Boolean? = false,
 ) {
-    val displayName: String get() = name?.takeIf { it.isNotBlank() } ?: "Radio station"
+    val displayName: String get() = name?.takeIf { it.isNotBlank() } ?: "Radio Station"
     val genre: String get() = tags?.split(",")?.firstOrNull()?.trim()?.takeIf { it.isNotBlank() }
         ?: country?.takeIf { it.isNotBlank() }
-        ?: "Internet radio"
+        ?: "Internet Radio"
 }

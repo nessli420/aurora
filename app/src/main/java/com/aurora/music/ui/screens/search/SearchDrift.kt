@@ -96,6 +96,7 @@ internal fun SearchDrift(p: SearchParts) {
             Modifier.padding(top = 6.dp).rise(clock, 1).fillMaxWidth().padding(horizontal = DriftGutter),
             horizontalArrangement = Arrangement.spacedBy(22.dp),
         ) { p.Choices { label, selected, onClick -> DriftTab(label, selected, onClick = onClick) } }
+        p.SoundCloudFilter(Modifier.padding(horizontal = DriftGutter))
         SearchPanes(p, Modifier.weight(1f), idle = { Idle(p, it, tablet, clock) }, results = { Results(p, it, tablet, clock) })
     }
 }

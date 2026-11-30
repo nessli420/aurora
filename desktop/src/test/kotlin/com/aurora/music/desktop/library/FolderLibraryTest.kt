@@ -103,7 +103,7 @@ class FolderLibraryTest {
 
         val loose = library.songs.single { it.suffix == "wav" }
         assertEquals("untagged", loose.title)
-        assertEquals("Unknown artist", loose.artist)
+        assertEquals("Unknown Artist", loose.artist)
         assertEquals("Loose", loose.album)
         assertEquals(2, loose.durationSec)
         assertEquals(44_100, loose.sampleRateHz)
@@ -122,9 +122,9 @@ class FolderLibraryTest {
         assertEquals(2024, precision.year)
         assertEquals(listOf("First", "Second"), library.songsByAlbumId(precision.id).map { it.title })
         assertEquals("Various Artists", library.albums.single { it.title == "Aurora Album" }.artist)
-        assertEquals("Unknown artist", library.albums.single { it.title == "Loose" }.artist)
+        assertEquals("Unknown Artist", library.albums.single { it.title == "Loose" }.artist)
 
-        assertEquals(setOf("Aurora", "Aurora Artist", "Unknown artist"), library.artists.map { it.name }.toSet())
+        assertEquals(setOf("Aurora", "Aurora Artist", "Unknown Artist"), library.artists.map { it.name }.toSet())
         val aurora = library.artists.single { it.name == "Aurora" }
         assertEquals(aurora, library.artist(aurora.id))
         assertEquals(setOf("First", "Second"), library.songsByArtistId(aurora.id).map { it.title }.toSet())

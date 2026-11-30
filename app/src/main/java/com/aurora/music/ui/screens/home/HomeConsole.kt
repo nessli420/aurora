@@ -84,7 +84,6 @@ import com.aurora.music.data.libraryViewIdForFeed
 import com.aurora.music.data.starredQueue
 import com.aurora.music.foryou.GeneratedMix
 import com.aurora.music.foryou.MIX_KIND
-import com.aurora.music.localization.AppStrings
 import com.aurora.music.localization.appPlural
 import com.aurora.music.localization.appString
 import com.aurora.music.localization.asPlaylist
@@ -120,7 +119,6 @@ import com.aurora.music.viewmodel.HomeUiState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
-import java.util.Locale
 
 private val WideWidth = 960.dp
 private val Gap = 10.dp
@@ -225,7 +223,7 @@ internal fun HomeConsole(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         ConsoleTitle(
                             listOf(state.feeds.firstOrNull { it.id == state.selectedFeed }?.label ?: sourceLabel, username).filter { it.isNotBlank() }.joinToString(" · "),
-                            titleCase(greeting()), Modifier.weight(1f),
+                            greeting(), Modifier.weight(1f),
                         )
                         Spacer(Modifier.width(12.dp))
                         RecapInboxButton(onOpenNotifications)
@@ -347,11 +345,6 @@ internal fun HomeConsole(
     }
 }
 
-internal fun titleCase(text: String): String {
-    val locale = AppStrings.context.resources.configuration.locales[0]
-    return text.split(' ').joinToString(" ") { word -> word.lowercase(locale).replaceFirstChar { it.titlecase(locale) } }
-}
-
 private fun featuredOf(mix: GeneratedMix?, section: HomeFeedSection?): Featured? {
     if (mix != null) return mix.asPlaylist().let {
         Featured(appString(mix.rowTitle()), it.title, it.subtitle, it.coverUrl, it.accent, it.id, null)
@@ -413,7 +406,7 @@ internal fun ConsoleModule(
 
 @Composable
 internal fun ConsoleLabel(text: String, modifier: Modifier = Modifier) =
-    Eyebrow(text.uppercase(Locale.getDefault()), MaterialTheme.colorScheme.onSurfaceVariant, modifier, maxLines = 1)
+    Eyebrow(text, MaterialTheme.colorScheme.onSurfaceVariant, modifier, maxLines = 1)
 
 @Composable
 internal fun ConsoleTitle(eyebrow: String, title: String, modifier: Modifier = Modifier) {
@@ -519,7 +512,7 @@ private fun FeaturedModule(item: Featured, modifier: Modifier, onClick: () -> Un
     ConsoleModule(modifier.heightIn(min = 150.dp), padding = PaddingValues(0.dp), onClick = onClick) {
         Box(Modifier.fillMaxWidth().weight(1f)) {
             Artwork(item.art, item.accent, Modifier.matchParentSize(), corner = 0.dp)
-            Text(item.label.uppercase(Locale.getDefault()), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = colors.onSurface,
+            Text(item.label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = colors.onSurface,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.align(Alignment.TopStart).padding(10.dp).paperClip(MaterialTheme.shapes.extraSmall).background(scrim).padding(horizontal = 8.dp, vertical = 3.dp))
             Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(scrim).padding(horizontal = 12.dp, vertical = 10.dp)) {
@@ -677,7 +670,7 @@ private fun ShelfModule(title: String, subtitle: String = "", content: LazyListS
 private fun AlbumTile(album: Album, onOpenDetail: (String, String) -> Unit) {
     val label = album.typeLabel.localizedMediaType()
     ShelfCard(album.title, album.artist, album.artworkUrl, accentFor(album.id),
-        badge = if (label == appString(R.string.text_album_dfb4c9)) "" else label.uppercase(Locale.getDefault()), width = CardWidth) { onOpenDetail("album", album.id) }
+        badge = if (label == appString(R.string.text_album_dfb4c9)) "" else label, width = CardWidth) { onOpenDetail("album", album.id) }
 }
 
 @Composable

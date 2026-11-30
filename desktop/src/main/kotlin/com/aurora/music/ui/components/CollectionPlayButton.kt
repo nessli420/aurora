@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.aurora.music.ui.playing.PlayingBars
 import com.aurora.music.R
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.playing.LocalQueuePlayback

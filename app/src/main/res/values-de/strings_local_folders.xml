@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="local_folders_copy_report">"Scanbericht kopieren"</string>
+    <string name="local_folders_report_copied">"Scanbericht kopiert"</string>
+    <string name="local_folders_grant_access">"Zugriff erlauben"</string>
     <string name="local_folders_title">"Musikordner"</string>
     <string name="local_folders_whole">"Ganzes Gerät"</string>
     <string name="local_folders_whole_summary">"Alle Musikdateien auf diesem Gerät"</string>

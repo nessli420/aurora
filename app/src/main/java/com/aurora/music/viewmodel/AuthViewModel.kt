@@ -190,13 +190,7 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
         if (_state.value.loading) return
         _state.update { it.copy(type = ServerType.LOCAL, loading = true, error = null) }
         viewModelScope.launch {
-            val session = Session(
-                server = appString(R.string.text_on_this_device_a7f962),
-                username = appString(R.string.text_local_library_a4b3e0),
-                salt = "",
-                token = "local",
-                type = ServerType.LOCAL,
-            )
+            val session = Session.local(container.settingsStore.savedSessions.first())
             container.applySession(session)
             _state.update { it.copy(loading = false, error = null) }
         }

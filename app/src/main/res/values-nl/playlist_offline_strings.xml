@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_offline">"Klaar voor offline luisteren"</string>
+    <string name="playlist_offline_count">"%1$d van %2$d offline beschikbaar"</string>
+    <string name="playlist_offline_device_count">"Beschikbaar op dit apparaat: %1$d"</string>
+    <string name="playlist_offline_liked_go_online">"Ga online om al je favoriete nummers te controleren."</string>
+    <string name="playlist_offline_checking">"Nummers controleren…"</string>
+    <string name="playlist_offline_missing">"Download ontbreekt"</string>
+    <string name="playlist_offline_downloading">"Bezig met downloaden"</string>
+    <string name="playlist_offline_failed">"Download mislukt"</string>
+    <string name="playlist_offline_unavailable">"Niet beschikbaar via deze bron"</string>
+    <string name="playlist_offline_unlisted">"Nummers die niet beschikbaar zijn via deze bron: %1$d"</string>
+    <string name="playlist_offline_unchecked">"Nog te controleren nummers: %1$d"</string>
+    <string name="playlist_offline_check_again">"Opnieuw controleren"</string>
+    <string name="playlist_offline_download_missing">"Ontbrekende nummers downloaden"</string>
+    <string name="playlist_offline_stop">"Downloaden stoppen"</string>
+    <string name="playlist_offline_network">"Maak verbinding met een netwerk waarop downloads zijn toegestaan."</string>
+    <string name="playlist_offline_none_downloadable">"Geen van de ontbrekende nummers kan via deze bron worden gedownload."</string>
+</resources>

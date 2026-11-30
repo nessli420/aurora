@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="soundcloud_dj_sets_podcasts">"DJ Setleri ve Podcast’ler"</string>
     <string name="soundcloud_card_detail">"Beğenilerin, çalma listelerin ve akışın"</string>
     <string name="soundcloud_connect_title">"SoundCloud\'u bağla"</string>
     <string name="soundcloud_connect_subtitle">"Beğenilerin, çalma listelerin ve takip ettiğin sanatçılar"</string>
@@ -20,9 +21,9 @@
     <string name="comment_post">"Gönder"</string>
     <string name="comment_failed">"Yorumun gönderilemedi. Tekrar dene."</string>
     <string name="soundcloud_verify">"SoundCloud\'u doğrula"</string>
-    <string name="soundcloud_verify_detail">"Bekleyen beğenileri ve takipleri gönderir. SoundCloud önce insan olduğunuzu kanıtlamanızı isteyebilir."</string>
-    <string name="soundcloud_verify_done">"SoundCloud güncel."</string>
-    <string name="soundcloud_verify_failed">"SoundCloud hâlâ doğrulamanızı bekliyor. Tekrar deneyin."</string>
-    <string name="soundcloud_verify_waiting">"Bekleyen: %1$d"</string>
-    <string name="comment_needs_verify">"SoundCloud insan olduğunuzu doğrulamak istiyor. Ayarlar → Hesaplar bölümüne gidip SoundCloud\'u doğrula seçeneğini seçin."</string>
+    <string name="soundcloud_sync_queued">"Eşitleme Bekleniyor"</string>
+    <string name="soundcloud_sync_active">"Değişiklikler Eşitleniyor"</string>
+    <string name="soundcloud_sync_check">"Doğrulama Gerekiyor"</string>
+    <string name="soundcloud_sync_signin">"Oturum Açmanız Gerekiyor"</string>
+    <string name="comment_needs_verify">"SoundCloud insan olduğunuzu doğrulamanızı istiyor. SoundCloud’u açıp doğrulamayı tamamlayın ve yeniden deneyin."</string>
 </resources>

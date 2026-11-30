@@ -356,9 +356,9 @@ class FolderLibrary(
         const val MAX_CUE_BYTES = 1L shl 20
         // virtual root so folders on different drives still share a parent
         const val ROOT = "Computer"
-        const val UNKNOWN_ARTIST = "Unknown artist"
-        const val UNKNOWN_ALBUM = "Unknown album"
-        const val VARIOUS_ARTISTS = "Various artists"
+        const val UNKNOWN_ARTIST = "Unknown Artist"
+        const val UNKNOWN_ALBUM = "Unknown Album"
+        const val VARIOUS_ARTISTS = "Various Artists"
         const val R128_TO_REPLAYGAIN_DB = 5f
         val EXTENSIONS = setOf(
             "flac", "mp3", "m4a", "aac", "alac", "ogg", "oga", "opus", "wav", "wave", "aif", "aiff", "aifc",

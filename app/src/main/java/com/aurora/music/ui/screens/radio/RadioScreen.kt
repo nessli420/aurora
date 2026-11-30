@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aurora.music.data.RadioStation
+import com.aurora.music.data.radioGenreLabels
 import com.aurora.music.data.toSong
 import com.aurora.music.model.Song
 import com.aurora.music.ui.components.Artwork
@@ -68,11 +69,6 @@ import androidx.compose.material.icons.filled.CloudOff
 import com.aurora.music.ui.components.EmptyState
 import com.aurora.music.ui.components.LoadingState
 import com.aurora.music.ui.theme.Motion
-
-private val GENRE_TAGS = listOf(
-    "pop", "rock", "jazz", "classical", "news", "electronic", "hip hop",
-    "country", "metal", "ambient", "lounge", "dance", "reggae", "blues", "talk",
-)
 
 @Composable
 fun RadioScreen(
@@ -141,13 +137,13 @@ fun RadioScreen(
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    items(GENRE_TAGS.size) { i ->
-                        val tag = GENRE_TAGS[i]
+                    items(radioGenreLabels.size) { i ->
+                        val tag = radioGenreLabels[i]
                         val selected = state.activeTag == tag
                         val chipInk by animateColorAsState(if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, Motion.state(), label = "tagInk")
                         val chipFill by animateColorAsState(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh, Motion.state(), label = "tagFill")
                         Text(
-                            tag.replaceFirstChar { it.uppercase() },
+                            tag,
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold,
                             color = chipInk,
@@ -172,7 +168,7 @@ fun RadioScreen(
                 SectionLabel(
                     when {
                         state.query.isNotBlank() -> appString(R.string.text_results_612e12)
-                        state.activeTag.isNotBlank() -> state.activeTag.replaceFirstChar { it.uppercase() }
+                        state.activeTag.isNotBlank() -> state.activeTag
                         else -> appString(R.string.text_popular_worldwide_b0f24f)
                     }
                 )

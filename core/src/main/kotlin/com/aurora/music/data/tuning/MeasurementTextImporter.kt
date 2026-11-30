@@ -17,7 +17,7 @@ object MeasurementTextImporter {
     private val whitespace = Regex("[ \\t]+")
     private val header = Regex("^(?:freq|frequency)(?:hz)?(?:spl(?:db)?|magnitude(?:db)|amplitude(?:db)|level(?:db)|db)(?:phase(degrees|degree|deg|°)?)?$")
 
-    fun parse(text: String, name: String = "Imported measurement", phaseColumn: Boolean = false,
+    fun parse(text: String, name: String = "Imported Measurement", phaseColumn: Boolean = false,
         provenance: MeasurementProvenance = MeasurementProvenance(), importedAtMs: Long = 0): Result<MeasurementCurve> = runCatching {
         val curve = MeasurementCurve(UUID.randomUUID().toString(), name, parsePoints(text, phaseColumn), text, importedAtMs, provenance)
         TuningProjectCodec.validateCurve(curve, checkSource = false)

@@ -56,6 +56,7 @@ class SearchScreenTest {
                 onClearRecents = { events += "clear" },
                 onCommitSearch = { events += "commit" },
                 onSelectSource = { events += "source:$it" },
+                onToggleLongForm = { events += "long-form" },
                 jumpBackIn = if (jump) Sample.albums else emptyList(),
                 onPlayCollection = { kind, id, shuffle -> events += "collection:$kind:$id:$shuffle" },
             )
@@ -108,6 +109,29 @@ class SearchScreenTest {
                 scene.click(spots.jump.first, spots.jump.second)
                 assertEquals(listOf("album:a1"), events.drain())
             }
+        }
+    }
+
+    @Test fun soundCloudCategoryCanBeOpenedWithoutTypingAndItsRowsPlay() {
+        val events = mutableListOf<String>()
+        val sources = listOf(SearchSourceChoice("library", "Library"), SearchSourceChoice("soundcloud", "SoundCloud"))
+        val state = SearchUiState(sources = sources, selectedSource = "soundcloud")
+        search("search-library-without-sets", state.copy(selectedSource = "library"), events = events).use { scene ->
+            scene.frames()
+            scene.click(95f, 168f)
+            assertTrue(events.isEmpty())
+        }
+        search("search-soundcloud-category", state, events = events).use { scene ->
+            scene.frames()
+            scene.click(95f, 168f)
+            assertEquals(listOf("long-form"), events)
+        }
+        events.clear()
+        val browsing = state.copy(longForm = true, results = SearchResults(songs = Sample.songs))
+        search("search-soundcloud-sets", browsing, events = events).use { scene ->
+            scene.shot()
+            scene.click(180f, 325f)
+            assertEquals(listOf("commit", "all:${Sample.songs.size}:0"), events)
         }
     }
 

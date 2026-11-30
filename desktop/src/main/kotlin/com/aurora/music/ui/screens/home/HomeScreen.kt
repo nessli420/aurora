@@ -590,7 +590,7 @@ internal fun IconPill(icon: ImageVector, desc: String, onClick: () -> Unit) {
     ) { Icon(icon, desc, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp)) }
 }
 
-internal fun greeting(): String = appString(R.string.text_good_evening_47f6d5).lowercase().replaceFirstChar { it.titlecase() }
+internal fun greeting(): String = appString(R.string.text_good_evening_47f6d5)
 
 // looks like the search page's field and opens it, where the cursor is already waiting; the home page itself
 // keeps no focus, so the keyboard shortcuts still work while it's shown

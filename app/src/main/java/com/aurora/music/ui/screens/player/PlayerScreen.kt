@@ -381,6 +381,9 @@ fun PlayerScreen(
                         if (state.origin != null || PlayerPane.QUEUE !in panes) {
                             com.aurora.music.ui.playing.FindPlayingSongMenuItem { showMenu = false }
                         }
+                        if (state.hasTrack && !state.isMix && !state.isLive && state.durationSec > 0) {
+                            com.aurora.music.ui.playing.TrackSeekMenuItems(skipBy) { showMenu = false }
+                        }
                         DropdownMenuItem(text = { Text(appString(R.string.text_mix_studio_668363)) }, onClick = { showMenu = false; onOpenMix() }, leadingIcon = { Icon(Icons.Filled.GraphicEq, null) })
                         DropdownMenuItem(
                             text = { Text(appString(R.string.text_visualizer_7177c7)) },

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="find_show_in_playlist">"Çalma listesinde göster"</string>
+    <string name="find_show_in_collection">"Koleksiyonda göster"</string>
+    <string name="find_song_missing">"Şarkı bu koleksiyonda bulunamadı."</string>
+</resources>

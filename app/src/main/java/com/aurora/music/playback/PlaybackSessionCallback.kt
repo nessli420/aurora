@@ -28,6 +28,7 @@ import kotlinx.coroutines.launch
 internal class PlaybackSessionCallback(
     private val browser: () -> PlaybackLibraryBrowser,
     private val scope: CoroutineScope,
+    private val resumeQueue: suspend () -> MediaSession.MediaItemsWithStartPosition,
     private val queueReplaced: (Player) -> Unit,
     private val disconnected: () -> Unit,
     private val command: (MediaSession, SessionCommand, Bundle) -> ListenableFuture<SessionResult>,
@@ -123,10 +124,15 @@ internal class PlaybackSessionCallback(
         if (mediaItems.all { it.localConfiguration != null }) return Futures.immediateFuture(mediaItems)
         return serviceFuture {
             mediaItems.map { item ->
-                if (item.localConfiguration != null) item else libraryBrowser.resolvePlayable(item.mediaId) ?: item
+                if (item.localConfiguration != null) item else
+                    libraryBrowser.resolvePlayable(item.mediaId)?.takeIf { it.localConfiguration != null }
+                        ?: throw NoSuchElementException("No playable item for this media ID")
             }.toMutableList()
         }
     }
+
+    override fun onPlaybackResumption(mediaSession: MediaSession, controller: MediaSession.ControllerInfo) =
+        serviceFuture { resumeQueue() }
 
     // a tapped song queues the list it came from, a voice request queues its search
     override fun onSetMediaItems(
@@ -143,7 +149,8 @@ internal class PlaybackSessionCallback(
             ?: return super.onSetMediaItems(mediaSession, controller, mediaItems, startIndex, startPositionMs)
         // a failed future keeps the queue, an empty list would wipe it
         if (query?.isBlank() == true) {
-            if (mediaSession.player.currentMediaItem != null) mediaSession.player.play()
+            if (mediaSession.player.currentMediaItem == null) return serviceFuture { resumeQueue() }
+            mediaSession.player.play()
             return Futures.immediateFailedFuture(UnsupportedOperationException("blank search"))
         }
         return serviceFuture {

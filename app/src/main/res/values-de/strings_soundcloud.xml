@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="soundcloud_dj_sets_podcasts">"DJ-Sets und Podcasts"</string>
     <string name="soundcloud_card_detail">"Deine Likes, Playlists und dein Feed"</string>
     <string name="soundcloud_connect_title">"SoundCloud verbinden"</string>
     <string name="soundcloud_connect_subtitle">"Deine Likes, Playlists und die Künstler, denen du folgst"</string>
@@ -20,9 +21,9 @@
     <string name="comment_post">"Senden"</string>
     <string name="comment_failed">"Dein Kommentar konnte nicht gesendet werden. Versuche es erneut."</string>
     <string name="soundcloud_verify">"SoundCloud verifizieren"</string>
-    <string name="soundcloud_verify_detail">"Sendet wartende Likes und Follows. SoundCloud fragt eventuell zuerst, ob du ein Mensch bist."</string>
-    <string name="soundcloud_verify_done">"SoundCloud ist auf dem neuesten Stand."</string>
-    <string name="soundcloud_verify_failed">"SoundCloud muss dich noch verifizieren. Versuche es erneut."</string>
-    <string name="soundcloud_verify_waiting">"Wartend: %1$d"</string>
-    <string name="comment_needs_verify">"SoundCloud möchte prüfen, ob du ein Mensch bist. Öffne Einstellungen → Konten und wähle SoundCloud verifizieren."</string>
+    <string name="soundcloud_sync_queued">"Wartet auf Synchronisierung"</string>
+    <string name="soundcloud_sync_active">"Änderungen werden synchronisiert"</string>
+    <string name="soundcloud_sync_check">"Bestätigung erforderlich"</string>
+    <string name="soundcloud_sync_signin">"Anmeldung erforderlich"</string>
+    <string name="comment_needs_verify">"SoundCloud verlangt eine Bestätigung. Öffne SoundCloud, schließe die Prüfung ab und versuche es erneut."</string>
 </resources>

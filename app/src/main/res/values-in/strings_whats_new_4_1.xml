@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_offline_title">"Siap didengarkan offline"</string>
+    <string name="whats_new_offline_body">"Buka ⋮ di playlist atau Lagu yang Disukai untuk melihat lagu yang sudah tersimpan. Unduh lagu yang belum ada, hentikan unduhan, lalu lanjutkan nanti."</string>
+    <string name="whats_new_liked_artwork">"Sampul Lagu yang Disukai kini bergambar hati yang warnanya mengikuti tema kamu."</string>
+    <string name="whats_new_home_greeting">"Sapaan di Beranda kini lebih besar dan mudah dibaca."</string>
+    <string name="whats_new_windows_name">"Nama aplikasi kini tampil sebagai Aurora di Windows dan di bilah tugas."</string>
+    <string name="whats_new_find_playing">"Tampilkan di playlist langsung membawamu ke lagu yang sedang diputar."</string>
+    <string name="whats_new_undo_queue">"Jika antrean terganti, batalkan perubahan untuk mengembalikan antrean sebelumnya."</string>
+    <string name="whats_new_library_all_body">"Pilih Semua di koleksi Anda untuk melihat lagu, playlist, album, dan artis dari semua sumber sekaligus."</string>
+    <string name="whats_new_soundcloud_body">"Pilih SoundCloud di pencarian untuk menjelajahi set DJ dan podcast. Daftar suka langsung diperbarui saat Anda mengetuk ikon hati."</string>
+    <string name="whats_new_recaps_title">"Kilas Balik Musik"</string>
+    <string name="whats_new_recaps_body">"Kenang kembali musik yang Anda dengarkan bulan atau tahun ini lewat cerita kilas balik di statistik mendengarkan."</string>
+    <string name="whats_new_sd_folder_body">"Pilih folder musik di kartu SD. Aurora dapat menemukan dan memutar file FLAC meskipun Android belum mengindeksnya."</string>
+    <string name="whats_new_android_auto">"Android Auto dapat mulai memutar musik atau melanjutkan antrean yang tersimpan saat Aurora ditutup."</string>
+    <string name="whats_new_album_order">"Album yang diunduh dari Navidrome mempertahankan urutan lagu aslinya saat didengarkan secara offline."</string>
+    <string name="whats_new_playlist_autosave">"Aktifkan unduhan otomatis di menu ⋮ playlist untuk menyimpan lagu baru begitu ditambahkan."</string>
+    <string name="whats_new_seek">"Buka ⋮ di pemutar untuk mundur atau maju 10 detik."</string>
+    <string name="whats_new_playing_indicator">"Batang yang bergerak menandai lagu yang sedang diputar."</string>
+    <string name="whats_new_panes">"Seret pemisah di koleksi Anda untuk mengubah ukuran kedua panel dengan mulus."</string>
+</resources>

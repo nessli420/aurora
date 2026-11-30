@@ -46,7 +46,7 @@ class JellyfinBackend(
         val base = Song(
             id = Id,
             title = Name ?: "Unknown",
-            artist = Artists?.firstOrNull() ?: AlbumArtist ?: "Unknown artist",
+            artist = Artists?.firstOrNull() ?: AlbumArtist ?: "Unknown Artist",
             album = Album ?: "",
             artworkUrl = client.coverArtUrl(imageId()),
             durationSec = ((RunTimeTicks ?: 0L) / TICKS_PER_SEC).toInt(),
@@ -64,6 +64,8 @@ class JellyfinBackend(
             genre = Genres?.firstOrNull().orEmpty(),
             playCount = UserData?.PlayCount ?: 0,
             dateAddedSec = com.aurora.music.util.parseIsoEpochSec(DateCreated),
+            trackNumber = IndexNumber ?: 0,
+            discNumber = ParentIndexNumber ?: 0,
         )
         return localize(base)
     }
@@ -71,7 +73,7 @@ class JellyfinBackend(
     private fun BaseItemDto.toAlbum(): Album = Album(
         id = Id,
         title = Name ?: "Album",
-        artist = AlbumArtist ?: Artists?.firstOrNull() ?: "Unknown artist",
+        artist = AlbumArtist ?: Artists?.firstOrNull() ?: "Unknown Artist",
         artworkUrl = client.coverArtUrl(imageId()),
         year = ProductionYear ?: 0,
         songCount = ChildCount ?: 0,

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="soundcloud_dj_sets_podcasts">"Sets de DJ e podcasts"</string>
     <string name="soundcloud_card_detail">"Suas curtidas, playlists e feed"</string>
     <string name="soundcloud_connect_title">"Conectar SoundCloud"</string>
     <string name="soundcloud_connect_subtitle">"Suas curtidas, playlists e os artistas que você segue"</string>
@@ -20,9 +21,9 @@
     <string name="comment_post">"Publicar"</string>
     <string name="comment_failed">"Não foi possível publicar seu comentário. Tente novamente."</string>
     <string name="soundcloud_verify">"Verificar SoundCloud"</string>
-    <string name="soundcloud_verify_detail">"Envia as curtidas e os seguimentos pendentes. O SoundCloud pode pedir primeiro que você prove que é humano."</string>
-    <string name="soundcloud_verify_done">"O SoundCloud está atualizado."</string>
-    <string name="soundcloud_verify_failed">"O SoundCloud ainda precisa verificar você. Tente novamente."</string>
-    <string name="soundcloud_verify_waiting">"Aguardando: %1$d"</string>
-    <string name="comment_needs_verify">"O SoundCloud quer confirmar que você é humano. Vá em Ajustes → Contas e escolha Verificar SoundCloud."</string>
+    <string name="soundcloud_sync_queued">"Aguardando sincronização"</string>
+    <string name="soundcloud_sync_active">"Sincronizando alterações"</string>
+    <string name="soundcloud_sync_check">"Verificação necessária"</string>
+    <string name="soundcloud_sync_signin">"Login necessário"</string>
+    <string name="comment_needs_verify">"O SoundCloud exige uma verificação humana. Abra o SoundCloud, conclua a verificação e tente de novo."</string>
 </resources>

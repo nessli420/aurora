@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="local_folders_copy_report">"Scanrapport kopiëren"</string>
+    <string name="local_folders_report_copied">"Scanrapport gekopieerd"</string>
+    <string name="local_folders_grant_access">"Toegang verlenen"</string>
     <string name="local_folders_title">"Muziekmappen"</string>
     <string name="local_folders_whole">"Hele apparaat"</string>
     <string name="local_folders_whole_summary">"Alle muziekbestanden op dit apparaat"</string>

@@ -36,6 +36,11 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.aurora.music.R
 import com.aurora.music.data.SettingsSearch
+import com.aurora.music.data.AppContainer
+import com.aurora.music.data.ServerType
+import com.aurora.music.data.SoundCloudSyncStatus
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.getValue
 import com.aurora.music.localization.appString
 import com.aurora.music.navigation.Routes
 import androidx.compose.animation.AnimatedVisibility
@@ -79,9 +84,13 @@ internal fun SettingsSearchField(query: String, onQuery: (String) -> Unit, modif
 
 // every page and setting in the current language, rebuilt when the language changes
 @Composable
-internal fun rememberSettingsSearchHits(): List<SettingsSearchHit> {
+internal fun rememberSettingsSearchHits(container: AppContainer): List<SettingsSearchHit> {
     val locale = LocalConfiguration.current.locales[0]
-    return remember(locale) {
+    val saved by container.settingsStore.savedSessions.collectAsStateWithLifecycle(initialValue = emptyList())
+    val statuses by container.soundCloudSyncStatuses.collectAsStateWithLifecycle()
+    val showVerification = saved.any { it.type == ServerType.SOUNDCLOUD && !it.isGuest &&
+        statuses[it.userId] == SoundCloudSyncStatus.VERIFICATION_REQUIRED }
+    return remember(locale, showVerification) {
         val pages = SettingsDestinations.all.associate { it.route to it.label } + mapOf(
             Routes.SETTINGS_LANGUAGE to appString(R.string.language_title),
             Routes.SETTINGS_NAV_MENU to appString(R.string.nav_menu_title),
@@ -95,7 +104,8 @@ internal fun rememberSettingsSearchHits(): List<SettingsSearchHit> {
         )
         val settingsTitle = appString(R.string.text_settings_c7f73b)
         val pageHits = SettingsDestinations.all.map { SettingsSearchHit(it.label, it.description, settingsTitle, it.route, 0, isPage = true) }
-        val rowHits = SettingsSearchIndex.rows.map { row ->
+        val rows = if (showVerification) SettingsSearchIndex.rows + SettingsSearchIndex.soundCloudVerification else SettingsSearchIndex.rows
+        val rowHits = rows.map { row ->
             SettingsSearchHit(appString(row.title), row.subtitle?.let { appString(it) }.orEmpty(),
                 row.route?.let { pages[it] } ?: settingsTitle, row.route, row.title, isPage = false)
         }

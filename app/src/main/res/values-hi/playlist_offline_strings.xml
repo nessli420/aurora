@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_offline">ऑफ़लाइन सुनने के लिए तैयार</string>
+    <string name="playlist_offline_count">%2$d में से %1$d ऑफ़लाइन उपलब्ध</string>
+    <string name="playlist_offline_device_count">इस डिवाइस पर उपलब्ध: %1$d</string>
+    <string name="playlist_offline_liked_go_online">अपने सभी पसंद किए गए गानों की जाँच करने के लिए इंटरनेट से जुड़ें।</string>
+    <string name="playlist_offline_checking">गानों की जाँच हो रही है…</string>
+    <string name="playlist_offline_missing">अभी डाउनलोड नहीं हुआ</string>
+    <string name="playlist_offline_downloading">डाउनलोड हो रहा है</string>
+    <string name="playlist_offline_failed">डाउनलोड विफल</string>
+    <string name="playlist_offline_unavailable">इस स्रोत से उपलब्ध नहीं है</string>
+    <string name="playlist_offline_unlisted">इस स्रोत से अनुपलब्ध गाने: %1$d</string>
+    <string name="playlist_offline_unchecked">जिन गानों की जाँच बाकी है: %1$d</string>
+    <string name="playlist_offline_check_again">फिर से जाँचें</string>
+    <string name="playlist_offline_download_missing">बाकी गाने डाउनलोड करें</string>
+    <string name="playlist_offline_stop">डाउनलोड रोकें</string>
+    <string name="playlist_offline_network">ऐसे नेटवर्क से जुड़ें जिस पर डाउनलोड की अनुमति है।</string>
+    <string name="playlist_offline_none_downloadable">बाकी गानों में से कोई भी इस स्रोत से डाउनलोड नहीं किया जा सकता।</string>
+</resources>

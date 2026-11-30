@@ -6,6 +6,7 @@ import androidx.compose.ui.semantics.contentDescription
 import com.aurora.music.ui.theme.pressClickable
 import com.aurora.music.ui.theme.likePop
 import com.aurora.music.ui.components.PlayPauseIcon
+import com.aurora.music.ui.playing.PlayingBars
 import com.aurora.music.ui.components.MarqueeText
 import com.aurora.music.data.LongForm
 import com.aurora.music.ui.theme.paperClip
@@ -304,6 +305,9 @@ fun PlayerScreen(
                 if (showMenu && linking) CopyLinkMenu(song) { linking = false; showMenu = false }
                 DropdownMenu(expanded = showMenu && !linking, onDismissRequest = { showMenu = false }) {
                     com.aurora.music.ui.playing.FindPlayingSongMenuItem { showMenu = false }
+                    if (state.hasTrack && !state.isMix && !state.isLive && state.durationSec > 0) {
+                        com.aurora.music.ui.playing.TrackSeekMenuItems(skipBy) { showMenu = false }
+                    }
                     if (onOpenMix != null) DropdownMenuItem(text = { Text(appString(R.string.text_mix_studio_668363)) },
                         onClick = { showMenu = false; onOpenMix() }, leadingIcon = { Icon(Icons.Filled.GraphicEq, null) })
                     if (state.hasTrack && state.supportsCanvas && canvasPlayer == null) DropdownMenuItem(
@@ -470,17 +474,7 @@ fun PlayerScreen(
                     Artwork(song.artworkUrl, song.accent, Modifier.size(56.dp), corner = themedCorner(10.dp))
                     Spacer(Modifier.width(14.dp))
                 } else if (state.isPlaying) {
-                    com.aurora.music.ui.components.LottieEqualizer(
-                        modifier = Modifier.size(28.dp)
-                            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                            .drawWithContent {
-                                drawContent()
-                                drawRect(accent, blendMode = BlendMode.SrcIn)
-                            },
-                        isPlaying = true,
-                        // stepped by the position ticks, so the bars add no frames of their own
-                        phase = state.positionSec / 2f % 1f,
-                    )
+                    PlayingBars(accent, Modifier.size(24.dp))
                     Spacer(Modifier.width(10.dp))
                 }
                 Column(Modifier.weight(1f)) {

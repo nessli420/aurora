@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="local_folders_copy_report">"Скопировать отчёт о сканировании"</string>
+    <string name="local_folders_report_copied">"Отчёт о сканировании скопирован"</string>
+    <string name="local_folders_grant_access">"Разрешить доступ"</string>
     <string name="local_folders_title">"Папки с музыкой"</string>
     <string name="local_folders_whole">"Всё устройство"</string>
     <string name="local_folders_whole_summary">"Вся музыка на этом устройстве"</string>

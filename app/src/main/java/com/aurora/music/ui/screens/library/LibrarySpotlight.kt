@@ -74,7 +74,6 @@ import com.aurora.music.ui.theme.paperFrame
 import com.aurora.music.ui.theme.pressClickable
 import com.aurora.music.util.accentFor
 import com.aurora.music.viewmodel.LibraryUiState
-import java.util.Locale
 
 private val Gutter = 20.dp
 private val Edge = 14.dp
@@ -186,7 +185,7 @@ internal fun LibrarySpotlightAll(
                     items(pins.size) { i ->
                         val p = pins[i]
                         ShelfCard(
-                            title = p.title, subtitle = p.kind.replaceFirstChar { it.uppercase() }, art = p.coverUrl,
+                            title = p.title, subtitle = p.kind.localizedMediaType(), art = p.coverUrl,
                             accent = accentFor(p.id), circle = p.kind == "artist", badge = "",
                             width = 112.dp, selectionKey = "${p.kind}:${p.id}", likedSongs = p.kind == "liked",
                         ) { onOpenDetail(p.kind, p.id) }
@@ -229,7 +228,7 @@ private fun interleave(playlists: Int, albums: Int, artists: Int): IntArray {
 internal fun albumRow(album: Album, albumLabel: String): LibRow {
     val label = album.typeLabel.localizedMediaType()
     return LibRow(album.title, "$label · ${album.artist}", album.artworkUrl, accentFor(album.id), album.id, "album",
-        badge = if (label == albumLabel) "" else label.uppercase(Locale.getDefault()))
+        badge = if (label == albumLabel) "" else label)
 }
 
 internal fun artistRow(artist: Artist, label: String) = LibRow(artist.name, label, artist.imageUrl, accentFor(artist.id), artist.id, "artist", circle = true)
@@ -276,7 +275,7 @@ private fun LikedCard(state: LibraryUiState, actions: LibActions, modifier: Modi
         LikedSongsArtwork(Modifier.size(92.dp), corner = 16.dp)
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
-            Eyebrow(appString(R.string.text_collection_30c54a).uppercase(Locale.getDefault()), soft)
+            Eyebrow(appString(R.string.text_collection_30c54a), soft)
             Text(appString(R.string.text_liked_songs_58c3a9), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
             // 0 doubles as not counted yet, so no number rather than a wrong 0
             if (state.likedSongCount > 0) Text(appPlural(R.plurals.track_count, state.likedSongCount), style = MaterialTheme.typography.bodySmall, color = soft, maxLines = 1)

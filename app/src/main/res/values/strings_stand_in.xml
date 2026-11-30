@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="stand_in_skipped">Skipped “%1$s”: neither YouTube nor SoundCloud could play it</string>
-    <string name="prefer_soundcloud_title">"Prefer SoundCloud streams"</string>
+    <string name="prefer_soundcloud_title">"Prefer SoundCloud Streams"</string>
     <string name="prefer_soundcloud_detail">"Plays SoundCloud's copy of a song before YouTube's when SoundCloud has the same recording in full. Previews, Go+ only copies and songs it doesn't have still play from YouTube."</string>
 </resources>

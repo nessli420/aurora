@@ -81,7 +81,7 @@ class MergedCombinedHomeTest {
         assertEquals(listOf("Shared", "Device only", "Server only"), home.newReleases.map { it.title })
         assertTrue(home.sections.isEmpty())
         assertEquals(home, merged.homeUpdates(LOCAL_HOME_FEED).toList().last())
-        assertEquals("On this device", MergedBackend(listOf(device(), youtube()), localSession).localHome!!.label)
+        assertEquals("On This Device", MergedBackend(listOf(device(), youtube()), localSession).localHome!!.label)
     }
 
     @Test fun onlyAMergeWithTheDevicesFilesAndACatalogueOffersTheLocalHome() {

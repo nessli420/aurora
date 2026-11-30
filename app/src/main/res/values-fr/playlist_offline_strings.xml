@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_offline">"Prêt pour l’écoute hors connexion"</string>
+    <string name="playlist_offline_count">"%1$d sur %2$d disponibles hors connexion"</string>
+    <string name="playlist_offline_device_count">"Disponibles sur cet appareil : %1$d"</string>
+    <string name="playlist_offline_liked_go_online">"Connectez-vous pour vérifier tous vos titres favoris."</string>
+    <string name="playlist_offline_checking">"Vérification des titres…"</string>
+    <string name="playlist_offline_missing">"Téléchargement manquant"</string>
+    <string name="playlist_offline_downloading">"Téléchargement en cours"</string>
+    <string name="playlist_offline_failed">"Échec du téléchargement"</string>
+    <string name="playlist_offline_unavailable">"Indisponible depuis cette source"</string>
+    <string name="playlist_offline_unlisted">"Titres indisponibles depuis cette source : %1$d"</string>
+    <string name="playlist_offline_unchecked">"Titres restant à vérifier : %1$d"</string>
+    <string name="playlist_offline_check_again">"Vérifier à nouveau"</string>
+    <string name="playlist_offline_download_missing">"Télécharger les titres manquants"</string>
+    <string name="playlist_offline_stop">"Arrêter le téléchargement"</string>
+    <string name="playlist_offline_network">"Connectez-vous à un réseau autorisé pour les téléchargements."</string>
+    <string name="playlist_offline_none_downloadable">"Aucun des titres manquants ne peut être téléchargé depuis cette source."</string>
+</resources>

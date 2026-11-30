@@ -470,7 +470,7 @@ fun DetailScreen(
                             else Artwork(effectiveArt, info.accent, Modifier.size(headerArt), corner = if (info.isArtist) headerArt / 2 else 20.dp, animated = albumCover)
                             Spacer(Modifier.width(artGap))
                             Column(Modifier.weight(1f)) {
-                                Eyebrow(info.typeLabel.localizedMediaType().uppercase(java.util.Locale.getDefault()), accentInk)
+                                Eyebrow(info.typeLabel.localizedMediaType(), accentInk)
                                 Spacer(Modifier.height(6.dp))
                                 com.aurora.music.ui.screens.player.SourcesTitle(anchors, !info.isArtist) {
                                     Text(info.title, style = titleStyle, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onSurface,
@@ -506,7 +506,7 @@ fun DetailScreen(
                             val lightPage = MaterialTheme.colorScheme.background.luminance() > 0.5f
                             val ink = if (lightPage) MaterialTheme.colorScheme.onSurface else Color.White
                             Column(Modifier.align(Alignment.BottomStart).padding(start = gutter, end = gutter, bottom = 14.dp)) {
-                                Eyebrow(info.typeLabel.localizedMediaType().uppercase(java.util.Locale.getDefault()), if (lightPage) MaterialTheme.colorScheme.primary else accent)
+                                Eyebrow(info.typeLabel.localizedMediaType(), if (lightPage) MaterialTheme.colorScheme.primary else accent)
                                 Spacer(Modifier.height(6.dp))
                                 com.aurora.music.ui.screens.player.SourcesTitle(anchors, !info.isArtist) {
                                     Text(info.title, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Black, color = ink,

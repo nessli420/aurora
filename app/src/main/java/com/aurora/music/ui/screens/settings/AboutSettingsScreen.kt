@@ -118,8 +118,10 @@ fun AboutSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(24.dp))
 
-            AppUpdateCard(container.appUpdater)
-            Spacer(Modifier.height(16.dp))
+            if (container.appUpdater.supportsReleaseUpdates) {
+                AppUpdateCard(container.appUpdater)
+                Spacer(Modifier.height(16.dp))
+            }
             val uriHandler = LocalUriHandler.current
             SettingsGroup {
                 SettingsNavRow(Icons.Filled.Public, appString(R.string.about_website), GitHubRelease.WEBSITE_URL.substringAfter("//")) { runCatching { uriHandler.openUri(GitHubRelease.WEBSITE_URL) } }

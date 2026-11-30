@@ -1,13 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="whats_new_offline_title">"离线收听准备"</string>
-    <string name="whats_new_offline_body">"在歌单或「喜欢的歌曲」中打开 ⋮，即可查看已保存的歌曲。你可以下载缺少的歌曲，随时停止，稍后再继续。"</string>
-    <string name="whats_new_saved_tracks_title">"已下载的歌曲"</string>
-    <string name="whats_new_saved_tracks_body">"在音乐库中打开「下载」即可直接看到歌曲。你可以按歌名、艺人、专辑、添加时间或时长排序。"</string>
-    <string name="whats_new_playlist_play_title">"选择歌单的播放方式"</string>
-    <string name="whats_new_playlist_play_body">"在正在播放的歌单里切换随机播放模式，队列会立即更新。如果已暂停播放，或打开了其他歌单，请先选择模式，再点播放。"</string>
-    <string name="whats_new_find_playing">"选择「在歌单中显示」即可跳转到正在播放的歌曲。"</string>
-    <string name="whats_new_undo_queue">"替换播放队列后，可以撤销操作，恢复之前的队列。"</string>
     <string name="whats_new_layouts_title">"四种布局"</string>
     <string name="whats_new_layouts_body">"经典、聚光、控制台和漂流各以自己的方式排布首页和音乐库。栏、全屏播放器和搜索可以跟随，也可以使用单独的布局。"</string>
     <string name="whats_new_foryou_title">"为你打造"</string>

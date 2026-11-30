@@ -22,7 +22,7 @@ data class EndpointQueueItem(val id: String, val title: String, val artist: Stri
 
 data class EndpointRoute(
     val id: String = "local",
-    val name: String = "This device",
+    val name: String = "This Device",
     val state: String = "ready",
     val sampleRateHz: Int = 0,
     val bitDepth: Int = 0,

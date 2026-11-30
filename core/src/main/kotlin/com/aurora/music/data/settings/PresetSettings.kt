@@ -218,7 +218,7 @@ internal class PresetSettingsStore(private val dataStore: DataStore<Preferences>
         val playback = readPlaybackPrefs(p)
         val path = audio.dspConvIrPath
         val hash = if (path.isNotBlank() && File(path).isFile) editor.irHash(File(path)) else ""
-        return ProcessingPreset("00000000-0000-0000-0000-000000000001", "Before preset rule", createdAtMs = 0,
+        return ProcessingPreset("00000000-0000-0000-0000-000000000001", "Before Preset Rule", createdAtMs = 0,
             audio = audio, playback = ProcessingPlaybackPrefs.from(playback), activeEqProfile = p[Keys.AUTOEQ_PROFILE].orEmpty(),
             irSha256 = hash, rack = editor.readProcessingRack(p, audio, playback.monoAudio),
             rackImpulseAssets = editor.resolveRackAssets(p, editor.readProcessingRack(p, audio, playback.monoAudio)))

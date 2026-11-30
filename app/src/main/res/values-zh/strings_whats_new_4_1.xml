@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_offline_title">"离线收听准备"</string>
+    <string name="whats_new_offline_body">"在歌单或「喜欢的歌曲」中打开 ⋮，即可查看已保存的歌曲。你可以下载缺少的歌曲，随时停止，稍后再继续。"</string>
+    <string name="whats_new_liked_artwork">"「喜欢的歌曲」现在使用心形封面，颜色随主题变化。"</string>
+    <string name="whats_new_home_greeting">"首页的问候语字号更大，更容易阅读。"</string>
+    <string name="whats_new_windows_name">"应用在 Windows 和任务栏中都显示为 Aurora。"</string>
+    <string name="whats_new_find_playing">"选择「在歌单中显示」即可跳转到正在播放的歌曲。"</string>
+    <string name="whats_new_undo_queue">"替换播放队列后，可以撤销操作，恢复之前的队列。"</string>
+    <string name="whats_new_library_all_body">"在音乐库中选择“全部”，即可在同一处查看所有来源的歌曲、歌单、专辑和艺人。"</string>
+    <string name="whats_new_soundcloud_body">"在搜索中选择 SoundCloud 即可浏览 DJ 混音和播客。轻点爱心后，喜欢列表会立即更新。"</string>
+    <string name="whats_new_recaps_title">"听歌回顾"</string>
+    <string name="whats_new_recaps_body">"在收听统计中打开回顾故事，重温这个月或这一年听过的音乐。"</string>
+    <string name="whats_new_sd_folder_body">"选择 SD 卡上的音乐文件夹。即使 Android 尚未为 FLAC 文件建立索引，Aurora 也能找到并播放它们。"</string>
+    <string name="whats_new_android_auto">"即使 Aurora 已关闭，Android Auto 也能开始播放或继续播放已保存的队列。"</string>
+    <string name="whats_new_album_order">"从 Navidrome 下载的专辑在离线时也会保留原始曲序。"</string>
+    <string name="whats_new_playlist_autosave">"在歌单的 ⋮ 菜单中开启自动下载，之后新添加的歌曲就会自动保存。"</string>
+    <string name="whats_new_seek">"打开播放器的 ⋮ 菜单即可快退或快进 10 秒。"</string>
+    <string name="whats_new_playing_indicator">"动态音柱会标出正在播放的歌曲。"</string>
+    <string name="whats_new_panes">"拖动音乐库中的分隔线，即可平滑调整两侧面板的大小。"</string>
+</resources>

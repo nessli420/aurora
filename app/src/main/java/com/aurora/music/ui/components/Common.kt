@@ -1,14 +1,6 @@
 package com.aurora.music.ui.components
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Size
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -246,29 +238,3 @@ fun StatusBarScrim(modifier: Modifier = Modifier) {
         ),
     )
 }
-
-// the now-playing mark: bars that move while music plays and rest when it stops
-@Composable
-fun PlayingBars(color: Color, modifier: Modifier = Modifier, playing: Boolean = true) {
-    val square = com.aurora.music.ui.theme.isPaperTheme()
-    // the loop only exists while playing, and its value is read in the draw phase alone
-    val phase = if (playing) rememberInfiniteTransition(label = "bars")
-        .animateFloat(0f, 1f, infiniteRepeatable(tween(1400, easing = LinearEasing)), label = "phase") else null
-    Spacer(
-        modifier.drawBehind {
-            val gap = size.width * 0.12f
-            val bar = (size.width - gap * (BAR_REST.size - 1)) / BAR_REST.size
-            val radius = if (square) CornerRadius.Zero else CornerRadius(bar / 2f)
-            val t = phase?.value
-            for (i in BAR_REST.indices) {
-                val level = if (t == null) BAR_REST[i]
-                    else 0.28f + 0.72f * (0.5f + 0.5f * kotlin.math.sin(2f * Math.PI.toFloat() * (BAR_SPEED[i] * t + BAR_REST[i])))
-                val h = size.height * level
-                drawRoundRect(color, Offset(i * (bar + gap), size.height - h), Size(bar, h), radius)
-            }
-        },
-    )
-}
-
-private val BAR_REST = floatArrayOf(0.45f, 0.8f, 0.55f, 0.3f)
-private val BAR_SPEED = intArrayOf(2, 3, 2, 3)

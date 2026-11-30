@@ -186,7 +186,7 @@ class MixPlayer(
             return routes.first().copy(detail = "Confirmed by active deck AudioTracks.")
         }
         return com.aurora.music.data.routes.ProcessingRoute(com.aurora.music.data.routes.ProcessingRouteKind.MIX,
-            label = "Mix output unconfirmed", detail = "Output rules wait for all active deck routes to agree.",
+            label = "Mix Output Unconfirmed", detail = "Output rules wait for all active deck routes to agree.",
             category = routes.mapNotNull { it.category }.distinct().singleOrNull()
                 ?.takeIf { routes.isNotEmpty() && routes.all { route -> route.category != null } })
     }

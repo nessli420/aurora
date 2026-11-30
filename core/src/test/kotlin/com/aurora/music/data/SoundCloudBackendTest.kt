@@ -6,6 +6,7 @@ import com.aurora.music.playback.PlaybackReportSnapshot
 import com.aurora.music.playback.PlaybackReportTracker
 import com.google.gson.JsonParser
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import okhttp3.ResponseBody.Companion.toResponseBody
@@ -18,6 +19,32 @@ class SoundCloudBackendTest {
     private fun track(id: Int, title: String = "Track $id") =
         """{"id":$id,"title":"$title","duration":30000,"full_duration":322606,"artwork_url":"https://i1.sndcdn.com/artworks-a-large.jpg","user":{"id":7,"username":"uploader","avatar_url":"https://i1.sndcdn.com/avatars-b-large.jpg"},"publisher_metadata":{"artist":"Real Artist","album_title":"Record","explicit":true}}"""
     private fun stub(id: Int) = """{"id":$id,"kind":"track","policy":"ALLOW"}"""
+
+    @Test fun longFormSearchBrowsesBothCategoriesAndKeepsPlayableTracksInRankOrder() = runBlocking {
+        val asked = java.util.Collections.synchronizedList(mutableListOf<String>())
+        fun upload(id: Int, minutes: Int, genre: String = "", preview: Boolean = false) =
+            """{"id":$id,"title":"Upload $id","duration":${minutes * 60_000},"genre":"$genre","media":{"transcodings":[{"url":"https://api-v2.soundcloud.com/media/$id","snipped":$preview,"format":{"protocol":"hls"}}]}}"""
+        val backend = SoundCloudBackend(session, SoundCloudTransport { path ->
+            asked += path
+            val tracks = when {
+                path.contains("DJ+set") -> listOf(upload(1, 45), upload(3, 3), upload(4, 50, preview = true))
+                path == "/more-sets" -> listOf(upload(1, 45), upload(5, 35))
+                path.contains("podcast") -> listOf(upload(2, 8, "Podcast"), upload(1, 45))
+                else -> error(path)
+            }
+            val next = if (path.contains("podcast")) "null" else "\"/more-sets\""
+            JsonParser.parseString("""{"collection":[${tracks.joinToString(",")}],"next_href":$next}""")
+        })
+        for (query in listOf("", "deep & live")) {
+            val found = backend.search(query, SOUNDCLOUD_LONG_FORM)
+            assertEquals(listOf("1", "2", "5"), found.songs.map { it.id })
+            assertTrue(found.albums.isEmpty() && found.playlists.isEmpty() && found.artists.isEmpty())
+            assertEquals("aurora-sc://track/2", backend.songFor("2")?.streamUrl)
+        }
+        assertEquals(2, asked.count { it == "/more-sets" })
+        assertEquals(setOf("/more-sets", "/search/tracks?q=DJ+set&limit=30", "/search/tracks?q=podcast&limit=30",
+            "/search/tracks?q=deep+%26+live+DJ+set&limit=30", "/search/tracks?q=deep+%26+live+podcast&limit=30"), asked.toSet())
+    }
 
     @Test fun mapsTracksWithPublisherArtistFullLengthAndLargeArt() {
         val song = SoundCloudBackend.song(JsonParser.parseString(track(5)).asJsonObject)!!
@@ -284,6 +311,7 @@ class SoundCloudBackendTest {
 
     @Test fun followsWaitTooAndVerifyingSendsWhatWaited() = runBlocking {
         val sent = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val pending = SoundCloudPendingLikes()
         val backend = SoundCloudBackend(session, object : SoundCloudTransport {
             override suspend fun get(path: String) = JsonParser.parseString(when (path) {
                 "/users/42/followings?limit=200" -> """{"collection":[]}"""
@@ -296,8 +324,9 @@ class SoundCloudBackendTest {
                 sent += "$method $path"
                 return JsonParser.parseString("{}")
             }
-        })
+        }, pending = pending)
         backend.setStarred("7", true, "artist")
+        withTimeout(5000) { pending.syncStatuses.first { it["42"] == SoundCloudSyncStatus.VERIFICATION_REQUIRED } }
         assertEquals(listOf("uploader"), backend.allArtists().map { it.name })
         assertTrue(backend.verify())
         assertEquals(listOf("POST /me/followings/7"), sent)
@@ -339,8 +368,18 @@ class SoundCloudBackendTest {
         assertTrue(PlaybackReportEvent.SCROBBLE in reports.map { it.second.event })
         withTimeout(5_000) { while (mine.writes.size < 4) delay(10) }
         delay(100)
-        assertEquals(List(2) { listOf("play", "POST /me/play-history {\"track_urn\":\"soundcloud:tracks:5\"}") }.flatten(),
-            mine.writes.map { if (it.startsWith("POST /me {") && "\"action\":\"play\"" in it && "soundcloud:tracks:5" in it) "play" else it })
+        var started = 0
+        var recorded = 0
+        for (write in mine.writes) {
+            when {
+                write.startsWith("POST /me {") && "\"action\":\"play\"" in write && "soundcloud:tracks:5" in write -> started++
+                write == "POST /me/play-history {\"track_urn\":\"soundcloud:tracks:5\"}" -> recorded++
+                else -> fail("Unexpected history write: $write")
+            }
+            assertTrue("A history entry must follow its play event", recorded <= started)
+        }
+        assertEquals(2, started)
+        assertEquals(2, recorded)
         assertTrue(theirs.writes.isEmpty())
     }
 
@@ -383,8 +422,8 @@ class SoundCloudBackendTest {
         assertEquals(fresh, saved?.token)
     }
 
-    @Test fun verifyingAnExpiredLoginFailsInsteadOfThrowing() = runBlocking {
-        assertFalse(SoundCloudBackend(session, SoundCloudTransport { throw MediaAccountExpiredException() }).verify())
+    @Test fun idleVerificationSkipsAccountProbes() = runBlocking {
+        assertTrue(SoundCloudBackend(session, SoundCloudTransport { error("No work to verify") }).verify())
     }
 
     @Test fun followsAreTheAccountsFollowingsAndAGuestKeepsThemInAurora() = runBlocking {

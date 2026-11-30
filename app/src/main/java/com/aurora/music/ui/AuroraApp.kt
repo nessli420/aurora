@@ -233,6 +233,7 @@ fun AuroraApp() {
     // a newer release on GitHub gets one toast at launch; the same release never comes up again
     androidx.compose.runtime.LaunchedEffect(container) {
         val updater = container.appUpdater
+        if (!updater.supportsReleaseUpdates) return@LaunchedEffect
         updater.checkForUpdate()
         val checked = kotlinx.coroutines.withTimeoutOrNull(60_000) {
             updater.state.first { !it.checking && (it.checked || it.error != null) }
@@ -260,6 +261,7 @@ fun AuroraApp() {
     val serverTagEditing = session?.let { container.repository.supportsServerTagEdit } ?: false
     // pins scoped to the active connection
     val currentServer = session?.server ?: ""
+    val serverDisplayName = if (localMode) appString(R.string.text_on_this_device_a7f962) else currentServer
     val allPins by container.pins.collectAsStateWithLifecycle()
     val pins = remember(allPins, currentServer) { allPins.filter { it.serverId == currentServer } }
     val gesturePrefs by container.gesturePrefs.collectAsStateWithLifecycle()
@@ -280,13 +282,6 @@ fun AuroraApp() {
     val snackbarHostState = remember { SnackbarHostState() }
     val queueUndo by playerVM.queueUndo.collectAsStateWithLifecycle()
     val undoReplacement: (() -> Unit)? = queueUndo?.let { token -> { playerVM.undoQueueReplacement(token) } }
-    androidx.compose.runtime.LaunchedEffect(playerVM, queueUndo) {
-        val token = queueUndo ?: return@LaunchedEffect
-        snackbarHostState.currentSnackbarData?.dismiss()
-        if (snackbarHostState.showSnackbar(appString(R.string.queue_replaced), appString(R.string.text_undo_39fc72),
-                duration = androidx.compose.material3.SnackbarDuration.Long) == androidx.compose.material3.SnackbarResult.ActionPerformed)
-            playerVM.undoQueueReplacement(token)
-    }
     androidx.compose.runtime.LaunchedEffect(container) {
         container.sourceErrors.collect { message ->
             if (snackbarHostState.currentSnackbarData == null) snackbarHostState.showSnackbar(message)
@@ -1173,7 +1168,7 @@ fun AuroraApp() {
                 AmbientBackground(Modifier.matchParentSize())
                 SidebarContent(
                     username = profileAppearance.name,
-                    server = session?.server ?: "",
+                    server = serverDisplayName,
                     avatarUrl = profileAppearance.avatarUrl,
                     layout = navLayout,
                     currentRoute = navRoute,
@@ -1200,7 +1195,7 @@ fun AuroraApp() {
                     TabletSidebar(
                         currentRoute = navRoute,
                         username = profileAppearance.name,
-                        server = session?.server ?: "",
+                        server = serverDisplayName,
                         avatarUrl = profileAppearance.avatarUrl,
                         layout = navLayout,
                         onOpen = { openNavItem(it) },
@@ -1418,6 +1413,7 @@ fun AuroraApp() {
                             isPlaying = playerState.isPlaying,
                             onQuery = searchVM::onQuery,
                             onSelectSource = searchVM::selectSource,
+                            onToggleLongForm = searchVM::toggleLongForm,
                             onPlayAll = { songs, index -> playerVM.playAll(songs, index) },
                             onAddToQueue = { playerVM.addToQueue(it); confirm(appString(R.string.text_added_to_queue_9d7749)) },
                             onPlayNext = { playerVM.playNext(it); confirm(appString(R.string.text_playing_next_b23445)) },
@@ -1647,7 +1643,7 @@ fun AuroraApp() {
                         ProfileScreen(
                             contentPadding = inner,
                             username = profileAppearance.name,
-                            server = session?.server ?: "",
+                            server = serverDisplayName,
                             serverLabel = session?.typeLabel?.localizedMediaType() ?: "",
                             bannerUrl = profileAppearance.bannerUrl,
                             onEditProfile = if (localMode) ({ editing = true }) else null,
@@ -1725,7 +1721,7 @@ fun AuroraApp() {
                                     avatarUrl = profileAppearance.avatarUrl,
                                     contentPadding = inner,
                                     username = profileAppearance.name,
-                                    server = session?.server ?: "",
+                                    server = serverDisplayName,
                                     onBack = { navController.popBackStack() },
                                     onOpenPlayback = { open(Routes.SETTINGS_PLAYBACK) },
                                     onOpenOutput = { open(Routes.SETTINGS_OUTPUT) },

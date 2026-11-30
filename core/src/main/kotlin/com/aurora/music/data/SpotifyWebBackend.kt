@@ -66,7 +66,7 @@ class SpotifyWebBackend(
         val sections = home.obj("sectionContainer").obj("sections").list("items").mapIndexedNotNull { index, section ->
             val data = section.obj("data")
             val title = data.obj("title").label()
-                .ifBlank { if (data.string("__typename") == "HomeShortsSectionData") "Recently played" else "" }
+                .ifBlank { if (data.string("__typename") == "HomeShortsSectionData") "Recently Played" else "" }
             val items = section.obj("sectionItems").list("items")
                 .mapNotNull { feedItem(it.obj("content").obj("data"), it.string("uri")) }.distinctBy { it.key }
             if (title.isBlank() || items.isEmpty()) null
@@ -596,7 +596,7 @@ class SpotifyWebBackend(
         val id = uri.removePrefix(TRACK)
         val title = t.string("name").ifBlank { return null }
         val artists = t.obj("artists").list("items").ifEmpty { t.obj("firstArtist").list("items") + t.obj("otherArtists").list("items") }
-        val artist = artists.map { it.obj("profile").string("name") }.filter { it.isNotBlank() }.joinToString(", ").ifBlank { "Unknown artist" }
+        val artist = artists.map { it.obj("profile").string("name") }.filter { it.isNotBlank() }.joinToString(", ").ifBlank { "Unknown Artist" }
         val ofTrack = t.obj("albumOfTrack")
         val durationMs = t.obj("duration").long("totalMilliseconds").takeIf { it > 0 } ?: t.obj("trackDuration").long("totalMilliseconds")
         val durSec = (durationMs / 1000).toInt()

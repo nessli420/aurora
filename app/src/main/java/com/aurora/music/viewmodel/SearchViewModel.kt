@@ -21,15 +21,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-data class SearchUiState(
-    val query: String = "",
-    val loading: Boolean = false,
-    val results: SearchResults = SearchResults(),
-    val sources: List<com.aurora.music.data.SearchSourceChoice> = emptyList(),
-    val selectedSource: String = "discovery",
-    val error: String? = null,
-)
-
 class SearchViewModel(app: Application) : AndroidViewModel(app) {
     private val container = (app as AuroraApplication).container
     private val _state = MutableStateFlow(SearchUiState())
@@ -50,22 +41,25 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun refreshSources() {
         val sources = container.repository.searchSources
-        // a missing catalogue falls back to the next one, so a spotify-only merge searches spotify
-        // another account's results must not stay tappable while the new search runs
-        _state.update { it.copy(sources = sources, results = SearchResults(), selectedSource = it.selectedSource.takeIf { id -> sources.any { s -> s.id == id } }
-            ?: sources.firstOrNull { s -> s.id != "library" }?.id ?: "discovery") }
+        _state.update { it.withSources(sources) }
         onQuery(_state.value.query)
     }
 
     fun selectSource(id: String) {
         if (id == _state.value.selectedSource || _state.value.sources.none { it.id == id }) return
-        _state.update { it.copy(selectedSource = id, results = SearchResults()) }
+        _state.update { it.copy(selectedSource = id, longForm = false, results = SearchResults()) }
+        onQuery(_state.value.query)
+    }
+
+    fun toggleLongForm() {
+        if (_state.value.selectedSource != "soundcloud") return
+        _state.update { it.copy(longForm = !it.longForm, results = SearchResults()) }
         onQuery(_state.value.query)
     }
 
     // a spoken search looks in your own library first and lands in recents like a typed one
     fun voiceSearch(query: String) {
-        if (_state.value.sources.any { it.id == "library" }) _state.update { it.copy(selectedSource = "library", results = SearchResults()) }
+        if (_state.value.sources.any { it.id == "library" }) _state.update { it.copy(selectedSource = "library", longForm = false, results = SearchResults()) }
         onQuery(query)
         commit()
     }
@@ -84,16 +78,18 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
 
     fun onQuery(q: String) {
         // old results stay up while typing so the list isn't torn down per keystroke
-        _state.update { it.copy(query = q, loading = q.isNotBlank(), error = null) }
+        val browse = _state.value.longForm
+        val source = _state.value.searchSource
+        _state.update { it.copy(query = q, loading = q.isNotBlank() || browse, error = null) }
         searchJob?.cancel()
-        if (q.isBlank()) {
+        if (q.isBlank() && !browse) {
             _state.update { it.copy(results = SearchResults(), loading = false) }
             return
         }
         searchJob = viewModelScope.launch {
             delay(300)
             try {
-                val r = container.repository.search(q, _state.value.selectedSource)
+                val r = container.repository.search(q, source)
                 ensureActive()
                 _state.update { it.copy(loading = false, results = r) }
                 val enriched = container.repository.enrichSearchDurations(r)

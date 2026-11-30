@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="find_show_in_playlist">在歌单中显示</string>
+    <string name="find_show_in_collection">在收藏中显示</string>
+    <string name="find_song_missing">在收藏中找不到这首歌</string>
+</resources>

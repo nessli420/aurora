@@ -77,7 +77,6 @@ import com.aurora.music.ui.theme.paperSquare
 import com.aurora.music.ui.theme.pressClickable
 import com.aurora.music.util.MotionTokens
 import com.aurora.music.util.accentFor
-import java.util.Locale
 
 private const val PREVIEW_SONGS = 4
 
@@ -105,7 +104,7 @@ internal fun SearchSpotlight(p: SearchParts) {
                 .padding(top = topInset + 12.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Eyebrow(listOf(appString(R.string.text_search_bce064), p.source).filter { it.isNotBlank() }.joinToString(" · ").uppercase(Locale.getDefault()),
+            Eyebrow(listOf(appString(R.string.text_search_bce064), p.source).filter { it.isNotBlank() }.joinToString(" · "),
                 colors.onSurface.copy(alpha = 0.85f), Modifier.padding(horizontal = gutter), maxLines = 1)
             Row(
                 Modifier.padding(horizontal = gutter).widthIn(max = 720.dp).fillMaxWidth().height(56.dp)
@@ -129,6 +128,7 @@ internal fun SearchSpotlight(p: SearchParts) {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) { p.Choices { label, selected, onClick -> Pill(label, selected, onClick) } }
         }
+        p.SoundCloudFilter(Modifier.padding(horizontal = gutter))
         SearchProgress(p)
         SearchPanes(p, Modifier.weight(1f), idle = { Idle(p, it, gutter, tablet, clock) }, results = { Results(p, it, gutter, tablet, clock) })
     }
@@ -256,7 +256,7 @@ private fun TopCard(hit: Hero, modifier: Modifier, onOpen: () -> Unit, onPlay: (
         Artwork(hit.art, hit.accent, Modifier.size(88.dp), corner = if (hit.kind == "artist") 88.dp else 16.dp)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Eyebrow("${appString(R.string.search_top_result).uppercase(Locale.getDefault())} · ${hit.label}", soft, maxLines = 1)
+            Eyebrow("${appString(R.string.search_top_result)} · ${hit.label}", soft, maxLines = 1)
             Spacer(Modifier.height(4.dp))
             Text(hit.title, style = type.headlineMedium, fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis)
             val line = listOf(hit.subtitle, hit.meta).filter { it.isNotBlank() }.joinToString(" · ")

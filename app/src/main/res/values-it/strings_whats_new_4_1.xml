@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_offline_title">"Pronto per l’ascolto offline"</string>
+    <string name="whats_new_offline_body">"Apri ⋮ in una playlist o nei brani preferiti per vedere cosa hai salvato. Scarica i brani mancanti, interrompi il download e riprendilo più tardi."</string>
+    <string name="whats_new_liked_artwork">"La copertina di «Brani preferiti» ora mostra un cuore nei colori del tuo tema."</string>
+    <string name="whats_new_home_greeting">"Il saluto nella Home è più grande e più facile da leggere."</string>
+    <string name="whats_new_windows_name">"Su Windows l’app ora si chiama Aurora, anche sulla barra delle applicazioni."</string>
+    <string name="whats_new_find_playing">"Mostra nella playlist ti porta direttamente al brano in riproduzione."</string>
+    <string name="whats_new_undo_queue">"Se sostituisci la coda, puoi annullare la modifica per recuperare quella precedente."</string>
+    <string name="whats_new_library_all_body">"Seleziona Tutto nella tua libreria per vedere insieme brani, playlist, album e artisti di tutte le fonti."</string>
+    <string name="whats_new_soundcloud_body">"Scegli SoundCloud nella ricerca per esplorare DJ set e podcast. I tuoi Mi piace si aggiornano appena tocchi il cuore."</string>
+    <string name="whats_new_recaps_title">"Riepiloghi di ascolto"</string>
+    <string name="whats_new_recaps_body">"Rivivi il tuo mese o il tuo anno in musica con le storie di riepilogo nelle statistiche di ascolto."</string>
+    <string name="whats_new_sd_folder_body">"Scegli una cartella musicale sulla scheda SD. Aurora trova e riproduce i file FLAC anche quando Android non li ha ancora indicizzati."</string>
+    <string name="whats_new_android_auto">"Android Auto può avviare la riproduzione o riprendere la coda salvata anche quando Aurora è chiusa."</string>
+    <string name="whats_new_album_order">"Gli album scaricati da Navidrome conservano l’ordine originale dei brani anche offline."</string>
+    <string name="whats_new_playlist_autosave">"Attiva i download automatici nel menu ⋮ di una playlist per salvare i brani man mano che vengono aggiunti."</string>
+    <string name="whats_new_seek">"Apri ⋮ nel lettore per tornare indietro o andare avanti di 10 secondi."</string>
+    <string name="whats_new_playing_indicator">"Le barre animate indicano il brano in riproduzione."</string>
+    <string name="whats_new_panes">"Trascina il divisore nella tua libreria per ridimensionare entrambi i riquadri con un movimento fluido."</string>
+</resources>

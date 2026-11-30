@@ -2,9 +2,12 @@ package com.aurora.music.ui
 
 import android.graphics.Bitmap
 import android.graphics.Rect
+import android.os.Handler
+import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.ViewGroup
+import android.view.PixelCopy
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -37,6 +40,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.UUID
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -105,6 +109,85 @@ class CollectionMenuDeviceTest {
         node("Liked fixture track")
     }
 
+    @Test fun playlistSongArtworkAnimatesWhilePlayingAndReturnsToItsCoverOnPause() = withLibrary(playable = true) { _, fixture ->
+        org.junit.Assume.assumeTrue("System animations are enabled", android.animation.ValueAnimator.areAnimatorsEnabled())
+        fixture.withProcessingFixture(0) { controller, _ ->
+            openLikedSongs()
+            click("Liked fixture track")
+            fixture.await("playlist row is playing", controller) { fixture.main { controller.isPlaying } }
+            val activity = fixture.main { ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).single() }
+            fun indicatorBounds(): Rect? = fixture.main {
+                (activity.window.decorView as ViewGroup).descendants.filterIsInstance<RootForTest>().flatMap { root ->
+                    root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false).asSequence()
+                }.firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == "song-row-playing-bars" }
+                    ?.boundsInWindow?.let { Rect(it.left.toInt(), it.top.toInt(), it.right.toInt(), it.bottom.toInt()) }
+                    ?.takeUnless { it.isEmpty }
+            }
+            fixture.await("playing bars over the song artwork") { indicatorBounds() != null }
+            val area = requireNotNull(indicatorBounds())
+            fun frame(): IntArray {
+                val bitmap = Bitmap.createBitmap(area.width(), area.height(), Bitmap.Config.ARGB_8888)
+                try {
+                    val result = CompletableFuture<Int>()
+                    PixelCopy.request(activity.window, area, bitmap, { result.complete(it) }, Handler(Looper.getMainLooper()))
+                    assertEquals(PixelCopy.SUCCESS, result.get(3, TimeUnit.SECONDS))
+                    return IntArray(area.width() * area.height()).also {
+                        bitmap.getPixels(it, 0, area.width(), 0, 0, area.width(), area.height())
+                    }
+                } finally { bitmap.recycle() }
+            }
+            // Capture only the bars. The playhead and miniplayer can change elsewhere in the window.
+            val playingFrames = List(6) { SystemClock.sleep(97); frame().contentHashCode() }
+            assertTrue("The playing indicator should render multiple distinct frames", playingFrames.distinct().size >= 3)
+            fixture.main { controller.pause() }
+            fixture.await("paused artwork", controller) { fixture.main { !controller.isPlaying } && indicatorBounds() == null }
+            // The fixture serves a solid green cover, so this also verifies the same row is still in view.
+            fixture.await("the original green cover shows through") {
+                val pixels = frame()
+                pixels.count { android.graphics.Color.green(it) > 230 && android.graphics.Color.red(it) < 25 &&
+                    android.graphics.Color.blue(it) < 25 } > pixels.size * 0.9
+            }
+            val paused = frame()
+            repeat(3) {
+                SystemClock.sleep(97)
+                assertTrue("The paused artwork should stay still", paused.contentEquals(frame()))
+            }
+        }
+    }
+
+    @Test fun switchingSongsKeepsUndoInQueueWithoutShowingASnackbar() = withLibrary(playable = true) { app, fixture ->
+        val player = fixture.main { ViewModelProvider(app)[PlayerViewModel::class.java] }
+        val previous = requireNotNull(app.container.repository.detail("playlist", "find")).tracks.take(3)
+        val originalIds = previous.map { it.id }
+        fixture.withProcessingFixture(0) { controller, _ ->
+            fixture.main { player.playCollection("playlist", "find", previous, 1, previous.size); player.setExpanded(false) }
+            fun queueIds() = (0 until controller.mediaItemCount).map { controller.getMediaItemAt(it).mediaId }
+            fixture.await("middle song in the original queue plays", controller) { fixture.main {
+                controller.isPlaying && controller.currentMediaItem?.mediaId == previous[1].id && queueIds() == originalIds
+            } }
+            openLikedSongs()
+            click("Liked fixture track")
+            fixture.await("the tapped track replaces the queue", controller) { fixture.main {
+                controller.isPlaying && controller.mediaItemCount == 1 &&
+                    player.state.value.current.title == "Liked fixture track" && player.queueUndo.value != null
+            } }
+            node(appString(R.string.tablet_now_playing))
+            val snackbarLabels = listOf("Queue replaced", appString(R.string.text_undo_39fc72))
+            repeat(5) {
+                val window = requireNotNull(instrumentation.uiAutomation.rootInActiveWindow)
+                assertFalse("A queue replacement should not show an Undo snackbar",
+                    snackbarLabels.any { label -> window.findAccessibilityNodeInfosByText(label).any { it.isVisibleToUser } })
+                SystemClock.sleep(80)
+            }
+            fixture.main { player.setExpanded(true) }
+            click(appString(R.string.text_queue_d325fc))
+            click(appString(R.string.undo_queue_replacement))
+            fixture.await("Undo in Queue restores the original songs and playing index", controller) { fixture.main {
+                controller.isPlaying && controller.currentMediaItemIndex == 1 && queueIds() == originalIds
+            } }
+        }
+    }
+
     @Test fun stagingShuffleKeepsTheOtherSongPlayingUntilPlayAndMarksTheActivePlaylist() = withLibrary(playable = true) { app, fixture ->
         val player = fixture.main { ViewModelProvider(app)[PlayerViewModel::class.java] }
         val file = fixture.wav("unrelated", 8_000, 8_000 * 45) { _, _ -> 0 }
@@ -119,15 +202,15 @@ class CollectionMenuDeviceTest {
                 assertFalse(controller.shuffleModeEnabled)
                 assertTrue(controller.isPlaying)
             }
-            click("Shuffle off")
-            node("Shuffle on")
+            click(appString(R.string.playlist_shuffle_off))
+            node(appString(R.string.playlist_shuffle_on))
             assertUnchanged()
-            click("Shuffle on")
+            click(appString(R.string.playlist_shuffle_on))
             node(appString(R.string.shuffle_autoplay))
             assertUnchanged()
             click(appString(R.string.shuffle_autoplay))
-            click("Shuffle off")
-            node("Shuffle on")
+            click(appString(R.string.playlist_shuffle_off))
+            node(appString(R.string.playlist_shuffle_on))
             assertUnchanged()
             click(appString(R.string.text_play_5d12bd))
             node("Now Playing")
@@ -314,6 +397,34 @@ class CollectionMenuDeviceTest {
             }
         }
         Unit
+    }
+
+    @Test fun playerMenuSeeksWithinTheSameRegularSong() = withLibrary { app, fixture ->
+        val player = fixture.main { ViewModelProvider(app)[PlayerViewModel::class.java] }
+        val audio = fixture.wav("menu-seek", 8_000, 8_000 * 40) { _, _ -> 0 }
+        val song = requireNotNull(app.container.repository.detail("playlist", "find")).tracks.first()
+            .copy(streamUrl = audio.toURI().toString(), durationSec = 40)
+        fixture.withProcessingFixture(0) { controller, _ ->
+            fixture.main { player.play(song); player.setExpanded(true) }
+            fixture.await("regular song playing", controller) { fixture.main {
+                controller.currentMediaItem?.mediaId == song.id && controller.isPlaying
+            } }
+            fixture.main { controller.pause(); controller.seekTo(6_000) }
+            fun awaitPosition(seconds: Int) = fixture.await("song at ${seconds}s", controller) { fixture.main {
+                controller.currentMediaItem?.mediaId == song.id && !controller.playWhenReady &&
+                    kotlin.math.abs(controller.currentPosition - seconds * 1000L) < 250 &&
+                    kotlin.math.abs(player.position.value - seconds) < 0.25f
+            } }
+            awaitPosition(6)
+            fun seekFromMenu(label: Int, expectedSeconds: Int) {
+                click(appString(R.string.text_more_4bab2d))
+                click(appString(label, 10))
+                awaitPosition(expectedSeconds)
+            }
+            seekFromMenu(R.string.skip_forward_seconds, 16)
+            seekFromMenu(R.string.skip_back_seconds, 6)
+            seekFromMenu(R.string.skip_back_seconds, 0)
+        }
     }
 
     @Test fun playerAndCollectionMenusBothLocateThePausedTrack() = withLibrary { app, fixture ->

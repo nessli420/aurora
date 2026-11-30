@@ -2,12 +2,12 @@
 <resources>
     <string name="guest_likes_title">"Add your likes to %1$s?"</string>
     <string name="guest_likes_body">"You liked %1$s while signed out of %2$s. They're saved on this device until you add them."</string>
-    <string name="guest_likes_add">"Add them"</string>
-    <string name="guest_likes_later">"Not now"</string>
+    <string name="guest_likes_add">"Add Them"</string>
+    <string name="guest_likes_later">"Not Now"</string>
     <string name="guest_likes_added">"Added %1$s to your %2$s likes"</string>
     <string name="guest_likes_left">"%1$s couldn't be added. Aurora will ask again later."</string>
-    <string name="guest_sign_in">"Sign in"</string>
-    <string name="guest_likes_held">"%2$s is holding %1$s until you pass its human check. Verify %2$s under Settings → Accounts to finish."</string>
+    <string name="guest_sign_in">"Sign In"</string>
+    <string name="guest_likes_held">"%1$s queued for %2$s. Check progress in Settings → Accounts."</string>
     <string name="guest_library_title">"Add your likes and playlists to %1$s?"</string>
     <string name="guest_library_body">"%1$s you saved without a subscription are kept on this device until you add them to your %2$s account."</string>
     <string name="guest_library_added">"Added your likes and playlists to %1$s"</string>

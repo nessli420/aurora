@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_offline_title">"Çevrimdışı dinlemeye hazır"</string>
+    <string name="whats_new_offline_body">"Bir çalma listesinde veya Beğenilen Şarkılar’da ⋮ menüsünü açarak hangi parçaların kayıtlı olduğunu görün. Eksik parçaları indirin, indirmeyi durdurun ve daha sonra kaldığınız yerden devam edin."</string>
+    <string name="whats_new_liked_artwork">"Beğenilen şarkılar listesinin kapağında artık temanızın renklerinde bir kalp var."</string>
+    <string name="whats_new_home_greeting">"Ana sayfadaki karşılama yazısı artık daha büyük ve daha kolay okunuyor."</string>
+    <string name="whats_new_windows_name">"Uygulama artık Windows’ta ve görev çubuğunda Aurora adıyla görünüyor."</string>
+    <string name="whats_new_find_playing">"Çalma listesinde göster, sizi doğrudan çalan şarkıya götürür."</string>
+    <string name="whats_new_undo_queue">"Sırayı değiştirdiğinizde işlemi geri alarak önceki sıraya dönebilirsiniz."</string>
+    <string name="whats_new_library_all_body">"Tüm kaynaklardaki şarkıları, çalma listelerini, albümleri ve sanatçıları bir arada görmek için kitaplığında Tümü’nü seç."</string>
+    <string name="whats_new_soundcloud_body">"DJ setlerini ve podcast’leri keşfetmek için aramada SoundCloud’u seç. Kalbe dokunduğun anda beğenilerin güncellenir."</string>
+    <string name="whats_new_recaps_title">"Dinleme Özetleri"</string>
+    <string name="whats_new_recaps_body">"Dinleme istatistiklerindeki özet hikâyeleriyle ayını veya yılını müzikle yeniden yaşa."</string>
+    <string name="whats_new_sd_folder_body">"SD kartından bir müzik klasörü seç. Android henüz dizine eklememiş olsa bile Aurora FLAC dosyalarını bulup çalabilir."</string>
+    <string name="whats_new_android_auto">"Aurora kapalıyken Android Auto müzik çalmaya başlayabilir veya kayıtlı çalma sırasına kaldığı yerden devam edebilir."</string>
+    <string name="whats_new_album_order">"Navidrome’dan indirilen albümlerde parçaların özgün sırası çevrimdışıyken de korunur."</string>
+    <string name="whats_new_playlist_autosave">"Yeni eklenen parçaları kaydetmek için çalma listesinin ⋮ menüsünden otomatik indirmeyi aç."</string>
+    <string name="whats_new_seek">"10 saniye geri veya ileri sarmak için oynatıcıdaki ⋮ menüsünü aç."</string>
+    <string name="whats_new_playing_indicator">"Hareketli çubuklar çalan şarkıyı gösterir."</string>
+    <string name="whats_new_panes">"Her iki bölmenin boyutunu akıcı biçimde değiştirmek için kitaplığındaki ayırıcıyı sürükle."</string>
+</resources>

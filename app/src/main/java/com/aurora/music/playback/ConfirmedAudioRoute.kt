@@ -36,7 +36,7 @@ class ConfirmedAudioRoute(private val context: Context, private val changed: () 
 
     fun snapshot(): ProcessingRoute {
         val device = runCatching { track?.takeIf { it.state == AudioTrack.STATE_INITIALIZED }?.routedDevice }.getOrNull()
-            ?: return ProcessingRoute(ProcessingRouteKind.UNKNOWN, label = "Output unconfirmed", detail = "Waiting for AudioTrack routing.")
+            ?: return ProcessingRoute(ProcessingRouteKind.UNKNOWN, label = "Output Unconfirmed", detail = "Waiting for AudioTrack routing.")
         val manager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         val outputs = runCatching { manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).toList() }.getOrDefault(emptyList())
         val address = if (android.os.Build.VERSION.SDK_INT >= 28) device.address.orEmpty() else ""

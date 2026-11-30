@@ -7,9 +7,9 @@
     <string name="layout_hint">"How Home and Library are arranged. Classic is the original."</string>
     <string name="bars_title">"Bars"</string>
     <string name="bars_hint">"The mini player and the navigation bar. Classic is the original."</string>
-    <string name="bars_match_title">"Match the layout"</string>
+    <string name="bars_match_title">"Match The Layout"</string>
     <string name="bars_match_hint">"Bars follow the layout chosen above."</string>
-    <string name="search_top_result">"Top result"</string>
-    <string name="search_own_title">"Separate search layout"</string>
+    <string name="search_top_result">"Top Result"</string>
+    <string name="search_own_title">"Separate Search Layout"</string>
     <string name="search_own_hint">"Search gets a layout of its own instead of following Home &amp; Library."</string>
 </resources>

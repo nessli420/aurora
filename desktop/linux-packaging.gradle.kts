@@ -173,6 +173,8 @@ tasks.register("packageDeb") {
     group = "compose desktop"
     description = "Builds the Debian/Ubuntu package."
     dependsOn(linuxRoot, linuxJarNatives, linuxChromiumNatives)
+    inputs.dir(stageRoot)
+    inputs.files(linuxJarNatives, linuxChromiumNatives)
     val output = binaries.map { it.file("deb/aurora_${appVersion}_amd64.deb") }
     outputs.file(output)
     doLast {
@@ -221,6 +223,8 @@ tasks.register("packageRpm") {
     group = "compose desktop"
     description = "Builds the Fedora/openSUSE package."
     dependsOn(linuxRoot, linuxJarNatives, linuxChromiumNatives)
+    inputs.dir(stageRoot)
+    inputs.files(linuxJarNatives, linuxChromiumNatives)
     val output = binaries.map { it.file("rpm/aurora-$appVersion-1.x86_64.rpm") }
     outputs.file(output)
     doLast {
@@ -297,6 +301,7 @@ tasks.register("packageAppImage") {
     description = "Builds the portable AppImage."
     dependsOn(linuxRoot, appImageTools)
     val output = binaries.map { it.file("appimage/Aurora-$appVersion-x86_64.AppImage") }
+    inputs.dir(stageRoot)
     inputs.dir(packaging.dir("linux"))
     outputs.file(output)
     doLast {

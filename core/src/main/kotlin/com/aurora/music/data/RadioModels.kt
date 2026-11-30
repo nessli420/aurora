@@ -5,12 +5,17 @@ import com.aurora.music.model.Song
 import com.aurora.music.util.accentArgbFor
 import kotlinx.coroutines.flow.first
 
+val radioGenreLabels = listOf(
+    "Pop", "Rock", "Jazz", "Classical", "News", "Electronic", "Hip Hop",
+    "Country", "Metal", "Ambient", "Lounge", "Dance", "Reggae", "Blues", "Talk",
+)
+
 // durationSec 0 marks non-seekable live stream
 fun RadioStation.toSong(): Song = Song(
     id = "radio:$uuid",
     title = displayName,
     artist = genre,
-    album = "Internet radio",
+    album = "Internet Radio",
     artworkUrl = faviconUrl.orEmpty(),
     durationSec = 0,
     streamUrl = streamUrl.orEmpty(),

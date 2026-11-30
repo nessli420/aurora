@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="soundcloud_dj_sets_podcasts">"DJ Sets &amp; Podcasts"</string>
     <string name="soundcloud_card_detail">"Your likes, playlists and feed"</string>
     <string name="soundcloud_connect_title">"Connect SoundCloud"</string>
     <string name="soundcloud_connect_subtitle">"Your likes, playlists and the artists you follow"</string>
-    <string name="soundcloud_sign_in">"Sign in to SoundCloud"</string>
+    <string name="soundcloud_sign_in">"Sign In To SoundCloud"</string>
     <string name="soundcloud_sign_in_hint">"Sign in on SoundCloud\'s page. Aurora connects as soon as you\'re in."</string>
     <string name="soundcloud_waiting">"Sign in to continue. If Google sign-in is refused here, sign in with your email instead."</string>
     <string name="soundcloud_details">"Aurora uses SoundCloud\'s unofficial web interface and keeps your sign-in encrypted on this device."</string>
@@ -14,15 +15,15 @@
     <string name="player_soundcloud_comments">"SoundCloud Comments"</string>
     <string name="comments_empty">"No comments yet. Be the first."</string>
     <string name="comments_none">"No comments here yet"</string>
-    <string name="comment_hint_untimed">"Add a comment…"</string>
+    <string name="comment_hint_untimed">"Add A Comment…"</string>
     <string name="comment_like_failed">"Couldn\'t update the like. Try again."</string>
-    <string name="comment_hint">"Comment at %1$s"</string>
+    <string name="comment_hint">"Comment At %1$s"</string>
     <string name="comment_post">"Post"</string>
     <string name="comment_failed">"Couldn\'t post your comment. Try again."</string>
     <string name="soundcloud_verify">"Verify SoundCloud"</string>
-    <string name="soundcloud_verify_detail">"Send the likes and follows that are waiting. SoundCloud may ask you to prove you\'re human first."</string>
-    <string name="soundcloud_verify_done">"SoundCloud is up to date."</string>
-    <string name="soundcloud_verify_failed">"SoundCloud still needs you to verify. Try again."</string>
-    <string name="soundcloud_verify_waiting">"Waiting: %1$d"</string>
-    <string name="comment_needs_verify">"SoundCloud wants to check you\'re human. Go to Settings → Accounts and choose Verify SoundCloud."</string>
+    <string name="soundcloud_sync_queued">"Waiting To Sync"</string>
+    <string name="soundcloud_sync_active">"Syncing Changes"</string>
+    <string name="soundcloud_sync_check">"Verification Required"</string>
+    <string name="soundcloud_sync_signin">"Sign In Required"</string>
+    <string name="comment_needs_verify">"SoundCloud requires a human check. Open SoundCloud, complete the check, then try again."</string>
 </resources>

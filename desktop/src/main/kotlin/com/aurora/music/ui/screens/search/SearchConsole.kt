@@ -139,6 +139,7 @@ internal fun SearchConsole(p: SearchParts) {
                 if (sources.size > 1) Module(appString(R.string.text_source_6da13a)) {
                     sources.forEach { source -> PaneRow(sourceIcon(source.id), source.label, "", source.id == p.state.selectedSource) { p.onSelectSource(source.id) } }
                 }
+                p.SoundCloudFilter()
                 if (recents.isNotEmpty()) Recents(p, recents, Modifier.weight(1f, fill = false))
             }
             body(Modifier.weight(1f).fillMaxHeight().rise(clock, 1))
@@ -148,6 +149,7 @@ internal fun SearchConsole(p: SearchParts) {
         ) {
             Field(p)
             if (sources.size > 1) ConsoleSegments(sources.map { it.label }, sources.indexOfFirst { it.id == p.state.selectedSource }) { p.onSelectSource(sources[it].id) }
+            p.SoundCloudFilter()
             if (found != null) ConsoleSegments(filters.map { "${it.label} ${it.count(found)}" }, filters.indexOf(chosen)) { p.onFilter(filters[it]) }
             body(Modifier.weight(1f).fillMaxWidth())
         }
@@ -355,7 +357,7 @@ private fun TopModule(p: SearchParts, hit: TopHit, songs: List<Song>, stacked: B
         if (hit.subtitle.isNotBlank()) Text(hit.subtitle, style = MaterialTheme.typography.bodyMedium, color = soft, maxLines = 1, overflow = TextOverflow.Ellipsis)
         FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             chips.forEach { chip ->
-                Text(chip.uppercase(Locale.getDefault()), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = colors.onSurface, maxLines = 1,
+                Text(chip, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = colors.onSurface, maxLines = 1,
                     modifier = Modifier.border(1.dp, colors.onSurface.copy(alpha = 0.3f), MaterialTheme.shapes.extraSmall).padding(horizontal = 7.dp, vertical = 3.dp))
             }
         }
@@ -368,7 +370,7 @@ private fun TopModule(p: SearchParts, hit: TopHit, songs: List<Song>, stacked: B
         }
     }
     ConsoleModule(Modifier.fillMaxWidth().coverHover(hit.art), tint = spotlightTint(hit.art, hit.accent), onClick = { p.open(hit, songs) }) {
-        Eyebrow(appString(R.string.search_top_result).uppercase(Locale.getDefault()), soft, maxLines = 1)
+        Eyebrow(appString(R.string.search_top_result), soft, maxLines = 1)
         Spacer(Modifier.height(12.dp))
         if (stacked) {
             Artwork(hit.art, hit.accent, Modifier.fillMaxWidth().aspectRatio(1.5f), corner = 14.dp)

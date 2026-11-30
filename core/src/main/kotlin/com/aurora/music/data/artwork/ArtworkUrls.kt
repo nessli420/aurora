@@ -26,13 +26,17 @@ data class ArtworkRequest(
 /** Content URIs let the player, widgets and image loader share the same lazy cover lookup. */
 object ArtworkUrls {
     const val AUTHORITY = "com.aurora.music.artwork"
-    private const val PREFIX = "content://$AUTHORITY/v1/"
+    @Volatile private var prefix = "content://$AUTHORITY/v1/"
+
+    fun useAndroidApplicationId(applicationId: String) {
+        prefix = "content://$applicationId.artwork/v1/"
+    }
     private val gson = Gson()
     private val unknown = setOf("", "unknown", "unknown artist", "unknown album", "<unknown>")
 
     fun song(song: Song): Song = song.copy(artworkUrl = cover(song.artworkUrl, song.artist, song.album, song.title, song.durationSec))
     fun album(album: Album): Album = album.copy(artworkUrl = cover(album.artworkUrl, album.artist, album.title))
-    fun isArtwork(uri: String): Boolean = uri.startsWith(PREFIX)
+    fun isArtwork(uri: String): Boolean = uri.startsWith(prefix)
 
     fun cover(original: String, artist: String, album: String, title: String = "", duration: Int = 0): String {
         if (original.isNotBlank() && !isMediaStoreArt(original)) return original
@@ -48,12 +52,12 @@ object ArtworkUrls {
         if (knownAlbum.isBlank() && title.isBlank()) return original
         val request = ArtworkRequest(artist.trim(), knownAlbum.trim(), if (knownAlbum.isBlank()) title.trim() else "",
             original, if (knownAlbum.isBlank()) duration else 0)
-        return PREFIX + Base64.getUrlEncoder().withoutPadding().encodeToString(gson.toJson(request).toByteArray(StandardCharsets.UTF_8))
+        return prefix + Base64.getUrlEncoder().withoutPadding().encodeToString(gson.toJson(request).toByteArray(StandardCharsets.UTF_8))
     }
 
     fun decode(uri: String): ArtworkRequest? = runCatching {
         if (!isArtwork(uri) || uri.length > 8192) return null
-        val request = gson.fromJson(String(Base64.getUrlDecoder().decode(uri.removePrefix(PREFIX)), StandardCharsets.UTF_8), ArtworkRequest::class.java)
+        val request = gson.fromJson(String(Base64.getUrlDecoder().decode(uri.removePrefix(prefix)), StandardCharsets.UTF_8), ArtworkRequest::class.java)
         if (request.artist.isNullOrBlank() || listOf(request.artist, request.album, request.title).any { (it?.length ?: 0) > 1024 }) return null
         if (!request.original.isNullOrBlank() && !isMediaStoreArt(request.original) && !isServerArt(request.original)) return null
         if (request.album.isNullOrBlank() && request.title.isNullOrBlank()) return null

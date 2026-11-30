@@ -5,6 +5,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.aurora.music.AuroraApplication
 import com.aurora.music.data.FolderContent
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,13 +27,28 @@ class FolderViewModel(app: Application) : AndroidViewModel(app) {
     val state: StateFlow<FolderUiState> = _state.asStateFlow()
 
     private var loadedId: String? = null
+    private var loadJob: Job? = null
+
+    init {
+        viewModelScope.launch {
+            container.libraryReload.drop(1).collect {
+                if (!_state.value.refreshing) loadedId?.let { loadContent(it) }
+            }
+        }
+    }
 
     fun load(folderId: String) {
         if (folderId == loadedId) return
         loadedId = folderId
-        viewModelScope.launch {
-            _state.update { it.copy(loading = true, content = null) }
+        _state.update { it.copy(loading = true, content = null) }
+        loadContent(folderId)
+    }
+
+    private fun loadContent(folderId: String) {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             val content = container.repository.browseFolder(folderId)
+            ensureActive()
             _state.update { it.copy(loading = false, content = content) }
         }
     }
@@ -38,6 +56,7 @@ class FolderViewModel(app: Application) : AndroidViewModel(app) {
     fun refresh() {
         val folderId = loadedId ?: return
         if (_state.value.refreshing) return
+        loadJob?.cancel()
         _state.update { it.copy(refreshing = true) }
         viewModelScope.launch {
             try {

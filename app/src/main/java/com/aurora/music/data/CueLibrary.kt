@@ -20,7 +20,6 @@ class CueLibrary(private val context: Context) {
     }
 
     fun remove(uri: String) = synchronized(lock) {
-        runCatching { context.contentResolver.releasePersistableUriPermission(Uri.parse(uri), android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
         check(prefs.edit().putStringSet(KEY, saved() - uri).commit())
     }
 

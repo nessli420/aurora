@@ -1,0 +1,191 @@
+package com.aurora.music.data
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Environment
+import android.os.ParcelFileDescriptor
+import android.os.SystemClock
+import android.os.storage.StorageManager
+import android.provider.DocumentsContract
+import android.provider.MediaStore
+import android.view.accessibility.AccessibilityNodeInfo
+import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.media3.common.Player
+import androidx.test.filters.SdkSuppress
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
+import com.aurora.music.AuroraApplication
+import com.aurora.music.playback.PrecisionPlaybackDeviceTest
+import com.aurora.music.playback.songMediaItem
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.*
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import java.io.File
+import java.util.UUID
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
+
+@SdkSuppress(minSdkVersion = 33)
+class RemovableMusicFolderDeviceTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val context = instrumentation.targetContext
+    private val automation = instrumentation.uiAutomation
+    private val fixture = PrecisionPlaybackDeviceTest()
+
+    @Test fun pickedSdFolderPlaysNestedFlacWithoutAMediaStoreRow() {
+        val candidate = context.getSystemService(StorageManager::class.java).storageVolumes.firstOrNull {
+            it.isRemovable && it.state == Environment.MEDIA_MOUNTED && it.directory != null && it.uuid != null
+        }
+        assumeTrue("A mounted removable volume is required", candidate != null)
+        val card = requireNotNull(candidate)
+        val token = UUID.randomUUID().toString()
+        val name = "aurora-sd-$token"
+        val parent = File(card.directory, "Music/$name").absolutePath
+        val folder = "$parent/Selected"
+        val track = "track-$token.flac"
+        val album = "$folder/Album"
+        val excluded = "$folder/Excluded"
+        val docId = "${card.uuid}:Music/$name/Selected"
+        val container = (context.applicationContext as AuroraApplication).container
+        val settings = container.settingsStore
+        val prefs = runBlocking { settings.exportPrefs() }
+        val oldSession = runBlocking { settings.session.first() }
+        val session = Session(name, "SD card fixture", "", "local", ServerType.LOCAL)
+        fun tracks() = runBlocking { container.repository.librarySongs() }.filter { it.path.contains(name) ||
+            Uri.parse(it.streamUrl).lastPathSegment?.contains(name) == true }
+        var grant: Uri? = null
+        try {
+            // FUSE sees these ordinary files, while the parent marker keeps them out of MediaStore.
+            shell("mkdir -p $album $excluded")
+            shell("touch $parent/.nomedia")
+            writeFlac("$album/$track")
+            writeFlac("$excluded/skip-$track")
+            assertUnindexed(track)
+            runBlocking {
+                settings.setUnifiedLibrary(false)
+                // An account upgraded from v4 can have the path but no saved SAF grant.
+                settings.setLocalFolders(setOf(folder))
+                settings.setLocalExcludedFolders(emptySet())
+                container.applySession(session)
+                container.rescanLocalLibrary(folder = folder, force = true)
+            }
+            android.util.Log.i("AuroraSdTest", "Songs visible with the legacy path before re-selection: ${tracks().size}")
+            assertUnindexed(track)
+            fixture.keepTargetForegroundForAudioFocus()
+            val tree = pickTree(docId)
+            grant = tree
+            fun retained() = context.contentResolver.persistedUriPermissions.any { it.uri == tree && it.isReadPermission }
+            runBlocking {
+                settings.setLocalExcludedFolders(setOf(excluded))
+                // This is the production folder picker's result handler.
+                container.addMusicFolder(tree)
+                assertEquals(setOf(tree.toString()), settings.localFolders.first())
+            }
+            assertTrue("The selection retains read permission", retained())
+            fixture.await("the local account picks up its newly granted folder") { tracks().isNotEmpty() }
+            val songs = tracks()
+            assertEquals("Only the included FLAC should appear in the local account", 1, songs.size)
+            val report = runBlocking { container.localLibrary.scanReport() }
+            assertTrue(report.contains("Selected folders with persisted read access: 1"))
+            assertTrue(report.contains("Audio files supplied by SAF: 1"))
+            assertTrue("The test report should omit filenames and paths", !report.contains(name))
+            val song = songs.single()
+            assertEquals("flac", song.suffix)
+            assertTrue("FLAC duration read from the document", song.durationSec >= 2)
+            val uri = Uri.parse(song.streamUrl)
+            assertEquals("$docId/Album/$track", DocumentsContract.getDocumentId(uri))
+            assertUnindexed(track)
+            runBlocking { container.localLibrary.refresh() }
+            assertEquals("Stable identity after another scan", song.id, tracks().single().id)
+            fixture.withProcessingFixture(0) { controller, _ ->
+                val started = System.nanoTime()
+                fixture.main {
+                    controller.setMediaItem(songMediaItem(song, container.repository))
+                    controller.repeatMode = Player.REPEAT_MODE_ONE
+                    controller.prepare()
+                    controller.play()
+                }
+                fixture.await("non-silent FLAC decoded from the removable document", controller) {
+                    fixture.main { controller.isPlaying && controller.currentMediaItem?.mediaId == song.id } &&
+                        container.signalPath.value.measurements?.after?.let { it.measuredAtNanos > started && it.leftRms > 0.000001 } == true
+                }
+            }
+            runBlocking {
+                // Keep any pre-existing animated-cover selection and its Android grant intact.
+                if (settings.animatedCoversFolder.first().isEmpty()) {
+                    container.folderGrants.setCover(tree)
+                    container.folderGrants.removeMusic(tree.toString())
+                    assertTrue("Animated covers still use this grant", retained())
+                    container.folderGrants.setCover(null)
+                    assertFalse("The last user of the tree releases the grant", retained())
+                }
+            }
+        } finally {
+            fixture.removeFixturesAndFinishActivity()
+            runBlocking {
+                if (oldSession == null) container.signOut() else container.applySession(oldSession)
+                settings.removeSavedSession(session)
+                settings.restoreBackupPrefs(prefs).getOrThrow()
+            }
+            grant?.takeIf { tree -> context.contentResolver.persistedUriPermissions.any { it.uri == tree } }?.let {
+                context.contentResolver.releasePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            shell("rm -f $album/$track $excluded/skip-$track $parent/.nomedia")
+            shell("rmdir $album $excluded $folder $parent")
+        }
+    }
+
+    private fun assertUnindexed(name: String) {
+        // Verify absence as shell, independently of Aurora's own audio permission.
+        automation.adoptShellPermissionIdentity(android.Manifest.permission.READ_MEDIA_AUDIO)
+        try {
+            context.contentResolver.query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, arrayOf("_id"),
+                "_display_name = ?", arrayOf(name), null)!!.use { assertEquals("MediaStore fixture", 0, it.count) }
+        } finally { automation.dropShellPermissionIdentity() }
+    }
+
+    private fun pickTree(docId: String): Uri {
+        val result = CompletableFuture<Uri?>()
+        val launcher = fixture.main {
+            val activity = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).single() as ComponentActivity
+            activity.activityResultRegistry.register("sd-folder-fixture", ActivityResultContracts.OpenDocumentTree()) { result.complete(it) }
+                .also { it.launch(DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", docId)) }
+        }
+        try {
+            clickSystemButton("Use this folder")
+            clickSystemButton("Allow")
+            return requireNotNull(result.get(10, TimeUnit.SECONDS)).also {
+                assertEquals("Folder returned by DocumentsUI", docId, DocumentsContract.getTreeDocumentId(it))
+            }
+        } finally { fixture.main { launcher.unregister() } }
+    }
+
+    private fun clickSystemButton(label: String) {
+        val deadline = SystemClock.elapsedRealtime() + 10_000
+        do {
+            val button = automation.rootInActiveWindow?.findAccessibilityNodeInfosByText(label)?.firstOrNull {
+                it.isVisibleToUser && it.isEnabled && it.text?.toString()?.equals(label, ignoreCase = true) == true
+            }
+            if (button?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) return
+            SystemClock.sleep(100)
+        } while (SystemClock.elapsedRealtime() < deadline)
+        error("System folder picker did not show $label")
+    }
+
+    private fun writeFlac(path: String) {
+        val (read, write) = automation.executeShellCommandRw("dd of=$path bs=65536")
+        ParcelFileDescriptor.AutoCloseInputStream(read).use { output ->
+            ParcelFileDescriptor.AutoCloseOutputStream(write).use { target ->
+                instrumentation.context.assets.open("gapless/whole.flac").use { it.copyTo(target) }
+            }
+            output.readBytes()
+        }
+    }
+
+    private fun shell(command: String) = ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command))
+        .use { it.readBytes() }
+}

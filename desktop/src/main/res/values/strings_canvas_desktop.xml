@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="canvas_double_click" formatted="false">"Double-click for Canvas"</string>
+    <string name="canvas_double_click" formatted="false">"Double-Click For Canvas"</string>
 </resources>

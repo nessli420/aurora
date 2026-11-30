@@ -1,13 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="whats_new_offline_title">"Klaar voor offline luisteren"</string>
-    <string name="whats_new_offline_body">"Open ⋮ in een afspeellijst of je favoriete nummers om te zien wat is opgeslagen. Download ontbrekende nummers, stop de download en ga later verder."</string>
-    <string name="whats_new_saved_tracks_title">"Je gedownloade nummers"</string>
-    <string name="whats_new_saved_tracks_body">"Open Downloads in je bibliotheek om direct je nummers te zien. Sorteer op titel, artiest, album, datum van toevoegen of duur."</string>
-    <string name="whats_new_playlist_play_title">"Kies hoe je een afspeellijst afspeelt"</string>
-    <string name="whats_new_playlist_play_body">"Verander je de shufflemodus in de afspeellijst die je beluistert, dan verandert de wachtrij meteen mee. Is de lijst gepauzeerd of open je een andere lijst, kies dan een modus en druk op Afspelen."</string>
-    <string name="whats_new_find_playing">"Met Tonen in afspeellijst spring je direct naar het nummer dat wordt afgespeeld."</string>
-    <string name="whats_new_undo_queue">"Heb je de wachtrij vervangen? Maak dit ongedaan om de vorige wachtrij terug te krijgen."</string>
     <string name="whats_new_layouts_title">"Vier indelingen"</string>
     <string name="whats_new_layouts_body">"Klassiek, Spotlight, Console en Drift delen Start en Bibliotheek elk op hun eigen manier in. De balken, de speler op volledig scherm en Zoeken volgen mee of krijgen een eigen indeling."</string>
     <string name="whats_new_foryou_title">"Voor jou gemaakt"</string>

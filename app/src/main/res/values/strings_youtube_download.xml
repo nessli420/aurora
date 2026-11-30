@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="youtube_download_title">Download from YouTube</string>
+    <string name="youtube_download_title">Download From YouTube</string>
     <string name="youtube_download_tile_detail">Save songs to this device</string>
-    <string name="youtube_download_search_hint">Search songs on YouTube Music</string>
+    <string name="youtube_download_search_hint">Search Songs On YouTube Music</string>
     <string name="youtube_download_intro">Search for a song and save it as a file. Downloads go to Music/Aurora and appear in your local library.</string>
     <string name="youtube_download_no_results">No songs found. Try another search.</string>
     <string name="youtube_download_search_failed">Search failed. Check your connection and try again.</string>

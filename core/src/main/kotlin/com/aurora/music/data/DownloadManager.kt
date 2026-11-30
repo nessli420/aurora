@@ -21,8 +21,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 import okhttp3.Call
 import okhttp3.Request
+import org.jaudiotagger.audio.AudioFileIO
+import org.jaudiotagger.tag.FieldKey
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -51,6 +54,9 @@ data class DownloadedSong(
     val genre: String? = null,
     // offline liked songs: saved from liked songs, or known to be liked when saved or since
     val liked: Boolean? = null,
+    // Null in legacy indexes that never recorded position; zero means the position is unknown.
+    val trackNumber: Int? = 0,
+    val discNumber: Int = 0,
 ) {
     fun toSong(fileUri: (String) -> String): Song = Song(
         id = id,
@@ -69,6 +75,8 @@ data class DownloadedSong(
         sampleRateHz = sampleRateHz,
         bitDepth = bitDepth,
         genre = genre.orEmpty(),
+        trackNumber = trackNumber ?: 0,
+        discNumber = discNumber,
         playbackSource = (playbackSource ?: PlaybackSourceIdentity()).copy(source = com.aurora.music.data.rules.RuleSource.DOWNLOAD),
     )
 }
@@ -343,6 +351,35 @@ class DownloadManager(
     fun isDownloaded(id: String): Boolean = _downloads.value.containsKey(id)
     fun get(id: String): DownloadedSong? = _downloads.value[id]
 
+    // Migrate only older tracks opened in an album that has no saved position for them.
+    internal suspend fun recoverAlbumPositions(tracks: List<DownloadedSong>): Map<String, DownloadedSong> {
+        val legacy = tracks.filter { it.trackNumber == null }
+        if (legacy.isEmpty()) return emptyMap()
+        val recovered = withContext(Dispatchers.IO) {
+            legacy.associate { song ->
+                val file = File(song.audioPath)
+                val position = runCatching {
+                    val tag = if (song.suffix.isNullOrBlank()) AudioFileIO.readMagic(file).tag
+                    else AudioFileIO.readAs(file, song.suffix).tag
+                    fun number(key: FieldKey) = tag?.getFirst(key)?.substringBefore('/')?.trim()?.toIntOrNull() ?: 0
+                    number(FieldKey.TRACK) to number(FieldKey.DISC_NO)
+                }.getOrDefault(0 to 0)
+                song.id to song.copy(trackNumber = position.first, discNumber = position.second)
+            }
+        }
+        synchronized(this) {
+            _downloads.update { current ->
+                val updates = recovered.mapNotNull { (id, tagged) ->
+                    current[id]?.takeIf { it.audioPath == tagged.audioPath && it.trackNumber == null }
+                        ?.let { id to it.copy(trackNumber = tagged.trackNumber, discNumber = tagged.discNumber) }
+                }
+                if (updates.isEmpty()) current else current + updates
+            }
+            saveIndex()
+        }
+        return recovered
+    }
+
     internal fun readableLocalAudio(url: String): Boolean = runCatching {
         val source = CueClip.source(url)
         when {
@@ -614,6 +651,8 @@ class DownloadManager(
                 playbackSource = song.playbackSource,
                 genre = song.genre,
                 liked = song.liked,
+                trackNumber = song.trackNumber,
+                discNumber = song.discNumber,
             )
             synchronized(this) {
                 if (pendingSongs[song.id] !== pending) return

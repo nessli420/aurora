@@ -82,6 +82,6 @@ class AccountAuthenticator(private val clientInfo: ClientInfo) {
         // spotify works on desktop through its web player only, not the developer-app sign-in
         fun supports(session: Session): Boolean = session.type in SUPPORTED &&
             (session.type != ServerType.SPOTIFY || session.salt == com.aurora.music.data.SpotifyWebBackend.WEB_PLAYER)
-        val LOCAL_SESSION = Session(server = "On this device", username = "Local Library", salt = "", token = "local", type = ServerType.LOCAL)
+        val LOCAL_SESSION = Session.local()
     }
 }

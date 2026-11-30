@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_offline_title">"オフライン再生の準備"</string>
+    <string name="whats_new_offline_body">"プレイリストや「お気に入りの曲」で ⋮ を開くと、保存済みの曲を確認できます。未保存の曲をダウンロードし、途中で停止して後から再開できます。"</string>
+    <string name="whats_new_liked_artwork">"「お気に入りの曲」のカバーが、テーマの色に合わせたハートになりました。"</string>
+    <string name="whats_new_home_greeting">"ホームの挨拶の文字が大きくなり、読みやすくなりました。"</string>
+    <string name="whats_new_windows_name">"Windows とタスクバーでのアプリの表示名が Aurora になりました。"</string>
+    <string name="whats_new_find_playing">"「プレイリストに表示」で、再生中の曲に直接移動できます。"</string>
+    <string name="whats_new_undo_queue">"キューを入れ替えた後でも、操作を取り消して元のキューに戻せます。"</string>
+    <string name="whats_new_library_all_body">"ライブラリで「すべて」を選ぶと、すべてのソースの曲、プレイリスト、アルバム、アーティストをまとめて表示できます。"</string>
+    <string name="whats_new_soundcloud_body">"検索で SoundCloud を選ぶと、DJ セットやポッドキャストを探せます。ハートをタップするとすぐに「いいね」に反映されます。"</string>
+    <string name="whats_new_recaps_title">"リスニングの振り返り"</string>
+    <string name="whats_new_recaps_body">"リスニング統計のストーリーで、今月や今年聴いた音楽を振り返れます。"</string>
+    <string name="whats_new_sd_folder_body">"SD カードの音楽フォルダを選んでください。Android にまだ登録されていない FLAC ファイルも Aurora で見つけて再生できます。"</string>
+    <string name="whats_new_android_auto">"Aurora を閉じていても、Android Auto から再生を開始したり、保存済みのキューを再開したりできます。"</string>
+    <string name="whats_new_album_order">"Navidrome からダウンロードしたアルバムは、オフラインでも元の曲順で再生できます。"</string>
+    <string name="whats_new_playlist_autosave">"プレイリストの ⋮ メニューで自動ダウンロードをオンにすると、新しく追加された曲が保存されます。"</string>
+    <string name="whats_new_seek">"プレーヤーの ⋮ メニューから、10 秒戻したり進めたりできます。"</string>
+    <string name="whats_new_playing_indicator">"再生中の曲には動くバーが表示されます。"</string>
+    <string name="whats_new_panes">"ライブラリの仕切りをドラッグすると、左右のペインの幅を滑らかに調整できます。"</string>
+</resources>

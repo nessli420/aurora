@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_offline">Siap didengarkan offline</string>
+    <string name="playlist_offline_count">%1$d dari %2$d tersedia offline</string>
+    <string name="playlist_offline_device_count">Tersedia di perangkat ini: %1$d</string>
+    <string name="playlist_offline_liked_go_online">Hubungkan ke internet untuk memeriksa semua lagu yang kamu sukai.</string>
+    <string name="playlist_offline_checking">Memeriksa lagu…</string>
+    <string name="playlist_offline_missing">Belum diunduh</string>
+    <string name="playlist_offline_downloading">Sedang mengunduh</string>
+    <string name="playlist_offline_failed">Unduhan gagal</string>
+    <string name="playlist_offline_unavailable">Tidak tersedia dari sumber ini</string>
+    <string name="playlist_offline_unlisted">Lagu yang tidak tersedia dari sumber ini: %1$d</string>
+    <string name="playlist_offline_unchecked">Lagu yang masih perlu diperiksa: %1$d</string>
+    <string name="playlist_offline_check_again">Periksa lagi</string>
+    <string name="playlist_offline_download_missing">Unduh lagu yang belum tersimpan</string>
+    <string name="playlist_offline_stop">Hentikan unduhan</string>
+    <string name="playlist_offline_network">Hubungkan ke jaringan yang mengizinkan unduhan.</string>
+    <string name="playlist_offline_none_downloadable">Tidak ada lagu yang belum tersimpan yang dapat diunduh dari sumber ini.</string>
+</resources>

@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="local_folders_copy_report">"Kopiuj raport skanowania"</string>
+    <string name="local_folders_report_copied">"Skopiowano raport skanowania"</string>
+    <string name="local_folders_grant_access">"Przyznaj dostęp"</string>
     <string name="local_folders_title">"Foldery z muzyką"</string>
     <string name="local_folders_whole">"Całe urządzenie"</string>
     <string name="local_folders_whole_summary">"Wszystkie pliki muzyczne na tym urządzeniu"</string>

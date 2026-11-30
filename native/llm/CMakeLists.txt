@@ -42,7 +42,12 @@ if(ANDROID)
     target_link_options(aurora_llm PRIVATE -Wl,--gc-sections -Wl,-z,max-page-size=16384)
 else()
     find_package(JNI REQUIRED)
-    target_link_libraries(aurora_llm PRIVATE JNI::JNI)
+    if(TARGET JNI::JNI)
+        target_link_libraries(aurora_llm PRIVATE JNI::JNI)
+    else()
+        # CMake 3.22 on Ubuntu 22.04 exposes JNI headers through this variable.
+        target_include_directories(aurora_llm SYSTEM PRIVATE ${JNI_INCLUDE_DIRS})
+    endif()
 endif()
 
 add_library(whisper STATIC ${CMAKE_CURRENT_LIST_DIR}/../whisper.cpp/src/whisper.cpp ${CMAKE_CURRENT_LIST_DIR}/../whisper.cpp/src/aneforge/whisper-aneforge.cpp)

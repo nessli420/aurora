@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="local_folders_copy_report">"复制扫描报告"</string>
+    <string name="local_folders_report_copied">"扫描报告已复制"</string>
+    <string name="local_folders_grant_access">"授予访问权限"</string>
     <string name="local_folders_title">"音乐文件夹"</string>
     <string name="local_folders_whole">"整个设备"</string>
     <string name="local_folders_whole_summary">"此设备上的所有音乐文件"</string>

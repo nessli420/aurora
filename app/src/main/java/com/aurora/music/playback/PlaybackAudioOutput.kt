@@ -457,7 +457,7 @@ internal class PlaybackAudioOutput(
                 "Device presets follow this DAC. Output preset rules are paused for native USB.", bypassesProcessing = false)
             else nativeUsbRoute("Direct USB output", "Aurora processing is bypassed, so device presets have no effect here.", bypassesProcessing = true)
             else confirmedOutput ?: com.aurora.music.data.routes.ProcessingRoute(
-                com.aurora.music.data.routes.ProcessingRouteKind.UNKNOWN, label = "Output unconfirmed",
+                com.aurora.music.data.routes.ProcessingRouteKind.UNKNOWN, label = "Output Unconfirmed",
                 detail = "Waiting for AudioTrack routing."))
         val nativeFlac = native?.nativeFlac == true
         val raw = state?.decoded ?: native?.decodedFormat
@@ -703,7 +703,7 @@ internal class PlaybackAudioOutput(
         val path = signalPath.value
         val usb = processedUsbSink?.telemetry?.active == true || usbSink?.playbackTelemetry?.usbActive == true
         val id = if (usb) if (usbMode == UsbOutputMode.PROCESSED) "usb-processed" else "usb-direct" else "local"
-        return EndpointRoute(id, path.output.ifBlank { "This device" }, sampleRateHz = path.outputStage.format?.rateHz ?: 0,
+        return EndpointRoute(id, path.output.ifBlank { "This Device" }, sampleRateHz = path.outputStage.format?.rateHz ?: 0,
             bitDepth = path.outputStage.format?.bitDepth ?: 0, processed = path.preservation == com.aurora.music.data.Preservation.MODIFIED)
     }
 

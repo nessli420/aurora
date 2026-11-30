@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="soundcloud_dj_sets_podcasts">"DJ-сеты и подкасты"</string>
     <string name="soundcloud_card_detail">"Ваши лайки, плейлисты и лента"</string>
     <string name="soundcloud_connect_title">"Подключить SoundCloud"</string>
     <string name="soundcloud_connect_subtitle">"Ваши лайки, плейлисты и исполнители, на которых вы подписаны"</string>
@@ -20,9 +21,9 @@
     <string name="comment_post">"Отправить"</string>
     <string name="comment_failed">"Не удалось отправить комментарий. Попробуйте ещё раз."</string>
     <string name="soundcloud_verify">"Подтвердить SoundCloud"</string>
-    <string name="soundcloud_verify_detail">"Отправляет ожидающие лайки и подписки. SoundCloud может сначала попросить подтвердить, что вы человек."</string>
-    <string name="soundcloud_verify_done">"SoundCloud обновлён."</string>
-    <string name="soundcloud_verify_failed">"SoundCloud всё ещё ждёт подтверждения. Попробуйте ещё раз."</string>
-    <string name="soundcloud_verify_waiting">"Ожидает: %1$d"</string>
-    <string name="comment_needs_verify">"SoundCloud хочет убедиться, что вы человек. Откройте Настройки → Аккаунты и выберите «Подтвердить SoundCloud»."</string>
+    <string name="soundcloud_sync_queued">"Ожидание синхронизации"</string>
+    <string name="soundcloud_sync_active">"Синхронизация изменений"</string>
+    <string name="soundcloud_sync_check">"Требуется проверка"</string>
+    <string name="soundcloud_sync_signin">"Требуется вход"</string>
+    <string name="comment_needs_verify">"SoundCloud просит подтвердить, что вы человек. Откройте SoundCloud, пройдите проверку и повторите попытку."</string>
 </resources>

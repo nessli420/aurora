@@ -147,17 +147,13 @@ class DesktopContainer(
         com.aurora.music.desktop.web.Chromium.configure(java.io.File(paths.local, "chromium"))
     }
 
+    val soundCloudSyncStatuses get() = soundcloudPendingLikes.syncStatuses
     suspend fun verifySoundCloud(session: Session): Boolean = (backends.build(session) as? com.aurora.music.data.SoundCloudBackend)?.verify() == true
 
     // adds the songs liked while signed out to the account that took the guest's place
     suspend fun acceptsGuestLikes(session: Session): Boolean = runCatching { backends.build(session)?.acceptsLikes() == true }.getOrDefault(false)
 
-    suspend fun moveGuestLikes(session: Session): Int {
-        val moved = backends.build(session)?.let { guestLikes.moveTo(it) } ?: 0
-        // soundcloud holds every like behind its bot check until it is passed, so the check opens now rather than leaving them queued
-        if (moved > 0 && session.type == com.aurora.music.data.ServerType.SOUNDCLOUD) verifySoundCloud(session)
-        return moved
-    }
+    suspend fun moveGuestLikes(session: Session): Int = backends.build(session)?.let { guestLikes.moveTo(it) } ?: 0
     // followed artists, on each service where it can keep them; the local player pulls them with likes
     val follows by lazy {
         com.aurora.music.data.Follows(CoroutineScope(SupervisorJob(scope.coroutineContext.job) + Dispatchers.Main.immediate), repository,

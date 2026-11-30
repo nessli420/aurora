@@ -50,6 +50,7 @@ class LocalLibrary(
 
     @Volatile private var loaded = false
     private val mutex = Mutex()
+    private val grantedMusic = GrantedMusicScanner(context)
     @Volatile private var indexedSignature: List<Long>? = null
     // dsd tags outlive the process so a cold start does not reopen every dsf and dff
     private val dsdFile by lazy { AtomicFile(File(context.noBackupFilesDir, "dsd_tags.bin")) }
@@ -63,6 +64,7 @@ class LocalLibrary(
     @Volatile override var artists: List<Artist> = emptyList(); private set
     private var byId: Map<String, Song> = emptyMap()
     private var rawSongs: List<Song> = emptyList()
+    private var scannedTreeFiles = 0
     @Volatile private var artistIndex = LocalArtistIndex(emptyList(), ArtistSeparators())
     @Volatile private var appliedSeparators: ArtistSeparators? = null
     @Volatile private var appliedTrackCovers = false
@@ -82,17 +84,36 @@ class LocalLibrary(
         mutex.withLock {
             val current = separatorsProvider()
             val covers = trackCoversProvider()
-            if (!loaded) { scan(current, covers); loaded = canReadAudio() }
+            if (!loaded) { scan(current, covers); loaded = canReadLibrary() }
             else if (current != appliedSeparators || covers != appliedTrackCovers) withContext(Dispatchers.IO) { indexArtists(current, covers) }
         }
     }
 
     val inUse: Boolean get() = loaded
 
+    suspend fun scanReport(): String = withContext(Dispatchers.IO) {
+        ensureLoaded()
+        mutex.withLock {
+            val selected = foldersProvider().first
+            val readable = context.contentResolver.persistedUriPermissions.count {
+                it.isReadPermission && it.uri.toString() in selected
+            }
+            listOf(
+                "Aurora SD card scan",
+                "Android API: ${Build.VERSION.SDK_INT}",
+                "Device-wide audio permission: ${canReadAudio()}",
+                "Selected folders: ${selected.size}",
+                "Selected folders with persisted read access: $readable",
+                "Songs in the local index: ${rawSongs.size}",
+                "Audio files supplied by SAF: $scannedTreeFiles",
+            ).joinToString("\n")
+        }
+    }
+
     suspend fun refresh(): Boolean = mutex.withLock {
         val before = rawSongs
         scan(separatorsProvider(), trackCoversProvider())
-        loaded = canReadAudio()
+        loaded = canReadLibrary()
         rawSongs != before
     }
 
@@ -100,10 +121,13 @@ class LocalLibrary(
         ensureLoaded()
         val before = songKeys()
         val chosen = foldersProvider().first
+        // A tree is scanned via its grant below, even when the system index has no rows.
+        val legacyPaths = chosen.filter { MusicFolderTree.uri(it) == null }
         val targets = when {
-            folder != null -> listOf(folder)
-            full -> LocalRescan.roots(chosen).ifEmpty { volumeRoots() }
-            else -> LocalRescan.roots(standardFolders() + chosen + dirOf.values)
+            folder != null -> listOf(folder).filter { MusicFolderTree.uri(it) == null }
+            full -> if (chosen.isEmpty()) volumeRoots() else LocalRescan.roots(legacyPaths)
+            chosen.isNotEmpty() -> LocalRescan.roots(legacyPaths)
+            else -> LocalRescan.roots(standardFolders() + dirOf.values)
         }
         requestMediaScan(targets, if (full) FULL_SCAN_TIMEOUT_MS else SCAN_TIMEOUT_MS)
         refresh()
@@ -181,6 +205,8 @@ class LocalLibrary(
         if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE,
     ) == PackageManager.PERMISSION_GRANTED
 
+    suspend fun canReadLibrary() = canReadAudio() || MusicFolderTree.hasAccess(context, foldersProvider().first)
+
     override fun song(id: String): Song? = byId[id]
 
     override fun findMatch(artist: String, title: String, durationSec: Int): Song? =
@@ -246,7 +272,9 @@ class LocalLibrary(
         val signature = mediaSignature()
         val (folders, excluded) = foldersProvider()
         val kept = listOf(auroraFolder())
-        val keep = { path: String -> LocalRescan.inScope(path, folders, excluded, kept) }
+        val chosenPaths = folders.map(MusicFolderTree::path)
+        val excludedPaths = excluded.map(MusicFolderTree::path)
+        val keep = { path: String -> LocalRescan.inScope(path, chosenPaths, excludedPaths, kept) }
         val collection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
         val cols = arrayListOf(
             MediaStore.Audio.Media._ID,
@@ -270,6 +298,10 @@ class LocalLibrary(
             cols.add(MediaStore.Audio.Media.GENRE)
             cols.add(MediaStore.Audio.Media.CD_TRACK_NUMBER)
             cols.add(MediaStore.Audio.Media.DISC_NUMBER)
+        }
+        if (Build.VERSION.SDK_INT >= 29) {
+            cols.add(MediaStore.MediaColumns.RELATIVE_PATH)
+            cols.add(MediaStore.MediaColumns.VOLUME_NAME)
         }
         val projection = cols.toTypedArray()
         val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0"
@@ -301,19 +333,29 @@ class LocalLibrary(
                 val cdTrackCol = if (Build.VERSION.SDK_INT >= 30) c.getColumnIndex(MediaStore.Audio.Media.CD_TRACK_NUMBER) else -1
                 val discCol = if (Build.VERSION.SDK_INT >= 30) c.getColumnIndex(MediaStore.Audio.Media.DISC_NUMBER) else -1
                 @Suppress("DEPRECATION") val dataCol = c.getColumnIndex(MediaStore.Audio.Media.DATA)
+                val relativeCol = if (Build.VERSION.SDK_INT >= 29) c.getColumnIndex(MediaStore.MediaColumns.RELATIVE_PATH) else -1
+                val volumeCol = if (Build.VERSION.SDK_INT >= 29) c.getColumnIndex(MediaStore.MediaColumns.VOLUME_NAME) else -1
                 while (c.moveToNext()) {
-                    val data = if (dataCol >= 0) c.getString(dataCol).orEmpty() else ""
+                    val display = if (nameCol >= 0) c.getString(nameCol) else null
+                    val rawPath = if (dataCol >= 0) c.getString(dataCol).orEmpty() else ""
+                    val data = if (rawPath.isNotBlank() && keep(rawPath)) rawPath else {
+                        val volume = if (volumeCol >= 0) c.getString(volumeCol) else null
+                        val relative = if (relativeCol >= 0) c.getString(relativeCol) else null
+                        if (!volume.isNullOrBlank() && relative != null && display != null) {
+                            val root = if (volume == "external_primary") Environment.getExternalStorageDirectory().absolutePath else "/storage/$volume"
+                            listOf(root, relative.trim('/'), display).filter(String::isNotEmpty).joinToString("/")
+                        } else rawPath
+                    }
                     if (!keep(data)) continue
                     val id = c.getLong(idCol)
                     val albumId = c.getLong(albumIdCol)
                     val artistId = c.getLong(artistIdCol)
                     val title = c.getString(titleCol) ?: continue
-                    val artistName = c.getString(artistCol)?.takeIf { it.isNotBlank() && it != "<unknown>" } ?: "Unknown artist"
-                    val albumName = c.getString(albumCol)?.takeIf { it.isNotBlank() } ?: "Unknown album"
+                    val artistName = c.getString(artistCol)?.takeIf { it.isNotBlank() && it != "<unknown>" } ?: "Unknown Artist"
+                    val albumName = c.getString(albumCol)?.takeIf { it.isNotBlank() } ?: "Unknown Album"
                     val durSec = (c.getLong(durCol) / 1000L).toInt()
                     val year = runCatching { c.getInt(yearCol) }.getOrDefault(0)
                     val added = runCatching { c.getLong(addedCol) }.getOrDefault(0L)
-                    val display = if (nameCol >= 0) c.getString(nameCol) else null
                     val mime = if (mimeCol >= 0) c.getString(mimeCol) else null
                     val suffix = suffixFrom(display, mime)
                     if ((suffix == "dsf" || suffix == "dff") && modifiedCol >= 0 && sizeCol >= 0)
@@ -349,11 +391,22 @@ class LocalLibrary(
                         replayGainAlbum = rg?.second ?: 0f,
                         genre = if (genreCol >= 0) c.getString(genreCol).orEmpty() else "",
                         dateAddedSec = added,
+                        trackNumber = track, discNumber = disc,
                     )
                 }
             }
         }
         out += visibleDsdFiles(out.mapTo(hashSetOf()) { it.id }, dirs, stamps, keep)
+        val fromTrees = grantedMusic.songs(folders, excluded, out)
+        for (song in fromTrees) {
+            dirs[song.id] = song.path.substringBeforeLast('/')
+            if (song.trackNumber > 0 || song.discNumber > 0) order[song.id] = song.discNumber * 10_000 + song.trackNumber
+            albumDateAdded[song.albumId] = maxOf(song.dateAddedSec, albumDateAdded[song.albumId] ?: 0)
+        }
+        if (fromTrees.isNotEmpty()) {
+            out += fromTrees
+            out.sortBy { it.title.lowercase() }
+        }
         val queried = SystemClock.elapsedRealtime()
         if (dsdCache.keys.retainAll(out.filter { it.suffix == "dsf" || it.suffix == "dff" }.mapTo(HashSet()) { it.streamUrl })) dsdChanged = true
         for (index in out.indices) {
@@ -404,6 +457,7 @@ class LocalLibrary(
         indexedSignature = signature
         positions = order
         rawSongs = out
+        scannedTreeFiles = fromTrees.size
         indexArtists(separators, trackCovers)
         matchIndex = LocalCatalogIndex.matchIndex(out)
         dirOf = dirs
@@ -414,7 +468,7 @@ class LocalLibrary(
                 Album(
                     id = aid,
                     title = f.album,
-                    artist = tracks.map { it.artist }.distinct().let { if (it.size == 1) it.first() else "Various artists" },
+                    artist = tracks.map { it.artist }.distinct().let { if (it.size == 1) it.first() else "Various Artists" },
                     artworkUrl = tracks.firstOrNull { it.artworkUrl.isNotBlank() }?.artworkUrl ?: "",
                     year = albumYear[aid] ?: 0,
                     songCount = tracks.size,
@@ -422,7 +476,7 @@ class LocalLibrary(
                 )
             }
             .sortedByDescending { albumDateAdded[it.id] ?: 0L }
-        AppLog.d(TAG, "scanned ${out.size} songs in ${SystemClock.elapsedRealtime() - started} ms: query ${queried - started}, " +
+        AppLog.d(TAG, "scanned ${out.size} songs (${fromTrees.size} from folder grants) in ${SystemClock.elapsedRealtime() - started} ms: query ${queried - started}, " +
             "dsd ${tagged - queried}, cue ${split - tagged}, sacd ${imported - split}")
     }
 
@@ -457,7 +511,7 @@ class LocalLibrary(
                     if (folder.isNotBlank()) dirs[id] = folder
                     val gain = path.takeIf(String::isNotBlank)?.let(gainProvider)
                     files += Song(
-                        id = id, title = name.substringBeforeLast('.'), artist = "Unknown artist", album = "Unknown album",
+                        id = id, title = name.substringBeforeLast('.'), artist = "Unknown Artist", album = "Unknown Album",
                         artworkUrl = "", durationSec = 0, accentArgb = accentArgbFor(id),
                         streamUrl = ContentUris.withAppendedId(collection, mediaId).toString(),
                         albumId = "local-dsd-folder-" + UUID.nameUUIDFromBytes(folder.ifBlank { id }.toByteArray(Charsets.UTF_8)),

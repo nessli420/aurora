@@ -1,7 +1,6 @@
 package com.aurora.music.data
 
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
 import android.os.Environment
 import android.provider.DocumentsContract
@@ -31,15 +30,6 @@ class AnimatedCovers(private val context: Context, private val settings: Setting
     private var indexedAt = 0L
     private var named: Map<String, AnimatedCover> = emptyMap()
     private val albumFolders = HashMap<String, AnimatedCover?>()
-
-    suspend fun setFolder(uri: Uri?) {
-        val previous = config.value.folder
-        if (uri != null) context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        if (previous.isNotBlank() && previous != uri?.toString()) runCatching {
-            context.contentResolver.releasePersistableUriPermission(Uri.parse(previous), Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        settings.setAnimatedCoversFolder(uri?.toString().orEmpty())
-    }
 
     suspend fun find(album: String, artist: String, path: String): AnimatedCover? {
         val (enabled, folder) = config.value

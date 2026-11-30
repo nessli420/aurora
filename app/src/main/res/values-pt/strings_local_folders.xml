@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="local_folders_copy_report">"Copiar relatório de varredura"</string>
+    <string name="local_folders_report_copied">"Relatório de varredura copiado"</string>
+    <string name="local_folders_grant_access">"Permitir acesso"</string>
     <string name="local_folders_title">"Pastas de música"</string>
     <string name="local_folders_whole">"Dispositivo inteiro"</string>
     <string name="local_folders_whole_summary">"Todos os arquivos de música deste dispositivo"</string>

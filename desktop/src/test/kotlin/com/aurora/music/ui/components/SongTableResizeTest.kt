@@ -5,12 +5,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.aurora.music.ui.library.Harness
 import com.aurora.music.ui.library.Samples
+import com.aurora.music.ui.testing.region
 import org.jetbrains.skia.Bitmap
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -18,6 +20,24 @@ import org.junit.Test
 import kotlin.math.abs
 
 class SongTableResizeTest {
+    @Test fun artworkIndicatorStaysStillDuringPlaybackAndDisappearsWhenPaused() {
+        val song = Samples.songs.first().copy(artworkUrl = "")
+        var playing by mutableStateOf(true)
+        Harness(420, 60) {
+            SongRow(song, playing, false, {}, {})
+        }.use { scene ->
+            fun artwork() = scene.frame(135).use { it.region(18, 18, 38, 38) }
+            scene.settle(200).close()
+            val first = artwork()
+            assertTrue("The desktop playing indicator should stay still", (1..4).all { artwork().contentEquals(first) })
+            playing = false
+            scene.settle(200).close()
+            val paused = artwork()
+            assertTrue("Pausing should remove the playing indicator", !paused.contentEquals(first))
+            assertTrue("Paused artwork should be still", (1..4).all { artwork().contentEquals(paused) })
+        }
+    }
+
     @Test fun albumColumnStaysAlignedWithItsHeadingAcrossTheTableBreakpoint() {
         val song = Samples.songs.first().copy(album = "Album")
         var width by mutableIntStateOf(759)

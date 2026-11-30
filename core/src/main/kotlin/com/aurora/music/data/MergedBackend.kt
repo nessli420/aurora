@@ -55,7 +55,7 @@ class MergedBackend(
     override val homeFeeds: List<HomeFeedChoice> get() = router.choices(::HomeFeedChoice, "library", "Library", "discovery")
     // with no library of its own there is nothing to search beyond the catalogues
     override val searchSources: List<SearchSourceChoice> get() = router.choices(::SearchSourceChoice, "library", libraryLabel, "discovery")
-        .let { all -> if (ownLibrary) all else all.filter { it.id != "library" }.takeIf { it.size > 1 }.orEmpty() }
+        .let { all -> if (ownLibrary) all else all.filter { it.id != "library" }.takeIf { it.size > 1 || it.singleOrNull()?.id == "soundcloud" }.orEmpty() }
     override val libraryViews: List<LibraryViewChoice> = router.choices(::LibraryViewChoice, "library", libraryLabel, "youtube").let { groups ->
         if (groups.isEmpty()) emptyList()
         else listOf(allLibraryView) + groups.filter { ownLibrary || it.id != "library" }
@@ -63,7 +63,7 @@ class MergedBackend(
 
     // home is every source together; with the device's files merged it can also show only the device and servers
     override val localHome: HomeFeedChoice? get() = if (nested || sources.none(::readsDevice) || sources.none(router::isCatalogue)) null
-        else HomeFeedChoice(LOCAL_HOME_FEED, if (sources.any { !router.isCatalogue(it) && it.session.type != ServerType.LOCAL }) LOCAL_AND_SERVERS else "On this device")
+        else HomeFeedChoice(LOCAL_HOME_FEED, if (sources.any { !router.isCatalogue(it) && it.session.type != ServerType.LOCAL }) LOCAL_AND_SERVERS else "On This Device")
 
     private val views = HashMap<String, MediaBackend>()
 
@@ -167,6 +167,11 @@ class MergedBackend(
     override suspend fun search(query: String): SearchResults = search(query, "discovery")
 
     override suspend fun search(query: String, source: String): SearchResults {
+        if (source == SOUNDCLOUD_LONG_FORM) {
+            val index = router.soundcloudIndex
+            if (index < 0) return SearchResults()
+            return SearchResults(songs = sources[index].search(query, source).songs.map { it.wrap(index) })
+        }
         val index = router.searchIndex(source)
         if (index >= 0) {
             val result = sources[index].search(query)

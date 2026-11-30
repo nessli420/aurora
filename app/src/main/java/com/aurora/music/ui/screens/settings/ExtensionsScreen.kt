@@ -85,7 +85,7 @@ fun ExtensionsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onRack: 
                                 TextButton(onClick = { run {
                                     manager.updateSetting(entry.component, field.id, value.toDoubleOrNull() ?: error(appString(R.string.text_enter_a_number_12f340))).getOrThrow()
                                     message = appString(R.string.text_setting_saved_ac1563)
-                                } }, enabled = !busy) { Text(appString(R.string.text_save_e7ced9, (field.label.lowercase()))) }
+                                } }, enabled = !busy) { Text(appString(R.string.text_save_e7ced9, field.label)) }
                             }
                             if ("audio" in capabilities) TextButton(onClick = { run {
                                 pendingAudio = manager.audio(entry.component).getOrThrow()

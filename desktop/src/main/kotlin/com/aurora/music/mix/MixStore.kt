@@ -77,7 +77,7 @@ class MixStore(root: File) {
                 fadeInBend = f("inBend", 1f), fadeOutBend = f("outBend", 1f), transitionNote = s("note"),
                 bassSwap = b("bassSwap"), stem = runCatching { StemMode.valueOf(s("stem")) }.getOrDefault(StemMode.FULL))
         }
-        return MixProject(p.get("id").asString, p.get("name")?.asString ?: "Untitled mix", clips,
+        return MixProject(p.get("id").asString, p.get("name")?.asString ?: "Untitled Mix", clips,
             p.get("masterDb")?.asFloat ?: -1f, p.get("protect")?.asBoolean ?: true, p.get("loop")?.asBoolean ?: false).normalized()
     }
 }

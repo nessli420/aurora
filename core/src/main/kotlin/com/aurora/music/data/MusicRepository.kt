@@ -334,6 +334,31 @@ class MusicRepository(
     private fun downloadedAlbumTracks(albumId: String, collections: List<DownloadedCollection> = visibleCollections()): List<DownloadedSong> =
         looseDownloads(collections).filter { it.albumId == albumId }
 
+    private suspend fun orderedDownloadedAlbum(tracks: List<DownloadedSong>, savedOrder: List<String> = emptyList()): List<Song> {
+        val positions = savedOrder.withIndex().associate { it.value to it.index }
+        val recovered = downloadManager.recoverAlbumPositions(tracks.filter { it.id !in positions })
+        return tracks.map { artwork((recovered[it.id] ?: it).toSong(downloadManager.fileUri)) }
+            .sortedWith(compareBy<Song> { positions[it.id] ?: Int.MAX_VALUE }
+                .thenBy { it.discNumber.coerceAtLeast(1) }
+                .thenBy { if (it.trackNumber > 0) it.trackNumber else Int.MAX_VALUE }
+                .thenBy { it.title })
+    }
+
+    private suspend fun offlineAlbumTracks(id: String): List<Song> {
+        val tracks = visibleDownloads().filter { it.albumId == id || it.playbackSource?.albumId == id }
+        val first = tracks.firstOrNull() ?: return emptyList()
+        val manifest = visibleCollections().firstOrNull { album ->
+            album.kind == "album" && (album.id == first.albumId || album.id == id) &&
+                when {
+                    album.sourceProviderId != null && first.playbackSource?.providerId != null ->
+                        album.sourceProviderId == first.playbackSource.providerId
+                    !album.serverId.isNullOrBlank() && !first.serverId.isNullOrBlank() -> album.serverId == first.serverId
+                    else -> true
+                }
+        }
+        return orderedDownloadedAlbum(tracks, manifest?.trackIds.orEmpty())
+    }
+
     private fun downloadedAlbums(): List<Album> = visibleDownloads()
         .filter { it.albumId.isNotBlank() }
         .groupBy { it.albumId }
@@ -606,6 +631,7 @@ class MusicRepository(
 
     suspend fun search(query: String, sourceId: String): SearchResults = withContext(mapping) {
         if (offline) {
+            if (sourceId == SOUNDCLOUD_LONG_FORM) return@withContext SearchResults()
             val q = query.trim()
             val songs = offlineSongs().filter { it.title.contains(q, true) || it.artist.contains(q, true) || it.album.contains(q, true) }
             val albums = downloadedAlbums().filter { it.title.contains(q, true) || it.artist.contains(q, true) }
@@ -798,10 +824,10 @@ class MusicRepository(
     private suspend fun loadDetail(kind: String, id: String): DetailData? {
         if (kind == "downloaded") {
             val tracks = looseDownloads().map { artwork(it.toSong(downloadManager.fileUri)) }
-            return DetailData(DetailInfo("Downloaded songs", "Downloaded", tracks.firstOrNull()?.artworkUrl.orEmpty(), accentArgbFor(id), false, tracks.size, "Downloaded"), tracks)
+            return DetailData(DetailInfo("Downloaded Songs", "Downloaded", tracks.firstOrNull()?.artworkUrl.orEmpty(), accentArgbFor(id), false, tracks.size, "Downloaded"), tracks)
         }
         if (kind == DOWNLOADED_ALBUM) {
-            val tracks = downloadedAlbumTracks(id).map { artwork(it.toSong(downloadManager.fileUri)) }
+            val tracks = orderedDownloadedAlbum(downloadedAlbumTracks(id))
             val first = tracks.firstOrNull() ?: return null
             return DetailData(DetailInfo(first.album.ifBlank { "Album" }, "${first.artist} • Downloaded", first.artworkUrl, accentArgbFor(id), false, tracks.size, "Downloaded"), tracks)
         }
@@ -810,23 +836,22 @@ class MusicRepository(
             val sp = smartPlaylistsProvider().firstOrNull { it.id == id } ?: return null
             val tracks = smartEngine?.evaluate(sp, librarySongs()).orEmpty()
             return DetailData(
-                DetailInfo(sp.name ?: "Smart playlist", "Smart playlist • ${tracks.size} songs", tracks.firstOrNull()?.artworkUrl ?: "", accentArgbFor(id), false, tracks.size, "Smart playlist"),
+                DetailInfo(sp.name ?: "Smart Playlist", "Smart Playlist • ${tracks.size} songs", tracks.firstOrNull()?.artworkUrl ?: "", accentArgbFor(id), false, tracks.size, "Smart Playlist"),
                 tracks,
             )
         }
         if (offline) {
-            val dls = offlineSongs()
             return when (kind) {
                 "liked" -> offlineLiked(id).let { tracks ->
                     DetailData(DetailInfo("Liked Songs", "${tracks.size} downloaded songs you love", "",
                         accentArgbFor("liked"), false, tracks.size, "Liked"), tracks)
                 }
-                "album" -> dls.filter { it.albumId == id || it.playbackSource?.albumId == id }.takeIf { it.isNotEmpty() }?.let { tracks ->
+                "album" -> offlineAlbumTracks(id).takeIf { it.isNotEmpty() }?.let { tracks ->
                     val f = tracks.first()
                     val label = com.aurora.music.model.releaseTypeLabel(com.aurora.music.model.inferReleaseType(tracks.size, tracks.sumOf { it.durationSec }))
                     DetailData(DetailInfo(f.album.ifBlank { "Album" }, "${f.artist} • Downloaded", f.artworkUrl, accentArgbFor(id), false, tracks.size, label), tracks)
                 }
-                "artist" -> dls.filter { it.artistId == id }.takeIf { it.isNotEmpty() }?.let { tracks ->
+                "artist" -> offlineSongs().filter { it.artistId == id }.takeIf { it.isNotEmpty() }?.let { tracks ->
                     DetailData(DetailInfo(tracks.first().artist, "${tracks.size} downloaded tracks", tracks.first().artworkUrl, accentArgbFor(id), true, tracks.size, "Artist"), tracks)
                 }
                 "playlist" -> downloadManager.collections.value.firstOrNull { it.id == id && it.kind == kind }?.let { col ->

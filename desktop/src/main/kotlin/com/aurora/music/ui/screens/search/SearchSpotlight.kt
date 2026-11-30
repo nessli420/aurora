@@ -82,7 +82,6 @@ import com.aurora.music.ui.theme.paperFrame
 import com.aurora.music.ui.theme.pressClickable
 import com.aurora.music.util.MotionTokens
 import com.aurora.music.util.accentFor
-import java.util.Locale
 
 // narrower than this and the top result and the songs stack, as home's blocks do
 private val SplitMinWidth = 860.dp
@@ -130,6 +129,7 @@ private fun Band(p: SearchParts, found: SearchResults?, tint: Color, width: Dp, 
             if (sources.size > 1 && !compact) picker(Modifier.padding(start = 16.dp).widthIn(max = (width - 320.dp).coerceAtLeast(0.dp)))
         }
         if (sources.size > 1 && compact) picker(Modifier.padding(top = 12.dp))
+        p.SoundCloudFilter()
         AnimatedVisibility(
             pills.isNotEmpty(),
             enter = fadeIn(Motion.enter()) + expandVertically(Motion.enter()),
@@ -241,7 +241,7 @@ private fun Hero(hit: TopHit, flat: Boolean, onOpen: () -> Unit, onPlay: (() -> 
     val cover: @Composable () -> Unit = { Artwork(hit.art, hit.accent, Modifier.size(124.dp), corner = if (hit.round) 124.dp else 18.dp) }
     val words: @Composable (Modifier) -> Unit = { column ->
         Column(column) {
-            Eyebrow("${appString(R.string.search_top_result)} · ${hit.type}".uppercase(Locale.getDefault()), soft, maxLines = 1)
+            Eyebrow("${appString(R.string.search_top_result)} · ${hit.type}", soft, maxLines = 1)
             Spacer(Modifier.height(4.dp))
             Text(hit.title, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (hit.line.isNotBlank()) Text(hit.line, style = MaterialTheme.typography.bodyMedium, color = soft, maxLines = 1, overflow = TextOverflow.Ellipsis,

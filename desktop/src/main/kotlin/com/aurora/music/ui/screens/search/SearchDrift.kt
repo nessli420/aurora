@@ -112,6 +112,7 @@ internal fun SearchDrift(p: SearchParts) {
                             sources.forEach { source -> Source(source.label, source.id == p.state.selectedSource) { p.onSelectSource(source.id) } }
                         }
                     }
+                    p.SoundCloudFilter()
                     SearchBody(p, Modifier.weight(1f).rise(clock, 2), idle = { Recents(p, it) }) { Found(p, it, leadWithTop = !two) }
                 }
                 if (two) SearchPanes(p.pane, Modifier.weight(0.42f).fillMaxHeight().rise(clock, 1)) { shown ->

@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="local_folders_copy_report">"Copier le rapport d’analyse"</string>
+    <string name="local_folders_report_copied">"Rapport d’analyse copié"</string>
+    <string name="local_folders_grant_access">"Autoriser l’accès"</string>
     <string name="local_folders_title">"Dossiers de musique"</string>
     <string name="local_folders_whole">"Tout l’appareil"</string>
     <string name="local_folders_whole_summary">"Tous les fichiers musicaux de cet appareil"</string>

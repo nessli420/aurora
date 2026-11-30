@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="find_show_in_playlist">プレイリストに表示</string>
+    <string name="find_show_in_collection">コレクションに表示</string>
+    <string name="find_song_missing">コレクション内にこの曲が見つかりませんでした</string>
+</resources>

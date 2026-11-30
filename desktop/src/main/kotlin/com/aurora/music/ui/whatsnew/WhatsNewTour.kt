@@ -119,7 +119,6 @@ import com.aurora.music.ui.theme.auroraPanel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.util.Locale
 
 /**
  * The update tour: the Aurora mark draws itself and docks beside the heading, the splash with the version
@@ -264,7 +263,7 @@ private fun TourButton(text: String, modifier: Modifier = Modifier, primary: Boo
         else -> Modifier.clip(shape).background(colors.primary)
     }
     Box(modifier.height(54.dp).then(surface).pressClickable(role = Role.Button, onClick = onClick).pointerHoverIcon(PointerIcon.Hand), contentAlignment = Alignment.Center) {
-        Text(if (style == ThemeStyle.RETRO) text.uppercase(Locale.getDefault()) else text, Modifier.padding(horizontal = 12.dp),
+        Text(text, Modifier.padding(horizontal = 12.dp),
             style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
             color = if (primary) colors.onPrimary else colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
@@ -286,7 +285,7 @@ private fun TourColumn(content: @Composable ColumnScope.() -> Unit) {
 @Composable
 private fun Kicker(text: String, modifier: Modifier = Modifier) {
     val retro = LocalUiPrefs.current.themeStyle == ThemeStyle.RETRO
-    Text(text.uppercase(Locale.getDefault()), modifier, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
+    Text(text, modifier, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
         letterSpacing = if (retro) 0.sp else 1.6.sp, color = MaterialTheme.colorScheme.primary)
 }
 
@@ -454,7 +453,7 @@ private fun DonePage(version: String, fixes: List<Int>, enabled: Boolean, onEnab
                 color = colors.onSurfaceVariant)
             if (fixes.isNotEmpty()) {
                 Column(Modifier.padding(top = 28.dp).fillMaxWidth().auroraPanel(MaterialTheme.shapes.large).padding(20.dp)) {
-                    Text(appString(R.string.whats_new_fixes).uppercase(Locale.getDefault()), style = MaterialTheme.typography.labelMedium,
+                    Text(appString(R.string.whats_new_fixes), style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold, color = colors.onSurfaceVariant)
                     fixes.forEach { fix ->
                         Row(Modifier.padding(top = 12.dp)) {
@@ -543,7 +542,7 @@ internal fun SettingsSearchPreview() {
             .border(1.5.dp, colors.primary, field).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.Search, null, Modifier.size(20.dp), tint = colors.onSurfaceVariant)
             Spacer(Modifier.width(10.dp))
-            Text(word.lowercase(Locale.getDefault()), style = MaterialTheme.typography.bodyLarge)
+            Text(word, style = MaterialTheme.typography.bodyLarge)
             Box(Modifier.padding(start = 2.dp).width(2.dp).height(20.dp).background(colors.primary))
         }
         val playback = SettingsDestinations.playback
@@ -644,7 +643,7 @@ internal fun PaperThemePreview() {
             val colors = MaterialTheme.colorScheme
             Column(Modifier.fillMaxSize().background(colors.background).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(Modifier.fillMaxWidth()) {
-                    Text("Aurora, music player", Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = colors.onBackground)
+                    Text(appString(R.string.text_aurora_eeee9b), Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = colors.onBackground)
                     Text(appString(R.string.theme_paper_name), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                 }
                 Box(Modifier.fillMaxWidth().height(1.dp).background(colors.onBackground))

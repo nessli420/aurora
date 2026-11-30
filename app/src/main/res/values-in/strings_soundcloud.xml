@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="soundcloud_dj_sets_podcasts">"Set DJ &amp; Podcast"</string>
     <string name="soundcloud_card_detail">"Suka, playlist, dan feed Anda"</string>
     <string name="soundcloud_connect_title">"Hubungkan SoundCloud"</string>
     <string name="soundcloud_connect_subtitle">"Suka, playlist, dan artis yang Anda ikuti"</string>
@@ -20,9 +21,9 @@
     <string name="comment_post">"Kirim"</string>
     <string name="comment_failed">"Komentar Anda tidak dapat dikirim. Coba lagi."</string>
     <string name="soundcloud_verify">"Verifikasi SoundCloud"</string>
-    <string name="soundcloud_verify_detail">"Kirim suka dan ikuti yang tertunda. SoundCloud mungkin meminta Anda membuktikan bahwa Anda manusia terlebih dahulu."</string>
-    <string name="soundcloud_verify_done">"SoundCloud sudah terbaru."</string>
-    <string name="soundcloud_verify_failed">"SoundCloud masih perlu memverifikasi Anda. Coba lagi."</string>
-    <string name="soundcloud_verify_waiting">"Menunggu: %1$d"</string>
-    <string name="comment_needs_verify">"SoundCloud ingin memastikan Anda manusia. Buka Setelan → Akun lalu pilih Verifikasi SoundCloud."</string>
+    <string name="soundcloud_sync_queued">"Menunggu Sinkronisasi"</string>
+    <string name="soundcloud_sync_active">"Menyinkronkan Perubahan"</string>
+    <string name="soundcloud_sync_check">"Verifikasi Diperlukan"</string>
+    <string name="soundcloud_sync_signin">"Perlu Masuk"</string>
+    <string name="comment_needs_verify">"SoundCloud perlu memastikan bahwa Anda manusia. Buka SoundCloud, selesaikan verifikasi, lalu coba lagi."</string>
 </resources>

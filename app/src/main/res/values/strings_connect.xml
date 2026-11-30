@@ -1,22 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="connect_section">"Control another device"</string>
-    <string name="connect_this_device">"This device"</string>
-    <string name="connect_pair_title">"Pair with %1$s"</string>
+    <string name="connect_section">"Control Another Device"</string>
+    <string name="connect_this_device">"This Device"</string>
+    <string name="connect_pair_title">"Pair With %1$s"</string>
     <string name="connect_enter_code">"Enter the code shown on %1$s."</string>
-    <string name="connect_add_by_address">"Add by address"</string>
+    <string name="connect_add_by_address">"Add By Address"</string>
     <string name="connect_address_help">"For Tailscale or another network, enter the device's IP or name, like 100.101.102.103."</string>
-    <string name="connect_device_key">"Device key %1$s"</string>
+    <string name="connect_device_key">"Device Key %1$s"</string>
     <string name="connect_device_key_help">"Check that the other device shows the same key, then enter its code."</string>
     <string name="connect_already_paired">"Already paired. The new address was saved."</string>
-    <string name="connect_switch_title">"When switching devices"</string>
-    <string name="connect_switch_keep">"Keep both playing"</string>
-    <string name="connect_switch_pause">"Pause here"</string>
-    <string name="connect_switch_move">"Move playback"</string>
+    <string name="connect_switch_title">"When Switching Devices"</string>
+    <string name="connect_switch_keep">"Keep Both Playing"</string>
+    <string name="connect_switch_pause">"Pause Here"</string>
+    <string name="connect_switch_move">"Move Playback"</string>
     <string name="connect_output">"Output"</string>
     <string name="connect_preset">"Preset"</string>
     <string name="connect_sources_note">"Songs play from that device's own sources."</string>
-    <string name="connect_reachable_at">"Reachable at"</string>
+    <string name="connect_reachable_at">"Reachable At"</string>
     <string name="connect_none_found">"No other Aurora devices found. Turn on remote control there, then search again."</string>
     <string name="connect_settings_title">"Aurora Connect"</string>
     <string name="connect_settings_summary">"Control other Aurora devices or let them control this one"</string>
@@ -24,7 +24,7 @@
     <string name="connect_this_key">"This device's key: %1$s"</string>
     <string name="connect_settings_link">"Pairing code, addresses and devices"</string>
     <string name="connect_devices">"Devices"</string>
-    <string name="connect_guide_title">"How to connect"</string>
+    <string name="connect_guide_title">"How To Connect"</string>
     <string name="connect_guide_host">"On the device that should play the music, turn on Allow Remote Control and tap Show pairing code."</string>
     <string name="connect_guide_pick">"On the device you control from, open Play on in the player, choose that device and enter the code. You only pair once."</string>
     <string name="connect_guide_network">"Keep both on the same Wi-Fi. On another network, such as Tailscale, use Add by address."</string>

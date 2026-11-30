@@ -64,11 +64,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import android.Manifest
-import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.ContextCompat
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Cloud
@@ -87,6 +85,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -100,6 +99,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.aurora.music.R
+import com.aurora.music.AuroraApplication
+import kotlinx.coroutines.launch
 import com.aurora.music.data.ServerType
 import com.aurora.music.ui.theme.AuroraRose
 import com.aurora.music.viewmodel.AuthStep
@@ -139,15 +140,29 @@ fun SignInScreen(
         }
         onAuthUrlOpened()
     }
-    // local mode needs audio-read permission before sign-in
+    val container = (ctx.applicationContext as AuroraApplication).container
+    val scope = rememberCoroutineScope()
     val audioPerm = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
     var permDenied by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var folderFailed by remember { mutableStateOf(false) }
+    val pickMusicFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
+        if (tree != null) scope.launch {
+            try {
+                container.addMusicFolder(tree)
+                onLocal()
+            } catch (failure: Exception) {
+                if (failure is kotlinx.coroutines.CancellationException) throw failure
+                folderFailed = true
+            }
+        }
+    }
     val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) { permDenied = false; onLocal() } else permDenied = true
     }
     val requestLocal: () -> Unit = {
-        if (ContextCompat.checkSelfPermission(ctx, audioPerm) == PackageManager.PERMISSION_GRANTED) onLocal()
-        else permLauncher.launch(audioPerm)
+        scope.launch {
+            if (container.localLibrary.canReadLibrary()) onLocal() else permLauncher.launch(audioPerm)
+        }
     }
     BackHandler(enabled = state.step != AuthStep.TYPE) { if (!state.loading) onBack() }
     val scroll = rememberScrollState()
@@ -207,7 +222,8 @@ fun SignInScreen(
                     }, style = MaterialTheme.typography.bodyLarge, color = palette.onSurfaceVariant)
                 }
                 when (step) {
-                    AuthStep.TYPE -> TypeStep(onSelectType, requestLocal, permDenied, savedSessions, onUseSaved, !state.loading)
+                    AuthStep.TYPE -> TypeStep(onSelectType, requestLocal, permDenied, { pickMusicFolder.launch(null) }, folderFailed,
+                        savedSessions, onUseSaved, !state.loading)
                     AuthStep.SERVER -> ServerStep(state, onScheme, onHost, canContinueServer, onContinueServer)
                     AuthStep.CREDENTIALS -> CredentialsStep(state, onUsername, onPassword, onBack, canSubmit, onSignIn, onQuickConnect, onCancelQuickConnect)
                     AuthStep.SPOTIFY -> SpotifyWebStep(state, onConnectSpotifyWeb) { SpotifyStep(state, onConnectSpotify) }
@@ -236,7 +252,7 @@ fun SignInScreen(
 }
 
 @Composable
-private fun TypeStep(onSelectType: (ServerType) -> Unit, onLocal: () -> Unit, permDenied: Boolean,
+private fun TypeStep(onSelectType: (ServerType) -> Unit, onLocal: () -> Unit, permDenied: Boolean, onPickFolder: () -> Unit, folderFailed: Boolean,
     savedSessions: List<com.aurora.music.data.Session>, onUseSaved: (com.aurora.music.data.Session) -> Unit, enabled: Boolean) {
     var savedExpanded by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -265,7 +281,11 @@ private fun TypeStep(onSelectType: (ServerType) -> Unit, onLocal: () -> Unit, pe
         }
         ServerTypeCard(Icons.Outlined.PlayCircle, "Plex", appString(R.string.setup_source_plex_detail), enabled = enabled) { onSelectType(ServerType.PLEX) }
         Text(appString(R.string.text_you_can_combine_local_files_server_libraries_and_youtube_music_la_8c6471), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
-        if (permDenied) Text(appString(R.string.text_allow_music_access_in_settings_apps_aurora_permissions_to_use_fil_1503ac), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        if (permDenied) {
+            Text(appString(if (folderFailed) R.string.cue_folder_failed else R.string.local_folders_chosen_summary),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            OutlinedButton(onClick = onPickFolder) { Text(appString(R.string.local_folders_add)) }
+        }
     }
 }
 

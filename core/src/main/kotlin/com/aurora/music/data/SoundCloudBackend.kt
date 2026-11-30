@@ -8,6 +8,7 @@ import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
@@ -32,7 +33,6 @@ class SoundCloudBackend(
     private val guestLikes: GuestLikes? = null,
 ) : MediaBackend {
     private val background = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val syncLock = Mutex()
     private val items = ConcurrentHashMap<String, JsonObject>()
     private val songs = ConcurrentHashMap<String, Song>()
     private val pageCache = ConcurrentHashMap<String, Pair<Long, List<JsonObject>>>()
@@ -42,11 +42,14 @@ class SoundCloudBackend(
     private val covers = ConcurrentHashMap<String, String>()
     private val user get() = session.userId
 
+    init { if (!session.isGuest) pending.useLogin(user, session.token) }
+
     private fun remember(list: List<Song>) = list.map(localize).onEach { songs[it.id] = it }
 
     // every page of a listing, cached for a minute like the youtube music library
     private suspend fun pageEntry(path: String, max: Int = 5000): Pair<Long, List<JsonObject>> = pageLock.withLock {
-        pageCache[path]?.takeIf { System.nanoTime() - it.first < 60_000_000_000L }?.let { return@withLock it }
+        val started = System.nanoTime()
+        pageCache[path]?.takeIf { started - it.first < 60_000_000_000L && pending.isCurrentPage(user, it.first) }?.let { return@withLock it }
         val items = mutableListOf<JsonObject>()
         val seen = hashSetOf<String>()
         var next: String? = path
@@ -56,7 +59,7 @@ class SoundCloudBackend(
             next = page.string("next_href").takeIf { it.isNotBlank() }
             if (next != null && (!seen.add(next) || seen.size > 200)) throw IOException("SoundCloud returned an incomplete list. Please retry.")
         }
-        val entry: Pair<Long, List<JsonObject>> = System.nanoTime() to items
+        val entry: Pair<Long, List<JsonObject>> = started to items
         pageCache[path] = entry
         background.launch { delay(60_000); pageCache.remove(path, entry) }
         entry
@@ -76,8 +79,8 @@ class SoundCloudBackend(
         val stream = async { if (signedIn) runCatching { remember(list("/stream?limit=40").mapNotNull { song(it.obj("track")) }) }.getOrNull() else null }
         val discover = async { runCatching { list("/mixed-selections?limit=10") }.getOrNull() }
         val sections = buildList {
-            history.await()?.distinctBy { it.id }?.takeIf { it.isNotEmpty() }?.let { add(HomeFeedSection("history", "Recently played", items = it.map(HomeFeedItem::Track))) }
-            stream.await()?.distinctBy { it.id }?.takeIf { it.isNotEmpty() }?.let { add(HomeFeedSection("stream", "From people you follow", items = it.map(HomeFeedItem::Track))) }
+            history.await()?.distinctBy { it.id }?.takeIf { it.isNotEmpty() }?.let { add(HomeFeedSection("history", "Recently Played", items = it.map(HomeFeedItem::Track))) }
+            stream.await()?.distinctBy { it.id }?.takeIf { it.isNotEmpty() }?.let { add(HomeFeedSection("stream", "From People You Follow", items = it.map(HomeFeedItem::Track))) }
             discover.await()?.forEach { selection ->
                 val items = selection.obj("items").items("collection").mapNotNull { collection(it) }.distinctBy { it.key }
                 if (items.isNotEmpty()) add(HomeFeedSection(selection.string("id"), selection.string("title"), selection.string("description"), items))
@@ -89,9 +92,9 @@ class SoundCloudBackend(
 
     private suspend fun library(): List<JsonObject> {
         if (!signedIn) return emptyList()
-        val entries = pages("/me/library/all?limit=200")
+        val (started, entries) = pageEntry("/me/library/all?limit=200")
         val ids = entries.mapTo(HashSet(), ::collectionId)
-        val waiting = waiting(PLAYLIST_LIKE, entries.filter { it.string("type").endsWith("-like") }.mapTo(HashSet(), ::collectionId))
+        val waiting = waiting(PLAYLIST_LIKE, entries.filter { it.string("type").endsWith("-like") }.mapTo(HashSet(), ::collectionId), started)
         if (waiting.isEmpty()) return entries
         val added = waiting.filterValues { it.liked }.keys.filter { it !in ids }.reversed().mapNotNull { id ->
             if (id.startsWith(SYSTEM_PLAYLIST)) item("/system-playlists/$id")?.let { JsonObject().apply { addProperty("type", "system-playlist-like"); add("system_playlist", it) } }
@@ -125,38 +128,41 @@ class SoundCloudBackend(
     }
     override suspend fun allArtists(): List<Artist> {
         if (!signedIn) return emptyList()
-        val followed = pages("/users/$user/followings?limit=200").map(::artist)
+        val (started, entries) = pageEntry("/users/$user/followings?limit=200")
+        val followed = entries.map(::artist)
         val ids = followed.mapTo(HashSet()) { it.id }
-        val waiting = waiting(FOLLOW, ids)
+        val waiting = waiting(FOLLOW, ids, started)
         if (waiting.isEmpty()) return followed
         val added = waiting.filterValues { it.liked }.keys.filter { it !in ids }.reversed().mapNotNull { id -> item("/users/$id")?.let(::artist) }
         return added + followed.filter { waiting[it.id]?.liked != false }
     }
     override suspend fun allSongs(): List<Song> {
         if (!signedIn) return emptyList()
-        val liked = likes()
+        val (started, liked) = likes()
         val ids = liked.mapTo(HashSet()) { it.id }
-        val waiting = waiting(TRACK_LIKE, ids)
+        val waiting = waiting(TRACK_LIKE, ids, started)
         if (waiting.isEmpty()) return liked
         val added = tracks(waiting.filterValues { it.liked }.keys.filter { it !in ids }.reversed())
         return added + liked.filter { waiting[it.id]?.liked != false }
     }
 
-    private suspend fun likes(): List<Song> {
+    private suspend fun likes(): Pair<Long, List<Song>> {
         val (time, entries) = pageEntry("/users/$user/track_likes?limit=200")
-        mappedLikes?.takeIf { it.first == time }?.let { return it.second }
-        return remember(entries.mapNotNull { song(it.obj("track")) }).distinctBy { it.id }.also { mappedLikes = time to it }
+        mappedLikes?.takeIf { it.first == time }?.let { return it }
+        val result = time to remember(entries.mapNotNull { song(it.obj("track")) }).distinctBy { it.id }
+        mappedLikes = result
+        return result
     }
 
     // likes soundcloud's own list now agrees with are done; ones it took a while ago but still doesn't list are left to it
-    private fun waiting(kind: String, present: Set<String>): Map<String, PendingLike> {
+    private fun waiting(kind: String, present: Set<String>, started: Long): Map<String, PendingLike> {
         val now = System.currentTimeMillis()
         val ofKind = pending.of(user).filterKeys { it.substringBefore(':') == kind }
         ofKind.forEach { (key, like) ->
-            if (like.liked == (key.substringAfter(':') in present) || (like.sentAt > 0 && now - like.sentAt > SoundCloudPendingLikes.SENT_GRACE_MS)) pending.clear(user, key)
+            pending.observed(user, key, like, like.liked == (key.substringAfter(':') in present), now, started)
         }
         val left = pending.of(user).filterKeys { it.substringBefore(':') == kind }
-        if (left.values.any { it.sentAt == 0L } && pending.dueForSync(user)) background.launch { sync(check = false) }
+        if (left.values.any { it.sentAt == 0L } && pending.canSend(user, session.token, verify = false)) startLikeSync()
         return left.mapKeys { it.key.substringAfter(':') }
     }
 
@@ -168,43 +174,48 @@ class SoundCloudBackend(
         return ids.mapNotNull { songs[it] }
     }
 
-    // stops at the first refusal: until the user passes the bot check the rest would be refused too
-    private suspend fun sync(check: Boolean): Boolean = syncLock.withLock {
-        for ((key, like) in pending.of(user)) {
-            if (like.sentAt > 0) continue
-            val kind = key.substringBefore(':')
-            val id = key.substringAfter(':')
-            val path = when (kind) {
-                FOLLOW -> "/me/followings/$id"
-                PLAYLIST_LIKE -> if (id.startsWith(SYSTEM_PLAYLIST)) "/users/$user/system_playlist_likes/$id" else "/users/$user/playlist_likes/$id"
-                else -> "/users/$user/track_likes/$id"
+    private fun startLikeSync() { background.launch { sync(check = false) } }
+
+    private suspend fun sync(check: Boolean, allowRetry: Boolean = true): Boolean = pending.sendLock(user).withLock {
+        if (pending.waiting(user) == 0) return@withLock true
+        if (!pending.canSend(user, session.token, check)) return@withLock false
+        var prompt = check && pending.syncStatuses.value[user] == SoundCloudSyncStatus.VERIFICATION_REQUIRED
+        pending.status(user, SoundCloudSyncStatus.SYNCING)
+        try {
+            while (true) {
+                if (!pending.canSend(user, session.token, verify = false)) return@withLock false
+                val (key, like) = pending.of(user).entries.firstOrNull { it.value.sentAt == 0L } ?: break
+                val kind = key.substringBefore(':')
+                val id = key.substringAfter(':')
+                val path = when (kind) {
+                    FOLLOW -> "/me/followings/$id"
+                    PLAYLIST_LIKE -> if (id.startsWith(SYSTEM_PLAYLIST)) "/users/$user/system_playlist_likes/$id" else "/users/$user/playlist_likes/$id"
+                    else -> "/users/$user/track_likes/$id"
+                }
+                val method = if (!like.liked) "DELETE" else if (kind == FOLLOW) "POST" else "PUT"
+                if (prompt) api.sendWithCheck(method, path) else api.send(method, path)
+                prompt = false
+                pending.settle(user, key, like, like.copy(sentAt = System.currentTimeMillis()))
+                pageCache.clear()
             }
-            val method = if (!like.liked) "DELETE" else if (kind == FOLLOW) "POST" else "PUT"
-            try {
-                if (check) api.sendWithCheck(method, path) else api.send(method, path)
-            } catch (e: SoundCloudCheckException) {
-                return@withLock false
-            } catch (e: MediaAccountExpiredException) {
-                return@withLock false
-            } catch (e: IOException) {
-                if (like.liked) continue
-            }
-            pending.set(user, key, like.copy(sentAt = System.currentTimeMillis()))
-            pageCache.clear()
+            true
+        } catch (e: SoundCloudCheckException) {
+            pending.status(user, SoundCloudSyncStatus.VERIFICATION_REQUIRED, session.token)
+            false
+        } catch (e: MediaAccountExpiredException) {
+            pending.status(user, SoundCloudSyncStatus.SIGN_IN_REQUIRED, session.token)
+            false
+        } catch (e: IOException) {
+            val wait = if (e is SoundCloudRateLimitException) e.retryAfterMs ?: SoundCloudPendingLikes.SYNC_GAP_MS else pending.retryDelayMs
+            val retry = if (allowRetry) background.launch(start = CoroutineStart.LAZY) { delay(wait); sync(check = false, allowRetry = false) } else null
+            pending.postpone(user, session.token, wait, retry)
+            false
+        } finally {
+            pending.finish(user)
         }
-        pending.of(user).values.none { it.sentAt == 0L }
     }
 
-    // sends whatever is waiting and lets soundcloud's bot check ask first; with nothing waiting, re-liking a liked track shows whether it would
-    suspend fun verify(): Boolean {
-        if (!signedIn) return true
-        return try {
-            if (pending.of(user).values.any { it.sentAt == 0L }) return sync(check = true)
-            val probe = allSongs().firstOrNull() ?: return true
-            api.sendWithCheck("PUT", "/users/$user/track_likes/${probe.id}")
-            true
-        } catch (e: CancellationException) { throw e } catch (_: Exception) { false }
-    }
+    suspend fun verify(): Boolean = !signedIn || sync(check = true)
     override suspend fun librarySongs(limit: Int) = allSongs().take(limit)
     override suspend fun songsPage(offset: Int, count: Int) = allSongs().drop(offset).take(count)
     override suspend fun starredSongs() = guest?.of(session.type)?.map { localize(it).copy(liked = true) } ?: allSongs().map { it.copy(liked = true) }
@@ -217,6 +228,39 @@ class SoundCloudBackend(
         (tracks.await() + artists.await() + collections.await()).filter { it.isNotBlank() }.toSet()
     }
     override suspend fun likedSongIds(ids: List<String>) = (guest?.ids(session.type) ?: allSongs().map { it.id }.toSet()).intersect(ids.toSet())
+
+    override val searchSources = listOf(SearchSourceChoice("soundcloud", "SoundCloud"))
+
+    override suspend fun search(query: String, source: String): SearchResults {
+        if (source != SOUNDCLOUD_LONG_FORM) return search(query)
+        return coroutineScope {
+            val batches = listOf("DJ set", "podcast").map { category ->
+                async { longFormTracks("${query.trim()} $category".trim()) }
+            }.awaitAll()
+            // Alternate the ranked lists so neither sets nor episodes bury the other.
+            val tracks = (0 until batches.maxOf { it.size }).flatMap { rank -> batches.mapNotNull { it.getOrNull(rank) } }
+            SearchResults(songs = remember(tracks.distinctBy { it.id }))
+        }
+    }
+
+    private suspend fun longFormTracks(query: String): List<Song> {
+        val q = URLEncoder.encode(query, "UTF-8")
+        var next = "/search/tracks?q=$q&limit=30"
+        val visited = mutableSetOf<String>()
+        val tracks = linkedMapOf<String, Song>()
+        // Search pages include short uploads and previews. Look ahead a few pages to fill each category.
+        while (next.isNotBlank() && visited.size < 3 && visited.add(next)) {
+            val page = api.get(next).asJsonObject
+            for (item in page.items("collection")) {
+                if (isSetOrPodcast(item) && transcoding(item) != null) {
+                    song(item)?.let { tracks.putIfAbsent(it.id, it) }
+                    if (tracks.size >= 20) return tracks.values.toList()
+                }
+            }
+            next = page.string("next_href")
+        }
+        return tracks.values.toList()
+    }
 
     override suspend fun search(query: String): SearchResults = if (query.isBlank()) SearchResults() else coroutineScope {
         val q = URLEncoder.encode(query.trim(), "UTF-8")
@@ -300,10 +344,8 @@ class SoundCloudBackend(
         guest?.let { return it.setStarred(session.type, id, starred, kind, ::songFor) }
         if (!signedIn) return false
         val key = "${when (kind) { "artist" -> FOLLOW; "album", "playlist" -> PLAYLIST_LIKE; else -> TRACK_LIKE }}:$id"
-        val earlier = pending.of(user)[key]
-        if (earlier != null && earlier.liked != starred && earlier.sentAt == 0L) pending.clear(user, key)
-        else pending.set(user, key, PendingLike(starred))
-        background.launch { sync(check = false) }
+        pending.set(user, key, PendingLike(starred))
+        startLikeSync()
         return true
     }
 
@@ -436,6 +478,13 @@ class SoundCloudBackend(
         private const val PLAYLIST_LIKE = "playlist"
 
         fun sentinel(id: String) = "aurora-sc://track/$id"
+
+        private fun isSetOrPodcast(track: JsonObject): Boolean {
+            val duration = track.int("full_duration").takeIf { it > 0 } ?: track.int("duration")
+            if (duration / 1000 >= LongForm.MIN_SEC) return true
+            return listOf("track_type", "genre", "tag_list").any { SET_OR_PODCAST.containsMatchIn(track.string(it)) }
+        }
+        private val SET_OR_PODCAST = Regex("""\b(?:podcasts?|dj[ -]?(?:set|mix)(?:es|s)?)\b""", RegexOption.IGNORE_CASE)
 
         private val PRESETS = listOf("aac_160k", "aac_96k", "abr_sq", "mp3_1_0", "mp3_0_1")
         private fun ids(values: List<String>) = JsonArray().apply { values.forEach { add(it.toLongOrNull() ?: return@forEach) } }

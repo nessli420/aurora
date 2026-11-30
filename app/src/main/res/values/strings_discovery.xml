@@ -4,5 +4,5 @@
     <string name="discovery_explore_failed">"Explore couldn\'t load. Check your connection and try again."</string>
     <string name="discovery_related">"Related"</string>
     <string name="discovery_related_empty">"YouTube Music has nothing related to this song."</string>
-    <string name="discovery_start_radio" formatted="false">"Start radio"</string>
+    <string name="discovery_start_radio" formatted="false">"Start Radio"</string>
 </resources>

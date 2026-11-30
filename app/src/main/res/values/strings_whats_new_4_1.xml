@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_offline_title">"Ready Offline"</string>
+    <string name="whats_new_offline_body">"Open ⋮ in a playlist or Liked Songs to check what’s saved. Download missing tracks, stop, and pick up where you left off."</string>
+    <string name="whats_new_liked_artwork">"Liked Songs now has a heart cover that matches your theme."</string>
+    <string name="whats_new_home_greeting">"The greeting on Home is larger and easier to read."</string>
+    <string name="whats_new_windows_name">"The app is now called Aurora in Windows and on the taskbar."</string>
+    <string name="whats_new_find_playing">"Show In Playlist takes you straight to the song that’s playing."</string>
+    <string name="whats_new_undo_queue">"Undo Queue Replacement brings back your previous queue."</string>
+    <string name="whats_new_library_all_body">"Select All in Your Library to see songs, playlists, albums and artists from every source together."</string>
+    <string name="whats_new_soundcloud_body">"Choose SoundCloud in Search to browse DJ sets and podcasts. Your likes update as soon as you tap the heart."</string>
+    <string name="whats_new_recaps_title">"Listening Recaps"</string>
+    <string name="whats_new_recaps_body">"Relive your month or year in music with recap stories in Listening Statistics."</string>
+    <string name="whats_new_sd_folder_body">"Choose a music folder on your SD card. Aurora can find and play FLAC files even when Android hasn’t indexed them."</string>
+    <string name="whats_new_android_auto">"Android Auto can start playback or resume your saved queue when Aurora is closed."</string>
+    <string name="whats_new_album_order">"Downloaded Navidrome albums keep their original track order offline."</string>
+    <string name="whats_new_playlist_autosave">"Turn on automatic downloads in a playlist’s ⋮ menu to save new tracks as they’re added."</string>
+    <string name="whats_new_seek">"Open ⋮ in the player to go back or forward 10 seconds."</string>
+    <string name="whats_new_playing_indicator">"Animated bars mark the song that’s playing."</string>
+    <string name="whats_new_panes">"Drag the divider in Your Library to resize both panes smoothly."</string>
+</resources>

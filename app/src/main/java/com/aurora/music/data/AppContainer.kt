@@ -52,6 +52,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     val http: okhttp3.OkHttpClient get() = com.aurora.music.data.remote.AuroraHttp.base
 
     val settingsStore = SettingsStore(appContext)
+    val folderGrants = LibraryFolderGrants(appContext, settingsStore)
     // ui reads only, so a first frame starts from stored values; logic keeps reading settingsStore
     val uiPrefs = settingsStore.uiPrefs.stateIn(scope, SharingStarted.Eagerly, UiPrefs())
     val session = settingsStore.session.stateIn(scope, SharingStarted.Eagerly, null)
@@ -132,7 +133,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
 
     private val catalogueMatch = settingsStore.catalogueMatch.stateIn(scope, SharingStarted.Eagerly, CatalogueMatchPrefs())
 
-    private val localMergeSession = Session(server = "On this device", username = "Local Library", salt = "", token = "local", type = ServerType.LOCAL)
+    private val localMergeSession = Session.local()
 
     @Volatile
     var backend: MediaBackend? = null
@@ -259,18 +260,14 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
 
     val playlistImporter by lazy { PlaylistImporter(repository, PlaylistLinks(http), backends::catalogue) }
 
+    val soundCloudSyncStatuses get() = soundcloudPendingLikes.syncStatuses
     suspend fun verifySoundCloud(session: Session): Boolean = (backends.build(session) as? SoundCloudBackend)?.verify() == true
     fun soundCloudWaiting(session: Session): Int = soundcloudPendingLikes.waiting(session.userId)
 
     // adds the songs liked while signed out to the account that took the guest's place
     suspend fun acceptsGuestLikes(session: Session): Boolean = runCatching { backends.build(session)?.acceptsLikes() == true }.getOrDefault(false)
 
-    suspend fun moveGuestLikes(session: Session): Int {
-        val moved = backends.build(session)?.let { guestLikes.moveTo(it) } ?: 0
-        // soundcloud holds every like behind its bot check until it is passed, so the check opens now rather than leaving them queued
-        if (moved > 0 && session.type == com.aurora.music.data.ServerType.SOUNDCLOUD) verifySoundCloud(session)
-        return moved
-    }
+    suspend fun moveGuestLikes(session: Session): Int = backends.build(session)?.let { guestLikes.moveTo(it) } ?: 0
     // follows aurora kept for an account move to it once its service can keep them
     suspend fun keepsFollows(session: Session): Boolean = runCatching { backends.build(session)?.followsOnServer("") == true }.getOrDefault(false)
     suspend fun moveFollows(session: Session, waiting: List<com.aurora.music.data.FollowedArtist>): Int =
@@ -452,6 +449,16 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
             catch (_: Exception) { null } else null
         sessions.reloadLibrary()
         return result
+    }
+
+    suspend fun addMusicFolder(uri: android.net.Uri) {
+        val selected = uri.toString() in settingsStore.localFolders.first()
+        folderGrants.addMusic(uri)
+        // Re-selecting the same tree can renew a revoked grant without changing the stored selection.
+        if (selected) {
+            localLibrary.refresh()
+            sessions.reloadLibrary()
+        }
     }
     private fun accountKey(s: Session?): String = s?.accountKey() ?: ""
 
@@ -645,8 +652,11 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
                 val first = known == null
                 known = folders
                 if (first) return@collect
-                if (added.isNotEmpty()) runCatching { localLibrary.index(added) }
-                if (localLibrary.inUse && runCatching { localLibrary.refresh() }.getOrDefault(false)) sessions.reloadLibrary()
+                val diskPaths = added.filter { it.startsWith("/") }
+                if (diskPaths.isNotEmpty()) runCatching { localLibrary.index(diskPaths) }
+                if (localLibrary.inUse || folders.isNotEmpty()) {
+                    runCatching { localLibrary.refresh() }.onSuccess { sessions.reloadLibrary() }
+                }
             }
         }
         scope.launch {

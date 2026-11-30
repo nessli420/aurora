@@ -21,6 +21,13 @@ class LocalProfileTest {
         assertEquals(ProfileAppearance("Server user", server.imageUrl), profileAppearance(server, appearance))
     }
 
+    @Test fun localSignInKeepsItsOriginalKeyAcrossDisplayLabelChanges() {
+        val legacy = Session("Sur cet appareil", "Bibliothèque locale", "", "local", ServerType.LOCAL)
+        val server = Session("https://server.example", "Library", "", "remote")
+        assertEquals(legacy.accountKey(), Session.local(listOf(legacy, server)).accountKey())
+        assertEquals("LOCAL|On this device|Local Library|", Session.local(listOf(server)).accountKey())
+    }
+
     @Test fun profileAndSeparatorRulesSurvivePortableBackupMetadata() {
         val profile = LocalProfile("Listener", Base64.getEncoder().encodeToString(byteArrayOf(1, 2, 3)), "")
         val settings = ArtistSeparators(listOf(ArtistSeparator("&", SeparatorMatch.OFF)))

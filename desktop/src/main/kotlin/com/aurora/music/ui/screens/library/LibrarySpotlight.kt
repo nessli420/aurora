@@ -86,7 +86,6 @@ import com.aurora.music.ui.theme.paperFrame
 import com.aurora.music.ui.theme.paperSquare
 import com.aurora.music.ui.theme.pressClickable
 import com.aurora.music.viewmodel.LibraryUiState
-import java.util.Locale
 
 private val CardGap = 16.dp
 // what liked songs and a pin ask for before the row wraps
@@ -251,14 +250,14 @@ private fun StripCard(tile: QuickTile) {
 private fun Featured(liked: LibRow?, pins: List<LibRow>, width: Dp, compact: Boolean, actions: LibActions, modifier: Modifier, onOpen: (LibRow) -> Unit) {
     val perRow = ((width + CardGap) / (PinMinWidth + CardGap)).toInt().coerceAtLeast(1)
     val beside = if (liked == null) 0 else ((width - LikedMinWidth) / (PinMinWidth + CardGap)).toInt().coerceIn(0, pins.size)
-    val pinLabel = appString(R.string.text_pinned_f93121).uppercase(Locale.getDefault())
+    val pinLabel = appString(R.string.text_pinned_f93121)
     val density = LocalDensity.current
     val headUnit = (width - CardGap * beside) / (2 + beside)
     // Round down so fractional display scaling never sends the last card to another line.
     fun slotWidth(size: Dp) = with(density) { size.toPx().toInt().coerceAtLeast(0).toDp() }
     ReflowingRow(CardGap, CardGap, modifier) { motion ->
         if (liked != null) {
-            TintCard(liked, appString(R.string.text_collection_30c54a).uppercase(Locale.getDefault()), compact, actions,
+            TintCard(liked, appString(R.string.text_collection_30c54a), compact, actions,
                 motion.width(slotWidth(headUnit * 2))) { onOpen(liked) }
         }
         pins.forEachIndexed { i, pin ->

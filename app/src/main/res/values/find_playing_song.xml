@@ -1,5 +1,5 @@
 <resources>
-    <string name="find_show_in_playlist">Show in playlist</string>
-    <string name="find_show_in_collection">Show in collection</string>
+    <string name="find_show_in_playlist">Show In Playlist</string>
+    <string name="find_show_in_collection">Show In Collection</string>
     <string name="find_song_missing">Couldn’t find this song in the collection</string>
 </resources>

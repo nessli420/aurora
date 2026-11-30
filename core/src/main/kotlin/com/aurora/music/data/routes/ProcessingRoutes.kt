@@ -13,7 +13,7 @@ enum class OutputDeviceCategory(val label: String) {
 data class ProcessingRoute(
     val kind: ProcessingRouteKind = ProcessingRouteKind.IDLE,
     val key: String? = null,
-    val label: String = "No active output",
+    val label: String = "No Active Output",
     val detail: String = "Start playback to detect the output.",
     val legacyKey: String? = null,
     val category: OutputDeviceCategory? = null,

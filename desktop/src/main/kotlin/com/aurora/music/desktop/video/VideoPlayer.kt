@@ -80,7 +80,6 @@ class VideoPlayer(private val url: String, private val http: HttpOptions = HttpO
     @Volatile private var anchorWall = System.nanoTime()
     @Volatile private var pendingSeek: Long? = null
     @Volatile private var closed = false
-    @Volatile private var preview = true
     private val thread = Thread(::run, "aurora-video").apply { isDaemon = true; start() }
 
     val positionMs: Long get() = if (playing) anchorMedia + ((System.nanoTime() - anchorWall) / 1_000_000.0 * speed).toLong() else anchorMedia
@@ -88,7 +87,12 @@ class VideoPlayer(private val url: String, private val http: HttpOptions = HttpO
     fun play() = synchronized(lock) { if (!playing) { anchorMedia = positionMs; anchorWall = System.nanoTime(); playing = true }; lock.notifyAll() }
     fun pause() = synchronized(lock) { anchorMedia = positionMs; anchorWall = System.nanoTime(); playing = false; lock.notifyAll() }
     fun setSpeed(value: Float) = synchronized(lock) { anchorMedia = positionMs; anchorWall = System.nanoTime(); speed = value.toDouble().coerceIn(0.25, 4.0) }
-    fun seek(ms: Long) = synchronized(lock) { anchorMedia = ms.coerceAtLeast(0); anchorWall = System.nanoTime(); pendingSeek = ms.coerceAtLeast(0); preview = true; lock.notifyAll() }
+    fun seek(ms: Long) = synchronized(lock) {
+        anchorMedia = ms.coerceAtLeast(0)
+        anchorWall = System.nanoTime()
+        pendingSeek = anchorMedia
+        lock.notifyAll()
+    }
 
     private fun run() {
         val format: AVFormatContext = avformat_alloc_context() ?: return fail()
@@ -130,6 +134,7 @@ class VideoPlayer(private val url: String, private val http: HttpOptions = HttpO
             var slot = 0
             val context = codec
             var seekTarget = 0L
+            var preview = true
             // a loop keeps one running timeline: each pass is shifted to start where the previous one ended
             var shift = 0L
             var first: Long? = null
@@ -163,15 +168,18 @@ class VideoPlayer(private val url: String, private val http: HttpOptions = HttpO
                 }
             }
             while (!closed) {
-                pendingSeek?.let { ms ->
-                    pendingSeek = null
-                    av_seek_frame(format, index, (ms / tick).toLong(), AVSEEK_FLAG_BACKWARD)
+                val seek = synchronized(lock) {
+                    while (!playing && !preview && pendingSeek == null && !closed) lock.wait()
+                    pendingSeek.also { pendingSeek = null }
+                }
+                if (closed) break
+                if (seek != null) {
+                    av_seek_frame(format, index, (seek / tick).toLong(), AVSEEK_FLAG_BACKWARD)
                     avcodec_flush_buffers(context)
-                    seekTarget = ms
+                    seekTarget = seek
+                    preview = true
                     shift = 0L
                 }
-                synchronized(lock) { while (!playing && !preview && pendingSeek == null && !closed) lock.wait(250) }
-                if (closed) break
                 val read = av_read_frame(format, packet)
                 if (read < 0) {
                     val start = first

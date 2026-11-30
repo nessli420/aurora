@@ -5,6 +5,10 @@ import com.aurora.music.ui.theme.paperClip
 
 import com.aurora.music.localization.appString
 import com.aurora.music.R
+import com.aurora.music.BuildConfig
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.widget.Toast
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -27,6 +31,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MergeType
 import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Icon
@@ -51,6 +56,7 @@ import androidx.compose.ui.semantics.Role
 import com.aurora.music.data.SacdLibrary
 import com.aurora.music.data.SacdLibraryEntry
 import com.aurora.music.data.CueLibrary
+import com.aurora.music.data.MusicFolderTree
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
@@ -111,7 +117,7 @@ fun SourcesSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onA
     var cueFolders by remember { mutableStateOf(cue.folders()) }
     var cueBusy by remember { mutableStateOf(false) }
     var cueStatus by remember { mutableStateOf<String?>(null) }
-    fun changeCueFolders(change: () -> Unit, failed: Int) {
+    fun changeCueFolders(change: suspend () -> Unit, failed: Int) {
         scope.launch {
             cueBusy = true
             try {
@@ -126,10 +132,7 @@ fun SourcesSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onA
         }
     }
     val pickCueFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) changeCueFolders({
-            ctx.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            cue.add(uri)
-        }, R.string.cue_folder_failed)
+        if (uri != null) changeCueFolders({ container.folderGrants.addCue(uri) }, R.string.cue_folder_failed)
     }
 
     var rescanBusy by remember { mutableStateOf(false) }
@@ -158,15 +161,36 @@ fun SourcesSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onA
     val chosenFolders by store.localFolders.collectAsStateWithLifecycle(initialValue = emptySet())
     val excludedFolders by store.localExcludedFolders.collectAsStateWithLifecycle(initialValue = emptySet())
     var folderStatus by remember { mutableStateOf<String?>(null) }
-    fun folderPicker(save: suspend (String) -> Unit) = { uri: android.net.Uri? ->
-        val path = uri?.let(CueLibrary::treePath)
-        folderStatus = if (uri != null && path == null) appString(R.string.local_folders_unsupported) else null
-        if (path != null) scope.launch { save(path) }
+    var grantRevision by remember { mutableStateOf(0) }
+    val grantedFolders = remember(chosenFolders, grantRevision) {
+        ctx.contentResolver.persistedUriPermissions.filter { it.isReadPermission }.mapTo(hashSetOf()) { it.uri.toString() }
     }
-    val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree(),
-        folderPicker { store.setLocalFolders(chosenFolders + it) })
-    val pickExcluded = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree(),
-        folderPicker { store.setLocalExcludedFolders(excludedFolders + it) })
+    fun changeFolders(failed: Int, change: suspend () -> Unit) {
+        scope.launch {
+            try {
+                change()
+                folderStatus = null
+            } catch (failure: Exception) {
+                if (failure is kotlinx.coroutines.CancellationException) throw failure
+                folderStatus = appString(failed)
+            }
+        }
+    }
+    val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) changeFolders(R.string.cue_folder_failed) {
+            container.addMusicFolder(uri)
+            grantRevision++
+        }
+    }
+    val pickExcluded = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) changeFolders(R.string.cue_folder_failed) {
+            store.setLocalExcludedFolders(excludedFolders + MusicFolderTree.path(uri.toString()))
+        }
+    }
+    fun useWholeDevice() = changeFolders(R.string.cue_folder_remove_failed) { container.folderGrants.useWholeDevice() }
+    val requestWholeDevice = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) useWholeDevice() else folderStatus = appString(R.string.rescan_permission)
+    }
 
     val preferLocal by store.preferLocalSources.collectAsStateWithLifecycle(initialValue = true)
     val priority by store.sourcePriority.collectAsStateWithLifecycle(initialValue = DEFAULT_SOURCE_PRIORITY)
@@ -192,10 +216,22 @@ fun SourcesSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onA
             item {
                 SettingsGroup {
                     RowScaffold(null, appString(R.string.rescan_title), rescanStatus ?: appString(R.string.rescan_summary), onClick = if (rescanBusy) null else ({
-                        if (ctx.checkSelfPermission(audioPermission) == android.content.pm.PackageManager.PERMISSION_GRANTED) rescan()
-                        else requestAudio.launch(audioPermission)
+                        scope.launch {
+                            if (container.localLibrary.canReadLibrary()) rescan() else requestAudio.launch(audioPermission)
+                        }
                     })) {
                         if (rescanBusy) androidx.compose.material3.CircularProgressIndicator(Modifier.padding(start = 12.dp).size(20.dp), strokeWidth = 2.dp)
+                    }
+                    if (BuildConfig.BUILD_TYPE == "sdCardTest") {
+                        SettingsRowDivider()
+                        SettingsNavRow(Icons.Filled.ContentCopy, appString(R.string.local_folders_copy_report)) {
+                            scope.launch {
+                                val clipboard = ctx.getSystemService(ClipboardManager::class.java) ?: return@launch
+                                val report = container.localLibrary.scanReport()
+                                clipboard.setPrimaryClip(ClipData.newPlainText(appString(R.string.local_folders_copy_report), report))
+                                Toast.makeText(ctx, appString(R.string.local_folders_report_copied), Toast.LENGTH_SHORT).show()
+                            }
+                        }
                     }
                     RowScaffold(null, appString(R.string.text_artist_separators_4a3dc4), null, onClick = onArtistSeparators) {
                         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -235,7 +271,7 @@ fun SourcesSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onA
             items(cueFolders, key = { "cue:${it.uri}" }) { folder ->
                 Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(folder.name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    TextButton(enabled = !cueBusy, onClick = { changeCueFolders({ cue.remove(folder.uri) }, R.string.cue_folder_remove_failed) }) {
+                    TextButton(enabled = !cueBusy, onClick = { changeCueFolders({ container.folderGrants.removeCue(folder.uri) }, R.string.cue_folder_remove_failed) }) {
                         Text(appString(R.string.text_remove_e96390))
                     }
                 }
@@ -246,13 +282,18 @@ fun SourcesSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onA
                 SettingsGroup {
                     Column(Modifier.selectableGroup()) {
                         ScopeRow(appString(R.string.local_folders_whole), appString(R.string.local_folders_whole_summary), chosenFolders.isEmpty()) {
-                            scope.launch { store.setLocalFolders(emptySet()) }
+                            if (ctx.checkSelfPermission(audioPermission) == android.content.pm.PackageManager.PERMISSION_GRANTED) useWholeDevice()
+                            else requestWholeDevice.launch(audioPermission)
                         }
                         ScopeRow(appString(R.string.local_folders_chosen), appString(R.string.local_folders_chosen_summary), chosenFolders.isNotEmpty()) {
                             if (chosenFolders.isEmpty()) pickFolder.launch(null)
                         }
                     }
-                    chosenFolders.sorted().forEach { path -> FolderRow(path) { scope.launch { store.setLocalFolders(chosenFolders - path) } } }
+                    chosenFolders.sortedBy(MusicFolderTree::path).forEach { value ->
+                        FolderRow(MusicFolderTree.path(value), onGrant = if (value in grantedFolders) null else ({
+                            pickFolder.launch(MusicFolderTree.uri(value))
+                        })) { changeFolders(R.string.cue_folder_remove_failed) { container.folderGrants.removeMusic(value) } }
+                    }
                     if (chosenFolders.isNotEmpty()) TextButton(onClick = { pickFolder.launch(null) }, modifier = Modifier.padding(horizontal = 12.dp)) {
                         Text(appString(R.string.local_folders_add))
                     }
@@ -320,8 +361,9 @@ fun SourcesSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onA
                     SourceRow(appString(R.string.text_on_this_device_a7f962), appString(R.string.text_local_files_f4a889), included = deviceIn,
                         toggleable = !activeLocal && (!deviceIn || serversIn > 0)) {
                         if (deviceIn) scope.launch { store.setMergeLocal(false) }
-                        else if (ctx.checkSelfPermission(audioPermission) == android.content.pm.PackageManager.PERMISSION_GRANTED) scope.launch { store.setMergeLocal(true) }
-                        else requestMergeLocal.launch(audioPermission)
+                        else scope.launch {
+                            if (container.localLibrary.canReadLibrary()) store.setMergeLocal(true) else requestMergeLocal.launch(audioPermission)
+                        }
                     }
                 }
                 items(servers.size) { i ->
@@ -447,9 +489,10 @@ private fun ScopeRow(title: String, subtitle: String, selected: Boolean, onClick
 }
 
 @Composable
-private fun FolderRow(path: String, onRemove: () -> Unit) {
+private fun FolderRow(path: String, onGrant: (() -> Unit)? = null, onRemove: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(path, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        if (onGrant != null) TextButton(onClick = onGrant) { Text(appString(R.string.local_folders_grant_access)) }
         TextButton(onClick = onRemove) { Text(appString(R.string.text_remove_e96390)) }
     }
 }

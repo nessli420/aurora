@@ -50,7 +50,7 @@ class PlaybackService : MediaLibraryService() {
 
     private var mediaSession: MediaLibrarySession? = null
     private val container by lazy { (application as AuroraApplication).container }
-    private val libraryBrowser by lazy { PlaybackLibraryBrowser(this, container.repository) }
+    private val libraryBrowser by lazy { PlaybackLibraryBrowser(this, container.repository, container.sessionReady) }
     private lateinit var player: ExoPlayer
     private val shuffleQueue = LocalShuffleQueue { player }
     private var castPlayer: androidx.media3.cast.CastPlayer? = null
@@ -75,7 +75,7 @@ class PlaybackService : MediaLibraryService() {
         isLocal = { mediaSession?.player === player }, bitPerfect = { output.bitPerfect }, usbSink = { output.usbSink },
         independentOutput = { independentOutput }, newDeck = ::buildFadeDeck,
         onNewDeck = { applyPreferredDevice(container.preferredAudioDeviceId.value) })
-    private val sessionCallback = PlaybackSessionCallback({ libraryBrowser }, scope,
+    private val sessionCallback = PlaybackSessionCallback({ libraryBrowser }, scope, ::resumeQueue,
         { p -> if (p === player) { shuffleQueue.originalOrder = null; player.shuffleModeEnabled = false } }, ::updateSignalPath, ::customCommand)
     private val foreground = PlaybackForeground(this, { mediaSession }, { player }, ::mediaNotification)
     private lateinit var output: PlaybackAudioOutput
@@ -91,6 +91,24 @@ class PlaybackService : MediaLibraryService() {
         nativePlaying = { active -> active === player && output.usbSink?.isNativeEngineActive == true && player.playWhenReady }) }
     @Volatile private var independentOutput: Boolean = false
     private val nowPlaying by lazy { NowPlayingStore(this) }
+
+    // Car controllers can request Play before the phone activity has ever connected.
+    private suspend fun resumeQueue(): MediaSession.MediaItemsWithStartPosition {
+        check(container.sessionReady.first { it != null } == true) { "No active library" }
+        val account = container.currentAccountKey()
+        val queue = withContext(Dispatchers.IO) {
+            val saved = container.queueStore.get(account) ?: throw NoSuchElementException("No saved queue")
+            val tracks = saved.tracks.orEmpty()
+            val available = tracks.indices.filter { !tracks[it].id.isNullOrEmpty() && !tracks[it].streamUrl.isNullOrEmpty() }
+            if (available.isEmpty()) throw NoSuchElementException("No saved songs")
+            val index = available.indexOfFirst { it >= saved.currentIndex }.takeIf { it >= 0 } ?: available.lastIndex
+            val position = if (available[index] == saved.currentIndex) saved.positionSec.coerceAtLeast(0) * 1000L else 0L
+            MediaSession.MediaItemsWithStartPosition(
+                available.map { songMediaItem(tracks[it].toSong(), container.repository) }, index, position)
+        }
+        check(container.currentAccountKey() == account) { "The active library changed" }
+        return queue
+    }
 
     private var youtubeSkips = 0
     private lateinit var musicSourceFactory: YoutubeMediaSourceFactory
@@ -879,7 +897,7 @@ class PlaybackService : MediaLibraryService() {
             ACTION_ALARM_DISMISS -> dismissAlarm()
         }
         super.onStartCommand(intent, flags, startId)
-        // queue restore lives in the ui, so a sticky restart would only idle with an empty player
+        // Restore on a controller's request. An unattended service restart has nothing to play.
         return START_NOT_STICKY
     }
 

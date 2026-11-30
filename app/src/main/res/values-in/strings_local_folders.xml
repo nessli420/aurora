@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="local_folders_copy_report">"Salin Laporan Pemindaian"</string>
+    <string name="local_folders_report_copied">"Laporan pemindaian disalin"</string>
+    <string name="local_folders_grant_access">"Izinkan Akses"</string>
     <string name="local_folders_title">"Folder musik"</string>
     <string name="local_folders_whole">"Seluruh perangkat"</string>
     <string name="local_folders_whole_summary">"Semua file musik di perangkat ini"</string>

@@ -447,7 +447,7 @@ private fun DriftTop(
     onPlay: (Hero) -> Unit,
 ) {
     // a phone stacks the greeting on two lines, as the design draws it
-    val hello = titleCase(greeting()).let { if (tablet) it else it.replaceFirst(' ', '\n') }
+    val hello = greeting().let { if (tablet) it else it.replaceFirst(' ', '\n') }
     Column {
         Row(Modifier.fillMaxWidth().padding(horizontal = DriftGutter), verticalAlignment = Alignment.CenterVertically) {
             ConsoleLabel(listOf(state.feeds.firstOrNull { it.id == state.selectedFeed }?.label ?: sourceLabel, username).filter { it.isNotBlank() }.joinToString(" · "),
@@ -597,7 +597,7 @@ private fun DriftChart(albums: List<Album>, onOpenDetail: (String, String) -> Un
 @Composable
 private fun DriftFavourite(song: Song, scale: Float, onPlay: () -> Unit) {
     Column {
-        DriftHeading(appString(R.string.text_from_your_favourites_d39722), Modifier.padding(horizontal = DriftGutter), titleCase(appString(R.string.text_starred_5f1f99)))
+        DriftHeading(appString(R.string.text_from_your_favourites_d39722), Modifier.padding(horizontal = DriftGutter), appString(R.string.text_starred_5f1f99))
         Row(
             Modifier.padding(start = DriftGutter - 8.dp, end = DriftGutter - 8.dp, top = 8.dp).fillMaxWidth()
                 .paperClip(MaterialTheme.shapes.medium).pressClickable(onClick = onPlay).padding(8.dp),

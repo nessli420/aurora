@@ -10,6 +10,8 @@ internal data class SettingsSearchEntry(val title: Int, val subtitle: Int?, val 
 internal object SettingsSearchIndex {
     private fun e(title: Int, subtitle: Int?, route: String?) = SettingsSearchEntry(title, subtitle, route)
 
+    val soundCloudVerification = e(R.string.soundcloud_verify, R.string.soundcloud_captcha_hint, Routes.SETTINGS_ACCOUNTS)
+
     val rows: List<SettingsSearchEntry> = listOf(
         e(R.string.simple_mode, R.string.simple_mode_description, null),
         e(R.string.whats_new_show_setting, R.string.whats_new_show_setting_detail, Routes.SETTINGS_WHATS_NEW),

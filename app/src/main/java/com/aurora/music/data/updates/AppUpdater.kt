@@ -49,6 +49,7 @@ data class AppUpdateState(
 }
 
 class AppUpdater(context: Context, base: OkHttpClient = OkHttpClient()) {
+    val supportsReleaseUpdates = BuildConfig.SUPPORTS_RELEASE_UPDATES
     private val context = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val downloads = context.getSystemService(DownloadManager::class.java)
@@ -66,7 +67,7 @@ class AppUpdater(context: Context, base: OkHttpClient = OkHttpClient()) {
     init {
         val saved = prefs.getString("release", null)
         val id = prefs.getLong("download_id", -1)
-        if (saved != null && id != -1L) {
+        if (supportsReleaseUpdates && saved != null && id != -1L) {
             val release = runCatching { GitHubRelease.parse(saved) }.getOrNull()
             val restored = AppUpdateState(release = release, checked = true)
             if (release?.apk != null && restored.updateAvailable) {
@@ -85,6 +86,7 @@ class AppUpdater(context: Context, base: OkHttpClient = OkHttpClient()) {
     }
 
     fun checkForUpdate(force: Boolean = false) {
+        if (!supportsReleaseUpdates) return
         if (checkJob?.isActive == true || state.value.download != UpdateDownload.IDLE) return
         if (!force && lastCheck != 0L && SystemClock.elapsedRealtime() - lastCheck < TimeUnit.HOURS.toMillis(1)) return
         lastCheck = SystemClock.elapsedRealtime()

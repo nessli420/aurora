@@ -9,5 +9,5 @@
     <string name="eq_no_bands">No parametric bands yet. Tap + to add one.</string>
     <string name="eq_band_limit">This EQ holds up to %1$s bands.</string>
     <string name="eq_rack_hint">Equalizer stages in the processing rack hold up to 64.</string>
-    <string name="eq_move_to_stage">Move to an Equalizer stage</string>
+    <string name="eq_move_to_stage">Move To An Equalizer Stage</string>
 </resources>

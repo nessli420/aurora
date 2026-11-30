@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="find_show_in_playlist">"Mostrar en la lista"</string>
+    <string name="find_show_in_collection">"Mostrar en la colección"</string>
+    <string name="find_song_missing">"No se encontró esta canción en la colección."</string>
+</resources>

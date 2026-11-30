@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_offline">جاهزة بلا إنترنت</string>
+    <string name="playlist_offline_count">متاح بلا إنترنت: %1$d من %2$d</string>
+    <string name="playlist_offline_device_count">متاح على هذا الجهاز: %1$d</string>
+    <string name="playlist_offline_liked_go_online">اتصل بالإنترنت للتحقق من قائمة الأغاني التي أعجبتك بالكامل.</string>
+    <string name="playlist_offline_checking">جارٍ فحص المقاطع…</string>
+    <string name="playlist_offline_missing">لم يُنزّل بعد</string>
+    <string name="playlist_offline_downloading">جارٍ التنزيل</string>
+    <string name="playlist_offline_failed">فشل التنزيل</string>
+    <string name="playlist_offline_unavailable">غير متاح من هذا المصدر</string>
+    <string name="playlist_offline_unlisted">عدد المقاطع غير المتاحة من هذا المصدر: %1$d</string>
+    <string name="playlist_offline_unchecked">عدد المقاطع المتبقية للفحص: %1$d</string>
+    <string name="playlist_offline_check_again">إعادة الفحص</string>
+    <string name="playlist_offline_download_missing">تنزيل المقاطع الناقصة</string>
+    <string name="playlist_offline_stop">إيقاف التنزيل</string>
+    <string name="playlist_offline_network">اتصل بالإنترنت عبر شبكة يُسمح بالتنزيل منها.</string>
+    <string name="playlist_offline_none_downloadable">لا يمكن تنزيل أيّ من المقاطع الناقصة من هذا المصدر.</string>
+</resources>

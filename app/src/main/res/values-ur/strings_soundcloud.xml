@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="soundcloud_dj_sets_podcasts">"ڈی جے سیٹس اور پوڈکاسٹس"</string>
     <string name="soundcloud_card_detail">"آپ کی پسند، پلے لسٹس اور فیڈ"</string>
     <string name="soundcloud_connect_title">"SoundCloud جوڑیں"</string>
     <string name="soundcloud_connect_subtitle">"آپ کی پسند، پلے لسٹس اور وہ فنکار جنہیں آپ فالو کرتے ہیں"</string>
@@ -20,9 +21,9 @@
     <string name="comment_post">"پوسٹ کریں"</string>
     <string name="comment_failed">"آپ کا تبصرہ پوسٹ نہیں ہو سکا۔ دوبارہ کوشش کریں۔"</string>
     <string name="soundcloud_verify">"SoundCloud کی تصدیق کریں"</string>
-    <string name="soundcloud_verify_detail">"منتظر لائکس اور فالوز بھیجیں۔ SoundCloud پہلے یہ ثابت کرنے کو کہہ سکتا ہے کہ آپ انسان ہیں۔"</string>
-    <string name="soundcloud_verify_done">"SoundCloud تازہ ترین ہے۔"</string>
-    <string name="soundcloud_verify_failed">"SoundCloud کو ابھی بھی آپ کی تصدیق درکار ہے۔ دوبارہ کوشش کریں۔"</string>
-    <string name="soundcloud_verify_waiting">"منتظر: %1$d"</string>
-    <string name="comment_needs_verify">"SoundCloud تصدیق کرنا چاہتا ہے کہ آپ انسان ہیں۔ ترتیبات ← اکاؤنٹس میں جا کر SoundCloud کی تصدیق کریں منتخب کریں۔"</string>
+    <string name="soundcloud_sync_queued">"مطابقت پذیری کا انتظار ہے"</string>
+    <string name="soundcloud_sync_active">"تبدیلیاں مطابقت پذیر ہو رہی ہیں"</string>
+    <string name="soundcloud_sync_check">"تصدیق درکار ہے"</string>
+    <string name="soundcloud_sync_signin">"سائن ان درکار ہے"</string>
+    <string name="comment_needs_verify">"SoundCloud کو انسانی تصدیق درکار ہے۔ SoundCloud کھول کر تصدیق مکمل کریں اور پھر کوشش کریں۔"</string>
 </resources>

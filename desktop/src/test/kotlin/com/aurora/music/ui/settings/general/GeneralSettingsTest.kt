@@ -3,7 +3,18 @@ package com.aurora.music.ui.settings.general
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.asSkiaBitmap
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.dp
+import com.aurora.music.R
 import com.aurora.music.data.AccentMode
 import com.aurora.music.data.BackupManager
 import com.aurora.music.data.LocalStore
@@ -20,6 +31,8 @@ import com.aurora.music.navigation.Routes
 import com.aurora.music.desktop.ui.LocalDesktopContainer
 import com.aurora.music.desktop.ui.LocalTrayAvailable
 import com.aurora.music.localization.AppStrings
+import com.aurora.music.localization.appString
+import com.aurora.music.ui.auth.AccountEnvironment
 import com.aurora.music.ui.screens.settings.AboutSettingsScreen
 import com.aurora.music.ui.screens.settings.AcoustIdIntegrationScreen
 import com.aurora.music.ui.screens.settings.DiscordIntegrationScreen
@@ -39,6 +52,9 @@ import com.aurora.music.ui.screens.settings.StorageSettingsScreen
 import com.aurora.music.ui.testing.differsFrom
 import com.aurora.music.ui.testing.distinctColors
 import com.aurora.music.ui.testing.inkRows
+import com.aurora.music.ui.testing.saveTo
+import kotlinx.coroutines.runBlocking
+import org.jetbrains.skia.Image
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeout
@@ -203,20 +219,25 @@ class GeneralSettingsTest {
         GeneralSettingsScene("storage") { StorageSettingsScreen(padding, onBack = {}) }.use { assertTrue(it.shot().distinctColors() > 20) }
     }
 
+    @OptIn(ExperimentalTestApi::class)
     @Test fun integrationsOpenDetailPagesAndToggleArtwork() {
         val opened = mutableListOf<String>()
-        GeneralSettingsScene("integrations") {
-            IntegrationsSettingsScreen(padding, onBack = {}, onOpenLyrics = { opened += "lyrics" }, onOpenLastfm = { opened += "lastfm" },
-                onOpenListenBrainz = { opened += "listenbrainz" }, onOpenArtistInfo = { opened += "artist" },
-                onOpenDiscord = { opened += "discord" }, onOpenAcoustId = { opened += "acoustid" })
-        }.use { scene ->
-            assertTrue(scene.shot().distinctColors() > 20)
-            scene.click(400f, 161f)
-            scene.click(400f, 295f)
-            scene.click(400f, 405f)
-            scene.click(400f, 539f)
-            scene.click(400f, 654f)
-            assertFalse(scene.await(read = { settingsStore.artworkLookupEnabled.first() }) { !it })
+        AccountEnvironment().use { environment ->
+            runSkikoComposeUiTest(size = Size(840f, 900f)) {
+                setContent {
+                    environment.Content {
+                        IntegrationsSettingsScreen(padding, onBack = {}, onOpenLyrics = { opened += "lyrics" },
+                            onOpenLastfm = { opened += "lastfm" }, onOpenListenBrainz = { opened += "listenbrainz" },
+                            onOpenArtistInfo = { opened += "artist" }, onOpenDiscord = { opened += "discord" },
+                            onOpenAcoustId = { opened += "acoustid" })
+                    }
+                }
+                val page = Image.makeFromBitmap(captureToImage().asSkiaBitmap()).saveTo(shotsDir, "integrations")
+                assertTrue(page.distinctColors() > 20)
+                listOf("Last.fm", "Discord", "LRCLIB", "AcoustID").forEach { onNodeWithText(it).performClick() }
+                onNodeWithText(appString(R.string.artwork_lookup)).performClick()
+                waitUntil(timeoutMillis = 5_000) { !runBlocking { environment.container.settingsStore.artworkLookupEnabled.first() } }
+            }
         }
         assertEquals(listOf("lastfm", "discord", "lyrics", "acoustid"), opened)
         GeneralSettingsScene("integrations-lastfm") { LastfmIntegrationScreen(padding, onBack = {}) }.use { assertTrue(it.shot().distinctColors() > 10) }
@@ -225,22 +246,42 @@ class GeneralSettingsTest {
         GeneralSettingsScene("integrations-acoustid") { AcoustIdIntegrationScreen(padding, onBack = {}) }.use { assertTrue(it.shot().distinctColors() > 10) }
     }
 
+    // These rows render the label and control as siblings. Match the visible row after layout.
+    @OptIn(ExperimentalTestApi::class)
+    private fun ComposeUiTest.clickControlBeside(label: String, control: SemanticsMatcher) {
+        val labelY = onNodeWithText(label).fetchSemanticsNode().boundsInRoot.center.y
+        onNode(control and SemanticsMatcher("on the same row as $label") {
+            labelY in it.boundsInRoot.top..it.boundsInRoot.bottom
+        }).performClick()
+    }
+
+    @OptIn(ExperimentalTestApi::class)
     @Test fun sourcesManageFoldersAndMergedServers() {
         val music = createTempDirectory("aurora-music").toFile()
         val missing = File(music, "missing")
         try {
-            GeneralSettingsScene("sources", height = 1200, seed = {
+            AccountEnvironment {
                 desktopSettings.setMusicFolders(listOf(music.path, missing.path))
                 settingsStore.addSavedSession(jellyfin)
                 settingsStore.saveSession(navidrome)
                 settingsStore.setUnifiedLibrary(true)
-            }) { SourcesSettingsScreen(padding, onBack = {}, onArtistSeparators = {}, onHiddenSongs = {}) }.use { scene ->
-                assertTrue(scene.shot().distinctColors() > 20)
-                scene.click(771f, 1070f)
-                assertEquals(setOf(navidrome.accountKey()), scene.await(read = { settingsStore.mergeSources.first() }) { it.isNotEmpty() })
-                scene.click(785f, 219f)
-                assertEquals(listOf(music.absolutePath), scene.await(read = { desktopSettings.musicFolders.first() }) { it.size == 1 })
-                scene.shot("-edited")
+            }.use { environment ->
+                val store = environment.container
+                runSkikoComposeUiTest(size = Size(840f, 1800f)) {
+                    setContent {
+                        environment.Content {
+                            SourcesSettingsScreen(padding, onBack = {}, onArtistSeparators = {}, onHiddenSongs = {})
+                        }
+                    }
+                    val page = Image.makeFromBitmap(captureToImage().asSkiaBitmap()).saveTo(shotsDir, "sources")
+                    assertTrue(page.distinctColors() > 20)
+                    clickControlBeside(jellyfin.server.substringAfter("://"), isToggleable())
+                    waitUntil(timeoutMillis = 5_000) { runBlocking { store.settingsStore.mergeSources.first() }.isNotEmpty() }
+                    assertEquals(setOf(navidrome.accountKey()), runBlocking { store.settingsStore.mergeSources.first() })
+                    clickControlBeside(missing.name, hasContentDescription(appString(R.string.text_remove_e96390)))
+                    waitUntil(timeoutMillis = 5_000) { runBlocking { store.desktopSettings.musicFolders.first() } == listOf(music.absolutePath) }
+                    Image.makeFromBitmap(captureToImage().asSkiaBitmap()).saveTo(shotsDir, "sources-edited")
+                }
             }
         } finally { music.deleteRecursively() }
     }

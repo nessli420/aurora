@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="find_show_in_playlist">پلے لسٹ میں دکھائیں</string>
+    <string name="find_show_in_collection">مجموعے میں دکھائیں</string>
+    <string name="find_song_missing">یہ گانا مجموعے میں نہیں ملا</string>
+</resources>

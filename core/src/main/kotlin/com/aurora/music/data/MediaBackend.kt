@@ -30,7 +30,8 @@ interface MediaBackend {
     // the narrower home a merged library can show instead of its combined one
     val localHome: HomeFeedChoice? get() = null
     val searchSources: List<SearchSourceChoice> get() = emptyList()
-    suspend fun search(query: String, source: String): SearchResults = search(query)
+    suspend fun search(query: String, source: String): SearchResults =
+        if (source == SOUNDCLOUD_LONG_FORM) SearchResults() else search(query)
     suspend fun home(feed: String): HomeData = home()
     suspend fun homePage(feed: String, continuation: String): HomeData = homePage(continuation)
     suspend fun playbackCandidates(song: Song): List<Song> = emptyList()
@@ -253,6 +254,7 @@ data class HomeFeedChoice(val id: String, val label: String)
 data class SearchSourceChoice(val id: String, val label: String)
 data class LibraryViewChoice(val id: String, val label: String)
 
+const val SOUNDCLOUD_LONG_FORM = "soundcloud-long-form"
 const val ALL_LIBRARY_VIEW = "all"
 val allLibraryView = LibraryViewChoice(ALL_LIBRARY_VIEW, "All")
 

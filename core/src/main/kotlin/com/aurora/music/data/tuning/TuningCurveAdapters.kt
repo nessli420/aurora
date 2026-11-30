@@ -57,7 +57,7 @@ object TuningCurveAdapters {
 
     fun correctionProject(curve: MeasurementCurve, nowMs: Long = 0): TuningProject {
         require(curve.format == TuningCurveFormat.WAVELET) { "Select a correction curve." }
-        val flat = MeasurementTextImporter.parse("${curve.points.first().frequencyHz} 0\n${curve.points.last().frequencyHz} 0", "Flat reference").getOrThrow()
+        val flat = MeasurementTextImporter.parse("${curve.points.first().frequencyHz} 0\n${curve.points.last().frequencyHz} 0", "Flat Reference").getOrThrow()
         return TuningProjectCodec.create(curve.name, nowMs).copy(measurementLeft = flat, measurementRight = flat.copy(id = UUID.randomUUID().toString()), target = curve,
             notes = "Parametric fit of a GraphicEQ correction curve.", config = TuningFitConfig(channelMode = TuningChannelMode.LINKED_AVERAGE,
                 normalization = TuningNormalization.NONE, smoothingOctaves = 0.0, maxBoostDb = 24.0, maxCutDb = 30.0))

@@ -35,6 +35,19 @@ class ArtworkLookupTest {
         assertEquals("Album", ArtworkUrls.decode(first)!!.album)
     }
 
+    @Test fun separateInstallPublishesAndRecognizesOnlyItsOwnArtworkAuthority() {
+        val regular = ArtworkUrls.song(song).artworkUrl
+        try {
+            ArtworkUrls.useAndroidApplicationId("com.aurora.music.autotest")
+            val testUri = ArtworkUrls.song(song).artworkUrl
+            assertEquals("com.aurora.music.autotest.artwork", java.net.URI(testUri).authority)
+            assertEquals("Album", ArtworkUrls.decode(testUri)?.album)
+            assertNull(ArtworkUrls.decode(regular))
+        } finally {
+            ArtworkUrls.useAndroidApplicationId("com.aurora.music")
+        }
+    }
+
     @Test fun localArtworkIsTriedFirstAndUnknownMetadataDoesNotInventAnAlbum() {
         val original = "content://media/external/audio/albumart/23"
         assertEquals(original, ArtworkUrls.decode(ArtworkUrls.song(song.copy(artworkUrl = original)).artworkUrl)!!.original)

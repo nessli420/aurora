@@ -36,6 +36,7 @@ android {
         targetSdk = 35
         versionCode = appVersion.getProperty("versionCode").toInt()
         versionName = appVersion.getProperty("versionName")
+        buildConfigField("boolean", "SUPPORTS_RELEASE_UPDATES", "true")
         vectorDrawables { useSupportLibrary = true }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Native AcoustID/Chromaprint fingerprinter (4.4c). arm64 for the phone, x86_64 for emulators.
@@ -69,6 +70,17 @@ android {
                 "proguard-rules.pro"
             )
         }
+        listOf("autoTest" to "-auto-test", "sdCardTest" to "-sd-card-test").forEach { (type, suffix) ->
+            create(type) {
+                initWith(getByName("release"))
+                applicationIdSuffix = ".${type.lowercase()}"
+                versionNameSuffix = suffix
+                buildConfigField("boolean", "SUPPORTS_RELEASE_UPDATES", "false")
+                signingConfig = signingConfigs.getByName("debug")
+                isMinifyEnabled = false
+                matchingFallbacks += "release"
+            }
+        }
     }
     testBuildType = "release"
     compileOptions {
@@ -84,6 +96,11 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+}
+
+androidComponents.onVariants(androidComponents.selector().withBuildType("sdCardTest")) {
+    // Keep the standalone tester APK small enough to share without removing either tested ABI.
+    it.packaging.jniLibs.useLegacyPackaging.set(true)
 }
 
 val composeStability = rootProject.layout.projectDirectory.file("compose-stability.conf")

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="soundcloud_dj_sets_podcasts">"مجموعات الدي جي والبودكاست"</string>
     <string name="soundcloud_card_detail">"إعجاباتك وقوائم التشغيل والخلاصة"</string>
     <string name="soundcloud_connect_title">"ربط SoundCloud"</string>
     <string name="soundcloud_connect_subtitle">"إعجاباتك وقوائم التشغيل والفنانون الذين تتابعهم"</string>
@@ -20,9 +21,9 @@
     <string name="comment_post">"نشر"</string>
     <string name="comment_failed">"تعذّر نشر تعليقك. حاول مرة أخرى."</string>
     <string name="soundcloud_verify">"التحقق من SoundCloud"</string>
-    <string name="soundcloud_verify_detail">"أرسل الإعجابات والمتابعات المنتظرة. قد يطلب منك SoundCloud أولاً إثبات أنك إنسان."</string>
-    <string name="soundcloud_verify_done">"SoundCloud محدّث."</string>
-    <string name="soundcloud_verify_failed">"لا يزال SoundCloud بحاجة إلى التحقق منك. حاول مرة أخرى."</string>
-    <string name="soundcloud_verify_waiting">"قيد الانتظار: %1$d"</string>
-    <string name="comment_needs_verify">"يريد SoundCloud التحقق من أنك إنسان. انتقل إلى الإعدادات ← الحسابات واختر التحقق من SoundCloud."</string>
+    <string name="soundcloud_sync_queued">"بانتظار المزامنة"</string>
+    <string name="soundcloud_sync_active">"جارٍ مزامنة التغييرات"</string>
+    <string name="soundcloud_sync_check">"التحقق مطلوب"</string>
+    <string name="soundcloud_sync_signin">"تسجيل الدخول مطلوب"</string>
+    <string name="comment_needs_verify">"يتطلب SoundCloud تحققًا بشريًا. افتح SoundCloud وأكمل التحقق ثم أعد المحاولة."</string>
 </resources>

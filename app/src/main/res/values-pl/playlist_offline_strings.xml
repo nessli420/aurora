@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_offline">"Gotowe do słuchania offline"</string>
+    <string name="playlist_offline_count">"Dostępne offline: %1$d z %2$d"</string>
+    <string name="playlist_offline_device_count">"Dostępne na tym urządzeniu: %1$d"</string>
+    <string name="playlist_offline_liked_go_online">"Połącz się z internetem, aby sprawdzić wszystkie polubione utwory."</string>
+    <string name="playlist_offline_checking">"Sprawdzanie utworów…"</string>
+    <string name="playlist_offline_missing">"Do pobrania"</string>
+    <string name="playlist_offline_downloading">"Pobieranie"</string>
+    <string name="playlist_offline_failed">"Pobieranie nie powiodło się"</string>
+    <string name="playlist_offline_unavailable">"Niedostępne z tego źródła"</string>
+    <string name="playlist_offline_unlisted">"Liczba utworów niedostępnych z tego źródła: %1$d"</string>
+    <string name="playlist_offline_unchecked">"Liczba utworów do sprawdzenia: %1$d"</string>
+    <string name="playlist_offline_check_again">"Sprawdź ponownie"</string>
+    <string name="playlist_offline_download_missing">"Pobierz brakujące utwory"</string>
+    <string name="playlist_offline_stop">"Zatrzymaj pobieranie"</string>
+    <string name="playlist_offline_network">"Połącz się z siecią, w której pobieranie jest dozwolone."</string>
+    <string name="playlist_offline_none_downloadable">"Żadnego z brakujących utworów nie można pobrać z tego źródła."</string>
+</resources>

@@ -79,7 +79,7 @@ internal fun TuningMeasurementImportDialog(slot: TuningMeasurementSlot, previous
             }
         }
     }
-    AlertDialog(onDismissRequest = { if (!busy) onDismiss() }, title = { AudioDialogTitle(if (correctionImport) appString(R.string.text_import_correction_curve_1f6dae) else appString(R.string.text_import_1219ef, (slot.label.lowercase()))) }, text = {
+    AlertDialog(onDismissRequest = { if (!busy) onDismiss() }, title = { AudioDialogTitle(if (correctionImport) appString(R.string.text_import_correction_curve_1f6dae) else appString(R.string.text_import_1219ef, slot.label)) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             val preview = parsed
             if (preview == null) {

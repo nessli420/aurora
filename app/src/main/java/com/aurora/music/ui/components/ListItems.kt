@@ -1,6 +1,8 @@
 package com.aurora.music.ui.components
 
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.testTag
+import com.aurora.music.ui.playing.PlayingBars
 import com.aurora.music.ui.theme.paperClip
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Visibility
@@ -143,7 +145,7 @@ fun SongRow(
                         .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.45f)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    PlayingBars(MaterialTheme.colorScheme.primary, Modifier.size(20.dp))
+                    PlayingBars(MaterialTheme.colorScheme.primary, Modifier.size(20.dp).testTag("song-row-playing-bars"), animated = true)
                 }
             }
         }
@@ -372,7 +374,7 @@ fun AlbumCard(album: Album, onClick: () -> Unit, modifier: Modifier = Modifier, 
             val label = album.typeLabel.localizedMediaType()
             if (label != appString(R.string.text_album_dfb4c9)) {
                 Text(
-                    label.uppercase(java.util.Locale.getDefault()),
+                    label,
                     fontSize = 9.sp,
                     fontWeight = FontWeight.Black,
                     color = Color.White,

@@ -27,7 +27,7 @@ data class ArtistSeparators(val rules: List<ArtistSeparator>? = defaults()) {
         return { credit ->
             val names = pattern?.let { credit.split(it) } ?: listOf(credit)
             names.map(String::trim).filter(String::isNotBlank).distinctBy(::artistNameKey)
-                .ifEmpty { listOf(credit.trim().ifEmpty { "Unknown artist" }) }
+                .ifEmpty { listOf(credit.trim().ifEmpty { "Unknown Artist" }) }
         }
     }
 

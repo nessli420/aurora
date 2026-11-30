@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="find_show_in_playlist">Показать в плейлисте</string>
+    <string name="find_show_in_collection">Показать в коллекции</string>
+    <string name="find_song_missing">Не удалось найти эту песню в коллекции</string>
+</resources>

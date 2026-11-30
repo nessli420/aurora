@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="find_show_in_playlist">عرض في قائمة التشغيل</string>
+    <string name="find_show_in_collection">عرض في المجموعة</string>
+    <string name="find_song_missing">تعذّر العثور على هذه الأغنية في المجموعة</string>
+</resources>

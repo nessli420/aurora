@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_offline_title">"Gotowe do słuchania offline"</string>
+    <string name="whats_new_offline_body">"Otwórz ⋮ na playliście lub w polubionych utworach, aby sprawdzić, co już masz na urządzeniu. Możesz pobrać brakujące utwory, zatrzymać pobieranie i wznowić je później."</string>
+    <string name="whats_new_liked_artwork">"Polubione utwory mają teraz okładkę z sercem w kolorach motywu."</string>
+    <string name="whats_new_home_greeting">"Powitanie na stronie głównej ma większą, czytelniejszą czcionkę."</string>
+    <string name="whats_new_windows_name">"W systemie Windows i na pasku zadań aplikacja nosi teraz nazwę Aurora."</string>
+    <string name="whats_new_find_playing">"Pokaż na playliście przenosi bezpośrednio do odtwarzanego utworu."</string>
+    <string name="whats_new_undo_queue">"Po zastąpieniu kolejki możesz cofnąć zmianę, aby przywrócić poprzednią kolejkę."</string>
+    <string name="whats_new_library_all_body">"Wybierz Wszystkie w bibliotece, aby zobaczyć w jednym miejscu utwory, playlisty, albumy i wykonawców ze wszystkich źródeł."</string>
+    <string name="whats_new_soundcloud_body">"W wyszukiwarce wybierz SoundCloud, aby przeglądać sety DJ-skie i podcasty. Lista polubień aktualizuje się od razu po dotknięciu serca."</string>
+    <string name="whats_new_recaps_title">"Podsumowania słuchania"</string>
+    <string name="whats_new_recaps_body">"Przeżyj swój muzyczny miesiąc lub rok jeszcze raz dzięki relacjom w statystykach słuchania."</string>
+    <string name="whats_new_sd_folder_body">"Wybierz folder z muzyką na karcie SD. Aurora znajdzie i odtworzy pliki FLAC, nawet jeśli Android jeszcze ich nie zindeksował."</string>
+    <string name="whats_new_android_auto">"Android Auto może rozpocząć odtwarzanie lub wznowić zapisaną kolejkę, nawet gdy Aurora jest zamknięta."</string>
+    <string name="whats_new_album_order">"Pobrane z Navidrome albumy zachowują oryginalną kolejność utworów w trybie offline."</string>
+    <string name="whats_new_playlist_autosave">"Włącz automatyczne pobieranie w menu ⋮ playlisty, aby zapisywać nowo dodawane utwory."</string>
+    <string name="whats_new_seek">"Otwórz menu ⋮ w odtwarzaczu, aby przewinąć o 10 sekund wstecz lub do przodu."</string>
+    <string name="whats_new_playing_indicator">"Animowane słupki wskazują aktualnie odtwarzany utwór."</string>
+    <string name="whats_new_panes">"Przeciągnij linię podziału w bibliotece, aby płynnie zmieniać rozmiar obu paneli."</string>
+</resources>

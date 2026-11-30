@@ -171,7 +171,7 @@ private fun Modifier.fadeTopEdge(scrolled: () -> Boolean): Modifier =
 @Composable
 fun SettingsSectionTitle(title: String) {
     Text(
-        title.uppercase(java.util.Locale.getDefault()),
+        title,
         style = MaterialTheme.typography.labelMedium,
         fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.primary,

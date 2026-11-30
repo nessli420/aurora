@@ -53,8 +53,7 @@ fun GuestLikesPrompt(sessions: List<Session>, guestLikes: GuestLikes, move: susp
                     val queued = held(session)
                     notify(when {
                         left > 0 -> appString(R.string.guest_likes_left, appPlural(if (library) R.plurals.item_count else R.plurals.track_count, left))
-                        // the account has them, but the service still wants its human check before it lists them
-                        queued > 0 -> appString(R.string.guest_likes_held, appPlural(R.plurals.track_count, queued), service)
+                        queued > 0 -> appString(R.string.guest_likes_held, appPlural(R.plurals.item_count, queued), service)
                         library -> appString(R.string.guest_library_added, service)
                         else -> appString(R.string.guest_likes_added, appPlural(R.plurals.track_count, moved), service)
                     })

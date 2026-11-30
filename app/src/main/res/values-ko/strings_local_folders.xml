@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="local_folders_copy_report">"스캔 보고서 복사"</string>
+    <string name="local_folders_report_copied">"스캔 보고서를 복사했습니다"</string>
+    <string name="local_folders_grant_access">"접근 허용"</string>
     <string name="local_folders_title">"음악 폴더"</string>
     <string name="local_folders_whole">"기기 전체"</string>
     <string name="local_folders_whole_summary">"이 기기의 모든 음악 파일"</string>

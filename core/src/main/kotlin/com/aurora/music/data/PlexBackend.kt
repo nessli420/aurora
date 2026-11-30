@@ -47,9 +47,9 @@ class PlexBackend(
         val albumId = parentRatingKey.orEmpty()
         return localize(Song(
             id = id,
-            title = title?.takeIf { it.isNotBlank() } ?: "Unknown track",
+            title = title?.takeIf { it.isNotBlank() } ?: "Unknown Track",
             artist = originalTitle?.takeIf { it.isNotBlank() }
-                ?: grandparentTitle?.takeIf { it.isNotBlank() } ?: "Unknown artist",
+                ?: grandparentTitle?.takeIf { it.isNotBlank() } ?: "Unknown Artist",
             album = parentTitle.orEmpty(),
             artworkUrl = client.coverArtUrl(id),
             durationSec = ((duration ?: 0L) / 1000L).coerceIn(0, Int.MAX_VALUE.toLong()).toInt(),
@@ -77,7 +77,7 @@ class PlexBackend(
         return Album(
             id = id,
             title = title ?: "Album",
-            artist = parentTitle ?: "Unknown artist",
+            artist = parentTitle ?: "Unknown Artist",
             artworkUrl = client.coverArtUrl(id),
             year = year ?: 0,
             songCount = leafCount ?: 0,

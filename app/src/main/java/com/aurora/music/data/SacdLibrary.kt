@@ -54,7 +54,7 @@ class SacdLibrary(private val context: Context) {
                 val id = "local-sacd-" + UUID.nameUUIDFromBytes(value.toByteArray(Charsets.UTF_8))
                 val album = disc.album.ifBlank { name(uri).substringBeforeLast('.') }
                 disc.tracks.map { track -> Song(id = "$id-${track.number}", title = track.title,
-                    artist = track.artist.ifBlank { "Unknown artist" }, album = album, albumId = id,
+                    artist = track.artist.ifBlank { "Unknown Artist" }, album = album, albumId = id,
                     artworkUrl = "", durationSec = (track.frames + 74) / 75,
                     streamUrl = SacdDataSource.trackUri(uri, track.number).toString(),
                     suffix = "iso", sampleRateHz = 2822400, bitDepth = 1, bitrateKbps = 5644) }

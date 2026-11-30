@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="soundcloud_dj_sets_podcasts">"DJ セットとポッドキャスト"</string>
     <string name="soundcloud_card_detail">"いいね、プレイリスト、フィード"</string>
     <string name="soundcloud_connect_title">"SoundCloud に接続"</string>
     <string name="soundcloud_connect_subtitle">"いいね、プレイリスト、フォロー中のアーティスト"</string>
@@ -20,9 +21,9 @@
     <string name="comment_post">"投稿"</string>
     <string name="comment_failed">"コメントを投稿できませんでした。もう一度お試しください。"</string>
     <string name="soundcloud_verify">"SoundCloud を確認"</string>
-    <string name="soundcloud_verify_detail">"保留中のいいねとフォローを送信します。SoundCloud が最初に人間であることの確認を求める場合があります。"</string>
-    <string name="soundcloud_verify_done">"SoundCloud は最新の状態です。"</string>
-    <string name="soundcloud_verify_failed">"SoundCloud の確認がまだ必要です。もう一度お試しください。"</string>
-    <string name="soundcloud_verify_waiting">"保留中: %1$d"</string>
-    <string name="comment_needs_verify">"SoundCloud が人間であることを確認しようとしています。設定 → アカウントで「SoundCloud を確認」を選んでください。"</string>
+    <string name="soundcloud_sync_queued">"同期待ち"</string>
+    <string name="soundcloud_sync_active">"変更を同期中"</string>
+    <string name="soundcloud_sync_check">"本人確認が必要"</string>
+    <string name="soundcloud_sync_signin">"ログインが必要"</string>
+    <string name="comment_needs_verify">"SoundCloud で本人確認が必要です。SoundCloud を開いて確認を完了してから、もう一度お試しください。"</string>
 </resources>

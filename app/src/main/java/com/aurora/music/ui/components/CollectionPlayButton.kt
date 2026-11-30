@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.aurora.music.ui.playing.PlayingBars
 import com.aurora.music.R
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.playing.LocalQueuePlayback
@@ -68,7 +69,7 @@ fun CollectionPlayButton(
             surface = GlassColors.accent(accent, glassIsDark()), enabled = enabled,
             contentDescription = pause?.let { "$text, $it" }) {
             Row(Modifier.padding(horizontal = 22.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (nowPlaying) PlayingBars(ink, Modifier.size(20.dp)) else PlayPauseIcon(playing, ink, Modifier.size(20.dp))
+                if (nowPlaying) PlayingBars(ink, Modifier.size(20.dp), animated = true) else PlayPauseIcon(playing, ink, Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = ink, maxLines = 1)
             }
@@ -81,7 +82,7 @@ fun CollectionPlayButton(
                 .padding(horizontal = 24.dp, vertical = 13.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (nowPlaying) PlayingBars(ink, Modifier.size(20.dp)) else PlayPauseIcon(playing, ink, Modifier.size(20.dp))
+            if (nowPlaying) PlayingBars(ink, Modifier.size(20.dp), animated = true) else PlayPauseIcon(playing, ink, Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
             Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Black, color = ink)
         }

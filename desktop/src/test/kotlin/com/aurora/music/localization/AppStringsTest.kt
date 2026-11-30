@@ -55,7 +55,7 @@ class AppStringsTest {
         AppStrings.setLocale("ru-RU")
         assertEquals("Как в системе", appString(R.string.language_system))
         AppStrings.setLocale("sv")
-        assertEquals("System default", appString(R.string.language_system))
+        assertEquals("System Default", appString(R.string.language_system))
     }
 
     @Test fun localeChangesArePublished() {
@@ -65,12 +65,12 @@ class AppStringsTest {
         assertEquals("ru", Locale.getDefault().language)
         AppStrings.setLocale("en")
         assertEquals("en", AppStrings.languageTag.value)
-        assertEquals("System default", appString(R.string.language_system))
+        assertEquals("System Default", appString(R.string.language_system))
     }
 
     @Test fun formatsArgumentsWithTheActiveLocale() {
         AppStrings.setLocale("en")
-        assertEquals("Bind \"EQ\" to USB", appString(R.string.text_bind_to_75e438, "EQ", "USB"))
+        assertEquals("Bind \"EQ\" To USB", appString(R.string.text_bind_to_75e438, "EQ", "USB"))
         assertEquals("50% downloaded", appString(R.string.text_downloaded_a2ae75, "50"))
         assertEquals("%1\$s%% downloaded", appString(R.string.text_downloaded_a2ae75))
         assertTrue(appString(R.string.artwork_cache_usage, 1.5).startsWith("Artwork cache: 1.5 MB"))
@@ -96,15 +96,24 @@ class AppStringsTest {
         AppStrings.setLocale("en")
         assertEquals("A home for\nyour music.", appString(R.string.text_a_home_for_your_music_20a46f))
         assertEquals("A matching file in your device's music library", appString(R.string.text_a_matching_file_in_your_device_s_music_library_691446))
-        assertEquals("  Live preview", appString(R.string.text_live_preview_d44c24))
+        assertEquals("  Live Preview", appString(R.string.text_live_preview_d44c24))
         assertEquals("Set the Redirect URI to exactly:  aurora://spotify", appString(R.string.text_set_the_redirect_uri_to_exactly_aurora_spotify_407b7c))
         assertEquals("Access & Delivery", appString(R.string.text_access_delivery_270b49))
-        assertEquals("Now playing controls", appString(R.string.widget_description))
+        assertEquals("Now Playing Controls", appString(R.string.widget_description))
+    }
+
+    @Test fun englishInterfaceLabelsKeepArtistNamesAndSentencesIntact() {
+        AppStrings.setLocale("en")
+        assertEquals("Good Evening", appString(R.string.text_good_evening_47f6d5))
+        assertEquals("Top Result", appString(R.string.search_top_result))
+        assertEquals("Like On Other Sources", appString(R.string.like_more_sources))
+        assertEquals("More From deadmau5", appString(R.string.ai_dj_segment_artist, "deadmau5"))
+        assertEquals("It stays on this phone", appString(R.string.insights_step_private_title))
     }
 
     @Test fun mergesDesktopStringsIntoTheSameTables() {
         AppStrings.setLocale("en")
-        assertEquals("Exclusive mode", appString(R.string.text_exclusive_mode_01d9b2))
+        assertEquals("Exclusive Mode", appString(R.string.text_exclusive_mode_01d9b2))
         assertEquals("88200 Hz is unavailable; using 44100 Hz.", appString(R.string.text_hz_is_unavailable_using_hz_14de1c, 88200, 44100))
         assertTrue(appString(R.string.text_aurora_takes_sole_control_of_the_device_and_sends_samples_at_the_cfbce6).contains("track's own rate"))
         assertEquals("Built with Compose Multiplatform & Material 3.", appString(R.string.text_built_with_compose_multiplatform_material_3_389c3a))

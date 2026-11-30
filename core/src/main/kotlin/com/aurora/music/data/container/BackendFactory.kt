@@ -71,7 +71,10 @@ class BackendFactory(
             savedClientId = { accounts.soundcloudClientId.first() }, onClientId = { accounts.setSoundcloudClientId(it) })
     }
 
-    fun forgetSoundCloud(token: String) { soundcloudClients.remove(token) }
+    fun forgetSoundCloud(token: String) {
+        soundcloudClients.remove(token)
+        soundcloudPendingLikes.forgetLogin(token)
+    }
 
     // youtube music and soundcloud as you added them, signed out when you have not
     suspend fun catalogue(type: ServerType): MediaBackend? =

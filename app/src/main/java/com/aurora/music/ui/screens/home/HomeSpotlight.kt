@@ -328,7 +328,7 @@ internal fun heroesOf(data: HomeData): List<Hero> {
         return data.newReleases.take(5).map { it.hero(label) }
     }
     val section = data.sections.firstOrNull() ?: return emptyList()
-    val label = section.title.uppercase(java.util.Locale.getDefault())
+    val label = section.title
     return listOfNotNull(section.items.firstNotNullOfOrNull { item ->
         when (item) {
             is HomeFeedItem.Record -> item.album.hero(label)

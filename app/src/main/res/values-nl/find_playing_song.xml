@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="find_show_in_playlist">"Tonen in afspeellijst"</string>
+    <string name="find_show_in_collection">"Tonen in verzameling"</string>
+    <string name="find_song_missing">"Dit nummer is niet gevonden in de verzameling."</string>
+</resources>

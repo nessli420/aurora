@@ -32,11 +32,11 @@ import androidx.compose.material3.Text
 import com.aurora.music.ui.theme.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,9 +46,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 import com.aurora.music.AuroraApplication
 import com.aurora.music.data.ServerType
 import com.aurora.music.data.Session
+import com.aurora.music.data.SoundCloudSyncStatus
 import com.aurora.music.data.accountKey
 
 @Composable
@@ -66,20 +68,32 @@ fun AccountsScreen(
     val active by container.settingsStore.session.collectAsStateWithLifecycle(initialValue = null)
     fun key(s: Session?) = s?.accountKey().orEmpty()
     val activeKey = key(active)
-    val soundclouds = saved.filter { it.type == ServerType.SOUNDCLOUD && !it.isGuest }
+    val syncStatuses by container.soundCloudSyncStatuses.collectAsStateWithLifecycle()
+    val offline by container.offline.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var verifying by remember { mutableStateOf<String?>(null) }
-    val verified = remember { mutableStateMapOf<String, Boolean>() }
 
     // always offered so you can jump to local even without a saved login
-    val localSession = remember { Session(server = "On this device", username = "Local library", salt = "", token = "local", type = ServerType.LOCAL) }
+    val localSession = remember { Session.local() }
+    var pendingLocalKey by rememberSaveable { mutableStateOf<String?>(null) }
     val audioPerm = if (android.os.Build.VERSION.SDK_INT >= 33) android.Manifest.permission.READ_MEDIA_AUDIO else android.Manifest.permission.READ_EXTERNAL_STORAGE
     val permLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
-    ) { granted -> if (granted) onSwitch(localSession) }
-    val switchLocal: () -> Unit = {
-        if (androidx.core.content.ContextCompat.checkSelfPermission(ctx, audioPerm) == android.content.pm.PackageManager.PERMISSION_GRANTED) onSwitch(localSession)
-        else permLauncher.launch(audioPerm)
+    ) { granted ->
+        val requestedKey = pendingLocalKey
+        pendingLocalKey = null
+        if (granted) scope.launch {
+            val accounts = container.settingsStore.savedSessions.first()
+            onSwitch(accounts.firstOrNull { it.type == ServerType.LOCAL && it.accountKey() == requestedKey } ?: Session.local(accounts))
+        }
+    }
+    val switchLocal: (Session) -> Unit = { selected ->
+        scope.launch {
+            if (container.localLibrary.canReadLibrary()) onSwitch(selected) else {
+                pendingLocalKey = selected.accountKey()
+                permLauncher.launch(audioPerm)
+            }
+        }
     }
 
     val rows = remember(saved) { saved + (if (saved.none { it.type == ServerType.LOCAL }) listOf(localSession) else emptyList()) }
@@ -93,18 +107,39 @@ fun AccountsScreen(
                     rows.forEachIndexed { i, s ->
                         if (i > 0) SettingsRowDivider()
                         val isLocalRow = s.type == ServerType.LOCAL
+                        val status = if (s.type == ServerType.SOUNDCLOUD && !s.isGuest) syncStatuses[s.userId] ?: SoundCloudSyncStatus.IDLE else null
                         AccountRow(
                             session = s,
+                            syncLabel = status?.let {
+                                appString(when (it) {
+                                    SoundCloudSyncStatus.IDLE -> if (offline) R.string.text_offline_e01fa7 else R.string.text_connected_c2f9b7
+                                    SoundCloudSyncStatus.QUEUED -> R.string.soundcloud_sync_queued
+                                    SoundCloudSyncStatus.SYNCING -> R.string.soundcloud_sync_active
+                                    SoundCloudSyncStatus.VERIFICATION_REQUIRED -> R.string.soundcloud_sync_check
+                                    SoundCloudSyncStatus.SIGN_IN_REQUIRED -> R.string.soundcloud_sync_signin
+                                })
+                            },
                             isActive = key(s) == activeKey,
                             canForget = saved.any { key(it) == key(s) },   // only saved logins can be forgotten
-                            onSignIn = if (s.isGuest) ({ onSignIn(s.type) }) else null,
+                            onSignIn = if (s.isGuest || status == SoundCloudSyncStatus.SIGN_IN_REQUIRED) ({ onSignIn(s.type) }) else null,
                             onClick = {
                                 if (key(s) == activeKey) Unit
-                                else if (isLocalRow) switchLocal()
+                                else if (isLocalRow) switchLocal(s)
                                 else onSwitch(s)
                             },
                             onForget = { onForget(s) },
                         )
+                        if (status == SoundCloudSyncStatus.VERIFICATION_REQUIRED) {
+                            SettingsNavRow(Icons.Filled.VerifiedUser, appString(R.string.soundcloud_verify),
+                                appString(R.string.soundcloud_captcha_hint), value = if (verifying == key(s)) "…" else null) {
+                                if (verifying == null) {
+                                    verifying = key(s)
+                                    scope.launch {
+                                        try { container.verifySoundCloud(s) } finally { verifying = null }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -121,31 +156,6 @@ fun AccountsScreen(
                     }
                 }
             }
-            if (soundclouds.isNotEmpty()) {
-                item { SettingsSectionTitle("SoundCloud") }
-                item {
-                    SettingsGroup {
-                        soundclouds.forEachIndexed { i, s ->
-                            if (i > 0) SettingsRowDivider()
-                            val title = appString(R.string.soundcloud_verify) + if (soundclouds.size > 1) " · ${s.username}" else ""
-                            val subtitle = when (verified[key(s)]) {
-                                true -> appString(R.string.soundcloud_verify_done)
-                                false -> appString(R.string.soundcloud_verify_failed)
-                                null -> appString(R.string.soundcloud_verify_detail)
-                            }
-                            val waiting = container.soundCloudWaiting(s)
-                            val value = if (verifying == key(s)) "…" else if (waiting > 0) appString(R.string.soundcloud_verify_waiting, waiting) else null
-                            SettingsNavRow(Icons.Filled.VerifiedUser, title, subtitle, value = value) {
-                                if (verifying == null) scope.launch {
-                                    verifying = key(s)
-                                    verified[key(s)] = container.verifySoundCloud(s)
-                                    verifying = null
-                                }
-                            }
-                        }
-                    }
-                }
-            }
             item {
                 Text(
                     appString(R.string.text_switching_servers_stops_playback_from_the_previous_one_cbfa45),
@@ -158,7 +168,7 @@ fun AccountsScreen(
 }
 
 @Composable
-private fun AccountRow(session: Session, isActive: Boolean, canForget: Boolean, onClick: () -> Unit, onForget: () -> Unit, onSignIn: (() -> Unit)? = null) {
+private fun AccountRow(session: Session, syncLabel: String?, isActive: Boolean, canForget: Boolean, onClick: () -> Unit, onForget: () -> Unit, onSignIn: (() -> Unit)? = null) {
     val badge = when (session.type) {
         ServerType.SPOTIFY -> "S"
         ServerType.YOUTUBE_MUSIC -> "Y"
@@ -182,8 +192,9 @@ private fun AccountRow(session: Session, isActive: Boolean, canForget: Boolean, 
         ) { Text(badge, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onPrimary) }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(session.username, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text("${session.typeLabel.localizedMediaType()}${if (session.type != ServerType.LOCAL) " · $host" else ""}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(if (session.type == ServerType.LOCAL) appString(R.string.text_local_library_a4b3e0) else session.username, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val detail = syncLabel ?: host.takeUnless { session.type == ServerType.LOCAL }
+            Text(listOfNotNull(session.typeLabel.localizedMediaType(), detail).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         // a guest can still sign in later; the account takes the guest's place and its likes come along
         if (onSignIn != null) TextButton(onClick = onSignIn) { Text(appString(R.string.guest_sign_in), fontWeight = FontWeight.Bold) }

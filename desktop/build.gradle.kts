@@ -13,6 +13,11 @@ plugins {
 val appVersion = Properties().apply {
     rootProject.file("version.properties").inputStream().use { load(it) }
 }
+val releaseTag = providers.gradleProperty("releaseTag").orNull
+val versionName = appVersion.getProperty("versionName")
+require(releaseTag == null || releaseTag.removePrefix("V").removePrefix("v") == versionName) {
+    "The release tag must match versionName in version.properties."
+}
 
 val hostOs: String = System.getProperty("os.name")
 val hostWindows = hostOs.startsWith("Windows")
@@ -83,6 +88,7 @@ dependencies {
     implementation(libs.onnxruntime)
     implementation(libs.okhttp.tls)
     implementation(libs.jmdns)
+    testImplementation(compose.desktop.uiTestJUnit4)
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)
 }
@@ -185,15 +191,16 @@ compose.desktop {
             if (hostWindows) targetFormats(TargetFormat.Msi, TargetFormat.Exe)
             if (hostMac) targetFormats(TargetFormat.Dmg)
             packageName = "Aurora"
-            packageVersion = appVersion.getProperty("versionName")
+            packageVersion = versionName
             description = "Aurora"
             vendor = "Aurora"
             appResourcesRootDir.set(appResources)
             modules("java.instrument", "java.management", "java.naming", "java.net.http", "java.sql", "jdk.crypto.ec", "jdk.dynalink", "jdk.httpserver", "jdk.unsupported")
             if (hostLinux) modules("jdk.security.auth")
             windows {
-                // the msi product code follows the version, so every build needs its own to replace the installed one
-                packageVersion = appVersion.getProperty("versionName").substringBeforeLast('.') + "." +
+                // Tag builds use the public version so Windows can order upgrades across patch releases.
+                // Local rebuilds keep a distinct installer version so they can replace one another.
+                packageVersion = if (releaseTag != null) versionName else versionName.substringBeforeLast('.') + "." +
                     Duration.between(Instant.parse("2026-01-01T00:00:00Z"), Instant.now()).toMinutes() % 65_536
                 // the uninstaller wipes its whole folder, so keep it apart from the data in %LOCALAPPDATA%\Aurora
                 installationPath = "Aurora Music"
@@ -210,7 +217,7 @@ compose.desktop {
             }
             macOS {
                 // jpackage wants a mac version whose first number is at least 1, with at most three parts
-                packageVersion = appVersion.getProperty("versionName").split('.').take(3).joinToString(".")
+                packageVersion = versionName.split('.').take(3).joinToString(".")
                 bundleID = "com.aurora.music"
                 dockName = "Aurora"
                 appCategory = "public.app-category.music"
@@ -433,7 +440,6 @@ if (hostWindows) tasks.processResources {
 }
 
 val generateBuildInfo by tasks.registering {
-    val versionName = appVersion.getProperty("versionName")
     val composeVersion = libs.versions.composeMultiplatform.get()
     val output = layout.buildDirectory.dir("generated/buildInfo/kotlin")
     inputs.property("versionName", versionName)

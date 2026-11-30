@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_offline_title">"ऑफ़लाइन सुनने के लिए तैयार"</string>
+    <string name="whats_new_offline_body">"प्लेलिस्ट या पसंदीदा गानों में ⋮ खोलकर देखें कि कौन से गाने सहेजे गए हैं। बाकी गाने डाउनलोड करें, बीच में रोकें और बाद में वहीं से जारी रखें।"</string>
+    <string name="whats_new_liked_artwork">"‘पसंद किए गए गाने’ के कवर पर अब आपकी थीम के रंग का दिल दिखता है।"</string>
+    <string name="whats_new_home_greeting">"होम पर अभिवादन अब बड़े अक्षरों में दिखता है, जिससे उसे पढ़ना आसान है।"</string>
+    <string name="whats_new_windows_name">"Windows और टास्कबार पर अब ऐप का नाम Aurora दिखता है।"</string>
+    <string name="whats_new_find_playing">"प्लेलिस्ट में दिखाएँ चुनने पर आप सीधे उस गाने पर पहुँचेंगे जो चल रहा है।"</string>
+    <string name="whats_new_undo_queue">"कतार बदलने के बाद आप बदलाव को पूर्ववत करके पिछली कतार वापस ला सकते हैं।"</string>
+    <string name="whats_new_library_all_body">"अपनी लाइब्रेरी में «सभी» चुनकर हर स्रोत के गाने, प्लेलिस्ट, एल्बम और कलाकार एक साथ देखें।"</string>
+    <string name="whats_new_soundcloud_body">"DJ सेट और पॉडकास्ट देखने के लिए खोज में SoundCloud चुनें। दिल पर टैप करते ही आपके पसंदीदा गानों की सूची अपडेट हो जाती है।"</string>
+    <string name="whats_new_recaps_title">"सुनने का सारांश"</string>
+    <string name="whats_new_recaps_body">"सुनने के आँकड़ों में अपने महीने या साल की कहानियों के साथ उस दौर का संगीत फिर सुनें।"</string>
+    <string name="whats_new_sd_folder_body">"अपने SD कार्ड पर संगीत का फ़ोल्डर चुनें। Android ने अभी तक जिन FLAC फ़ाइलों को सूची में नहीं जोड़ा है, Aurora उन्हें भी ढूँढकर चला सकता है।"</string>
+    <string name="whats_new_android_auto">"Aurora बंद होने पर भी Android Auto संगीत चला सकता है या सहेजी गई कतार को वहीं से जारी रख सकता है।"</string>
+    <string name="whats_new_album_order">"बिना इंटरनेट के भी Navidrome से डाउनलोड किए गए एल्बम के गाने अपने मूल क्रम में रहते हैं।"</string>
+    <string name="whats_new_playlist_autosave">"प्लेलिस्ट के ⋮ मेन्यू में अपने आप डाउनलोड करने का विकल्प चालू करें। नए गाने जुड़ते ही सहेज लिए जाएँगे।"</string>
+    <string name="whats_new_seek">"10 सेकंड पीछे या आगे जाने के लिए प्लेयर में ⋮ खोलें।"</string>
+    <string name="whats_new_playing_indicator">"चलती हुई पट्टियाँ दिखाती हैं कि कौन सा गाना बज रहा है।"</string>
+    <string name="whats_new_panes">"अपनी लाइब्रेरी में बीच की रेखा खींचकर दोनों हिस्सों का आकार आसानी से बदलें।"</string>
+</resources>

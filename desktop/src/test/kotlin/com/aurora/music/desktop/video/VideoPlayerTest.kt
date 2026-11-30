@@ -2,8 +2,12 @@ package com.aurora.music.desktop.video
 
 import androidx.compose.ui.graphics.toAwtImage
 import com.aurora.music.desktop.platform.desktopFileUri
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -79,6 +83,23 @@ class VideoPlayerTest {
             player.pause()
             player.seek(650)
             assertTrue("after seek %06x".format(player.color()), await { player.color() == colors[6] })
+        }
+    }
+
+    @Test fun latestPausedSeekWinsDuringFramePresentation() = runBlocking {
+        VideoPlayer(desktopFileUri(gif().path)).use { player ->
+            assertTrue("initial frame", await { player.ready.value })
+            // An unconfined observer receives the next frame on the decoder thread during publication.
+            val seek = launch(Dispatchers.Unconfined) {
+                player.frame.drop(1).first()
+                player.pause()
+                player.seek(250)
+                player.seek(650)
+            }
+            player.play()
+            withTimeout(5_000) { seek.join() }
+            assertTrue("paused preview at 650 ms", await { player.color() == colors[6] })
+            assertEquals(650L, player.positionMs)
         }
     }
 

@@ -61,7 +61,7 @@ class RadioViewModel(private val container: DesktopContainer) : ViewModel() {
     fun byTag(tag: String) {
         _state.update { it.copy(loading = true, failed = false, query = "", activeTag = tag) }
         viewModelScope.launch {
-            val list = container.radioBrowser.byTag(tag)
+            val list = container.radioBrowser.byTag(tag.lowercase())
             _state.update { it.copy(results = list.orEmpty(), loading = false, failed = list == null) }
         }
     }

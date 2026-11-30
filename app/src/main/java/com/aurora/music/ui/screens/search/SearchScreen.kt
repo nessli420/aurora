@@ -103,7 +103,6 @@ import com.aurora.music.ui.screens.home.spotSurface
 import com.aurora.music.ui.theme.isGlassTheme
 import com.aurora.music.ui.theme.paperFrame
 import com.aurora.music.util.accentFor
-import java.util.Locale
 
 internal enum class Pane { ERROR, HINT, RECENTS, LOADING, NONE, RESULTS }
 
@@ -140,20 +139,19 @@ internal fun matchScore(query: String, name: String): Int {
 // desktop's rule: the best name match among the first result of each kind, in this order on a tie
 internal fun topHits(query: String, r: SearchResults): List<Hero> {
     fun score(name: String) = matchScore(query, name)
-    fun label(kind: String) = kind.uppercase(Locale.getDefault())
     fun line(vararg parts: String) = parts.filter { it.isNotBlank() }.joinToString(" · ")
     return buildList {
         r.artists.firstOrNull()?.let {
             val found = line(if (r.songs.isEmpty()) "" else appPlural(R.plurals.track_count, r.songs.size), if (r.albums.isEmpty()) "" else appPlural(R.plurals.album_count, r.albums.size))
-            add(score(it.name) to Hero("artist", it.id, label(appString(R.string.text_artist_6c3f3d)), it.name, "", found, it.imageUrl, accentFor(it.id)))
+            add(score(it.name) to Hero("artist", it.id, appString(R.string.text_artist_6c3f3d), it.name, "", found, it.imageUrl, accentFor(it.id)))
         }
         r.albums.firstOrNull()?.let {
             val detail = line(if (it.year > 0) it.year.toString() else "", if (it.songCount > 0) appPlural(R.plurals.track_count, it.songCount) else "")
-            add(score(it.title) to Hero("album", it.id, label(it.typeLabel.localizedMediaType()), it.title, it.artist, detail, it.artworkUrl, accentFor(it.id)))
+            add(score(it.title) to Hero("album", it.id, it.typeLabel.localizedMediaType(), it.title, it.artist, detail, it.artworkUrl, accentFor(it.id)))
         }
-        r.songs.firstOrNull()?.let { add(score(it.title) to Hero("song", it.id, label(appString(R.string.text_song_bd1189)), it.title, it.artist, it.album, it.artworkUrl, it.accent)) }
+        r.songs.firstOrNull()?.let { add(score(it.title) to Hero("song", it.id, appString(R.string.text_song_bd1189), it.title, it.artist, it.album, it.artworkUrl, it.accent)) }
         r.playlists.firstOrNull()?.let {
-            add(score(it.title) to Hero("playlist", it.id, label(appString(R.string.text_playlist_cd95b4)), it.title, it.subtitle,
+            add(score(it.title) to Hero("playlist", it.id, appString(R.string.text_playlist_cd95b4), it.title, it.subtitle,
                 if (it.songCount > 0) appPlural(R.plurals.track_count, it.songCount) else "", it.coverUrl, it.accent))
         }
     }.sortedByDescending { it.first }.map { it.second }
@@ -175,6 +173,7 @@ internal class SearchParts(
     val onSubmit: () -> Unit,
     val onVoice: () -> Unit,
     val onSelectSource: (String) -> Unit,
+    val onToggleLongForm: () -> Unit,
     val onRecent: (String) -> Unit,
     val onRemoveRecent: (String) -> Unit,
     val onClearRecents: () -> Unit,
@@ -291,7 +290,8 @@ internal fun SearchNotice(shown: SearchPane) {
     when (shown.kind) {
         Pane.ERROR -> EmptyState(Icons.Outlined.ErrorOutline, appString(R.string.text_search_unavailable_c32b9f), Modifier.fillMaxSize(), subtitle = shown.state.error)
         Pane.LOADING -> LoadingState(Modifier.height(240.dp))
-        Pane.NONE -> EmptyState(Icons.Outlined.SearchOff, appString(R.string.text_no_results_b993b0), Modifier.fillMaxSize(), subtitle = appString(R.string.text_nothing_matched_f74d36, (shown.state.query)))
+        Pane.NONE -> EmptyState(Icons.Outlined.SearchOff, appString(R.string.text_no_results_b993b0), Modifier.fillMaxSize(),
+            subtitle = shown.state.query.takeIf { it.isNotBlank() }?.let { appString(R.string.text_nothing_matched_f74d36, it) })
         else -> EmptyState(Icons.Filled.Search, appString(R.string.text_search_your_library_d9fa3f), Modifier.fillMaxSize(), subtitle = appString(R.string.text_find_any_artist_album_song_or_playlist_9fcb23))
     }
 }
@@ -358,17 +358,19 @@ fun SearchScreen(
     onClearRecents: () -> Unit = {},
     onCommitSearch: () -> Unit = {},
     onSelectSource: (String) -> Unit = {},
+    onToggleLongForm: () -> Unit = {},
     jumpBackIn: List<Album> = emptyList(),
     onPlayCollection: (kind: String, id: String) -> Unit = { _, _ -> },
 ) {
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val results = state.results
     val keyboard = LocalSoftwareKeyboardController.current
-    var filter by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(SearchFilter.ALL) }
+    val initialFilter = if (state.longForm) SearchFilter.SONGS else SearchFilter.ALL
+    var filter by androidx.compose.runtime.saveable.rememberSaveable(state.longForm) { mutableStateOf(initialFilter) }
     var filterQuery by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(state.query) }
     // reset filter on new query so it can't strand on an empty section
     androidx.compose.runtime.LaunchedEffect(state.query) {
-        if (filterQuery != state.query) { filterQuery = state.query; filter = SearchFilter.ALL }
+        if (filterQuery != state.query) { filterQuery = state.query; filter = initialFilter }
     }
     val tablet = com.aurora.music.ui.layout.LocalWindowLayout.current.useNavigationRail
     val glass = com.aurora.music.ui.theme.isGlassTheme()
@@ -389,7 +391,7 @@ fun SearchScreen(
     val empty = results.songs.isEmpty() && results.albums.isEmpty() && results.artists.isEmpty() && results.playlists.isEmpty()
     val kind = when {
         state.error != null -> Pane.ERROR
-        state.query.isBlank() -> if (recentSearches.isEmpty()) Pane.HINT else Pane.RECENTS
+        state.query.isBlank() && !state.longForm -> if (recentSearches.isEmpty()) Pane.HINT else Pane.RECENTS
         state.loading && empty -> Pane.LOADING
         empty -> Pane.NONE
         else -> Pane.RESULTS
@@ -399,6 +401,7 @@ fun SearchScreen(
         state, pane, filter, { filter = it }, jumpBackIn, contentPadding.calculateBottomPadding() + 24.dp,
         likedIds, currentSongId, isPlaying, downloadedIds, canDownload,
         onQuery = onQuery, onSubmit = onCommitSearch, onVoice = ::launchVoice, onSelectSource = onSelectSource,
+        onToggleLongForm = onToggleLongForm,
         onRecent = onRecentClick, onRemoveRecent = onRemoveRecent, onClearRecents = onClearRecents,
         onPlayAll = { songs, i -> commitAnd { onPlayAll(songs, i) } },
         onOpen = { k, id -> commitAnd { onOpenDetail(k, id) } },
@@ -476,6 +479,7 @@ fun SearchScreen(
             ),
         )
 
+        parts.SoundCloudFilter(Modifier.padding(horizontal = 16.dp))
         // the loader below only covers an empty list, so a refresh over old results shows here
         Box(Modifier.fillMaxWidth().height(12.dp), contentAlignment = Alignment.Center) {
             if (state.loading && !empty) androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(2.dp))
@@ -499,6 +503,14 @@ fun SearchScreen(
         }
         }
     }
+    }
+}
+
+@Composable
+internal fun SearchParts.SoundCloudFilter(modifier: Modifier = Modifier) {
+    if (state.selectedSource == "soundcloud") {
+        androidx.compose.material3.FilterChip(selected = state.longForm, onClick = onToggleLongForm, modifier = modifier,
+            label = { Text(appString(R.string.soundcloud_dj_sets_podcasts)) })
     }
 }
 

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_offline">"Çevrimdışı dinlemeye hazır"</string>
+    <string name="playlist_offline_count">"%2$d parçadan %1$d tanesi çevrimdışı kullanılabilir"</string>
+    <string name="playlist_offline_device_count">"Bu cihazda kullanılabilen parça sayısı: %1$d"</string>
+    <string name="playlist_offline_liked_go_online">"Beğendiğin tüm şarkıları kontrol etmek için internete bağlan."</string>
+    <string name="playlist_offline_checking">"Parçalar kontrol ediliyor…"</string>
+    <string name="playlist_offline_missing">"Henüz indirilmedi"</string>
+    <string name="playlist_offline_downloading">"İndiriliyor"</string>
+    <string name="playlist_offline_failed">"İndirme başarısız"</string>
+    <string name="playlist_offline_unavailable">"Bu kaynakta kullanılamıyor"</string>
+    <string name="playlist_offline_unlisted">"Bu kaynakta kullanılamayan parça sayısı: %1$d"</string>
+    <string name="playlist_offline_unchecked">"Kontrol edilecek parça sayısı: %1$d"</string>
+    <string name="playlist_offline_check_again">"Tekrar kontrol et"</string>
+    <string name="playlist_offline_download_missing">"Eksik parçaları indir"</string>
+    <string name="playlist_offline_stop">"İndirmeyi durdur"</string>
+    <string name="playlist_offline_network">"İndirmeye izin verilen bir ağ üzerinden internete bağlan."</string>
+    <string name="playlist_offline_none_downloadable">"Eksik parçaların hiçbiri bu kaynaktan indirilemiyor."</string>
+</resources>

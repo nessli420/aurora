@@ -41,6 +41,21 @@ class MergedSoundCloudTest {
             }
         } as MediaBackend
 
+    @Test fun longFormSearchOnlyRoutesToSoundCloudAndClearsWhenItsSourceDisappears() = runBlocking {
+        val localSearches = mutableListOf<String>()
+        val other = source(local, listOf(localSong), localSearches)
+        val merged = MergedBackend(listOf(other, source(soundcloud, listOf(scSong))), local)
+        val found = merged.search("", SOUNDCLOUD_LONG_FORM).songs.single()
+        assertEquals(ServerType.SOUNDCLOUD, merged.sourceType(found))
+        assertEquals("https://cdn.example/275215991/playlist.m3u8", merged.downloadUrl(found.id, 0, true))
+        assertTrue(MergedBackend(listOf(other), local).search("", SOUNDCLOUD_LONG_FORM).songs.isEmpty())
+        assertTrue(localSearches.isEmpty())
+
+        val scope = com.aurora.music.viewmodel.SearchUiState(selectedSource = "soundcloud", longForm = true)
+        assertEquals(SOUNDCLOUD_LONG_FORM, scope.withSources(merged.searchSources).searchSource)
+        assertFalse(scope.withSources(emptyList()).longForm)
+    }
+
     @Test fun soundcloudJoinsTheMergeAsItsOwnCatalogue() = runBlocking {
         assertTrue(ServerType.SOUNDCLOUD.supportsMergedLibrary && ServerType.SOUNDCLOUD.isCatalogue)
         val searches = mutableListOf<String>()

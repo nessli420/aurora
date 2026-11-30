@@ -70,8 +70,8 @@ class AppleMusicBackend(
         val added = async { runCatching { api.get("/v1/me/library/recently-added?limit=25").data() }.getOrDefault(emptyList()) }
         val picks = async { runCatching { api.get("/v1/me/recommendations?limit=10").data() }.getOrDefault(emptyList()) }
         listOfNotNull(
-            shelf("am-played", "Recently played", played.await()),
-            shelf("am-added", "Recently added", added.await()),
+            shelf("am-played", "Recently Played", played.await()),
+            shelf("am-added", "Recently Added", added.await()),
         ) + picks.await().mapNotNull { pick ->
             shelf("am-${pick.string("id")}", pick.obj("attributes").obj("title").string("stringForDisplay"), pick.related("contents"))
         }

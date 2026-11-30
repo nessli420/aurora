@@ -11,6 +11,8 @@ internal data class SettingsSearchEntry(@StringRes val title: Int, @StringRes va
 internal object SettingsSearchIndex {
     private fun e(@StringRes title: Int, @StringRes subtitle: Int?, route: String?) = SettingsSearchEntry(title, subtitle, route)
 
+    val soundCloudVerification = e(R.string.soundcloud_verify, R.string.soundcloud_captcha_hint, Routes.SETTINGS_ACCOUNTS)
+
     val rows: List<SettingsSearchEntry> = listOf(
         e(R.string.language_title, null, Routes.SETTINGS_LANGUAGE),
         e(R.string.about_website, null, Routes.SETTINGS_ABOUT),
@@ -186,5 +188,7 @@ internal object SettingsSearchIndex {
         e(R.string.text_sensitivity_031cfc, null, Routes.SETTINGS_VISUALIZER),
         e(R.string.text_audio_output_2b89cc, R.string.text_choose_a_device_or_output_mode_72ff69, Routes.SIGNAL_PATH),
         e(R.string.text_copy_diagnostic_report_7c8feb, R.string.text_playback_formats_and_processing_no_account_credentials_9d08c4, Routes.SIGNAL_PATH),
-    )
+    ) + if (com.aurora.music.BuildConfig.BUILD_TYPE == "sdCardTest") {
+        listOf(e(R.string.local_folders_copy_report, null, Routes.SETTINGS_SOURCES))
+    } else emptyList()
 }

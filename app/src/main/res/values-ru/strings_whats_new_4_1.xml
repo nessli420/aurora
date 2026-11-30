@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_offline_title">"Готово к прослушиванию офлайн"</string>
+    <string name="whats_new_offline_body">"Откройте ⋮ в плейлисте или в любимых треках, чтобы узнать, какие песни сохранены. Можно скачать недостающие треки, остановить загрузку и продолжить позже."</string>
+    <string name="whats_new_liked_artwork">"У «Любимых треков» теперь обложка с сердцем в цветах вашей темы."</string>
+    <string name="whats_new_home_greeting">"Приветствие на главной странице стало крупнее, и его легче читать."</string>
+    <string name="whats_new_windows_name">"В Windows и на панели задач приложение теперь называется Aurora."</string>
+    <string name="whats_new_find_playing">"Команда «Показать в плейлисте» переносит к треку, который сейчас играет."</string>
+    <string name="whats_new_undo_queue">"Если вы заменили очередь воспроизведения, отмените изменение, чтобы вернуть прежнюю очередь."</string>
+    <string name="whats_new_library_all_body">"Выберите «Все» в медиатеке, чтобы увидеть треки, плейлисты, альбомы и исполнителей из всех источников в одном месте."</string>
+    <string name="whats_new_soundcloud_body">"Выберите SoundCloud в поиске, чтобы найти диджейские сеты и подкасты. Список понравившегося обновляется сразу после нажатия на сердечко."</string>
+    <string name="whats_new_recaps_title">"Итоги прослушивания"</string>
+    <string name="whats_new_recaps_body">"Вспомните свой музыкальный месяц или год с историями в статистике прослушивания."</string>
+    <string name="whats_new_sd_folder_body">"Выберите папку с музыкой на SD-карте. Aurora найдёт и воспроизведёт файлы FLAC, даже если Android ещё не добавил их в индекс."</string>
+    <string name="whats_new_android_auto">"Android Auto может начать воспроизведение или продолжить сохранённую очередь, даже когда Aurora закрыта."</string>
+    <string name="whats_new_album_order">"Скачанные из Navidrome альбомы сохраняют исходный порядок треков без подключения к сети."</string>
+    <string name="whats_new_playlist_autosave">"Включите автоматическое скачивание в меню ⋮ плейлиста, чтобы сохранять новые треки по мере добавления."</string>
+    <string name="whats_new_seek">"Откройте меню ⋮ в плеере, чтобы перемотать на 10 секунд назад или вперёд."</string>
+    <string name="whats_new_playing_indicator">"Анимированные полоски отмечают трек, который сейчас играет."</string>
+    <string name="whats_new_panes">"Перетаскивайте разделитель в медиатеке, чтобы плавно менять размер обеих панелей."</string>
+</resources>

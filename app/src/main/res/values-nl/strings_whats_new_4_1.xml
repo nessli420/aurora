@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_offline_title">"Klaar voor offline luisteren"</string>
+    <string name="whats_new_offline_body">"Open ⋮ in een afspeellijst of je favoriete nummers om te zien wat is opgeslagen. Download ontbrekende nummers, stop de download en ga later verder."</string>
+    <string name="whats_new_liked_artwork">"De hoes van ‘Leuke nummers’ toont nu een hart in de kleuren van je thema."</string>
+    <string name="whats_new_home_greeting">"De begroeting op het startscherm is groter en makkelijker te lezen."</string>
+    <string name="whats_new_windows_name">"In Windows heet de app nu Aurora, ook op de taakbalk."</string>
+    <string name="whats_new_find_playing">"Met Tonen in afspeellijst spring je direct naar het nummer dat wordt afgespeeld."</string>
+    <string name="whats_new_undo_queue">"Heb je de wachtrij vervangen? Maak dit ongedaan om de vorige wachtrij terug te krijgen."</string>
+    <string name="whats_new_library_all_body">"Kies Alles in je bibliotheek om nummers, afspeellijsten, albums en artiesten uit al je bronnen bij elkaar te zien."</string>
+    <string name="whats_new_soundcloud_body">"Kies SoundCloud bij Zoeken om dj-sets en podcasts te ontdekken. Je likes worden bijgewerkt zodra je op het hartje tikt."</string>
+    <string name="whats_new_recaps_title">"Luisteroverzichten"</string>
+    <string name="whats_new_recaps_body">"Beleef je muziekmaand of -jaar opnieuw met de verhalen in je luisterstatistieken."</string>
+    <string name="whats_new_sd_folder_body">"Kies een muziekmap op je SD-kaart. Aurora vindt en speelt FLAC-bestanden, ook als Android ze nog niet heeft geïndexeerd."</string>
+    <string name="whats_new_android_auto">"Android Auto kan muziek starten of je opgeslagen wachtrij hervatten wanneer Aurora gesloten is."</string>
+    <string name="whats_new_album_order">"Gedownloade Navidrome-albums behouden offline hun oorspronkelijke nummervolgorde."</string>
+    <string name="whats_new_playlist_autosave">"Zet automatische downloads aan in het ⋮-menu van een afspeellijst om nieuwe nummers op te slaan zodra ze worden toegevoegd."</string>
+    <string name="whats_new_seek">"Open ⋮ in de speler om 10 seconden terug of vooruit te springen."</string>
+    <string name="whats_new_playing_indicator">"Bewegende balkjes geven aan welk nummer wordt afgespeeld."</string>
+    <string name="whats_new_panes">"Versleep de scheidingslijn in je bibliotheek om beide panelen vloeiend te vergroten of te verkleinen."</string>
+</resources>

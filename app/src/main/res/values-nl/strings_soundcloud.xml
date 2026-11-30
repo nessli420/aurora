@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="soundcloud_dj_sets_podcasts">"DJ-sets en podcasts"</string>
     <string name="soundcloud_card_detail">"Je likes, playlists en feed"</string>
     <string name="soundcloud_connect_title">"SoundCloud koppelen"</string>
     <string name="soundcloud_connect_subtitle">"Je likes, playlists en de artiesten die je volgt"</string>
@@ -20,9 +21,9 @@
     <string name="comment_post">"Plaatsen"</string>
     <string name="comment_failed">"Je reactie kon niet worden geplaatst. Probeer het opnieuw."</string>
     <string name="soundcloud_verify">"SoundCloud verifiëren"</string>
-    <string name="soundcloud_verify_detail">"Verstuurt likes en volgacties die wachten. SoundCloud kan eerst vragen te bewijzen dat je een mens bent."</string>
-    <string name="soundcloud_verify_done">"SoundCloud is bijgewerkt."</string>
-    <string name="soundcloud_verify_failed">"SoundCloud moet je nog verifiëren. Probeer het opnieuw."</string>
-    <string name="soundcloud_verify_waiting">"Wachtend: %1$d"</string>
-    <string name="comment_needs_verify">"SoundCloud wil controleren of je een mens bent. Ga naar Instellingen → Accounts en kies SoundCloud verifiëren."</string>
+    <string name="soundcloud_sync_queued">"Wacht op synchronisatie"</string>
+    <string name="soundcloud_sync_active">"Wijzigingen synchroniseren"</string>
+    <string name="soundcloud_sync_check">"Verificatie vereist"</string>
+    <string name="soundcloud_sync_signin">"Inloggen vereist"</string>
+    <string name="comment_needs_verify">"SoundCloud vraagt om een menselijke controle. Open SoundCloud, voltooi de controle en probeer het opnieuw."</string>
 </resources>

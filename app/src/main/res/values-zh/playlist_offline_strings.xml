@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_offline">离线收听准备</string>
+    <string name="playlist_offline_count">共 %2$d 首，%1$d 首可离线播放</string>
+    <string name="playlist_offline_device_count">此设备可播放 %1$d 首</string>
+    <string name="playlist_offline_liked_go_online">请连接网络以检查所有喜欢的歌曲。</string>
+    <string name="playlist_offline_checking">正在检查曲目…</string>
+    <string name="playlist_offline_missing">尚未下载</string>
+    <string name="playlist_offline_downloading">正在下载</string>
+    <string name="playlist_offline_failed">下载失败</string>
+    <string name="playlist_offline_unavailable">此来源不可用</string>
+    <string name="playlist_offline_unlisted">此来源无法提供的曲目：%1$d 首</string>
+    <string name="playlist_offline_unchecked">仍待检查的曲目：%1$d 首</string>
+    <string name="playlist_offline_check_again">重新检查</string>
+    <string name="playlist_offline_download_missing">下载尚未保存的曲目</string>
+    <string name="playlist_offline_stop">停止下载</string>
+    <string name="playlist_offline_network">请连接到允许下载的网络。</string>
+    <string name="playlist_offline_none_downloadable">尚未保存的曲目均无法从此来源下载。</string>
+</resources>

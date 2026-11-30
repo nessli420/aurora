@@ -37,6 +37,7 @@ class AuroraApplication : Application(), coil.ImageLoaderFactory, androidx.lifec
 
     override fun onCreate() {
         super.onCreate()
+        com.aurora.music.data.artwork.ArtworkUrls.useAndroidApplicationId(packageName)
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityStarted(activity: Activity) { startedActivities++ }
             override fun onActivityStopped(activity: Activity) { startedActivities-- }

@@ -117,7 +117,6 @@ fun SettingsScreen(
     onOpenRoute: (String) -> Unit = {},
 ) {
     var query by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
-    val searchHits = rememberSettingsSearchHits()
     val container = LocalDesktopContainer.current
     val session by container.settingsStore.session.collectAsStateWithLifecycle(initialValue = null)
     val simpleMode by container.settingsStore.simpleMode.collectAsStateWithLifecycle(initialValue = false)
@@ -129,15 +128,9 @@ fun SettingsScreen(
     val signalSummary by remember(player, language) { player.signalPath.map { it.settingsSummary() }.distinctUntilChanged() }
         .collectAsStateWithLifecycle(initialValue = player.signalPath.value.settingsSummary())
     val serverBadge = when (session?.type) {
-        com.aurora.music.data.ServerType.SPOTIFY -> "SPOTIFY"
-        com.aurora.music.data.ServerType.YOUTUBE_MUSIC -> "YOUTUBE MUSIC"
-        com.aurora.music.data.ServerType.SOUNDCLOUD -> "SOUNDCLOUD"
-        com.aurora.music.data.ServerType.APPLE_MUSIC -> "APPLE MUSIC"
-        com.aurora.music.data.ServerType.JELLYFIN -> "JELLYFIN"
-        com.aurora.music.data.ServerType.PLEX -> "PLEX"
         com.aurora.music.data.ServerType.LOCAL -> appString(R.string.text_local_9be340)
         com.aurora.music.data.ServerType.EXTENSION -> appString(R.string.text_extension_f88c4d)
-        else -> "NAVIDROME"
+        else -> session?.typeLabel ?: "Navidrome"
     }
 
     CompositionLocalProvider(LocalSettingsListPane provides (LocalSelectedSettingsRoute.current != null)) {
@@ -150,7 +143,7 @@ fun SettingsScreen(
             SettingsList(contentPadding) {
                 if (query.isNotBlank()) {
                     item {
-                        SettingsSearchResults(query, searchHits) { hit ->
+                    SettingsSearchResults(query, rememberSettingsSearchHits(container)) { hit ->
                             when {
                                 hit.route != null -> onOpenRoute(hit.route)
                                 hit.titleRes == R.string.onboarding_replay_title && onReplayTour != null -> onReplayTour()

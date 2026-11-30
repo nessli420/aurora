@@ -317,6 +317,7 @@ private fun Shell(
     // equal appearances keep one instance, so the nav graph builder that captures it stays the same
     val profileAppearance = rememberProfileAppearance(session).let { remember(it) { it } }
     val currentServer = session?.server ?: ""
+    val serverDisplayName = if (localMode) appString(R.string.text_on_this_device_a7f962) else currentServer
     val allPins by store.pins.collectAsStateWithLifecycle(initialValue = emptyList())
     val pins = remember(allPins, currentServer) { allPins.filter { it.serverId == currentServer } }
     val offlineMode by container.offline.collectAsStateWithLifecycle()
@@ -356,13 +357,6 @@ private fun Shell(
 
     val snackbarHostState = remember { SnackbarHostState() }
     val queueUndo by player.queueUndo.collectAsStateWithLifecycle()
-    LaunchedEffect(player, queueUndo) {
-        val token = queueUndo ?: return@LaunchedEffect
-        snackbarHostState.currentSnackbarData?.dismiss()
-        if (snackbarHostState.showSnackbar(appString(R.string.queue_replaced), appString(R.string.text_undo_39fc72),
-                duration = SnackbarDuration.Long) == androidx.compose.material3.SnackbarResult.ActionPerformed)
-            player.undoQueueReplacement(token)
-    }
     val connect = com.aurora.music.desktop.connect.LocalConnect.current
     LaunchedEffect(container, player, connect) {
         val mixSaves = container.madeForYou.saved.map { appString(if (it) R.string.foryou_saved else R.string.foryou_removed) }
@@ -1108,7 +1102,7 @@ private fun Shell(
                 TabletSidebar(
                     currentRoute = currentRoute,
                     username = profileAppearance.name,
-                    server = session?.server ?: "",
+                    server = serverDisplayName,
                     avatarUrl = profileAppearance.avatarUrl,
                     layout = navLayout,
                     onOpen = { item -> closeDrawerThen { openNavItem(item) } },
@@ -1140,7 +1134,7 @@ private fun Shell(
                         TabletSidebar(
                             currentRoute = currentRoute,
                             username = profileAppearance.name,
-                            server = session?.server ?: "",
+                            server = serverDisplayName,
                             avatarUrl = profileAppearance.avatarUrl,
                             layout = navLayout,
                             onOpen = { openNavItem(it) },
@@ -1349,6 +1343,7 @@ private fun Shell(
                                     isPlaying = playerState.isPlaying,
                                     onQuery = searchVM::onQuery,
                                     onSelectSource = searchVM::selectSource,
+                                    onToggleLongForm = searchVM::toggleLongForm,
                                     onPlayAll = { songs, index -> player.playAll(songs, index) },
                                     onAddToQueue = { player.addToQueue(it); confirm(appString(R.string.text_added_to_queue_9d7749)) },
                                     onPlayNext = { player.playNext(it); confirm(appString(R.string.text_playing_next_b23445)) },
@@ -1583,7 +1578,7 @@ private fun Shell(
                                 ProfileScreen(
                                     contentPadding = inner,
                                     username = profileAppearance.name,
-                                    server = session?.server ?: "",
+                                    server = serverDisplayName,
                                     serverLabel = session?.typeLabel?.localizedMediaType() ?: "",
                                     avatarUrl = profileAppearance.avatarUrl,
                                     bannerUrl = profileAppearance.bannerUrl,
@@ -1644,7 +1639,7 @@ private fun Shell(
                                                 SettingsScreen(
                                                     contentPadding = inner,
                                                     username = profileAppearance.name,
-                                                    server = session?.server ?: "",
+                                                    server = serverDisplayName,
                                                     avatarUrl = profileAppearance.avatarUrl,
                                                     onBack = { navController.popBackStack() },
                                                     onOpenPlayback = { open(Routes.SETTINGS_PLAYBACK) },

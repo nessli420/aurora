@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="repost">"Repost"</string>
-    <string name="repost_remove">"Remove repost"</string>
+    <string name="repost_remove">"Remove Repost"</string>
     <string name="repost_done">"Reposted"</string>
     <string name="repost_removed">"Repost removed"</string>
     <string name="repost_failed">"Couldn't change this repost. Try again."</string>

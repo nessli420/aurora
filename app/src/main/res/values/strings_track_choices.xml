@@ -6,7 +6,7 @@
     <string name="match_failed">"Couldn’t search YouTube. Check your connection and try again."</string>
     <string name="match_none">"No videos found."</string>
     <string name="match_chosen">"Chosen"</string>
-    <string name="match_reset">"Reset to Automatic Match"</string>
+    <string name="match_reset">"Reset To Automatic Match"</string>
     <string name="match_reset_done">"Back to the automatic match"</string>
     <string name="match_saved">"Now plays “%1$s”"</string>
     <string name="hide_song">"Hide Song"</string>

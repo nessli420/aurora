@@ -1,8 +1,18 @@
 package com.aurora.music.data
 
+import com.aurora.music.data.remote.SubsonicClient
 import com.google.gson.Gson
+import com.google.gson.JsonParser
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import org.jaudiotagger.audio.AudioFileIO
+import org.jaudiotagger.tag.FieldKey
+import org.jaudiotagger.tag.id3.ID3v24Tag
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -17,6 +27,78 @@ class DownloadedLibraryTest {
             parentFile.mkdirs()
             writeText("audio $id")
         }.absolutePath, "", serverId = server)
+
+    private fun writeLegacyIndex(dir: File, tracks: List<DownloadedSong>) {
+        val oldIndex = JsonParser.parseString(Gson().toJson(tracks)).asJsonArray
+        oldIndex.forEach {
+            it.asJsonObject.remove("trackNumber")
+            it.asJsonObject.remove("discNumber")
+        }
+        File(dir, "index.json").writeText(oldIndex.toString())
+    }
+
+    @Test fun oldSavedAlbumUsesItsRecordedOrderInOfflineLibraryAndPlayback() = runBlocking {
+        val dir = folder.newFolder()
+        val session = Session("https://navidrome.example", "listener", "salt", "token")
+        val owner = PlaybackSourceIdentity.fromSession(session, "record")
+        val tracks = listOf("alpha", "zulu").map { entry(it, "record", dir, session.server).copy(playbackSource = owner) }
+        writeLegacyIndex(dir, tracks)
+        File(dir, "collections.json").writeText(Gson().toJson(listOf(
+            DownloadedCollection("record", "album", "Record", "", "", listOf("zulu", "missing", "alpha"), session.server, sourceProviderId = owner.providerId)
+        )))
+        val repo = MusicRepository({ null }, DownloadManager(dir, { it }, { null }), offlineProvider = { true })
+        val album = repo.allAlbums().single().id
+        assertEquals(listOf("zulu", "alpha"), repo.detail("album", album)!!.tracks.map { it.id })
+        assertEquals(listOf("zulu", "alpha"), repo.collectionTracks("album", album).map { it.id })
+        assertEquals(listOf("alpha", "zulu"), repo.songsPage(0, 10).map { it.id })
+    }
+
+    @Test fun individuallyDownloadedSubsonicTracksFollowDiscAndTrackNumbers() = runBlocking {
+        MockWebServer().use { server ->
+            val trackList = listOf(Triple("Zulu", 1, 1), Triple("Middle", 1, 2), Triple("Alpha", 2, 1))
+            val contents = trackList.joinToString(",") { (title, disc, track) ->
+                """{"id":"$title","title":"$title","albumId":"record","discNumber":$disc,"track":$track}"""
+            }
+            server.enqueue(MockResponse().setHeader("Content-Type", "application/json").setBody(
+                """{"subsonic-response":{"status":"ok","album":{"id":"record","name":"Record","song":[$contents]}}}"""
+            ))
+            val session = Session(server.url("/").toString().trimEnd('/'), "listener", "salt", "token")
+            val backend = SubsonicBackend(SubsonicClient(session), { 0 }, { it })
+            val songs = backend.detail("album", "record")!!.tracks
+            val expected = trackList.map { it.first }
+            assertEquals(expected, songs.map { it.title })
+            val manager = DownloadManager(folder.newFolder(), { it }, { it.byteInputStream() }, currentServerIdProvider = { session.server })
+            for (song in songs.reversed()) {
+                assertTrue(manager.downloadAll(listOf(song.copy(streamUrl = "file://fixture/${song.id}", artworkUrl = ""))))
+                withTimeout(5000) { manager.downloads.first { song.id in it } }
+            }
+            val repo = MusicRepository({ null }, manager, offlineProvider = { true })
+            assertEquals(expected, repo.detail("album", "record")!!.tracks.map { it.title })
+            assertEquals(expected, repo.detail(DOWNLOADED_ALBUM, "record")!!.tracks.map { it.title })
+        }
+    }
+
+    @Test fun oldLooseDownloadsRecoverPositionsFromTheirAudioTags() = runBlocking {
+        val dir = folder.newFolder()
+        val tracks = listOf("Zulu", "Alpha").mapIndexed { index, id ->
+            val song = entry(id, "record", dir).copy(suffix = "mp3")
+            val mp3 = folder.newFile("$id.mp3")
+            val frame = byteArrayOf(0xFF.toByte(), 0xFB.toByte(), 0x90.toByte(), 0)
+            mp3.writeBytes(ByteArray(417 * 10).also { bytes -> repeat(10) { frame.copyInto(bytes, it * 417) } })
+            AudioFileIO.read(mp3).apply {
+                tag = ID3v24Tag().apply {
+                    setField(FieldKey.TRACK, "1")
+                    setField(FieldKey.DISC_NO, (index + 1).toString())
+                }
+                commit()
+            }
+            mp3.copyTo(File(song.audioPath), overwrite = true)
+            song
+        }
+        writeLegacyIndex(dir, tracks.reversed())
+        val repo = MusicRepository({ null }, DownloadManager(dir, { it }, { null }), offlineProvider = { true })
+        assertEquals(listOf("Zulu", "Alpha"), repo.detail("album", "record")!!.tracks.map { it.id })
+    }
 
     @Test fun downloadsListsAllSavedSongsAndKeepsAlbumsAndPlaylistsAvailableSeparately() = runBlocking {
         val dir = folder.newFolder("downloads")

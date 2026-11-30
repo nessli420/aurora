@@ -1,6 +1,7 @@
 package com.aurora.music.ui.screens.settings
 
 import com.aurora.music.localization.appString
+import com.aurora.music.localization.localizedLabel
 import com.aurora.music.R
 
 import android.content.Context
@@ -84,7 +85,7 @@ fun AudioOutputSettingsScreen(
                     else -> AndroidMixerCapability.NOT_REPORTED
                 }
             }.getOrDefault(AndroidMixerCapability.NOT_REPORTED) else AndroidMixerCapability.NOT_REPORTED
-            AndroidOutputCapabilities(route.category?.label ?: appString(R.string.text_android_output_0a3516), runCatching { active.sampleRates.toList() }.getOrNull(), mixer)
+            AndroidOutputCapabilities(route.category?.localizedLabel ?: appString(R.string.text_android_output_0a3516), runCatching { active.sampleRates.toList() }.getOrNull(), mixer)
         }
     }
 

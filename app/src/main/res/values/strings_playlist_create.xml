@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="playlist_saved_to">"Saved to %1$s"</string>
-    <string name="playlist_save_to">"Save to"</string>
-    <string name="playlist_description_optional">"Description (optional)"</string>
+    <string name="playlist_save_to">"Save To"</string>
+    <string name="playlist_description_optional">"Description (Optional)"</string>
     <string name="playlist_local_hint">"Holds songs from every merged source"</string>
     <string name="playlist_smart_hint">"Fills itself from rules you set"</string>
 </resources>

@@ -656,7 +656,7 @@ private fun AllOverview(
                     items(pins.size) { i ->
                         val p = pins[i]
                         ShelfCard(
-                            title = p.title, subtitle = p.kind.replaceFirstChar { it.uppercase() }, art = p.coverUrl,
+                            title = p.title, subtitle = p.kind.localizedMediaType(), art = p.coverUrl,
                             accent = accentFor(p.id), circle = p.kind == "artist", badge = "",
                             width = 112.dp, selectionKey = "${p.kind}:${p.id}", likedSongs = p.kind == "liked",
                         ) { onOpenDetail(p.kind, p.id) }
@@ -689,7 +689,7 @@ private fun AllOverview(
                     items(state.albums.size) { i ->
                         val a = state.albums[i]
                         val label = a.typeLabel.localizedMediaType()
-                        ShelfCard(a.title, a.artist, a.artworkUrl, accentFor(a.id), badge = if (label == appString(R.string.text_album_dfb4c9)) "" else label.uppercase(java.util.Locale.getDefault()), selectionKey = "album:${a.id}") {
+                        ShelfCard(a.title, a.artist, a.artworkUrl, accentFor(a.id), badge = if (label == appString(R.string.text_album_dfb4c9)) "" else label, selectionKey = "album:${a.id}") {
                             onOpenDetail("album", a.id)
                         }
                     }
@@ -1131,7 +1131,7 @@ internal fun buildRows(state: LibraryUiState, filter: LibraryFilter, sort: Libra
         val label = it.typeLabel.localizedMediaType()
         LibRow(
             it.title, "$label • ${it.artist}", it.artworkUrl, accentFor(it.id), it.id, "album",
-            badge = if (label == albumLabel) "" else label.uppercase(java.util.Locale.getDefault()),
+            badge = if (label == albumLabel) "" else label,
             sortPlayCount = it.playCount, sortRecencySec = it.year.toLong(),
         )
     }

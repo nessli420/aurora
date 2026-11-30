@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="soundcloud_dj_sets_podcasts">"DJ set e podcast"</string>
     <string name="soundcloud_card_detail">"I tuoi Mi piace, playlist e feed"</string>
     <string name="soundcloud_connect_title">"Collega SoundCloud"</string>
     <string name="soundcloud_connect_subtitle">"I tuoi Mi piace, le playlist e gli artisti che segui"</string>
@@ -20,9 +21,9 @@
     <string name="comment_post">"Pubblica"</string>
     <string name="comment_failed">"Impossibile pubblicare il commento. Riprova."</string>
     <string name="soundcloud_verify">"Verifica SoundCloud"</string>
-    <string name="soundcloud_verify_detail">"Invia i Mi piace e i follow in attesa. SoundCloud potrebbe prima chiederti di dimostrare che sei umano."</string>
-    <string name="soundcloud_verify_done">"SoundCloud è aggiornato."</string>
-    <string name="soundcloud_verify_failed">"SoundCloud deve ancora verificarti. Riprova."</string>
-    <string name="soundcloud_verify_waiting">"In attesa: %1$d"</string>
-    <string name="comment_needs_verify">"SoundCloud vuole verificare che tu sia umano. Vai su Impostazioni → Account e scegli Verifica SoundCloud."</string>
+    <string name="soundcloud_sync_queued">"In attesa di sincronizzazione"</string>
+    <string name="soundcloud_sync_active">"Sincronizzazione in corso"</string>
+    <string name="soundcloud_sync_check">"Verifica richiesta"</string>
+    <string name="soundcloud_sync_signin">"Accesso richiesto"</string>
+    <string name="comment_needs_verify">"SoundCloud richiede una verifica umana. Apri SoundCloud, completa la verifica e riprova."</string>
 </resources>

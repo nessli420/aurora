@@ -246,7 +246,7 @@ internal fun isPublicArt(url: String): Boolean {
 
 internal fun discordActivity(song: Song, showAlbum: Boolean, activityName: String, positionSec: Float, now: Long = System.currentTimeMillis()): JsonObject {
     val album = if (showAlbum && song.album.isNotBlank()) " · ${song.album}" else ""
-    val artist = song.artist.ifBlank { "Unknown artist" }
+    val artist = song.artist.ifBlank { "Unknown Artist" }
     val activity = JsonObject().apply {
         addProperty("name", when (activityName) { "artist" -> artist; "song" -> song.title; else -> "Aurora" }.take(128))
         addProperty("type", 2)

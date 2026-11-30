@@ -225,6 +225,7 @@ internal class SearchParts(
     val onCommit: () -> Unit,
     val onFilter: (SearchFilter) -> Unit,
     val onSelectSource: (String) -> Unit,
+    val onToggleLongForm: () -> Unit,
     val onRecentClick: (String) -> Unit,
     val onRemoveRecent: (String) -> Unit,
     val onClearRecents: () -> Unit,
@@ -273,15 +274,17 @@ fun SearchScreen(
     onClearRecents: () -> Unit = {},
     onCommitSearch: () -> Unit = {},
     onSelectSource: (String) -> Unit = {},
+    onToggleLongForm: () -> Unit = {},
     jumpBackIn: List<Album> = emptyList(),
     onPlayCollection: ((kind: String, id: String, shuffle: Boolean) -> Unit)? = null,
 ) {
     val results = state.results
-    var filter by rememberSaveable { mutableStateOf(SearchFilter.ALL) }
+    val initialFilter = if (state.longForm) SearchFilter.SONGS else SearchFilter.ALL
+    var filter by rememberSaveable(state.longForm) { mutableStateOf(initialFilter) }
     var filterQuery by rememberSaveable { mutableStateOf(state.query) }
     // reset filter on new query so it can't strand on an empty section
     LaunchedEffect(state.query) {
-        if (filterQuery != state.query) { filterQuery = state.query; filter = SearchFilter.ALL }
+        if (filterQuery != state.query) { filterQuery = state.query; filter = initialFilter }
     }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
@@ -290,7 +293,7 @@ fun SearchScreen(
     val empty = results.songs.isEmpty() && results.albums.isEmpty() && results.artists.isEmpty() && results.playlists.isEmpty()
     val kind = when {
         state.error != null -> Pane.ERROR
-        state.query.isBlank() -> if (recentSearches.isEmpty()) Pane.HINT else Pane.RECENTS
+        state.query.isBlank() && !state.longForm -> if (recentSearches.isEmpty()) Pane.HINT else Pane.RECENTS
         state.loading && empty -> Pane.LOADING
         empty -> Pane.NONE
         else -> Pane.RESULTS
@@ -301,6 +304,7 @@ fun SearchScreen(
     val parts = SearchParts(
         state, pane, held[0], filter, jumpBackIn, contentPadding, focus, likedIds, currentSongId, isPlaying, downloadedIds, canDownload,
         onQuery = onQuery, onCommit = onCommitSearch, onFilter = { filter = it }, onSelectSource = onSelectSource,
+        onToggleLongForm = onToggleLongForm,
         onRecentClick = onRecentClick, onRemoveRecent = onRemoveRecent, onClearRecents = onClearRecents,
         onPlayAll = { songs, i -> commitAnd { onPlayAll(songs, i) } },
         onOpenDetail = { k, id -> commitAnd { onOpenDetail(k, id) } },
@@ -346,6 +350,7 @@ fun SearchScreen(
             }
         }
 
+        parts.SoundCloudFilter(Modifier.padding(horizontal = gutter))
         Spacer(Modifier.height(16.dp))
 
         SearchPanes(pane) { shown ->
@@ -379,7 +384,8 @@ internal fun SearchNotice(pane: SearchPane, modifier: Modifier = Modifier) = whe
         Box(Modifier.fillMaxWidth().height(240.dp), contentAlignment = Alignment.Center) {
             LottieLoader(modifier = Modifier.size(72.dp))
         }
-    Pane.NONE -> EmptyState(Icons.Outlined.SearchOff, appString(R.string.text_no_results_b993b0), modifier, subtitle = appString(R.string.text_nothing_matched_f74d36, (pane.state.query)))
+    Pane.NONE -> EmptyState(Icons.Outlined.SearchOff, appString(R.string.text_no_results_b993b0), modifier,
+        subtitle = pane.state.query.takeIf { it.isNotBlank() }?.let { appString(R.string.text_nothing_matched_f74d36, it) })
     else -> EmptyState(Icons.Filled.Search, appString(R.string.text_search_your_library_d9fa3f), modifier, subtitle = appString(R.string.text_find_any_artist_album_song_or_playlist_9fcb23))
 }
 
@@ -512,6 +518,14 @@ private fun SourcePicker(state: SearchUiState, onSelectSource: (String) -> Unit)
                     modifier = Modifier.size(20.dp))
             }
         }
+    }
+}
+
+@Composable
+internal fun SearchParts.SoundCloudFilter(modifier: Modifier = Modifier) {
+    if (state.selectedSource == "soundcloud") {
+        androidx.compose.material3.FilterChip(selected = state.longForm, onClick = onToggleLongForm, modifier = modifier,
+            label = { Text(appString(R.string.soundcloud_dj_sets_podcasts)) })
     }
 }
 

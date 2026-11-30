@@ -92,7 +92,7 @@ class SpotifyBackend internal constructor(
             if (!uri.startsWith("spotify:track:")) return@mapNotNull null
             val tid = uri.substringAfterLast(":")
             val title = t.string("title")
-            val artist = t.string("subtitle").ifBlank { "Unknown artist" }
+            val artist = t.string("subtitle").ifBlank { "Unknown Artist" }
             val durSec = ((t.get("duration")?.takeIf { it.isJsonPrimitive }?.let { runCatching { it.asNumber.toLong() }.getOrNull() } ?: 0L) / 1000).toInt()
             if (title.isBlank()) return@mapNotNull null
             localize(Song(
@@ -171,7 +171,7 @@ class SpotifyBackend internal constructor(
     }
 
     private fun SpTrack.toSong(fallbackArt: String = "", fallbackAlbum: String = "", fallbackAlbumId: String = ""): Song {
-        val artistName = artists?.mapNotNull { it.name }?.joinToString(", ")?.ifBlank { null } ?: "Unknown artist"
+        val artistName = artists?.mapNotNull { it.name }?.joinToString(", ")?.ifBlank { null } ?: "Unknown Artist"
         val art = img(album?.images).ifBlank { fallbackArt }
         val durSec = (durationMs / 1000).toInt()
         val sid = id ?: ""

@@ -351,7 +351,7 @@ private fun StoryPlayer(window: RecapWindow, slides: List<StorySlide>, tracks: L
                 }
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("AURORA", Modifier.weight(1f).padding(start = 12.dp), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Black,
+                Text(appString(R.string.text_aurora_eeee9b), Modifier.weight(1f).padding(start = 12.dp), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Black,
                     letterSpacing = 3.sp, color = ink)
                 IconButton(onClick = { muted = !muted; soundtrack.muted = muted }) {
                     Icon(if (muted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
@@ -413,12 +413,12 @@ private fun SlideFrame(eyebrow: String?, active: Boolean, decor: @Composable Box
 
 // the highlighted box that labels a slide, wiped in from the left
 @Composable
-private fun Label(text: String, active: Boolean, order: Int, big: Boolean = false, upper: Boolean = true, modifier: Modifier = Modifier) {
+private fun Label(text: String, active: Boolean, order: Int, big: Boolean = false, spaced: Boolean = true, modifier: Modifier = Modifier) {
     val c = LocalStory.current
-    Text(if (upper) text.uppercase(Locale.getDefault()) else text,
+    Text(text,
         modifier.wipe(active, order).background(c.block).padding(horizontal = if (big) 14.dp else 10.dp, vertical = if (big) 6.dp else 4.dp),
         style = if (big) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Black,
-        color = c.blockInk, letterSpacing = if (upper) 1.5.sp else 0.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        color = c.blockInk, letterSpacing = if (spaced) 1.5.sp else 0.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
 }
 
 @Composable
@@ -520,7 +520,7 @@ private fun StorySlideContent(window: RecapWindow, slide: StorySlide, active: Bo
                     change >= 5 -> appString(R.string.story_more, change, before)
                     change <= -5 -> appString(R.string.story_less, -change, before)
                     else -> appString(R.string.story_same, before)
-                }, active, 4, upper = false)
+                }, active, 4, spaced = false)
             }
             if (slide.unknownTime > 0) Body(appString(R.string.history_import_stats_unknown), active, 5, type.bodySmall)
         }
@@ -532,7 +532,7 @@ private fun StorySlideContent(window: RecapWindow, slide: StorySlide, active: Bo
             Spacer(Modifier.height(4.dp))
             Big(slide.song.name, active, 2, 40.sp)
             if (slide.song.artist.isNotBlank()) Body(slide.song.artist, active, 3, type.titleLarge)
-            Label(appPlural(R.plurals.play_count, slide.song.plays) + " · " + listeningDuration(slide.song.millis), active, 4, upper = false)
+            Label(appPlural(R.plurals.play_count, slide.song.plays) + " · " + listeningDuration(slide.song.millis), active, 4, spaced = false)
         }
         is StorySlide.TopArtist -> SlideFrame(appString(R.string.story_top_artist), active, decor = { Ovals(c.ink.copy(alpha = .6f), active) }) {
             Framed(slide.artist.artwork, slide.artist.id.ifBlank { slide.artist.name }, true,
@@ -540,14 +540,14 @@ private fun StorySlideContent(window: RecapWindow, slide: StorySlide, active: Bo
             Spacer(Modifier.height(4.dp))
             Big(slide.artist.name, active, 2, 48.sp)
             Label(listOfNotNull(appPlural(R.plurals.play_count, slide.artist.plays),
-                slide.percent.takeIf { it > 0 }?.let { appString(R.string.story_artist_share, it) }).joinToString(" · "), active, 3, upper = false)
+                slide.percent.takeIf { it > 0 }?.let { appString(R.string.story_artist_share, it) }).joinToString(" · "), active, 3, spaced = false)
         }
         is StorySlide.Top -> SlideFrame(null, active, decor = { Keys(c.ink, active, Modifier.fillMaxSize().systemBarsPadding().padding(top = 66.dp)) }) { RankCard(slide, active) }
         is StorySlide.Months -> SlideFrame(appString(R.string.text_your_year_month_by_month_e19b5f), active, decor = {
             Keys(c.ink, active, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(66.dp))
         }) {
             Big(appString(R.string.story_months_best, Month.of(slide.best + 1).getDisplayName(DateStyle.FULL_STANDALONE, Locale.getDefault())), active, 1, 40.sp)
-            Label(listeningDuration(slide.millis[slide.best]), active, 2, upper = false)
+            Label(listeningDuration(slide.millis[slide.best]), active, 2, spaced = false)
             val max = slide.millis.max().coerceAtLeast(1)
             Row(Modifier.fillMaxWidth().height(210.dp).padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 slide.millis.forEachIndexed { i, ms ->
@@ -619,7 +619,7 @@ private fun StorySlideContent(window: RecapWindow, slide: StorySlide, active: Bo
                 Body(appString(R.string.story_discoveries_top), active, 6, type.bodyMedium)
                 slide.top.forEachIndexed { i, r ->
                     Row(Modifier.reveal(active, i + 7), verticalAlignment = Alignment.CenterVertically) {
-                        Label(r.name, active, i + 7, upper = false)
+                        Label(r.name, active, i + 7, spaced = false)
                         Text(appPlural(R.plurals.play_count, r.plays), Modifier.padding(start = 10.dp), style = type.bodyMedium, fontWeight = FontWeight.Bold,
                             color = c.ink.copy(alpha = .75f), maxLines = 1)
                     }
@@ -644,7 +644,7 @@ private fun StorySlideContent(window: RecapWindow, slide: StorySlide, active: Bo
             slide.badges.take(3).forEachIndexed { i, badge ->
                 val (title, fact) = badgeText(badge)
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Label(title, active, i + 5, upper = false)
+                    Label(title, active, i + 5, spaced = false)
                     Body(fact, active, i + 5, type.bodySmall)
                 }
             }
@@ -733,7 +733,7 @@ private fun RankCard(slide: StorySlide.Top, active: Boolean) {
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Framed(lead.artwork, lead.id.ifBlank { lead.name }, circle, Modifier.reveal(active, 2).size(124.dp))
                 Spacer(Modifier.height(2.dp))
-                Label(lead.name, active, 3, big = true, upper = false)
+                Label(lead.name, active, 3, big = true, spaced = false)
                 Text(sub(lead), style = type.titleSmall, fontWeight = FontWeight.Bold, color = card.ink.copy(alpha = .75f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             slide.items.drop(1).forEachIndexed { i, r ->
@@ -761,7 +761,7 @@ private fun Poster(slide: StorySlide.Outro, active: Boolean) {
     Box(Modifier.fillMaxWidth().background(outer.bg)) {
         Keys(outer.ink, active, Modifier.matchParentSize())
         Column(Modifier.padding(24.dp).fillMaxWidth().background(card.bg).border(2.dp, card.ink).padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("AURORA · " + slide.window.period.label.uppercase(Locale.getDefault()), style = type.labelMedium, letterSpacing = 2.sp, fontWeight = FontWeight.Black,
+            Text(appString(R.string.recap_share_title, slide.window.period.label), style = type.labelMedium, letterSpacing = 2.sp, fontWeight = FontWeight.Black,
                 color = card.ink.copy(alpha = .7f))
             Text(slide.window.label, style = type.headlineMedium, fontWeight = FontWeight.Black, color = card.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(NumberFormat.getIntegerInstance().format(slide.minutes), Modifier.padding(top = 6.dp),
@@ -773,7 +773,7 @@ private fun Poster(slide: StorySlide.Outro, active: Boolean) {
                 slide.genre?.let { appString(R.string.story_card_genre) to it }).forEach { (label, value) ->
                 Box(Modifier.fillMaxWidth().height(2.dp).background(card.ink))
                 Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(label.uppercase(Locale.getDefault()), Modifier.width(104.dp), style = type.labelSmall, letterSpacing = 1.sp, fontWeight = FontWeight.Black,
+                    Text(label, Modifier.width(104.dp), style = type.labelSmall, letterSpacing = 1.sp, fontWeight = FontWeight.Black,
                         color = card.ink.copy(alpha = .7f), maxLines = 2)
                     Text(value, Modifier.weight(1f), style = type.titleMedium, fontWeight = FontWeight.Black, color = card.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }

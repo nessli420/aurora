@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="library_switch_view">"Switch library to %1$s"</string>
-    <string name="liked_sources_title">"Liked songs from"</string>
+    <string name="library_switch_view">"Switch Library To %1$s"</string>
+    <string name="liked_sources_title">"Liked Songs From"</string>
     <string name="liked_sources_open">"Open"</string>
-    <string name="liked_sources_choose">"Choose sources"</string>
+    <string name="liked_sources_choose">"Choose Sources"</string>
 </resources>

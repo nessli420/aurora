@@ -51,14 +51,14 @@ data class MixClip(
 
 data class MixProject(
     val id: String = UUID.randomUUID().toString(),
-    val name: String = "Untitled mix",
+    val name: String = "Untitled Mix",
     val clips: List<MixClip> = emptyList(),
     val masterDb: Float = -1f,
     val protectPeaks: Boolean = true,
     val loop: Boolean = false,
 ) {
     val durationSec: Float get() = clips.maxOfOrNull { it.endSec } ?: 0f
-    fun normalized() = copy(name = name.trim().take(100).ifEmpty { "Untitled mix" },
+    fun normalized() = copy(name = name.trim().take(100).ifEmpty { "Untitled Mix" },
         clips = clips.map { it.normalized() }, masterDb = masterDb.finite(-1f).coerceIn(-60f, 0f))
     companion object { const val MAX_TRACKS = 10000; const val MAX_LAYERS = 8 }
 }

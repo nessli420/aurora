@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="local_folders_copy_report">"स्कैन रिपोर्ट कॉपी करें"</string>
+    <string name="local_folders_report_copied">"स्कैन रिपोर्ट कॉपी हो गई"</string>
+    <string name="local_folders_grant_access">"ऐक्सेस दें"</string>
     <string name="local_folders_title">"संगीत फ़ोल्डर"</string>
     <string name="local_folders_whole">"पूरा डिवाइस"</string>
     <string name="local_folders_whole_summary">"इस डिवाइस की सभी संगीत फ़ाइलें"</string>

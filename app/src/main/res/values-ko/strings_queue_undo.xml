@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="undo_queue_replacement">재생 대기열 교체 취소</string>
+</resources>

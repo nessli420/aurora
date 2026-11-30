@@ -12,44 +12,11 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.translate
-import com.aurora.music.ui.theme.AuroraRose
 
-private val EqualizerEasing = CubicBezierEasing(0.58f, 0f, 0.42f, 1f)
 private val LoaderEasing = CubicBezierEasing(0.6f, 0f, 0.4f, 1f)
-
-private val EqualizerBars = listOf(
-    floatArrayOf(1f, 0.3f, 1f, 0.55f, 1f),
-    floatArrayOf(0.55f, 1f, 0.4f, 1f, 0.55f),
-    floatArrayOf(1f, 0.45f, 1f, 0.3f, 1f),
-    floatArrayOf(0.4f, 1f, 0.6f, 1f, 0.4f),
-)
-
-@Composable
-fun LottieEqualizer(modifier: Modifier = Modifier, isPlaying: Boolean = true, phase: Float? = null) {
-    val progress = rememberLoopProgress(2000, isPlaying && phase == null)
-    Canvas(modifier) {
-        artboard { unit ->
-            val step = (phase ?: progress.value) * (EqualizerBars[0].size - 1)
-            val index = step.toInt().coerceAtMost(EqualizerBars[0].size - 2)
-            val fraction = EqualizerEasing.transform(step - index)
-            EqualizerBars.forEachIndexed { bar, heights ->
-                val scale = heights[index] + (heights[index + 1] - heights[index]) * fraction
-                val height = 80f * scale * unit
-                drawRoundRect(
-                    color = AuroraRose,
-                    topLeft = Offset((40f + 40f * bar - 9f) * unit, 150f * unit - height),
-                    size = Size(18f * unit, height),
-                    cornerRadius = CornerRadius(6f * unit, 6f * scale * unit),
-                )
-            }
-        }
-    }
-}
 
 @Composable
 fun LottieLoader(modifier: Modifier = Modifier) {
@@ -82,10 +49,9 @@ private inline fun DrawScope.artboard(draw: DrawScope.(unit: Float) -> Unit) {
 }
 
 @Composable
-private fun rememberLoopProgress(durationMillis: Int, playing: Boolean = true): State<Float> {
+private fun rememberLoopProgress(durationMillis: Int): State<Float> {
     val progress = remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(playing, durationMillis) {
-        if (!playing) return@LaunchedEffect
+    LaunchedEffect(durationMillis) {
         val start = progress.floatValue
         val origin = withInfiniteAnimationFrameMillis { it }
         // every frame repaints the whole window, so a small looping icon runs at a capped rate

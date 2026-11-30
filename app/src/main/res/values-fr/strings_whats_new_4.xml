@@ -1,13 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="whats_new_offline_title">"Prêt pour l’écoute hors connexion"</string>
-    <string name="whats_new_offline_body">"Ouvre ⋮ dans une playlist ou tes titres aimés pour voir ce qui est enregistré. Télécharge les titres manquants, arrête le téléchargement et reprends-le plus tard."</string>
-    <string name="whats_new_saved_tracks_title">"Tes titres téléchargés"</string>
-    <string name="whats_new_saved_tracks_body">"Ouvre Téléchargements dans ta bibliothèque pour accéder directement à tes titres. Trie-les par titre, artiste, album, date d’ajout ou durée."</string>
-    <string name="whats_new_playlist_play_title">"Choisis le mode de lecture"</string>
-    <string name="whats_new_playlist_play_body">"Si tu changes le mode aléatoire dans la playlist en cours de lecture, la file d’attente est aussitôt mise à jour. Si la lecture est en pause ou que tu ouvres une autre playlist, choisis un mode puis appuie sur Lecture."</string>
-    <string name="whats_new_find_playing">"Afficher dans la playlist te mène directement au titre en cours."</string>
-    <string name="whats_new_undo_queue">"Si tu remplaces la file d’attente, tu peux annuler pour retrouver la précédente."</string>
     <string name="whats_new_layouts_title">"Quatre dispositions"</string>
     <string name="whats_new_layouts_body">"Classique, Spotlight, Console et Drift organisent chacune l'Accueil et la bibliothèque à leur façon. Les barres, le lecteur plein écran et la recherche peuvent suivre ou avoir leur propre disposition."</string>
     <string name="whats_new_foryou_title">"Conçu pour vous"</string>

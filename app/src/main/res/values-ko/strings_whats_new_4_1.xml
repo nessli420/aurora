@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_offline_title">"오프라인 재생 준비"</string>
+    <string name="whats_new_offline_body">"재생목록이나 좋아요 표시한 곡에서 ⋮를 열어 저장된 곡을 확인하세요. 빠진 곡만 다운로드하고 중간에 멈췄다가 나중에 이어받을 수 있습니다."</string>
+    <string name="whats_new_liked_artwork">"‘좋아요 표시한 곡’의 커버가 테마 색상에 맞춘 하트로 바뀌었습니다."</string>
+    <string name="whats_new_home_greeting">"홈 화면의 인사말이 더 커져 읽기 편해졌습니다."</string>
+    <string name="whats_new_windows_name">"이제 Windows와 작업 표시줄에 앱 이름이 Aurora로 표시됩니다."</string>
+    <string name="whats_new_find_playing">"‘재생목록에서 보기’를 누르면 재생 중인 곡으로 바로 이동합니다."</string>
+    <string name="whats_new_undo_queue">"대기열을 교체한 뒤 실행 취소하면 이전 대기열로 돌아갑니다."</string>
+    <string name="whats_new_library_all_body">"내 라이브러리에서 ‘전체’를 선택하면 모든 소스의 노래, 재생목록, 앨범, 아티스트를 한곳에서 볼 수 있습니다."</string>
+    <string name="whats_new_soundcloud_body">"검색에서 SoundCloud를 선택해 DJ 세트와 팟캐스트를 둘러보세요. 하트를 누르면 좋아요 목록에 바로 반영됩니다."</string>
+    <string name="whats_new_recaps_title">"음악 감상 결산"</string>
+    <string name="whats_new_recaps_body">"감상 통계의 결산 스토리에서 한 달 또는 한 해 동안 들었던 음악을 다시 만나 보세요."</string>
+    <string name="whats_new_sd_folder_body">"SD 카드의 음악 폴더를 선택하세요. Android에서 아직 색인을 만들지 않은 FLAC 파일도 Aurora에서 찾아 재생할 수 있습니다."</string>
+    <string name="whats_new_android_auto">"Aurora가 닫혀 있어도 Android Auto에서 재생을 시작하거나 저장된 대기열을 이어서 재생할 수 있습니다."</string>
+    <string name="whats_new_album_order">"Navidrome에서 다운로드한 앨범은 오프라인에서도 원래 트랙 순서를 유지합니다."</string>
+    <string name="whats_new_playlist_autosave">"재생목록의 ⋮ 메뉴에서 자동 다운로드를 켜면 새로 추가되는 곡이 저장됩니다."</string>
+    <string name="whats_new_seek">"플레이어의 ⋮ 메뉴에서 10초 뒤로 또는 앞으로 이동할 수 있습니다."</string>
+    <string name="whats_new_playing_indicator">"움직이는 막대가 현재 재생 중인 곡을 표시합니다."</string>
+    <string name="whats_new_panes">"라이브러리에서 구분선을 드래그하면 양쪽 창의 크기가 부드럽게 바뀝니다."</string>
+</resources>

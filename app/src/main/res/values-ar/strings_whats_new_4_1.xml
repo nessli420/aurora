@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_offline_title">"جاهزة بلا إنترنت"</string>
+    <string name="whats_new_offline_body">"افتح ⋮ في قائمة تشغيل أو في الأغاني المفضلة لمعرفة ما حُفظ. يمكنك تنزيل الأغاني الناقصة وإيقاف التنزيل واستئنافه لاحقًا."</string>
+    <string name="whats_new_liked_artwork">"أصبح غلاف «الأغاني المعجب بها» قلبًا يتلوّن بألوان المظهر الذي تختاره."</string>
+    <string name="whats_new_home_greeting">"أصبحت التحية في الصفحة الرئيسية أكبر وأسهل قراءةً."</string>
+    <string name="whats_new_windows_name">"يظهر اسم التطبيق الآن في Windows وعلى شريط المهام باسم Aurora."</string>
+    <string name="whats_new_find_playing">"ينقلك خيار العرض في قائمة التشغيل مباشرةً إلى الأغنية التي تستمع إليها."</string>
+    <string name="whats_new_undo_queue">"يمكنك التراجع عن استبدال قائمة الانتظار لاستعادة القائمة السابقة."</string>
+    <string name="whats_new_library_all_body">"اختر «الكل» في مكتبتك لعرض الأغاني وقوائم التشغيل والألبومات والفنانين من كل مصادرك في مكان واحد."</string>
+    <string name="whats_new_soundcloud_body">"اختر SoundCloud في البحث لتصفّح مجموعات الدي جي والبودكاست. تتحدّث إعجاباتك فور الضغط على القلب."</string>
+    <string name="whats_new_recaps_title">"ملخّصات الاستماع"</string>
+    <string name="whats_new_recaps_body">"استعد ذكريات شهرك أو عامك الموسيقي مع قصص الملخّصات في إحصاءات الاستماع."</string>
+    <string name="whats_new_sd_folder_body">"اختر مجلد موسيقى على بطاقة SD. يستطيع Aurora العثور على ملفات FLAC وتشغيلها حتى لو لم يفهرسها Android بعد."</string>
+    <string name="whats_new_android_auto">"يمكن لـ Android Auto بدء التشغيل أو استئناف قائمة الانتظار المحفوظة حتى عندما يكون Aurora مغلقًا."</string>
+    <string name="whats_new_album_order">"تحتفظ الألبومات المنزّلة من Navidrome بترتيب مساراتها الأصلي عند الاستماع بلا اتصال."</string>
+    <string name="whats_new_playlist_autosave">"فعّل التنزيل التلقائي من قائمة ⋮ في قائمة التشغيل لحفظ المسارات الجديدة فور إضافتها."</string>
+    <string name="whats_new_seek">"افتح قائمة ⋮ في المشغّل للرجوع أو التقدّم ١٠ ثوانٍ."</string>
+    <string name="whats_new_playing_indicator">"تشير الأشرطة المتحركة إلى الأغنية قيد التشغيل."</string>
+    <string name="whats_new_panes">"اسحب الفاصل في مكتبتك لتغيير حجم اللوحتين بسلاسة."</string>
+</resources>

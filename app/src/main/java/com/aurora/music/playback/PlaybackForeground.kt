@@ -32,7 +32,7 @@ internal class PlaybackForeground(
             session()?.let { mediaNotification(it, it.player.isPlaying) }
             return
         }
-        notificationManager.createNotificationChannel(NotificationChannel("aurora_receiver", "Aurora receiver", NotificationManager.IMPORTANCE_LOW))
+        notificationManager.createNotificationChannel(NotificationChannel("aurora_receiver", "Aurora Receiver", NotificationManager.IMPORTANCE_LOW))
         val open = android.app.PendingIntent.getActivity(service, 91, android.content.Intent(service, com.aurora.music.MainActivity::class.java),
             android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE)
         val stop = android.app.PendingIntent.getService(service, 92, android.content.Intent(service, PlaybackService::class.java).setAction(ACTION_RECEIVER_STOP),
@@ -40,12 +40,12 @@ internal class PlaybackForeground(
         val transport = android.app.PendingIntent.getService(service, 93, android.content.Intent(service, PlaybackService::class.java).setAction(ACTION_PLAY_PAUSE),
             android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE)
         val builder = androidx.core.app.NotificationCompat.Builder(service, "aurora_receiver")
-            .setSmallIcon(com.aurora.music.R.drawable.ic_aurora_logo).setContentTitle("Aurora receiver")
+            .setSmallIcon(com.aurora.music.R.drawable.ic_aurora_logo).setContentTitle("Aurora Receiver")
             .setContentText(if (player.isPlaying) player.currentMediaItem?.mediaMetadata?.title?.toString() ?: "Playing" else "Ready for a paired device")
             .setContentIntent(open).setOngoing(true)
-            .addAction(0, "Turn off", stop)
+            .addAction(0, "Turn Off", stop)
         if (player.currentMediaItem != null) {
-            builder.setContentTitle(player.currentMediaItem?.mediaMetadata?.title?.toString() ?: "Aurora receiver")
+            builder.setContentTitle(player.currentMediaItem?.mediaMetadata?.title?.toString() ?: "Aurora Receiver")
                 .setContentText(player.currentMediaItem?.mediaMetadata?.artist?.toString().orEmpty())
                 .addAction(if (player.playWhenReady) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play,
                     if (player.playWhenReady) "Pause" else "Play", transport)
@@ -66,10 +66,10 @@ internal class PlaybackForeground(
         // media3 already holds the foreground while playing or buffering
         if (receiverForeground || (active.playWhenReady && active.playbackState != Player.STATE_IDLE && active.playbackState != Player.STATE_ENDED)) return
         val nm = service.getSystemService(NotificationManager::class.java) ?: return
-        nm.createNotificationChannel(NotificationChannel("aurora_alarm_start", "Alarm loading", NotificationManager.IMPORTANCE_LOW))
+        nm.createNotificationChannel(NotificationChannel("aurora_alarm_start", "Alarm Loading", NotificationManager.IMPORTANCE_LOW))
         val notification = androidx.core.app.NotificationCompat.Builder(service, "aurora_alarm_start")
             .setSmallIcon(com.aurora.music.R.drawable.ic_launcher_monochrome)
-            .setContentTitle("Aurora alarm")
+            .setContentTitle("Aurora Alarm")
             .build()
         alarmForeground = runCatching {
             if (android.os.Build.VERSION.SDK_INT >= 29) service.startForeground(ALARM_START_NOTIF_ID, notification,
@@ -99,7 +99,7 @@ internal class PlaybackForeground(
         )
         val notif = androidx.core.app.NotificationCompat.Builder(service, "aurora_alarm")
             .setSmallIcon(com.aurora.music.R.drawable.ic_launcher_monochrome)
-            .setContentTitle("Aurora alarm")
+            .setContentTitle("Aurora Alarm")
             .setContentText("Tap to dismiss")
             .setPriority(androidx.core.app.NotificationCompat.PRIORITY_MAX)
             .setCategory(androidx.core.app.NotificationCompat.CATEGORY_ALARM)

@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="local_folders_copy_report">"نسخ تقرير الفحص"</string>
+    <string name="local_folders_report_copied">"تم نسخ تقرير الفحص"</string>
+    <string name="local_folders_grant_access">"منح إذن الوصول"</string>
     <string name="local_folders_title">"مجلدات الموسيقى"</string>
     <string name="local_folders_whole">"الجهاز بالكامل"</string>
     <string name="local_folders_whole_summary">"كل ملفات الموسيقى على هذا الجهاز"</string>

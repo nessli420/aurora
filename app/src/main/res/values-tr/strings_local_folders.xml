@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="local_folders_copy_report">"Tarama Raporunu Kopyala"</string>
+    <string name="local_folders_report_copied">"Tarama raporu kopyalandı"</string>
+    <string name="local_folders_grant_access">"Erişime İzin Ver"</string>
     <string name="local_folders_title">"Müzik klasörleri"</string>
     <string name="local_folders_whole">"Tüm cihaz"</string>
     <string name="local_folders_whole_summary">"Bu cihazdaki tüm müzik dosyaları"</string>

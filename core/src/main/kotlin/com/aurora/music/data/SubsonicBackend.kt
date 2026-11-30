@@ -57,7 +57,7 @@ class SubsonicBackend(
         val base = Song(
             id = id,
             title = title,
-            artist = artist ?: "Unknown artist",
+            artist = artist ?: "Unknown Artist",
             album = album ?: "",
             artworkUrl = ArtworkUrls.subsonicCover(coverArt?.takeIf { it.isNotBlank() }?.let { c.coverArtUrl(it) }.orEmpty(),
                 artist.orEmpty(), album.orEmpty(), title, duration),
@@ -78,6 +78,8 @@ class SubsonicBackend(
             genre = genre ?: "",
             playCount = playCount,
             dateAddedSec = com.aurora.music.util.parseIsoEpochSec(created),
+            trackNumber = track,
+            discNumber = discNumber,
         )
         return localize(base)
     }
@@ -85,7 +87,7 @@ class SubsonicBackend(
     private fun AlbumDto.toModel(): Album = Album(
         id = id,
         title = name,
-        artist = displayArtist ?: artist ?: "Unknown artist",
+        artist = displayArtist ?: artist ?: "Unknown Artist",
         artworkUrl = ArtworkUrls.subsonicCover(coverArt?.takeIf { it.isNotBlank() }?.let { c.coverArtUrl(it) }.orEmpty(),
             displayArtist ?: artist.orEmpty(), name),
         year = year,

@@ -139,7 +139,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.time.DayOfWeek
 import java.time.LocalDate
-import java.util.Locale
 import kotlin.math.roundToInt
 
 private val Gap = 14.dp
@@ -461,7 +460,7 @@ internal fun ConsoleModule(
 
 @Composable
 internal fun ConsoleLabel(text: String, modifier: Modifier = Modifier) =
-    Eyebrow(text.uppercase(Locale.getDefault()), MaterialTheme.colorScheme.onSurfaceVariant, modifier, maxLines = 1)
+    Eyebrow(text, MaterialTheme.colorScheme.onSurfaceVariant, modifier, maxLines = 1)
 
 @Composable
 internal fun ConsoleSegments(labels: List<String>, selected: Int, modifier: Modifier = Modifier, hold: (Int) -> (() -> Unit)? = { null }, onSelect: (Int) -> Unit) {
@@ -595,7 +594,7 @@ internal fun SignalModule(onClick: (() -> Unit)?, modifier: Modifier = Modifier.
         if (stacked) Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) { nodes(Modifier.weight(1f).fillMaxWidth()) }
         else Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) { nodes(Modifier.weight(1f).fillMaxHeight()) }
         if (playing.id.isNotEmpty() && !stacked) Text(
-            listOf(appString(R.string.text_now_playing_586fa7).lowercase().replaceFirstChar { it.titlecase() }, playing.title, playing.artist)
+            listOf(appString(R.string.text_now_playing_586fa7), playing.title, playing.artist)
                 .filter { it.isNotBlank() }.joinToString(" · "),
             style = type.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = Gap),
         )
@@ -697,7 +696,7 @@ private fun FeaturedModule(item: Featured, onClick: () -> Unit) {
     ConsoleModule(Modifier.heightIn(min = TileHeight).coverHover(item.art), padding = PaddingValues(0.dp), onClick = onClick) {
         Box(Modifier.fillMaxWidth().weight(1f)) {
             Artwork(item.art, item.accent, Modifier.matchParentSize(), corner = 0.dp)
-            Text(item.label.uppercase(Locale.getDefault()), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = colors.onSurface,
+            Text(item.label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = colors.onSurface,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.align(Alignment.TopStart).padding(12.dp).paperClip(MaterialTheme.shapes.extraSmall).background(scrim).padding(horizontal = 9.dp, vertical = 4.dp))
             Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(scrim).padding(horizontal = 16.dp, vertical = 12.dp)) {

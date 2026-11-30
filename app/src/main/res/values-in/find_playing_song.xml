@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="find_show_in_playlist">Tampilkan di playlist</string>
+    <string name="find_show_in_collection">Tampilkan di koleksi</string>
+    <string name="find_song_missing">Lagu ini tidak ditemukan dalam koleksi</string>
+</resources>

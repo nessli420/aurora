@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="local_folders_copy_report">"スキャンレポートをコピー"</string>
+    <string name="local_folders_report_copied">"スキャンレポートをコピーしました"</string>
+    <string name="local_folders_grant_access">"アクセスを許可"</string>
     <string name="local_folders_title">"音楽フォルダ"</string>
     <string name="local_folders_whole">"デバイス全体"</string>
     <string name="local_folders_whole_summary">"このデバイス上のすべての音楽ファイル"</string>

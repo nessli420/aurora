@@ -16,6 +16,8 @@ import com.aurora.music.data.artwork.ArtworkUrls
 import com.aurora.music.model.Song
 import com.google.common.collect.ImmutableList
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 
@@ -31,6 +33,7 @@ internal fun <T> List<T>.browsePage(page: Int, pageSize: Int): List<T> {
 internal class PlaybackLibraryBrowser(
     private val context: Context,
     private val repository: MusicRepository,
+    private val sessionReady: StateFlow<Boolean?>,
 ) {
     private val browseCache = ConcurrentHashMap<String, MediaItem>()
     private val searchCache = ConcurrentHashMap<String, List<MediaItem>>()
@@ -43,7 +46,7 @@ internal class PlaybackLibraryBrowser(
     )
 
     suspend fun children(parentId: String, page: Int, pageSize: Int): ImmutableList<MediaItem> = withContext(Dispatchers.Default) {
-        forgetIfSwitched()
+        if (parentId != LIBRARY_ROOT) awaitLibrary()
         val items: List<MediaItem> = runCatching {
             when {
                 parentId == LIBRARY_ROOT -> listOf(
@@ -68,7 +71,7 @@ internal class PlaybackLibraryBrowser(
     }
 
     suspend fun resolvePlayable(mediaId: String): MediaItem? {
-        forgetIfSwitched()
+        awaitLibrary()
         browseCache[mediaId]?.let { return it }
         val id = mediaId.removePrefix(SONG_PREFIX)
         listingWith(mediaId)?.firstOrNull { it.id == id }?.let { return songItem(it) }
@@ -88,17 +91,19 @@ internal class PlaybackLibraryBrowser(
     }
 
     suspend fun searchQueue(query: String): List<MediaItem> = withContext(Dispatchers.Default) {
+        awaitLibrary()
         runCatching { repository.search(query).songs.take(MAX_PAGE).map { songItem(it) } }.getOrDefault(emptyList())
     }
 
     suspend fun search(query: String): List<MediaItem> = withContext(Dispatchers.Default) {
-        forgetIfSwitched()
+        awaitLibrary()
         runCatching { searchItems(query) }.getOrDefault(emptyList()).also { searchCache[query] = it }
     }
 
-    suspend fun searchResult(query: String, page: Int, pageSize: Int): ImmutableList<MediaItem> = ImmutableList.copyOf(
-        (searchCache[query] ?: search(query)).browsePage(page, pageSize),
-    )
+    suspend fun searchResult(query: String, page: Int, pageSize: Int): ImmutableList<MediaItem> {
+        awaitLibrary()
+        return ImmutableList.copyOf((searchCache[query] ?: search(query)).browsePage(page, pageSize))
+    }
 
     suspend fun grantArtwork(browser: MediaSession.ControllerInfo, items: List<MediaItem>) = withContext(Dispatchers.IO) {
         items.mapNotNull { it.mediaMetadata.artworkUri }.distinct().forEach { uri ->
@@ -127,6 +132,12 @@ internal class PlaybackLibraryBrowser(
             if (listings.size > MAX_LISTINGS) listings.removeAt(0)
         }
         return songs.map { listItem(it) }
+    }
+
+    // A car can bind before the settings collector has installed the backend.
+    private suspend fun awaitLibrary() {
+        sessionReady.first { it != null }
+        forgetIfSwitched()
     }
 
     // a stale entry would play the previous account's url

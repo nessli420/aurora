@@ -35,7 +35,7 @@ import com.aurora.music.desktop.resources.PlusJakartaSans
 import com.aurora.music.ui.components.AmbientBackground
 import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.components.Eyebrow
-import com.aurora.music.ui.components.LottieEqualizer
+import com.aurora.music.ui.playing.PlayingBars
 import com.aurora.music.ui.components.LottieLoader
 import com.aurora.music.ui.components.SectionHeader
 import com.aurora.music.ui.components.Waveform
@@ -147,7 +147,7 @@ class ThemeShowcaseTest {
                     Artwork("", AuroraRose, Modifier.size(96.dp))
                     Artwork("", colors.tertiary, Modifier.size(96.dp), corner = 24.dp)
                     LottieLoader(Modifier.size(72.dp))
-                    LottieEqualizer(Modifier.size(56.dp))
+                    PlayingBars(colors.primary, Modifier.size(56.dp))
                 }
                 Waveform(progress = 0.4f, accent = colors.primary, onSeek = {}, seed = 7, animated = false)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

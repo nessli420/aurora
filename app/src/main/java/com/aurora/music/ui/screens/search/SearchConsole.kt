@@ -82,7 +82,6 @@ import com.aurora.music.ui.theme.paperFrame
 import com.aurora.music.ui.theme.paperSquare
 import com.aurora.music.ui.theme.pressClickable
 import com.aurora.music.util.accentFor
-import java.util.Locale
 
 private val Gap = 10.dp
 private const val PREVIEW = 4
@@ -118,6 +117,7 @@ internal fun SearchConsole(p: SearchParts) {
                 }
             }
             if (p.state.sources.size > 1) Sources(p)
+            p.SoundCloudFilter()
             SearchProgress(p)
         }
         SearchPanes(p, Modifier.weight(1f), idle = { Idle(p, it, gutter, clock) }, results = { Results(p, it, gutter, tablet, clock) })
@@ -156,7 +156,7 @@ private fun ModuleLabel(text: String, modifier: Modifier = Modifier) =
 
 @Composable
 private fun Chip(text: String, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) =
-    Text(text.uppercase(Locale.getDefault()), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = color, maxLines = 1, softWrap = false,
+    Text(text, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = color, maxLines = 1, softWrap = false,
         modifier = Modifier.border(1.dp, color.copy(alpha = 0.35f), paperSquare(MaterialTheme.shapes.extraSmall)).padding(horizontal = 7.dp, vertical = 3.dp))
 
 @Composable
@@ -202,7 +202,7 @@ private fun Idle(p: SearchParts, shown: SearchPane, gutter: Dp, clock: Animatabl
             Module(Modifier.fillMaxWidth().rise(clock, 0), padding = PaddingValues(start = 14.dp, end = 6.dp, top = 4.dp, bottom = 6.dp)) {
                 Row(Modifier.heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
                     ConsoleLabel(counted(appString(R.string.text_recent_76eec7), shown.recents.size), Modifier.weight(1f))
-                    Text(appString(R.string.text_clear_719ea3).uppercase(Locale.getDefault()), style = type.labelSmall, fontWeight = FontWeight.Bold, color = colors.onSurfaceVariant, maxLines = 1,
+                    Text(appString(R.string.text_clear_719ea3), style = type.labelSmall, fontWeight = FontWeight.Bold, color = colors.onSurfaceVariant, maxLines = 1,
                         modifier = Modifier.padding(end = 2.dp).keycap().clickable(role = Role.Button, onClick = p.onClearRecents).padding(horizontal = 10.dp, vertical = 9.dp))
                 }
                 shown.recents.forEach { query ->
@@ -333,7 +333,7 @@ private fun Tabs(p: SearchParts, found: SearchResults, selected: SearchFilter, m
                     .selectable(selected = on, role = Role.Tab) { p.onFilter(filter) }.padding(horizontal = 8.dp),
                 verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(filter.label.uppercase(Locale.getDefault()), style = type.labelSmall, fontWeight = FontWeight.Bold, color = if (on) colors.onSurface else colors.onSurfaceVariant, maxLines = 1)
+                Text(filter.label, style = type.labelSmall, fontWeight = FontWeight.Bold, color = if (on) colors.onSurface else colors.onSurfaceVariant, maxLines = 1)
                 Text(p.count(filter, found).toString(), style = type.labelSmall, color = colors.onSurfaceVariant, maxLines = 1)
             }
         }
@@ -350,7 +350,7 @@ private fun TopModule(hit: Hero, modifier: Modifier, onOpen: () -> Unit, onPlay:
             Artwork(hit.art, hit.accent, Modifier.size(72.dp), corner = if (hit.kind == "artist") 72.dp else 16.dp)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Eyebrow(appString(R.string.search_top_result).uppercase(Locale.getDefault()), soft, maxLines = 1)
+                Eyebrow(appString(R.string.search_top_result), soft, maxLines = 1)
                 Text(hit.title, style = type.titleLarge, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Chip(hit.label, soft)

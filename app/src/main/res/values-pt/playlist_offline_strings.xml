@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_offline">"Pronto para ouvir offline"</string>
+    <string name="playlist_offline_count">"%1$d de %2$d disponíveis offline"</string>
+    <string name="playlist_offline_device_count">"Disponíveis neste dispositivo: %1$d"</string>
+    <string name="playlist_offline_liked_go_online">"Conecte-se à internet para verificar todas as suas músicas curtidas."</string>
+    <string name="playlist_offline_checking">"Verificando faixas…"</string>
+    <string name="playlist_offline_missing">"Download pendente"</string>
+    <string name="playlist_offline_downloading">"Baixando"</string>
+    <string name="playlist_offline_failed">"Falha no download"</string>
+    <string name="playlist_offline_unavailable">"Indisponível nesta fonte"</string>
+    <string name="playlist_offline_unlisted">"Faixas indisponíveis nesta fonte: %1$d"</string>
+    <string name="playlist_offline_unchecked">"Faixas que ainda precisam ser verificadas: %1$d"</string>
+    <string name="playlist_offline_check_again">"Verificar novamente"</string>
+    <string name="playlist_offline_download_missing">"Baixar faixas pendentes"</string>
+    <string name="playlist_offline_stop">"Parar o download"</string>
+    <string name="playlist_offline_network">"Conecte-se a uma rede permitida para downloads."</string>
+    <string name="playlist_offline_none_downloadable">"Nenhuma das faixas pendentes pode ser baixada desta fonte."</string>
+</resources>

@@ -85,12 +85,16 @@ data class Session(
         ServerType.JELLYFIN -> "Jellyfin"
         ServerType.PLEX -> "Plex"
         ServerType.SUBSONIC -> "Navidrome"
-        ServerType.LOCAL -> "On this device"
+        ServerType.LOCAL -> "On This Device"
         ServerType.EXTENSION -> "Extension"
     }
 
     companion object {
         const val GUEST = "guest"
+
+        // Older Android versions used translated display labels in the local account key.
+        fun local(saved: List<Session> = emptyList()): Session = saved.lastOrNull { it.type == ServerType.LOCAL }
+            ?: Session("On this device", "Local Library", "", "local", ServerType.LOCAL)
 
         fun guest(type: ServerType, name: String): Session {
             require(type.supportsGuest)

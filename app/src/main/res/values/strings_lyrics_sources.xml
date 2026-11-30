@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="lyrics_settings_summary">"Sync, translation and preferred sources"</string>
-    <string name="lyrics_sources_title">"Lyrics sources"</string>
+    <string name="lyrics_sources_title">"Lyrics Sources"</string>
     <string name="lyrics_sources_desc">"Aurora asks these in order. The first with synced lyrics wins, otherwise the first with any lyrics."</string>
-    <string name="lyrics_source_own">"The song\'s own source"</string>
+    <string name="lyrics_source_own">"The Song\'s Own Source"</string>
     <string name="lyrics_source_own_desc">"Lyrics your server or service provides"</string>
     <string name="lyrics_source_spotify_desc">"Matched on Spotify while it\'s merged"</string>
     <string name="lyrics_source_lrclib_desc">"Public lyrics database"</string>
-    <string name="merge_lyrics">"Spotify lyrics"</string>
+    <string name="merge_lyrics">"Spotify Lyrics"</string>
     <string name="merge_lyrics_summary">"Synced lyrics from Spotify for songs from any source"</string>
 </resources>

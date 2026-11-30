@@ -649,6 +649,10 @@ private fun ProcessingRackNode.summary(): String = when (kind) {
     RackNodeKind.ALIGNMENT_DELAY -> appString(R.string.text_1f_ms_57bb04).format((utility ?: RackUtility()).delayMs)
     RackNodeKind.DYNAMICS -> (dynamics ?: RackDynamicsEffect()).mode.name.lowercase().replaceFirstChar { it.uppercase() }
     RackNodeKind.TONE -> (tone ?: RackTone()).mode.name.lowercase().replaceFirstChar { it.uppercase() }
-    RackNodeKind.SPACE -> (space ?: RackSpace()).mode.name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
+    RackNodeKind.SPACE -> appString(when ((space ?: RackSpace()).mode) {
+        RackSpaceMode.DELAY -> R.string.text_stereo_delay_d3073c
+        RackSpaceMode.PING_PONG -> R.string.text_ping_pong_delay_3982a4
+        RackSpaceMode.REVERB -> R.string.text_reverb_052ba8
+    })
     RackNodeKind.MODULATION -> (modulation ?: RackModulation()).mode.name.lowercase().replaceFirstChar { it.uppercase() }
 }

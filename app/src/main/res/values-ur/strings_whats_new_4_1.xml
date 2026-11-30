@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_offline_title">"آف لائن سننے کے لیے تیار"</string>
+    <string name="whats_new_offline_body">"پلے لسٹ یا پسندیدہ گانوں میں ⋮ کھول کر دیکھیں کہ کون سے گانے محفوظ ہیں۔ باقی گانے ڈاؤن لوڈ کریں، درمیان میں روکیں اور بعد میں وہیں سے جاری رکھیں۔"</string>
+    <string name="whats_new_liked_artwork">"«پسندیدہ گانے» کے کور پر اب آپ کی تھیم کے رنگ کا دل دکھائی دیتا ہے۔"</string>
+    <string name="whats_new_home_greeting">"ہوم پر خیرمقدمی پیغام اب بڑے حروف میں دکھائی دیتا ہے اور اسے پڑھنا آسان ہے۔"</string>
+    <string name="whats_new_windows_name">"Windows اور ٹاسک بار پر اب ایپ کا نام Aurora دکھائی دیتا ہے۔"</string>
+    <string name="whats_new_find_playing">"پلے لسٹ میں دکھائیں منتخب کرنے سے آپ سیدھے اس گانے پر پہنچ جاتے ہیں جو چل رہا ہے۔"</string>
+    <string name="whats_new_undo_queue">"اگر آپ قطار بدل دیں تو تبدیلی واپس لے کر پچھلی قطار بحال کر سکتے ہیں۔"</string>
+    <string name="whats_new_library_all_body">"اپنی لائبریری میں «سب» منتخب کریں تاکہ تمام ذرائع کے گانے، پلے لسٹس، البمز اور فنکار ایک جگہ نظر آئیں۔"</string>
+    <string name="whats_new_soundcloud_body">"ڈی جے سیٹس اور پوڈکاسٹس دیکھنے کے لیے تلاش میں SoundCloud منتخب کریں۔ دل پر ٹیپ کرتے ہی آپ کی پسند کی فہرست اپ ڈیٹ ہو جاتی ہے۔"</string>
+    <string name="whats_new_recaps_title">"سننے کا خلاصہ"</string>
+    <string name="whats_new_recaps_body">"سننے کے اعداد و شمار میں اپنے مہینے یا سال کی جھلکیاں دیکھیں اور اس دوران سنی ہوئی موسیقی دوبارہ سنیں۔"</string>
+    <string name="whats_new_sd_folder_body">"اپنے SD کارڈ پر موسیقی کا فولڈر منتخب کریں۔ Aurora وہ FLAC فائلیں بھی ڈھونڈ کر چلا سکتا ہے جنہیں Android نے ابھی اپنی فہرست میں شامل نہیں کیا۔"</string>
+    <string name="whats_new_android_auto">"Aurora بند ہو تب بھی Android Auto موسیقی چلا سکتا ہے یا محفوظ کردہ قطار کو وہیں سے جاری رکھ سکتا ہے۔"</string>
+    <string name="whats_new_album_order">"Navidrome سے ڈاؤن لوڈ کیے گئے البمز میں آف لائن بھی گانوں کی اصل ترتیب برقرار رہتی ہے۔"</string>
+    <string name="whats_new_playlist_autosave">"پلے لسٹ کے ⋮ مینیو سے خودکار ڈاؤن لوڈ فعال کریں تاکہ نئے گانے شامل ہوتے ہی محفوظ ہو جائیں۔"</string>
+    <string name="whats_new_seek">"دس سیکنڈ پیچھے یا آگے جانے کے لیے پلیئر میں ⋮ کھولیں۔"</string>
+    <string name="whats_new_playing_indicator">"متحرک سلاخیں اس وقت چلنے والے گانے کی نشان دہی کرتی ہیں۔"</string>
+    <string name="whats_new_panes">"دونوں حصوں کا سائز آسانی سے بدلنے کے لیے اپنی لائبریری میں ان کے بیچ کی لکیر کھینچیں۔"</string>
+</resources>

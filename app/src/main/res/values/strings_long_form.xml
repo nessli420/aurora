@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="long_form_title">"Podcasts and Audiobooks"</string>
+    <string name="long_form_title">"Podcasts And Audiobooks"</string>
     <string name="resume_podcasts">"Resume Podcasts"</string>
     <string name="resume_podcasts_hint">"Each episode picks up where you left it"</string>
     <string name="resume_long_tracks">"Resume Long Tracks"</string>

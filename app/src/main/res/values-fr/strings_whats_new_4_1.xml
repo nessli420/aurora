@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_offline_title">"Prêt pour l’écoute hors connexion"</string>
+    <string name="whats_new_offline_body">"Ouvre ⋮ dans une playlist ou tes titres aimés pour voir ce qui est enregistré. Télécharge les titres manquants, arrête le téléchargement et reprends-le plus tard."</string>
+    <string name="whats_new_liked_artwork">"La pochette des « Titres aimés » affiche désormais un cœur aux couleurs de ton thème."</string>
+    <string name="whats_new_home_greeting">"Le message d’accueil est plus grand et plus facile à lire."</string>
+    <string name="whats_new_windows_name">"Sous Windows, l’application s’appelle désormais Aurora, y compris dans la barre des tâches."</string>
+    <string name="whats_new_find_playing">"Afficher dans la playlist te mène directement au titre en cours."</string>
+    <string name="whats_new_undo_queue">"Si tu remplaces la file d’attente, tu peux annuler pour retrouver la précédente."</string>
+    <string name="whats_new_library_all_body">"Sélectionnez Tout dans votre bibliothèque pour réunir les titres, playlists, albums et artistes de toutes vos sources."</string>
+    <string name="whats_new_soundcloud_body">"Dans la recherche, choisissez SoundCloud pour parcourir les sets de DJ et les podcasts. Vos favoris sont mis à jour dès que vous touchez le cœur."</string>
+    <string name="whats_new_recaps_title">"Rétrospectives musicales"</string>
+    <string name="whats_new_recaps_body">"Revivez votre mois ou votre année en musique avec les rétrospectives dans vos statistiques d’écoute."</string>
+    <string name="whats_new_sd_folder_body">"Choisissez un dossier de musique sur votre carte SD. Aurora trouve et lit les fichiers FLAC même si Android ne les a pas encore indexés."</string>
+    <string name="whats_new_android_auto">"Android Auto peut lancer la lecture ou reprendre la file d’attente enregistrée quand Aurora est fermée."</string>
+    <string name="whats_new_album_order">"Les albums téléchargés depuis Navidrome conservent l’ordre d’origine des pistes hors connexion."</string>
+    <string name="whats_new_playlist_autosave">"Activez les téléchargements automatiques dans le menu ⋮ d’une playlist pour enregistrer les titres au fil des ajouts."</string>
+    <string name="whats_new_seek">"Ouvrez le menu ⋮ du lecteur pour reculer ou avancer de 10 secondes."</string>
+    <string name="whats_new_playing_indicator">"Des barres animées indiquent le titre en cours de lecture."</string>
+    <string name="whats_new_panes">"Faites glisser le séparateur de votre bibliothèque pour redimensionner les deux volets en douceur."</string>
+</resources>

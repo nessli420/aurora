@@ -40,29 +40,10 @@ internal class AccountScene(
     seed: suspend DesktopContainer.() -> Unit = {},
     content: @Composable () -> Unit,
 ) : AutoCloseable {
-    val root: File = Files.createTempDirectory("aurora-account").toFile()
-    val container = DesktopContainer(DesktopPaths(File(root, "Roaming"), File(root, "Local")))
-    private val lifecycleOwner = object : LifecycleOwner {
-        override val lifecycle = LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.RESUMED }
-    }
-    private val storeOwner = object : ViewModelStoreOwner { override val viewModelStore = ViewModelStore() }
-    private val ui: EdtScene
-
-    init {
-        runBlocking { container.seed() }
-        ui = EdtScene(width, height) {
-            CompositionLocalProvider(
-                LocalWindowLayout provides WindowLayout(1440, 900),
-                LocalLifecycleOwner provides lifecycleOwner,
-                LocalViewModelStoreOwner provides storeOwner,
-                LocalDesktopContainer provides container,
-            ) {
-                AuroraTheme(prefs) {
-                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { content() }
-                }
-            }
-        }
-    }
+    private val environment = AccountEnvironment(seed)
+    val container get() = environment.container
+    val root get() = environment.root
+    private val ui = EdtScene(width, height) { environment.Content(prefs, content) }
 
     fun settle(realMillis: Long = 500): Image {
         val until = System.currentTimeMillis() + realMillis
@@ -93,6 +74,35 @@ internal class AccountScene(
 
     override fun close() {
         ui.close()
+        environment.close()
+    }
+}
+
+internal class AccountEnvironment(seed: suspend DesktopContainer.() -> Unit = {}) : AutoCloseable {
+    val root: File = Files.createTempDirectory("aurora-account").toFile()
+    val container = DesktopContainer(DesktopPaths(File(root, "Roaming"), File(root, "Local")))
+    private val lifecycleOwner = object : LifecycleOwner {
+        override val lifecycle = LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.RESUMED }
+    }
+    private val storeOwner = object : ViewModelStoreOwner { override val viewModelStore = ViewModelStore() }
+
+    init { runBlocking { container.seed() } }
+
+    @Composable
+    fun Content(prefs: UiPrefs = UiPrefs(), content: @Composable () -> Unit) {
+        CompositionLocalProvider(
+            LocalWindowLayout provides WindowLayout(1440, 900),
+            LocalLifecycleOwner provides lifecycleOwner,
+            LocalViewModelStoreOwner provides storeOwner,
+            LocalDesktopContainer provides container,
+        ) {
+            AuroraTheme(prefs) {
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { content() }
+            }
+        }
+    }
+
+    override fun close() {
         storeOwner.viewModelStore.clear()
         container.close()
         runBlocking { container.scope.coroutineContext.job.join() }

@@ -74,7 +74,7 @@ internal class RackLibrarySettingsStore(private val dataStore: DataStore<Prefere
                         output.write(buffer, 0, count)
                     }
                 }
-                val entry = ImpulseLibraryFiles.importOriginal(file, name.substringBeforeLast('.').take(80).ifBlank { "Impulse response" },
+                val entry = ImpulseLibraryFiles.importOriginal(file, name.substringBeforeLast('.').take(80).ifBlank { "Impulse Response" },
                     name, System.currentTimeMillis()).getOrThrow()
                 currentCoroutineContext().ensureActive()
                 withContext(NonCancellable) {
@@ -287,7 +287,7 @@ internal class RackLibrarySettingsStore(private val dataStore: DataStore<Prefere
                 val entries = editor.resolveRackAssets(p, sourceRack).toMutableList()
                 if (sourceRack.nodes.any { it.kind == RackNodeKind.CONVOLUTION && it.impulseId == null }) {
                     val file = File(readAudioPrefs(p).dspConvIrPath)
-                    val shared = ImpulseLibraryFiles.importOriginal(file, "Saved impulse", file.name, System.currentTimeMillis()).getOrThrow()
+                    val shared = ImpulseLibraryFiles.importOriginal(file, "Saved Impulse", file.name, System.currentTimeMillis()).getOrThrow()
                     entries += shared
                     sourceRack = sourceRack.copy(nodes = sourceRack.nodes.map {
                         if (it.kind == RackNodeKind.CONVOLUTION && it.impulseId == null) it.copy(impulseId = shared.id) else it

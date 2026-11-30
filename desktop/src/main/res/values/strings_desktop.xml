@@ -8,10 +8,10 @@
     <string name="insights_step_private_title_desktop" formatted="false">"It stays on this computer"</string>
     <string name="levels_desktop_exclusive_needed" formatted="false">"Start playback on an exclusive output to calibrate."</string>
     <string name="levels_desktop_hardware_help" formatted="false">"Enter 0=dB: the DAC\'s current hardware volume relative to full output."</string>
-    <string name="levels_desktop_hardware_points" formatted="false">"Hardware volume attenuation"</string>
+    <string name="levels_desktop_hardware_points" formatted="false">"Hardware Volume Attenuation"</string>
     <string name="levels_desktop_volume" formatted="false">"Aurora\'s own volume is measured directly. Calibrate at the DAC\'s current hardware volume."</string>
     <string name="location_linux_off" formatted="false">"Location access is off for Aurora. Turn on location services in your desktop\'s privacy settings and allow Aurora, then try again."</string>
-    <string name="location_open_windows_settings" formatted="false">"Open location settings"</string>
+    <string name="location_open_windows_settings" formatted="false">"Open Location Settings"</string>
     <string name="location_unsupported" formatted="false">"Location isn\'t available on this system."</string>
     <string name="location_windows_off" formatted="false">"Windows is blocking location for desktop apps. Turn on location access, including for desktop apps, then try again."</string>
     <string name="lyrics_settings_summary_desktop" formatted="false">"Sync style and where lyrics come from"</string>
@@ -39,7 +39,7 @@
     <string name="storage_youtube_desktop_note" formatted="false">"Downloads from YouTube are saved to Music/Aurora in your user folder, which is added to your music folders."</string>
     <string name="tag_edit_desktop_note" formatted="false">"Writing tags edits the file on this computer. Close it in other apps first."</string>
     <string name="text_acrylic_f39ce1" formatted="false">"Acrylic"</string>
-    <string name="text_add_music_folder_a083d8" formatted="false">"Add music folder"</string>
+    <string name="text_add_music_folder_a083d8" formatted="false">"Add Music Folder"</string>
     <string name="text_audio_decoding_copyright_the_ffmpeg_developers_lgpl_3_0_or_later_6338f2" formatted="false">"Audio decoding. Copyright © the FFmpeg developers. LGPL-3.0-or-later, dynamically linked through JavaCPP Presets. Full licence: https://www.gnu.org/licenses/lgpl-3.0.html"</string>
     <string name="text_aurora_s_volume_sets_the_dac_s_own_volume_when_it_has_one_the_audi_371db5" formatted="false">"Aurora\'s volume sets the DAC\'s own volume when it has one. The audio stays bit-perfect."</string>
     <string name="text_aurora_takes_sole_control_of_the_device_and_sends_samples_at_the_cfbce6" formatted="false">"Aurora takes sole control of the device and sends samples at the track\'s own rate and bit depth. Other apps are silent while Aurora plays. Output stays bit-perfect when processing, volume and ReplayGain leave the samples unchanged; if the device refuses a format Aurora falls back to shared mode and Signal Path shows why."</string>
@@ -56,18 +56,18 @@
     <string name="text_choose_an_image_smaller_than_20_mb_cc7669" formatted="false">"Choose an image smaller than 20 MB."</string>
     <string name="text_choose_an_output_device_to_use_exclusive_mode_b2a25d" formatted="false">"Choose an output device to use exclusive mode"</string>
     <string name="text_choose_where_your_music_lives_on_this_pc_876bd8" formatted="false">"Choose where your music lives on this PC"</string>
-    <string name="text_clear_image_cache_ff7b31" formatted="false">"Clear image cache"</string>
-    <string name="text_close_to_tray_f91cc6" formatted="false">"Close to tray"</string>
-    <string name="text_close_to_menu_bar_mac" formatted="false">"Close to menu bar"</string>
+    <string name="text_clear_image_cache_ff7b31" formatted="false">"Clear Image Cache"</string>
+    <string name="text_close_to_tray_f91cc6" formatted="false">"Close To Tray"</string>
+    <string name="text_close_to_menu_bar_mac" formatted="false">"Close To Menu Bar"</string>
     <string name="text_close_to_menu_bar_detail_mac" formatted="false">"Keep Aurora playing in the menu bar when the window closes. It leaves the Dock until you open it again."</string>
-    <string name="text_date_added_56ab7a" formatted="false">"Date added"</string>
+    <string name="text_date_added_56ab7a" formatted="false">"Date Added"</string>
     <string name="text_device_capabilities_4cac01" formatted="false">"Device Capabilities"</string>
     <string name="text_device_exclusive_mode_and_buffer_f2337c" formatted="false">"Device, exclusive mode and buffer"</string>
-    <string name="text_exclusive_formats_3dafa8" formatted="false">"Exclusive formats"</string>
-    <string name="text_exclusive_mode_01d9b2" formatted="false">"Exclusive mode"</string>
+    <string name="text_exclusive_formats_3dafa8" formatted="false">"Exclusive Formats"</string>
+    <string name="text_exclusive_mode_01d9b2" formatted="false">"Exclusive Mode"</string>
     <string name="text_exclusive_mode_is_unavailable_0de552">"Exclusive mode is unavailable: %1$s"</string>
     <string name="text_exclusive_mode_is_unavailable_on_this_device_e51016" formatted="false">"Exclusive mode is unavailable on this device"</string>
-    <string name="text_follow_the_playing_cover_5d2e91" formatted="false">"Follow the playing cover"</string>
+    <string name="text_follow_the_playing_cover_5d2e91" formatted="false">"Follow The Playing Cover"</string>
     <string name="text_glass_edges_f462cd" formatted="false">"Glass Edges"</string>
     <string name="text_hz_is_unavailable_using_hz_14de1c">"%1$d Hz is unavailable; using %2$d Hz."</string>
     <string name="text_in_use_by_the_sound_server_or_another_app_aa3eaa" formatted="false">"In use by the sound server or another app"</string>
@@ -78,11 +78,11 @@
     <string name="text_macos_java_4c1e2a">"macOS · Java %1$d"</string>
     <string name="text_logs_126dd3" formatted="false">"Logs"</string>
     <string name="text_mica_3ccf84" formatted="false">"Mica"</string>
-    <string name="text_open_in_full_page_0ec923" formatted="false">"Open in full page"</string>
-    <string name="text_output_buffer_61b372" formatted="false">"Output buffer"</string>
+    <string name="text_open_in_full_page_0ec923" formatted="false">"Open In Full Page"</string>
+    <string name="text_output_buffer_61b372" formatted="false">"Output Buffer"</string>
     <string name="text_panel_frost_ada0d3" formatted="false">"Panel Frost"</string>
-    <string name="text_playing_music_af9695" formatted="false">"Playing music"</string>
-    <string name="text_shared_mode_mix_format_4a5bc8" formatted="false">"Shared mode mix format"</string>
+    <string name="text_playing_music_af9695" formatted="false">"Playing Music"</string>
+    <string name="text_shared_mode_mix_format_4a5bc8" formatted="false">"Shared Mode Mix Format"</string>
     <string name="text_shared_mode_mixes_aurora_with_other_apps_through_the_system_sound_0c8e9d" formatted="false">"Shared mode mixes Aurora with other apps through the system sound server at 48 kHz. Turn on exclusive mode for bit-perfect playback."</string>
     <string name="text_shared_mode_mixes_aurora_with_other_apps_through_the_system_sound_ad2dd3" formatted="false">"Shared mode mixes Aurora with other apps through the system sound server at 48 kHz."</string>
     <string name="text_shared_mode_mixes_aurora_with_other_apps_through_the_windows_audi_a3c865" formatted="false">"Shared mode mixes Aurora with other apps through the Windows audio engine at the device\'s mix format. Turn on exclusive mode for bit-perfect playback."</string>
@@ -101,19 +101,19 @@
     <string name="text_using_your_system_accent_colour_89502e" formatted="false">"Using your system accent colour."</string>
     <string name="text_using_your_windows_accent_colour_7d4b4a" formatted="false">"Using your Windows accent colour."</string>
     <string name="text_volume_3b18e8" formatted="false">"Volume"</string>
-    <string name="text_windows_capabilities_0f1fa0" formatted="false">"Windows capabilities"</string>
+    <string name="text_windows_capabilities_0f1fa0" formatted="false">"Windows Capabilities"</string>
     <string name="text_windows_java_2566af">"Windows · Java %1$d"</string>
     <string name="update_desktop_install_failed" formatted="false">"Couldn\'t start the installer. You can also download the update from GitHub."</string>
     <string name="update_desktop_install_note" formatted="false">"Aurora closes while the installer runs. Open it again when setup finishes."</string>
-    <string name="youtube_download_open_folder" formatted="false">"Open download folder"</string>
-    <string name="player_fullscreen" formatted="false">"Full screen"</string>
-    <string name="player_exit_fullscreen" formatted="false">"Exit full screen"</string>
+    <string name="youtube_download_open_folder" formatted="false">"Open Download Folder"</string>
+    <string name="player_fullscreen" formatted="false">"Full Screen"</string>
+    <string name="player_exit_fullscreen" formatted="false">"Exit Full Screen"</string>
     <string name="window_minimize" formatted="false">"Minimize"</string>
     <string name="window_maximize" formatted="false">"Maximize"</string>
     <string name="window_restore" formatted="false">"Restore"</string>
-    <string name="window_system_title_bar" formatted="false">"System title bar"</string>
+    <string name="window_system_title_bar" formatted="false">"System Title Bar"</string>
     <string name="window_system_title_bar_summary" formatted="false">"Use your desktop's own window frame instead of Aurora's. Applies after restarting Aurora."</string>
     <string name="discord_not_running_desktop" formatted="false">"Discord isn't running"</string>
-    <string name="discord_without_app_desktop" formatted="false">"Without the Discord app"</string>
+    <string name="discord_without_app_desktop" formatted="false">"Without The Discord App"</string>
     <string name="discord_without_app_summary_desktop" formatted="false">"Only needed when the Discord app isn't running on this computer"</string>
 </resources>
