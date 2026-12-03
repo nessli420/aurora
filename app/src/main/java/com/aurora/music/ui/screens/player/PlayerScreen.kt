@@ -1563,7 +1563,7 @@ private fun BottomUtil(icon: androidx.compose.ui.graphics.vector.ImageVector, la
 }
 
 @Composable
-private fun SeekBar(
+internal fun SeekBar(
     durationSec: Int,
     isLive: Boolean,
     accent: Color,
@@ -1610,17 +1610,20 @@ private fun SeekBar(
             return@Column
         }
         CommentTrack(comments, durationSec, position, accent, onOpenComment)
-        if (seekStyle == SeekStyle.BAR) Box(contentAlignment = Alignment.Center) {
-            if (glassTrack) Box(Modifier.fillMaxWidth().height(16.dp).glassChip())
-            Slider(
-                value = progress.coerceIn(0f, 1f),
-                onValueChange = { onInteraction(); onSeek(it) },
-                onValueChangeFinished = onInteraction,
-                valueRange = 0f..1f,
-                colors = SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent, inactiveTrackColor = if (glassTrack) Color.Transparent else track),
-                interactionSource = sliderInteractionSource,
-                modifier = Modifier.fillMaxWidth(),
-            )
+        if (seekStyle == SeekStyle.BAR) {
+            Box(contentAlignment = Alignment.Center) {
+                if (glassTrack) Box(Modifier.fillMaxWidth().height(16.dp).glassChip())
+                Slider(
+                    value = progress.coerceIn(0f, 1f),
+                    onValueChange = { onInteraction(); onSeek(it) },
+                    onValueChangeFinished = onInteraction,
+                    valueRange = 0f..1f,
+                    colors = SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent, inactiveTrackColor = if (glassTrack) Color.Transparent else track),
+                    interactionSource = sliderInteractionSource,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            SeekTimecodes(positionSec, durationSec)
         } else {
             Waveform(
                 progress = progress,
@@ -1629,13 +1632,23 @@ private fun SeekBar(
                 seed = seed,
                 barCount = waveBars.coerceIn(16, 120),
                 modifier = Modifier.fillMaxWidth(),
-            )
+            ) { preview -> SeekTimecodes(positionSec, durationSec, preview) }
         }
-        Spacer(Modifier.height(4.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(formatTime(positionSec), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(formatTime(durationSec), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+    }
+}
+
+@Composable
+internal fun SeekTimecodes(
+    positionSec: Int,
+    durationSec: Int,
+    previewFraction: Float? = null,
+    style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.labelMedium,
+    color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
+    val elapsed = previewFraction?.let { (it * durationSec).toInt() } ?: positionSec
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(formatTime(elapsed), style = style, color = color)
+        Text(formatTime(durationSec), style = style, color = color)
     }
 }
 

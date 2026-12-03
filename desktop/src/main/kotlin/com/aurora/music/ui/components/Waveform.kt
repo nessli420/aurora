@@ -34,7 +34,7 @@ import kotlin.random.Random
 
 private data class WaveformSeek(val fraction: Float, val origin: Float, val dragged: Boolean, val sequence: Int) {
     fun landed(position: Float) =
-        abs(position - fraction) <= 0.002f || (position >= fraction - 0.002f && abs(position - fraction) < abs(position - origin))
+        fraction == origin || (position >= fraction - 0.002f && abs(position - fraction) < abs(position - origin))
 }
 
 // gesture claimed on touch-down so the player overlay cant steal it
@@ -49,6 +49,7 @@ fun Waveform(
     height: Dp = 52.dp,
     animated: Boolean = true,
     barWidth: Dp = Dp.Unspecified,
+    timecodes: @Composable (previewFraction: Float?) -> Unit = {},
 ) {
     val bars = remember(seed, barCount) {
         val rng = Random(seed)
@@ -63,7 +64,8 @@ fun Waveform(
     val seek by rememberUpdatedState(onSeek)
     val latestTarget by rememberUpdatedState(target)
     val touchSlop = LocalViewConfiguration.current.touchSlop
-    var touching by remember(seed) { mutableStateOf(false) }
+    var touchPosition by remember(seed) { mutableStateOf<Float?>(null) }
+    val touching = touchPosition != null
     var dragPosition by remember(seed) { mutableStateOf<Float?>(null) }
     var pending by remember(seed) { mutableStateOf<WaveformSeek?>(null) }
     var seekRequest by remember(seed) { mutableStateOf<WaveformSeek?>(null) }
@@ -99,27 +101,28 @@ fun Waveform(
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     down.consume()
-                    touching = true
                     seekRequest = null
                     animatingSeek = false
                     pending = null
                     dragPosition = null
                     var last = (down.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                    touchPosition = last
                     var moved = false
                     var released = false
                     try {
                         while (true) {
                             val event = awaitPointerEvent()
                             val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (change.isConsumed) break
+                            last = (change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
                             if (!change.pressed) {
-                                if (moved) last = (change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
                                 change.consume()
                                 released = true
                                 break
                             }
+                            touchPosition = last
                             if (abs(change.position.x - down.position.x) > touchSlop) moved = true
                             if (moved) {
-                                last = (change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
                                 dragPosition = last
                             }
                             change.consume()
@@ -132,7 +135,7 @@ fun Waveform(
                             seek(last)
                         }
                     } finally {
-                        touching = false
+                        touchPosition = null
                         if (!released) dragPosition = null
                     }
                 }
@@ -178,4 +181,5 @@ fun Waveform(
             )
         }
     }
+    timecodes(touchPosition ?: pending?.fraction)
 }

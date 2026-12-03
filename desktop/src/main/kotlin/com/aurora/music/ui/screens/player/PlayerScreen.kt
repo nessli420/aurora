@@ -141,6 +141,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -1076,7 +1077,7 @@ private fun BottomUtil(icon: androidx.compose.ui.graphics.vector.ImageVector, la
 }
 
 @Composable
-private fun SeekBar(
+internal fun SeekBar(
     progress: Float,
     positionSec: Int,
     durationSec: Int,
@@ -1107,6 +1108,7 @@ private fun SeekBar(
                 colors = SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent, inactiveTrackColor = track),
                 modifier = Modifier.fillMaxWidth(),
             )
+            SeekTimecodes(positionSec, durationSec)
         } else {
             Waveform(
                 progress = progress,
@@ -1115,13 +1117,25 @@ private fun SeekBar(
                 seed = seed,
                 barCount = waveBars.coerceIn(16, 120),
                 modifier = Modifier.fillMaxWidth(),
-            )
+            ) { preview ->
+                SeekTimecodes(positionSec, durationSec, preview)
+            }
         }
-        Spacer(Modifier.height(4.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(formatTime(positionSec), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(formatTime(durationSec), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+    }
+}
+
+@Composable
+internal fun SeekTimecodes(
+    positionSec: Int,
+    durationSec: Int,
+    previewFraction: Float? = null,
+    style: TextStyle = MaterialTheme.typography.labelMedium,
+    color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
+    val elapsed = previewFraction?.let { (it * durationSec).toInt() } ?: positionSec
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(formatTime(elapsed), style = style, color = color)
+        Text(formatTime(durationSec), style = style, color = color)
     }
 }
 

@@ -278,10 +278,9 @@ private fun WideLyrics(
                             progress = state.progressAt(positionSec), accent = Color.White, onSeek = onSeek,
                             modifier = Modifier.fillMaxWidth(), seed = song.id.hashCode(),
                             barCount = ui.playerWaveBars.coerceIn(24, 96), height = 40.dp,
-                        )
-                        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(formatTime(positionSec.toInt()), color = Color.White.copy(alpha = .65f), style = MaterialTheme.typography.labelSmall)
-                            Text(formatTime(state.durationSec), color = Color.White.copy(alpha = .65f), style = MaterialTheme.typography.labelSmall)
+                        ) { preview ->
+                            SeekTimecodes(positionSec.toInt(), state.durationSec, preview,
+                                style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = .65f))
                         }
                     }
                     Spacer(Modifier.height(12.dp))

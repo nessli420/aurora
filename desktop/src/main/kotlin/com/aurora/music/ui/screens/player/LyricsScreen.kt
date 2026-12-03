@@ -57,7 +57,6 @@ import com.aurora.music.desktop.ui.LocalDesktopContainer
 import com.aurora.music.localization.appString
 import com.aurora.music.model.Song
 import com.aurora.music.ui.components.Artwork
-import com.aurora.music.ui.components.formatTime
 import com.aurora.music.util.artworkPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -131,10 +130,9 @@ private fun WideLyrics(
                             progress = state.progress, accent = Color.White, onSeek = onSeek,
                             modifier = Modifier.fillMaxWidth(), seed = song.id.hashCode(),
                             barCount = ui.playerWaveBars.coerceIn(24, 96), height = 40.dp,
-                        )
-                        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(formatTime(state.positionSec.toInt()), color = Color.White.copy(alpha = .65f), style = MaterialTheme.typography.labelSmall)
-                            Text(formatTime(state.durationSec), color = Color.White.copy(alpha = .65f), style = MaterialTheme.typography.labelSmall)
+                        ) { preview ->
+                            SeekTimecodes(state.positionSec.toInt(), state.durationSec, preview,
+                                style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = .65f))
                         }
                     }
                     Spacer(Modifier.height(12.dp))

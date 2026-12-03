@@ -24,6 +24,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.Dp
@@ -34,7 +35,7 @@ import kotlin.random.Random
 
 private data class WaveformSeek(val fraction: Float, val origin: Float, val dragged: Boolean, val sequence: Int) {
     fun landed(position: Float) =
-        abs(position - fraction) <= 0.002f || (position >= fraction - 0.002f && abs(position - fraction) < abs(position - origin))
+        fraction == origin || (position >= fraction - 0.002f && abs(position - fraction) < abs(position - origin))
 }
 
 // gesture claimed on touch-down so the player overlay cant steal it
@@ -48,6 +49,7 @@ fun Waveform(
     barCount: Int = 60,
     height: Dp = 52.dp,
     animated: Boolean = true,
+    timecodes: @Composable (previewFraction: Float?) -> Unit = {},
 ) {
     val bars = remember(seed, barCount) {
         val rng = Random(seed)
@@ -62,7 +64,8 @@ fun Waveform(
     val seek by rememberUpdatedState(onSeek)
     val latestTarget by rememberUpdatedState(target)
     val touchSlop = LocalViewConfiguration.current.touchSlop
-    var touching by remember(seed) { mutableStateOf(false) }
+    var touchPosition by remember(seed) { mutableStateOf<Float?>(null) }
+    val touching = touchPosition != null
     var dragPosition by remember(seed) { mutableStateOf<Float?>(null) }
     var pending by remember(seed) { mutableStateOf<WaveformSeek?>(null) }
     var seekRequest by remember(seed) { mutableStateOf<WaveformSeek?>(null) }
@@ -100,29 +103,28 @@ fun Waveform(
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     down.consume()
-                    touching = true
                     seekRequest = null
                     animatingSeek = false
                     pending = null
                     dragPosition = null
                     var last = (down.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                    touchPosition = last
                     var moved = false
                     var released = false
                     try {
                         while (true) {
                             val event = awaitPointerEvent()
                             val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            last = (change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
                             if (!change.pressed) {
-                                if (moved) last = (change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                                if (!change.changedToUp()) break
                                 change.consume()
                                 released = true
                                 break
                             }
+                            touchPosition = last
                             if (abs(change.position.x - down.position.x) > touchSlop) moved = true
-                            if (moved) {
-                                last = (change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
-                                dragPosition = last
-                            }
+                            if (moved) dragPosition = last
                             change.consume()
                         }
                         if (released) {
@@ -133,7 +135,7 @@ fun Waveform(
                             seek(last)
                         }
                     } finally {
-                        touching = false
+                        touchPosition = null
                         if (!released) dragPosition = null
                     }
                 }
@@ -180,4 +182,5 @@ fun Waveform(
             )
         }
     }
+    timecodes(touchPosition ?: pending?.fraction)
 }
