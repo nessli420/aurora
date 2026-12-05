@@ -100,6 +100,32 @@ class DesktopAutoplayPlaybackTest {
 
     @Test fun lateSubsonicFallbackRespectsAPause() = checkLateSubsonicFallback(pause = true)
 
+    private fun playFromServer(server: MockWebServer) {
+        runBlocking {
+            withTimeout(10_000) { container.sessionReady.first { it != null } }
+            container.applySession(Session(server.url("/").toString().trimEnd('/'), "fixture", "salt", "token"))
+        }
+        play(song("seed").copy(durationSec = 1, streamUrl = server.url("/rest/stream.view?id=seed").toString()))
+    }
+
+    @Test fun subsonicStationContainingOnlyTheSeedContinuesWithAnotherLibraryTrack() {
+        val wave = wav()
+        MockWebServer().use { server ->
+            server.dispatcher = object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest): MockResponse = when (request.requestUrl?.encodedPath) {
+                    "/rest/stream.view" -> MockResponse().setHeader("Content-Type", "audio/wav").setBody(Buffer().write(wave))
+                    "/rest/getSimilarSongs2.view" -> json(""""similarSongs2":{"song":[{"id":"seed","title":"Seed","artist":"One"}]}""")
+                    "/rest/search3.view" -> json(""""searchResult3":{"song":[{"id":"next","title":"Next","artist":"Two","duration":1}]}""")
+                    else -> json(""""version":"1.16.1"""")
+                }
+            }
+            server.start()
+            playFromServer(server)
+            val next = engine.await { it.isPlaying && it.current?.song?.id == "next" }
+            assertEquals(listOf("seed", "next"), next.entries.map { it.song.id })
+        }
+    }
+
     private fun checkLateSubsonicFallback(pause: Boolean) {
         val responseAllowed = CountDownLatch(1)
         val wave = wav()
@@ -117,11 +143,7 @@ class DesktopAutoplayPlaybackTest {
             }
             server.start()
             try {
-                runBlocking {
-                    withTimeout(10_000) { container.sessionReady.first { it != null } }
-                    container.applySession(Session(server.url("/").toString().trimEnd('/'), "fixture", "salt", "token"))
-                }
-                play(song("seed").copy(durationSec = 1, streamUrl = server.url("/rest/stream.view?id=seed").toString()))
+                playFromServer(server)
                 engine.await { it.phase == EnginePhase.ENDED }
                 if (pause) {
                     engine.pause()

@@ -265,6 +265,17 @@ class MergedBackend(
 
     override suspend fun songFor(id: String): Song? = router.route(id) { src, i, oid -> src.songFor(oid)?.wrap(i) }
     override suspend fun radio(seedId: String): List<Song> = router.route(seedId) { src, i, oid -> src.radio(oid).map { it.wrap(i) } } ?: emptyList()
+    override suspend fun autoplayAlternatives(seedIds: List<String>, accepts: (Song) -> Boolean): List<Song> {
+        val tried = HashSet<Int>()
+        for (seedId in seedIds) {
+            val candidates = router.route(seedId) { source, i, id ->
+                if (!tried.add(i)) return@route emptyList()
+                source.autoplayAlternatives(listOf(id)) { accepts(it.wrap(i)) }.map { it.wrap(i) }
+            }.orEmpty()
+            if (candidates.isNotEmpty()) return candidates
+        }
+        return emptyList()
+    }
 
     override val supportsExplore: Boolean get() = router.explorer >= 0
 

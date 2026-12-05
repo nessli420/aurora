@@ -141,20 +141,22 @@ class SubsonicBackend(
         c.api.getPlaylists().response.playlists?.playlist?.map { it.toModel() }.orEmpty()
     }.getOrDefault(emptyList())
 
-    override suspend fun allSongs(): List<Song> = runCatching {
-        c.api.getRandomSongs(200).response.randomSongs?.song?.map { it.toModel() }.orEmpty()
-    }.getOrDefault(emptyList())
+    override suspend fun allSongs(): List<Song> = fetchSongs { c.api.getRandomSongs(200).response.randomSongs?.song }
 
     // navidrome returns the whole library for an empty search3 query
-    override suspend fun librarySongs(limit: Int): List<Song> = runCatching {
-        c.api.search3("", artistCount = 0, albumCount = 0, songCount = limit)
-            .response.searchResult3?.song?.map { it.toModel() }.orEmpty()
-    }.getOrDefault(emptyList()).ifEmpty { allSongs() }
+    override suspend fun librarySongs(limit: Int): List<Song> = songsPage(0, limit)
 
-    override suspend fun songsPage(offset: Int, count: Int): List<Song> = runCatching {
-        c.api.search3("", artistCount = 0, albumCount = 0, songCount = count, songOffset = offset)
-            .response.searchResult3?.song?.map { it.toModel() }.orEmpty()
-    }.getOrDefault(emptyList()).ifEmpty { if (offset == 0) allSongs() else emptyList() }
+    override suspend fun songsPage(offset: Int, count: Int): List<Song> =
+        cataloguePage(offset, count).ifEmpty { if (offset == 0) allSongs() else emptyList() }
+
+    private suspend fun cataloguePage(offset: Int, count: Int): List<Song> = fetchSongs {
+        c.api.search3("", artistCount = 0, albumCount = 0, songCount = count, songOffset = offset).response.searchResult3?.song
+    }
+
+    private suspend fun fetchSongs(request: suspend () -> List<SongDto>?): List<Song> = try {
+        request().orEmpty().filter { it.id.isNotBlank() && !it.isDir }.map { it.toModel() }
+    } catch (e: CancellationException) { throw e }
+      catch (_: Exception) { emptyList() }
 
     override suspend fun starredSongs(): List<Song> = runCatching {
         starred2().response.starred2?.song?.map { it.toModel() }.orEmpty()
@@ -244,12 +246,23 @@ class SubsonicBackend(
     override suspend fun matchingSongs(song: Song): List<Song> = c.api.search3(recordingTitle(song.title),
         artistCount = 0, albumCount = 0, songCount = 200).response.searchResult3?.song?.map { it.toModel() }.orEmpty()
 
-    override suspend fun radio(seedId: String): List<Song> {
-        val similar = runCatching {
-            c.api.getSimilarSongs2(seedId).response.similarSongs2?.song?.map { it.toModel() }.orEmpty()
-        }.getOrDefault(emptyList())
-        return similar.ifEmpty {
-            runCatching { c.api.getRandomSongs(30).response.randomSongs?.song?.map { it.toModel() }.orEmpty() }.getOrDefault(emptyList())
+    override suspend fun radio(seedId: String): List<Song> =
+        fetchSongs { c.api.getSimilarSongs2(seedId).response.similarSongs2?.song }
+            .ifEmpty { fetchSongs { c.api.getRandomSongs(30).response.randomSongs?.song } }
+
+    override suspend fun autoplayAlternatives(seedIds: List<String>, accepts: (Song) -> Boolean): List<Song> {
+        val eligible: (Song) -> Boolean = { it.id !in seedIds && accepts(it) }
+        val sample = allSongs().filter(eligible)
+        if (sample.isNotEmpty()) return sample
+        val seen = HashSet<String>()
+        var offset = 0
+        while (true) {
+            val page = cataloguePage(offset, 200)
+            val fresh = page.filter { seen.add(it.id) }
+            if (fresh.isEmpty()) return emptyList() // Some servers ignore the offset.
+            val playable = fresh.filter(eligible)
+            if (playable.isNotEmpty()) return playable.shuffled()
+            offset += page.size
         }
     }
 

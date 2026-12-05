@@ -265,11 +265,10 @@ class CollectionMenuDeviceTest {
             assertStillPlaying()
             click(on)
             node(smart)
-            fixture.await("smart shuffle adds a playable recommendation to the timeline", controller) { fixture.main {
-                val recommendation = (controller.currentMediaItemIndex + 1 until controller.mediaItemCount)
-                    .map(controller::getMediaItemAt).firstOrNull { it.mediaMetadata.title.toString() == "Shuffle recommendation" }
-                controller.shuffleModeEnabled && player.state.value.smartShuffle &&
-                    recommendation != null && recommendation.mediaId in player.state.value.smartPicks
+            fixture.await("smart shuffle places a pick at every third queue track", controller) { fixture.main {
+                val picks = queueIds().withIndex().filter { it.value in player.state.value.smartPicks }
+                controller.shuffleModeEnabled && player.state.value.smartShuffle && picks.size >= 2 &&
+                    picks.map { it.index } == (1..picks.size).map { controller.currentMediaItemIndex + 3 * it }
             } }
             assertStillPlaying()
             click(smart)
@@ -368,9 +367,18 @@ class CollectionMenuDeviceTest {
                     val data = when (request.requestUrl?.pathSegments?.last()) {
                         "getPlaylists.view" -> ""","playlists":{"playlist":[{"id":"find","name":"Find fixture","songCount":75}]}"""
                         "getPlaylist.view" -> ""","playlist":{"id":"find","name":"Find fixture","songCount":75,"entry":[$entries]}"""
-                        "getSimilarSongs2.view" -> if (request.requestUrl?.queryParameter("id")?.startsWith("track-") == true)
-                            ""","similarSongs2":{"song":[{"id":"smart-pick","title":"Shuffle recommendation","artist":"Guest","duration":40,"suffix":"wav"}]}"""
-                        else ""
+                        "getSimilarSongs2.view" -> when (val id = request.requestUrl?.queryParameter("id").orEmpty()) {
+                            "autoplay-seed" -> ""","similarSongs2":{"song":[
+                                {"id":"contrast","title":"Overdrive","artist":"Relay","genre":"Metal","duration":40,"suffix":"wav"},
+                                {"id":"discovery","title":"After Dark","artist":"Transit","genre":"Ambient","duration":40,"suffix":"wav"}
+                            ]}"""
+                            else -> if (id.startsWith("track-")) {
+                                val picks = (1..2).joinToString(",") { n ->
+                                    """{"id":"pick-$id-$n","title":"Discovery $id-$n","artist":"Guest $id","duration":40,"suffix":"wav"}"""
+                                }
+                                ""","similarSongs2":{"song":[$picks]}"""
+                            } else ""
+                        }
                         "getStarred2.view" -> ""","starred2":{"song":[{"id":"$favoriteId","title":"Liked fixture track","coverArt":"$favoriteId","suffix":"wav"}]}"""
                         else -> ""
                     }
@@ -397,6 +405,41 @@ class CollectionMenuDeviceTest {
             }
         }
         Unit
+    }
+
+    @Test fun autoplayContinuesIntoANewArtistInTheSeedsGenre() = withLibrary(playable = true) { app, fixture ->
+        app.container.settingsStore.setAutoplayRadio(true)
+        val player = fixture.main { ViewModelProvider(app)[PlayerViewModel::class.java] }
+        val audio = fixture.wav("autoplay-seed", 8_000, 8_000 * 10) { _, _ -> 0 }
+        val seed = Song("autoplay-seed", "Nightfall", "Dusk", "", "", 10, genre = "Ambient", streamUrl = audio.toURI().toString())
+        fixture.withProcessingFixture(0) { controller, _ ->
+            fixture.main { player.playAll(listOf(seed)) }
+            fixture.await("the same-genre discovery leads the appended queue", controller) { fixture.main {
+                controller.mediaItemCount == 3 && controller.getMediaItemAt(1).mediaId == "discovery"
+            } }
+            fixture.main { controller.seekTo(9_700) }
+            fixture.await("Media3 naturally advances to the recommended track", controller) { fixture.main {
+                controller.currentMediaItem?.mediaId == "discovery" && controller.isPlaying
+            } }
+        }
+    }
+
+    @Test fun smartShuffleReplenishesAfterTheLastAvailablePick() = withLibrary(playable = true) { app, fixture ->
+        val player = fixture.main { ViewModelProvider(app)[PlayerViewModel::class.java] }
+        val songs = requireNotNull(app.container.repository.detail("playlist", "find")).tracks
+        fixture.withProcessingFixture(0) { controller, _ ->
+            fun picks() = (0 until controller.mediaItemCount).filter { controller.getMediaItemAt(it).mediaId in player.state.value.smartPicks }
+            fixture.main {
+                player.playCollection("playlist", "find", songs, 0, songs.size, com.aurora.music.data.CollectionShuffle.SMART)
+            }
+            fixture.await("first batch reaches the playlist", controller) { fixture.main { picks().size >= 2 } }
+            val firstBatch = fixture.main { picks() }
+            val last = firstBatch.last()
+            fixture.main { controller.seekTo(last, 0) }
+            fixture.await("new picks follow the exhausted batch at the same spacing", controller) { fixture.main {
+                controller.currentMediaItemIndex == last && picks().drop(firstBatch.size).take(2) == listOf(last + 3, last + 6)
+            } }
+        }
     }
 
     @Test fun playerMenuSeeksWithinTheSameRegularSong() = withLibrary { app, fixture ->

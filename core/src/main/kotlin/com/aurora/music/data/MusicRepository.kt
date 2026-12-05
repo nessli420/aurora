@@ -669,6 +669,15 @@ class MusicRepository(
         return sourceSongs { it.radio(id) }
     }
 
+    suspend fun autoplayAlternatives(seeds: List<Song>, accepts: (Song) -> Boolean): List<Song> {
+        if (offline) return emptyList()
+        return sourceSongs { source ->
+            val ids = seeds.mapNotNull { radioSeedId(it.id) }
+                .filter { source is MergedBackend || MERGE_NAMESPACE_SEP !in it }.distinct()
+            if (ids.isEmpty()) emptyList() else source.autoplayAlternatives(ids, accepts)
+        }
+    }
+
     fun prefersServerRadio(seedId: String): Boolean {
         if (offline) return false
         val id = radioSeedId(seedId) ?: return false

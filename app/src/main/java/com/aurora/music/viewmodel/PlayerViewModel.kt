@@ -21,6 +21,7 @@ import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
 import androidx.media3.session.SessionToken
 import com.aurora.music.AuroraApplication
+import com.aurora.music.data.Autoplay
 import com.aurora.music.data.CommentFeed
 import com.aurora.music.data.SavedQueue
 import com.aurora.music.data.QueueUndo
@@ -193,6 +194,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     private var smartJob: Job? = null
     // a new queue under shuffle with autoplay still wants its picks
     private var smartPending = false
+    private var smartCheckedFor: String? = null
     // bumped with every new queue, so picks fetched for an old one are dropped
     private var smartContext = 0L
     private var syncedShuffle = false
@@ -279,6 +281,26 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         return (c.currentMediaItemIndex + 1 until c.mediaItemCount).firstOrNull { c.getMediaItemAt(it).mediaId in autoplayIds } ?: -1
     }
 
+    private suspend fun autoplayPicks(
+        seeds: List<Song>, queue: List<Song>, limit: Int = Autoplay.BATCH, transitionsFrom: List<Song> = emptyList(),
+    ): List<Song> {
+        val useHistory = !container.settingsStore.privateSession.first()
+        val useInsights = useHistory && container.settingsStore.insightsPrefs.first().enabled
+        // A removed Smart Shuffle pick stays out of later fills of this queue.
+        val previousPicks = smartIds
+        return Autoplay.next(
+            seeds, queue, limit = limit,
+            radio = { container.repository.radio(it.id) },
+            fallback = { seed -> withContext(Dispatchers.IO) { container.sonicEngine.buildRadio(seed).drop(1) } },
+            hides = { song -> song.id in previousPicks || container.repository.isHidden(song) },
+            history = if (useHistory) container.playHistory.history.value else emptyList(),
+            likedIds = if (useHistory) likes.likedIds.value else emptySet(),
+            localSkips = if (useInsights) container.listeningDetails.recentLocalSkips() else emptyList(),
+            sonic = { id -> container.sonicStore.get(id) },
+            transitionsFrom = transitionsFrom,
+        )
+    }
+
     // once the last song in the queue starts, more like what has been playing follows it, so the music never stops;
     // shuffle reorders the queue itself, so the last item is the last to play
     private fun maybeAutoplay() {
@@ -291,14 +313,11 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         if (tried == autoplayTriedFor || autoplayJob?.isActive == true || queueFillJob?.isActive == true || restoreFill?.isActive == true) return
         if (loadingRadio || remoteSession != null || aiDj.state.value.active || _state.value.isMix) return
         val songs = (0 until count).mapNotNull { songById[c.getMediaItemAt(it).mediaId] }
-        if (songs.lastOrNull()?.let(com.aurora.music.data.Autoplay::follows) != true) return
+        if (songs.lastOrNull()?.let(Autoplay::follows) != true) return
         autoplayTriedFor = tried
-        val seeds = com.aurora.music.data.Autoplay.seeds(songs).ifEmpty { return }
+        val seeds = Autoplay.seeds(songs, generatedIds = autoplayIds + smartIds).ifEmpty { return }
         autoplayJob = viewModelScope.launch {
-            val more = com.aurora.music.data.Autoplay.next(seeds, songs, hides = container.repository::isHidden,
-                radio = { container.repository.radio(it.id) },
-                // the sonic list leads with the seed itself
-                fallback = { seed -> withContext(Dispatchers.IO) { container.sonicEngine.buildRadio(seed).drop(1) } })
+            val more = autoplayPicks(seeds, songs)
             // a new queue or an edit meanwhile means these were picked for a queue that is gone
             val now = controller ?: return@launch
             if (more.isEmpty() || now.mediaItemCount != count || now.getMediaItemAt(count - 1).mediaId != last) return@launch
@@ -315,37 +334,56 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     // shuffle with autoplay: picks like the queue's songs go in after every few of yours, ahead of time
     private fun maybeSmart() {
         val c = controller ?: return
-        if (!smartPending || !smartShuffle || !c.shuffleModeEnabled || smartJob?.isActive == true) return
+        if (!smartShuffle || !c.shuffleModeEnabled || smartJob?.isActive == true) return
         // a queue still paging in gets its picks once it's whole, so they spread over all of it
         if (queueFillJob?.isActive == true || restoreFill?.isActive == true) return
         if (remoteSession != null || aiDj.state.value.active || _state.value.isMix) return
         val index = c.currentMediaItemIndex
         val count = c.mediaItemCount
-        if (index < 0) return
+        val currentId = c.currentMediaItem?.mediaId ?: return
+        if (index !in 0 until count || currentId in autoplayIds) return
+        val playhead = "$currentId#$index#$count"
+        if (!smartPending && smartCheckedFor == playhead) return
         smartPending = false
+        smartCheckedFor = playhead
+        // Wait for the previous batch to play through. End-of-queue Autoplay owns its own suffix.
+        val start = index + 1
+        var end = start
+        while (end < count) {
+            val id = c.getMediaItemAt(end).mediaId
+            if (id in autoplayIds) break
+            if (id in smartIds) return
+            end++
+        }
+        val limit = Autoplay.smartCount(end - start).takeIf { it > 0 } ?: return
         val context = smartContext
-        val songs = (0 until count).mapNotNull { songById[c.getMediaItemAt(it).mediaId] }
-        val current = songById[c.getMediaItemAt(index).mediaId] ?: return
-        val upcoming = (index + 1 until count).mapNotNull { songById[c.getMediaItemAt(it).mediaId] }
-        val limit = com.aurora.music.data.Autoplay.smartCount(count - index - 1).takeIf { it > 0 } ?: return
-        // the playing song first, then what's coming, one per artist
-        val seeds = com.aurora.music.data.Autoplay.seeds((listOf(current) + upcoming).asReversed(), com.aurora.music.data.Autoplay.SMART_SEEDS)
+        val songs = (0 until count).map { position ->
+            val item = c.getMediaItemAt(position)
+            songById[item.mediaId] ?: songOf(item)
+        }
+        val upcoming = songs.subList(start, end)
+        val originals = if (currentId in smartIds) upcoming else songs.subList(index, end)
+        val seeds = Autoplay.seeds(originals.asReversed(), Autoplay.SMART_SEEDS)
             .ifEmpty { return }
         smartJob = viewModelScope.launch {
-            val picks = com.aurora.music.data.Autoplay.next(seeds, songs, hides = container.repository::isHidden,
-                radio = { container.repository.radio(it.id) },
-                fallback = { seed -> withContext(Dispatchers.IO) { container.sonicEngine.buildRadio(seed).drop(1) } },
-                limit = limit)
+            val picks = autoplayPicks(seeds, songs, limit, transitionsFrom = Autoplay.smartPredecessors(upcoming))
             val now = controller ?: return@launch
-            if (picks.isEmpty() || context != smartContext || !smartShuffle || !now.shuffleModeEnabled) return@launch
-            val start = now.currentMediaItemIndex + 1
-            val ahead = (start until now.mediaItemCount).map(now::getMediaItemAt)
-            val merged = com.aurora.music.data.Autoplay.interleave(ahead, picks.map { toMediaItem(it) })
+            if (context != smartContext || !smartShuffle || !now.shuffleModeEnabled) return@launch
+            if (now.currentMediaItemIndex != index || now.mediaItemCount != count ||
+                songs.indices.any { now.getMediaItemAt(it).mediaId != songs[it].id }) {
+                smartPending = true
+                smartJob = null
+                maybeSmart()
+                return@launch
+            }
+            if (picks.isEmpty()) return@launch
+            val ahead = (start until end).map(now::getMediaItemAt)
+            val merged = Autoplay.interleave(ahead, picks.map { toMediaItem(it) })
             // the songs before the first pick stay as they are, so the next one keeps its buffer
-            val keep = minOf(com.aurora.music.data.Autoplay.SMART_STRIDE, ahead.size)
+            val keep = minOf(Autoplay.SMART_STRIDE, ahead.size)
             songById = songById + picks.associateBy { it.id }
             smartIds = smartIds + picks.map { it.id }
-            now.replaceMediaItems(start + keep, now.mediaItemCount, merged.drop(keep))
+            now.replaceMediaItems(start + keep, end, merged.drop(keep))
             syncFromController()
         }
     }
@@ -382,6 +420,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         smartJob?.cancel()
         smartContext++
         smartIds = emptySet()
+        smartCheckedFor = null
         smartPending = smartShuffle
     }
 
@@ -1149,6 +1188,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
         if (restoring) restoreFill = queueFillJob
+        checkSmartAfterQueueFill()
         return QueueDelivery(initial, 0)
     }
 
@@ -1186,6 +1226,14 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                 offset += page.size
                 delay(180) // stay clear of spotify rate limit
             }
+        }
+        checkSmartAfterQueueFill()
+    }
+
+    // The last timeline update arrives while the backfill job is still active.
+    private fun checkSmartAfterQueueFill() {
+        queueFillJob?.invokeOnCompletion { error ->
+            if (error == null) viewModelScope.launch { maybeSmart() }
         }
     }
 

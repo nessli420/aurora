@@ -97,6 +97,7 @@ interface MediaBackend {
     // whether this account can also play its songs in the service's own player so the service records them
     suspend fun canMirrorPlays(): Boolean = false
     suspend fun radio(seedId: String): List<Song>
+    suspend fun autoplayAlternatives(seedIds: List<String>, accepts: (Song) -> Boolean): List<Song> = emptyList()
     fun prefersServerRadio(seedId: String): Boolean = false
 
     // streaming discovery: new releases, charts, moods and a song's related picks; only catalogues that offer it answer

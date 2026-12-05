@@ -28,9 +28,17 @@ class DetailedListeningStore(context: Context) : DetailedListeningRepository {
     }
     private val worker = Executors.newSingleThreadExecutor { Thread(it, "aurora-insights") }
     private val dispatcher = worker.asCoroutineDispatcher()
+    private val skips = RecentLocalSkips()
+
+    fun recentLocalSkips(): List<PlayEvent> = skips.snapshot()
 
     override fun save(play: DetailedPlay) {
-        worker.execute { runCatching { helper.writableDatabase.insertWithOnConflict("plays", null, values(play), SQLiteDatabase.CONFLICT_REPLACE) } }
+        worker.execute {
+            runCatching {
+                val written = helper.writableDatabase.insertWithOnConflict("plays", null, values(play), SQLiteDatabase.CONFLICT_REPLACE)
+                if (written != -1L) skips.update(play)
+            }
+        }
     }
 
     override suspend fun summary(): InsightsSummary = withContext(dispatcher) {
@@ -70,7 +78,7 @@ class DetailedListeningStore(context: Context) : DetailedListeningRepository {
     override suspend fun clear() = withContext(dispatcher) {
         helper.close()
         SQLiteDatabase.deleteDatabase(file)
-        Unit
+        skips.clear()
     }
 
     override suspend fun plays(from: Long, to: Long): List<DetailedPlay> = withContext(dispatcher) {

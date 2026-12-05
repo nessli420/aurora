@@ -42,13 +42,20 @@ class AutoplayTest {
         assertEquals(listOf("a1", "b1", "a2", "b2"), picked.take(4).map { it.id })
     }
 
-    @Test fun shuffleWithAutoplayPutsAPickAfterEveryFewOfYourSongs() {
+    @Test fun smartShuffleMakesEveryThirdUpcomingTrackARecommendation() {
         val yours = (1..7).map { "y$it" }
-        assertEquals(listOf("y1", "y2", "y3", "p1", "y4", "y5", "y6", "p2", "y7", "p3"),
+        assertEquals(listOf("y1", "y2", "p1", "y3", "y4", "p2", "y5", "y6", "p3", "y7"),
             Autoplay.interleave(yours, listOf("p1", "p2", "p3")))
         assertEquals(3, Autoplay.smartCount(7))
+        assertEquals(1, Autoplay.smartCount(2))
+        assertEquals(0, Autoplay.smartCount(1))
         assertEquals(0, Autoplay.smartCount(0))
         assertEquals(Autoplay.SMART_MAX, Autoplay.smartCount(1000))
+    }
+
+    @Test fun extraRecommendationsCannotBunchUpAtTheEndOfAShortenedQueue() {
+        assertEquals(listOf("a", "b", "pick", "c"),
+            Autoplay.interleave(listOf("a", "b", "c"), listOf("pick", "extra")))
     }
 
     @Test fun aSeedWithoutRadioFallsBackAndAFailureIsQuiet() = runBlocking {

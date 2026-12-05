@@ -3,6 +3,8 @@ package com.aurora.music.desktop.player
 import com.aurora.music.data.CollectionShuffle
 import com.aurora.music.data.MediaBackend
 import com.aurora.music.data.MusicRepository
+import com.aurora.music.data.PlayEnding
+import com.aurora.music.data.PlayEvent
 import com.aurora.music.data.PlaybackReportTarget
 import com.aurora.music.data.PlaybackSourceIdentity
 import com.aurora.music.data.Session
@@ -10,6 +12,7 @@ import com.aurora.music.desktop.DesktopContainer
 import com.aurora.music.desktop.closeAndJoin
 import com.aurora.music.desktop.platform.DesktopPaths
 import com.aurora.music.model.Song
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -18,10 +21,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import java.lang.reflect.Proxy
 import java.nio.file.Files
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 import kotlin.coroutines.EmptyCoroutineContext
 
@@ -34,11 +39,14 @@ class DesktopPlayerAutoplayTest {
         override val session = Session("http://127.0.0.1:9", "alice", "salt", "token")
         override fun playbackSourceIdentity(song: Song): PlaybackSourceIdentity? = null
         override fun playbackReportTarget(song: Song): PlaybackReportTarget? = null
-        @Volatile var asked = 0
+        val requestedSeeds = CopyOnWriteArrayList<String>()
         // a different artist each, so the per-artist cap doesn't trim the batch
-        override suspend fun radio(seedId: String): List<Song> = List(12) {
-            Song("r$seedId-$it", "Radio $it", "Artist $it", "", "", 200, streamUrl = "https://music.example/r$it.flac")
-        }.also { asked++ }
+        var station: suspend (String) -> List<Song> = { seedId ->
+            List(12) {
+                Song("r$seedId-$it", "Radio $it", "Artist $it", "", "", 200, streamUrl = "https://music.example/r$it.flac")
+            }
+        }
+        override suspend fun radio(seedId: String): List<Song> = station(seedId).also { requestedSeeds.add(seedId) }
     }
 
     private val root: File = Files.createTempDirectory("aurora-autoplay").toFile()
@@ -48,10 +56,16 @@ class DesktopPlayerAutoplayTest {
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val engine = FakeEngine()
     private val backend = RadioBackend()
+    private var skipReads = 0
     private val player = on {
         DesktopPlayer(engine, container.playerDependencies().copy(
             scope = scope, sessionReady = MutableStateFlow(null),
             repository = MusicRepository(backendProvider = { backend }, downloadManager = container.downloadManager, mapping = EmptyCoroutineContext),
+            recentLocalSkips = {
+                skipReads++
+                listOf(PlayEvent("source-id", "Radio 0", "Artist 0", "", "", "", "", 200,
+                    System.currentTimeMillis(), listenedMs = 4000, ending = PlayEnding.SKIPPED))
+            },
         ))
     }
 
@@ -92,7 +106,7 @@ class DesktopPlayerAutoplayTest {
         on { player.playAll(listOf(song("s0"), song("s1"), song("s2")), 0) }
         Thread.sleep(300)
         // songs are still to come, so autoplay waits
-        assertEquals(0, backend.asked)
+        assertEquals(0, backend.requestedSeeds.size)
 
         on { player.jumpTo(2) }
         await("autoplay's picks") { engine.state.value.entries.size == 3 + com.aurora.music.data.Autoplay.BATCH }
@@ -109,13 +123,53 @@ class DesktopPlayerAutoplayTest {
         await("the heading to go") { player.state.value.autoplayFrom == -1 }
     }
 
+    @Test fun laterRefillsStillUseAnExplicitlyQueuedSong() {
+        on { player.play(song("seed")) }
+        await("initial autoplay batch") { ids().size == 1 + com.aurora.music.data.Autoplay.BATCH }
+        backend.requestedSeeds.clear()
+
+        on { player.jumpTo(ids().lastIndex) }
+        await("second autoplay batch") { ids().size > 1 + com.aurora.music.data.Autoplay.BATCH }
+        assertTrue("Original seed missing from ${backend.requestedSeeds}", "seed" in backend.requestedSeeds)
+    }
+
+    @Test fun privatePlaybackIgnoresTheRecentlyPlayedRecordingWhenRanking() {
+        val recent = song("source-id").copy(title = "Radio 0", artist = "Artist 0")
+        container.playHistory.recordListening(recent, 90_000)
+        on { player.play(song("normal")) }
+        await("personalized autoplay batch") { ids().size > 1 }
+        assertTrue(ids()[1] != "rnormal-0")
+
+        runBlocking { container.settingsStore.setPrivateSession(true) }
+        on { player.play(song("private")) }
+        await("private autoplay batch") { ids().firstOrNull() == "private" && ids().size > 1 }
+        assertEquals("rprivate-0", ids()[1])
+    }
+
+    @Test fun localSkipsAffectPlaybackOnlyWithInsightsEnabledOutsidePrivateSession() {
+        fun firstPick(seed: String): String {
+            on { player.play(song(seed)) }
+            await("autoplay after $seed") { ids().firstOrNull() == seed && ids().size > 1 }
+            return ids()[1]
+        }
+
+        assertEquals("rdisabled-0", firstPick("disabled"))
+        assertEquals(0, on { skipReads })
+        runBlocking { container.settingsStore.setInsightsEnabled(true) }
+        assertTrue(firstPick("enabled") != "renabled-0")
+        assertEquals(1, on { skipReads })
+        runBlocking { container.settingsStore.setPrivateSession(true) }
+        assertEquals("rprivate-0", firstPick("private"))
+        assertEquals(1, on { skipReads })
+    }
+
     @Test fun startingWithSmartShuffleIncludesAutoplayPicksBehindTheTappedRow() {
         val songs = (0..6).map { song("s$it") }
         on { player.playCollection("playlist", "p", songs, 3, songs.size, CollectionShuffle.SMART) }
-        await("smart picks from the new collection") { player.state.value.smartPicks.size == 2 }
+        await("smart picks from the new collection") { player.state.value.smartPicks.isNotEmpty() }
         val queue = on { ids() }
         assertEquals("s3", queue.first())
-        assertEquals(listOf(4, 8), queue.indices.filter { queue[it] in player.state.value.smartPicks })
+        assertEquals(listOf(3, 6, 9), queue.indices.filter { queue[it] in player.state.value.smartPicks })
         on { player.playCollection("playlist", "p", songs, 1, songs.size, CollectionShuffle.SHUFFLE) }
         await("plain shuffle clears the picks") { ids().first() == "s1" && !player.state.value.smartShuffle }
         assertEquals(songs.map { it.id }.toSet(), on { ids().toSet() })
@@ -133,13 +187,66 @@ class DesktopPlayerAutoplayTest {
         await("the picks mixed in") { engine.state.value.entries.size == 7 + picks }
         await("the marks") { player.state.value.smartShuffle && player.state.value.smartPicks.size == picks }
         val queue = ids()
-        // one after every three of yours, after the playing song
-        assertEquals(queue.indices.filter { queue[it] !in mine }, listOf(4, 8))
+        assertEquals(listOf(3, 6, 9), queue.indices.filter { queue[it] !in mine })
 
         on { player.toggleShuffle() }
         await("shuffle off and the picks gone") { !engine.state.value.shuffle && engine.state.value.entries.size == 7 }
         assertEquals(mine, ids())
         await("the marks gone") { !player.state.value.smartShuffle && player.state.value.smartPicks.isEmpty() }
+    }
+
+    @Test fun smartShuffleRefillsOnceWhenPlaybackReachesTheLastAvailablePick() {
+        backend.station = { seed -> listOf(song("new-$seed")) }
+        val songs = (0 until 18).map { song("s$it") }
+        on { player.playCollection("playlist", "p", songs, 0, songs.size, CollectionShuffle.SMART) }
+        await("the partial station batch") { player.state.value.smartPicks.size == 1 }
+        val originalQueue = on { ids() }
+        val firstPick = originalQueue.indexOfFirst { it in player.state.value.smartPicks }
+        val requests = backend.requestedSeeds.size
+        on { player.jumpTo(firstPick) }
+        await("another pick after playing the last one") { player.state.value.smartPicks.size == 2 }
+        val queue = on { ids() }
+        assertEquals(listOf(3, 6), queue.indices.filter { queue[it] in player.state.value.smartPicks })
+        assertEquals(originalQueue.take(firstPick + 1), queue.take(firstPick + 1))
+        assertEquals(originalQueue[firstPick], engine.state.value.current?.song?.id)
+        assertEquals(originalQueue.filter { it !in player.state.value.smartPicks }, queue.filter { it !in player.state.value.smartPicks })
+        repeat(3) { tick -> on { engine.at((tick + 1) * 1000L) } }
+        assertEquals(requests + 1, backend.requestedSeeds.size)
+    }
+
+    @Test fun smartShuffleRechecksAShortenedQueueBeforeInserting() {
+        val waiting = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        backend.station = {
+            if (waiting.complete(Unit)) {
+                release.await()
+                (1..3).map { song("stale-$it") }
+            } else listOf(song("fresh"))
+        }
+        val songs = (0..6).map { song("s$it") }
+        on { player.playCollection("playlist", "p", songs, 0, songs.size, CollectionShuffle.SMART) }
+        await("delayed station request") { waiting.isCompleted }
+        on { repeat(4) { player.removeFromQueue(1) } }
+        val remaining = on { ids() }
+        release.complete(Unit)
+
+        await("one pick for the remaining pair") { player.state.value.smartPicks == setOf("fresh") }
+        assertEquals(remaining + "fresh", on { ids() })
+        assertEquals(songs.first().id, engine.state.value.current?.song?.id)
+    }
+
+    @Test fun removingTheOnlySmartPickFillsItsSlotWithADifferentSong() {
+        val alternatives = listOf(song("pick-a"), song("pick-b"))
+        backend.station = { alternatives }
+        val songs = (0..2).map { song("s$it") }
+        on { player.playCollection("playlist", "p", songs, 0, songs.size, CollectionShuffle.SMART) }
+        await("one smart pick after the pair") { ids().size == 4 && ids().last() in player.state.value.smartPicks }
+        val queue = on { ids() }
+        val replacement = alternatives.single { it.id != queue.last() }.id
+        val requests = backend.requestedSeeds.size
+        on { player.removeFromQueue(3) }
+        await("refilled smart slot") { backend.requestedSeeds.size > requests && ids().size == 4 }
+        assertEquals(queue.take(3) + replacement, on { ids() })
     }
 
     @Test fun shuffleLeavesAutoplaysPicksAfterYourSongs() {
@@ -164,7 +271,7 @@ class DesktopPlayerAutoplayTest {
             player.jumpTo(2)
         }
         Thread.sleep(500)
-        assertEquals(0, backend.asked)
+        assertEquals(0, backend.requestedSeeds.size)
         assertEquals(3, ids().size)
 
         on { player.cycleRepeat(); player.cycleRepeat() } // one, then off

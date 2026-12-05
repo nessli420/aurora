@@ -1,5 +1,6 @@
 package com.aurora.music.data
 
+import com.aurora.music.foryou.MixBuilder
 import com.aurora.music.model.Album
 import com.aurora.music.model.Artist
 import com.aurora.music.model.DetailInfo
@@ -7,6 +8,9 @@ import com.aurora.music.model.Playlist
 import com.aurora.music.model.Song
 import com.aurora.music.util.TrackMatch
 import com.aurora.music.util.accentArgbFor
+import kotlin.random.Random
+
+private const val RADIO_SIZE = 40
 
 // mediabackend over on-device files only server-only ops are no-ops
 class LocalBackend(
@@ -125,13 +129,50 @@ class LocalBackend(
 
     override suspend fun scrobble(id: String) { /* last.fm handled separately */ }
 
-    override suspend fun radio(seedId: String): List<Song> {
+    override suspend fun radio(seedId: String): List<Song> = localRadio(seedId) { true }
+
+    override suspend fun autoplayAlternatives(seedIds: List<String>, accepts: (Song) -> Boolean): List<Song> =
+        seedIds.firstOrNull()?.let { localRadio(it, accepts) }.orEmpty()
+
+    private suspend fun localRadio(seedId: String, accepts: (Song) -> Boolean): List<Song> {
         library.ensureLoaded()
         val seed = library.song(seedId)
-        val sameArtist = seed?.let { s -> library.songsByArtistId(s.artistId).filter { it.id != seedId } }.orEmpty()
-        val taken = sameArtist.mapTo(HashSet()) { it.id }
-        val rest = library.songs.filter { it.id != seedId && it.id !in taken }.shuffled()
-        return (sameArtist.shuffled() + rest).take(40)
+        val artistTracks = seed?.let { library.songsByArtistId(it.artistId).mapTo(HashSet()) { song -> song.id } }.orEmpty()
+        val styles = MixBuilder.styles(seed?.genre.orEmpty()).keys
+        val matchingTags = HashMap<String, Boolean>()
+        val own = RadioSample()
+        val related = RadioSample()
+        val other = RadioSample()
+        for (song in library.songs) {
+            if (song.id == seedId || !accepts(song)) continue
+            when {
+                song.id in artistTracks -> own.add(song)
+                styles.isNotEmpty() && matchingTags.getOrPut(song.genre) {
+                    MixBuilder.styles(song.genre).keys.any { it in styles }
+                } -> related.add(song)
+                else -> other.add(song)
+            }
+        }
+        val ownSongs = own.songs.shuffled()
+        val familiar = ownSongs.take(4)
+        val neighbors = related.songs.shuffled().take(RADIO_SIZE - familiar.size)
+        return ((familiar + neighbors).shuffled() + other.songs.shuffled() + ownSongs.drop(familiar.size)).take(RADIO_SIZE)
+    }
+
+    // Uniformly sample even a large library without allocating a shuffled copy of every song.
+    private class RadioSample {
+        val songs = ArrayList<Song>(RADIO_SIZE)
+        private var seen = 0
+
+        fun add(song: Song) {
+            seen++
+            if (songs.size < RADIO_SIZE) {
+                songs.add(song)
+            } else {
+                val index = Random.nextInt(seen)
+                if (index < RADIO_SIZE) songs[index] = song
+            }
+        }
     }
 
     override suspend fun collectionTracks(kind: String, id: String): List<Song> =

@@ -5,6 +5,7 @@ import com.aurora.music.data.Autoplay
 import com.aurora.music.data.LastfmScrobbler
 import com.aurora.music.data.ListenBrainzScrobbler
 import com.aurora.music.data.MusicRepository
+import com.aurora.music.data.PlayEvent
 import com.aurora.music.data.PlayHistoryStore
 import com.aurora.music.data.PlaybackCollectionIdentity
 import com.aurora.music.data.PlaybackReportDispatcher
@@ -100,6 +101,8 @@ data class PlayerDependencies(
     val toggleMixLike: suspend (String) -> Boolean? = { null },
     val followingMix: (Flow<String?>) -> Flow<com.aurora.music.foryou.GeneratedMix> = { emptyFlow() },
     val follows: com.aurora.music.data.Follows? = null,
+    val sonicVector: (String) -> FloatArray? = { null },
+    val recentLocalSkips: () -> List<PlayEvent> = { emptyList() },
 )
 
 fun DesktopContainer.playerDependencies(): PlayerDependencies = PlayerDependencies(
@@ -127,6 +130,8 @@ fun DesktopContainer.playerDependencies(): PlayerDependencies = PlayerDependenci
     nowPlaying = { song, playing, position -> discord.update(song, playing, position) },
     location = placesStore::sample,
     sonic = sonicEngine,
+    sonicVector = { id -> sonicStore.get(id) },
+    recentLocalSkips = { listeningDetails.recentLocalSkips() },
     listeningLevels = listeningLevels,
     companion = companionVideo,
     resumePoints = resumePoints,
@@ -195,8 +200,9 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     private var smartShuffle = false
     private var smartIds: Set<String> = emptySet()
     private var smartJob: Job? = null
-    // a new queue under shuffle with autoplay still wants its picks
-    private var smartPending = false
+    // Position ticks share the same queue snapshot. Check for another batch only after playback or the queue advances.
+    private var smartCheckedEntries: List<QueueEntry>? = null
+    private var smartCheckedUid = -1L
     // bumped with every new queue, so picks fetched for an old one are dropped
     private var smartContext = 0L
     private var syncedShuffle = false
@@ -543,6 +549,28 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         return (s.index + 1 until s.entries.size).firstOrNull { s.entries[it].song.id in autoplayIds } ?: -1
     }
 
+    private suspend fun autoplayPicks(
+        seeds: List<Song>, queue: List<Song>, limit: Int = Autoplay.BATCH, transitionsFrom: List<Song> = emptyList(),
+        libraryFallback: suspend (List<Song>, (Song) -> Boolean) -> List<Song> = { _, _ -> emptyList() },
+    ): List<Song> {
+        val useHistory = !deps.settingsStore.privateSession.first()
+        val useInsights = useHistory && deps.settingsStore.insightsPrefs.first().enabled
+        // A removed Smart Shuffle pick stays out of later fills of this queue.
+        val previousPicks = smartIds
+        return Autoplay.next(
+            seeds, queue, limit = limit,
+            radio = { deps.repository.radio(it.id) },
+            fallback = { seed -> withContext(Dispatchers.IO) { deps.sonic?.buildRadio(seed).orEmpty().drop(1) } },
+            libraryFallback = libraryFallback,
+            hides = { song -> song.id in previousPicks || deps.repository.isHidden(song) },
+            history = if (useHistory) deps.playHistory.history.value else emptyList(),
+            likedIds = if (useHistory) likes.likedIds.value else emptySet(),
+            localSkips = if (useInsights) deps.recentLocalSkips() else emptyList(),
+            sonic = deps.sonicVector,
+            transitionsFrom = transitionsFrom,
+        )
+    }
+
     // once the last song in the queue starts, more like what has been playing follows it, so the music never stops
     private fun maybeAutoplay(s: EngineState) {
         val current = s.current ?: return
@@ -552,12 +580,9 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         autoplayTriedFor = current.uid
         val generation = queueGeneration
         val played = s.entries.take(s.index + 1).map { it.song }
-        val seeds = Autoplay.seeds(played).ifEmpty { return }
+        val seeds = Autoplay.seeds(played, generatedIds = autoplayIds + smartIds).ifEmpty { return }
         autoplayJob = scope.launch {
-            val more = Autoplay.next(seeds, s.entries.map { it.song }, hides = deps.repository::isHidden,
-                radio = { deps.repository.radio(it.id) },
-                // the sonic list leads with the seed itself
-                fallback = { seed -> withContext(Dispatchers.IO) { deps.sonic?.buildRadio(seed).orEmpty().drop(1) } })
+            val more = autoplayPicks(seeds, played, libraryFallback = deps.repository::autoplayAlternatives)
             val now = engine.state.value
             // a new queue or an edit meanwhile means these were picked for a queue that is gone
             if (more.isEmpty() || generation != queueGeneration || now.entries.lastOrNull()?.uid != current.uid) return@launch
@@ -570,30 +595,42 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
 
     // shuffle with autoplay: picks like the queue's songs go in after every few of yours, ahead of time
     private fun maybeSmart(s: EngineState) {
-        if (!smartPending || !smartShuffle || !s.shuffle || smartJob?.isActive == true) return
+        if (!smartShuffle || !s.shuffle || smartJob?.isActive == true) return
         val current = s.current ?: return
+        if (current.uid == smartCheckedUid && s.entries === smartCheckedEntries) return
         // a queue still paging in gets its picks once it's whole, so they spread over all of it
         if (queueFillJob?.isActive == true || _state.value.isMix || aiDj?.state?.value?.active == true) return
-        smartPending = false
+        smartCheckedEntries = s.entries
+        smartCheckedUid = current.uid
+        if (current.song.id in autoplayIds) return
+        val start = s.index + 1
+        var end = start
+        while (end < s.entries.size) {
+            val id = s.entries[end].song.id
+            if (id in smartIds) return
+            if (id in autoplayIds) break
+            end++
+        }
+        val count = Autoplay.smartCount(end - start).takeIf { it > 0 } ?: return
+        val upcoming = s.entries.subList(start, end).map { it.song }
         val context = smartContext
-        val upcoming = s.entries.drop(s.index + 1).map { it.song }
-        val count = Autoplay.smartCount(upcoming.size).takeIf { it > 0 } ?: return
-        // the playing song first, then what's coming, one per artist
-        val seeds = Autoplay.seeds((listOf(current.song) + upcoming).asReversed(), Autoplay.SMART_SEEDS).ifEmpty { return }
+        val generation = queueGeneration
+        val source = if (current.song.id in smartIds) upcoming else listOf(current.song) + upcoming
+        val seeds = Autoplay.seeds(source.asReversed(), Autoplay.SMART_SEEDS).ifEmpty { return }
         smartJob = scope.launch {
-            val picks = Autoplay.next(seeds, s.entries.map { it.song }, hides = deps.repository::isHidden,
-                radio = { deps.repository.radio(it.id) },
-                fallback = { seed -> withContext(Dispatchers.IO) { deps.sonic?.buildRadio(seed).orEmpty().drop(1) } },
-                limit = count)
+            val picks = autoplayPicks(seeds, s.entries.map { it.song }, count, transitionsFrom = Autoplay.smartPredecessors(upcoming))
             val now = engine.state.value
-            if (picks.isEmpty() || context != smartContext || !smartShuffle || !now.shuffle) return@launch
+            if (context != smartContext || !smartShuffle || !now.shuffle) return@launch
+            if (now.entries !== s.entries || now.current?.uid != current.uid || generation != queueGeneration) {
+                smartJob = null
+                maybeSmart(now)
+                return@launch
+            }
+            if (picks.isEmpty()) return@launch
             smartIds = smartIds + picks.map { it.id }
             queueGeneration++
-            val start = now.index + 1
             // in order, so each insert lands where the finished queue has it
-            Autoplay.interleave(List<Song?>(now.entries.size - start) { null }, picks).forEachIndexed { i, pick ->
-                if (pick != null) engine.insert(start + i, listOf(pick))
-            }
+            picks.forEachIndexed { i, pick -> engine.insert(start + (i + 1) * Autoplay.SMART_STRIDE + i, listOf(pick)) }
         }
     }
 
@@ -620,7 +657,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     // takes the picks shuffle mixed in back out of what's still to come
     private fun dropSmart() {
         smartJob?.cancel()
-        smartPending = false
+        smartCheckedEntries = null
         val ids = smartIds
         smartIds = emptySet()
         if (ids.isEmpty()) return
@@ -723,7 +760,6 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         autoplayIds = sq.autoplay.orEmpty().toSet()
         smartShuffle = sq.shuffle && sq.smartShuffle == true
         smartIds = sq.smartPicks.orEmpty().toSet()
-        smartPending = false
         engine.setRepeat(EngineRepeat.valueOf(repeat.name))
         setDeliveredShuffle(if (sq.shuffle) sq.shuffleOrder ?: songs.map { it.id } else null)
         _state.update {
@@ -781,7 +817,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         smartJob?.cancel()
         smartContext++
         smartIds = emptySet()
-        smartPending = smartShuffle
+        smartCheckedEntries = null
     }
 
     private fun queueSize(): Int = if (retiredEntries != null) _state.value.queue.size else engine.state.value.entries.size
@@ -795,7 +831,6 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         autoplayJob?.cancel()
         autoplayIds = emptySet()
         newSmartContext()
-        smartPending = false
         queueGeneration++
         retiredEntries = engine.state.value.entries
         engine.stop()
@@ -1194,7 +1229,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
             CollectionShuffle.SHUFFLE -> return engine.setShuffle(ShuffleTarget.ON)
             CollectionShuffle.SMART -> {
                 smartShuffle = true
-                smartPending = true
+                smartCheckedEntries = null
                 _state.update { it.copy(smartShuffle = true) }
                 maybeSmart(s)
             }

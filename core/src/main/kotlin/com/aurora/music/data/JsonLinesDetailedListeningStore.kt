@@ -14,9 +14,17 @@ class JsonLinesDetailedListeningStore(private val file: File, private val platfo
     private var lines = 0
     private val worker = Executors.newSingleThreadExecutor { Thread(it, "aurora-insights").apply { isDaemon = true } }
     private val dispatcher = worker.asCoroutineDispatcher()
+    private val skips = RecentLocalSkips()
+
+    fun recentLocalSkips(): List<PlayEvent> = skips.snapshot()
 
     override fun save(play: DetailedPlay) {
-        worker.execute { runCatching { synchronized(lock) { write(listOf(play)) } } }
+        worker.execute {
+            runCatching {
+                synchronized(lock) { write(listOf(play)) }
+                skips.update(play)
+            }
+        }
     }
 
     override suspend fun summary(): InsightsSummary = withContext(dispatcher) {
@@ -46,6 +54,7 @@ class JsonLinesDetailedListeningStore(private val file: File, private val platfo
         synchronized(lock) {
             rows = LinkedHashMap()
             lines = 0
+            skips.clear()
             file.delete()
             Unit
         }
