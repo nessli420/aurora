@@ -35,6 +35,7 @@ class UsbAudioStream(
     interfaceId: Int,
     endpointOut: Int,
     endpointFeedback: Int,
+    feedbackMaxPacketSize: Int,
     sampleRate: Int,
     val channelCount: Int,
     val bitDepth: Int,
@@ -53,7 +54,7 @@ class UsbAudioStream(
         require(wireFormat in WIRE_PCM..WIRE_NATIVE_DSD)
         require(wireFormat != WIRE_DOP || bitDepth in listOf(24, 32) && validBits >= 24)
         require(wireFormat != WIRE_NATIVE_DSD || bitDepth == 32 && validBits == 32)
-        nativeHandle = nativeUsbAudioCreate(fd, interfaceId, endpointOut, endpointFeedback,
+        nativeHandle = nativeUsbAudioCreate(fd, interfaceId, endpointOut, endpointFeedback, feedbackMaxPacketSize,
             sampleRate, channelCount, bitDepth, maxPacketSize, validBits, alternateSetting, wireFormat)
         if (endpointRateControl && nativeHandle != 0L) nativeUseEndpointRateControl(nativeHandle)
     }
@@ -116,7 +117,7 @@ class UsbAudioStream(
         }
     }
 
-    private external fun nativeUsbAudioCreate(fd: Int, interfaceId: Int, endpointOut: Int, endpointFeedback: Int,
+    private external fun nativeUsbAudioCreate(fd: Int, interfaceId: Int, endpointOut: Int, endpointFeedback: Int, feedbackMaxPacketSize: Int,
         sampleRate: Int, channelCount: Int, bitDepth: Int, maxPacketSize: Int, validBits: Int, alternateSetting: Int, wireFormat: Int): Long
     private external fun nativeUseEndpointRateControl(handle: Long)
     private external fun nativeUsbAudioSetAltSetting(handle: Long, altSetting: Int): Boolean

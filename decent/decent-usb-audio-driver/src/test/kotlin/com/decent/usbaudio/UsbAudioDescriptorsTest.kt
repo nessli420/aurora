@@ -86,6 +86,7 @@ class UsbAudioDescriptorsTest {
         assertEquals(4, format.interfaceId); assertEquals(1, format.alternateSetting)
         assertEquals(24, format.validBits); assertEquals(32, format.containerBits)
         assertEquals(2, format.channels); assertEquals(0x81, format.endpointFeedback)
+        assertEquals(4, format.feedbackMaxPacketSize)
         assertNull(format.unsupportedReason); assertTrue(format.fits(384000))
     }
 
@@ -133,20 +134,25 @@ class UsbAudioDescriptorsTest {
     @Test fun uac1SelectsRatesThroughTheEndpointAndFindsItsFeedbackEndpoint() {
         val descriptors = bytes(9, 2, 0, 0, 2, 1, 0, 0x80, 50,
             9, 4, 0, 0, 0, 1, 1, 0, 0, 9, 4, 1, 1, 2, 1, 2, 0, 0,
-            7, 0x24, 1, 1, 0, 1, 0, 14, 0x24, 2, 1, 2, 3, 24, 2, 0x80, 0xbb, 0, 0, 0x77, 1,
-            9, 5, 1, 5, 0x47, 2, 1, 0, 0x81, 7, 0x25, 1, 1, 0, 0, 0,
-            9, 5, 0x81, 1, 3, 0, 1, 2, 0)
+            7, 0x24, 1, 1, 0, 1, 0, 20, 0x24, 2, 1, 2, 3, 24, 4,
+            0x44, 0xac, 0, 0x80, 0xbb, 0, 0x88, 0x58, 1, 0, 0x77, 1,
+            9, 5, 1, 5, 0x46, 2, 1, 0, 0x81, 7, 0x25, 1, 1, 0, 0, 0,
+            9, 5, 0x81, 1, 3, 0, 1, 4, 0)
         val format = UsbAudioDescriptors.parse(descriptors).formats.single().copy(fullSpeed = true)
-        assertEquals(listOf(UsbRateRange(48000, 48000, 0), UsbRateRange(96000, 96000, 0)), format.descriptorRates)
+        assertEquals(listOf(44100, 48000, 88200, 96000).map { UsbRateRange(it, it, 0) }, format.descriptorRates)
         assertEquals(0x81, format.endpointFeedback); assertEquals(1, format.synchronization)
+        assertEquals(582, format.maxPacketSize); assertEquals(3, format.feedbackMaxPacketSize)
         assertTrue(format.endpointRateControl)
         assertNull(format.unsupportedReason)
-        assertTrue(format.fits(96000)); assertFalse(format.copy(maxPacketSize = 576).fits(96000))
+        assertTrue(format.fits(44100)); assertTrue(format.fits(96000))
+        assertFalse(format.copy(maxPacketSize = 576).fits(96000))
         assertNotNull(format.copy(frequencyControl = false).unsupportedReason)
         assertNotNull(format.copy(endpointFeedback = -1).unsupportedReason)
         assertNotNull(format.copy(descriptorRates = emptyList()).unsupportedReason)
         assertNotNull(format.copy(maxPacketSize = 1024).unsupportedReason)
-        assertNull(format.copy(fullSpeed = false).unsupportedReason)
+        assertNotNull(format.copy(feedbackMaxPacketSize = 2).unsupportedReason)
+        assertNotNull(format.copy(fullSpeed = false).unsupportedReason)
+        assertNull(format.copy(fullSpeed = false, feedbackMaxPacketSize = 4).unsupportedReason)
         assertNotNull(format.copy(fullSpeed = false, maxPacketSize = 1025).unsupportedReason)
     }
 

@@ -49,7 +49,7 @@ class NativeDsdUsbTransport(context: Context, private val wire: DsdWireFormat,
         check(configured.verified) { configured.failure ?: "USB clock could not be verified." }
         clock = configured.observedHz
         val created = UsbAudioStream(checkNotNull(info).fd, selected.interfaceId, selected.endpointOut,
-            selected.endpointFeedback, format.sampleRate, 2, selected.containerBits, selected.maxPacketSize,
+            selected.endpointFeedback, selected.feedbackMaxPacketSize, format.sampleRate, 2, selected.containerBits, selected.maxPacketSize,
             selected.validBits, selected.alternateSetting,
             if (wire == DsdWireFormat.DOP) UsbAudioStream.WIRE_DOP else UsbAudioStream.WIRE_NATIVE_DSD)
         try {

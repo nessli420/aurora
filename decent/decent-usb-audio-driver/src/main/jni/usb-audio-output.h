@@ -23,6 +23,7 @@ struct UsbAudioContext {
     int alternateSetting = 0;
     int endpointOut = 0;
     int endpointFeedback = 0;
+    int feedbackMaxPacketSize = 0;
     int32_t sampleRate = 0;
     int32_t channelCount = 0;
     int32_t bitDepth = 0;

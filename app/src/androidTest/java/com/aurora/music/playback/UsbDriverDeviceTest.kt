@@ -14,6 +14,7 @@ private object UsbDriverTestSupport {
     init { System.loadLibrary("decent_usb_audio") }
     external fun packetize(pcm: ByteArray, rate: Int, channels: Int, bits: Int, chunkFrames: Int, wireFormat: Int = 0): ByteArray?
     external fun completeOutOfOrder(errorMode: Int): LongArray
+    external fun feedbackRequest(packetsPerSecond: Int, endpointMaxBytes: Int): IntArray
     external fun flushLifecycle(): LongArray
     external fun resetInterface(errorMode: Int): LongArray
     external fun convertFloat(samples: FloatArray, validBits: Int, containerBits: Int): ByteArray?
@@ -22,6 +23,14 @@ private object UsbDriverTestSupport {
 }
 
 class UsbDriverDeviceTest {
+    @Test fun feedbackRequestsFitTheAdvertisedEndpointAndTheDriverBuffer() {
+        // Each capture records the submitted buffer length, ISO packet length and submit error.
+        assertArrayEquals(intArrayOf(3, 3, 0), UsbDriverTestSupport.feedbackRequest(1000, 3))
+        assertArrayEquals(intArrayOf(4, 4, 0), UsbDriverTestSupport.feedbackRequest(1000, 4))
+        assertArrayEquals(intArrayOf(4, 4, 0), UsbDriverTestSupport.feedbackRequest(8000, 4))
+        assertArrayEquals(intArrayOf(4, 4, 0), UsbDriverTestSupport.feedbackRequest(8000, 8))
+    }
+
     @Test fun experimentalDsdRatesPreservePayloadAndMarkersAcrossLargeUsbPackets() {
         for (wire in 1..2) for (rate in if (wire == 1) listOf(705600, 1411200, 2822400) else listOf(705600, 1411200)) {
             for (bits in if (wire == 1) listOf(24, 32) else listOf(32)) for (frames in listOf(1, 10003)) {
@@ -127,7 +136,7 @@ class UsbDriverDeviceTest {
 
     @Test fun invalidUsbHandleAndUncreatedEngineAreSafeAndNeverClaimSuccess() {
         assertTrue(UsbAudioStream.nativeGetUsbSpeed(-1) < 0)
-        val stream = UsbAudioStream(-1, 1, 1, -1, 48000, 2, 32, 512, 24, alternateSetting = 1)
+        val stream = UsbAudioStream(-1, 1, 1, -1, 0, 48000, 2, 32, 512, 24, alternateSetting = 1)
         assertFalse(stream.isReady); assertFalse(stream.isAlive); assertFalse(stream.start()); assertFalse(stream.finish())
         stream.flush(); stream.stop(); stream.release(); stream.release()
         assertEquals(0L, stream.telemetry.completedFrames)

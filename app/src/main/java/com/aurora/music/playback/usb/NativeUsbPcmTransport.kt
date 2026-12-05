@@ -36,7 +36,7 @@ class NativeUsbPcmTransport(context: Context) : UsbPcmTransport {
         val clock = device.configureFormat(selected, format.sampleRate)
         check(clock.verified) { clock.failure ?: "USB clock could not be verified." }
         clockRate = clock.observedHz
-        val created = UsbAudioStream(info.fd, selected.interfaceId, selected.endpointOut, selected.endpointFeedback,
+        val created = UsbAudioStream(info.fd, selected.interfaceId, selected.endpointOut, selected.endpointFeedback, selected.feedbackMaxPacketSize,
             format.sampleRate, 2, selected.containerBits, selected.maxPacketSize, validBits = selected.validBits,
             alternateSetting = selected.alternateSetting, endpointRateControl = selected.endpointRateControl)
         try {

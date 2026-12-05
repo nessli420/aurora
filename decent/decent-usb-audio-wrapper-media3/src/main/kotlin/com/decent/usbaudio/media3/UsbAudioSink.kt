@@ -764,7 +764,7 @@ class UsbAudioSink(
         }
         val clock = usbAudioDevice.configureFormat(format, sampleRate)
         if (!clock.verified) { signalUsbFailure(clock.failure ?: "The USB clock could not be verified."); return }
-        val stream = UsbAudioStream(info.fd, format.interfaceId, format.endpointOut, format.endpointFeedback,
+        val stream = UsbAudioStream(info.fd, format.interfaceId, format.endpointOut, format.endpointFeedback, format.feedbackMaxPacketSize,
             sampleRate, channelCount, format.containerBits, format.maxPacketSize, validBits = format.validBits,
             alternateSetting = format.alternateSetting, endpointRateControl = format.endpointRateControl)
         if (!stream.isReady || !stream.start()) {

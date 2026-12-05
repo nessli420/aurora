@@ -22,7 +22,7 @@ class UsbHardwareTransportDeviceTest {
                 val format = requireNotNull(usb.selectFormat(rate, 2, bits)) { "Unsupported USB format: $rate/$bits" }
                 val clock = usb.configureFormat(format, rate)
                 assertTrue(clock.failure ?: "USB clock was not verified", clock.verified)
-                val stream = UsbAudioStream(info.fd, format.interfaceId, format.endpointOut, format.endpointFeedback,
+                val stream = UsbAudioStream(info.fd, format.interfaceId, format.endpointOut, format.endpointFeedback, format.feedbackMaxPacketSize,
                     rate, 2, format.containerBits, format.maxPacketSize, format.validBits,
                     alternateSetting = format.alternateSetting)
                 try {

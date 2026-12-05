@@ -14,6 +14,7 @@ data class UsbAudioFormat(
     val containerBytes: Int,
     val endpointOut: Int,
     val endpointFeedback: Int,
+    val feedbackMaxPacketSize: Int,
     val maxPacketSize: Int,
     val interval: Int,
     val synchronization: Int,
@@ -57,6 +58,7 @@ data class UsbAudioFormat(
         protocol == 0 && !frequencyControl && descriptorRates.singleOrNull()?.let { it.minimum == it.maximum } != true ->
             "The USB sample rate cannot be selected."
         synchronization == 1 && endpointFeedback <= 0 -> "Explicit asynchronous feedback is required."
+        endpointFeedback > 0 && feedbackMaxPacketSize < (if (fullSpeed) 3 else 4) -> "The USB feedback endpoint packet is too small."
         else -> null
     }
     fun fits(rate: Int, experimentalDsd: Boolean = false): Boolean = rate in 8000..(if (experimentalDsd) 2822400 else 384000) &&
@@ -105,7 +107,7 @@ object UsbAudioDescriptors {
     fun parse(raw: ByteArray): UsbDescriptorReport {
         data class Pending(val configuration: Int, val id: Int, val alt: Int, val protocol: Int, val control: Int,
             var channels: Int = 0, var bytes: Int = 0, var bits: Int = 0, var terminal: Int = 0,
-            var pcm: Boolean = false, var out: Int = -1, var feedback: Int = -1, var packet: Int = 0,
+            var pcm: Boolean = false, var out: Int = -1, var feedback: Int = -1, var feedbackPacket: Int = 0, var packet: Int = 0,
             var interval: Int = 0, var sync: Int = 0, var rates: List<UsbRateRange> = emptyList(),
             var formats: Long = 0, var type: Int = 0, var frequency: Boolean = false)
         data class Entity(val sources: List<Int>, val volume: List<Int> = emptyList(), val mute: List<Int> = emptyList())
@@ -191,14 +193,18 @@ object UsbAudioDescriptors {
                 5 -> if (length >= 7) stream?.let { s ->
                     val address = u(offset + 2); val attributes = u(offset + 3)
                     if (attributes and 3 == 1) {
+                        val packet = u(offset + 4) or (u(offset + 5) shl 8)
+                        val payload = packet and 0x7ff
                         if (address and 0x80 == 0 && attributes and 0x30 == 0) {
-                            s.out = address; val packet = u(offset + 4) or (u(offset + 5) shl 8)
-                            val payload = packet and 0x7ff
+                            s.out = address
                             val transactions = packet shr 11 and 3
                             if (packet and 0xe000 != 0 || transactions == 3 || payload > 1024) malformed = true
                             s.packet = payload * (1 + transactions)
                             s.interval = u(offset + 6); s.sync = attributes shr 2 and 3
-                        } else if (address and 0x80 != 0 && (attributes and 0x30 == 0x10 || s.protocol == 0 && s.out > 0)) s.feedback = address
+                        } else if (address and 0x80 != 0 && (attributes and 0x30 == 0x10 || s.protocol == 0 && s.out > 0)) {
+                            s.feedback = address
+                            s.feedbackPacket = payload
+                        }
                     }
                 } else malformed = true
                 0x25 -> if (length >= 4 && interfaceClass == 1) stream?.let { s ->
@@ -227,7 +233,7 @@ object UsbAudioDescriptors {
         }
         val formats = pending.filter { it.out > 0 && it.bytes > 0 && it.bits > 0 && it.channels > 0 }.map { s ->
             val clock = terminals[Triple(s.configuration, s.control, s.terminal)] ?: -1
-            UsbAudioFormat(s.configuration, s.id, s.alt, s.protocol, s.channels, s.bits, s.bytes, s.out, s.feedback,
+            UsbAudioFormat(s.configuration, s.id, s.alt, s.protocol, s.channels, s.bits, s.bytes, s.out, s.feedback, s.feedbackPacket,
                 s.packet, s.interval, s.sync, s.control, clock, clocks[Triple(s.configuration, s.control, clock)] ?: 0, s.pcm, s.rates, s.formats, s.type,
                 frequencyControl = s.frequency, volumeUnit = volumeUnit(s))
         }

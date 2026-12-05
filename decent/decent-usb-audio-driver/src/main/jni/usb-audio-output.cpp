@@ -32,16 +32,22 @@ static void fail(UsbAudioContext *ctx, int code) {
         (long long)ctx->completedFrames.load(), ctx->urbsInFlight.load(),
         (long long)ctx->feedbackPackets.load(), (long long)ctx->invalidFeedbackPackets.load());
 }
-static bool submitFeedback(UsbAudioContext *ctx) {
+template <typename Submit>
+static bool submitFeedback(UsbAudioContext *ctx, Submit submit) {
     if (!ctx->running.load() || ctx->endpointFeedback <= 0 || ctx->feedbackInFlight) return true;
     auto *u = ctx->feedbackUrb;
     memset(u, 0, sizeof(usbdevfs_urb) + sizeof(usbdevfs_iso_packet_desc));
     u->type = USBDEVFS_URB_TYPE_ISO; u->flags = USBDEVFS_URB_ISO_ASAP;
     u->endpoint = ctx->endpointFeedback; u->buffer = ctx->feedbackBuffer;
-    u->buffer_length = 4; u->number_of_packets = 1; u->iso_frame_desc[0].length = 4;
-    if (ioctl(ctx->fd, USBDEVFS_SUBMITURB, u) < 0) { fail(ctx, errno); return false; }
+    // Full-speed feedback can be a three-byte 10.14 value. Some endpoints allow a four-byte reply.
+    const int length = std::min(ctx->feedbackMaxPacketSize, static_cast<int>(sizeof(ctx->feedbackBuffer)));
+    u->buffer_length = length; u->number_of_packets = 1; u->iso_frame_desc[0].length = length;
+    if (submit(u) < 0) { fail(ctx, errno); return false; }
     ctx->feedbackInFlight = true;
     return true;
+}
+static bool submitFeedback(UsbAudioContext *ctx) {
+    return submitFeedback(ctx, [ctx](usbdevfs_urb *u) { return ioctl(ctx->fd, USBDEVFS_SUBMITURB, u); });
 }
 static bool completeUrb(UsbAudioContext *ctx, usbdevfs_urb *u, bool cancelling) {
     if (u == ctx->feedbackUrb) {
@@ -298,11 +304,12 @@ JNIEXPORT jint JNICALL Java_com_decent_usbaudio_UsbAudioStream_nativeGetUsbSpeed
     int speed = ioctl(fd, USBDEVFS_GET_SPEED); return speed < 0 ? -errno : speed;
 }
 JNIEXPORT jlong JNICALL Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudioCreate(
-        JNIEnv *, jobject, jint fd, jint iface, jint out, jint feedback, jint rate, jint channels, jint bits, jint maxPacket, jint validBits, jint alt, jint wireFormat) {
+        JNIEnv *, jobject, jint fd, jint iface, jint out, jint feedback, jint feedbackMaxPacketSize, jint rate, jint channels, jint bits, jint maxPacket, jint validBits, jint alt, jint wireFormat) {
     const int speed = fd < 0 ? -1 : ioctl(fd, USBDEVFS_GET_SPEED);
     const int packetsPerSecond = speed == 2 ? 1000 : 8000;
     if ((speed != 3 && !(speed == 2 && wireFormat == 0)) || iface < 0 || out <= 0 || out >= 0x80 ||
-        (feedback > 0 && (feedback < 0x80 || feedback > 255)) || rate < 8000 || rate > (wireFormat == 0 ? 384000 : wireFormat == 1 ? 2822400 : 1411200) ||
+        (feedback > 0 && (feedback < 0x80 || feedback > 255 || feedbackMaxPacketSize < (speed == 2 ? 3 : 4))) ||
+        rate < 8000 || rate > (wireFormat == 0 ? 384000 : wireFormat == 1 ? 2822400 : 1411200) ||
         channels < 1 || channels > 2 || (bits != 16 && bits != 24 && bits != 32) || validBits < 16 || validBits > bits || maxPacket <= 0 || maxPacket > (wireFormat != 0 ? 3072 : speed == 2 ? 1023 : 1024) ||
         std::ceil(rate * (feedback > 0 ? 1.01 : 1.0) / packetsPerSecond) * channels * (bits / 8) > maxPacket ||
         wireFormat < 0 || wireFormat > 2 || (wireFormat == 1 && (bits < 24 || validBits < 24)) ||
@@ -315,6 +322,7 @@ JNIEXPORT jlong JNICALL Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudioCr
         for (auto *pending : quarantine) if (pending->ownerFd == fd) { delete ctx; return 0; }
     }
     ctx->ownerFd = fd; ctx->fd = dup(fd); ctx->interfaceId = iface; ctx->endpointOut = out; ctx->endpointFeedback = feedback;
+    ctx->feedbackMaxPacketSize = feedbackMaxPacketSize;
     ctx->alternateSetting = alt;
     ctx->wireFormat = wireFormat;
     ctx->sampleRate = rate; ctx->channelCount = channels; ctx->bitDepth = bits; ctx->validBits = validBits; ctx->bytesPerSample = bits / 8;
@@ -480,6 +488,28 @@ JNIEXPORT jbyteArray JNICALL Java_com_aurora_music_playback_UsbDriverTestSupport
     if (!finishStaged(&ctx, collect) || ctx.lastError.load()) return nullptr;
     auto result = env->NewByteArray(output.size());
     if (result && !output.empty()) env->SetByteArrayRegion(result, 0, output.size(), reinterpret_cast<jbyte *>(output.data()));
+    return result;
+}
+JNIEXPORT jintArray JNICALL Java_com_aurora_music_playback_UsbDriverTestSupport_feedbackRequest(
+        JNIEnv *env, jobject, jint packetsPerSecond, jint endpointMaxBytes) {
+    UsbAudioContext ctx;
+    ctx.endpointFeedback = 0x81;
+    ctx.packetsPerSecond = packetsPerSecond;
+    ctx.feedbackMaxPacketSize = endpointMaxBytes;
+    ctx.feedbackUrb = static_cast<usbdevfs_urb *>(calloc(1, sizeof(usbdevfs_urb) + sizeof(usbdevfs_iso_packet_desc)));
+    if (!ctx.feedbackUrb) return nullptr;
+    ctx.running.store(true);
+    jint values[3] = {-1, -1, 0};
+    submitFeedback(&ctx, [&](usbdevfs_urb *urb) {
+        values[0] = urb->buffer_length;
+        values[1] = static_cast<jint>(urb->iso_frame_desc[0].length);
+        if (values[1] > endpointMaxBytes) { errno = EMSGSIZE; return -1; }
+        return 0;
+    });
+    values[2] = ctx.lastError.load();
+    free(ctx.feedbackUrb);
+    auto result = env->NewIntArray(3);
+    if (result) env->SetIntArrayRegion(result, 0, 3, values);
     return result;
 }
 JNIEXPORT jlongArray JNICALL Java_com_aurora_music_playback_UsbDriverTestSupport_completeOutOfOrder(
