@@ -1,5 +1,7 @@
 package com.aurora.music.ui
 
+import com.aurora.music.model.SpokenChapter
+import com.aurora.music.model.SpokenPart
 import android.graphics.Bitmap
 import android.graphics.Rect
 import android.os.Handler
@@ -438,6 +440,33 @@ class CollectionMenuDeviceTest {
             fixture.main { controller.seekTo(last, 0) }
             fixture.await("new picks follow the exhausted batch at the same spacing", controller) { fixture.main {
                 controller.currentMediaItemIndex == last && picks().drop(firstBatch.size).take(2) == listOf(last + 3, last + 6)
+            } }
+        }
+    }
+
+    @Test fun bookResumesInTheSecondFileAndChapterMenuCanSeekBackWhilePaused() = withLibrary { app, fixture ->
+        val player = fixture.main { ViewModelProvider(app)[PlayerViewModel::class.java] }
+        val item = UUID.randomUUID().toString()
+        val files = (0..1).map { i ->
+            val source = fixture.wav("spoken-part-$i", 8_000, 8_000 * 40) { _, _ -> 0 }
+            val start = 40_000L * i
+            Song("book-file-$i", "Part $i", "Reader", "Book", "", 40, streamUrl = source.toURI().toString(),
+                spokenPart = SpokenPart(item, start, 40_000,
+                    chapters = listOf(SpokenChapter("Chapter $i", start + 6_000)),
+                    resumeMs = 55_000, totalDurationMs = 80_000))
+        }
+        fixture.withProcessingFixture(0) { controller, _ ->
+            fixture.main { player.playCollection("album", item, files, null, 2); player.setExpanded(true) }
+            fixture.await("book resumed at the saved position", controller) { fixture.main {
+                controller.isPlaying && controller.currentMediaItem?.mediaId == files[1].id && controller.currentPosition >= 15_000
+            } }
+            fixture.main { controller.pause() }
+            click(appString(R.string.text_more_4bab2d))
+            click(appString(R.string.spoken_chapters))
+            click("Chapter 0")
+            fixture.await("chapter opened in its own file and remained paused", controller) { fixture.main {
+                controller.currentMediaItem?.mediaId == files[0].id && !controller.playWhenReady &&
+                    kotlin.math.abs(controller.currentPosition - 6_000L) < 250
             } }
         }
     }

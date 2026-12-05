@@ -1,6 +1,7 @@
 package com.aurora.music.data.remote
 
 import com.aurora.music.data.RadioStation
+import com.aurora.music.data.isRadioBrowserStationId
 import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
 import kotlinx.coroutines.Dispatchers
@@ -60,7 +61,7 @@ class RadioBrowserClient(base: OkHttpClient = OkHttpClient()) {
         if (uuids.isEmpty()) emptyList() else get("json/stations/byuuid", "uuids" to uuids.joinToString(","))
 
     suspend fun registerClick(uuid: String) {
-        if (uuid.isBlank() || uuid.startsWith("custom:")) return
+        if (!uuid.isRadioBrowserStationId()) return
         runCatching { request("json/url/$uuid") }
     }
 

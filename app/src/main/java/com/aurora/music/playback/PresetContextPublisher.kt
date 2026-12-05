@@ -18,6 +18,7 @@ object PresetContextPublisher {
     private val playlistPattern = Regex("playlist:[0-9a-f]{64}")
 
     fun extras(song: Song, source: PlaybackSourceIdentity? = song.playbackSource): Bundle = Bundle().apply {
+        song.spokenPart?.let { putSpokenPart(it) }
         putString("aurora.songId", song.id)
         source?.songId?.let { putString("aurora.playbackSongId", it) }
         putString("aurora.albumId", song.albumId)

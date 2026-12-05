@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="audiobookshelf_name">Audiobookshelf</string>
+    <string name="audiobookshelf_description">"Luister naar luisterboeken en podcasts op je server."</string>
+    <string name="audiobookshelf_connect">"Verbinden met Audiobookshelf"</string>
+    <string name="audiobookshelf_key_hint">"Voer de API-sleutel van je Audiobookshelf-account in. Je serverbeheerder kan er een aanmaken onder Instellingen → API-sleutels."</string>
+    <string name="audiobookshelf_key_rejected">"Audiobookshelf heeft deze API-sleutel geweigerd. Controleer de sleutel en het serveradres."</string>
+    <string name="audiobookshelf_show_key">"API-sleutel tonen"</string>
+    <string name="audiobookshelf_hide_key">"API-sleutel verbergen"</string>
+</resources>

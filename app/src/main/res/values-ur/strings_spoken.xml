@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="spoken_audiobook">"آڈیو بک"</string>
+    <string name="spoken_chapters">"ابواب"</string>
+    <string name="spoken_chapter_number">"باب %1$d"</string>
+    <string name="spoken_audiobooks">"آڈیو بکس"</string>
+    <string name="spoken_open_audiobook">"آڈیو بک کھولیں"</string>
+    <string name="spoken_open_podcast">"پوڈکاسٹ کھولیں"</string>
+</resources>

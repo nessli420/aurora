@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="audiobookshelf_name">Audiobookshelf</string>
+    <string name="audiobookshelf_description">"Dengarkan buku audio dan podcast dari server Anda."</string>
+    <string name="audiobookshelf_connect">"Hubungkan ke Audiobookshelf"</string>
+    <string name="audiobookshelf_key_hint">"Masukkan kunci API untuk akun Audiobookshelf Anda. Administrator server dapat membuatnya di Pengaturan → Kunci API."</string>
+    <string name="audiobookshelf_key_rejected">"Audiobookshelf menolak kunci API ini. Periksa kunci dan alamat server."</string>
+    <string name="audiobookshelf_show_key">"Tampilkan kunci API"</string>
+    <string name="audiobookshelf_hide_key">"Sembunyikan kunci API"</string>
+</resources>

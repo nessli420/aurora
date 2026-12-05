@@ -1,5 +1,6 @@
 package com.aurora.music.desktop
 
+import com.aurora.music.data.remote.AudiobookshelfMediaAccess
 import coil3.ImageLoader
 import com.aurora.music.R
 import com.aurora.music.data.ArtistInfoStore
@@ -87,7 +88,9 @@ class DesktopContainer(
     private val _sourceErrors = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val sourceErrors: SharedFlow<String> = _sourceErrors.asSharedFlow()
 
-    val http: OkHttpClient by lazy { AuroraHttp.base.newBuilder().connectTimeout(10, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS).build() }
+    val http: OkHttpClient by lazy { AuroraHttp.base.newBuilder().connectTimeout(10, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS)
+        .addNetworkInterceptor(AudiobookshelfMediaAccess { runBlocking { settingsStore.savedSessions.first() } })
+        .build() }
 
     init {
         // warms tls off main; must stay below the delegate
@@ -201,6 +204,7 @@ class DesktopContainer(
     private fun resolveUpstream(song: Song): com.aurora.music.desktop.audio.ResolvedStream {
         val url = song.streamUrl.trim()
         return when {
+            AudiobookshelfMediaAccess.marked(url) -> audioCache.authenticatedStream(url)
             url.startsWith("aurora-yt:") -> runBlocking {
                 soundcloudStandIn.play(song, { youtubeResolver.resolveSentinel(url)
                     ?.let { com.aurora.music.desktop.audio.ResolvedStream(it, userAgent = com.aurora.music.desktop.youtube.YoutubeResolver.USER_AGENT) } }
@@ -241,6 +245,7 @@ class DesktopContainer(
 
     val downloadManager: DownloadManager = DownloadManager(
         paths.downloads, ::desktopFileUri, ::openDownloadSource,
+        httpProvider = { http },
         streamUrlProvider = { id, bitrate, lossless -> backend?.streamUrl(id, bitrate, lossless) },
         downloadBitrateProvider = { downloadBitrate },
         currentServerIdProvider = { currentServerId() },

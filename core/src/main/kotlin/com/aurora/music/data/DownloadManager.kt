@@ -4,6 +4,7 @@ import com.aurora.music.data.remote.AuroraHttp
 import com.aurora.music.data.rules.RuleSource
 import com.aurora.music.model.DetailInfo
 import com.aurora.music.model.Song
+import com.aurora.music.model.SpokenPart
 import com.aurora.music.util.accentArgbFor
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
@@ -57,6 +58,7 @@ data class DownloadedSong(
     // Null in legacy indexes that never recorded position; zero means the position is unknown.
     val trackNumber: Int? = 0,
     val discNumber: Int = 0,
+    val spokenPart: SpokenPart? = null,
 ) {
     fun toSong(fileUri: (String) -> String): Song = Song(
         id = id,
@@ -77,6 +79,7 @@ data class DownloadedSong(
         genre = genre.orEmpty(),
         trackNumber = trackNumber ?: 0,
         discNumber = discNumber,
+        spokenPart = spokenPart,
         playbackSource = (playbackSource ?: PlaybackSourceIdentity()).copy(source = com.aurora.music.data.rules.RuleSource.DOWNLOAD),
     )
 }
@@ -124,6 +127,7 @@ class DownloadManager(
     private val copyCached: ((String, File, (Float) -> Unit) -> Unit)? = null,
     private val downloadUrlResolverProvider: () -> (suspend (String, Int, Boolean) -> String)? = { null },
     private val automaticDownloadsAllowed: (MediaBackend) -> Boolean = { true },
+    private val httpProvider: () -> Call.Factory = { AuroraHttp.base },
 ) {
 
     private data class DownloadRequest(val serverId: String, val url: String, val bitrate: Int, val extension: Boolean, val cached: Boolean,
@@ -144,10 +148,10 @@ class DownloadManager(
     }
 
     private val dir = dir.apply { mkdirs() }
+    private val http get() = httpProvider()
     private val indexFile = File(dir, "index.json")
     private val collectionsFile = File(dir, "collections.json")
     private val gson = Gson()
-    private val http get() = AuroraHttp.base
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val pendingSongs = mutableMapOf<String, PendingSong>()
     private val pendingCollections = mutableMapOf<String, PendingCollection>()
@@ -514,7 +518,8 @@ class DownloadManager(
         val request = runCatching {
             val extension = song.streamUrl.startsWith("aurora-extension:")
             val cached = song.streamUrl.startsWith("aurora-cache:")
-            val bitrate = if (extension || cached) 0 else downloadBitrateProvider()
+            // Audiobookshelf serves the original file and does not transcode downloads.
+            val bitrate = if (extension || cached || song.spokenPart != null) 0 else downloadBitrateProvider()
             val streamUrl = source?.let { it::streamUrl } ?: streamUrlProvider
             DownloadRequest(
                 if (extension) "extension://${URI(song.streamUrl).host}" else serverId,
@@ -653,6 +658,7 @@ class DownloadManager(
                 liked = song.liked,
                 trackNumber = song.trackNumber,
                 discNumber = song.discNumber,
+                spokenPart = song.spokenPart,
             )
             synchronized(this) {
                 if (pendingSongs[song.id] !== pending) return

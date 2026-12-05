@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="spoken_audiobook">"オーディオブック"</string>
+    <string name="spoken_chapters">"チャプター"</string>
+    <string name="spoken_chapter_number">"第%1$d章"</string>
+    <string name="spoken_audiobooks">"オーディオブック"</string>
+    <string name="spoken_open_audiobook">"オーディオブックを開く"</string>
+    <string name="spoken_open_podcast">"ポッドキャストを開く"</string>
+</resources>

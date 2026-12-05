@@ -2183,4 +2183,5 @@
     <string name="video_fullscreen_enter">На весь экран</string>
     <string name="video_fullscreen_exit">Выйти из полноэкранного режима</string>
     <string name="video_match_not_found">Для этой песни не найдено подходящее видео на YouTube.</string>
+    <string name="server_radio_stations">"Радиостанции сервера"</string>
 </resources>

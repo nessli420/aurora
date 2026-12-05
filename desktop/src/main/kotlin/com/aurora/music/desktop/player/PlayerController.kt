@@ -1,5 +1,6 @@
 package com.aurora.music.desktop.player
 
+import com.aurora.music.data.SpokenSeek
 import com.aurora.music.R
 import com.aurora.music.data.CollectionShuffle
 import com.aurora.music.data.PlaybackCollectionIdentity
@@ -94,7 +95,7 @@ interface PlayerController {
 
     fun playAll(songs: List<Song>, startIndex: Int = 0, collection: PlaybackCollectionIdentity? = null)
     fun play(song: Song)
-    fun playCollection(kind: String, id: String, loaded: List<Song>, startIndex: Int, total: Int) =
+    fun playCollection(kind: String, id: String, loaded: List<Song>, startIndex: Int?, total: Int) =
         playCollection(kind, id, loaded, startIndex, total, CollectionShuffle.OFF)
     fun playCollection(kind: String, id: String, loaded: List<Song>, startIndex: Int?, total: Int, mode: CollectionShuffle)
     fun shuffleCollection(kind: String, id: String, loaded: List<Song>, total: Int)
@@ -111,6 +112,7 @@ interface PlayerController {
     fun addToQueue(song: Song)
     fun playNext(song: Song)
     fun jumpTo(index: Int)
+    fun seekChapter(target: SpokenSeek) {}
     /** Starts [songId] over with its stream looked up again if it is the song playing now, as after its match changed. */
     fun reloadIfPlaying(songId: String) {}
     /** Plays [song] in place of the current one from the same moment: another source's copy, or itself after its match changed. */

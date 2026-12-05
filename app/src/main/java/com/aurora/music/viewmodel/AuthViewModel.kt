@@ -231,7 +231,7 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
     fun onScheme(scheme: String) = _state.update { it.copy(scheme = scheme, error = null) }
     fun onHost(v: String) = _state.update {
         val value = v.trim()
-        val scheme = if (it.type == ServerType.PLEX) {
+        val scheme = if (it.type.usesApiKeyForm) {
             listOf("https://", "http://").firstOrNull { prefix -> value.startsWith(prefix, ignoreCase = true) }
         } else null
         it.copy(scheme = scheme ?: it.scheme, host = if (scheme != null) value.drop(scheme.length) else value, error = null)
@@ -256,7 +256,7 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
 
     val canSubmit: Boolean
         get() = with(_state.value) {
-            (type == ServerType.PLEX || username.isNotBlank()) && password.isNotBlank() && !loading
+            (type.usesApiKeyForm || username.isNotBlank()) && password.isNotBlank() && !loading
         }
 
     fun signIn(onDone: () -> Unit) {
@@ -275,6 +275,7 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
                             session
                         }
                         ServerType.JELLYFIN -> JellyfinClient.authenticate(server, s.username, s.password, appClientInfo)
+                        ServerType.AUDIOBOOKSHELF -> com.aurora.music.data.remote.AudiobookshelfAuth.connect(server, s.password)
                         ServerType.PLEX -> PlexClient.authenticate(server, s.password.trim(), appClientInfo)
                         ServerType.SPOTIFY -> throw IllegalStateException(appString(R.string.text_spotify_uses_the_connect_button_not_this_form_17d56a))
                         ServerType.YOUTUBE_MUSIC -> throw IllegalStateException(appString(R.string.text_youtube_music_uses_google_sign_in_0ba1e7))
@@ -333,6 +334,7 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
         is PlexException -> if (e.statusCode in listOf(401, 403)) appString(R.string.plex_token_rejected)
             else e.message ?: appString(R.string.text_sign_in_failed_49b78c)
         is retrofit2.HttpException -> when {
+            type == ServerType.AUDIOBOOKSHELF && e.code() in listOf(401, 403) -> appString(R.string.audiobookshelf_key_rejected)
             type == ServerType.PLEX && e.code() in listOf(401, 403) -> appString(R.string.plex_token_rejected)
             e.code() == 401 -> appString(R.string.text_wrong_username_or_password_85b465)
             else -> appString(R.string.text_server_error_c28ed6, e.code())

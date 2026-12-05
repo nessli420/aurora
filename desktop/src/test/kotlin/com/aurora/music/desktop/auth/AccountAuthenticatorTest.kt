@@ -92,6 +92,20 @@ class AccountAuthenticatorTest {
         assertEquals(appString(R.string.text_wrong_username_or_password_85b465), failure { authenticator.jellyfin(base, "alice", "bad") })
     }
 
+    @Test fun audiobookshelfConnectsWithAnAccountKeyBehindAReverseProxy() = runBlocking {
+        json("""{"user":{"id":"reader-id","username":"Reader"}}""")
+        val type = ServerType.valueOf("AUDIOBOOKSHELF")
+        val session = authenticator.signIn(type, base + "books/", "", " test-key ")
+        assertTrue(AccountAuthenticator.supports(session))
+        assertEquals("reader-id", session.userId)
+        assertEquals("Reader", session.username)
+        assertEquals(base + "books", session.server)
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        assertEquals("/books/api/authorize", request.path)
+        assertEquals("Bearer test-key", request.getHeader("Authorization"))
+    }
+
     @Test fun networkFailuresMapToFriendlyMessages() {
         server.shutdown()
         assertEquals(appString(R.string.text_can_t_reach_the_server_1371a9), failure { authenticator.subsonic(base, "alice", "pw") })
@@ -117,7 +131,7 @@ class AccountAuthenticatorTest {
         }
         assertEquals(appString(R.string.text_spotify_uses_the_connect_button_not_this_form_17d56a),
             failure { authenticator.signIn(ServerType.SPOTIFY, base, "a", "b") })
-        assertEquals(setOf(ServerType.SUBSONIC, ServerType.JELLYFIN, ServerType.PLEX, ServerType.LOCAL,
+        assertEquals(setOf(ServerType.SUBSONIC, ServerType.JELLYFIN, ServerType.PLEX, ServerType.AUDIOBOOKSHELF, ServerType.LOCAL,
             ServerType.YOUTUBE_MUSIC, ServerType.SPOTIFY, ServerType.SOUNDCLOUD, ServerType.APPLE_MUSIC), AccountAuthenticator.SUPPORTED)
         val oauthSpotify = com.aurora.music.data.Session("https://api.spotify.com", "me", "refresh", "access", ServerType.SPOTIFY)
         assertFalse(AccountAuthenticator.supports(oauthSpotify))

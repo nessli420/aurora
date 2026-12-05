@@ -2183,4 +2183,5 @@
     <string name="video_fullscreen_enter">Vollbild</string>
     <string name="video_fullscreen_exit">Vollbild beenden</string>
     <string name="video_match_not_found">Für diesen Titel ist kein passendes YouTube-Video verfügbar.</string>
+    <string name="server_radio_stations">"Server-Sender"</string>
 </resources>

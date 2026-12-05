@@ -2183,4 +2183,5 @@
     <string name="video_fullscreen_enter">\u2067ملء الشاشة\u2069</string>
     <string name="video_fullscreen_exit">\u2067الخروج من ملء الشاشة\u2069</string>
     <string name="video_match_not_found">\u2067لا يتوفر فيديو مطابق على YouTube لهذه الأغنية.\u2069</string>
+    <string name="server_radio_stations">"محطات الخادم"</string>
 </resources>

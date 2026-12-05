@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="audiobookshelf_name">Audiobookshelf</string>
+    <string name="audiobookshelf_description">"收听服务器上的有声书和播客。"</string>
+    <string name="audiobookshelf_connect">"连接到 Audiobookshelf"</string>
+    <string name="audiobookshelf_key_hint">"请输入 Audiobookshelf 账户的 API 密钥。服务器管理员可以在“设置”→“API 密钥”中创建密钥。"</string>
+    <string name="audiobookshelf_key_rejected">"Audiobookshelf 拒绝了此 API 密钥。请检查密钥和服务器地址。"</string>
+    <string name="audiobookshelf_show_key">"显示 API 密钥"</string>
+    <string name="audiobookshelf_hide_key">"隐藏 API 密钥"</string>
+</resources>

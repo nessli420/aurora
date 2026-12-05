@@ -1,0 +1,8 @@
+<resources>
+    <string name="spoken_audiobook">Audiobook</string>
+    <string name="spoken_chapters">Chapters</string>
+    <string name="spoken_chapter_number">Chapter %1$d</string>
+    <string name="spoken_audiobooks">Audiobooks</string>
+    <string name="spoken_open_audiobook">Open Audiobook</string>
+    <string name="spoken_open_podcast">Open Podcast</string>
+</resources>

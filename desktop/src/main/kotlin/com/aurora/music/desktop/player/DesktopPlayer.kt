@@ -1,5 +1,9 @@
 package com.aurora.music.desktop.player
 
+import com.aurora.music.desktop.audio.EnginePhase
+import com.aurora.music.model.SpokenPart
+import com.aurora.music.data.SpokenSeek
+import com.aurora.music.data.SpokenPlayback
 import com.aurora.music.R
 import com.aurora.music.data.Autoplay
 import com.aurora.music.data.LastfmScrobbler
@@ -209,6 +213,8 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     private val shuffleTaps = ShuffleTaps()
     private var playbackPrefs = com.aurora.music.data.PlaybackPrefs()
     private var resumeId = ""
+    private var resumePart: SpokenPart? = null
+    private var resumeFinished = false
     private var resumePositionMs = 0L
     private var resumeDurationSec = 0
     private var resumeSavedAt = 0L
@@ -400,7 +406,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
                 positionSec = (s.positionMs / 1000f).coerceAtLeast(0f),
                 queue = syncedQueue,
                 // a finished queue starts over from its page instead of resuming at the end
-                origin = origin.takeIf { s.phase != com.aurora.music.desktop.audio.EnginePhase.ENDED },
+                origin = origin.takeIf { s.phase != EnginePhase.ENDED },
                 currentIndex = s.index.coerceAtLeast(0),
                 autoplayFrom = autoplayFrom(s),
                 smartShuffle = smartShuffle && s.shuffle,
@@ -431,15 +437,19 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     private fun trackResume(s: EngineState) {
         val points = deps.resumePoints ?: return
         val song = s.current?.song ?: return
+        if (song.spokenPart != null && s.phase != EnginePhase.READY &&
+            s.phase != EnginePhase.ENDED) return
         val duration = maxOf(song.durationSec, (s.durationMs.coerceAtLeast(0) / 1000).toInt())
         if (song.id != resumeId) {
             saveResume(points)
             resumeId = song.id
+            resumePart = song.spokenPart
             resumeSavedAt = uptime()
-            if (s.positionMs <= RESUME_START_MS && com.aurora.music.data.LongForm.resumes(song.id, duration, playbackPrefs))
+            if (resumePart == null && s.positionMs <= RESUME_START_MS && com.aurora.music.data.LongForm.resumes(song.id, duration, playbackPrefs))
                 points.positionSec(song.id)?.let { engine.seekTo(it * 1000L); return }
         }
         resumePositionMs = s.positionMs
+        resumeFinished = s.phase == EnginePhase.ENDED
         resumeDurationSec = duration
         if (!s.effectivelyPlaying || uptime() - resumeSavedAt >= RESUME_SAVE_MS) {
             resumeSavedAt = uptime()
@@ -448,6 +458,11 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     }
 
     private fun saveResume(points: com.aurora.music.data.ResumePoints) {
+        resumePart?.let { part ->
+            if (SpokenPlayback.resumeEnabled(part, playbackPrefs))
+                points.recordSpoken(part, resumePositionMs, finished = resumeFinished)
+            return
+        }
         if (resumeId.isNotEmpty() && com.aurora.music.data.LongForm.resumes(resumeId, resumeDurationSec, playbackPrefs))
             points.record(resumeId, (resumePositionMs / 1000).toInt(), resumeDurationSec)
     }
@@ -495,7 +510,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         val position = state.positionMs
         val resume = state.playWhenReady
         engine.stop()
-        withTimeoutOrNull(2_000) { engine.state.first { it.phase == com.aurora.music.desktop.audio.EnginePhase.IDLE } }
+        withTimeoutOrNull(2_000) { engine.state.first { it.phase == EnginePhase.IDLE } }
         try {
             return block()
         } finally {
@@ -896,22 +911,23 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
 
     internal fun playFromConnect(songs: List<Song>, startIndex: Int) = playAll(songs, startIndex, null, null, offerUndo = false)
 
-    private fun playAll(songs: List<Song>, startIndex: Int, collection: PlaybackCollectionIdentity?, origin: String?, offerUndo: Boolean = true) {
+    private fun playAll(songs: List<Song>, startIndex: Int, collection: PlaybackCollectionIdentity?, origin: String?, offerUndo: Boolean = true, resumeWholeItem: Boolean = false) {
         val picked = songs.getOrNull(startIndex)
         // a lone song is an explicit pick and plays even when hidden
         val kept = if (songs.size > 1) deps.repository.visible(songs) else songs
-        if (kept.size != songs.size) return playAll(kept, kept.indexOfFirst { it === picked }.coerceAtLeast(0), collection, origin, offerUndo)
+        if (kept.size != songs.size) return playAll(kept, kept.indexOfFirst { it === picked }.coerceAtLeast(0), collection, origin, offerUndo, resumeWholeItem)
         if (songs.isEmpty()) return
         if (offerUndo) rememberReplacedQueue() else undo.clear()
         smartShuffle = false
         pendingShuffleOrder = null
         playingAccountKey = deps.accountKey()
         val contextual = songs.map { it.copy(playbackCollection = collection) }
-        val idx = startIndex.coerceIn(0, songs.lastIndex)
-        replaceQueue(contextual, idx, origin = origin)
+        val start = SpokenPlayback.queueStart(contextual, startIndex.coerceIn(0, songs.lastIndex), resumeWholeItem, deps.resumePoints, playbackPrefs)
+        val idx = start.index
+        replaceQueue(contextual, idx, start.positionMs, origin = origin)
         // fresh context plays in order make sure shuffle is off
         setDeliveredShuffle(null)
-        _state.update { it.copy(queue = contextual, currentIndex = idx, current = contextual[idx], positionSec = 0f, isPlaying = true, shuffle = false, smartShuffle = false, smartPicks = emptySet(), origin = origin) }
+        _state.update { it.copy(queue = contextual, currentIndex = idx, current = contextual[idx], positionSec = start.positionMs / 1000f, isPlaying = true, shuffle = false, smartShuffle = false, smartPicks = emptySet(), origin = origin) }
     }
 
     override fun play(song: Song) = playAll(listOf(song), 0)
@@ -927,7 +943,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         override fun play() = engine.play()
         override fun append(songs: List<Song>) {
             // the last set ran out before this one was ready
-            val ended = engine.state.value.phase == com.aurora.music.desktop.audio.EnginePhase.ENDED
+            val ended = engine.state.value.phase == EnginePhase.ENDED
             queueGeneration++
             engine.append(songs)
             if (ended) engine.next()
@@ -985,7 +1001,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         val picked = startIndex?.let(loaded::getOrNull)
         val songs = deps.repository.playable(kind, id, loaded, picked)
         if (songs.isEmpty()) return
-        if (mode == CollectionShuffle.OFF) playAll(songs, songs.indexOfFirst { it === picked }.coerceAtLeast(0), collection, origin)
+        if (mode == CollectionShuffle.OFF) playAll(songs, songs.indexOfFirst { it === picked }.coerceAtLeast(0), collection, origin, resumeWholeItem = startIndex == null)
         else shufflePlay(songs, collection, origin, picked, mode == CollectionShuffle.SMART)
         fillQueue(kind, id, loaded, total, shuffle = mode != CollectionShuffle.OFF, collection = collection)
     }
@@ -1151,6 +1167,13 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
             engine.seekTo(index, 0)
             engine.play()
         }
+    }
+
+    override fun seekChapter(target: SpokenSeek) {
+        val state = engine.state.value
+        val item = state.current?.song?.spokenPart?.itemId ?: return
+        val index = state.entries.indexOfFirst { it.song.id == target.songId && it.song.spokenPart?.itemId == item }
+        if (index >= 0) engine.seekTo(index, target.positionMs)
     }
 
     override fun removeFromQueue(index: Int) {

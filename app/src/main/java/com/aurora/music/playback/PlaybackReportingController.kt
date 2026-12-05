@@ -1,5 +1,6 @@
 package com.aurora.music.playback
 
+import com.aurora.music.model.SpokenPart
 import android.os.SystemClock
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -18,6 +19,8 @@ internal class PlaybackReportingController(
     private val tracker = PlaybackReportTracker(repository::playbackReportTarget, dispatcher::submit)
     private var player: Player? = null
     private var transition = false
+    private var previousItem: MediaItem? = null
+    private var spokenPart: SpokenPart? = null
     private var endingPosition: Long? = null
     private val listener = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -48,6 +51,10 @@ internal class PlaybackReportingController(
         val snapshot = if (active == null || item == null) null else {
             val metadata = item.mediaMetadata
             val extras = metadata.extras
+            if (item !== previousItem) {
+                previousItem = item
+                spokenPart = extras.spokenPart()
+            }
             val duration = active.duration.takeIf { it > 0 }
                 ?: (extras?.getInt("aurora.durationSec") ?: 0).toLong() * 1_000
             val id = extras?.getString("aurora.songId")?.takeIf { it.isNotBlank() } ?: item.mediaId
@@ -57,7 +64,7 @@ internal class PlaybackReportingController(
                 metadata.albumTitle?.toString().orEmpty(), metadata.artworkUri?.toString().orEmpty(),
                 (duration / 1_000).coerceIn(0, Int.MAX_VALUE.toLong()).toInt(),
                 albumId = extras?.getString("aurora.albumId").orEmpty(),
-                streamUrl = item.localConfiguration?.uri?.toString().orEmpty(), playbackSource = source)
+                streamUrl = item.localConfiguration?.uri?.toString().orEmpty(), playbackSource = source, spokenPart = spokenPart)
             val state = when {
                 active.playbackState == Player.STATE_IDLE || active.playbackState == Player.STATE_ENDED -> PlaybackReportState.STOPPED
                 active.isPlaying || nativePlaying(active) -> PlaybackReportState.PLAYING

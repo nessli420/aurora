@@ -26,6 +26,7 @@ data class SubsonicResponse(
     val similarSongs2: SimilarSongs2Dto? = null,
     val lyricsList: LyricsListDto? = null,
     val musicFolders: MusicFoldersDto? = null,
+    val internetRadioStations: InternetRadioStationsDto? = null,
     val indexes: IndexesDto? = null,
     val directory: DirectoryDto? = null,
     val openSubsonicExtensions: List<OpenSubsonicExtensionDto>? = null,
@@ -34,6 +35,16 @@ data class SubsonicResponse(
 }
 
 data class OpenSubsonicExtensionDto(val name: String? = null, val versions: List<Int>? = null)
+
+data class InternetRadioStationsDto(val internetRadioStation: List<InternetRadioStationDto>? = null)
+
+data class InternetRadioStationDto(
+    val id: String? = null,
+    val name: String? = null,
+    val streamUrl: String? = null,
+    val homePageUrl: String? = null,
+    val coverArt: String? = null,
+)
 
 data class LyricsListDto(val structuredLyrics: List<StructuredLyricsDto> = emptyList())
 data class StructuredLyricsDto(

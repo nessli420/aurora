@@ -7,6 +7,8 @@ fun String.localizedMediaType(): String = when (lowercase(Locale.ROOT)) {
     "on this device" -> appString(R.string.text_on_this_device_a7f962)
     "extension" -> appString(R.string.text_extension_659087)
     "album" -> appString(R.string.text_album_dfb4c9)
+    "audiobook" -> appString(R.string.spoken_audiobook)
+    "podcast" -> appString(R.string.text_podcast_bafb6e)
     "single" -> appString(R.string.text_single_dd1186)
     "compilation" -> appString(R.string.text_compilation_aad755)
     "soundtrack" -> appString(R.string.text_soundtrack_5ea1bb)

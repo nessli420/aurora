@@ -569,12 +569,12 @@ private fun Shell(
     }
     fun openDetail(kind: String, id: String) = navController.navigate(Routes.detail(kind, id))
     fun playAlbum(id: String) = scope.launch {
-        repository.detail("album", id)?.let { if (it.tracks.isNotEmpty()) player.playCollection("album", id, it.tracks, 0, it.info.songCount) }
+        repository.detail("album", id)?.let { if (it.tracks.isNotEmpty()) player.playCollection("album", id, it.tracks, null, it.info.songCount) }
     }
     fun playCollection(kind: String, id: String, shuffle: Boolean) = scope.launch {
         repository.detail(kind, id)?.let { d ->
             if (d.tracks.isEmpty()) return@let
-            if (shuffle) player.shuffleCollection(kind, id, d.tracks, d.info.songCount) else player.playCollection(kind, id, d.tracks, 0, d.info.songCount)
+            if (shuffle) player.shuffleCollection(kind, id, d.tracks, d.info.songCount) else player.playCollection(kind, id, d.tracks, null, d.info.songCount)
         }
     }
     fun playById(id: String) = scope.launch {
@@ -1444,7 +1444,7 @@ private fun Shell(
                                                 onOpenYouTubeDownload = { navController.navigate(Routes.YOUTUBE_DOWNLOAD) },
                                                 onPlayCollection = { id, kind ->
                                                     scope.launch {
-                                                        repository.detail(kind, id)?.let { d -> if (d.tracks.isNotEmpty()) player.playCollection(kind, id, d.tracks, 0, d.info.songCount) }
+                                                        repository.detail(kind, id)?.let { d -> if (d.tracks.isNotEmpty()) player.playCollection(kind, id, d.tracks, null, d.info.songCount) }
                                                     }
                                                 },
                                                 onShuffleCollection = { id, kind ->
@@ -1788,6 +1788,7 @@ private fun Shell(
                         onNext = { player.next() },
                         onPrevious = { player.previous() },
                         onSeek = { player.seekTo(it) },
+                        onSeekChapter = player::seekChapter,
                         onToggleLike = { player.toggleLikeCurrent() },
                         onToggleShuffle = { player.toggleShuffle() },
                         onCycleRepeat = { player.cycleRepeat() },

@@ -1,0 +1,134 @@
+package com.aurora.music.data
+
+import com.google.gson.JsonParser
+import kotlinx.coroutines.runBlocking
+import okhttp3.mockwebserver.Dispatcher
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
+import org.junit.Assert.*
+import org.junit.Test
+
+class AudiobookshelfBackendTest {
+    private val book = """{"id":"book1","mediaType":"book","media":{"metadata":{"title":"River","authorName":"A. Writer"},"numTracks":2,"duration":180.5}}"""
+    private val bookDetail = """{"id":"book1","mediaType":"book","userMediaProgress":{"libraryItemId":"book1","currentTime":100,"lastUpdate":1000},"media":{
+        "metadata":{"title":"River","authors":[{"name":"A. Writer"}]},"duration":180.5,
+        "tracks":[{"index":2,"startOffset":60.5,"duration":120,"title":"Two.mp3","contentUrl":"/api/items/book1/file/22"},{"index":1,"startOffset":0,"duration":60.5,"title":"One.mp3","contentUrl":"/api/items/book1/file/11"}],
+        "chapters":[{"start":0,"title":"Opening"},{"start":75.25,"title":"Crossing"}]}}"""
+    private val show = """{"id":"show1","mediaType":"podcast","media":{"metadata":{"title":"Backstage","author":"Host"},"numEpisodes":1}}"""
+    private val episodeDetail = """{"id":"show1","mediaType":"podcast","media":{"metadata":{"title":"Backstage","author":"Host"},"episodes":[
+        {"id":"episode1","title":"Act One","audioFile":{"ino":"33","duration":65.5,"metadata":{"ext":".m4a"}},"chapters":[{"title":"Guest","start":10}]}
+    ]}}"""
+
+    private fun withServer(block: suspend (AudiobookshelfBackend, MockWebServer, MutableList<RecordedRequest>) -> Unit) = runBlocking {
+        MockWebServer().use { server ->
+            val requests = java.util.Collections.synchronizedList(mutableListOf<RecordedRequest>())
+            server.dispatcher = object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest): MockResponse {
+                    requests.add(request)
+                    if (request.getHeader("Authorization") != "Bearer test-key") return MockResponse().setResponseCode(401)
+                    val response = when (request.requestUrl!!.encodedPath) {
+                        "/shelf/api/libraries" -> """{"libraries":[{"id":"books","mediaType":"book"},{"id":"shows","mediaType":"podcast"}]}"""
+                        "/shelf/api/libraries/books/items" -> """{"total":1,"results":[$book]}"""
+                        "/shelf/api/libraries/shows/items" -> """{"total":1,"results":[$show]}"""
+                        "/shelf/api/libraries/books/search" -> """{"book":[{"libraryItem":$book}]}"""
+                        "/shelf/api/libraries/shows/search" -> """{"podcast":[],"episodes":[{"libraryItem":{"id":"show1","mediaType":"podcast","media":{"metadata":{"title":"Backstage","author":"Host"}},"recentEpisode":{"id":"episode1","title":"Act One","audioFile":{"ino":"33","duration":65.5}}}}]}"""
+                        "/shelf/api/items/book1" -> bookDetail
+                        "/shelf/api/items/show1" -> episodeDetail
+                        "/shelf/api/me" -> """{"mediaProgress":[{"libraryItemId":"show1","episodeId":"episode1","currentTime":24,"lastUpdate":2000}]}"""
+                        "/shelf/api/items/batch/get" -> """{"libraryItems":[$bookDetail,$episodeDetail]}"""
+                        "/shelf/api/me/progress/book1", "/shelf/api/me/progress/show1/episode1" -> return MockResponse()
+                        else -> return MockResponse().setResponseCode(404)
+                    }
+                    return MockResponse().setHeader("Content-Type","application/json").setBody(response)
+                }
+            }
+            server.start()
+            val session = Session(server.url("/shelf").toString(), "reader", "", "test-key", ServerType.AUDIOBOOKSHELF)
+            block(AudiobookshelfBackend(session), server, requests)
+        }
+    }
+
+    @Test fun showsBooksAndPodcastsAndFindsBooksBySearch() = withServer { source, _, _ ->
+        assertEquals(listOf("Audiobooks","Podcasts"), source.home().sections.map { it.title })
+        assertEquals(setOf("River","Backstage"), source.allAlbums().map { it.title }.toSet())
+        val results = source.search("fixture")
+        assertEquals("River", results.albums.single().title)
+        assertEquals("Act One",results.songs.single().title)
+        assertEquals(3, source.librarySongs(5).size)
+        assertEquals(source.librarySongs(5).drop(1).take(1), source.songsPage(1,1))
+    }
+
+    @Test fun bookPartsHaveOrderedChaptersAccountScopedUrlsAndAbsoluteProgress() = withServer { source, _, requests ->
+        val tracks = source.detail("album","book1")!!.tracks
+        assertEquals(2, tracks.size)
+        val second = tracks[1]
+        assertTrue(tracks.first().streamUrl.contains("/shelf/api/items/book1/file/11?"))
+        assertEquals(second.streamUrl, source.streamUrl(second.id, 0, true))
+        assertEquals(second.id, source.songFor(second.id)?.id)
+        assertFalse((second.streamUrl + second.artworkUrl).contains("test-key"))
+        assertEquals("Crossing", second.spokenPart!!.chapters.single().title)
+        assertEquals(75_250L, second.spokenPart!!.chapters.single().startMs)
+        assertEquals(60_500L, second.spokenPart!!.startMs)
+        assertEquals(100_000L, second.spokenPart!!.resumeMs)
+        assertEquals(180_500L, second.spokenPart!!.totalDurationMs)
+        source.reportPlayback(PlaybackReport(second,"fixture",PlaybackReportEvent.STOP,PlaybackReportState.STOPPED,40_000,120_000,3000,0))
+        val patch = requests.last()
+        assertEquals("PATCH", patch.method)
+        assertEquals("/shelf/api/me/progress/book1",patch.requestUrl!!.encodedPath)
+        val body = JsonParser.parseString(patch.body.readUtf8()).asJsonObject
+        assertEquals(100.5,body["currentTime"].asDouble,0.001)
+        assertFalse(body.has("isFinished"))
+        assertEquals(0, body["markAsFinishedTimeRemaining"].asInt)
+    }
+
+    @Test fun podcastUsesEpisodeProgressAndItsOwnAudioFile() = withServer { source, _, requests ->
+        val episode = source.detail("album","show1")!!.tracks.single()
+        assertEquals("Act One",episode.title)
+        assertTrue(episode.spokenPart!!.isPodcast)
+        assertEquals(24_000L,episode.spokenPart!!.resumeMs)
+        assertTrue(episode.streamUrl.contains("/shelf/api/items/show1/file/33?"))
+        source.reportPlayback(PlaybackReport(episode,"fixture",PlaybackReportEvent.STOP,PlaybackReportState.STOPPED,65_500,65_500,65_500,0))
+        val patch = requests.last()
+        assertEquals("/shelf/api/me/progress/show1/episode1",patch.requestUrl!!.encodedPath)
+        val body = JsonParser.parseString(patch.body.readUtf8()).asJsonObject
+        assertTrue(body["isFinished"].asBoolean)
+        assertFalse(body.has("markAsFinishedTimeRemaining"))
+    }
+
+    @Test fun allSongsWalksEveryPageAndKeepsTheRequestedOrderAcrossBatches() = runBlocking {
+        MockWebServer().use { server ->
+            fun item(index: Int, expanded: Boolean): String {
+                val id = "b$index"
+                val tracks = if (expanded) ""","tracks":[{"index":1,"duration":180,"contentUrl":"/api/items/$id/file/1"}]""" else ""
+                return """{"id":"$id","mediaType":"book","media":{"metadata":{"title":"Book $index"},"numTracks":1$tracks}}"""
+            }
+            server.dispatcher = object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest): MockResponse {
+                    val url = request.requestUrl!!
+                    val json = when (url.encodedPath) {
+                        "/api/me" -> """{"mediaProgress":[]}"""
+                        "/api/libraries" -> """{"libraries":[{"id":"lib","mediaType":"book"}]}"""
+                        "/api/libraries/lib/items" -> {
+                            val limit = url.queryParameter("limit")!!.toInt()
+                            val start = url.queryParameter("page")!!.toInt() * limit
+                            val items = (start until minOf(201, start + limit)).joinToString { item(it, false) }
+                            """{"results":[$items],"total":201}"""
+                        }
+                        "/api/items/batch/get" -> {
+                            val ids = JsonParser.parseString(request.body.readUtf8()).asJsonObject["libraryItemIds"].asJsonArray
+                            val items = ids.reversed().joinToString { item(it.asString.removePrefix("b").toInt(), true) }
+                            """{"libraryItems":[$items]}"""
+                        }
+                        else -> return MockResponse().setResponseCode(404)
+                    }
+                    return MockResponse().setHeader("Content-Type", "application/json").setBody(json)
+                }
+            }
+            server.start()
+            val source = AudiobookshelfBackend(Session(server.url("/").toString(), "reader", "", "test-key", ServerType.AUDIOBOOKSHELF))
+            assertEquals((0..200).map { "Book $it" }, source.allSongs().map { it.title })
+            assertEquals(listOf("Book 199", "Book 200"), source.songsPage(199, 10).map { it.title })
+        }
+    }
+}

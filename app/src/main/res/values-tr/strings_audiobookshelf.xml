@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="audiobookshelf_name">Audiobookshelf</string>
+    <string name="audiobookshelf_description">"Sunucunuzdaki sesli kitapları ve podcast’leri dinleyin."</string>
+    <string name="audiobookshelf_connect">"Audiobookshelf’e bağlan"</string>
+    <string name="audiobookshelf_key_hint">"Audiobookshelf hesabınızın API anahtarını girin. Sunucu yöneticiniz Ayarlar → API Anahtarları bölümünden bir anahtar oluşturabilir."</string>
+    <string name="audiobookshelf_key_rejected">"Audiobookshelf bu API anahtarını reddetti. Anahtarı ve sunucu adresini kontrol edin."</string>
+    <string name="audiobookshelf_show_key">"API anahtarını göster"</string>
+    <string name="audiobookshelf_hide_key">"API anahtarını gizle"</string>
+</resources>

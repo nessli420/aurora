@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="spoken_audiobook">"كتاب صوتي"</string>
+    <string name="spoken_chapters">"الفصول"</string>
+    <string name="spoken_chapter_number">"الفصل %1$d"</string>
+    <string name="spoken_audiobooks">"الكتب الصوتية"</string>
+    <string name="spoken_open_audiobook">"فتح الكتاب الصوتي"</string>
+    <string name="spoken_open_podcast">"فتح البودكاست"</string>
+</resources>

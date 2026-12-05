@@ -6,6 +6,7 @@ import com.aurora.music.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aurora.music.data.HomeData
+import com.aurora.music.data.withSpokenShelfTitles
 import com.aurora.music.data.filledFrom
 import com.aurora.music.data.isBlank
 import com.aurora.music.desktop.DesktopContainer
@@ -77,7 +78,8 @@ class HomeViewModel(private val container: DesktopContainer) : ViewModel() {
             try {
                 val shown = _state.value.data
                 var latest = shown
-                container.repository.homeUpdates(asked).collect { update ->
+                container.repository.homeUpdates(asked).collect { result ->
+                    val update = result.localizeShelves()
                     latest = update
                     _state.update { it.copy(data = shown.filledFrom(update)) }
                 }
@@ -133,6 +135,10 @@ class HomeViewModel(private val container: DesktopContainer) : ViewModel() {
         viewModelScope.launch { container.settingsStore.setMergedLocalHome(!on) }
     }
 
+    private fun HomeData.localizeShelves() = withSpokenShelfTitles(
+        appString(R.string.spoken_audiobooks), appString(R.string.text_podcasts_fd52b4),
+    )
+
     fun loadMore() {
         val before = _state.value
         val token = before.data.continuation ?: return
@@ -140,7 +146,7 @@ class HomeViewModel(private val container: DesktopContainer) : ViewModel() {
         _state.update { it.copy(loadingMore = true, error = null) }
         moreJob = viewModelScope.launch {
             try {
-                val page = container.repository.homePage(token, before.selectedFeed)
+                val page = container.repository.homePage(token, before.selectedFeed).localizeShelves()
                 seenPages += token
                 _state.update { current ->
                     val sections = (current.data.sections + page.sections).groupBy { it.id }.values.map { parts ->

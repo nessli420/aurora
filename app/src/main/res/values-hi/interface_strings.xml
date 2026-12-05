@@ -2183,4 +2183,5 @@
     <string name="video_fullscreen_enter">फ़ुल स्क्रीन</string>
     <string name="video_fullscreen_exit">फ़ुल स्क्रीन से बाहर निकलें</string>
     <string name="video_match_not_found">इस गाने के लिए कोई मेल खाता YouTube वीडियो उपलब्ध नहीं है।</string>
+    <string name="server_radio_stations">"सर्वर के रेडियो स्टेशन"</string>
 </resources>

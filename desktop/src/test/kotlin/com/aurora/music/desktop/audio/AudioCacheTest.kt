@@ -5,6 +5,8 @@ import com.aurora.music.desktop.audio.decode.FfmpegDecoder
 import com.aurora.music.desktop.audio.decode.TestAssets
 import com.aurora.music.desktop.audio.decode.decodeAll
 import com.aurora.music.model.Song
+import com.aurora.music.model.SpokenChapter
+import com.aurora.music.model.SpokenPart
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -63,6 +65,23 @@ class AudioCacheTest {
         val deadline = System.currentTimeMillis() + 10_000
         while (cache.songs.value.size < count && System.currentTimeMillis() < deadline) Thread.sleep(25)
         assertEquals(count, cache.songs.value.size)
+    }
+
+    @Test fun cachedBookRetainsItsChaptersAndResumePositionAfterRestart() {
+        val root = temp.newFolder()
+        val part = SpokenPart("book", startMs = 60_000, durationMs = 30_000,
+            chapters = listOf(SpokenChapter("Two", 60_000)), resumeMs = 68_000, totalDurationMs = 90_000)
+        val song = song("file2", "/file2.mp3").copy(spokenPart = part)
+        files["/file2.mp3"] = byteArrayOf(1, 2, 3)
+        AudioCache(root, http, null).use { cache ->
+            runBlocking { cache.configure(AudioCachePrefs(enabled = true)) }
+            fetch(cache.resolve(song, upstream(song)).url)
+            awaitCached(cache, 1)
+        }
+        AudioCache(root, http, null).use { restored ->
+            awaitCached(restored, 1)
+            assertEquals(part, restored.songs.value.single().spokenPart)
+        }
     }
 
     @Test fun streamsThroughTheCacheAndPlaysFromDiskAfterwards() {

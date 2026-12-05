@@ -2183,4 +2183,5 @@
     <string name="video_fullscreen_enter">Layar penuh</string>
     <string name="video_fullscreen_exit">Keluar dari layar penuh</string>
     <string name="video_match_not_found">Tidak ada video YouTube yang cocok untuk lagu ini.</string>
+    <string name="server_radio_stations">"Stasiun Server"</string>
 </resources>

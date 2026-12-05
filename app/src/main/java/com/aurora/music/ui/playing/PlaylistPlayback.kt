@@ -85,9 +85,9 @@ internal fun rememberDetailPlayback(
     }
 
     fun start(songs: List<Song>, index: Int?) {
-        if (playlist) {
+        if (playlist || songs.firstOrNull()?.spokenPart != null) {
             // A search or genre row should only queue the visible tracks. A full page can fetch the rest.
-            onPlayPlaylist(songs, index, if (songs === tracks) total else songs.size, selection())
+            onPlayPlaylist(songs, index, if (songs === tracks) total else songs.size, if (playlist) selection() else CollectionShuffle.OFF)
         } else onPlayAll(songs, index ?: 0)
     }
 

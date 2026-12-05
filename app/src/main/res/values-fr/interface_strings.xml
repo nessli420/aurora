@@ -2183,4 +2183,5 @@
     <string name="video_fullscreen_enter">Plein écran</string>
     <string name="video_fullscreen_exit">Quitter le plein écran</string>
     <string name="video_match_not_found">Aucune vidéo YouTube correspondante n\'est disponible pour ce titre.</string>
+    <string name="server_radio_stations">"Stations du serveur"</string>
 </resources>

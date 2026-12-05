@@ -27,6 +27,7 @@ class AccountAuthenticator(private val clientInfo: ClientInfo) {
             when (type) {
                 ServerType.SUBSONIC -> subsonicSession(server, username, password)
                 ServerType.JELLYFIN -> JellyfinClient.authenticate(server, username, password, clientInfo)
+                ServerType.AUDIOBOOKSHELF -> com.aurora.music.data.remote.AudiobookshelfAuth.connect(server, password)
                 ServerType.PLEX -> PlexClient.authenticate(server, password.trim(), clientInfo)
                 ServerType.SPOTIFY -> throw IllegalStateException(appString(R.string.text_spotify_uses_the_connect_button_not_this_form_17d56a))
                 ServerType.YOUTUBE_MUSIC -> throw IllegalStateException(appString(R.string.text_youtube_music_uses_google_sign_in_0ba1e7))
@@ -62,6 +63,7 @@ class AccountAuthenticator(private val clientInfo: ClientInfo) {
         is PlexException -> if (error.statusCode in listOf(401, 403)) appString(R.string.plex_token_rejected)
             else error.message ?: appString(R.string.text_sign_in_failed_49b78c)
         is HttpException -> when {
+            type == ServerType.AUDIOBOOKSHELF && error.code() in listOf(401, 403) -> appString(R.string.audiobookshelf_key_rejected)
             type == ServerType.PLEX && error.code() in listOf(401, 403) -> appString(R.string.plex_token_rejected)
             error.code() == 401 -> appString(R.string.text_wrong_username_or_password_85b465)
             else -> appString(R.string.text_server_error_c28ed6, error.code())
@@ -77,7 +79,7 @@ class AccountAuthenticator(private val clientInfo: ClientInfo) {
     }
 
     companion object {
-        val SUPPORTED: Set<ServerType> = setOf(ServerType.SUBSONIC, ServerType.JELLYFIN, ServerType.PLEX, ServerType.LOCAL,
+        val SUPPORTED: Set<ServerType> = setOf(ServerType.SUBSONIC, ServerType.JELLYFIN, ServerType.PLEX, ServerType.AUDIOBOOKSHELF, ServerType.LOCAL,
             ServerType.YOUTUBE_MUSIC, ServerType.SPOTIFY, ServerType.SOUNDCLOUD, ServerType.APPLE_MUSIC)
         // spotify works on desktop through its web player only, not the developer-app sign-in
         fun supports(session: Session): Boolean = session.type in SUPPORTED &&

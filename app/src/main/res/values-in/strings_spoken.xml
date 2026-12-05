@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="spoken_audiobook">"Buku audio"</string>
+    <string name="spoken_chapters">"Bab"</string>
+    <string name="spoken_chapter_number">"Bab %1$d"</string>
+    <string name="spoken_audiobooks">"Buku audio"</string>
+    <string name="spoken_open_audiobook">"Buka buku audio"</string>
+    <string name="spoken_open_podcast">"Buka podcast"</string>
+</resources>

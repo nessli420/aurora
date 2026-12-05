@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="spoken_audiobook">"ऑडियोबुक"</string>
+    <string name="spoken_chapters">"अध्याय"</string>
+    <string name="spoken_chapter_number">"अध्याय %1$d"</string>
+    <string name="spoken_audiobooks">"ऑडियोबुक"</string>
+    <string name="spoken_open_audiobook">"ऑडियोबुक खोलें"</string>
+    <string name="spoken_open_podcast">"पॉडकास्ट खोलें"</string>
+</resources>

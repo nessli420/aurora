@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="spoken_audiobook">"Аудиокнига"</string>
+    <string name="spoken_chapters">"Главы"</string>
+    <string name="spoken_chapter_number">"Глава %1$d"</string>
+    <string name="spoken_audiobooks">"Аудиокниги"</string>
+    <string name="spoken_open_audiobook">"Открыть аудиокнигу"</string>
+    <string name="spoken_open_podcast">"Открыть подкаст"</string>
+</resources>

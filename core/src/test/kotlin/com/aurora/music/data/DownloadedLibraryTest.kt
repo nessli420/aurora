@@ -1,8 +1,12 @@
 package com.aurora.music.data
 
 import com.aurora.music.data.remote.SubsonicClient
+import com.aurora.music.model.Song
+import com.aurora.music.model.SpokenChapter
+import com.aurora.music.model.SpokenPart
 import com.google.gson.Gson
 import com.google.gson.JsonParser
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -35,6 +39,48 @@ class DownloadedLibraryTest {
             it.asJsonObject.remove("discNumber")
         }
         File(dir, "index.json").writeText(oldIndex.toString())
+    }
+
+    @Test fun offlineBookRetainsItsChaptersAndResumePositionAfterRestart() = runBlocking {
+        val dir = folder.newFolder()
+        val manager = DownloadManager(dir, { it }, { "audio".byteInputStream() }, downloadBitrateProvider = { 128 })
+        val part = SpokenPart("book", startMs = 60_000, durationMs = 90_000,
+            chapters = listOf(SpokenChapter("Two", 60_000)), resumeMs = 70_000, totalDurationMs = 150_000)
+        val song = Song("file2", "Two", "Author", "Book", "", 90,
+            streamUrl = "file://fixture/file2", albumId = "book", suffix = "m4b", bitrateKbps = 96, spokenPart = part)
+        assertTrue(manager.downloadSong(song))
+        withTimeout(5000) { manager.downloads.first { song.id in it } }
+        assertEquals(part, manager.get(song.id)!!.toSong { it }.spokenPart)
+        withTimeout(5000) { while (!File(dir, "index.json").isFile) delay(20) }
+
+        val reopened = DownloadManager(dir, { it }, { null })
+        val repository = MusicRepository({ null }, reopened, offlineProvider = { true })
+        val restored = repository.allSongs().single()
+        assertEquals(part, restored.spokenPart)
+        assertEquals("m4b", restored.suffix)
+        assertEquals(96, restored.bitrateKbps)
+    }
+
+    @Test fun aDownloadedCacheEntryCanReportBookProgressAfterCacheEviction() = runBlocking {
+        val session = Session("https://books.example", "reader", "", "token", ServerType.AUDIOBOOKSHELF)
+        val backend = AudiobookshelfBackend(session)
+        val original = Song("file2", "Two", "Author", "Book", "", 90,
+            streamUrl = "aurora-cache://cached-book", albumId = "book",
+            playbackSource = PlaybackSourceIdentity.fromSession(session, "book"), spokenPart = SpokenPart("book"))
+        var entries = listOf(original)
+        var offline = true
+        val manager = DownloadManager(folder.newFolder(), { it }, { null },
+            copyCached = { _, file, _ -> file.writeText("audio") })
+        val repository = MusicRepository({ backend }, manager, offlineProvider = { offline }, cachedSongsProvider = { entries })
+        val cached = requireNotNull(repository.songFor("cached:cached-book"))
+        assertTrue(manager.downloadSong(cached))
+        withTimeout(5000) { manager.downloads.first { cached.id in it } }
+        entries = emptyList()
+        val downloaded = repository.allSongs().single()
+        offline = false
+        val target = repository.playbackReportTarget(downloaded)
+        assertEquals(original.id, target?.song?.id)
+        assertEquals(original.spokenPart, target?.song?.spokenPart)
     }
 
     @Test fun oldSavedAlbumUsesItsRecordedOrderInOfflineLibraryAndPlayback() = runBlocking {

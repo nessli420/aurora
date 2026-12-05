@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="audiobookshelf_name">Audiobookshelf</string>
+    <string name="audiobookshelf_description">"اپنے سرور پر موجود آڈیو بکس اور پوڈکاسٹ سنیں۔"</string>
+    <string name="audiobookshelf_connect">"Audiobookshelf سے منسلک ہوں"</string>
+    <string name="audiobookshelf_key_hint">"اپنے Audiobookshelf اکاؤنٹ کی API کلید درج کریں۔ آپ کے سرور کا منتظم ترتیبات ← API کلیدیں میں نئی کلید بنا سکتا ہے۔"</string>
+    <string name="audiobookshelf_key_rejected">"Audiobookshelf نے یہ API کلید مسترد کر دی۔ کلید اور سرور کا پتا چیک کریں۔"</string>
+    <string name="audiobookshelf_show_key">"API کلید دکھائیں"</string>
+    <string name="audiobookshelf_hide_key">"API کلید چھپائیں"</string>
+</resources>

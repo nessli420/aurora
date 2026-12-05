@@ -1,5 +1,7 @@
 package com.aurora.music.data
 
+import com.aurora.music.data.remote.AudiobookshelfMediaAccess
+import kotlinx.coroutines.runBlocking
 import com.aurora.music.localization.mixName
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
@@ -49,7 +51,11 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     private val _sourceErrors = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 1)
     val sourceErrors = _sourceErrors.asSharedFlow()
 
-    val http: okhttp3.OkHttpClient get() = com.aurora.music.data.remote.AuroraHttp.base
+    val http: okhttp3.OkHttpClient by lazy {
+        com.aurora.music.data.remote.AuroraHttp.base.newBuilder().addNetworkInterceptor(
+            AudiobookshelfMediaAccess { runBlocking { settingsStore.savedSessions.first() } }
+        ).build()
+    }
 
     val settingsStore = SettingsStore(appContext)
     val folderGrants = LibraryFolderGrants(appContext, settingsStore)
@@ -145,6 +151,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     private val downloadsDir = java.io.File(appContext.filesDir, "downloads")
     val downloadManager: DownloadManager = DownloadManager(
         downloadsDir, ::androidFileUri, appContext::openUri,
+        httpProvider = { http },
         streamUrlProvider = { id, bitrate, lossless -> backend?.streamUrl(id, bitrate, lossless) },
         downloadBitrateProvider = { downloadBitrate },
         currentServerIdProvider = { currentServerId() },

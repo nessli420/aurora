@@ -2183,4 +2183,5 @@
     <string name="video_fullscreen_enter">전체 화면</string>
     <string name="video_fullscreen_exit">전체 화면 종료</string>
     <string name="video_match_not_found">이 곡과 일치하는 YouTube 동영상이 없습니다.</string>
+    <string name="server_radio_stations">"서버 라디오 방송국"</string>
 </resources>

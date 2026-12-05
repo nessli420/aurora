@@ -2183,4 +2183,5 @@
     <string name="video_fullscreen_enter">Tam ekran</string>
     <string name="video_fullscreen_exit">Tam ekrandan çık</string>
     <string name="video_match_not_found">Bu şarkı için eşleşen bir YouTube videosu yok.</string>
+    <string name="server_radio_stations">"Sunucu İstasyonları"</string>
 </resources>

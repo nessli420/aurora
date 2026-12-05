@@ -27,6 +27,7 @@ import kotlinx.coroutines.launch
 
 private fun sourceName(type: ServerType) = when (type) {
     ServerType.SUBSONIC -> "Navidrome"
+    ServerType.AUDIOBOOKSHELF -> "Audiobookshelf"
     ServerType.JELLYFIN -> "Jellyfin"
     ServerType.PLEX -> "Plex"
     ServerType.LOCAL -> appString(R.string.text_on_this_device_a7f962)

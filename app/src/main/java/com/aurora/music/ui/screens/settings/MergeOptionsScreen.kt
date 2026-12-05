@@ -31,12 +31,13 @@ import com.aurora.music.data.MergeFeatures
 import com.aurora.music.data.ServerType
 import kotlinx.coroutines.launch
 
-private val SOURCE_ORDER = listOf(ServerType.LOCAL, ServerType.SUBSONIC, ServerType.JELLYFIN, ServerType.PLEX,
+private val SOURCE_ORDER = listOf(ServerType.LOCAL, ServerType.SUBSONIC, ServerType.JELLYFIN, ServerType.PLEX, ServerType.AUDIOBOOKSHELF,
     ServerType.YOUTUBE_MUSIC, ServerType.SPOTIFY, ServerType.SOUNDCLOUD, ServerType.APPLE_MUSIC)
 
 private fun sourceLabel(type: ServerType) = when (type) {
     ServerType.LOCAL -> appString(R.string.text_on_this_device_a7f962)
     ServerType.SUBSONIC -> "Navidrome / Subsonic"
+    ServerType.AUDIOBOOKSHELF -> "Audiobookshelf"
     ServerType.JELLYFIN -> "Jellyfin"
     ServerType.PLEX -> "Plex"
     ServerType.YOUTUBE_MUSIC -> "YouTube Music"

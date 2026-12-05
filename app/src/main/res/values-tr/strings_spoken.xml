@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="spoken_audiobook">"Sesli kitap"</string>
+    <string name="spoken_chapters">"Bölümler"</string>
+    <string name="spoken_chapter_number">"%1$d. bölüm"</string>
+    <string name="spoken_audiobooks">"Sesli kitaplar"</string>
+    <string name="spoken_open_audiobook">"Sesli kitabı aç"</string>
+    <string name="spoken_open_podcast">"Podcast’i aç"</string>
+</resources>

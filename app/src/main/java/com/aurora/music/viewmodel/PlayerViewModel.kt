@@ -1,5 +1,8 @@
 package com.aurora.music.viewmodel
 
+import com.aurora.music.data.PlaybackPrefs
+import com.aurora.music.data.SpokenSeek
+import com.aurora.music.data.SpokenPlayback
 import com.aurora.music.localization.appString
 import com.aurora.music.R
 
@@ -12,6 +15,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.MediaItem
+import com.aurora.music.playback.spokenPart
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.C
@@ -183,6 +187,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     private val remoteSession get() = container.networkOutput.session.value
 
     @Volatile private var autoplayEnabled = true
+    private var playbackPrefs = PlaybackPrefs()
     // songs autoplay queued: they sit after the user's own, and turning autoplay off takes them back out
     private var autoplayIds: Set<String> = emptySet()
     private var autoplayJob: Job? = null
@@ -530,6 +535,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         }
         viewModelScope.launch {
             container.settingsStore.playbackPrefs.collect { p ->
+                playbackPrefs = p
                 if (autoplayEnabled && !p.autoplayRadio) dropAutoplay()
                 autoplayEnabled = p.autoplayRadio
                 _state.update { it.copy(longFormSkipButtons = p.longFormSkipButtons) }
@@ -746,6 +752,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             artistId = md.extras?.getString("aurora.artistId").orEmpty(),
             replayGainTrack = md.extras?.getFloat("rgTrack", 0f) ?: 0f,
             replayGainAlbum = md.extras?.getFloat("rgAlbum", 0f) ?: 0f,
+            spokenPart = md.extras.spokenPart(),
         )
     }
 
@@ -1003,13 +1010,13 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         return true
     }
 
-    fun playAll(songs: List<Song>, startIndex: Int = 0, collection: PlaybackCollectionIdentity? = null, origin: String? = null) {
+    fun playAll(songs: List<Song>, startIndex: Int = 0, collection: PlaybackCollectionIdentity? = null, origin: String? = null, resumeWholeItem: Boolean = false) {
         val picked = songs.getOrNull(startIndex)
         // a lone song is an explicit pick and plays even when hidden
         val kept = if (songs.size > 1) container.repository.visible(songs) else songs
-        if (kept.size != songs.size) return playAll(kept, kept.indexOfFirst { it === picked }.coerceAtLeast(0), collection, origin)
+        if (kept.size != songs.size) return playAll(kept, kept.indexOfFirst { it === picked }.coerceAtLeast(0), collection, origin, resumeWholeItem)
         cancelMediaSearch()
-        if (leaveMixThen { playAll(songs, startIndex, collection, origin) }) return
+        if (leaveMixThen { playAll(songs, startIndex, collection, origin, resumeWholeItem) }) return
         val c = controller ?: return
         if (songs.isEmpty()) return
         container.haptic()
@@ -1018,15 +1025,16 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         playingAccountKey = container.currentAccountKey()
         val contextual = songs.map { it.copy(playbackCollection = collection) }
         songById = contextual.associateBy { it.id }
-        val idx = startIndex.coerceIn(0, songs.lastIndex)
-        val delivery = deliverQueue(contextual, idx, 0L, origin = origin)
+        val start = SpokenPlayback.queueStart(contextual, startIndex.coerceIn(0, songs.lastIndex), resumeWholeItem, container.resumePoints, playbackPrefs)
+        val idx = start.index
+        val delivery = deliverQueue(contextual, idx, start.positionMs, origin = origin)
         c.playbackParameters = currentParams()
         c.prepare()
         c.play()
         // fresh context plays in order make sure shuffle is off
         setDeliveredShuffle(c, null)
         _state.update { it.copy(queue = delivery.songs, currentIndex = delivery.currentIndex, current = contextual[idx], isPlaying = true, shuffle = false, smartShuffle = false, smartPicks = emptySet(), origin = origin) }
-        _position.value = 0f
+        _position.value = start.positionMs / 1000f
     }
 
     fun play(song: Song) = playAll(listOf(song), 0)
@@ -1071,7 +1079,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         mediaSearchJob = null
     }
 
-    fun playCollection(kind: String, id: String, loaded: List<Song>, startIndex: Int, total: Int) =
+    fun playCollection(kind: String, id: String, loaded: List<Song>, startIndex: Int?, total: Int) =
         playCollection(kind, id, loaded, startIndex, total, CollectionShuffle.OFF)
 
     fun playCollection(kind: String, id: String, loaded: List<Song>, startIndex: Int?, total: Int, mode: CollectionShuffle) {
@@ -1087,7 +1095,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             remote.playCollection(songs, pickedIndex, shuffle = mode != CollectionShuffle.OFF)
             return
         }
-        if (mode == CollectionShuffle.OFF) playAll(songs, pickedIndex ?: 0, collection, origin)
+        if (mode == CollectionShuffle.OFF) playAll(songs, pickedIndex ?: 0, collection, origin, resumeWholeItem = startIndex == null)
         else shufflePlay(songs, collection, origin, picked, mode == CollectionShuffle.SMART)
         fillQueue(kind, id, loaded, total, shuffle = mode != CollectionShuffle.OFF, collection = collection)
     }
@@ -1372,6 +1380,14 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         val idx = (c.currentMediaItemIndex + 1).coerceIn(0, c.mediaItemCount)
         c.addMediaItem(idx, toMediaItem(song))
         syncFromController()
+    }
+
+    fun seekChapter(target: SpokenSeek) {
+        val c = controller ?: return
+        val itemId = _state.value.current.spokenPart?.itemId ?: return
+        if (songById[target.songId]?.spokenPart?.itemId != itemId) return
+        val index = (0 until c.mediaItemCount).firstOrNull { c.getMediaItemAt(it).mediaId == target.songId } ?: return
+        c.seekTo(index, target.positionMs)
     }
 
     fun jumpTo(index: Int) {

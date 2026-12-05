@@ -27,6 +27,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import retrofit2.HttpException
 
 class SubsonicBackend(
@@ -245,6 +246,29 @@ class SubsonicBackend(
 
     override suspend fun matchingSongs(song: Song): List<Song> = c.api.search3(recordingTitle(song.title),
         artistCount = 0, albumCount = 0, songCount = 200).response.searchResult3?.song?.map { it.toModel() }.orEmpty()
+
+    override suspend fun internetRadioStations(): List<RadioStation> {
+        val response = try {
+            c.api.getInternetRadioStations().response
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return emptyList()
+        }
+        if (!response.isOk) return emptyList()
+        val namespace = mergeNamespace(session)
+        return response.internetRadioStations?.internetRadioStation.orEmpty().mapNotNull { station ->
+            val id = station.id?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            val stream = station.streamUrl?.trim()?.takeIf { it.toHttpUrlOrNull() != null } ?: return@mapNotNull null
+            RadioStation(
+                uuid = "subsonic:$namespace:$id",
+                name = station.name,
+                streamUrl = stream,
+                homepage = station.homePageUrl,
+                faviconUrl = c.coverArtUrl(station.coverArt),
+            )
+        }.distinctBy { it.uuid }
+    }
 
     override suspend fun radio(seedId: String): List<Song> =
         fetchSongs { c.api.getSimilarSongs2(seedId).response.similarSongs2?.song }

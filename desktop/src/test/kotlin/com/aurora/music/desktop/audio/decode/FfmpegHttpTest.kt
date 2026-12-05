@@ -16,6 +16,30 @@ import kotlin.concurrent.thread
 import kotlin.math.abs
 
 class FfmpegHttpTest {
+    @Test fun audiobookshelfPlaysThroughTheAccountProxyWithCachingDisabled() {
+        val audio = TestAssets.file("gapless.mp3").readBytes()
+        val requests = CopyOnWriteArrayList<String?>()
+        TestServer { exchange ->
+            requests += exchange.requestHeaders.getFirst("Authorization")
+            assertEquals("/api/items/book/file/1", exchange.requestURI.toASCIIString())
+            exchange.sendResponseHeaders(200, audio.size.toLong())
+            exchange.responseBody.write(audio)
+        }.use { server ->
+            val session = com.aurora.music.data.Session(server.base, "reader", "", "fixture-key", com.aurora.music.data.ServerType.AUDIOBOOKSHELF)
+            val http = okhttp3.OkHttpClient.Builder().addNetworkInterceptor(com.aurora.music.data.remote.AudiobookshelfMediaAccess { listOf(session) }).build()
+            val dir = java.nio.file.Files.createTempDirectory("aurora-spoken-http").toFile()
+            try {
+                com.aurora.music.desktop.audio.AudioCache(dir, http, null).use { cache ->
+                    val stream = cache.authenticatedStream(com.aurora.music.data.remote.AudiobookshelfClient(session).mediaUrl("book", "1"))
+                    assertTrue(stream.headers.isEmpty())
+                    FfmpegDecoder.open(stream.url).use { assertEquals(10_001 * 2, decodeAll(it).size) }
+                }
+            } finally { dir.deleteRecursively() }
+            assertTrue(requests.isNotEmpty())
+            assertTrue(requests.all { it == "Bearer fixture-key" })
+        }
+    }
+
     @Test fun requestsCarryTheConfiguredHeadersAndUserAgent() {
         val mp3 = TestAssets.file("gapless.mp3").readBytes()
         val requests = CopyOnWriteArrayList<Headers>()

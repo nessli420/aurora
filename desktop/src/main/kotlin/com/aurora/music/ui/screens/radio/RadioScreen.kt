@@ -82,6 +82,7 @@ fun RadioScreen(
     val vm: RadioViewModel = viewModel { RadioViewModel(container) }
     val state by vm.state.collectAsStateWithLifecycle()
     val favorites by vm.favorites.collectAsStateWithLifecycle()
+    val serverStations by vm.serverStations.collectAsStateWithLifecycle()
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     var searchOpen by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
@@ -91,6 +92,7 @@ fun RadioScreen(
     val favoriteUuids = favorites.mapTo(HashSet()) { it.uuid }
     val browsing = state.query.isBlank() && state.activeTag.isBlank()
     val listed = if (browsing) state.popular else state.results
+    val matchingStations = if (state.activeTag.isBlank()) serverStations.filter { it.displayName.contains(state.query, ignoreCase = true) } else emptyList()
 
     Column(Modifier.fillMaxSize().padding(top = topInset)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -157,6 +159,14 @@ fun RadioScreen(
                                 .padding(horizontal = 16.dp, vertical = 8.dp),
                         )
                     }
+                }
+            }
+
+            if (matchingStations.isNotEmpty()) {
+                item { SectionLabel(appString(R.string.server_radio_stations)) }
+                items(matchingStations.size, key = { matchingStations[it].uuid }) { i ->
+                    val st = matchingStations[i]
+                    StationRow(st, isFavorite = st.uuid in favoriteUuids, onPlay = { playStation(st) }, onToggleFavorite = { vm.toggleFavorite(st) })
                 }
             }
 

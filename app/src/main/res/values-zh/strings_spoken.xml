@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="spoken_audiobook">"有声书"</string>
+    <string name="spoken_chapters">"章节"</string>
+    <string name="spoken_chapter_number">"第 %1$d 章"</string>
+    <string name="spoken_audiobooks">"有声书"</string>
+    <string name="spoken_open_audiobook">"打开有声书"</string>
+    <string name="spoken_open_podcast">"打开播客"</string>
+</resources>

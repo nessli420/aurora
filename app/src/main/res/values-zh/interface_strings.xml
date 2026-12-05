@@ -2183,4 +2183,5 @@
     <string name="video_fullscreen_enter">全屏</string>
     <string name="video_fullscreen_exit">退出全屏</string>
     <string name="video_match_not_found">这首歌曲没有匹配的 YouTube 视频。</string>
+    <string name="server_radio_stations">"服务器电台"</string>
 </resources>

@@ -2183,4 +2183,5 @@
     <string name="video_fullscreen_enter">Volledig scherm</string>
     <string name="video_fullscreen_exit">Volledig scherm sluiten</string>
     <string name="video_match_not_found">Er is geen overeenkomende YouTube-video beschikbaar voor dit nummer.</string>
+    <string name="server_radio_stations">"Radiozenders op de server"</string>
 </resources>

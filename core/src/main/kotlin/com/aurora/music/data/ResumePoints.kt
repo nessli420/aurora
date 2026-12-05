@@ -2,6 +2,7 @@ package com.aurora.music.data
 
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import com.aurora.music.model.SpokenPart
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -40,7 +41,7 @@ object LongForm {
     }
 }
 
-data class ResumePoint(val positionSec: Int = 0, val savedAtMs: Long = 0)
+data class ResumePoint(val positionSec: Int = 0, val savedAtMs: Long = 0, val positionMs: Long? = null)
 
 // where each episode or long track was left; finished ones and barely started ones are forgotten
 class ResumePoints(dir: File, private val persist: (File, ByteArray) -> Unit = ::persistBackupFileAtomically) {
@@ -59,13 +60,32 @@ class ResumePoints(dir: File, private val persist: (File, ByteArray) -> Unit = :
 
     fun positionSec(id: String): Int? = synchronized(lock) { points[id]?.positionSec }
 
+    fun spokenPositionMs(part: SpokenPart): Long? = synchronized(lock) {
+        val local = points["spoken:" + part.itemId]
+        if (local != null && local.savedAtMs >= part.resumeUpdatedAtMs) local.positionMs else part.resumeMs
+    }
+
+    fun recordSpoken(part: SpokenPart, filePositionMs: Long, now: Long = System.currentTimeMillis(), finished: Boolean = false) {
+        if (part.itemId.isBlank() || filePositionMs < 0) return
+        val absolute = part.startMs + if (part.durationMs > 0) minOf(part.durationMs, filePositionMs) else filePositionMs
+        val total = part.totalDurationMs
+        val finalFile = part.startMs + part.durationMs >= total - 1
+        val done = total > 0 && (absolute >= total || finished && finalFile && total - absolute <= minOf(1_000L, total / 100))
+        val resume = if (done) 0 else absolute
+        store("spoken:" + part.itemId, ResumePoint(savedAtMs = now, positionMs = resume))
+    }
+
     fun record(id: String, positionSec: Int, durationSec: Int, now: Long = System.currentTimeMillis()) {
         if (id.isBlank()) return
         val done = positionSec < START_SEC || (durationSec > 0 && durationSec - positionSec < END_SEC)
+        store(id, if (done) null else ResumePoint(positionSec, now))
+    }
+
+    private fun store(id: String, point: ResumePoint?) {
         synchronized(lock) {
-            val changed = if (done) points.remove(id) != null
-            else points.put(id, ResumePoint(positionSec, now))?.positionSec != positionSec
-            if (!changed) return
+            val old = points[id]
+            if (old?.positionSec == point?.positionSec && old?.positionMs == point?.positionMs) return
+            if (point == null) points.remove(id) else points[id] = point
             if (points.size > MAX_POINTS) points.entries.sortedBy { it.value.savedAtMs }.take(points.size - MAX_POINTS).forEach { points.remove(it.key) }
             dirty = true
             if (pendingFlush?.isActive != true) pendingFlush = scope.launch { delay(2000); flushNow() }

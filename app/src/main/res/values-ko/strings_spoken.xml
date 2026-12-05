@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="spoken_audiobook">"오디오북"</string>
+    <string name="spoken_chapters">"챕터"</string>
+    <string name="spoken_chapter_number">"%1$d장"</string>
+    <string name="spoken_audiobooks">"오디오북"</string>
+    <string name="spoken_open_audiobook">"오디오북 열기"</string>
+    <string name="spoken_open_podcast">"팟캐스트 열기"</string>
+</resources>

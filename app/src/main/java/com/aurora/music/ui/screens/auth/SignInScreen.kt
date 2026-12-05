@@ -71,6 +71,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.Dns
+import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Person
@@ -201,7 +202,11 @@ fun SignInScreen(
                     Text(when (step) {
                         AuthStep.TYPE -> appString(R.string.text_a_home_for_your_music_20a46f)
                         AuthStep.SERVER -> appString(R.string.text_connect_your_server_8989fc)
-                        AuthStep.CREDENTIALS -> appString(if (state.type == ServerType.PLEX) R.string.plex_connect_title else R.string.text_make_yourself_at_home_3ea2e2)
+                        AuthStep.CREDENTIALS -> appString(when (state.type) {
+                            ServerType.AUDIOBOOKSHELF -> R.string.audiobookshelf_connect
+                            ServerType.PLEX -> R.string.plex_connect_title
+                            else -> R.string.text_make_yourself_at_home_3ea2e2
+                        })
                         AuthStep.SPOTIFY -> appString(R.string.text_connect_spotify_529d56)
                         AuthStep.YOUTUBE_MUSIC -> appString(R.string.text_connect_youtube_music_64e032)
                         AuthStep.SOUNDCLOUD -> appString(R.string.soundcloud_connect_title)
@@ -210,11 +215,16 @@ fun SignInScreen(
                     Text(when (step) {
                         AuthStep.TYPE -> appString(R.string.text_your_collection_and_your_discoveries_together_in_one_player_093361)
                         AuthStep.SERVER -> appString(R.string.text_enter_the_address_of_your_server_3f01ed, when (state.type) {
+                            ServerType.AUDIOBOOKSHELF -> "Audiobookshelf"
                             ServerType.JELLYFIN -> "Jellyfin"
                             ServerType.PLEX -> "Plex"
                             else -> appString(R.string.text_navidrome_or_subsonic_4e1c18)
                         })
-                        AuthStep.CREDENTIALS -> appString(if (state.type == ServerType.PLEX) R.string.plex_token_detail else R.string.text_use_your_server_account_to_open_your_library_800ff2)
+                        AuthStep.CREDENTIALS -> appString(when (state.type) {
+                            ServerType.AUDIOBOOKSHELF -> R.string.audiobookshelf_key_hint
+                            ServerType.PLEX -> R.string.plex_token_detail
+                            else -> R.string.text_use_your_server_account_to_open_your_library_800ff2
+                        })
                         AuthStep.SPOTIFY -> appString(R.string.text_bring_your_playlists_and_saved_music_into_aurora_df697e)
                         AuthStep.YOUTUBE_MUSIC -> appString(R.string.text_your_favourites_mixes_and_new_discoveries_6c2fa1)
                         AuthStep.SOUNDCLOUD -> appString(R.string.soundcloud_connect_subtitle)
@@ -279,6 +289,7 @@ private fun TypeStep(onSelectType: (ServerType) -> Unit, onLocal: () -> Unit, pe
             ServerTile("Navidrome", appString(R.string.text_subsonic_compatible_b4584c), Icons.Outlined.Dns, Modifier.weight(1f), enabled) { onSelectType(ServerType.SUBSONIC) }
             ServerTile("Jellyfin", appString(R.string.text_your_media_library_77d854), Icons.Outlined.Cloud, Modifier.weight(1f), enabled) { onSelectType(ServerType.JELLYFIN) }
         }
+        ServerTypeCard(Icons.AutoMirrored.Outlined.LibraryBooks, "Audiobookshelf", appString(R.string.audiobookshelf_description), enabled = enabled) { onSelectType(ServerType.AUDIOBOOKSHELF) }
         ServerTypeCard(Icons.Outlined.PlayCircle, "Plex", appString(R.string.setup_source_plex_detail), enabled = enabled) { onSelectType(ServerType.PLEX) }
         Text(appString(R.string.text_you_can_combine_local_files_server_libraries_and_youtube_music_la_8c6471), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
         if (permDenied) {
@@ -417,6 +428,7 @@ private fun ServerStep(
             label = { Text(appString(R.string.text_server_address_b06792)) },
             placeholder = { Text(when (state.type) {
                 ServerType.JELLYFIN -> "192.168.1.10:8096"
+                ServerType.AUDIOBOOKSHELF -> "192.168.1.10:13378"
                 ServerType.PLEX -> "192.168.1.10:32400"
                 else -> "192.168.1.10:4533"
             }) },
@@ -467,7 +479,7 @@ private fun CredentialsStep(
             QuickConnectPanel(state, onCancelQuickConnect)
             return@Column
         }
-        if (!isPlex) {
+        if (!state.type.usesApiKeyForm) {
             OutlinedTextField(
                 value = state.username,
                 onValueChange = onUsername,
@@ -487,7 +499,11 @@ private fun CredentialsStep(
             value = state.password,
             onValueChange = onPassword,
             modifier = Modifier.fillMaxWidth(),
-            label = { Text(appString(if (isPlex) R.string.plex_token_label else R.string.text_password_8be3c9)) },
+            label = { Text(appString(when (state.type) {
+                ServerType.AUDIOBOOKSHELF -> R.string.text_api_key_cf678c
+                ServerType.PLEX -> R.string.plex_token_label
+                else -> R.string.text_password_8be3c9
+            })) },
             singleLine = true,
             shape = com.aurora.music.ui.theme.paperSquare(RoundedCornerShape(14.dp)),
             leadingIcon = { Icon(Icons.Outlined.Lock, null) },
@@ -496,6 +512,8 @@ private fun CredentialsStep(
                 IconButton(onClick = { passwordVisible = !passwordVisible }) {
                     Icon(if (passwordVisible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
                         appString(when {
+                            state.type == ServerType.AUDIOBOOKSHELF && passwordVisible -> R.string.audiobookshelf_hide_key
+                            state.type == ServerType.AUDIOBOOKSHELF -> R.string.audiobookshelf_show_key
                             isPlex && passwordVisible -> R.string.plex_token_hide
                             isPlex -> R.string.plex_token_show
                             passwordVisible -> R.string.text_hide_password_e40123

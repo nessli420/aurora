@@ -1,0 +1,9 @@
+<resources>
+    <string name="audiobookshelf_name">Audiobookshelf</string>
+    <string name="audiobookshelf_description">Listen to audiobooks and podcasts from your server.</string>
+    <string name="audiobookshelf_connect">Connect to Audiobookshelf</string>
+    <string name="audiobookshelf_key_hint">Enter the API key for your Audiobookshelf account. Your server administrator can create one in Settings → API Keys.</string>
+    <string name="audiobookshelf_key_rejected">Audiobookshelf rejected this API key. Check the key and server address.</string>
+    <string name="audiobookshelf_show_key">Show API Key</string>
+    <string name="audiobookshelf_hide_key">Hide API Key</string>
+</resources>

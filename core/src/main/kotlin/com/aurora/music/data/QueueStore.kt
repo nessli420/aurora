@@ -1,5 +1,6 @@
 package com.aurora.music.data
 
+import com.aurora.music.model.SpokenPart
 import com.aurora.music.model.Song
 import com.aurora.music.util.accentArgbFor
 import com.google.gson.Gson
@@ -36,6 +37,7 @@ data class SavedTrack(
     val genre: String? = "",
     val playbackSource: PlaybackSourceIdentity? = null,
     val playbackCollection: PlaybackCollectionIdentity? = null,
+    val spokenPart: SpokenPart? = null,
 ) {
     fun toSong(): Song = Song(
         id = id ?: "", title = title ?: "", artist = artist ?: "", album = album ?: "",
@@ -43,7 +45,7 @@ data class SavedTrack(
         accentArgb = accentArgbFor(id ?: ""), streamUrl = streamUrl ?: "", albumId = albumId ?: "", artistId = artistId ?: "",
         suffix = suffix ?: "", bitrateKbps = bitrateKbps, sampleRateHz = sampleRateHz, bitDepth = bitDepth,
         replayGainTrack = replayGainTrack, replayGainAlbum = replayGainAlbum, path = path ?: "", genre = genre ?: "",
-        playbackSource = playbackSource, playbackCollection = playbackCollection,
+        playbackSource = playbackSource, playbackCollection = playbackCollection, spokenPart = spokenPart,
     )
 }
 
@@ -53,7 +55,7 @@ fun Song.toSavedTrack(): SavedTrack = SavedTrack(
     bitrateKbps = bitrateKbps, sampleRateHz = sampleRateHz, bitDepth = bitDepth,
     replayGainTrack = replayGainTrack, replayGainAlbum = replayGainAlbum, liked = liked, explicit = explicit,
     genre = genre,
-    playbackSource = playbackSource, playbackCollection = playbackCollection,
+    playbackSource = playbackSource, playbackCollection = playbackCollection, spokenPart = spokenPart,
 )
 
 data class SavedQueue(

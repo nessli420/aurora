@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="audiobookshelf_name">Audiobookshelf</string>
+    <string name="audiobookshelf_description">"Слушайте аудиокниги и подкасты со своего сервера."</string>
+    <string name="audiobookshelf_connect">"Подключиться к Audiobookshelf"</string>
+    <string name="audiobookshelf_key_hint">"Введите ключ API своей учётной записи Audiobookshelf. Администратор сервера может создать его в разделе «Настройки» → «Ключи API»."</string>
+    <string name="audiobookshelf_key_rejected">"Audiobookshelf отклонил этот ключ API. Проверьте ключ и адрес сервера."</string>
+    <string name="audiobookshelf_show_key">"Показать ключ API"</string>
+    <string name="audiobookshelf_hide_key">"Скрыть ключ API"</string>
+</resources>

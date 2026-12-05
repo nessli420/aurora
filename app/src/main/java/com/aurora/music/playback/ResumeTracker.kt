@@ -1,5 +1,6 @@
 package com.aurora.music.playback
 
+import com.aurora.music.data.SpokenPlayback
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import com.aurora.music.data.LongForm
@@ -26,6 +27,7 @@ class ResumeTracker(private val points: ResumePoints, private val scope: Corouti
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             val p = player ?: return
             val item = mediaItem ?: return
+            if (item.mediaMetadata.extras.spokenPart() != null) return
             if (p.currentPosition > START_MS) return
             if (!LongForm.resumes(id(item), durationSec(item, p), settings)) return
             val at = points.positionSec(id(item)) ?: return
@@ -35,7 +37,15 @@ class ResumeTracker(private val points: ResumePoints, private val scope: Corouti
         override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
             val p = player ?: return
             if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) oldPosition.mediaItem?.let { record(it, oldPosition.positionMs, null, finished = true) }
-            else if (oldPosition.mediaItem?.mediaId != newPosition.mediaItem?.mediaId) oldPosition.mediaItem?.let { record(it, oldPosition.positionMs, null) }
+            else if (oldPosition.mediaItem?.mediaId != newPosition.mediaItem?.mediaId) {
+                oldPosition.mediaItem?.let { record(it, oldPosition.positionMs, null) }
+                if (reason == Player.DISCONTINUITY_REASON_SEEK) newPosition.mediaItem?.let { item ->
+                    item.mediaMetadata.extras.spokenPart()?.let { part ->
+                        if (SpokenPlayback.resumeEnabled(part, settings))
+                            points.recordSpoken(part, newPosition.positionMs)
+                    }
+                }
+            }
             else if (reason == Player.DISCONTINUITY_REASON_SEEK) newPosition.mediaItem?.let { record(it, newPosition.positionMs, p) }
         }
 
@@ -71,6 +81,13 @@ class ResumeTracker(private val points: ResumePoints, private val scope: Corouti
     }
 
     private fun record(item: MediaItem, positionMs: Long, current: Player?, finished: Boolean = false) {
+        item.mediaMetadata.extras.spokenPart()?.let { part ->
+            if (SpokenPlayback.resumeEnabled(part, settings)) {
+                points.recordSpoken(part, if (finished && part.durationMs > 0) part.durationMs else positionMs,
+                    finished = finished || current?.playbackState == Player.STATE_ENDED)
+            }
+            return
+        }
         if (finished) { points.record(id(item), 0, 0); return }
         val duration = durationSec(item, current)
         if (!LongForm.resumes(id(item), duration, settings)) return

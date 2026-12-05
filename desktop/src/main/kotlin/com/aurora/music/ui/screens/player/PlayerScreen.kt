@@ -1,5 +1,8 @@
 package com.aurora.music.ui.screens.player
 
+import com.aurora.music.ui.playing.ChapterDialog
+import com.aurora.music.data.SpokenPlayback
+import com.aurora.music.data.SpokenSeek
 import com.aurora.music.ui.theme.Motion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
@@ -191,6 +194,7 @@ fun PlayerScreen(
     onNext: () -> Unit,
     onPrevious: () -> Unit,
     onSeek: (Float) -> Unit,
+    onSeekChapter: (SpokenSeek) -> Unit = {},
     onToggleLike: () -> Unit,
     onToggleShuffle: () -> Unit,
     onCycleRepeat: () -> Unit,
@@ -219,6 +223,13 @@ fun PlayerScreen(
     onToggleMute: () -> Unit = LocalPlayer.current::toggleMute,
 ) {
     val song = state.current
+    val chapters = remember(state.queue, song.spokenPart?.itemId) {
+        SpokenPlayback.chapters(state.queue, song)
+    }
+    var showChapters by remember(song.spokenPart?.itemId) { mutableStateOf(false) }
+    if (showChapters && chapters.isNotEmpty()) {
+        ChapterDialog(chapters, onSeekChapter) { showChapters = false }
+    }
     val openAlbum = onGoToAlbum.takeIf { song.albumId.isNotBlank() }
     val openArtist = onGoToArtist.takeIf { song.artistId.isNotBlank() }
     val ui = LocalUiPrefs.current
@@ -309,6 +320,10 @@ fun PlayerScreen(
                     if (state.hasTrack && !state.isMix && !state.isLive && state.durationSec > 0) {
                         com.aurora.music.ui.playing.TrackSeekMenuItems(skipBy) { showMenu = false }
                     }
+                    if (chapters.isNotEmpty() && !state.remote) DropdownMenuItem(
+                        text = { Text(appString(R.string.spoken_chapters)) },
+                        onClick = { showMenu = false; showChapters = true },
+                    )
                     if (onOpenMix != null) DropdownMenuItem(text = { Text(appString(R.string.text_mix_studio_668363)) },
                         onClick = { showMenu = false; onOpenMix() }, leadingIcon = { Icon(Icons.Filled.GraphicEq, null) })
                     if (state.hasTrack && state.supportsCanvas && canvasPlayer == null) DropdownMenuItem(

@@ -12,6 +12,22 @@ import org.junit.Test
 class PlaybackReportTrackerTest {
     private val song = Song("101", "Track", "Artist", "Album", "", 180)
 
+    @Test fun pausedSeekAcrossBookFilesReportsTheDestinationAfterTheOldFileStops() {
+        val harness = Harness()
+        val part = com.aurora.music.model.SpokenPart("book", durationMs = 180_000)
+        val first = snapshot().copy(song = song.copy(spokenPart = part))
+        val second = snapshot(position = 5_000, state = PlaybackReportState.PAUSED)
+            .copy(song = song.copy(id = "102", spokenPart = part.copy(startMs = part.durationMs)))
+        harness.update(first)
+        harness.update(first.copy(positionMs = 60_000, state = PlaybackReportState.PAUSED))
+        harness.update(second, newOccurrence = true, endingPosition = 60_000)
+        assertEquals(listOf(PlaybackReportEvent.STOP, PlaybackReportEvent.START, PlaybackReportEvent.PROGRESS),
+            harness.events().takeLast(3))
+        assertEquals("102", harness.reports.last().song.id)
+        assertEquals(5_000L, harness.reports.last().positionMs)
+        assertEquals(0L, harness.reports.last().listenedMs)
+    }
+
     private class Harness {
         var now = 0L
         var source = "first"

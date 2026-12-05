@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="audiobookshelf_name">Audiobookshelf</string>
+    <string name="audiobookshelf_description">"Ascolta gli audiolibri e i podcast del tuo server."</string>
+    <string name="audiobookshelf_connect">"Connetti ad Audiobookshelf"</string>
+    <string name="audiobookshelf_key_hint">"Inserisci la chiave API del tuo account Audiobookshelf. L’amministratore del server può crearne una in Impostazioni → Chiavi API."</string>
+    <string name="audiobookshelf_key_rejected">"Audiobookshelf ha rifiutato questa chiave API. Controlla la chiave e l’indirizzo del server."</string>
+    <string name="audiobookshelf_show_key">"Mostra chiave API"</string>
+    <string name="audiobookshelf_hide_key">"Nascondi chiave API"</string>
+</resources>

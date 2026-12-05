@@ -2183,4 +2183,5 @@
     <string name="video_fullscreen_enter">Tela cheia</string>
     <string name="video_fullscreen_exit">Sair da tela cheia</string>
     <string name="video_match_not_found">Não há nenhum vídeo do YouTube correspondente para esta música.</string>
+    <string name="server_radio_stations">"Estações do servidor"</string>
 </resources>

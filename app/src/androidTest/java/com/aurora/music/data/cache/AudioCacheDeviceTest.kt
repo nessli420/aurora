@@ -23,6 +23,8 @@ import com.aurora.music.data.MusicRepository
 import com.aurora.music.data.PlaybackSourceIdentity
 import com.aurora.music.data.rules.RuleSource
 import com.aurora.music.model.Song
+import com.aurora.music.model.SpokenChapter
+import com.aurora.music.model.SpokenPart
 import com.aurora.music.playback.PresetContextPublisher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -46,9 +48,11 @@ class AudioCacheDeviceTest {
     private val context = instrumentation.targetContext
     private fun directory() = File(context.cacheDir, "cache-test-${UUID.randomUUID()}").apply { mkdirs() }
 
-    private fun item(uri: String = "https://audio.invalid/track.wav", provider: String = "provider:" + "a".repeat(64)): MediaItem {
+    private fun item(uri: String = "https://audio.invalid/track.wav", provider: String = "provider:" + "a".repeat(64),
+                     part: SpokenPart? = null): MediaItem {
         val song = Song("same-id", "Cache fixture", "Artist", "Album", "", 2, streamUrl = uri, albumId = "album",
-            playbackSource = PlaybackSourceIdentity(provider, "Fixture", RuleSource.STREAM, "album:" + "b".repeat(64)))
+            playbackSource = PlaybackSourceIdentity(provider, "Fixture", RuleSource.STREAM, "album:" + "b".repeat(64)),
+            spokenPart = part)
         return MediaItem.Builder().setMediaId(song.id).setUri(uri).setMediaMetadata(MediaMetadata.Builder()
             .setTitle(song.title).setArtist(song.artist).setAlbumTitle(song.album).setExtras(PresetContextPublisher.extras(song)).build()).build()
     }
@@ -83,7 +87,9 @@ class AudioCacheDeviceTest {
         }
         try {
             ready(cache)
-            val prepared = cache.prepare(item())
+            val part = SpokenPart("book", startMs = 9000, durationMs = 2000,
+                chapters = listOf(SpokenChapter("Two", 9000)), resumeMs = 9500, totalDurationMs = 11000)
+            val prepared = cache.prepare(item(part = part))
             assertArrayEquals(audio, read(cache.factory(upstream), prepared))
             cache.refresh()
             assertEquals(1, cache.status.value.tracks)
@@ -93,6 +99,7 @@ class AudioCacheDeviceTest {
             cache.release()
             cache = AudioCache(context, null, directory = root)
             ready(cache)
+            assertEquals(part, cache.songs.value.single().spokenPart)
             val offline = cache.prepare(item(cache.songs.value.single().streamUrl))
             assertArrayEquals(audio, read(cache.factory(DataSource.Factory { error("Offline playback requested the network") }), offline))
         } finally { cache.release(); root.deleteRecursively() }
@@ -235,6 +242,27 @@ class AudioCacheDeviceTest {
         }
         try { assertTrue("Player did not finish", ended.await(10, TimeUnit.SECONDS)); assertNull(failure) }
         finally { instrumentation.runOnMainSync { player?.release() } }
+    }
+
+    @Test fun playerDecodesAnAudiobookshelfFileUsingItsAccountKey() {
+        MockWebServer().use { server ->
+            val audio = wav()
+            server.dispatcher = object : okhttp3.mockwebserver.Dispatcher() {
+                override fun dispatch(request: okhttp3.mockwebserver.RecordedRequest): MockResponse =
+                    if (request.path == "/books/api/items/book/file/123" && request.getHeader("Authorization") == "Bearer test-key")
+                        MockResponse().setHeader("Content-Type", "audio/wav").setBody(Buffer().write(audio))
+                    else MockResponse().setResponseCode(401)
+            }
+            server.start()
+            val reader = com.aurora.music.data.Session(server.url("/books").toString(), "Reader", "", "test-key",
+                com.aurora.music.data.ServerType.AUDIOBOOKSHELF)
+            val http = okhttp3.OkHttpClient.Builder().addNetworkInterceptor(
+                com.aurora.music.data.remote.AudiobookshelfMediaAccess { listOf(reader) }).build()
+            val source = com.aurora.music.playback.StreamFailover().factory(DefaultDataSource.Factory(context),
+                androidx.media3.datasource.okhttp.OkHttpDataSource.Factory(http))
+            play(source, item(com.aurora.music.data.remote.AudiobookshelfClient(reader).mediaUrl("book", "123")))
+            assertTrue(server.requestCount > 0)
+        }
     }
 
     private fun wav(): ByteArray {

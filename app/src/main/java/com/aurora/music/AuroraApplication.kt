@@ -70,7 +70,7 @@ class AuroraApplication : Application(), coil.ImageLoaderFactory, androidx.lifec
                 com.aurora.music.data.remote.YouTubeMusicParser.sized(data, options.size.width.pxOrElse { 0 }, options.size.height.pxOrElse { 0 })
             })
         }
-        .okHttpClient { com.aurora.music.data.remote.AuroraHttp.base.newBuilder().addInterceptor(com.aurora.music.data.remote.YouTubeArtworkFallback).build() }
+        .okHttpClient { container.http.newBuilder().addInterceptor(com.aurora.music.data.remote.YouTubeArtworkFallback).build() }
         .build()
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {

@@ -112,13 +112,15 @@ private fun SourcesMenu(song: Song, sources: SongSources, start: SongMenuPage, f
         found.singleOrNull()?.let { sources.copyLink(it); onDismiss() }
     } else if (!here) LaunchedEffect(song.id) { looked = sources.lookup(song) }
     val copies = if (here) found else looked
-    if (start == SongMenuPage.ROOT && song.albumId.isNotBlank()) LaunchedEffect(song.albumId) {
+    val spoken = song.spokenPart
+    if (start == SongMenuPage.ROOT && spoken == null && song.albumId.isNotBlank()) LaunchedEffect(song.albumId) {
         release = try { sources.releaseType(song) } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
     }
     val colors = MaterialTheme.colorScheme
-    val openRelease = appString(when (release?.lowercase()) {
-        "single" -> R.string.song_menu_open_single
-        "ep" -> R.string.song_menu_open_ep
+    val openRelease = appString(when {
+        spoken != null -> if (spoken.isPodcast) R.string.spoken_open_podcast else R.string.spoken_open_audiobook
+        release.equals("single", ignoreCase = true) -> R.string.song_menu_open_single
+        release.equals("ep", ignoreCase = true) -> R.string.song_menu_open_ep
         else -> R.string.song_menu_open_album
     })
 

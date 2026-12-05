@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="spoken_audiobook">"Luisterboek"</string>
+    <string name="spoken_chapters">"Hoofdstukken"</string>
+    <string name="spoken_chapter_number">"Hoofdstuk %1$d"</string>
+    <string name="spoken_audiobooks">"Luisterboeken"</string>
+    <string name="spoken_open_audiobook">"Luisterboek openen"</string>
+    <string name="spoken_open_podcast">"Podcast openen"</string>
+</resources>

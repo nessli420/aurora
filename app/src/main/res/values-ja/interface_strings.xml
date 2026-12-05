@@ -2183,4 +2183,5 @@
     <string name="video_fullscreen_enter">全画面</string>
     <string name="video_fullscreen_exit">全画面を終了</string>
     <string name="video_match_not_found">この曲に一致する YouTube 動画はありません。</string>
+    <string name="server_radio_stations">"サーバーのラジオ局"</string>
 </resources>

@@ -131,6 +131,7 @@ fun AboutSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
             Spacer(Modifier.height(8.dp))
             SettingsGroup {
                 val source = when (session?.type) {
+                    ServerType.AUDIOBOOKSHELF -> "Audiobookshelf"
                     ServerType.JELLYFIN -> "Jellyfin"
                     ServerType.PLEX -> "Plex"
                     ServerType.SUBSONIC -> "Subsonic / OpenSubsonic"

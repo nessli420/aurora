@@ -194,7 +194,7 @@ class AuthViewModel(private val container: DesktopContainer) : ViewModel() {
     fun onScheme(scheme: String) = _state.update { it.copy(scheme = scheme, error = null) }
     fun onHost(v: String) = _state.update {
         val value = v.trim()
-        val scheme = if (it.type == ServerType.PLEX) {
+        val scheme = if (it.type.usesApiKeyForm) {
             listOf("https://", "http://").firstOrNull { prefix -> value.startsWith(prefix, ignoreCase = true) }
         } else null
         it.copy(scheme = scheme ?: it.scheme, host = if (scheme != null) value.drop(scheme.length) else value, error = null)
@@ -217,7 +217,7 @@ class AuthViewModel(private val container: DesktopContainer) : ViewModel() {
 
     val canSubmit: Boolean
         get() = with(_state.value) {
-            (type == ServerType.PLEX || username.isNotBlank()) && password.isNotBlank() && !loading
+            (type.usesApiKeyForm || username.isNotBlank()) && password.isNotBlank() && !loading
         }
 
     fun signIn(onDone: () -> Unit) {

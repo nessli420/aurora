@@ -44,6 +44,9 @@ interface SubsonicApi {
     @GET("rest/getMusicFolders.view")
     suspend fun getMusicFolders(): SubsonicEnvelope
 
+    @GET("rest/getInternetRadioStations.view")
+    suspend fun getInternetRadioStations(): SubsonicEnvelope
+
     @GET("rest/getIndexes.view")
     suspend fun getIndexes(@Query("musicFolderId") musicFolderId: String? = null): SubsonicEnvelope
 

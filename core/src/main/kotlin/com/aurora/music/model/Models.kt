@@ -27,6 +27,21 @@ data class Song(
     val playbackCollection: com.aurora.music.data.PlaybackCollectionIdentity? = null,
     val trackNumber: Int = 0,
     val discNumber: Int = 0,
+    val spokenPart: SpokenPart? = null,
+)
+
+/** Times are absolute in the complete book or episode, including when it spans multiple files. */
+data class SpokenChapter(val title: String, val startMs: Long)
+
+data class SpokenPart(
+    val itemId: String,
+    val startMs: Long = 0,
+    val durationMs: Long = 0,
+    val chapters: List<SpokenChapter> = emptyList(),
+    val resumeMs: Long? = null,
+    val isPodcast: Boolean = false,
+    val resumeUpdatedAtMs: Long = 0,
+    val totalDurationMs: Long = 0,
 )
 
 data class Album(
@@ -56,6 +71,8 @@ fun releaseTypeLabel(type: String): String = when (type.trim().lowercase()) {
     "single" -> "Single"
     "compilation" -> "Compilation"
     "soundtrack" -> "Soundtrack"
+    "audiobook" -> "Audiobook"
+    "podcast" -> "Podcast"
     "live" -> "Live"
     else -> "Album"
 }

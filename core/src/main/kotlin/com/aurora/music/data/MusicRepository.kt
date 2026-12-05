@@ -52,6 +52,16 @@ fun starredQueue(all: List<Song>, shown: List<Song>, tapped: Song): Pair<List<So
 
 data class HomeFeedSection(val id: String, val title: String, val subtitle: String = "", val items: List<HomeFeedItem>)
 
+fun HomeData.withSpokenShelfTitles(audiobooks: String, podcasts: String): HomeData = copy(
+    sections = sections.map { shelf ->
+        when (stripMergeNamespace(shelf.id)) {
+            "abs-book" -> shelf.copy(title = audiobooks)
+            "abs-podcast" -> shelf.copy(title = podcasts)
+            else -> shelf
+        }
+    },
+)
+
 // a mood or genre a streaming catalogue curates playlists for; params open its page
 data class ExploreCategory(val title: String, val params: String, val colorArgb: Long = 0)
 data class ExploreGroup(val title: String, val categories: List<ExploreCategory>)
@@ -268,7 +278,10 @@ class MusicRepository(
         return rows.filter { inView(it.first, view) }.map { it.second }
     }
 
-    private fun cachedSongs(): List<Song> = cachedSongsProvider().map { it.copy(id = "cached:${it.streamUrl.substringAfter("://")}") }
+    private fun cachedSongs(): List<Song> = cachedSongsProvider().map { song ->
+        song.copy(id = "cached:${song.streamUrl.substringAfter("://")}",
+            playbackSource = song.playbackSource?.let { it.copy(songId = it.songId ?: song.id) })
+    }
 
     // downloads from liked songs, or of songs liked anywhere before they were saved
     private fun offlineLiked(view: String?): List<Song> {
@@ -650,7 +663,8 @@ class MusicRepository(
         if (offline || song.isRadio() || song.isPodcast() || song.id.startsWith("aurora-mix:")) return null
         val source = backend ?: return null
         val original = if (song.id.startsWith("cached:")) {
-            cachedSongsProvider().singleOrNull { "cached:${it.streamUrl.substringAfter("://")}" == song.id } ?: return null
+            cachedSongsProvider().singleOrNull { "cached:${it.streamUrl.substringAfter("://")}" == song.id }
+                ?: song.takeIf { it.playbackSource?.songId != null } ?: return null
         } else song
         return source.playbackReportTarget(original)
     }
@@ -662,6 +676,9 @@ class MusicRepository(
         if (backend?.playbackSourceIdentity(cached)?.providerId != provider) return null
         return cached.id
     }
+
+    suspend fun internetRadioStations(): List<RadioStation> =
+        if (offline) emptyList() else backend?.internetRadioStations().orEmpty()
 
     suspend fun radio(seedId: String): List<Song> {
         if (offline) return emptyList()

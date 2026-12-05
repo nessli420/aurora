@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="audiobookshelf_name">Audiobookshelf</string>
+    <string name="audiobookshelf_description">"서버에 있는 오디오북과 팟캐스트를 들을 수 있습니다."</string>
+    <string name="audiobookshelf_connect">"Audiobookshelf에 연결"</string>
+    <string name="audiobookshelf_key_hint">"Audiobookshelf 계정의 API 키를 입력하세요. 서버 관리자가 설정 → API 키에서 새 키를 만들 수 있습니다."</string>
+    <string name="audiobookshelf_key_rejected">"Audiobookshelf에서 이 API 키를 거부했습니다. 키와 서버 주소를 확인하세요."</string>
+    <string name="audiobookshelf_show_key">"API 키 표시"</string>
+    <string name="audiobookshelf_hide_key">"API 키 숨기기"</string>
+</resources>

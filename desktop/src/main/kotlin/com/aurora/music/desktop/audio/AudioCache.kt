@@ -1,5 +1,6 @@
 package com.aurora.music.desktop.audio
 
+import com.aurora.music.data.remote.AudiobookshelfMediaAccess
 import com.aurora.music.data.PlaybackSourceIdentity
 import com.aurora.music.data.SettingsStore
 import com.aurora.music.data.cache.AudioCachePrefs
@@ -7,6 +8,7 @@ import com.aurora.music.data.isRadio
 import com.aurora.music.data.rules.RuleSource
 import com.aurora.music.desktop.platform.desktopFileUri
 import com.aurora.music.model.Song
+import com.aurora.music.model.SpokenPart
 import com.aurora.music.util.AppLog
 import com.google.gson.Gson
 import com.sun.net.httpserver.HttpExchange
@@ -50,6 +52,10 @@ class AudioCache(
     private val generation = AtomicLong()
     private val downloads = ConcurrentHashMap<String, Download>()
     private val byToken = ConcurrentHashMap<String, Download>()
+    // FFmpeg can reopen a URL when seeking. Keep the account credential inside the HTTP client.
+    private val mediaRoutes = object : LinkedHashMap<String, String>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?): Boolean = size > 256
+    }
     private val readers = ConcurrentHashMap<String, Int>()
     @Volatile private var prefs = AudioCachePrefs()
     @Volatile private var server: HttpServer? = null
@@ -187,10 +193,33 @@ class AudioCache(
         }
     }
 
+    fun authenticatedStream(url: String): ResolvedStream {
+        require(AudiobookshelfMediaAccess.marked(url))
+        val token = synchronized(mediaRoutes) {
+            UUID.randomUUID().toString().also { mediaRoutes[it] = url }
+        }
+        return ResolvedStream("http://127.0.0.1:${port()}/media/$token")
+    }
+
     @Synchronized private fun port(): Int {
         server?.let { return it.address.port }
         val created = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
         created.createContext("/a/") { exchange -> serve(exchange) }
+        created.createContext("/media/") { exchange ->
+            exchange.use {
+                val url = synchronized(mediaRoutes) { mediaRoutes[exchange.requestURI.path.removePrefix("/media/")] }
+                if (url == null || exchange.requestMethod !in setOf("GET", "HEAD")) {
+                    exchange.sendResponseHeaders(404, -1)
+                } else {
+                    val request = Request.Builder().url(url).method(exchange.requestMethod, null).apply {
+                        exchange.requestHeaders.getFirst("Range")?.let { header("Range", it) }
+                    }.build()
+                    try { passthrough(exchange, request) } catch (_: IOException) {
+                        if (exchange.responseCode == -1) exchange.sendResponseHeaders(502, -1)
+                    }
+                }
+            }
+        }
         created.executor = Executors.newCachedThreadPool { runnable -> Thread(runnable, "aurora-cache").apply { isDaemon = true } }
         created.start()
         server = created
@@ -241,10 +270,18 @@ class AudioCache(
 
     // a seek far past the download, or a download that failed, goes straight to the source
     private fun passthrough(exchange: HttpExchange, download: Download, range: String?) {
-        val request = download.request(range)
+        passthrough(exchange, download.request(range))
+    }
+
+    private fun passthrough(exchange: HttpExchange, request: Request) {
         http.newCall(request).execute().use { response ->
             listOf("Content-Type", "Content-Range", "Accept-Ranges").forEach { name -> response.header(name)?.let { exchange.responseHeaders.add(name, it) } }
             val body = response.body
+            if (request.method == "HEAD") {
+                response.header("Content-Length")?.let { exchange.responseHeaders.set("Content-Length", it) }
+                exchange.sendResponseHeaders(response.code, -1)
+                return
+            }
             val length = body?.contentLength() ?: -1L
             exchange.sendResponseHeaders(response.code, if (length < 0) 0 else if (length == 0L) -1 else length)
             body?.byteStream()?.copyTo(exchange.responseBody, 64 * 1024)
@@ -355,19 +392,20 @@ class AudioCache(
         val albumId: String? = null, val artistId: String? = null, val artwork: String? = null, val duration: Int? = null,
         val suffix: String? = null, val provider: String? = null, val providerLabel: String? = null, val sourceAlbum: String? = null,
         val trackGain: Float? = null, val albumGain: Float? = null, val length: Long = 0,
+        val spokenPart: SpokenPart? = null,
     ) {
         fun toSong(key: String): Song? {
             if (id.isNullOrBlank() || title.isNullOrBlank() || (duration ?: 0) <= 0) return null
             return Song(id, title, artist.orEmpty(), album.orEmpty(), artwork.orEmpty(), duration ?: 0,
                 streamUrl = "$SCHEME://$key", albumId = albumId.orEmpty(), artistId = artistId.orEmpty(),
                 suffix = suffix.orEmpty(), replayGainTrack = trackGain ?: 0f, replayGainAlbum = albumGain ?: 0f,
-                playbackSource = PlaybackSourceIdentity(provider, providerLabel, RuleSource.STREAM, sourceAlbum))
+                playbackSource = PlaybackSourceIdentity(provider, providerLabel, RuleSource.STREAM, sourceAlbum), spokenPart = spokenPart)
         }
 
         companion object {
             fun of(song: Song) = Record(song.id, song.title, song.artist, song.album, song.albumId, song.artistId, song.artworkUrl,
                 song.durationSec, song.suffix, song.playbackSource?.providerId, song.playbackSource?.providerLabel,
-                song.playbackSource?.albumId, song.replayGainTrack, song.replayGainAlbum)
+                song.playbackSource?.albumId, song.replayGainTrack, song.replayGainAlbum, spokenPart = song.spokenPart)
         }
     }
 

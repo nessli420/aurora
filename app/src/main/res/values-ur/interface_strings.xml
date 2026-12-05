@@ -2183,4 +2183,5 @@
     <string name="video_fullscreen_enter">\u2067فل اسکرین\u2069</string>
     <string name="video_fullscreen_exit">\u2067فل اسکرین سے نکلیں\u2069</string>
     <string name="video_match_not_found">\u2067اس گانے کے لیے کوئی مماثل YouTube ویڈیو دستیاب نہیں۔\u2069</string>
+    <string name="server_radio_stations">"سرور کے ریڈیو اسٹیشن"</string>
 </resources>

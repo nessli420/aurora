@@ -579,7 +579,7 @@ fun AuroraApp() {
         if (fromPlayer && below != null && navController.currentBackStackEntry?.id != below) playerReturn = below
     }
     fun playAlbum(id: String) = scope.launch {
-        container.repository.detail("album", id)?.let { if (it.tracks.isNotEmpty()) playerVM.playCollection("album", id, it.tracks, 0, it.info.songCount) }
+        container.repository.detail("album", id)?.let { if (it.tracks.isNotEmpty()) playerVM.playCollection("album", id, it.tracks, null, it.info.songCount) }
     }
     fun playById(id: String) = scope.launch {
         container.repository.songFor(id)?.let { playerVM.play(it) }
@@ -1389,7 +1389,7 @@ fun AuroraApp() {
                             onRetry = { homeVM.load() },
                             onAddSource = { authVM.reset(); navController.navigate(Routes.SIGN_IN) },
                             onPlayCollection = { kind, id, shuffle -> scope.launch { container.repository.detail(kind, id)?.let { d -> if (d.tracks.isNotEmpty()) {
-                                if (shuffle) playerVM.shuffleCollection(kind, id, d.tracks, d.info.songCount) else playerVM.playCollection(kind, id, d.tracks, 0, d.info.songCount)
+                                if (shuffle) playerVM.shuffleCollection(kind, id, d.tracks, d.info.songCount) else playerVM.playCollection(kind, id, d.tracks, null, d.info.songCount)
                             } } } },
                             sourceLabel = session?.typeLabel?.localizedMediaType().orEmpty(),
                             onOpenSignalPath = { navController.navigate(Routes.SIGNAL_PATH) { launchSingleTop = true } },
@@ -1430,7 +1430,7 @@ fun AuroraApp() {
                             onCommitSearch = { searchVM.commit() },
                             jumpBackIn = if (com.aurora.music.data.HomeSection.RECENT in com.aurora.music.ui.theme.LocalUiPrefs.current.hiddenHomeSections) emptyList() else homeState.data.recentlyPlayed,
                             onPlayCollection = { kind, id -> scope.launch { container.repository.detail(kind, id)?.let { d ->
-                                if (d.tracks.isNotEmpty()) playerVM.playCollection(kind, id, d.tracks, 0, d.info.songCount)
+                                if (d.tracks.isNotEmpty()) playerVM.playCollection(kind, id, d.tracks, null, d.info.songCount)
                             } } },
                         )
                     }
@@ -1514,7 +1514,7 @@ fun AuroraApp() {
                                 onOpenRadio = { navController.navigate(Routes.RADIO) },
                                 onOpenYouTubeDownload = { navController.navigate(Routes.YOUTUBE_DOWNLOAD) },
                                 onOpenPodcasts = { navController.navigate(Routes.PODCASTS) },
-                                onPlayCollection = { id, kind -> scope.launch { container.repository.detail(kind, id)?.let { d -> if (d.tracks.isNotEmpty()) playerVM.playCollection(kind, id, d.tracks, 0, d.info.songCount) } } },
+                                onPlayCollection = { id, kind -> scope.launch { container.repository.detail(kind, id)?.let { d -> if (d.tracks.isNotEmpty()) playerVM.playCollection(kind, id, d.tracks, null, d.info.songCount) } } },
                                 onShuffleCollection = { id, kind -> scope.launch { container.repository.detail(kind, id)?.let { d -> if (d.tracks.isNotEmpty()) playerVM.shuffleCollection(kind, id, d.tracks, d.info.songCount) } } },
                                 onQueueCollection = { id, kind -> scope.launch {
                                     val tracks = container.repository.detail(kind, id)?.tracks.orEmpty()
@@ -1934,6 +1934,7 @@ fun AuroraApp() {
                     onNext = { playerVM.next() },
                     onPrevious = { playerVM.previous() },
                     onSeek = { playerVM.seekTo(it) },
+                    onSeekChapter = playerVM::seekChapter,
                     onToggleLike = { playerVM.toggleLikeCurrent() },
                     onToggleShuffle = { playerVM.toggleShuffle() },
                     onCycleRepeat = { playerVM.cycleRepeat() },

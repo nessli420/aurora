@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="audiobookshelf_name">Audiobookshelf</string>
+    <string name="audiobookshelf_description">"استمع إلى الكتب الصوتية والبودكاست من خادمك."</string>
+    <string name="audiobookshelf_connect">"الاتصال بـ Audiobookshelf"</string>
+    <string name="audiobookshelf_key_hint">"أدخل مفتاح API لحساب Audiobookshelf. يمكن لمسؤول الخادم إنشاء مفتاح من الإعدادات ← مفاتيح API."</string>
+    <string name="audiobookshelf_key_rejected">"رفض Audiobookshelf مفتاح API هذا. تحقّق من المفتاح وعنوان الخادم."</string>
+    <string name="audiobookshelf_show_key">"إظهار مفتاح API"</string>
+    <string name="audiobookshelf_hide_key">"إخفاء مفتاح API"</string>
+</resources>

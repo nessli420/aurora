@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="audiobookshelf_name">Audiobookshelf</string>
+    <string name="audiobookshelf_description">"サーバー上のオーディオブックやポッドキャストを聴けます。"</string>
+    <string name="audiobookshelf_connect">"Audiobookshelf に接続"</string>
+    <string name="audiobookshelf_key_hint">"Audiobookshelf アカウントの API キーを入力してください。サーバー管理者は「設定」→「API キー」で作成できます。"</string>
+    <string name="audiobookshelf_key_rejected">"Audiobookshelf がこの API キーを拒否しました。キーとサーバーのアドレスを確認してください。"</string>
+    <string name="audiobookshelf_show_key">"API キーを表示"</string>
+    <string name="audiobookshelf_hide_key">"API キーを非表示"</string>
+</resources>

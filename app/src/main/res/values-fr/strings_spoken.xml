@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="spoken_audiobook">"Livre audio"</string>
+    <string name="spoken_chapters">"Chapitres"</string>
+    <string name="spoken_chapter_number">"Chapitre %1$d"</string>
+    <string name="spoken_audiobooks">"Livres audio"</string>
+    <string name="spoken_open_audiobook">"Ouvrir le livre audio"</string>
+    <string name="spoken_open_podcast">"Ouvrir le podcast"</string>
+</resources>

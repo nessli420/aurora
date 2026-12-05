@@ -43,7 +43,10 @@ class PlaybackReportTracker(
         }
         if (!allowed || current == null || current.state == PlaybackReportState.STOPPED) return
         if (target == null) {
-            if (current.state != PlaybackReportState.PLAYING) return
+            // A chapter jump while paused can change files without starting playback.
+            val pausedChapter = current.state == PlaybackReportState.PAUSED && changed &&
+                current.song.spokenPart != null && current.song.spokenPart.itemId == previous?.song?.spokenPart?.itemId
+            if (current.state != PlaybackReportState.PLAYING && !pausedChapter) return
             val resolved = targetFor(current.song) ?: return
             target = resolved
             snapshot = current
@@ -53,6 +56,7 @@ class PlaybackReportTracker(
             submitted = false
             lastReport = nowMs
             send(PlaybackReportEvent.START)
+            if (pausedChapter) send(PlaybackReportEvent.PROGRESS)
             return
         }
         if (discontinuity && endingPositionMs != null) {

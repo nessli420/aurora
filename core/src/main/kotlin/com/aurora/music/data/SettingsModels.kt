@@ -42,9 +42,11 @@ data class MergeFeatures(
 val DEFAULT_LYRICS_SOURCES = listOf("server", "spotify", "apple", "lrclib")
 
 enum class ServerType {
-    SUBSONIC, JELLYFIN, SPOTIFY, LOCAL, EXTENSION, YOUTUBE_MUSIC, PLEX, SOUNDCLOUD, APPLE_MUSIC;
+    SUBSONIC, JELLYFIN, SPOTIFY, LOCAL, EXTENSION, YOUTUBE_MUSIC, PLEX, SOUNDCLOUD, APPLE_MUSIC, AUDIOBOOKSHELF;
 
-    val supportsMergedLibrary: Boolean get() = this == SUBSONIC || this == JELLYFIN || this == PLEX || this == LOCAL || this == YOUTUBE_MUSIC || this == SPOTIFY || this == SOUNDCLOUD || this == APPLE_MUSIC
+    val supportsMergedLibrary: Boolean get() = this == SUBSONIC || this == JELLYFIN || this == PLEX || this == AUDIOBOOKSHELF || this == LOCAL || this == YOUTUBE_MUSIC || this == SPOTIFY || this == SOUNDCLOUD || this == APPLE_MUSIC
+
+    val usesApiKeyForm: Boolean get() = this == PLEX || this == AUDIOBOOKSHELF
 
     // streaming catalogues get their own home, search and library views instead of mixing into the merged one
     val isCatalogue: Boolean get() = this == YOUTUBE_MUSIC || this == SPOTIFY || this == SOUNDCLOUD || this == APPLE_MUSIC
@@ -83,6 +85,7 @@ data class Session(
         ServerType.SOUNDCLOUD -> "SoundCloud"
         ServerType.APPLE_MUSIC -> "Apple Music"
         ServerType.JELLYFIN -> "Jellyfin"
+        ServerType.AUDIOBOOKSHELF -> "Audiobookshelf"
         ServerType.PLEX -> "Plex"
         ServerType.SUBSONIC -> "Navidrome"
         ServerType.LOCAL -> "On This Device"

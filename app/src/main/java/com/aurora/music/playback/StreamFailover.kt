@@ -1,5 +1,6 @@
 package com.aurora.music.playback
 
+import com.aurora.music.data.remote.AudiobookshelfMediaAccess
 import android.net.Uri
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
@@ -56,11 +57,22 @@ class StreamFailover(private val sameFile: (String, String) -> Boolean = { a, b 
         }
     }
 
-    fun factory(upstream: DataSource.Factory) = DataSource.Factory { Source(upstream.createDataSource()) }
+    fun factory(upstream: DataSource.Factory, accountMedia: DataSource.Factory? = null) = DataSource.Factory {
+        Source(upstream.createDataSource(), accountMedia?.createDataSource())
+    }
 
-    private inner class Source(private val upstream: DataSource) : DataSource by upstream {
+    private inner class Source(private val normal: DataSource, private val accountMedia: DataSource?) : DataSource {
+        private var upstream = normal
+        override fun addTransferListener(listener: androidx.media3.datasource.TransferListener) {
+            normal.addTransferListener(listener)
+            accountMedia?.addTransferListener(listener)
+        }
+        override fun read(buffer: ByteArray, offset: Int, length: Int) = upstream.read(buffer, offset, length)
+        override fun getUri() = upstream.uri
+        override fun close() = upstream.close()
         override fun open(dataSpec: DataSpec): Long {
             val original = dataSpec.uri.toString()
+            upstream = if (accountMedia != null && AudiobookshelfMediaAccess.marked(original)) accountMedia else normal
             return open(original, { it is HttpDataSource.InvalidResponseCodeException }, resumed = dataSpec.position > 0) { url ->
                 try {
                     upstream.open(if (url == original) dataSpec else dataSpec.withUri(Uri.parse(url)))

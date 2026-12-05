@@ -8,6 +8,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.aurora.music.AuroraApplication
 import com.aurora.music.data.RadioStation
+import com.aurora.music.data.observeInternetRadioStations
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,6 +35,10 @@ class RadioViewModel(app: Application) : AndroidViewModel(app) {
     val state: StateFlow<RadioUiState> = _state.asStateFlow()
 
     private var searchJob: Job? = null
+
+    val serverStations = container.repository.observeInternetRadioStations(
+        container.sessionReady, container.accountEpoch, container.libraryReload, container.offline,
+    ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0), emptyList())
 
     val favorites: StateFlow<List<RadioStation>> =
         container.settingsStore.radioFavorites.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
