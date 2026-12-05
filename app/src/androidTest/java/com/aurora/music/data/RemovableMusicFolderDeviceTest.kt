@@ -1,6 +1,11 @@
 package com.aurora.music.data
 
+import android.content.ContentProvider
+import android.content.ContentResolver
+import android.content.ContentValues
+import android.content.ContextWrapper
 import android.content.Intent
+import android.database.Cursor
 import android.net.Uri
 import android.os.Environment
 import android.os.ParcelFileDescriptor
@@ -17,6 +22,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import com.aurora.music.AuroraApplication
+import com.aurora.music.model.Song
 import com.aurora.music.playback.PrecisionPlaybackDeviceTest
 import com.aurora.music.playback.songMediaItem
 import kotlinx.coroutines.flow.first
@@ -47,6 +53,7 @@ class RemovableMusicFolderDeviceTest {
         val parent = File(card.directory, "Music/$name").absolutePath
         val folder = "$parent/Selected"
         val track = "track-$token.flac"
+        val addedTrack = "added-$token.flac"
         val album = "$folder/Album"
         val excluded = "$folder/Excluded"
         val docId = "${card.uuid}:Music/$name/Selected"
@@ -99,12 +106,45 @@ class RemovableMusicFolderDeviceTest {
             val uri = Uri.parse(song.streamUrl)
             assertEquals("$docId/Album/$track", DocumentsContract.getDocumentId(uri))
             assertUnindexed(track)
-            runBlocking { container.localLibrary.refresh() }
-            assertEquals("Stable identity after another scan", song.id, tracks().single().id)
+            var childQueries = 0
+            var unreadableDirectory: String? = null
+            val counted = interceptFolderListings { directory ->
+                childQueries++
+                directory != unreadableDirectory
+            }
+            fun newSession() = LocalLibrary(counted, foldersProvider = { setOf(tree.toString()) to setOf(excluded) })
+            writeFlac("$album/$addedTrack")
+            assertUnindexed(addedTrack)
+            val reopened = newSession()
+            runBlocking { reopened.ensureLoaded() }
+            assertEquals("A new session must not traverse an already indexed SD card", 0, childQueries)
+            val restoredSong = reopened.songs.single { it.path.contains(name) }
+            assertEquals("Reopening preserves local metadata and the playable URI",
+                container.localLibrary.songs.single { it.id == song.id }, restoredSong)
+            runBlocking { reopened.rescan(full = true) }
+            assertTrue("An explicit rescan must list the selected tree", childQueries > 0)
+            val indexed = reopened.songs.filter { it.path.contains(name) }.associateBy { it.path.substringAfterLast('/') }
+            assertEquals(setOf(track, addedTrack), indexed.keys)
+            assertEquals(song.id, indexed.getValue(track).id)
+            val afterRescan = newSession()
+            childQueries = 0
+            runBlocking { afterRescan.ensureLoaded() }
+            assertEquals("An explicit rescan updates the saved index", indexed.values.toSet(), afterRescan.songs.filter { it.path.contains(name) }.toSet())
+            assertEquals(0, childQueries)
+            unreadableDirectory = "$docId/Album"
+            runBlocking { afterRescan.refresh() }
+            assertTrue("The failing refresh attempted to list the tree", childQueries > 0)
+            unreadableDirectory = null
+            childQueries = 0
+            val afterFailure = newSession()
+            runBlocking { afterFailure.ensureLoaded() }
+            assertEquals("A partial listing must not replace the last complete index", indexed.values.toSet(),
+                afterFailure.songs.filter { it.path.contains(name) }.toSet())
+            assertEquals(0, childQueries)
             fixture.withProcessingFixture(0) { controller, _ ->
                 val started = System.nanoTime()
                 fixture.main {
-                    controller.setMediaItem(songMediaItem(song, container.repository))
+                    controller.setMediaItem(songMediaItem(restoredSong, container.repository))
                     controller.repeatMode = Player.REPEAT_MODE_ONE
                     controller.prepare()
                     controller.play()
@@ -114,6 +154,35 @@ class RemovableMusicFolderDeviceTest {
                         container.signalPath.value.measurements?.after?.let { it.measuredAtNanos > started && it.leftRms > 0.000001 } == true
                 }
             }
+            // The persisted grant also survives a missing root (for example, an ejected card).
+            val unavailable = "$parent/Unavailable"
+            shell("mv $folder $unavailable")
+            try {
+                val missing = newSession()
+                runBlocking { missing.ensureLoaded() }
+                assertTrue(missing.songs.none { it.path.contains(name) })
+            } finally {
+                shell("mv $unavailable $folder")
+            }
+            val availableAgain = newSession()
+            runBlocking { availableAgain.ensureLoaded() }
+            assertEquals(indexed.values.toSet(), availableAgain.songs.filter { it.path.contains(name) }.toSet())
+            assertEquals("A temporarily unavailable tree keeps its saved index", 0, childQueries)
+            val added = indexed.getValue(addedTrack)
+            val mediaRow = added.copy(id = "12345",
+                streamUrl = Uri.withAppendedPath(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, "12345").toString())
+            suspend fun suppliedByTree(vararg indexedSongs: Song) = GrantedMusicScanner(counted).songs(
+                listOf(tree.toString()), listOf(excluded), indexedSongs.toList(), rescan = false, dsdStamps = mutableMapOf(),
+            )
+            runBlocking {
+                assertFalse("MediaStore takes ownership of an indexed document", suppliedByTree(mediaRow).any { it.id == added.id })
+                assertEquals("The SAF track becomes playable again when only its MediaStore row disappears",
+                    added.streamUrl, suppliedByTree().single { it.id == added.id }.streamUrl)
+                assertFalse(suppliedByTree(mediaRow).any { it.id == added.id })
+                shell("rm -f $album/$addedTrack")
+                assertFalse("Deleting the file and its MediaStore row must not revive a cached song", suppliedByTree().any { it.id == added.id })
+                assertEquals("Handoffs check an individual document without walking the tree", 0, childQueries)
+            }
             runBlocking {
                 // Keep any pre-existing animated-cover selection and its Android grant intact.
                 if (settings.animatedCoversFolder.first().isEmpty()) {
@@ -122,6 +191,9 @@ class RemovableMusicFolderDeviceTest {
                     assertTrue("Animated covers still use this grant", retained())
                     container.folderGrants.setCover(null)
                     assertFalse("The last user of the tree releases the grant", retained())
+                    val revoked = newSession()
+                    revoked.ensureLoaded()
+                    assertTrue("Revoking the grant hides cached tracks", revoked.songs.none { it.path.contains(name) })
                 }
             }
         } finally {
@@ -134,9 +206,28 @@ class RemovableMusicFolderDeviceTest {
             grant?.takeIf { tree -> context.contentResolver.persistedUriPermissions.any { it.uri == tree } }?.let {
                 context.contentResolver.releasePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            shell("rm -f $album/$track $excluded/skip-$track $parent/.nomedia")
+            shell("rm -f $album/$track $album/$addedTrack $excluded/skip-$track $parent/.nomedia")
             shell("rmdir $album $excluded $folder $parent")
         }
+    }
+
+    private fun interceptFolderListings(canList: (String) -> Boolean): ContextWrapper {
+        val real = context.contentResolver
+        val resolver = ContentResolver.wrap(object : ContentProvider() {
+            override fun onCreate() = true
+            override fun getType(uri: Uri) = real.getType(uri)
+            override fun query(uri: Uri, projection: Array<out String>?, selection: String?,
+                selectionArgs: Array<out String>?, sortOrder: String?): Cursor? {
+                if (uri.authority == "com.android.externalstorage.documents" && uri.lastPathSegment == "children" &&
+                    !canList(DocumentsContract.getDocumentId(uri))) return null
+                return real.query(uri, projection, selection, selectionArgs, sortOrder)
+            }
+            override fun openFile(uri: Uri, mode: String) = real.openFileDescriptor(uri, mode)
+            override fun insert(uri: Uri, values: ContentValues?): Uri? = throw UnsupportedOperationException()
+            override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int = throw UnsupportedOperationException()
+            override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int = throw UnsupportedOperationException()
+        })
+        return object : ContextWrapper(context) { override fun getContentResolver() = resolver }
     }
 
     private fun assertUnindexed(name: String) {

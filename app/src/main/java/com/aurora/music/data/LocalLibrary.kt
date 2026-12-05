@@ -84,7 +84,7 @@ class LocalLibrary(
         mutex.withLock {
             val current = separatorsProvider()
             val covers = trackCoversProvider()
-            if (!loaded) { scan(current, covers); loaded = canReadLibrary() }
+            if (!loaded) { scan(current, covers, rescanFolders = false); loaded = canReadLibrary() }
             else if (current != appliedSeparators || covers != appliedTrackCovers) withContext(Dispatchers.IO) { indexArtists(current, covers) }
         }
     }
@@ -110,9 +110,11 @@ class LocalLibrary(
         }
     }
 
-    suspend fun refresh(): Boolean = mutex.withLock {
+    suspend fun refresh(): Boolean = refresh(rescanFolders = true)
+
+    private suspend fun refresh(rescanFolders: Boolean): Boolean = mutex.withLock {
         val before = rawSongs
-        scan(separatorsProvider(), trackCoversProvider())
+        scan(separatorsProvider(), trackCoversProvider(), rescanFolders)
         loaded = canReadLibrary()
         rawSongs != before
     }
@@ -141,7 +143,7 @@ class LocalLibrary(
     suspend fun syncWithMediaStore(): Boolean {
         val current = withContext(Dispatchers.IO) { mediaSignature() }
         if (current != null && current == indexedSignature) return false
-        return refresh()
+        return refresh(rescanFolders = false)
     }
 
     private fun mediaSignature(): List<Long>? = runCatching {
@@ -267,7 +269,7 @@ class LocalLibrary(
     }
 
     @androidx.annotation.OptIn(UnstableApi::class)
-    private suspend fun scan(separators: ArtistSeparators, trackCovers: Boolean) = withContext(Dispatchers.IO) {
+    private suspend fun scan(separators: ArtistSeparators, trackCovers: Boolean, rescanFolders: Boolean) = withContext(Dispatchers.IO) {
         val started = SystemClock.elapsedRealtime()
         val signature = mediaSignature()
         val (folders, excluded) = foldersProvider()
@@ -397,7 +399,7 @@ class LocalLibrary(
             }
         }
         out += visibleDsdFiles(out.mapTo(hashSetOf()) { it.id }, dirs, stamps, keep)
-        val fromTrees = grantedMusic.songs(folders, excluded, out)
+        val fromTrees = grantedMusic.songs(folders, excluded, out, rescanFolders, stamps)
         for (song in fromTrees) {
             dirs[song.id] = song.path.substringBeforeLast('/')
             if (song.trackNumber > 0 || song.discNumber > 0) order[song.id] = song.discNumber * 10_000 + song.trackNumber
