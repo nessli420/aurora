@@ -1,0 +1,35 @@
+pkgs: with pkgs; [
+  atk
+  at-spi2-atk
+  at-spi2-core
+  cairo
+  cups
+  dbus
+  expat
+  fontconfig
+  freetype
+  glib
+  gtk3
+  libdrm
+  libGL
+  libx11
+  libxcb
+  libxcomposite
+  libxcursor
+  libxdamage
+  libxext
+  libxfixes
+  libxi
+  libxkbcommon
+  libxrandr
+  libxrender
+  libxtst
+  libxxf86vm
+  mesa
+  nspr
+  nss
+  pango
+  libpulseaudio
+  udev
+  zlib
+]
