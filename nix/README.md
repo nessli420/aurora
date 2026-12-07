@@ -1,6 +1,6 @@
 # Build Aurora with Nix
 
-Run these commands from the Aurora checkout root on x86-64 Linux:
+Use Nix with `nix-command` and `flakes` enabled. Run these commands from the Aurora checkout root on x86-64 Linux:
 
 ```sh
 nix build
@@ -9,15 +9,19 @@ nix flake check
 ```
 
 The package compiles the desktop app and native audio libraries, then installs
-the Compose distribution, desktop entry, and icon. The package build runs the
-shared core unit tests. Nix pins downloads by hash, and Gradle cannot fetch
-unknown dependencies during the build.
+the Compose distribution, desktop entry, and icon. The package build uses the
+locked Nixpkgs Gradle and runs the shared core unit tests. Gradle dependencies
+come from the hashes in `nix/gradle-deps.json`.
+
+`nix flake check` also validates the installed desktop entry and starts the
+packaged app on a virtual X display. It checks that the Aurora window opens.
+It does not test playback or require audio hardware. The Nix desktop workflow
+runs this check on pull requests without installing the Android SDK.
 
 ## Develop on Linux
 
 ```sh
 nix develop
-
 aurora-build-linux
 ```
 
@@ -26,7 +30,10 @@ distribution to `desktop/build/compose/binaries/main/app/Aurora`. The shell
 builds can use the network. On NixOS, use `nix run` rather than launching the
 unpatched distribution.
 
-## Build an Android debug APK
+Run `nix fmt` from the checkout root to format the Nix files. CI runs
+`nix fmt -- --ci` and fails if formatting changes a file.
+
+## Build an Android debug APK (experimental)
 
 After reviewing the [Android SDK license](https://developer.android.com/studio/terms),
 opt in for this shell invocation:
@@ -44,7 +51,8 @@ for upstream installers on those platforms.
 
 ## Refresh Gradle dependencies
 
-Run `nix run .#update-gradle-deps` after changing Gradle dependencies. The
+From the checkout root, run `nix run .#update-gradle-deps` after changing
+Gradle dependencies. This step requires network access and Bubblewrap. The
 Nixpkgs Gradle hook records the artifacts needed for the desktop package and
 core tests in `nix/gradle-deps.json`. Run `nix flake check` before committing
 the updated lockfile.

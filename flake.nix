@@ -3,14 +3,11 @@
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
   outputs =
-    { self, nixpkgs }:
+    { nixpkgs, ... }:
     let
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
-      aurora = pkgs.callPackage ./nix/package.nix {
-        src = self;
-        runtimeLibraries = import ./nix/runtime.nix pkgs;
-      };
+      aurora = pkgs.callPackage ./nix/package.nix { };
     in
     {
       packages.${system} = {
@@ -27,7 +24,10 @@
           program = "${aurora.mitmCache.updateScript}";
         };
       };
-      checks.${system}.package = aurora;
+      checks.${system} = {
+        package = aurora;
+        desktop = pkgs.callPackage ./nix/desktop-check.nix { inherit aurora; };
+      };
       devShells.${system} = {
         default = import ./nix/shell.nix { inherit pkgs; };
       }
@@ -38,6 +38,6 @@
           android = true;
         };
       };
-      formatter.${system} = pkgs.nixfmt;
+      formatter.${system} = pkgs.nixfmt-tree;
     };
 }

@@ -1,7 +1,7 @@
 {
   lib,
   stdenv,
-  src,
+  pkgs,
   jdk21,
   gradle_8,
   cmake,
@@ -9,9 +9,13 @@
   alsa-lib,
   autoPatchelfHook,
   makeWrapper,
-  runtimeLibraries,
 }:
 let
+  runtimeLibraries = [
+    alsa-lib
+    stdenv.cc.cc.lib
+  ]
+  ++ import ./runtime.nix pkgs;
   javaHome = "${jdk21}/lib/openjdk";
   gradle = gradle_8.override { java = jdk21; };
   version = lib.removePrefix "versionName=" (
@@ -22,7 +26,24 @@ let
 in
 stdenv.mkDerivation (finalAttrs: {
   pname = "aurora";
-  inherit src version;
+  inherit version;
+  src = lib.fileset.toSource {
+    root = ../.;
+    fileset = lib.fileset.unions [
+      ../app
+      ../core
+      ../desktop
+      ../docs/assets/aurora-paper.svg
+      ../gradle
+      ../LICENSE
+      ../mac/src
+      ../native
+      ../build.gradle.kts
+      ../gradle.properties
+      ../settings.gradle.kts
+      ../version.properties
+    ];
+  };
 
   nativeBuildInputs = [
     gradle
@@ -31,11 +52,7 @@ stdenv.mkDerivation (finalAttrs: {
     autoPatchelfHook
     makeWrapper
   ];
-  buildInputs = [
-    alsa-lib
-    stdenv.cc.cc.lib
-  ]
-  ++ runtimeLibraries;
+  buildInputs = runtimeLibraries;
   dontUseCmakeConfigure = true;
   dontStrip = true;
   env.JAVA_HOME = javaHome;
@@ -50,25 +67,19 @@ stdenv.mkDerivation (finalAttrs: {
     inherit (finalAttrs) pname;
     pkg = finalAttrs.finalPackage;
     data = ./gradle-deps.json;
-    useBwrap = false;
+    # CMake's generated Makefiles invoke /bin/sh when probing the ALSA toolchain.
+    bwrapFlags = "--symlink ${stdenv.shell} /bin/sh";
   };
 
   installPhase = ''
     runHook preInstall
     mkdir -p "$out/lib" "$out/bin"
     cp -R desktop/build/compose/binaries/main/app/Aurora "$out/lib/aurora"
+    install -Dm644 LICENSE "$out/share/licenses/aurora/LICENSE"
     install -Dm644 desktop/packaging/linux/aurora-Aurora.desktop "$out/share/applications/aurora.desktop"
     install -Dm644 desktop/packaging/aurora.png "$out/share/icons/hicolor/512x512/apps/aurora-Aurora.png"
     makeWrapper "$out/lib/aurora/bin/Aurora" "$out/bin/aurora" \
-      --prefix LD_LIBRARY_PATH : ${
-        lib.makeLibraryPath (
-          [
-            alsa-lib
-            stdenv.cc.cc.lib
-          ]
-          ++ runtimeLibraries
-        )
-      }
+      --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath runtimeLibraries}
     runHook postInstall
   '';
 
