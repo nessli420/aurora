@@ -8,11 +8,12 @@
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
       aurora = pkgs.callPackage ./nix/package.nix { };
+      aurora-release = pkgs.callPackage ./nix/release.nix { };
     in
     {
       packages.${system} = {
         default = aurora;
-        inherit aurora;
+        inherit aurora aurora-release;
       };
       apps.${system} = {
         default = {
@@ -26,6 +27,7 @@
       };
       checks.${system} = {
         package = aurora;
+        release = aurora-release;
         desktop = pkgs.callPackage ./nix/desktop-check.nix { inherit aurora; };
       };
       devShells.${system} = {

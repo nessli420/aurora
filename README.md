@@ -179,8 +179,8 @@ Releases are published on GitHub, and the Android app updates itself from there 
 
 ## Build from source
 
-On x86-64 Linux, see [Build with Nix](nix/README.md) for the source package,
-checks, and Linux and Android development shells.
+On x86-64 Linux, see [Build with Nix](nix/README.md) for the source build,
+the packaged release, checks, and Linux and Android development shells.
 
 <details>
 <summary>Requirements and commands</summary>

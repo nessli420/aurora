@@ -18,6 +18,13 @@ packaged app on a virtual X display. It checks that the Aurora window opens.
 It does not test playback or require audio hardware. The Nix desktop workflow
 runs this check on pull requests without installing the Android SDK.
 
+## Run the published Linux release
+
+Run `nix run .#aurora-release` to launch the upstream AppImage without
+compiling Aurora. This package pins [V4.1.0](https://github.com/nessli420/aurora/releases/tag/V4.1.0)
+and its archive hash in `nix/release.nix`. It does not include checkout edits.
+Use bare `nix run` to test those edits.
+
 ## Develop on Linux
 
 ```sh
