@@ -12,9 +12,9 @@ class IcyTitleTest {
         TestServer { exchange ->
             asked += exchange.requestHeaders.getFirst("Icy-MetaData")
             exchange.responseHeaders.add("Content-Type", "audio/mpeg")
-            exchange.responseHeaders.add("icy-metaint", METAINT.toString())
+            exchange.responseHeaders.add("icy-metaint", ICY_METAINT.toString())
             exchange.sendResponseHeaders(200, 0)
-            exchange.responseBody.write(icyStream(radioAudio(), "StreamTitle='Señor Band - Don't Stop';StreamUrl='';"))
+            exchange.responseBody.write(icyStream(loopedMp3(8)) { "StreamTitle='Señor Band - Don't Stop';StreamUrl='';" })
         }.use { server ->
             FfmpegDecoder.open("${server.base}/stream.mp3").use { decoder ->
                 decoder.read(DoubleArray(2000), 1000)
@@ -26,7 +26,7 @@ class IcyTitleTest {
     }
 
     @Test fun aStreamWithoutIcyNamesNothing() {
-        val audio = radioAudio()
+        val audio = loopedMp3(8)
         TestServer { exchange ->
             exchange.sendResponseHeaders(200, audio.size.toLong())
             exchange.responseBody.write(audio)
@@ -50,29 +50,30 @@ class IcyTitleTest {
         assertEquals("Café", decodeIcy("Café".toByteArray(Charsets.UTF_8)))
         assertEquals("Café", decodeIcy("Café".toByteArray(Charsets.ISO_8859_1)))
     }
+}
 
-    private fun radioAudio(): ByteArray {
-        val mp3 = TestAssets.file("gapless.mp3").readBytes()
-        return ByteArrayOutputStream().also { out -> repeat(8) { out.write(mp3) } }.toByteArray()
-    }
+internal const val ICY_METAINT = 4096
 
-    // a metadata block after every METAINT bytes of audio, as shoutcast and icecast send it
-    private fun icyStream(audio: ByteArray, metadata: String): ByteArray {
-        val text = metadata.toByteArray(Charsets.UTF_8)
+internal fun loopedMp3(times: Int): ByteArray {
+    val mp3 = TestAssets.file("gapless.mp3").readBytes()
+    return ByteArrayOutputStream().also { out -> repeat(times) { out.write(mp3) } }.toByteArray()
+}
+
+// a metadata block after every ICY_METAINT bytes of audio, as shoutcast and icecast send it; metadata(n) is the nth block
+internal fun icyStream(audio: ByteArray, metadata: (Int) -> String): ByteArray {
+    val out = ByteArrayOutputStream()
+    var offset = 0
+    var index = 0
+    while (offset < audio.size) {
+        val n = minOf(ICY_METAINT, audio.size - offset)
+        out.write(audio, offset, n)
+        offset += n
+        if (n < ICY_METAINT) break
+        val text = metadata(index++).toByteArray(Charsets.UTF_8)
         val blocks = (text.size + 15) / 16
-        val block = byteArrayOf(blocks.toByte()) + text + ByteArray(blocks * 16 - text.size)
-        val out = ByteArrayOutputStream()
-        var offset = 0
-        while (offset < audio.size) {
-            val n = minOf(METAINT, audio.size - offset)
-            out.write(audio, offset, n)
-            offset += n
-            if (n == METAINT) out.write(block)
-        }
-        return out.toByteArray()
+        out.write(blocks)
+        out.write(text)
+        out.write(ByteArray(blocks * 16 - text.size))
     }
-
-    private companion object {
-        const val METAINT = 4096
-    }
+    return out.toByteArray()
 }
