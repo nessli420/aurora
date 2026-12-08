@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="track_sort_released">"Release Date"</string>
+    <string name="spoken_mark_finished">"Mark as Finished"</string>
+    <string name="spoken_mark_unfinished">"Mark as Unfinished"</string>
+    <string name="spoken_finished">"Finished"</string>
+    <string name="spoken_mark_failed">"Couldn\'t update the server. Check your connection and try again."</string>
+    <string name="spoken_on_your_server">"On Your Server"</string>
+    <string name="spoken_audiobooks_empty">"Audiobooks from Audiobookshelf show up here."</string>
+    <string name="radio_find_song">"Find This Song"</string>
+    <string name="whats_new_radio_title">"See What\'s On the Radio"</string>
+    <string name="whats_new_radio_body">"Stations that send song titles now show the song and artist in the player and notification. Tap the title to find the song and save it to a playlist."</string>
+    <string name="whats_new_audiobookshelf_title">"Audiobookshelf"</string>
+    <string name="whats_new_audiobookshelf_body">"Add your Audiobookshelf server in Accounts to listen to its audiobooks and podcasts. Books get their own Audiobooks shelf in your library, shows appear under Podcasts newest first, and any book or episode can be marked finished from its menu."</string>
+    <plurals name="spoken_book_count">
+        <item quantity="one">%1$d book</item>
+        <item quantity="other">%1$d books</item>
+    </plurals>
+</resources>

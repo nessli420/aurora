@@ -30,6 +30,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.DoneAll
+import androidx.compose.material.icons.filled.RemoveDone
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Album
@@ -130,6 +133,8 @@ val LocalCanLike = androidx.compose.runtime.staticCompositionLocalOf<(String) ->
 // songs hidden from every list, and the action that hides one
 val LocalHiddenSongs = androidx.compose.runtime.compositionLocalOf { com.aurora.music.data.HiddenSongs.NONE }
 val LocalHideSong = androidx.compose.runtime.staticCompositionLocalOf<((Song, Boolean) -> Unit)?> { null }
+// marks a book or episode listened to on its server, or not
+val LocalSpokenFinished = androidx.compose.runtime.staticCompositionLocalOf<((Song, Boolean) -> Unit)?> { null }
 val LocalBlockArtist = androidx.compose.runtime.staticCompositionLocalOf<((String, Boolean) -> Unit)?> { null }
 
 @Composable
@@ -207,6 +212,14 @@ fun SongRow(
                 onClick = { close(); onToggleLike() },
                 leadingIcon = { Icon(if (isLiked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, null) },
             )
+            song.spokenPart?.let { part ->
+                val mark = LocalSpokenFinished.current
+                if (mark != null) DropdownMenuItem(
+                    text = { Text(appString(if (part.finished) R.string.spoken_mark_unfinished else R.string.spoken_mark_finished)) },
+                    onClick = { close(); mark(song, !part.finished) },
+                    leadingIcon = { Icon(if (part.finished) Icons.Filled.RemoveDone else Icons.Filled.DoneAll, null) },
+                )
+            }
             RepostMenuItem(song, close)
             com.aurora.music.ui.screens.player.CopyLinkMenuItem(song) { linking = true }
             if (if (hidden) onToggleHidden != null else hide != null) DropdownMenuItem(
@@ -320,6 +333,11 @@ fun SongRow(
                 }
                 if (greyed) {
                     Icon(Icons.Filled.VisibilityOff, appString(R.string.hide_song_hidden), tint = muted, modifier = Modifier.size(14.dp))
+                    Spacer(Modifier.width(4.dp))
+                }
+                if (song.spokenPart?.finished == true) {
+                    Icon(Icons.Filled.CheckCircle, appString(R.string.spoken_finished), tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(4.dp))
                 }
                 if (isDownloaded) {

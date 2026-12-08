@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="track_sort_released">"Fecha de lanzamiento"</string>
+    <string name="spoken_mark_finished">"Marcar como terminado"</string>
+    <string name="spoken_mark_unfinished">"Marcar como no terminado"</string>
+    <string name="spoken_finished">"Terminado"</string>
+    <string name="spoken_mark_failed">"No se pudo actualizar el servidor. Revisa tu conexión e inténtalo de nuevo."</string>
+    <string name="spoken_on_your_server">"En tu servidor"</string>
+    <string name="spoken_audiobooks_empty">"Aquí aparecen los audiolibros de Audiobookshelf."</string>
+    <string name="radio_find_song">"Buscar esta canción"</string>
+    <string name="whats_new_radio_title">"Mira qué suena en la radio"</string>
+    <string name="whats_new_radio_body">"Las emisoras que envían el título de la canción ahora muestran la canción y el artista en el reproductor y en la notificación. Toca el título para buscar la canción y guardarla en una lista de reproducción."</string>
+    <string name="whats_new_audiobookshelf_title">"Audiobookshelf"</string>
+    <string name="whats_new_audiobookshelf_body">"Añade tu servidor de Audiobookshelf en Cuentas para escuchar sus audiolibros y pódcasts. Los libros tienen su propia sección de Audiolibros en tu biblioteca, los programas aparecen en Pódcasts con el episodio más reciente primero, y cualquier libro o episodio se puede marcar como terminado desde su menú."</string>
+    <plurals name="spoken_book_count">
+        <item quantity="one">%1$d libro</item>
+        <item quantity="other">%1$d libros</item>
+        <item quantity="many">%1$d libros</item>
+    </plurals>
+</resources>

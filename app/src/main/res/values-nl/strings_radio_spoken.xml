@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="track_sort_released">"Releasedatum"</string>
+    <string name="spoken_mark_finished">"Markeren als beluisterd"</string>
+    <string name="spoken_mark_unfinished">"Markeren als niet beluisterd"</string>
+    <string name="spoken_finished">"Beluisterd"</string>
+    <string name="spoken_mark_failed">"Kan de server niet bijwerken. Controleer je verbinding en probeer het opnieuw."</string>
+    <string name="spoken_on_your_server">"Op je server"</string>
+    <string name="spoken_audiobooks_empty">"Luisterboeken uit Audiobookshelf verschijnen hier."</string>
+    <string name="radio_find_song">"Dit nummer zoeken"</string>
+    <string name="whats_new_radio_title">"Zie wat er op de radio speelt"</string>
+    <string name="whats_new_radio_body">"Zenders die songtitels meesturen tonen nu het nummer en de artiest in de speler en de melding. Tik op de titel om het nummer te zoeken en in een afspeellijst te bewaren."</string>
+    <string name="whats_new_audiobookshelf_title">"Audiobookshelf"</string>
+    <string name="whats_new_audiobookshelf_body">"Voeg je Audiobookshelf-server toe bij Accounts om naar de luisterboeken en podcasts te luisteren. Boeken krijgen een eigen plank Luisterboeken in je bibliotheek, programma\'s staan bij Podcasts met de nieuwste aflevering bovenaan, en elk boek of elke aflevering kun je via het menu als beluisterd markeren."</string>
+    <plurals name="spoken_book_count">
+        <item quantity="one">%1$d boek</item>
+        <item quantity="other">%1$d boeken</item>
+    </plurals>
+</resources>

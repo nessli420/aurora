@@ -148,6 +148,25 @@ class AudiobookshelfBackend(override val session: Session) : MediaBackend {
         if (!result.isSuccessful) throw HttpException(result)
     }
 
+    override suspend fun setSpokenFinished(songId: String, finished: Boolean): Boolean {
+        val ref = ShelfTrackId.parse(songId, client.account) ?: return false
+        val body = JsonObject().apply {
+            addProperty("isFinished", finished)
+            // one listened to the end would otherwise pick up again in its last seconds
+            if (!finished && listenedToEnd(ref)) { addProperty("currentTime", 0); addProperty("progress", 0) }
+        }
+        val result = if (ref.episode.isEmpty()) api.bookProgress(ref.item, body) else api.episodeProgress(ref.item, ref.episode, body)
+        if (!result.isSuccessful) throw HttpException(result)
+        return true
+    }
+
+    private suspend fun listenedToEnd(ref: ShelfTrackId): Boolean {
+        val saved = userProgress()[ref.item to ref.episode] ?: return false
+        val position = saved.string("currentTime").toDoubleOrNull() ?: return false
+        val total = saved.string("duration").toDoubleOrNull()?.takeIf { it > 0 } ?: return false
+        return total - position <= maxOf(30.0, total / 100)
+    }
+
     override fun likesLocally(id: String): Boolean = true
     override suspend fun allArtists(): List<Artist> = emptyList()
     override suspend fun allPlaylists(): List<Playlist> = emptyList()

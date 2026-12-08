@@ -27,6 +27,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.DoneAll
+import androidx.compose.material.icons.filled.RemoveDone
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Download
@@ -79,6 +82,8 @@ val LocalCanLike = androidx.compose.runtime.staticCompositionLocalOf<(String) ->
 // songs hidden from every list, and the action that hides one
 val LocalHiddenSongs = androidx.compose.runtime.compositionLocalOf { com.aurora.music.data.HiddenSongs.NONE }
 val LocalHideSong = androidx.compose.runtime.staticCompositionLocalOf<((Song, Boolean) -> Unit)?> { null }
+// marks a book or episode listened to on its server, or not
+val LocalSpokenFinished = androidx.compose.runtime.staticCompositionLocalOf<((Song, Boolean) -> Unit)?> { null }
 val LocalBlockArtist = androidx.compose.runtime.staticCompositionLocalOf<((String, Boolean) -> Unit)?> { null }
 
 @Composable
@@ -197,6 +202,10 @@ fun SongRow(
             Icon(Icons.Filled.VisibilityOff, appString(R.string.hide_song_hidden), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
         }
+        if (song.spokenPart?.finished == true) {
+            Icon(Icons.Filled.CheckCircle, appString(R.string.spoken_finished), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+        }
         if (isDownloaded) {
             Icon(Icons.Filled.DownloadDone, appString(R.string.text_downloaded_c61970), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
@@ -248,6 +257,14 @@ fun SongRow(
                             onClick = { menuOpen = false; onToggleLike() },
                             leadingIcon = { Icon(if (isLiked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, null) },
                         )
+                        song.spokenPart?.let { part ->
+                            val mark = LocalSpokenFinished.current
+                            if (mark != null) DropdownMenuItem(
+                                text = { Text(appString(if (part.finished) R.string.spoken_mark_unfinished else R.string.spoken_mark_finished)) },
+                                onClick = { menuOpen = false; mark(song, !part.finished) },
+                                leadingIcon = { Icon(if (part.finished) Icons.Filled.RemoveDone else Icons.Filled.DoneAll, null) },
+                            )
+                        }
                         DropdownMenuItem(
                             text = { Text(appString(R.string.track_swipe_playlists)) },
                             onClick = { menuOpen = false; showPlaylists = true },

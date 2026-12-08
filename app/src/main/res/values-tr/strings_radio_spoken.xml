@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="track_sort_released">"Yayın tarihi"</string>
+    <string name="spoken_mark_finished">"Bitti olarak işaretle"</string>
+    <string name="spoken_mark_unfinished">"Bitmedi olarak işaretle"</string>
+    <string name="spoken_finished">"Bitti"</string>
+    <string name="spoken_mark_failed">"Sunucu güncellenemedi. Bağlantınızı denetleyin ve tekrar deneyin."</string>
+    <string name="spoken_on_your_server">"Sunucunuzda"</string>
+    <string name="spoken_audiobooks_empty">"Audiobookshelf\'teki sesli kitaplar burada görünür."</string>
+    <string name="radio_find_song">"Bu şarkıyı bul"</string>
+    <string name="whats_new_radio_title">"Radyoda ne çaldığını görün"</string>
+    <string name="whats_new_radio_body">"Şarkı adı gönderen istasyonlar artık şarkıyı ve sanatçıyı oynatıcıda ve bildirimde gösteriyor. Şarkıyı bulup bir çalma listesine kaydetmek için başlığa dokunun."</string>
+    <string name="whats_new_audiobookshelf_title">"Audiobookshelf"</string>
+    <string name="whats_new_audiobookshelf_body">"Sesli kitaplarını ve podcast\'lerini dinlemek için Audiobookshelf sunucunuzu Hesaplar bölümünden ekleyin. Kitaplar kitaplığınızda kendi Sesli kitaplar rafına kavuşur, programlar en yeni bölüm başta olmak üzere Podcast\'ler altında görünür ve her kitap ya da bölüm menüsünden bitti olarak işaretlenebilir."</string>
+    <plurals name="spoken_book_count">
+        <item quantity="one">%1$d kitap</item>
+        <item quantity="other">%1$d kitap</item>
+    </plurals>
+</resources>

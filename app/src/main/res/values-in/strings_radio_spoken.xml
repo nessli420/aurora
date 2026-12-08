@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="track_sort_released">"Tanggal rilis"</string>
+    <string name="spoken_mark_finished">"Tandai selesai"</string>
+    <string name="spoken_mark_unfinished">"Tandai belum selesai"</string>
+    <string name="spoken_finished">"Selesai"</string>
+    <string name="spoken_mark_failed">"Tidak dapat memperbarui server. Periksa koneksimu lalu coba lagi."</string>
+    <string name="spoken_on_your_server">"Di servermu"</string>
+    <string name="spoken_audiobooks_empty">"Buku audio dari Audiobookshelf muncul di sini."</string>
+    <string name="radio_find_song">"Cari lagu ini"</string>
+    <string name="whats_new_radio_title">"Lihat yang diputar di radio"</string>
+    <string name="whats_new_radio_body">"Stasiun yang mengirim judul lagu kini menampilkan lagu dan artisnya di pemutar dan notifikasi. Ketuk judulnya untuk mencari lagu itu dan menyimpannya ke playlist."</string>
+    <string name="whats_new_audiobookshelf_title">"Audiobookshelf"</string>
+    <string name="whats_new_audiobookshelf_body">"Tambahkan server Audiobookshelf-mu di Akun untuk mendengarkan buku audio dan podcast-nya. Buku mendapat rak Buku audio sendiri di pustakamu, acara muncul di Podcast dengan episode terbaru di atas, dan setiap buku atau episode bisa ditandai selesai dari menunya."</string>
+    <plurals name="spoken_book_count">
+        <item quantity="one">%1$d buku</item>
+        <item quantity="other">%1$d buku</item>
+    </plurals>
+</resources>

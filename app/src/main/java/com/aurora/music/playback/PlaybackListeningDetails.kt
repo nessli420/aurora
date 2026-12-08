@@ -42,7 +42,7 @@ internal class PlaybackListeningDetails(
         val extras = metadata?.extras
         val track = item?.let {
             PlayedTrack(extras?.getString("aurora.songId")?.takeIf(String::isNotBlank) ?: it.mediaId,
-                it.mediaMetadata.title?.toString().orEmpty(), it.mediaMetadata.artist?.toString().orEmpty(), it.mediaMetadata.albumTitle?.toString().orEmpty(),
+                it.mediaMetadata.queuedTitle(), it.mediaMetadata.queuedArtist(), it.mediaMetadata.albumTitle?.toString().orEmpty(),
                 extras?.getString("aurora.albumId").orEmpty(), extras?.getString("aurora.artistId").orEmpty(),
                 extras?.getInt("aurora.durationSec")?.takeIf { d -> d > 0 } ?: (active.duration.coerceAtLeast(0) / 1000).toInt())
         }

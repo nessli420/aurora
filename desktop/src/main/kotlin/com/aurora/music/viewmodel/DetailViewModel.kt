@@ -34,6 +34,16 @@ class DetailViewModel(private val container: DesktopContainer) : ViewModel() {
                 if (curKind == "playlist" && curId == id) fetch("playlist", id)
             }
         }
+        // a mark changed on the open book or show comes back in place, without the page emptying first
+        viewModelScope.launch {
+            container.repository.spokenChanges.collect { album ->
+                val id = curId
+                val shown = id == album || _state.value.data?.tracks?.any { it.albumId == album } == true
+                if (curKind != "album" || id == null || !shown) return@collect
+                val data = try { container.repository.detail("album", id) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
+                if (data != null && curKind == "album" && curId == id) _state.update { it.copy(data = data) }
+            }
+        }
     }
 
     fun load(kind: String, id: String) {

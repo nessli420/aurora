@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="track_sort_released">"ریلیز کی تاریخ"</string>
+    <string name="spoken_mark_finished">"مکمل کے طور پر نشان زد کریں"</string>
+    <string name="spoken_mark_unfinished">"نامکمل کے طور پر نشان زد کریں"</string>
+    <string name="spoken_finished">"مکمل"</string>
+    <string name="spoken_mark_failed">"سرور اپ ڈیٹ نہیں ہو سکا۔ اپنا کنکشن چیک کریں اور دوبارہ کوشش کریں۔"</string>
+    <string name="spoken_on_your_server">"آپ کے سرور پر"</string>
+    <string name="spoken_audiobooks_empty">"Audiobookshelf کی آڈیو بکس یہاں دکھائی دیں گی۔"</string>
+    <string name="radio_find_song">"یہ گانا تلاش کریں"</string>
+    <string name="whats_new_radio_title">"دیکھیں ریڈیو پر کیا چل رہا ہے"</string>
+    <string name="whats_new_radio_body">"جو اسٹیشن گانوں کے نام بھیجتے ہیں وہ اب پلیئر اور اطلاع میں گانا اور فنکار دکھاتے ہیں۔ گانا تلاش کرنے اور اسے کسی پلے لسٹ میں محفوظ کرنے کے لیے عنوان پر ٹیپ کریں۔"</string>
+    <string name="whats_new_audiobookshelf_title">"Audiobookshelf"</string>
+    <string name="whats_new_audiobookshelf_body">"اپنے Audiobookshelf سرور کی آڈیو بکس اور پوڈکاسٹس سننے کے لیے اسے اکاؤنٹس میں شامل کریں۔ کتابوں کو آپ کی لائبریری میں آڈیو بکس کا اپنا شیلف ملتا ہے، پروگرام پوڈکاسٹس میں نئی قسط سے شروع ہو کر دکھائی دیتے ہیں، اور کسی بھی کتاب یا قسط کو اس کے مینو سے مکمل کے طور پر نشان زد کیا جا سکتا ہے۔"</string>
+    <plurals name="spoken_book_count">
+        <item quantity="one">\u2067%1$d کتاب\u2069</item>
+        <item quantity="other">\u2067%1$d کتابیں\u2069</item>
+    </plurals>
+</resources>

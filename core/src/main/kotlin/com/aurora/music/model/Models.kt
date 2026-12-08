@@ -42,6 +42,8 @@ data class SpokenPart(
     val isPodcast: Boolean = false,
     val resumeUpdatedAtMs: Long = 0,
     val totalDurationMs: Long = 0,
+    // the server has the whole book or episode marked as listened to
+    val finished: Boolean = false,
 )
 
 data class Album(

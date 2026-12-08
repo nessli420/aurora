@@ -85,6 +85,9 @@ interface MediaBackend {
         if (report.event == PlaybackReportEvent.SCROBBLE) scrobble(report.song.id)
     }
 
+    // marks a whole book or episode listened to, or not, where the server keeps that; false where it can't
+    suspend fun setSpokenFinished(songId: String, finished: Boolean): Boolean = false
+
     fun playbackReportTarget(song: Song): PlaybackReportTarget? {
         val provider = PlaybackSourceIdentity.fromSession(session, "").providerId
         val identity = song.playbackSource ?: return null

@@ -1,5 +1,6 @@
 package com.aurora.music.desktop.player
 
+import com.aurora.music.data.isRadio
 import com.aurora.music.data.SpokenSeek
 import com.aurora.music.R
 import com.aurora.music.data.CollectionShuffle
@@ -23,8 +24,15 @@ val EMPTY_SONG = Song("", appString(R.string.text_nothing_playing_13ae37), "", "
 private val IdleSignalPath: StateFlow<SignalPath> = MutableStateFlow(SignalPath())
 private val NoQueueUndo: StateFlow<Long?> = MutableStateFlow(null)
 
+// what the mini player names: a station shows the song it announces, then its artist and the station's name
+val PlayerUiState.shown: Song get() = radioNowPlaying?.takeIf { current.isRadio() }?.let { now ->
+    current.copy(title = now.title, artist = listOf(now.artist, current.title).filter { it.isNotBlank() }.joinToString(" · "))
+} ?: current
+
 data class PlayerUiState(
     val current: Song = EMPTY_SONG,
+    // the song a playing station announces in its stream, shown over the station's name
+    val radioNowPlaying: com.aurora.music.data.RadioNowPlaying? = null,
     val queue: List<Song> = emptyList(),
     val isPlaying: Boolean = false,
     val positionSec: Float = 0f,

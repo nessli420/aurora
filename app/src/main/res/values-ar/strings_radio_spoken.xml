@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="track_sort_released">"تاريخ الإصدار"</string>
+    <string name="spoken_mark_finished">"وضع علامة كمكتمل"</string>
+    <string name="spoken_mark_unfinished">"وضع علامة كغير مكتمل"</string>
+    <string name="spoken_finished">"مكتمل"</string>
+    <string name="spoken_mark_failed">"تعذّر تحديث الخادم. تحقق من اتصالك وحاول مرة أخرى."</string>
+    <string name="spoken_on_your_server">"على خادمك"</string>
+    <string name="spoken_audiobooks_empty">"تظهر هنا الكتب الصوتية من Audiobookshelf."</string>
+    <string name="radio_find_song">"ابحث عن هذه الأغنية"</string>
+    <string name="whats_new_radio_title">"اعرف ما يُبث على الراديو"</string>
+    <string name="whats_new_radio_body">"تعرض المحطات التي ترسل عناوين الأغاني الآن الأغنية والفنان في المشغّل وفي الإشعار. اضغط على العنوان للعثور على الأغنية وحفظها في قائمة تشغيل."</string>
+    <string name="whats_new_audiobookshelf_title">"Audiobookshelf"</string>
+    <string name="whats_new_audiobookshelf_body">"أضف خادم Audiobookshelf من الحسابات للاستماع إلى كتبه الصوتية والبودكاست. تحصل الكتب على رف خاص بها باسم الكتب الصوتية في مكتبتك، وتظهر البرامج ضمن البودكاست بدءًا من الأحدث، ويمكن وضع علامة مكتمل على أي كتاب أو حلقة من قائمته."</string>
+    <plurals name="spoken_book_count">
+        <item quantity="one">\u2067الكتب: %1$d\u2069</item>
+        <item quantity="other">\u2067الكتب: %1$d\u2069</item>
+        <item quantity="zero">\u2067الكتب: %1$d\u2069</item>
+        <item quantity="two">\u2067الكتب: %1$d\u2069</item>
+        <item quantity="few">\u2067الكتب: %1$d\u2069</item>
+        <item quantity="many">\u2067الكتب: %1$d\u2069</item>
+    </plurals>
+</resources>

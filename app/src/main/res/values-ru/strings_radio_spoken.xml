@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="track_sort_released">"Дата выхода"</string>
+    <string name="spoken_mark_finished">"Отметить как прослушанное"</string>
+    <string name="spoken_mark_unfinished">"Отметить как непрослушанное"</string>
+    <string name="spoken_finished">"Прослушано"</string>
+    <string name="spoken_mark_failed">"Не удалось обновить сервер. Проверьте подключение и попробуйте ещё раз."</string>
+    <string name="spoken_on_your_server">"На вашем сервере"</string>
+    <string name="spoken_audiobooks_empty">"Здесь появятся аудиокниги из Audiobookshelf."</string>
+    <string name="radio_find_song">"Найти эту песню"</string>
+    <string name="whats_new_radio_title">"Узнайте, что играет на радио"</string>
+    <string name="whats_new_radio_body">"Станции, которые передают названия песен, теперь показывают песню и исполнителя в плеере и уведомлении. Нажмите на название, чтобы найти песню и сохранить её в плейлист."</string>
+    <string name="whats_new_audiobookshelf_title">"Audiobookshelf"</string>
+    <string name="whats_new_audiobookshelf_body">"Добавьте сервер Audiobookshelf в разделе «Аккаунты», чтобы слушать его аудиокниги и подкасты. У книг теперь своя полка «Аудиокниги» в медиатеке, передачи появляются в «Подкастах» начиная с новых выпусков, а любую книгу или выпуск можно отметить прослушанными в их меню."</string>
+    <plurals name="spoken_book_count">
+        <item quantity="one">%1$d книга</item>
+        <item quantity="few">%1$d книги</item>
+        <item quantity="many">%1$d книг</item>
+        <item quantity="other">%1$d книги</item>
+    </plurals>
+</resources>

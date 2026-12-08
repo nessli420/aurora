@@ -68,6 +68,12 @@ class FfmpegDecoder private constructor(
         durationMs = ((clip.endMs ?: input.info.durationMs.takeIf { it > 0 } ?: clip.startMs) - clip.startMs).coerceAtLeast(0))
     val tags: AudioTags get() = input.tags
     val decoderName: String = codec.codec().name().string
+    // what a live stream says it is playing, read as it plays
+    @Volatile var streamTitle: String? = null
+        private set
+    // radio streams name their songs in icy metadata, which only comes over http
+    private val icy = input.overHttp
+    private var titleCheckedAt = 0L
     private var cursor = 0L
     val positionFrames: Long get() = cursor - clipStart
     val positionMs: Long get() = positionFrames * 1000 / rate
@@ -191,6 +197,14 @@ class FfmpegDecoder private constructor(
         }
     }
 
+    private fun checkTitle() {
+        val now = System.nanoTime()
+        if (now - titleCheckedAt < TITLE_CHECK_NANOS) return
+        titleCheckedAt = now
+        val block = input.icyMetadata() ?: return
+        streamTitle = icyStreamTitle(block) ?: ""
+    }
+
     private fun feed() {
         while (true) {
             val read = input.io { av_read_frame(input.format, packet) }
@@ -203,6 +217,7 @@ class FfmpegDecoder private constructor(
                 av_packet_unref(packet)
                 continue
             }
+            if (icy) checkTitle()
             val sent = avcodec_send_packet(codec, packet)
             av_packet_unref(packet)
             if (sent < 0 && sent != AVERROR_INVALIDDATA) throw input.failure(sent, "Could not decode ${input.description}")
@@ -327,3 +342,6 @@ class FfmpegDecoder private constructor(
         }
     }
 }
+
+// how often a live stream is asked what it is playing
+private const val TITLE_CHECK_NANOS = 500_000_000L

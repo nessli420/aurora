@@ -297,6 +297,18 @@ fun AuroraApp() {
     var matchSong by remember { mutableStateOf<com.aurora.music.model.Song?>(null) }
     val hiddenSongs by container.trackChoices.hidden.collectAsStateWithLifecycle()
     val hiddenIndex by container.hiddenSongs.collectAsStateWithLifecycle()
+    // the server keeps the mark; the place kept here follows it so the next play starts where the mark says
+    val spokenFinished: (com.aurora.music.model.Song, Boolean) -> Unit = remember(container) { { song, finished ->
+        scope.launch {
+            val done = try { container.repository.setSpokenFinished(song, finished) }
+                catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { false }
+            if (done) song.spokenPart?.let { container.resumePoints.markSpokenFinished(it.itemId, finished) }
+            else {
+                snackbarHostState.currentSnackbarData?.dismiss()
+                snackbarHostState.showSnackbar(appString(R.string.spoken_mark_failed), duration = androidx.compose.material3.SnackbarDuration.Short)
+            }
+        }
+    } }
     val hideSong: (com.aurora.music.model.Song, Boolean) -> Unit = remember(container, playerVM) { { song, hide ->
         val entry = com.aurora.music.data.HiddenSong.of(song)
         scope.launch {
@@ -1112,6 +1124,7 @@ fun AuroraApp() {
         com.aurora.music.ui.components.LocalCanLike provides container.repository::canLikeSong,
         com.aurora.music.ui.components.LocalHiddenSongs provides hiddenIndex,
         com.aurora.music.ui.components.LocalHideSong provides hideSong,
+        com.aurora.music.ui.components.LocalSpokenFinished provides spokenFinished,
         com.aurora.music.ui.components.LocalBlockArtist provides blockArtist,
         LocalFindPlayingSong provides rememberFindPlayingSong(playerState.origin, playerState.hasTrack && !playerState.remote,
             playerState.queue.isNotEmpty()) { collection ->
@@ -1514,6 +1527,7 @@ fun AuroraApp() {
                                 onOpenRadio = { navController.navigate(Routes.RADIO) },
                                 onOpenYouTubeDownload = { navController.navigate(Routes.YOUTUBE_DOWNLOAD) },
                                 onOpenPodcasts = { navController.navigate(Routes.PODCASTS) },
+                                onOpenAudiobooks = { navController.navigate(Routes.AUDIOBOOKS) },
                                 onPlayCollection = { id, kind -> scope.launch { container.repository.detail(kind, id)?.let { d -> if (d.tracks.isNotEmpty()) playerVM.playCollection(kind, id, d.tracks, null, d.info.songCount) } } },
                                 onShuffleCollection = { id, kind -> scope.launch { container.repository.detail(kind, id)?.let { d -> if (d.tracks.isNotEmpty()) playerVM.shuffleCollection(kind, id, d.tracks, d.info.songCount) } } },
                                 onQueueCollection = { id, kind -> scope.launch {
@@ -1844,12 +1858,27 @@ fun AuroraApp() {
                         )
                     }
                     composable(Routes.PODCASTS) {
+                        val libraryVM: LibraryViewModel = viewModel(viewModelStoreOwner = activityOwner)
+                        val libraryState by libraryVM.state.collectAsStateWithLifecycle()
                         com.aurora.music.ui.screens.podcasts.PodcastsScreen(
                             contentPadding = inner,
                             onBack = { navController.popBackStack() },
                             onOpenPodcast = { p ->
                                 navController.navigate(Routes.podcastDetail(p.feedUrl, p.displayTitle, p.imageUrl.orEmpty(), p.author.orEmpty()))
                             },
+                            serverShows = libraryState.spoken.shows,
+                            onOpenShow = { openDetail("album", it.id) },
+                        )
+                    }
+                    composable(Routes.AUDIOBOOKS) {
+                        val libraryVM: LibraryViewModel = viewModel(viewModelStoreOwner = activityOwner)
+                        val libraryState by libraryVM.state.collectAsStateWithLifecycle()
+                        com.aurora.music.ui.screens.podcasts.AudiobooksScreen(
+                            contentPadding = inner,
+                            books = libraryState.spoken.audiobooks,
+                            loading = libraryState.loading,
+                            onBack = { navController.popBackStack() },
+                            onOpenBook = { openDetail("album", it.id) },
                         )
                     }
                     composable(
@@ -1922,6 +1951,15 @@ fun AuroraApp() {
             ) {
                 // registered as the player opens: after the nav host so it wins, before the player's own overlays so they still do
                 BackHandler(enabled = playerState.expanded && !showMix) { playerVM.setExpanded(false) }
+                androidx.compose.runtime.CompositionLocalProvider(
+                    com.aurora.music.ui.screens.player.LocalRadioNowPlaying provides playerState.radioNowPlaying,
+                    // the song a station announces opens in search, where it can be played or saved
+                    com.aurora.music.ui.screens.player.LocalSearchFor provides { query: String ->
+                        androidx.lifecycle.ViewModelProvider(activityOwner)[SearchViewModel::class.java].voiceSearch(query)
+                        playerVM.setExpanded(false)
+                        navigateTopLevel(Routes.SEARCH)
+                    },
+                ) {
                 PlayerScreen(
                     state = playerState,
                     surfaceOffset = playerSurfaceOffset,
@@ -1978,6 +2016,7 @@ fun AuroraApp() {
                         scope.launch { container.settingsStore.setTabletSetting(com.aurora.music.data.TabletSetting.PLAYER_SPLIT, split) }
                     },
                 )
+                }
             }
 
             AnimatedVisibility(

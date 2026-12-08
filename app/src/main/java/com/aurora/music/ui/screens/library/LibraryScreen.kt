@@ -43,6 +43,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Album
@@ -231,6 +232,7 @@ fun LibraryScreen(
     onOpenFolders: () -> Unit,
     onOpenRadio: () -> Unit = {},
     onOpenPodcasts: () -> Unit = {},
+    onOpenAudiobooks: () -> Unit = {},
     onOpenYouTubeDownload: () -> Unit = {},
     onPlayCollection: (String, String) -> Unit,
     onShuffleCollection: (String, String) -> Unit,
@@ -452,26 +454,26 @@ fun LibraryScreen(
             LibraryFilter.ALL -> when (pageLayout) {
                 com.aurora.music.data.PageLayout.SPOTLIGHT -> LibrarySpotlightAll(
                     state = state, pins = pins, bottom = bottom, columns = libColumns, tree = tree, actions = actions, onOpenDetail = onOpenDetail,
-                    tiles = collectionTiles(state, canDownload, onFilter, onOpenFolders, onOpenRadio, onOpenPodcasts, onOpenYouTubeDownload, onAiDj, aiDjDetail, followed.size, openFollowed),
+                    tiles = collectionTiles(state, canDownload, onFilter, onOpenFolders, onOpenRadio, onOpenPodcasts, onOpenYouTubeDownload, onAiDj, aiDjDetail, followed.size, openFollowed, onOpenAudiobooks),
                     onOpenMix = onOpenMix, onSignIn = onSignIn,
                     // a folder opens where the playlists tab shows it
                     onOpenFolder = if (LibraryFilter.PLAYLISTS in visibleTabs) ({ id -> openFolder = id; onFilter(LibraryFilter.PLAYLISTS) }) else null,
                 )
                 com.aurora.music.data.PageLayout.CONSOLE -> LibraryConsoleAll(
                     state = state, pins = pins, bottom = bottom, tabs = visibleTabs, actions = actions, onFilter = onFilter, onOpenDetail = onOpenDetail,
-                    tiles = collectionTiles(state, canDownload, onFilter, onOpenFolders, onOpenRadio, onOpenPodcasts, onOpenYouTubeDownload, onAiDj, aiDjDetail, followed.size, openFollowed),
+                    tiles = collectionTiles(state, canDownload, onFilter, onOpenFolders, onOpenRadio, onOpenPodcasts, onOpenYouTubeDownload, onAiDj, aiDjDetail, followed.size, openFollowed, onOpenAudiobooks),
                     onOpenMix = onOpenMix, onCustomizeTabs = { showTabs = true }, onSignIn = onSignIn,
                 )
                 com.aurora.music.data.PageLayout.DRIFT -> LibraryDriftAll(
                     state = state, pins = pins, bottom = bottom, tabs = visibleTabs, tree = tree, actions = actions, onFilter = onFilter, onOpenDetail = onOpenDetail,
-                    tiles = collectionTiles(state, canDownload, onFilter, onOpenFolders, onOpenRadio, onOpenPodcasts, onOpenYouTubeDownload, onAiDj, aiDjDetail, followed.size, openFollowed),
+                    tiles = collectionTiles(state, canDownload, onFilter, onOpenFolders, onOpenRadio, onOpenPodcasts, onOpenYouTubeDownload, onAiDj, aiDjDetail, followed.size, openFollowed, onOpenAudiobooks),
                     onOpenMix = onOpenMix, onSignIn = onSignIn,
                     onOpenFolder = if (LibraryFilter.PLAYLISTS in visibleTabs) ({ id -> openFolder = id; onFilter(LibraryFilter.PLAYLISTS) }) else null,
                 )
                 else -> AllOverview(
                 state = state, pins = pins, canDownload = canDownload, bottom = bottom,
                 onFilter = onFilter, onOpenDetail = onOpenDetail,
-                onOpenFolders = onOpenFolders, onOpenRadio = onOpenRadio, onOpenPodcasts = onOpenPodcasts,
+                onOpenFolders = onOpenFolders, onOpenRadio = onOpenRadio, onOpenPodcasts = onOpenPodcasts, onOpenAudiobooks = onOpenAudiobooks,
                 onOpenYouTubeDownload = onOpenYouTubeDownload, onOpenAllLiked = openAllLiked, likedPicker = likedPicker, onAiDj = onAiDj, aiDjDetail = aiDjDetail,
                 followedCount = followed.size, onOpenFollowed = openFollowed,
             )
@@ -621,6 +623,7 @@ private fun AllOverview(
     onOpenFolders: () -> Unit,
     onOpenRadio: () -> Unit,
     onOpenPodcasts: () -> Unit,
+    onOpenAudiobooks: () -> Unit,
     onOpenYouTubeDownload: () -> Unit,
     onOpenAllLiked: (() -> Unit)?,
     likedPicker: @Composable () -> Unit,
@@ -645,7 +648,7 @@ private fun AllOverview(
                 // 0 doubles as not counted yet, so no number rather than a wrong 0
                 if (state.signedIn) add(QuickTile(appString(R.string.text_liked_songs_58c3a9), if (state.likedSongCount > 0) appPlural(R.plurals.track_count, (state.likedSongCount)) else "", Icons.Filled.Favorite, likedSongs = true,
                     onLongClick = onOpenAllLiked, menu = likedPicker) { onOpenDetail("liked", state.likedId) })
-                addAll(collectionTiles(state, canDownload, onFilter, onOpenFolders, onOpenRadio, onOpenPodcasts, onOpenYouTubeDownload, onAiDj, aiDjDetail, followedCount, onOpenFollowed))
+                addAll(collectionTiles(state, canDownload, onFilter, onOpenFolders, onOpenRadio, onOpenPodcasts, onOpenYouTubeDownload, onAiDj, aiDjDetail, followedCount, onOpenFollowed, onOpenAudiobooks))
             }
             QuickTileGrid(tiles, Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
         }
@@ -715,7 +718,7 @@ private fun AllOverview(
 // the quick tiles besides liked songs, which each page layout places itself
 internal fun collectionTiles(state: LibraryUiState, canDownload: Boolean, onFilter: (LibraryFilter) -> Unit, onOpenFolders: () -> Unit, onOpenRadio: () -> Unit,
     onOpenPodcasts: () -> Unit, onOpenYouTubeDownload: () -> Unit, onAiDj: (() -> Unit)?, aiDjDetail: String,
-    followedCount: Int = 0, onOpenFollowed: () -> Unit = {}): List<QuickTile> = buildList {
+    followedCount: Int = 0, onOpenFollowed: () -> Unit = {}, onOpenAudiobooks: () -> Unit = {}): List<QuickTile> = buildList {
     if (onAiDj != null) add(QuickTile(appString(R.string.ai_dj_title), aiDjDetail, Icons.Filled.AutoAwesome) { onAiDj() })
     add(QuickTile(appString(R.string.followed_artists), appPlural(R.plurals.artist_count, followedCount), Icons.Filled.Group) { onOpenFollowed() })
     if (canDownload || state.downloads.songs.isNotEmpty() || state.downloads.collections.isNotEmpty())
@@ -723,6 +726,9 @@ internal fun collectionTiles(state: LibraryUiState, canDownload: Boolean, onFilt
     if (state.supportsFolders) add(QuickTile(appString(R.string.text_folders_19adc4), appString(R.string.text_browse_files_524932), Icons.Filled.Folder) { onOpenFolders() })
     add(QuickTile(appString(R.string.text_radio_b11bf1), appString(R.string.text_live_stations_f40694), Icons.Filled.Radio) { onOpenRadio() })
     add(QuickTile(appString(R.string.text_podcasts_fd52b4), appString(R.string.text_shows_episodes_526d46), Icons.Filled.Podcasts) { onOpenPodcasts() })
+    // only a library with books on a server has somewhere to open
+    if (state.spoken.audiobooks.isNotEmpty()) add(QuickTile(appString(R.string.spoken_audiobooks),
+        appPlural(R.plurals.spoken_book_count, state.spoken.audiobooks.size), Icons.AutoMirrored.Filled.MenuBook) { onOpenAudiobooks() })
     add(QuickTile(appString(R.string.youtube_download_title), appString(R.string.youtube_download_tile_detail), Icons.Filled.CloudDownload) { onOpenYouTubeDownload() })
 }
 

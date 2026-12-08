@@ -63,6 +63,7 @@ import com.aurora.music.data.ThemeStyle
 import com.aurora.music.ui.theme.LocalUiPrefs
 import com.aurora.music.ui.theme.auroraPanel
 import com.aurora.music.viewmodel.PlayerUiState
+import com.aurora.music.viewmodel.shown
 import com.aurora.music.model.accent
 
 @Composable
@@ -115,7 +116,7 @@ fun MiniPlayer(
                 Artwork(song.artworkUrl, song.accent, Modifier.size(artSize), corner = 10.dp)
             }
             Spacer(Modifier.width(10.dp))
-            TrackLabel(song, Modifier.weight(1f)) { track ->
+            TrackLabel(state.shown, Modifier.weight(1f)) { track ->
                 MarqueeText(
                     track.title,
                     if (ui.miniStyle == MiniStyle.PROMINENT) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall,
@@ -214,7 +215,7 @@ private fun GlassMiniPlayer(
             Artwork(song.artworkUrl, song.accent, Modifier.size(art), corner = 10.dp)
         }
         Spacer(Modifier.width(12.dp))
-        TrackLabel(song, Modifier.weight(1f)) { track ->
+        TrackLabel(state.shown, Modifier.weight(1f)) { track ->
             MarqueeText(track.title, MaterialTheme.typography.titleSmall, colors.onSurface, fontWeight = FontWeight.SemiBold, paused = state.expanded)
             MarqueeText(track.artist, MaterialTheme.typography.bodySmall, colors.onSurfaceVariant, paused = state.expanded)
         }

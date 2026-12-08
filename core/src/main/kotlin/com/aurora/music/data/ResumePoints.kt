@@ -75,6 +75,12 @@ class ResumePoints(dir: File, private val persist: (File, ByteArray) -> Unit = :
         store("spoken:" + part.itemId, ResumePoint(savedAtMs = now, positionMs = resume))
     }
 
+    // a book or episode marked listened to starts over, and one unmarked goes back to where the server has it
+    fun markSpokenFinished(itemId: String, finished: Boolean, now: Long = System.currentTimeMillis()) {
+        if (itemId.isBlank()) return
+        store("spoken:$itemId", if (finished) ResumePoint(savedAtMs = now, positionMs = 0) else null)
+    }
+
     fun record(id: String, positionSec: Int, durationSec: Int, now: Long = System.currentTimeMillis()) {
         if (id.isBlank()) return
         val done = positionSec < START_SEC || (durationSec > 0 && durationSec - positionSec < END_SEC)

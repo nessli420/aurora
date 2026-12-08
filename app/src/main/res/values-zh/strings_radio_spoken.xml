@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="track_sort_released">"发行日期"</string>
+    <string name="spoken_mark_finished">"标记为已听完"</string>
+    <string name="spoken_mark_unfinished">"标记为未听完"</string>
+    <string name="spoken_finished">"已听完"</string>
+    <string name="spoken_mark_failed">"无法更新服务器。请检查网络连接后重试。"</string>
+    <string name="spoken_on_your_server">"你的服务器上"</string>
+    <string name="spoken_audiobooks_empty">"来自 Audiobookshelf 的有声书会显示在这里。"</string>
+    <string name="radio_find_song">"查找这首歌"</string>
+    <string name="whats_new_radio_title">"看看电台在放什么"</string>
+    <string name="whats_new_radio_body">"发送歌曲名称的电台现在会在播放器和通知中显示歌曲和艺人。点按标题即可查找这首歌并保存到歌单。"</string>
+    <string name="whats_new_audiobookshelf_title">"Audiobookshelf"</string>
+    <string name="whats_new_audiobookshelf_body">"在账号中添加你的 Audiobookshelf 服务器，即可收听其中的有声书和播客。书籍在音乐库中有单独的有声书书架，节目在播客中按最新一集在前显示，任何书或单集都可以在菜单中标记为已听完。"</string>
+    <plurals name="spoken_book_count">
+        <item quantity="one">%1$d 本书</item>
+        <item quantity="other">%1$d 本书</item>
+    </plurals>
+</resources>

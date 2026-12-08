@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="track_sort_released">"रिलीज़ की तारीख"</string>
+    <string name="spoken_mark_finished">"पूरा हुआ चिह्नित करें"</string>
+    <string name="spoken_mark_unfinished">"अधूरा चिह्नित करें"</string>
+    <string name="spoken_finished">"पूरा हुआ"</string>
+    <string name="spoken_mark_failed">"सर्वर अपडेट नहीं हो सका। अपना कनेक्शन जांचें और फिर से कोशिश करें।"</string>
+    <string name="spoken_on_your_server">"आपके सर्वर पर"</string>
+    <string name="spoken_audiobooks_empty">"Audiobookshelf की ऑडियोबुक यहां दिखेंगी।"</string>
+    <string name="radio_find_song">"यह गाना ढूंढें"</string>
+    <string name="whats_new_radio_title">"देखें रेडियो पर क्या चल रहा है"</string>
+    <string name="whats_new_radio_body">"जो स्टेशन गानों के नाम भेजते हैं, वे अब प्लेयर और सूचना में गाना और कलाकार दिखाते हैं। गाना ढूंढने और उसे किसी प्लेलिस्ट में सहेजने के लिए शीर्षक पर टैप करें।"</string>
+    <string name="whats_new_audiobookshelf_title">"Audiobookshelf"</string>
+    <string name="whats_new_audiobookshelf_body">"अपने Audiobookshelf सर्वर की ऑडियोबुक और पॉडकास्ट सुनने के लिए उसे खाते में जोड़ें। किताबों को आपकी लाइब्रेरी में अपनी ऑडियोबुक शेल्फ मिलती है, शो पॉडकास्ट में सबसे नए एपिसोड से शुरू होकर दिखते हैं, और किसी भी किताब या एपिसोड को उसके मेनू से पूरा हुआ चिह्नित किया जा सकता है।"</string>
+    <plurals name="spoken_book_count">
+        <item quantity="one">%1$d किताब</item>
+        <item quantity="other">%1$d किताबें</item>
+    </plurals>
+</resources>

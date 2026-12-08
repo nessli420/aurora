@@ -70,6 +70,9 @@ fun PodcastsScreen(
     contentPadding: PaddingValues,
     onBack: () -> Unit,
     onOpenPodcast: (Podcast) -> Unit,
+    // shows on the user's own servers, which open as their own pages
+    serverShows: List<com.aurora.music.model.Album> = emptyList(),
+    onOpenShow: (com.aurora.music.model.Album) -> Unit = {},
 ) {
     val container = com.aurora.music.desktop.ui.LocalDesktopContainer.current
     val vm: PodcastViewModel = viewModel { PodcastViewModel(container) }
@@ -140,6 +143,14 @@ fun PodcastsScreen(
                 }
             }
 
+            if (state.query.isBlank() && serverShows.isNotEmpty()) {
+                item { SectionLabel(appString(R.string.spoken_on_your_server)) }
+                items(serverShows.size) { i ->
+                    val show = serverShows[i]
+                    PodcastRow(show.asPodcast(), onClick = { onOpenShow(show) })
+                }
+            }
+
             if (state.query.isBlank() && subs.isNotEmpty()) {
                 item { SectionLabel(appString(R.string.text_subscribed_dd1242)) }
                 items(subs.size) { i ->
@@ -163,7 +174,7 @@ fun PodcastsScreen(
                         PodcastRow(p, onClick = { onOpenPodcast(p) })
                     }
                 }
-            } else if (subs.isEmpty()) {
+            } else if (subs.isEmpty() && serverShows.isEmpty()) {
                 item {
                     EmptyState(
                         Icons.Filled.Podcasts, appString(R.string.text_nothing_here_yet_e89225), Modifier.padding(top = 28.dp),
@@ -176,7 +187,7 @@ fun PodcastsScreen(
 }
 
 @Composable
-private fun SectionLabel(text: String) {
+internal fun SectionLabel(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.titleMedium,
@@ -185,8 +196,11 @@ private fun SectionLabel(text: String) {
     )
 }
 
+// a show or book from a server, drawn the way a subscribed feed is
+internal fun com.aurora.music.model.Album.asPodcast() = Podcast(feedUrl = id, title = title, author = artist, imageUrl = artworkUrl)
+
 @Composable
-private fun PodcastRow(podcast: Podcast, onClick: () -> Unit) {
+internal fun PodcastRow(podcast: Podcast, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)
             .paperClip(RoundedCornerShape(16.dp)).clickable(onClick = onClick).pointerHoverIcon(PointerIcon.Hand).padding(horizontal = 8.dp, vertical = 8.dp),

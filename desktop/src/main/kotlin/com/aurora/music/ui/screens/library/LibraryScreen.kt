@@ -79,6 +79,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.IosShare
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Person
@@ -308,6 +309,7 @@ fun LibraryScreen(
     onOpenFolders: () -> Unit,
     onOpenRadio: (() -> Unit)? = null,
     onOpenPodcasts: (() -> Unit)? = null,
+    onOpenAudiobooks: () -> Unit = {},
     onOpenYouTubeDownload: (() -> Unit)? = null,
     onAiDj: (() -> Unit)? = null,
     aiDjDetail: String = "",
@@ -394,7 +396,7 @@ fun LibraryScreen(
         }
     }
 
-    val consoleTiles = { collectionTiles(state, canDownload, onFilter, onOpenFolders, onOpenRadio, onOpenPodcasts, onOpenYouTubeDownload, onAiDj, aiDjDetail, followed.size, openFollowed) }
+    val consoleTiles = { collectionTiles(state, canDownload, onFilter, onOpenFolders, onOpenRadio, onOpenPodcasts, onOpenYouTubeDownload, onAiDj, aiDjDetail, followed.size, openFollowed, onOpenAudiobooks) }
     LibraryConsoleFrame(console, browser, contentPadding, side = { modifier ->
         LibraryConsoleSide(state, sourceLabel, filter, visibleTabs, consoleTiles(), actions, modifier, onFilter, onSelectView, open, onOpenMix)
     }) {
@@ -452,7 +454,7 @@ fun LibraryScreen(
                     state = state, pins = pins, width = paneWidth, compact = compact, bottom = bottom, cardMin = cardMin, actions = actions,
                     // a folder opens where the playlists tab shows it
                     tree = tree.takeIf { LibraryFilter.PLAYLISTS in visibleTabs },
-                    tiles = collectionTiles(state, canDownload, onFilter, onOpenFolders, onOpenRadio, onOpenPodcasts, onOpenYouTubeDownload, onAiDj, aiDjDetail, followed.size, openFollowed),
+                    tiles = collectionTiles(state, canDownload, onFilter, onOpenFolders, onOpenRadio, onOpenPodcasts, onOpenYouTubeDownload, onAiDj, aiDjDetail, followed.size, openFollowed, onOpenAudiobooks),
                     onOpen = { row -> open(row); if (row.kind == "folder") onFilter(LibraryFilter.PLAYLISTS) }, onSignIn = onSignIn,
                 )
                 com.aurora.music.data.PageLayout.CONSOLE -> LibraryConsoleAll(
@@ -468,7 +470,7 @@ fun LibraryScreen(
                 else -> AllOverview(
                     state = state, pins = pins, canDownload = canDownload, bottom = bottom, cardMin = cardMin, actions = actions,
                     onFilter = onFilter, onOpen = open,
-                    onOpenFolders = onOpenFolders, onOpenRadio = onOpenRadio, onOpenPodcasts = onOpenPodcasts, onOpenYouTubeDownload = onOpenYouTubeDownload,
+                    onOpenFolders = onOpenFolders, onOpenRadio = onOpenRadio, onOpenPodcasts = onOpenPodcasts, onOpenAudiobooks = onOpenAudiobooks, onOpenYouTubeDownload = onOpenYouTubeDownload,
                     onAiDj = onAiDj, aiDjDetail = aiDjDetail, followedCount = followed.size, onOpenFollowed = openFollowed,
                 )
             }
@@ -756,6 +758,7 @@ private fun AllOverview(
     onOpenFolders: () -> Unit,
     onOpenRadio: (() -> Unit)?,
     onOpenPodcasts: (() -> Unit)?,
+    onOpenAudiobooks: () -> Unit,
     onOpenYouTubeDownload: (() -> Unit)?,
     onAiDj: (() -> Unit)?,
     aiDjDetail: String,
@@ -787,7 +790,7 @@ private fun AllOverview(
             val liked = likedRow(state)
             val tiles = buildList {
                 if (state.signedIn) add(QuickTile(liked.title, liked.subtitle, Icons.Filled.Favorite, "", row = liked) { onOpen(liked) })
-                addAll(collectionTiles(state, canDownload, onFilter, onOpenFolders, onOpenRadio, onOpenPodcasts, onOpenYouTubeDownload, onAiDj, aiDjDetail, followedCount, onOpenFollowed))
+                addAll(collectionTiles(state, canDownload, onFilter, onOpenFolders, onOpenRadio, onOpenPodcasts, onOpenYouTubeDownload, onAiDj, aiDjDetail, followedCount, onOpenFollowed, onOpenAudiobooks))
                 pinRows.forEach { r -> add(QuickTile(r.title, r.subtitle, null, r.art, row = r, pinned = true) { onOpen(r) }) }
             }
             QuickTiles(tiles, actions)
@@ -830,7 +833,7 @@ private fun LibShelf(rows: List<LibRow>, minWidth: Dp, actions: LibActions, onOp
 // the quick tiles besides liked songs and the pins, which each page layout places itself
 internal fun collectionTiles(state: LibraryUiState, canDownload: Boolean, onFilter: (LibraryFilter) -> Unit, onOpenFolders: () -> Unit, onOpenRadio: (() -> Unit)?,
     onOpenPodcasts: (() -> Unit)?, onOpenYouTubeDownload: (() -> Unit)?, onAiDj: (() -> Unit)?, aiDjDetail: String,
-    followedCount: Int = 0, onOpenFollowed: () -> Unit = {}): List<QuickTile> = buildList {
+    followedCount: Int = 0, onOpenFollowed: () -> Unit = {}, onOpenAudiobooks: () -> Unit = {}): List<QuickTile> = buildList {
     if (onAiDj != null) add(QuickTile(appString(R.string.ai_dj_title), aiDjDetail, Icons.Filled.AutoAwesome, "") { onAiDj() })
     add(QuickTile(appString(R.string.followed_artists), appPlural(R.plurals.artist_count, followedCount), Icons.Filled.Group, "") { onOpenFollowed() })
     if (canDownload || state.downloads.songs.isNotEmpty() || state.downloads.collections.isNotEmpty())
@@ -838,6 +841,9 @@ internal fun collectionTiles(state: LibraryUiState, canDownload: Boolean, onFilt
     if (state.supportsFolders) add(QuickTile(appString(R.string.text_folders_19adc4), appString(R.string.text_browse_files_524932), Icons.Filled.Folder, "") { onOpenFolders() })
     if (onOpenRadio != null) add(QuickTile(appString(R.string.text_radio_b11bf1), appString(R.string.text_live_stations_f40694), Icons.Filled.Radio, "") { onOpenRadio() })
     if (onOpenPodcasts != null) add(QuickTile(appString(R.string.text_podcasts_fd52b4), appString(R.string.text_shows_episodes_526d46), Icons.Filled.Podcasts, "") { onOpenPodcasts() })
+    // only a library with books on a server has somewhere to open
+    if (state.spoken.audiobooks.isNotEmpty()) add(QuickTile(appString(R.string.spoken_audiobooks),
+        appPlural(R.plurals.spoken_book_count, state.spoken.audiobooks.size), Icons.AutoMirrored.Filled.MenuBook, "") { onOpenAudiobooks() })
     if (onOpenYouTubeDownload != null) add(QuickTile(appString(R.string.youtube_download_title), appString(R.string.youtube_download_tile_detail), Icons.Filled.CloudDownload, "") { onOpenYouTubeDownload() })
 }
 

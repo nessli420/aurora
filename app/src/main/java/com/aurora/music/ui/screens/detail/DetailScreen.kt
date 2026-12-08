@@ -198,7 +198,9 @@ fun DetailScreen(
     val info = data.info
     val isSongMix = info.typeLabel.equals("Playlist", true) || info.typeLabel.equals("Smart playlist", true) || info.typeLabel.equals("Liked", true) || itemKind == com.aurora.music.foryou.MIX_KIND
     // play, shuffle and the list all follow the chosen sort
-    val sortKey = collectionKey?.takeIf { isSongMix }
+    // a podcast's page sorts its episodes too, newest first until the listener picks another order
+    val podcastShow = itemKind == "album" && info.typeLabel.equals("Podcast", true)
+    val sortKey = collectionKey?.takeIf { podcastShow || isSongMix }
     val sortOrder = sortKey?.let { sorts?.get(it) } ?: com.aurora.music.data.TrackSortOrder()
     val tracks = remember(data.tracks, sortOrder) { sortOrder.apply(data.tracks) }
     val playback = rememberDetailPlayback(itemKind, collectionKey, tracks, info.songCount, onPlayAll, onShufflePlay, onPlayPlaylist)
@@ -287,7 +289,9 @@ fun DetailScreen(
                 val likeable = canLikeItem && (itemKind == "album" || itemKind == "playlist" || (itemKind == "artist" && follow == null) || itemKind == com.aurora.music.foryou.MIX_KIND)
                 if (follow != null) com.aurora.music.ui.components.FollowButton(follow, onToggleFollow, Modifier.padding(end = 4.dp))
                 Row(if (glass && (sortKey != null || likeable || canDownload)) Modifier.glassChip() else Modifier, verticalAlignment = Alignment.CenterVertically) {
-                if (sortKey != null) com.aurora.music.ui.components.TrackSortButton(sortOrder, accent, enabled = tracks.size > 1) { choice ->
+                if (sortKey != null) com.aurora.music.ui.components.TrackSortButton(sortOrder, accent, enabled = tracks.size > 1,
+                    choices = if (podcastShow) com.aurora.music.ui.components.PODCAST_TRACK_SORTS else com.aurora.music.data.TrackSort.entries,
+                    label = { com.aurora.music.ui.components.trackSortLabel(it, podcastShow) }) { choice ->
                     sortScope.launch { sortStore.setTrackSort(sortKey, sortOrder.pick(choice)) }
                 }
                 if (likeable) {

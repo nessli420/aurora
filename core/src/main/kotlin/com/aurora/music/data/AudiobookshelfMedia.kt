@@ -49,7 +49,8 @@ internal class ShelfItem(private val json: JsonObject, private val client: Audio
     }
 
     fun tracks(progress: Map<Pair<String, String>, JsonObject>): List<Song> {
-        if (isPodcast) return media.rows("episodes").mapNotNull { episode(it, progress) }
+        // the server keeps episodes in the order it downloaded them, so a show reads newest first like its feed
+        if (isPodcast) return media.rows("episodes").sortedByDescending(::released).mapNotNull { episode(it, progress) }
 
         val tracks = media.rows("tracks").sortedBy { it.string("index").toIntOrNull() ?: Int.MAX_VALUE }
         val duration = media.ms("duration").takeIf { it > 0 } ?: tracks.sumOf { it.ms("duration") }
@@ -74,8 +75,13 @@ internal class ShelfItem(private val json: JsonObject, private val client: Audio
         if (eid.isBlank() || ino.isBlank()) return null
         val duration = file.ms("duration").takeIf { it > 0 } ?: episode.ms("duration")
         return makeSong(ShelfTrackId(client.account, id, eid, ino), episode.string("title"), duration, 0, duration,
-            episode.string("index").toIntOrNull() ?: 0, file.obj("metadata"), chapters(episode), progress[id to eid])
+            episode.string("index").toIntOrNull() ?: 0, file.obj("metadata"), chapters(episode), progress[id to eid],
+            addedSec = released(episode) / 1000)
     }
+
+    // when the feed published the episode, or when the server got it for an episode without a date
+    private fun released(episode: JsonObject): Long =
+        episode.string("publishedAt").toLongOrNull()?.takeIf { it > 0 } ?: episode.string("addedAt").toLongOrNull() ?: 0
 
     private fun inode(track: JsonObject): String {
         val prefix = "/api/items/$id/file/"
@@ -89,14 +95,16 @@ internal class ShelfItem(private val json: JsonObject, private val client: Audio
     }.sortedBy { it.startMs }
 
     private fun makeSong(ref: ShelfTrackId, name: String, length: Long, start: Long, total: Long, index: Int,
-                         file: JsonObject, chapters: List<SpokenChapter>, saved: JsonObject?): Song {
-        val resume = saved?.let { if (it.string("isFinished") == "true") 0L else it.ms("currentTime") }
+                         file: JsonObject, chapters: List<SpokenChapter>, saved: JsonObject?,
+                         addedSec: Long = (json.string("addedAt").toLongOrNull() ?: 0) / 1000): Song {
+        val finished = saved?.string("isFinished") == "true"
+        val resume = saved?.let { if (finished) 0L else it.ms("currentTime") }
         return Song(id = ref.toString(), title = name.ifBlank { title }, artist = author, album = title, albumId = id,
             artworkUrl = art, durationSec = (length / 1000).toInt(), streamUrl = client.mediaUrl(id, ref.file),
             suffix = file.string("ext").removePrefix("."), trackNumber = index, genre = type,
-            dateAddedSec = (json.string("addedAt").toLongOrNull() ?: 0) / 1000,
+            dateAddedSec = addedSec,
             spokenPart = SpokenPart(itemId = "abs:${ref.account}:$id:${ref.episode}", startMs = start, durationMs = length,
                 chapters = chapters, resumeMs = resume, isPodcast = isPodcast, totalDurationMs = total,
-                resumeUpdatedAtMs = saved?.string("lastUpdate")?.toLongOrNull() ?: 0))
+                resumeUpdatedAtMs = saved?.string("lastUpdate")?.toLongOrNull() ?: 0, finished = finished))
     }
 }

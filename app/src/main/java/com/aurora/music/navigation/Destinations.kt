@@ -82,6 +82,7 @@ object Routes {
     const val AI_PLAYLIST = "ai_playlist"
     const val RADIO = "radio"
     const val PODCASTS = "podcasts"
+    const val AUDIOBOOKS = "audiobooks"
     const val EXPLORE = "explore"
     const val EXPLORE_CATEGORY = "explore_category?params={params}&title={title}"
     fun exploreCategory(params: String, title: String) =

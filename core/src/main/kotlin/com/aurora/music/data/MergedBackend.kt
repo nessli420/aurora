@@ -316,6 +316,8 @@ class MergedBackend(
     }
     override suspend fun setStarred(id: String, starred: Boolean, kind: String): Boolean =
         router.route(id) { src, _, oid -> src.setStarred(oid, starred, kind) } ?: false
+    override suspend fun setSpokenFinished(songId: String, finished: Boolean): Boolean =
+        router.route(songId) { src, _, oid -> src.setSpokenFinished(oid, finished) } ?: false
 
     // a follow lives on the source the artist's page comes from; every source's follows come back, deduped by the caller
     override suspend fun followsOnServer(artistId: String): Boolean = router.route(artistId) { src, _, oid -> src.followsOnServer(oid) } ?: false

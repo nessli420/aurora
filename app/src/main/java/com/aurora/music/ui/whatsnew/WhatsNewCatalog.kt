@@ -2,6 +2,7 @@ package com.aurora.music.ui.whatsnew
 
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AllInclusive
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -43,6 +44,14 @@ data class WhatsNewRelease(val version: String, val features: List<WhatsNewFeatu
  */
 object WhatsNewCatalog {
     val releases: List<WhatsNewRelease> = listOf(
+        WhatsNewRelease(
+            "4.2.0",
+            features = listOf(
+                WhatsNewFeature(Icons.Filled.Radio, R.string.whats_new_radio_title, R.string.whats_new_radio_body, Routes.RADIO),
+                WhatsNewFeature(Icons.AutoMirrored.Filled.MenuBook, R.string.whats_new_audiobookshelf_title, R.string.whats_new_audiobookshelf_body,
+                    Routes.SETTINGS_ACCOUNTS),
+            ),
+        ),
         WhatsNewRelease(
             "4.1.0",
             features = listOf(

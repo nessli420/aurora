@@ -39,6 +39,8 @@ data class LibraryUiState(
     val layouts: Map<LibraryFilter, LibraryLayout> = emptyMap(),
     val loading: Boolean = true,
     val albums: List<Album> = emptyList(),
+    // audiobooks and podcast shows the servers file as albums, which get their own screens
+    val spoken: com.aurora.music.data.SpokenShelves = com.aurora.music.data.SpokenShelves(),
     val artists: List<Artist> = emptyList(),
     val playlists: List<Playlist> = emptyList(),
     // the view's playlist folders, null where its source keeps playlists flat
@@ -138,7 +140,7 @@ class LibraryViewModel(private val container: DesktopContainer) : ViewModel() {
         if (s.views.none { it.id == id }) return
         selectedView = id
         if (id == s.view) return
-        _state.update { it.copy(view = id, downloads = DownloadedLibrary(), playlists = emptyList(), playlistFolders = null, albums = emptyList(), artists = emptyList(), songs = emptyList(),
+        _state.update { it.copy(view = id, downloads = DownloadedLibrary(), playlists = emptyList(), playlistFolders = null, albums = emptyList(), spoken = com.aurora.music.data.SpokenShelves(), artists = emptyList(), songs = emptyList(),
             likedSongCount = 0, canLoadMoreSongs = false) }
         load()
     }
@@ -155,7 +157,7 @@ class LibraryViewModel(private val container: DesktopContainer) : ViewModel() {
 
     // a new account or merge renames every id, so old rows go first
     private fun reload() {
-        _state.update { it.copy(playlists = emptyList(), albums = emptyList(), artists = emptyList(), songs = emptyList(),
+        _state.update { it.copy(playlists = emptyList(), albums = emptyList(), spoken = com.aurora.music.data.SpokenShelves(), artists = emptyList(), songs = emptyList(),
             likedSongCount = 0, canLoadMoreSongs = false) }
         load()
     }
@@ -194,17 +196,19 @@ class LibraryViewModel(private val container: DesktopContainer) : ViewModel() {
                 if (scope() == scope) _state.update { it.copy(loading = false) }
                 return@launch
             }
-            val (playlists, albums, artists) = lists
+            val (playlists, everyAlbum, artists) = lists
+            val spoken = com.aurora.music.data.SpokenShelves.split(everyAlbum)
+            val albums = spoken.albums
             val (songs, folders) = loaded
             // an empty answer is retried on the next visit
-            loadFailed = playlists.isEmpty() && albums.isEmpty() && artists.isEmpty() && songs.isEmpty()
+            loadFailed = playlists.isEmpty() && everyAlbum.isEmpty() && artists.isEmpty() && songs.isEmpty()
             // a view switch while this was loading belongs to the newer load
             if (scope() != scope) return@launch
             // a background refresh keeps the walked list until the new walk lands
             val keep = keepSongs && _state.value.songs.size > songs.size
             if (!keep) songsOffset = SONG_PAGE
             _state.update {
-                it.copy(loading = false, playlists = playlists, playlistFolders = folders, albums = albums, artists = artists, songs = if (keep) it.songs else songs, songsLoadingMore = false, canLoadMoreSongs = if (keep) it.canLoadMoreSongs else songs.size >= SONG_PAGE, supportsFolders = container.repository.supportsFolders, signedIn = container.repository.signedIn(scope))
+                it.copy(loading = false, playlists = playlists, playlistFolders = folders, albums = albums, spoken = spoken, artists = artists, songs = if (keep) it.songs else songs, songsLoadingMore = false, canLoadMoreSongs = if (keep) it.canLoadMoreSongs else songs.size >= SONG_PAGE, supportsFolders = container.repository.supportsFolders, signedIn = container.repository.signedIn(scope))
             }
             fullSongsAsync()
         }

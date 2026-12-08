@@ -400,6 +400,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
                 current = cur,
                 timelineDurationSec = (s.durationMs.coerceAtLeast(0) / 1000).toInt(),
                 isLive = s.live || (cur.isRadio() && !cur.id.startsWith(com.aurora.music.ai.DJ_SPEECH_PREFIX)),
+                radioNowPlaying = if (cur.isRadio()) s.streamTitle?.let { com.aurora.music.data.RadioNowPlaying.parse(it, "", cur.title) } else null,
                 isPlaying = s.effectivelyPlaying,
                 shuffle = s.shuffle,
                 repeat = RepeatMode.valueOf(s.repeat.name),

@@ -845,6 +845,17 @@ class MusicRepository(
         return backend?.setStarred(backendSongId(id) ?: return false, starred, kind) ?: false
     }
 
+    suspend fun setSpokenFinished(song: Song, finished: Boolean): Boolean {
+        if (offline) return false
+        val done = backend?.setSpokenFinished(backendSongId(song.id) ?: return false, finished) ?: false
+        if (done) spokenChangeEvents.tryEmit(song.albumId)
+        return done
+    }
+
+    // the book or show whose listened-to marks just changed, so a page showing it reloads
+    private val spokenChangeEvents = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 16)
+    val spokenChanges: kotlinx.coroutines.flow.Flow<String> = spokenChangeEvents
+
     suspend fun detail(kind: String, id: String): DetailData? = withContext(mapping) { loadDetail(kind, id) }
 
     private suspend fun loadDetail(kind: String, id: String): DetailData? {

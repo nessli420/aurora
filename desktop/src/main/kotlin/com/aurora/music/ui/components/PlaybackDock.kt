@@ -1,5 +1,6 @@
 package com.aurora.music.ui.components
 
+import com.aurora.music.desktop.player.shown
 import com.aurora.music.ui.playing.PlaybackArtworkMenu
 
 import com.aurora.music.ui.theme.likePop
@@ -213,7 +214,7 @@ internal fun DockTrack(
     shape: Shape = RoundedCornerShape(themedCorner(14.dp)),
     art: @Composable () -> Unit,
 ) {
-    val song = state.current
+    val song = state.shown
     Row(
         modifier.paperClip(shape)
             .clickable(onClickLabel = appString(R.string.tablet_open_now_playing), onClick = onExpand)

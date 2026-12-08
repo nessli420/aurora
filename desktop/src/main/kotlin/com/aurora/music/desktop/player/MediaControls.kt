@@ -98,7 +98,7 @@ class MediaControls internal constructor(
     // a stalled artwork fetch is abandoned rather than joined so the next title shows at once
     private suspend fun publishMetadata(target: MediaSession) = coroutineScope {
         var thumbnail: Job? = null
-        player.state.map { it.current }.distinctUntilChanged().collect { song ->
+        player.state.map { it.shown }.distinctUntilChanged().collect { song ->
             thumbnail?.cancel()
             synchronized(metadataLock) {
                 if (song.id.isEmpty()) target.metadata(null, null) else target.metadata(song.title, song.artist, song.album)
@@ -107,7 +107,7 @@ class MediaControls internal constructor(
             thumbnail = launch {
                 val bytes = artwork(url) ?: return@launch
                 synchronized(metadataLock) {
-                    if (isActive && player.state.value.current.id == song.id) target.metadata(song.title, song.artist, song.album, thumbnail = bytes)
+                    if (isActive && player.state.value.shown == song) target.metadata(song.title, song.artist, song.album, thumbnail = bytes)
                 }
             }
         }

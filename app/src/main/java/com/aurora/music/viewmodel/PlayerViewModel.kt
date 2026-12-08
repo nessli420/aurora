@@ -16,6 +16,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.MediaItem
 import com.aurora.music.playback.spokenPart
+import com.aurora.music.playback.queuedArtist
+import com.aurora.music.playback.queuedTitle
+import com.aurora.music.playback.radioNowPlaying
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.C
@@ -74,8 +77,15 @@ enum class RepeatMode { OFF, ALL, ONE }
 
 private val EMPTY_SONG = Song("", appString(R.string.text_nothing_playing_13ae37), "", "", "", 0)
 
+// what the mini player names: a station shows the song it announces, then its artist and the station's name
+val PlayerUiState.shown: Song get() = radioNowPlaying?.takeIf { current.isRadio() }?.let { now ->
+    current.copy(title = now.title, artist = listOf(now.artist, current.title).filter { it.isNotBlank() }.joinToString(" · "))
+} ?: current
+
 data class PlayerUiState(
     val current: Song = EMPTY_SONG,
+    // the song a playing station announces in its stream, shown over the station's name
+    val radioNowPlaying: com.aurora.music.data.RadioNowPlaying? = null,
     val queue: List<Song> = emptyList(),
     val isPlaying: Boolean = false,
     val shuffle: Boolean = false,
@@ -741,8 +751,9 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         val md = mi.mediaMetadata
         return Song(
             id = mi.mediaId,
-            title = md.title?.toString() ?: "",
-            artist = md.artist?.toString() ?: "",
+            // a station showing the song it announces is still queued under its own name
+            title = md.queuedTitle(),
+            artist = md.queuedArtist(),
             album = md.albumTitle?.toString() ?: "",
             artworkUrl = md.artworkUri?.toString() ?: "",
             durationSec = md.extras?.getInt("aurora.durationSec") ?: 0,
@@ -874,6 +885,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         _state.update {
             it.copy(
                 current = cur,
+                radioNowPlaying = if (cur.isRadio()) c.currentMediaItem?.mediaMetadata?.extras.radioNowPlaying() else null,
                 timelineDurationSec = (c.duration.coerceAtLeast(0) / 1000).toInt(),
                 isLive = c.isCurrentMediaItemLive || (cur.isRadio() && !cur.isDjSpeech()),
                 hasVideo = (c.currentTracks.isTypeSupported(C.TRACK_TYPE_VIDEO) &&

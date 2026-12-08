@@ -28,7 +28,10 @@ import org.bytedeco.ffmpeg.global.avutil.AV_SAMPLE_FMT_FLT
 import org.bytedeco.ffmpeg.global.avutil.av_dict_free
 import org.bytedeco.ffmpeg.global.avutil.av_dict_get
 import org.bytedeco.ffmpeg.global.avutil.av_dict_iterate
+import org.bytedeco.ffmpeg.global.avutil.AV_OPT_SEARCH_CHILDREN
 import org.bytedeco.ffmpeg.global.avutil.av_dict_set
+import org.bytedeco.ffmpeg.global.avutil.av_free
+import org.bytedeco.ffmpeg.global.avutil.av_opt_get
 import org.bytedeco.ffmpeg.global.avutil.av_get_bytes_per_sample
 import org.bytedeco.ffmpeg.global.avutil.av_get_packed_sample_fmt
 import org.bytedeco.ffmpeg.global.avutil.av_strerror
@@ -43,6 +46,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 internal class FfmpegInput(source: String, http: HttpOptions, val interrupt: AtomicBoolean) : AutoCloseable {
     val description = describe(source)
+    val overHttp = isHttp(source)
     val format: AVFormatContext = avformat_alloc_context() ?: throw DecoderException("Could not allocate a demuxer")
     private var opened = false
     private var closed = false
@@ -56,7 +60,7 @@ internal class FfmpegInput(source: String, http: HttpOptions, val interrupt: Ato
         try {
             format.interrupt_callback().callback(Interrupts)
             val options = AVDictionary(null as Pointer?)
-            if (isHttp(source)) httpOptions(http).forEach { (key, value) -> av_dict_set(options, key, value, 0) }
+            if (overHttp) httpOptions(http).forEach { (key, value) -> av_dict_set(options, key, value, 0) }
             val url = BytePointer(ffmpegUrl(source), Charsets.UTF_8)
             val result = try {
                 io { avformat_open_input(format, url, null, options) }
@@ -109,6 +113,25 @@ internal class FfmpegInput(source: String, http: HttpOptions, val interrupt: Ato
             ?: return null
         val packet = front.attached_pic()
         return ByteArray(packet.size()).also { packet.data().get(it) }
+    }
+
+    // the last block of icy metadata a radio stream sent, which carries the song it is playing; only on the reading thread,
+    // since ffmpeg swaps the block out as it reads
+    fun icyMetadata(): String? {
+        if (!overHttp || format.pb() == null) return null
+        val out = PointerPointer<BytePointer>(1L)
+        try {
+            if (av_opt_get(format, ICY_PACKET, AV_OPT_SEARCH_CHILDREN, out) < 0) return null
+            val text = out.get(BytePointer::class.java, 0) ?: return null
+            if (text.isNull) return null
+            try {
+                return decodeIcy(text.stringBytes).takeIf { it.isNotEmpty() }
+            } finally {
+                av_free(text)
+            }
+        } finally {
+            out.close()
+        }
     }
 
     override fun close() {
@@ -202,6 +225,19 @@ internal fun httpOptions(http: HttpOptions): List<Pair<String, String>> = buildL
         add("reconnect_delay_max" to "5")
     }
 }
+
+private val ICY_PACKET = BytePointer("icy_metadata_packet")
+private val STREAM_TITLE = Regex("StreamTitle='(.*?)';(?=\\s*(?:[A-Za-z]+=|\u0000|$))", RegexOption.DOT_MATCHES_ALL)
+
+// stations send utf-8 more often than not, and latin-1 when they don't
+internal fun decodeIcy(bytes: ByteArray): String {
+    val decoder = Charsets.UTF_8.newDecoder()
+    return runCatching { decoder.decode(java.nio.ByteBuffer.wrap(bytes)).toString() }.getOrElse { String(bytes, Charsets.ISO_8859_1) }
+}
+
+// the song name out of an icy block such as StreamTitle='Artist - Title';StreamUrl='';
+internal fun icyStreamTitle(block: String): String? =
+    STREAM_TITLE.find(block)?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() }
 
 internal fun errorText(code: Int): String {
     val buffer = ByteArray(256)

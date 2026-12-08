@@ -1289,6 +1289,7 @@ class DesktopPlaybackEngine(
             playWhenReady = playWhenReady,
             phase = if (waiting) EnginePhase.BUFFERING else phase,
             live = marker != null && marker.durationMs <= 0,
+            streamTitle = primary?.track?.takeIf { it.entry.uid == marker?.entry?.uid }?.decoder?.streamTitle,
             shuffle = queue.shuffle,
             shuffleRestoreIds = queue.restoreIds,
             repeat = queue.repeat,

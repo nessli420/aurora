@@ -44,9 +44,15 @@ val TrackSort.label: String get() = appString(when (this) {
     TrackSort.DURATION -> R.string.track_sort_duration
 })
 
+// a podcast's episodes sort by when they came out, and the artist and album are the show itself
+val PODCAST_TRACK_SORTS = listOf(TrackSort.CUSTOM, TrackSort.RECENTLY_ADDED, TrackSort.TITLE, TrackSort.DURATION)
+fun trackSortLabel(choice: TrackSort, podcast: Boolean): String =
+    if (podcast && choice == TrackSort.RECENTLY_ADDED) appString(R.string.track_sort_released) else choice.label
+
 /** The funnel on a playlist or Liked Songs; it lights up in the accent while a sort other than custom is on. */
 @Composable
-fun TrackSortButton(order: TrackSortOrder, accent: Color, enabled: Boolean = true, onPick: (TrackSort) -> Unit) {
+fun TrackSortButton(order: TrackSortOrder, accent: Color, enabled: Boolean = true, choices: List<TrackSort> = TrackSort.entries,
+                    label: (TrackSort) -> String = { it.label }, onPick: (TrackSort) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val tint by animateColorAsState(if (order.isDefault) MaterialTheme.colorScheme.onSurfaceVariant else accent, Motion.state(), label = "sortTint")
     Box {
@@ -59,10 +65,10 @@ fun TrackSortButton(order: TrackSortOrder, accent: Color, enabled: Boolean = tru
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             Text(appString(R.string.track_sort_heading), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-            TrackSort.entries.forEach { choice ->
+            choices.forEach { choice ->
                 val active = order.by == choice
                 DropdownMenuItem(
-                    text = { Text(choice.label, fontWeight = if (active) FontWeight.SemiBold else null, color = if (active) accent else Color.Unspecified) },
+                    text = { Text(label(choice), fontWeight = if (active) FontWeight.SemiBold else null, color = if (active) accent else Color.Unspecified) },
                     // the active choice stays open so a second tap can flip it
                     onClick = { onPick(choice); if (!active) open = false },
                     trailingIcon = if (active) ({

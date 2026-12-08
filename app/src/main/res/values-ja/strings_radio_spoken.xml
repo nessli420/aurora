@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="track_sort_released">"リリース日"</string>
+    <string name="spoken_mark_finished">"聴き終わったことにする"</string>
+    <string name="spoken_mark_unfinished">"未完了に戻す"</string>
+    <string name="spoken_finished">"聴き終わった"</string>
+    <string name="spoken_mark_failed">"サーバーを更新できませんでした。接続を確認して、もう一度お試しください。"</string>
+    <string name="spoken_on_your_server">"あなたのサーバー"</string>
+    <string name="spoken_audiobooks_empty">"Audiobookshelf のオーディオブックがここに表示されます。"</string>
+    <string name="radio_find_song">"この曲を探す"</string>
+    <string name="whats_new_radio_title">"ラジオで流れている曲がわかる"</string>
+    <string name="whats_new_radio_body">"曲名を配信している局では、プレーヤーと通知に曲名とアーティストが表示されるようになりました。タイトルをタップすると曲を検索して、プレイリストに保存できます。"</string>
+    <string name="whats_new_audiobookshelf_title">"Audiobookshelf"</string>
+    <string name="whats_new_audiobookshelf_body">"アカウントで Audiobookshelf サーバーを追加すると、そのオーディオブックとポッドキャストを聴けます。本はライブラリのオーディオブック棚にまとまり、番組はポッドキャストに新しいエピソードから表示されます。本やエピソードはメニューから聴き終わったことにできます。"</string>
+    <plurals name="spoken_book_count">
+        <item quantity="one">%1$d 冊</item>
+        <item quantity="other">%1$d 冊</item>
+    </plurals>
+</resources>

@@ -40,6 +40,8 @@ data class LibraryUiState(
     val loading: Boolean = true,
     val refreshing: Boolean = false,
     val albums: List<Album> = emptyList(),
+    // audiobooks and podcast shows the servers file as albums, which get their own screens
+    val spoken: com.aurora.music.data.SpokenShelves = com.aurora.music.data.SpokenShelves(),
     val artists: List<Artist> = emptyList(),
     val playlists: List<Playlist> = emptyList(),
     // the view's playlist folders, null where its source keeps playlists flat
@@ -170,7 +172,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
         if (s.views.none { it.id == id }) return
         selectedView = id
         if (s.view == id) return
-        _state.update { it.copy(view = id, downloads = DownloadedLibrary(), playlists = emptyList(), playlistFolders = null, albums = emptyList(), artists = emptyList(),
+        _state.update { it.copy(view = id, downloads = DownloadedLibrary(), playlists = emptyList(), playlistFolders = null, albums = emptyList(), spoken = com.aurora.music.data.SpokenShelves(), artists = emptyList(),
             songs = emptyList(), sortedSongs = emptyList(), likedSongCount = 0, canLoadMoreSongs = false, songsLoadingMore = false) }
         load()
     }
@@ -213,13 +215,15 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
             val songs = async { repo.songsPage(0, SONG_PAGE, scope) }
             Triple(playlists.await(), albums.await(), artists.await()) to (songs.await() to folders.await())
         }
-        val (playlists, albums, artists) = lists
+        val (playlists, everyAlbum, artists) = lists
+        val spoken = com.aurora.music.data.SpokenShelves.split(everyAlbum)
+        val albums = spoken.albums
         val (songs, folders) = loaded
         songsOffset = SONG_PAGE
         // a view switch while this was loading belongs to the newer load
         if (scope() != scope) return
         _state.update {
-            it.copy(loading = false, playlists = playlists, playlistFolders = folders, albums = albums, artists = artists, songs = songs, songsLoadingMore = false, canLoadMoreSongs = songs.size >= SONG_PAGE, supportsFolders = container.repository.supportsFolders, signedIn = repo.signedIn(scope))
+            it.copy(loading = false, playlists = playlists, playlistFolders = folders, albums = albums, spoken = spoken, artists = artists, songs = songs, songsLoadingMore = false, canLoadMoreSongs = songs.size >= SONG_PAGE, supportsFolders = container.repository.supportsFolders, signedIn = repo.signedIn(scope))
         }
         // warm the full-library cache in the background so the first Play is instant
         fullSongsAsync()

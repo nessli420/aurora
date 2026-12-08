@@ -178,6 +178,7 @@ class PlaybackService : MediaLibraryService() {
         }
 
         player.addListener(serviceListener(player))
+        player.addListener(RadioTitles(player))
 
         // media3 1.5.1 has no default, so without this the notification and lock screen player had no tap target
         val openPlayer = android.app.PendingIntent.getActivity(this, 0, com.aurora.music.AuroraActivity.openPlayer(this),

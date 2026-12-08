@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="track_sort_released">"출시일"</string>
+    <string name="spoken_mark_finished">"다 들음으로 표시"</string>
+    <string name="spoken_mark_unfinished">"안 들음으로 표시"</string>
+    <string name="spoken_finished">"다 들음"</string>
+    <string name="spoken_mark_failed">"서버를 업데이트하지 못했습니다. 연결을 확인하고 다시 시도하세요."</string>
+    <string name="spoken_on_your_server">"내 서버"</string>
+    <string name="spoken_audiobooks_empty">"Audiobookshelf의 오디오북이 여기에 표시됩니다."</string>
+    <string name="radio_find_song">"이 곡 찾기"</string>
+    <string name="whats_new_radio_title">"라디오에서 나오는 곡 확인"</string>
+    <string name="whats_new_radio_body">"곡 제목을 보내는 방송국은 이제 플레이어와 알림에 곡과 아티스트를 표시합니다. 제목을 탭하면 곡을 찾아 플레이리스트에 저장할 수 있습니다."</string>
+    <string name="whats_new_audiobookshelf_title">"Audiobookshelf"</string>
+    <string name="whats_new_audiobookshelf_body">"계정에서 Audiobookshelf 서버를 추가하면 오디오북과 팟캐스트를 들을 수 있습니다. 책은 보관함의 오디오북 칸에 따로 모이고, 프로그램은 팟캐스트에 최신 에피소드부터 표시되며, 책이나 에피소드는 메뉴에서 다 들음으로 표시할 수 있습니다."</string>
+    <plurals name="spoken_book_count">
+        <item quantity="one">%1$d권</item>
+        <item quantity="other">%1$d권</item>
+    </plurals>
+</resources>

@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.player
 
+import com.aurora.music.data.isRadio
 import com.aurora.music.ui.playing.ChapterDialog
 import com.aurora.music.data.SpokenPlayback
 import com.aurora.music.data.SpokenSeek
@@ -963,6 +964,10 @@ internal fun SongTitles(
     }
 }
 
+// the song a playing station announces, and where a tap on it looks the song up
+val LocalRadioNowPlaying = androidx.compose.runtime.compositionLocalOf<com.aurora.music.data.RadioNowPlaying?> { null }
+val LocalSearchFor = androidx.compose.runtime.staticCompositionLocalOf<((String) -> Unit)?> { null }
+
 @Composable
 private fun SongTitleLines(
     song: com.aurora.music.model.Song,
@@ -974,6 +979,17 @@ private fun SongTitleLines(
     gap: Dp,
     fitTitle: Boolean,
 ) {
+    val announced = LocalRadioNowPlaying.current?.takeIf { song.isRadio() }
+    if (announced != null) {
+        // the station's song on top, its artist and the station under it; a click looks the song up
+        val search = LocalSearchFor.current
+        MarqueeTitle(announced.title, titleStyle, fontWeight = titleWeight, onClickLabel = appString(R.string.radio_find_song),
+            onClick = search?.let { { it(announced.query) } }, fit = fitTitle)
+        Spacer(Modifier.height(gap))
+        MarqueeTitle(listOf(announced.artist, song.title).filter { it.isNotBlank() }.joinToString(" · "), artistStyle,
+            MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = null)
+        return
+    }
     val sources = LocalSongSources.current?.takeIf { songMenusFor(song) }
     var menu by remember(song.id) { mutableStateOf<SongMenuPage?>(null) }
     MarqueeTitle(song.title, titleStyle, fontWeight = titleWeight, onClickLabel = appString(R.string.text_go_to_album_e2d3b3), onClick = openAlbum,

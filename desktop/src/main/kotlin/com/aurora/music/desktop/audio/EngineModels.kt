@@ -50,6 +50,8 @@ data class EngineState(
     val playWhenReady: Boolean = false,
     val phase: EnginePhase = EnginePhase.IDLE,
     val live: Boolean = false,
+    // the song a live stream names in its metadata; blank once it names none, null if it never has
+    val streamTitle: String? = null,
     val shuffle: Boolean = false,
     val shuffleRestoreIds: List<String>? = null,
     val repeat: RepeatMode = RepeatMode.OFF,

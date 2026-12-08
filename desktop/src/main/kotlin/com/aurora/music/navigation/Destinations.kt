@@ -67,6 +67,7 @@ object Routes {
     const val AI_PLAYLIST = "ai_playlist"
     const val RADIO = "radio"
     const val PODCASTS = "podcasts"
+    const val AUDIOBOOKS = "audiobooks"
     const val YOUTUBE_DOWNLOAD = "youtube_download"
     const val TAG_EDIT = "tag_edit/{songId}"
     const val LISTENING_MAP = "listening_map"

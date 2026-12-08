@@ -1005,6 +1005,18 @@ private fun Shell(
 
     val startRadio: (Song) -> Unit = { song -> player.startSonicRadio(song) { confirm(it) } }
     val hiddenIndex by container.hiddenSongs.collectAsStateWithLifecycle()
+    // the server keeps the mark; the place kept here follows it so the next play starts where the mark says
+    val spokenFinished: (com.aurora.music.model.Song, Boolean) -> Unit = remember(container) { { song, finished ->
+        scope.launch {
+            val done = try { container.repository.setSpokenFinished(song, finished) }
+                catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { false }
+            if (done) song.spokenPart?.let { container.resumePoints.markSpokenFinished(it.itemId, finished) }
+            else {
+                snackbarHostState.currentSnackbarData?.dismiss()
+                snackbarHostState.showSnackbar(appString(R.string.spoken_mark_failed), duration = androidx.compose.material3.SnackbarDuration.Short)
+            }
+        }
+    } }
     val hideSong: (Song, Boolean) -> Unit = remember(container, player) { { song, hide ->
         val entry = com.aurora.music.data.HiddenSong.of(song)
         scope.launch {
@@ -1037,6 +1049,7 @@ private fun Shell(
         com.aurora.music.ui.components.LocalCanLike provides container.repository::canLikeSong,
         com.aurora.music.ui.components.LocalHiddenSongs provides hiddenIndex,
         com.aurora.music.ui.components.LocalHideSong provides hideSong,
+        com.aurora.music.ui.components.LocalSpokenFinished provides spokenFinished,
         com.aurora.music.ui.components.LocalBlockArtist provides blockArtist,
         LocalFindPlayingSong provides rememberFindPlayingSong(playerState.origin, playerState.hasTrack && !playerState.remote,
             playerState.queue.isNotEmpty()) { collection ->
@@ -1307,8 +1320,19 @@ private fun Shell(
                                 com.aurora.music.ui.screens.radio.RadioScreen(contentPadding = inner, onBack = { navController.popBackStack() }, onPlay = { player.play(it) })
                             }
                             composable(Routes.PODCASTS) {
+                                val libraryVM = viewModel(viewModelStoreOwner = rootOwner) { LibraryViewModel(container) }
+                                LaunchedEffect(libraryVM) { libraryVM.refreshIfStale() }
+                                val libraryState by libraryVM.state.collectAsStateWithLifecycle()
                                 com.aurora.music.ui.screens.podcasts.PodcastsScreen(contentPadding = inner, onBack = { navController.popBackStack() },
-                                    onOpenPodcast = { p -> navController.navigate(Routes.podcastDetail(p.feedUrl, p.displayTitle, p.imageUrl.orEmpty(), p.author.orEmpty())) })
+                                    onOpenPodcast = { p -> navController.navigate(Routes.podcastDetail(p.feedUrl, p.displayTitle, p.imageUrl.orEmpty(), p.author.orEmpty())) },
+                                    serverShows = libraryState.spoken.shows, onOpenShow = { openDetail("album", it.id) })
+                            }
+                            composable(Routes.AUDIOBOOKS) {
+                                val libraryVM = viewModel(viewModelStoreOwner = rootOwner) { LibraryViewModel(container) }
+                                LaunchedEffect(libraryVM) { libraryVM.refreshIfStale() }
+                                val libraryState by libraryVM.state.collectAsStateWithLifecycle()
+                                com.aurora.music.ui.screens.podcasts.AudiobooksScreen(contentPadding = inner, books = libraryState.spoken.audiobooks,
+                                    loading = libraryState.loading, onBack = { navController.popBackStack() }, onOpenBook = { openDetail("album", it.id) })
                             }
                             composable(Routes.PODCAST_DETAIL, arguments = listOf(navArgument("feed") { defaultValue = "" }, navArgument("title") { defaultValue = "" },
                                 navArgument("image") { defaultValue = "" }, navArgument("author") { defaultValue = "" })) { entry ->
@@ -1441,6 +1465,7 @@ private fun Shell(
                                                 onAiDj = openAiDj.takeIf { player.aiDj != null },
                                                 aiDjDetail = aiDjState?.takeIf { it.active }?.let { com.aurora.music.ui.screens.aidj.aiDjLabel(it) } ?: appString(R.string.ai_dj_tile_detail),
                                                 onOpenPodcasts = { navController.navigate(Routes.PODCASTS) },
+                                                onOpenAudiobooks = { navController.navigate(Routes.AUDIOBOOKS) },
                                                 onOpenYouTubeDownload = { navController.navigate(Routes.YOUTUBE_DOWNLOAD) },
                                                 onPlayCollection = { id, kind ->
                                                     scope.launch {
@@ -1776,7 +1801,17 @@ private fun Shell(
                     enter = slideInVertically(tween(MotionTokens.SLOW, easing = Motion.Emphasized)) { it } + fadeIn(Motion.enter()),
                     exit = slideOutVertically(Motion.exit(MotionTokens.STANDARD)) { it } + fadeOut(Motion.exit(MotionTokens.STANDARD)),
                 ) {
-                    LivePlayer(player) { live -> PlayerScreen(
+                    val searchVM = viewModel(viewModelStoreOwner = rootOwner) { SearchViewModel(container) }
+                    // the song a station announces opens in search, where it can be played or saved
+                    val searchFor = remember(searchVM) {
+                        { query: String ->
+                            searchVM.onQuery(query)
+                            player.setExpanded(false)
+                            showVisualizer = false
+                            navigateTopLevel(Routes.SEARCH)
+                        }
+                    }
+                    LivePlayer(player, searchFor) { live -> PlayerScreen(
                         state = live,
                         onOpenMix = openMix,
                         video = player.video.collectAsStateWithLifecycle().value,
@@ -1979,9 +2014,12 @@ private const val SCRUB_SECONDS_PER_SECOND = 12f
 
 // position moves ten times a second, so only the views that show it read the live state
 @Composable
-private fun LivePlayer(player: PlayerController, content: @Composable (PlayerUiState) -> Unit) {
+private fun LivePlayer(player: PlayerController, searchFor: ((String) -> Unit)? = null, content: @Composable (PlayerUiState) -> Unit) {
     val state by player.state.collectAsStateWithLifecycle()
-    content(state)
+    androidx.compose.runtime.CompositionLocalProvider(
+        com.aurora.music.ui.screens.player.LocalRadioNowPlaying provides state.radioNowPlaying,
+        com.aurora.music.ui.screens.player.LocalSearchFor provides searchFor,
+    ) { content(state) }
 }
 
 // the dock bar moves under a pixel per tick, so it follows the position in half seconds
