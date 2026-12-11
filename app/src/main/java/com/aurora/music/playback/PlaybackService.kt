@@ -151,7 +151,7 @@ class PlaybackService : MediaLibraryService() {
         networkMedia = NetworkMediaPreparer(this, dataSourceFactory, container.settingsStore.processingSettings,
             { processing.currentImpulse }, { processing.rackImpulses }, { networkDisposed })
         val mediaSourceFactory = YoutubeMediaSourceFactory(
-            androidx.media3.exoplayer.source.DefaultMediaSourceFactory(dataSourceFactory, DsdExtractorsFactory(rawOutput = output.dsdWire != null)), resolver,
+            androidx.media3.exoplayer.source.DefaultMediaSourceFactory(dataSourceFactory, DsdExtractorsFactory(LocalMp3ExtractorsFactory(), rawOutput = output.dsdWire != null)), resolver,
             preferred = { PreferredPlayback.resolve(this, container.repository, it, container::localCopy) }, prepare = { container.audioCache.prepare(cueClipped(it)) },
             soundcloud = container::resolveSoundCloud, standIn = container::playOrStandIn)
 
