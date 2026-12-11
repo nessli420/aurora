@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="match_hint_sources">"“%1$s” için çalınacak YouTube videosunu veya SoundCloud parçasını seç. Aurora bunu bu parçanın göründüğü her yerde hatırlar."</string>
+    <string name="match_search_sources">"YouTube ve SoundCloud’da Ara"</string>
+    <string name="whats_new_match_soundcloud_title">"SoundCloud Sürümü Seç"</string>
+    <string name="whats_new_match_soundcloud_body">"Bir şarkı yanlış sürümle çaldığında “Yanlış şarkı mı? Başkasını seç” artık YouTube videolarının yanında SoundCloud parçalarını da gösteriyor. Aurora seçimini şarkının göründüğü her yerde hatırlar."</string>
+</resources>

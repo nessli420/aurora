@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="match_hint_sources">"Kies de YouTube-video of SoundCloud-track die voor ‘%1$s’ moet spelen. Aurora onthoudt dit overal waar dit nummer voorkomt."</string>
+    <string name="match_search_sources">"YouTube en SoundCloud doorzoeken"</string>
+    <string name="whats_new_match_soundcloud_title">"Kies een SoundCloud-versie"</string>
+    <string name="whats_new_match_soundcloud_body">"Speelt een nummer in de verkeerde versie, dan toont ‘Verkeerd nummer? Kies een ander’ nu SoundCloud-tracks naast YouTube-video’s. Aurora onthoudt je keuze overal waar het nummer voorkomt."</string>
+</resources>

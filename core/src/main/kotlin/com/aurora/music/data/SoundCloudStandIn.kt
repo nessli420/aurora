@@ -19,8 +19,16 @@ class SoundCloudStandIn(
     // a refused search (bot check, offline) pauses soundcloud: asking on every song only deepens a block
     @Volatile private var downUntil = 0L
 
-    suspend fun <T : Any> play(song: Song, youtube: suspend () -> T?, standIn: (String) -> T): T? =
-        if (preferred()) stream(song)?.let(standIn) ?: youtube() else youtube() ?: stream(song)?.let(standIn)
+    // [chosen] is the soundcloud track the listener picked for this song; it plays first, and the usual order covers it failing
+    suspend fun <T : Any> play(song: Song, youtube: suspend () -> T?, chosen: String? = null, standIn: (String) -> T): T? {
+        chosen?.let { id -> chosenStream(id)?.let { return standIn(it) } }
+        return if (preferred()) stream(song)?.let(standIn) ?: youtube() else youtube() ?: stream(song)?.let(standIn)
+    }
+
+    private suspend fun chosenStream(id: String): String? {
+        val source = try { soundcloud() } catch (e: CancellationException) { throw e } catch (_: Exception) { null } ?: return null
+        return open(source, id)
+    }
 
     suspend fun stream(song: Song): String? {
         if (song.title.isBlank() || song.durationSec <= 0 || now() < downUntil) return null

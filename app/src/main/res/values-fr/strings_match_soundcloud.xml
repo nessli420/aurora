@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="match_hint_sources">"Choisissez la vidéo YouTube ou le titre SoundCloud à lire pour « %1$s ». Aurora s’en souvient partout où ce titre apparaît."</string>
+    <string name="match_search_sources">"Rechercher sur YouTube et SoundCloud"</string>
+    <string name="whats_new_match_soundcloud_title">"Choisir une version SoundCloud"</string>
+    <string name="whats_new_match_soundcloud_body">"Quand un titre se lance dans la mauvaise version, « Mauvais titre ? En choisir un autre » affiche maintenant les titres SoundCloud à côté des vidéos YouTube. Aurora retient votre choix partout où le titre apparaît."</string>
+</resources>

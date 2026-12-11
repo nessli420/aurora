@@ -252,6 +252,9 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
             ?.let { com.aurora.music.playback.YoutubeResolver.PlaybackStream(it) }
     }
 
+    // full soundcloud copies a matched track can play instead of its youtube video; null without a soundcloud source
+    suspend fun soundcloudMatches(query: String): List<Song>? = soundcloudSource()?.fullTracks(query)
+
     private suspend fun soundcloudSource() = backend as? SoundCloudBackend ?: backends.catalogue(ServerType.SOUNDCLOUD) as? SoundCloudBackend
     private val soundcloudStandIn by lazy {
         SoundCloudStandIn(::soundcloudSource, relaxed = { catalogueMatch.value.relaxed }, preferred = { preferSoundCloud.value })
@@ -260,7 +263,8 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     suspend fun playOrStandIn(item: androidx.media3.common.MediaItem, youtube: suspend () -> com.aurora.music.playback.YoutubeResolver.PlaybackStream?): com.aurora.music.playback.YoutubeResolver.PlaybackStream? {
         val meta = item.mediaMetadata
         val song = Song(item.mediaId, meta.title?.toString().orEmpty(), meta.artist?.toString().orEmpty(), "", "", meta.extras?.getInt("aurora.durationSec") ?: 0)
-        return soundcloudStandIn.play(song, youtube) { com.aurora.music.playback.YoutubeResolver.PlaybackStream(it) }
+        val chosen = TrackChoices.matchKey(item.localConfiguration?.uri?.toString().orEmpty())?.let { trackChoices.matchFor(it)?.soundcloudTrack }
+        return soundcloudStandIn.play(song, youtube, chosen) { com.aurora.music.playback.YoutubeResolver.PlaybackStream(it) }
     }
 
     fun report(message: String) { _sourceErrors.tryEmit(message) }
@@ -357,7 +361,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
 
     val trackChoices = TrackChoices(appContext.filesDir)
     val youtubeResolver by lazy {
-        com.aurora.music.playback.YoutubeResolver(http, java.io.File(appContext.cacheDir, "youtube-streams.json")) { trackChoices.matchFor(it)?.videoId }
+        com.aurora.music.playback.YoutubeResolver(http, java.io.File(appContext.cacheDir, "youtube-streams.json")) { trackChoices.matchFor(it)?.youtubeId }
     }
     val youtubeMusicCredentials = WebCredentials.youtubeMusic(appContext)
     val spotifyCredentials = WebCredentials.spotify(appContext)

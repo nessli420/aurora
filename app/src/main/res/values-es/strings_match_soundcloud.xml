@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="match_hint_sources">"Elige el vídeo de YouTube o la pista de SoundCloud que debe sonar para «%1$s». Aurora lo recuerda en todos los lugares donde aparece esta pista."</string>
+    <string name="match_search_sources">"Buscar en YouTube y SoundCloud"</string>
+    <string name="whats_new_match_soundcloud_title">"Elige una copia de SoundCloud"</string>
+    <string name="whats_new_match_soundcloud_body">"Cuando una canción suena en la versión equivocada, «¿Canción equivocada? Elige otra» ahora muestra pistas de SoundCloud junto a los vídeos de YouTube. Aurora recuerda tu elección en todos los lugares donde aparece la canción."</string>
+</resources>

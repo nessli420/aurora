@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="match_hint_sources">"اختر فيديو YouTube أو مقطع SoundCloud الذي يجب أن يُشغَّل لـ «%1$s». يتذكره Aurora في كل مكان يظهر فيه هذا المقطع."</string>
+    <string name="match_search_sources">"البحث في YouTube وSoundCloud"</string>
+    <string name="whats_new_match_soundcloud_title">"اختر نسخة من SoundCloud"</string>
+    <string name="whats_new_match_soundcloud_body">"عندما تُشغَّل نسخة خاطئة من أغنية، يعرض «أغنية خاطئة؟ اختر أخرى» الآن مقاطع SoundCloud بجانب فيديوهات YouTube. يتذكر Aurora اختيارك في كل مكان تظهر فيه الأغنية."</string>
+</resources>

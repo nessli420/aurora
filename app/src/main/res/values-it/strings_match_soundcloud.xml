@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="match_hint_sources">"Scegli il video YouTube o la traccia SoundCloud da riprodurre per «%1$s». Aurora lo ricorda ovunque compaia questo brano."</string>
+    <string name="match_search_sources">"Cerca su YouTube e SoundCloud"</string>
+    <string name="whats_new_match_soundcloud_title">"Scegli una copia da SoundCloud"</string>
+    <string name="whats_new_match_soundcloud_body">"Quando un brano parte nella versione sbagliata, «Brano sbagliato? Scegline un altro» ora mostra le tracce SoundCloud accanto ai video YouTube. Aurora ricorda la tua scelta ovunque compaia il brano."</string>
+</resources>

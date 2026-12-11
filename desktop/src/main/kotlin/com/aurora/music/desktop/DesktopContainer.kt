@@ -144,7 +144,7 @@ class DesktopContainer(
     val guestLikes = com.aurora.music.data.GuestLikes(paths.local)
     val spotifyWeb = com.aurora.music.desktop.web.SpotifyWebBridge(java.io.File(paths.local, "web"))
     val trackChoices = com.aurora.music.data.TrackChoices(paths.local)
-    val youtubeResolver by lazy { com.aurora.music.desktop.youtube.YoutubeResolver(http) { trackChoices.matchFor(it)?.videoId } }
+    val youtubeResolver by lazy { com.aurora.music.desktop.youtube.YoutubeResolver(http) { trackChoices.matchFor(it)?.youtubeId } }
 
     init {
         com.aurora.music.desktop.web.Chromium.configure(java.io.File(paths.local, "chromium"))
@@ -181,6 +181,9 @@ class DesktopContainer(
         return youtubeResolver.resolveSentinel("aurora-yt://sc$id?q=$query&dur=${song.durationSec}")
     }
 
+    // full soundcloud copies a matched track can play instead of its youtube video; null without a soundcloud source
+    suspend fun soundcloudMatches(query: String): List<Song>? = soundcloudSource()?.fullTracks(query)
+
     private suspend fun soundcloudSource() = backend as? com.aurora.music.data.SoundCloudBackend
         ?: backends.catalogue(ServerType.SOUNDCLOUD) as? com.aurora.music.data.SoundCloudBackend
     private val preferSoundCloud = settingsStore.playbackPrefs.map { it.preferSoundCloud }.stateIn(scope, SharingStarted.Eagerly, false)
@@ -207,7 +210,8 @@ class DesktopContainer(
             AudiobookshelfMediaAccess.marked(url) -> audioCache.authenticatedStream(url)
             url.startsWith("aurora-yt:") -> runBlocking {
                 soundcloudStandIn.play(song, { youtubeResolver.resolveSentinel(url)
-                    ?.let { com.aurora.music.desktop.audio.ResolvedStream(it, userAgent = com.aurora.music.desktop.youtube.YoutubeResolver.USER_AGENT) } }
+                    ?.let { com.aurora.music.desktop.audio.ResolvedStream(it, userAgent = com.aurora.music.desktop.youtube.YoutubeResolver.USER_AGENT) } },
+                    com.aurora.music.data.TrackChoices.matchKey(url)?.let { trackChoices.matchFor(it)?.soundcloudTrack },
                 ) { com.aurora.music.desktop.audio.ResolvedStream(it) }
             } ?: throw java.io.IOException(appString(R.string.stand_in_skipped, song.title))
             url.startsWith("aurora-sc:") -> resolveSoundCloud(song)?.let { com.aurora.music.desktop.audio.ResolvedStream(it) }

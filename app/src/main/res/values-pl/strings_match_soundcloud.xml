@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="match_hint_sources">"Wybierz film z YouTube lub utwór z SoundCloud, który ma grać dla „%1$s”. Aurora zapamięta to wszędzie, gdzie pojawia się ten utwór."</string>
+    <string name="match_search_sources">"Szukaj w YouTube i SoundCloud"</string>
+    <string name="whats_new_match_soundcloud_title">"Wybierz wersję z SoundCloud"</string>
+    <string name="whats_new_match_soundcloud_body">"Gdy utwór gra w złej wersji, „Zły utwór? Wybierz inny” pokazuje teraz utwory z SoundCloud obok filmów z YouTube. Aurora zapamięta Twój wybór wszędzie, gdzie pojawia się ten utwór."</string>
+</resources>

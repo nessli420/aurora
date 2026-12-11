@@ -54,4 +54,16 @@ class TrackChoicesTest {
         assertEquals("dQw4w9WgXcQ", reopened.matchFor("4uLU6hMCjMI75M1A2tKUQC")?.videoId)
         assertTrue(reopened.isHidden("playlist", "mix", "b"))
     }
+
+    @Test fun aSoundcloudChoiceIsNotAYoutubeVideoAndOldChoicesStayYoutube() {
+        val old = gson.fromJson("""{"videoId":"dQw4w9WgXcQ","title":"t","artist":"a","durationSec":1}""", MatchChoice::class.java)
+        assertEquals("dQw4w9WgXcQ", old.youtubeId)
+        assertNull(old.soundcloudTrack)
+        val picked = MatchChoice(title = "Block Scholars", artist = "Taisei Iwasaki", durationSec = 211, soundcloudId = "123")
+        assertNull(picked.youtubeId)
+        assertEquals("123", picked.soundcloudTrack)
+        assertEquals(picked, gson.fromJson(gson.toJson(picked), MatchChoice::class.java))
+    }
+
+    private val gson = com.google.gson.Gson()
 }

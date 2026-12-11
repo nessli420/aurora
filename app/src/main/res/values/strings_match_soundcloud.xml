@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="match_hint_sources">"Pick the YouTube video or SoundCloud track “%1$s” should play. Aurora remembers it everywhere this track appears."</string>
+    <string name="match_search_sources">"Search YouTube And SoundCloud"</string>
+    <string name="whats_new_match_soundcloud_title">"Pick a SoundCloud Copy"</string>
+    <string name="whats_new_match_soundcloud_body">"When a song plays the wrong version, “Wrong Song? Pick Another” now lists SoundCloud tracks next to YouTube videos. Aurora remembers your pick everywhere the song appears."</string>
+</resources>

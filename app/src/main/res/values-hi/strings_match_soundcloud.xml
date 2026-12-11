@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="match_hint_sources">"“%1$s” के लिए चलने वाला YouTube वीडियो या SoundCloud ट्रैक चुनें। Aurora इसे हर जगह याद रखता है जहाँ यह ट्रैक दिखता है।"</string>
+    <string name="match_search_sources">"YouTube और SoundCloud पर खोजें"</string>
+    <string name="whats_new_match_soundcloud_title">"SoundCloud वर्शन चुनें"</string>
+    <string name="whats_new_match_soundcloud_body">"जब कोई गाना गलत वर्शन में चले, तो “गलत गाना? दूसरा चुनें” अब YouTube वीडियो के साथ SoundCloud ट्रैक भी दिखाता है। Aurora आपकी पसंद हर जगह याद रखता है जहाँ वह गाना दिखता है।"</string>
+</resources>

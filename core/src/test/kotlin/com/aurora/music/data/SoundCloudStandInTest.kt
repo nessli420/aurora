@@ -41,6 +41,19 @@ class SoundCloudStandInTest {
         assertEquals(listOf("/tracks/1"), api.asked.filter { it.startsWith("/tracks/") })
     }
 
+    @Test fun aChosenTrackPlaysFirstAndYoutubeCoversItFailing() = runBlocking {
+        val api = Api(listOf(track(1, "Loving Machine", "TV Girl", 227), track(7, "Something Else", "uploader", 100)))
+        var asked = 0
+        val standIn = standIn(api)
+        assertEquals("https://playback.example/hls.m3u8", standIn.play(song, { asked++; "youtube" }, chosen = "7") { it })
+        assertEquals(0, asked)
+        assertEquals(listOf("/tracks/7"), api.asked.filter { it.startsWith("/tracks/") })
+        assertEquals(0, api.searches())
+        // a chosen track that no longer opens leaves the song to its automatic match
+        val gone = Api(listOf(track(1, "Loving Machine", "TV Girl", 227, coding(snipped = true)), track(7, "Something Else", "uploader", 100, coding(snipped = true))))
+        assertEquals("youtube", standIn(gone).play(song, { "youtube" }, chosen = "7") { it })
+    }
+
     @Test fun preferredSoundcloudPlaysFirstAndYoutubeCoversAPreviewOnlyCopy() = runBlocking {
         val full = Api(listOf(track(1, "Loving Machine", "TV Girl", 227)))
         var asked = 0

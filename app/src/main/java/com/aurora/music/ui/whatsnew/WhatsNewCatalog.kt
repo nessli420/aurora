@@ -50,6 +50,8 @@ object WhatsNewCatalog {
                 WhatsNewFeature(Icons.Filled.Radio, R.string.whats_new_radio_title, R.string.whats_new_radio_body, Routes.RADIO),
                 WhatsNewFeature(Icons.AutoMirrored.Filled.MenuBook, R.string.whats_new_audiobookshelf_title, R.string.whats_new_audiobookshelf_body,
                     Routes.SETTINGS_ACCOUNTS),
+                // picked from the playing song's menu, so there is no screen to open
+                WhatsNewFeature(Icons.Filled.Search, R.string.whats_new_match_soundcloud_title, R.string.whats_new_match_soundcloud_body),
             ),
         ),
         WhatsNewRelease(

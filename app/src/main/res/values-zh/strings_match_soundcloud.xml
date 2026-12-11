@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="match_hint_sources">"选择“%1$s”要播放的 YouTube 视频或 SoundCloud 曲目。Aurora 会在这首曲目出现的所有地方记住它。"</string>
+    <string name="match_search_sources">"搜索 YouTube 和 SoundCloud"</string>
+    <string name="whats_new_match_soundcloud_title">"选择 SoundCloud 版本"</string>
+    <string name="whats_new_match_soundcloud_body">"当歌曲播放了错误的版本时，“歌曲不对？选择其他歌曲”现在会在 YouTube 视频旁列出 SoundCloud 曲目。Aurora 会在这首歌出现的所有地方记住你的选择。"</string>
+</resources>

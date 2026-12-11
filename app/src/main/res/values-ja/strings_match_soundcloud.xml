@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="match_hint_sources">"「%1$s」で再生する YouTube 動画または SoundCloud のトラックを選んでください。Aurora はこの曲が表示されるすべての場所でそれを記憶します。"</string>
+    <string name="match_search_sources">"YouTube と SoundCloud を検索"</string>
+    <string name="whats_new_match_soundcloud_title">"SoundCloud の音源を選ぶ"</string>
+    <string name="whats_new_match_soundcloud_body">"曲が違うバージョンで再生されたとき、「違う曲ですか？別の曲を選ぶ」に YouTube 動画と並んで SoundCloud のトラックも表示されるようになりました。Aurora は選んだ音源を、その曲が表示されるすべての場所で記憶します。"</string>
+</resources>

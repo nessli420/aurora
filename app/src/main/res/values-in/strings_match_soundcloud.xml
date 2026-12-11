@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="match_hint_sources">"Pilih video YouTube atau trek SoundCloud yang diputar untuk “%1$s”. Aurora mengingatnya di mana pun trek ini muncul."</string>
+    <string name="match_search_sources">"Cari di YouTube dan SoundCloud"</string>
+    <string name="whats_new_match_soundcloud_title">"Pilih Versi SoundCloud"</string>
+    <string name="whats_new_match_soundcloud_body">"Saat lagu diputar dalam versi yang salah, “Lagu salah? Pilih yang lain” kini menampilkan trek SoundCloud di samping video YouTube. Aurora mengingat pilihanmu di mana pun lagu itu muncul."</string>
+</resources>

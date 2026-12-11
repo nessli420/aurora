@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="match_hint_sources">"Выберите видео на YouTube или трек на SoundCloud, который будет играть для «%1$s». Aurora запомнит выбор везде, где встречается этот трек."</string>
+    <string name="match_search_sources">"Поиск на YouTube и SoundCloud"</string>
+    <string name="whats_new_match_soundcloud_title">"Выберите версию с SoundCloud"</string>
+    <string name="whats_new_match_soundcloud_body">"Если трек играет не в той версии, в меню «Не тот трек? Выбрать другой» теперь есть треки с SoundCloud рядом с видео на YouTube. Aurora запомнит выбор везде, где встречается этот трек."</string>
+</resources>

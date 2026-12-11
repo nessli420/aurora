@@ -11,7 +11,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.io.File
 
-data class MatchChoice(val videoId: String = "", val title: String = "", val artist: String = "", val durationSec: Int = 0)
+// the recording a matched track plays: a youtube video, or a soundcloud track when [soundcloudId] is set
+data class MatchChoice(val videoId: String = "", val title: String = "", val artist: String = "", val durationSec: Int = 0, val soundcloudId: String = "") {
+    val youtubeId: String? get() = videoId.takeIf { it.isNotBlank() && soundcloudId.isBlank() }
+    val soundcloudTrack: String? get() = soundcloudId.takeIf { it.isNotBlank() }
+}
 
 // what the listener decided for single tracks: the video a matched track plays, and the songs a playlist leaves out
 class TrackChoices(dir: File, private val persist: (File, ByteArray) -> Unit = ::persistBackupFileAtomically) {
