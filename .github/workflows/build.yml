@@ -96,3 +96,55 @@ jobs:
         with:
           name: android-test-reports
           path: app/build/reports/tests
+
+  # signed apk, for version tags and manual runs
+  android-release:
+    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      AURORA_KEYSTORE_PASSWORD: ${{ secrets.AURORA_KEYSTORE_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Require compose-stability.conf
+        run: |
+          if [ ! -f compose-stability.conf ]; then
+            echo "::error::compose-stability.conf is not in the repo; commit it before building a release."
+            exit 1
+          fi
+
+      - name: Fetch libFLAC
+        run: git clone --depth=1 --branch 1.5.0 https://github.com/xiph/flac.git decent/decent-media3-decoder-flac/src/main/jni/libflac
+
+      # without the key gradle would quietly produce an unsigned apk
+      - name: Restore signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.AURORA_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$AURORA_KEYSTORE_PASSWORD" ]; then
+            echo "::error::Set the AURORA_KEYSTORE_BASE64 and AURORA_KEYSTORE_PASSWORD secrets."
+            exit 1
+          fi
+          mkdir -p keystore
+          echo "$KEYSTORE_BASE64" | base64 --decode > keystore/aurora-release.jks
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Build signed APK
+        run: |
+          args=()
+          if [ "$GITHUB_REF_TYPE" = tag ]; then args+=("-PreleaseTag=$GITHUB_REF_NAME"); fi
+          bash ./gradlew --no-daemon "${args[@]}" :app:assembleRelease
+          version=$(grep '^versionName=' version.properties | cut -d= -f2 | tr -d '\r')
+          mv app/build/outputs/apk/release/app-release.apk "app/build/outputs/apk/release/Aurora-$version.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aurora-android-release
+          path: app/build/outputs/apk/release/Aurora-*.apk
+          if-no-files-found: error
