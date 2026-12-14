@@ -1,0 +1,98 @@
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+    tags: ['V*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Test
+        run: ./gradlew.bat --no-daemon --continue "-Paurora.desktopOnly=true" :core:test :desktop:test
+
+      # installers are still built when a test fails
+      - name: Build installers
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          args=(-Paurora.desktopOnly=true)
+          if [ "$GITHUB_REF_TYPE" = tag ]; then args+=("-PreleaseTag=$GITHUB_REF_NAME"); fi
+          ./gradlew --no-daemon "${args[@]}" :desktop:packageMsi :desktop:packageExe
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: aurora-windows
+          path: |
+            desktop/build/compose/binaries/main/msi/*.msi
+            desktop/build/compose/binaries/main/exe/*.exe
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: windows-test-reports
+          path: |
+            core/build/reports/tests
+            desktop/build/reports/tests
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch libFLAC
+        run: git clone --depth=1 --branch 1.5.0 https://github.com/xiph/flac.git decent/decent-media3-decoder-flac/src/main/jni/libflac
+
+      # an empty file only costs some compose performance, fine for tests and debug builds
+      - name: Check compose-stability.conf
+        run: |
+          if [ ! -f compose-stability.conf ]; then
+            echo "::warning::compose-stability.conf is not in the repo, using an empty one."
+            touch compose-stability.conf
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Test
+        run: bash ./gradlew --no-daemon --continue :app:testDebugUnitTest
+
+      - name: Build APK
+        if: ${{ !cancelled() }}
+        run: bash ./gradlew --no-daemon :app:assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: aurora-android-debug
+          path: app/build/outputs/apk/debug/*.apk
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: android-test-reports
+          path: app/build/reports/tests
