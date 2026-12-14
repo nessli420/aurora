@@ -16,4 +16,5 @@ keystore.properties
 /notes/
 /memory/
 /memories/
+/_local/
 .claude/
