@@ -1,0 +1,19 @@
+# build output
+build/
+.gradle/
+.kotlin/
+.cxx/
+
+# machine settings and signing
+local.properties
+keystore.properties
+/keystore/
+*.jks
+*.keystore
+
+# local notes and memory, markdown already tracked stays tracked
+*.md
+/notes/
+/memory/
+/memories/
+.claude/
