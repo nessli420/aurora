@@ -161,12 +161,12 @@ class SignInScreenTest {
 
     @Test fun plexAsksOnlyForATokenAndLinksToHelp() {
         scene("sign-in-plex").use { scene ->
-            scene.click(549f, 520f)
+            scene.click(549f, 589f)
             assertEquals(ServerType.PLEX, vm.state.value.type)
             vm.onHost("https://plex.local:32400")
             assertEquals("https://", vm.state.value.scheme)
             assertEquals("plex.local:32400", vm.state.value.host)
-            scene.settle(200)
+            scene.settle()
             scene.click(549f, 627f)
             assertEquals(AuthStep.CREDENTIALS, vm.state.value.step)
             scene.shot()
