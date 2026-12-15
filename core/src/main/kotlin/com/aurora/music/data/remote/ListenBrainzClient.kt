@@ -1,5 +1,6 @@
 package com.aurora.music.data.remote
 
+import com.aurora.music.data.SubmitResult
 import okhttp3.OkHttpClient
 import retrofit2.Response
 import retrofit2.Retrofit
@@ -49,7 +50,18 @@ class ListenBrainzClient(http: OkHttpClient? = null) {
         runCatching { api.submit(auth(token), LbSubmit("playing_now", listOf(LbListen(track_metadata = LbTrackMeta(artist, track, release))))) }
     }
 
-    suspend fun listen(token: String, artist: String, track: String, release: String?, listenedAtSec: Long) {
-        runCatching { api.submit(auth(token), LbSubmit("single", listOf(LbListen(listenedAtSec, LbTrackMeta(artist, track, release))))) }
+    suspend fun listen(token: String, artist: String, track: String, release: String?, listenedAtSec: Long): SubmitResult = try {
+        val r = api.submit(auth(token), LbSubmit("single", listOf(LbListen(listenedAtSec, LbTrackMeta(artist, track, release)))))
+        when {
+            r.isSuccessful -> SubmitResult.SENT
+            r.code() == 429 || r.code() >= 500 -> SubmitResult.RETRY
+            else -> SubmitResult.REJECTED
+        }
+    } catch (e: java.io.IOException) {
+        SubmitResult.RETRY
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        SubmitResult.REJECTED
     }
 }

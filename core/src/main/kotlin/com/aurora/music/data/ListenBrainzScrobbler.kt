@@ -5,20 +5,30 @@ import com.aurora.music.model.Song
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.io.File
 
 class ListenBrainzScrobbler(
     private val store: SettingsStore,
     private val scope: CoroutineScope,
     private val client: ListenBrainzClient = ListenBrainzClient(),
+    queueFile: File? = null,
 ) {
     @Volatile private var token: String? = null
     @Volatile private var enabled: Boolean = true
+
+    // listens that could not be sent, retried when the connection is back
+    private val pending = ScrobbleQueue(scope, queueFile, ready = { token != null && enabled }) { item ->
+        val t = token
+        if (t == null) SubmitResult.RETRY
+        else client.listen(t, item.artist, item.title, item.album, item.startedAtSec)
+    }
 
     init {
         scope.launch {
             store.listenBrainz.collect { acct ->
                 token = acct.token.ifBlank { null }
                 enabled = acct.enabled
+                pending.flush()
             }
         }
     }
@@ -33,7 +43,10 @@ class ListenBrainzScrobbler(
         return true
     }
 
-    suspend fun disconnect() = store.clearListenBrainz()
+    suspend fun disconnect() {
+        pending.clear()
+        store.clearListenBrainz()
+    }
 
     fun nowPlaying(song: Song) {
         val t = token ?: return
@@ -49,7 +62,7 @@ class ListenBrainzScrobbler(
         if (!enabled || song.title.isBlank() || song.artist.isBlank()) return
         scope.launch {
             val artist = store.artistSeparators.first().split(song.artist).first()
-            client.listen(t, artist, song.title, song.album.ifBlank { null }, startedAtMs / 1000)
+            pending.add(PendingScrobble(artist, song.title, song.album.ifBlank { null }, startedAtMs / 1000))
         }
     }
 }
