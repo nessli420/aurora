@@ -218,7 +218,7 @@ class ProductionSerialRack private constructor(
             require(rack.nodes.sumOf(ProcessingRackCodec::sectionCount) <= ProcessingRackCodec.MAX_BIQUAD_SECTIONS)
             require(rack.nodes.all { it.audio.dspParametric.size <= ProcessingRackCodec.MAX_PARAMETRIC_BANDS })
             require(rack.nodes.all { it.wet.isFinite() && it.wet in 0f..1f && it.audio.dspGraphicBands.size <= 31 })
-            require(rack.nodes.none { it.kind == RackNodeKind.LEGACY_DSP && it.audio.dspParametric.size > 12 })
+            require(rack.nodes.none { it.kind == RackNodeKind.LEGACY_DSP && it.audio.dspParametric.size > ProcessingRackCodec.MAX_LEGACY_PARAMETRIC_BANDS })
             require(rack.nodes.all { it.kind == RackNodeKind.EQ || it.eqChannel == RackEqChannel.BOTH })
             val format = AudioStreamFormat(sampleRate, ChannelLayout.STEREO)
             val nodes = rack.nodes.map { spec -> when (spec.kind) {
