@@ -1,100 +1,107 @@
 package com.aurora.music.data
 
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicBoolean
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class ScrobbleQueueTest {
     @get:Rule val tmp = TemporaryFolder()
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    @After fun stop() = scope.cancel()
 
     private val now = 1_800_000_000L
     private fun listen(title: String, at: Long = now) = PendingScrobble("Artist", title, null, at)
 
-    private fun TestScope.queue(
-        file: java.io.File?, ready: () -> Boolean = { true }, send: suspend (PendingScrobble) -> SubmitResult,
-    ) = ScrobbleQueue(this, file, nowSec = { now }, retryDelaysMs = listOf(1_000, 2_000), ready = ready, send = send)
+    private fun queue(
+        file: java.io.File? = null, ready: () -> Boolean = { true }, send: suspend (PendingScrobble) -> SubmitResult,
+    ) = ScrobbleQueue(scope, file, nowSec = { now }, retryDelaysMs = listOf(10, 20), ready = ready, send = send)
 
-    @Test fun sendsAtOnceWhenOnline() = runTest {
-        val sent = mutableListOf<String>()
-        val q = queue(null) { sent += it.title; SubmitResult.SENT }
-        q.add(listen("a"))
-        advanceUntilIdle()
-        assertEquals(listOf("a"), sent)
-        assertEquals(0, q.size)
+    private fun eventually(check: () -> Boolean) {
+        val end = System.nanoTime() + 10_000_000_000L
+        while (!check()) {
+            if (System.nanoTime() > end) throw AssertionError("condition not reached in time")
+            Thread.sleep(5)
+        }
     }
 
-    @Test fun keepsListensWhileOfflineAndSendsThemInOrderOnceBack() = runTest {
-        var online = false
-        val sent = mutableListOf<String>()
-        val q = queue(null) { if (online) { sent += it.title; SubmitResult.SENT } else SubmitResult.RETRY }
+    @Test fun sendsAtOnceWhenOnline() {
+        val sent = CopyOnWriteArrayList<String>()
+        val q = queue { sent += it.title; SubmitResult.SENT }
+        q.add(listen("a"))
+        eventually { q.size == 0 }
+        assertEquals(listOf("a"), sent.toList())
+    }
+
+    @Test fun keepsListensWhileOfflineAndSendsThemInOrderOnceBack() {
+        val online = AtomicBoolean(false)
+        val attempts = CopyOnWriteArrayList<String>()
+        val sent = CopyOnWriteArrayList<String>()
+        val q = queue { attempts += it.title; if (online.get()) { sent += it.title; SubmitResult.SENT } else SubmitResult.RETRY }
         q.add(listen("a")); q.add(listen("b"))
-        advanceTimeBy(5_000)
+        eventually { attempts.size >= 3 }
         assertTrue(sent.isEmpty())
         assertEquals(2, q.size)
-        online = true
-        advanceUntilIdle()
-        assertEquals(listOf("a", "b"), sent)
-        assertEquals(0, q.size)
+        online.set(true)
+        eventually { q.size == 0 }
+        assertEquals(listOf("a", "b"), sent.toList())
     }
 
-    @Test fun dropsListensTheServiceRejects() = runTest {
-        val sent = mutableListOf<String>()
-        val q = queue(null) { if (it.title == "bad") SubmitResult.REJECTED else { sent += it.title; SubmitResult.SENT } }
+    @Test fun dropsListensTheServiceRejects() {
+        val sent = CopyOnWriteArrayList<String>()
+        val q = queue { if (it.title == "bad") SubmitResult.REJECTED else { sent += it.title; SubmitResult.SENT } }
         q.add(listen("bad")); q.add(listen("good"))
-        advanceUntilIdle()
-        assertEquals(listOf("good"), sent)
-        assertEquals(0, q.size)
+        eventually { q.size == 0 }
+        assertEquals(listOf("good"), sent.toList())
     }
 
-    @Test fun dropsListensOlderThanTwoWeeksWithoutSendingThem() = runTest {
-        val sent = mutableListOf<String>()
-        val q = queue(null) { sent += it.title; SubmitResult.SENT }
+    @Test fun dropsListensOlderThanTwoWeeksWithoutSendingThem() {
+        val sent = CopyOnWriteArrayList<String>()
+        val q = queue { sent += it.title; SubmitResult.SENT }
         q.add(listen("old", now - 15L * 24 * 3600))
-        advanceUntilIdle()
+        eventually { q.size == 0 }
         assertTrue(sent.isEmpty())
-        assertEquals(0, q.size)
     }
 
-    @Test fun waitsWithoutAnAccountThenSendsWhenFlushed() = runTest {
-        var connected = false
-        val sent = mutableListOf<String>()
-        val q = queue(null, ready = { connected }) { sent += it.title; SubmitResult.SENT }
+    @Test fun waitsWithoutAnAccountThenSendsWhenFlushed() {
+        val connected = AtomicBoolean(false)
+        val sent = CopyOnWriteArrayList<String>()
+        val q = queue(ready = { connected.get() }) { sent += it.title; SubmitResult.SENT }
         q.add(listen("a"))
-        advanceUntilIdle()
+        Thread.sleep(100)
         assertEquals(1, q.size)
-        connected = true
+        assertTrue(sent.isEmpty())
+        connected.set(true)
         q.flush()
-        advanceUntilIdle()
-        assertEquals(listOf("a"), sent)
+        eventually { q.size == 0 }
+        assertEquals(listOf("a"), sent.toList())
     }
 
-    @Test fun survivesARestartAndClearForgetsEverything() = runTest {
+    @Test fun survivesARestartAndClearForgetsEverything() {
         val file = java.io.File(tmp.root, "scrobbles.json")
-        val offline = queue(file) { SubmitResult.RETRY }
+        val offline = queue(file, ready = { false }) { SubmitResult.RETRY }
         offline.add(listen("a")); offline.add(listen("b"))
-        advanceTimeBy(500)
         assertTrue(file.isFile)
 
-        val sent = mutableListOf<String>()
-        val restarted = queue(file, ready = { false }) { sent += it.title; SubmitResult.SENT }
+        val restarted = queue(file, ready = { false }) { SubmitResult.SENT }
         assertEquals(2, restarted.size)
 
         restarted.clear()
         assertEquals(0, restarted.size)
         assertFalse(file.exists())
-        offline.clear()
     }
 
-    @Test fun ignoresAnUnreadableQueueFile() = runTest {
+    @Test fun ignoresAnUnreadableQueueFile() {
         val file = java.io.File(tmp.root, "scrobbles.json").apply { writeText("not json") }
         assertEquals(0, queue(file) { SubmitResult.SENT }.size)
     }

@@ -33,7 +33,7 @@ class GeneratedAssetsTest {
 
     @Test fun syncsOnlyTheOpenFonts() {
         val fonts = File(loader.getResource("font/manrope.ttf")!!.toURI()).parentFile.list()!!.toSet()
-        assertEquals(setOf("dm_sans.ttf", "dm_sans_italic.ttf", "plus_jakarta_sans.ttf", "plus_jakarta_sans_italic.ttf", "manrope.ttf"), fonts)
+        assertEquals(setOf("archivo.ttf", "chivo_mono.ttf", "dm_sans.ttf", "dm_sans_italic.ttf", "plus_jakarta_sans.ttf", "plus_jakarta_sans_italic.ttf", "manrope.ttf"), fonts)
     }
 
     @Test fun fontFamiliesPinTheRegularInstance() {
