@@ -257,7 +257,7 @@ class LyricsRepository(
         // parenthetical/bracket version tags  e.g. "(Remastered 2011)" "[Deluxe Edition]"
         private val PAREN_NOISE = Regex("""[(\[][^)\]]*\b($VERSIONS)\b[^)\]]*[)\]]""", RegexOption.IGNORE_CASE)
         // trailing dash suffix  e.g. "Song - 2011 Remaster"
-        private val DASH_NOISE = Regex("""\s[-â€“]\s[^-â€“]*\b($VERSIONS)\b.*$""", RegexOption.IGNORE_CASE)
+        private val DASH_NOISE = Regex("""\s[-\u2013]\s[^-\u2013]*\b($VERSIONS)\b.*$""", RegexOption.IGNORE_CASE)
         // trailing un-bracketed feature credit  e.g. "Song feat. X"
         private val TRAIL_FEAT = Regex("""[(\[]?\s*\b(feat|ft|featuring)\b\.?.*$""", RegexOption.IGNORE_CASE)
 
