@@ -278,8 +278,8 @@ class DesktopContainer(
 
     val smartEngine = SmartPlaylistEngine(playHistory, downloadManager)
 
-    val lastfm = LastfmScrobbler(settingsStore, scope)
-    val listenBrainz = ListenBrainzScrobbler(settingsStore, scope)
+    val lastfm = LastfmScrobbler(settingsStore, scope, queueFile = java.io.File(paths.local, "lastfm_scrobbles.json"))
+    val listenBrainz = ListenBrainzScrobbler(settingsStore, scope, queueFile = java.io.File(paths.local, "listenbrainz_scrobbles.json"))
 
     val visualizer = VisualizerController(scope)
     val placesStore = com.aurora.music.desktop.platform.PlacesStore(paths.local)

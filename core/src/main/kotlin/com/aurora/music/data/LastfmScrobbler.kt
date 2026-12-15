@@ -6,11 +6,13 @@ import com.aurora.music.model.Song
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.io.File
 
 class LastfmScrobbler(
     private val store: SettingsStore,
     private val scope: CoroutineScope,
     private val clientFactory: (String, String) -> LastfmClient = { key, secret -> LastfmClient(key, secret) },
+    queueFile: File? = null,
 ) {
     // rebuilt whenever the user's key+secret change
     @Volatile private var client: LastfmClient? = null
@@ -20,15 +22,27 @@ class LastfmScrobbler(
     @Volatile private var sessionKey: String? = null
     @Volatile private var enabled: Boolean = true
 
+    // listens that could not be sent, retried when the connection is back
+    private val pending = ScrobbleQueue(
+        scope, queueFile,
+        ready = { client != null && sessionKey != null && enabled },
+    ) { item ->
+        val c = client
+        val sk = sessionKey
+        if (c == null || sk == null) SubmitResult.RETRY
+        else c.scrobble(sk, item.artist, item.title, item.album, item.startedAtSec)
+    }
+
     init {
         scope.launch {
             store.lastfm.collect { acct ->
                 sessionKey = acct.sessionKey.ifBlank { null }
                 enabled = acct.enabled
+                pending.flush()
             }
         }
         scope.launch {
-            store.lastfmKeys.collect { client = clientFor(it) }
+            store.lastfmKeys.collect { client = clientFor(it); pending.flush() }
         }
     }
 
@@ -59,7 +73,10 @@ class LastfmScrobbler(
         return Result.success(Unit)
     }
 
-    suspend fun disconnect() = store.clearLastfm()
+    suspend fun disconnect() {
+        pending.clear()
+        store.clearLastfm()
+    }
 
     fun nowPlaying(song: Song) {
         val c = client ?: return
@@ -75,15 +92,14 @@ class LastfmScrobbler(
     }
 
     fun scrobble(song: Song, startedAtMs: Long) {
-        val c = client ?: return
-        val sk = sessionKey ?: return
+        if (client == null || sessionKey == null) return
         if (!enabled || song.title.isBlank() || song.artist.isBlank()) return
         scope.launch {
             val artist = replaceScrobbleArtist(
                 store.artistSeparators.first().split(song.artist).first(),
                 store.lastfmArtistRules.first(),
             )
-            c.scrobble(sk, artist, song.title, song.album.ifBlank { null }, startedAtMs / 1000)
+            pending.add(PendingScrobble(artist, song.title, song.album.ifBlank { null }, startedAtMs / 1000))
         }
     }
 

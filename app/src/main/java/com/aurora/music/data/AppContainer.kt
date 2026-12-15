@@ -352,10 +352,11 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
 
     val visualizer = com.aurora.music.playback.VisualizerController(scope)
 
-    val lastfm = LastfmScrobbler(settingsStore, scope)
+    val lastfm = LastfmScrobbler(settingsStore, scope, queueFile = java.io.File(appContext.filesDir, "lastfm_scrobbles.json"))
 
     val listenBrainz = ListenBrainzScrobbler(settingsStore, scope, com.aurora.music.data.remote.ListenBrainzClient(
-        http.newBuilder().connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS).readTimeout(30, java.util.concurrent.TimeUnit.SECONDS).build()))
+        http.newBuilder().connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS).readTimeout(30, java.util.concurrent.TimeUnit.SECONDS).build()),
+        java.io.File(appContext.filesDir, "listenbrainz_scrobbles.json"))
 
     val discord = DiscordRpc(appContext, settingsStore, scope)
 

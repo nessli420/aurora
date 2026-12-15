@@ -4,6 +4,7 @@ import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.aurora.music.data.SubmitResult
 import okhttp3.FormBody
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
@@ -73,18 +74,21 @@ class LastfmClient(private val apiKey: String, private val secret: String, priva
         }
     }
 
-    suspend fun scrobble(sk: String, artist: String, track: String, album: String?, timestampSec: Long) {
+    suspend fun scrobble(sk: String, artist: String, track: String, album: String?, timestampSec: Long): SubmitResult =
         withContext(Dispatchers.IO) {
-            runCatching {
+            try {
                 post("track.scrobble", buildMap {
                     put("artist", artist); put("track", track)
                     if (!album.isNullOrBlank()) put("album", album)
                     put("timestamp", timestampSec.toString())
                     put("sk", sk)
                 })
+            } catch (e: java.io.IOException) {
+                SubmitResult.RETRY
+            } catch (e: Exception) {
+                SubmitResult.REJECTED
             }
         }
-    }
 
     private fun get(params: Map<String, String>): String? {
         val sig = sign(params)
@@ -97,7 +101,7 @@ class LastfmClient(private val apiKey: String, private val secret: String, priva
         return body
     }
 
-    private fun post(method: String, extra: Map<String, String>) {
+    private fun post(method: String, extra: Map<String, String>): SubmitResult {
         val params = sortedMapOf<String, String>()
         params["method"] = method
         params["api_key"] = apiKey
@@ -107,7 +111,16 @@ class LastfmClient(private val apiKey: String, private val secret: String, priva
         params.forEach { (k, v) -> form.add(k, v) }
         form.add("api_sig", sig)
         form.add("format", "json")
-        http.newCall(Request.Builder().url(BASE).post(form.build()).build()).execute().use { it.body?.string() }
+        return http.newCall(Request.Builder().url(BASE).post(form.build()).build()).execute().use { r ->
+            val error = runCatching { gson.fromJson(r.body?.string(), ErrorResp::class.java)?.error }.getOrNull()
+            when {
+                r.code == 429 || r.code >= 500 -> SubmitResult.RETRY
+                // service offline, temporarily unavailable, rate limited
+                error in RETRYABLE_ERRORS -> SubmitResult.RETRY
+                error != null || !r.isSuccessful -> SubmitResult.REJECTED
+                else -> SubmitResult.SENT
+            }
+        }
     }
 
     private fun sign(params: Map<String, String>): String {
@@ -129,6 +142,7 @@ class LastfmClient(private val apiKey: String, private val secret: String, priva
     private data class Img(@SerializedName("#text") val text: String? = null, val size: String? = null)
 
     companion object {
+        private val RETRYABLE_ERRORS = setOf(11, 16, 29)
         private const val BASE = "https://ws.audioscrobbler.com/2.0/"
         // where the api key and shared secret the connect screen asks for are made
         const val API_ACCOUNT_URL = "https://www.last.fm/api/account/create"
