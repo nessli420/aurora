@@ -435,7 +435,7 @@ val generateAndroidStrings by tasks.registering(GenerateAndroidStrings::class) {
 
 val syncAndroidAssets by tasks.registering(Sync::class) {
     from(androidRes.dir("font")) {
-        include("dm_sans*.ttf", "plus_jakarta_sans*.ttf", "manrope.ttf")
+        include("dm_sans*.ttf", "plus_jakarta_sans*.ttf", "manrope.ttf", "archivo*.ttf", "chivo_mono.ttf")
         exclude("circular_*")
         into("font")
     }
