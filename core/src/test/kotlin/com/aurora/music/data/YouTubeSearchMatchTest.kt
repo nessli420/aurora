@@ -1,0 +1,112 @@
+package com.aurora.music.data
+
+import com.aurora.music.data.YouTubeSearchMatch.Candidate
+import com.aurora.music.data.YouTubeSearchMatch.Source
+import org.junit.Assert.*
+import org.junit.Test
+
+class YouTubeSearchMatchTest {
+    private fun song(id: String, title: String, artist: String, seconds: Int) = Candidate(id, title, artist, seconds)
+
+    @Test fun theNamedSongBeatsAnotherSongOfACloserLength() {
+        val ranked = YouTubeSearchMatch.rank("Try 6o", 180, listOf(
+            song("other", "Try", "Someone Else", 180),
+            song("right", "Try", "6o", 183),
+        ))
+        assertEquals("right", ranked.first().videoId)
+    }
+
+    @Test fun aCoverOrLiveTakeComesAfterTheStudioSong() {
+        val ranked = YouTubeSearchMatch.rank("Try 6o", 180, listOf(
+            song("live", "Try (Live)", "6o", 181),
+            song("cover", "Try - Cover", "6o", 180),
+            song("studio", "Try", "6o", 184),
+        ))
+        assertEquals("studio", ranked.first().videoId)
+    }
+
+    @Test fun aLiveSongTheListenerAskedForIsNotPushedDown() {
+        val ranked = YouTubeSearchMatch.rank("Song Live Band", 200, listOf(
+            song("studio", "Song", "Band", 300),
+            song("live", "Song Live", "Band", 201),
+        ))
+        assertEquals("live", ranked.first().videoId)
+    }
+
+    @Test fun songResultsInAnotherScriptAreStillTriedByLength() {
+        val ranked = YouTubeSearchMatch.rank("Mi Mi Mi Serebro", 191, listOf(
+            song("far", "Ми Ми Ми", "Серебро", 260),
+            song("near", "Ми Ми Ми", "Серебро", 190),
+        ))
+        assertEquals(listOf("near", "far"), ranked.map { it.videoId })
+    }
+
+    @Test fun plainVideosMustNameTheSongAndHaveItsLength() {
+        val ranked = YouTubeSearchMatch.rank("Try 6o", 180, listOf(
+            song("unrelated", "Top 10 songs to try", "Lists", 600),
+            song("long", "6o - Try (1 hour loop)", "Loops", 3600),
+            song("namesake", "Try", "Someone Else", 181),
+            song("video", "6o - Try (Official Video)", "6o", 186),
+        ), Source.VIDEOS)
+        assertEquals(listOf("video"), ranked.map { it.videoId })
+    }
+
+    @Test fun aVideoOfAnotherSongWithTheSameTitleIsNotPlayed() {
+        val match = YouTubeSearchMatch.find("Try 6o", 180, { source ->
+            if (source == Source.VIDEOS) listOf(song("namesake", "Try", "Someone Else", 180)) else emptyList()
+        }, { "stream:$it" })
+        assertNull(match)
+    }
+
+    @Test fun resultsNotOpenedInTheSongSearchCanStillOpenFromTheVideoSearch() {
+        val opened = mutableListOf<String>()
+        val match = YouTubeSearchMatch.find("Try 6o", 180, { source ->
+            if (source == Source.SONGS) (1..6).map { song("s$it", "Try", "6o", 180 + it) }
+            else listOf(song("s6", "6o - Try", "6o", 186))
+        }, { id -> opened += id; if (id == "s6") "stream:$id" else null })
+        assertEquals("s6", match?.candidate?.videoId)
+        assertEquals(listOf("s1", "s2", "s3", "s4", "s6"), opened)
+    }
+
+    @Test fun aRefusedResultFallsThroughToTheNextOne() {
+        val opened = mutableListOf<String>()
+        val match = YouTubeSearchMatch.find("Try 6o", 180, { source ->
+            if (source == Source.SONGS) listOf(song("blocked", "Try", "6o", 180), song("fine", "Try", "6o", 182)) else emptyList()
+        }, { id -> opened += id; if (id == "fine") "stream:$id" else null })
+        assertEquals("fine", match?.candidate?.videoId)
+        assertEquals("stream:fine", match?.stream)
+        assertEquals(listOf("blocked", "fine"), opened)
+    }
+
+    @Test fun anEmptySongSearchFallsBackToVideos() {
+        val searched = mutableListOf<Source>()
+        val match = YouTubeSearchMatch.find("Try 6o", 180, { source ->
+            searched += source
+            if (source == Source.VIDEOS) listOf(song("video", "6o - Try", "6o", 181)) else emptyList()
+        }, { "stream:$it" })
+        assertEquals(listOf(Source.SONGS, Source.VIDEOS), searched)
+        assertEquals("video", match?.candidate?.videoId)
+    }
+
+    @Test fun aFailedSongSearchStillTriesVideosAndAVideoIsNotOpenedTwice() {
+        val opened = mutableListOf<String>()
+        val match = YouTubeSearchMatch.find("Try 6o", 180, { source ->
+            if (source == Source.SONGS) throw java.io.IOException("bot check")
+            listOf(song("a", "Try", "6o", 180), song("a", "Try", "6o", 180), song("b", "6o Try", "6o", 181))
+        }, { id -> opened += id; null })
+        assertNull(match)
+        assertEquals(listOf("a", "b"), opened)
+    }
+
+    @Test fun onlyTheBestFewOfASearchAreOpened() {
+        val opened = mutableListOf<String>()
+        YouTubeSearchMatch.find("Try 6o", 180, { source ->
+            if (source == Source.SONGS) (1..10).map { song("s$it", "Try", "6o", 180 + it) } else emptyList()
+        }, { id -> opened += id; null })
+        assertEquals(YouTubeSearchMatch.TRIES_PER_SOURCE, opened.size)
+    }
+
+    @Test fun aBlankQuerySearchesNothing() {
+        assertNull(YouTubeSearchMatch.find("  ", 180, { error("no search") }, { "x" }))
+    }
+}

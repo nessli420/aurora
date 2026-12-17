@@ -1,0 +1,78 @@
+package com.aurora.music.data
+
+import com.aurora.music.util.markFreeKey
+import java.text.Normalizer
+import kotlin.math.abs
+
+/**
+ * Picks the YouTube upload a song without its own audio plays. YouTube refuses single videos now and then (age gate,
+ * region block, bot check, a stream that won't open), so the best few results are tried in turn, songs first and
+ * plain videos after, instead of failing the song on the first refusal.
+ */
+object YouTubeSearchMatch {
+    data class Candidate(val videoId: String, val title: String, val uploader: String, val durationSec: Int)
+    data class Match<T>(val candidate: Candidate, val stream: T)
+
+    enum class Source(val filter: String) { SONGS("music_songs"), VIDEOS("videos") }
+
+    const val TRIES_PER_SOURCE = 4
+
+    private val UNWANTED = listOf("cover", "karaoke", "instrumental", "live", "remix", "sped up", "slowed", "nightcore", "reaction", "8d")
+
+    fun <T : Any> find(
+        query: String,
+        durationSec: Int,
+        search: (Source) -> List<Candidate>,
+        open: (String) -> T?,
+        log: (String) -> Unit = {},
+    ): Match<T>? {
+        if (query.isBlank()) return null
+        val tried = HashSet<String>()
+        for (source in Source.entries) {
+            val found = try { search(source) } catch (e: InterruptedException) { throw e } catch (e: Exception) {
+                log("${source.filter} search failed: ${e.javaClass.simpleName}")
+                continue
+            }
+            val ranked = rank(query, durationSec, found, source).filter { it.videoId !in tried }.take(TRIES_PER_SOURCE)
+            for (candidate in ranked) {
+                tried += candidate.videoId
+                val stream = try { open(candidate.videoId) } catch (e: InterruptedException) { throw e } catch (_: Exception) { null }
+                if (stream != null) return Match(candidate, stream)
+                log("${source.filter} result ${candidate.videoId} did not open")
+            }
+        }
+        return null
+    }
+
+    /**
+     * Results naming every word of the query at the right length first, then by how much of the query they name,
+     * then by length. Song results are all kept, as a romanised query can name nothing of a song filed in its own
+     * script. Plain videos must name every word of the query at a length near the song's: a different song that only
+     * shares the title would otherwise play, where returning nothing lets the SoundCloud stand-in try.
+     */
+    fun rank(query: String, durationSec: Int, candidates: List<Candidate>, source: Source = Source.SONGS): List<Candidate> {
+        val queryWords = words(query).toSet()
+        val queryText = " ${words(query).joinToString(" ")} "
+        class Scored(val candidate: Candidate, val cover: Double, val gap: Int?, val unwanted: Boolean)
+        val scored = candidates.distinctBy { it.videoId }.map { candidate ->
+            val text = words("${candidate.title} ${candidate.uploader}")
+            val have = text.toSet()
+            val cover = if (queryWords.isEmpty()) 0.0 else queryWords.count { it in have }.toDouble() / queryWords.size
+            val gap = if (durationSec > 0 && candidate.durationSec > 0) abs(candidate.durationSec - durationSec) else null
+            val joined = " ${text.joinToString(" ")} "
+            val unwanted = UNWANTED.any { " $it " in joined && " $it " !in queryText }
+            Scored(candidate, cover, gap, unwanted)
+        }
+        return scored
+            .filter { source == Source.SONGS || it.cover >= 1.0 && (it.gap == null || it.gap <= maxOf(20, durationSec / 10)) }
+            .sortedWith(compareByDescending<Scored> { it.cover >= 1.0 && lengthAgrees(it.gap, durationSec) }
+                .thenBy { it.unwanted }
+                .thenByDescending { (it.cover * 4).toInt() }
+                .thenBy { it.gap ?: Int.MAX_VALUE })
+            .map { it.candidate }
+    }
+
+    private fun lengthAgrees(gap: Int?, durationSec: Int) = gap == null || gap <= maxOf(5, durationSec / 20)
+
+    private fun words(value: String): List<String> = markFreeKey(value, Normalizer.Form.NFD).split(' ').filter { it.isNotBlank() }
+}
