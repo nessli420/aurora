@@ -1,5 +1,6 @@
 package com.aurora.music.desktop.youtube
 
+import com.aurora.music.data.YouTubeSearchMatch
 import com.aurora.music.util.AppLog
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -16,7 +17,6 @@ import java.net.URI
 import java.net.URLDecoder
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
-import kotlin.math.abs
 import org.schabi.newpipe.extractor.downloader.Request as NpRequest
 import org.schabi.newpipe.extractor.downloader.Response as NpResponse
 
@@ -62,18 +62,21 @@ class YoutubeResolver(http: OkHttpClient, private val chosenVideo: (String) -> S
             ?: resolveSearch(uri.host.orEmpty(), query["q"].orEmpty(), query["dur"]?.toIntOrNull() ?: 0)
     }
 
+    // the best search result that opens, so one refused video doesn't fail the song
     fun resolveSearch(key: String, query: String, durationSec: Int): String? {
         cached("search:$key")?.let { return it }
-        if (query.isBlank()) return null
-        return runCatching {
-            ensureInit()
-            val search = ServiceList.YouTube.getSearchExtractor(query, listOf("music_songs"), "").apply { fetchPage() }
-            val items = search.initialPage.items.filterIsInstance<StreamInfoItem>()
-            val pick = (if (durationSec > 0) items.minByOrNull { abs(it.duration - durationSec) } else null) ?: items.firstOrNull()
-                ?: return@runCatching null
-            val id = pick.url.substringAfter("v=", "").take(11)
-            resolveVideo(id)?.also { remember("search:$key", it) }
-        }.getOrElse { AppLog.d(TAG, "search failed: ${it.javaClass.simpleName}"); null }
+        val match = YouTubeSearchMatch.find(query, durationSec, { source -> searchCandidates(query, source) },
+            ::resolveVideo, { AppLog.d(TAG, it) }) ?: return null
+        return match.stream.also { remember("search:$key", it) }
+    }
+
+    private fun searchCandidates(query: String, source: YouTubeSearchMatch.Source): List<YouTubeSearchMatch.Candidate> {
+        ensureInit()
+        val search = ServiceList.YouTube.getSearchExtractor(query, listOf(source.filter), "").apply { fetchPage() }
+        return search.initialPage.items.filterIsInstance<StreamInfoItem>().mapNotNull { item ->
+            val id = item.url.substringAfter("v=", "").take(11)
+            if (id.matches(VIDEO_ID)) YouTubeSearchMatch.Candidate(id, item.name.orEmpty(), item.uploaderName.orEmpty(), item.duration.toInt()) else null
+        }
     }
 
     fun resolveVideo(videoId: String): String? {
