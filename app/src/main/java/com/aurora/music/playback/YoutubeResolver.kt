@@ -4,6 +4,7 @@ import android.util.Log
 import com.aurora.music.data.YouTubeAudioOption
 import com.aurora.music.data.YouTubeDownloadFormat
 import com.aurora.music.data.YouTubeDownloads
+import com.aurora.music.data.YouTubeSearchMatch
 import com.aurora.music.data.YouTubeTrackTags
 import com.aurora.music.data.remote.YouTubeMusicWebSession
 import okhttp3.OkHttpClient
@@ -30,8 +31,8 @@ class YoutubeResolver(
     private val chosenVideo: (String) -> String? = { null },
 ) {
 
-    private data class CachedStream(val url: String, val expiresAt: Long)
-    private val cache = ConcurrentHashMap<String, CachedStream>()
+    // search key to the video its search last opened, so a song replays it without searching again
+    private val matched = ConcurrentHashMap<String, String>()
     data class PlaybackStream(val url: String, val mimeType: String? = null, val videoUrl: String? = null)
     data class MusicVideo(val videoId: String, val streamUrl: String)
     private data class CachedPlayback(val stream: PlaybackStream, val expiresAt: Long)
@@ -68,37 +69,29 @@ class YoutubeResolver(
         return com.aurora.music.data.remote.YouTubeComments.page(videoId, page)
     }
 
-    fun resolve(spotifyId: String, query: String, durationSec: Int): String? {
-        cached("spotify:$spotifyId")?.let { return it }
+    // a song without its own audio plays the best search result that opens, through the same path as a picked video
+    fun resolve(key: String, query: String, durationSec: Int): String? {
         if (query.isBlank()) return null
-        return runCatching {
-            ensureInit()
-            val yt = ServiceList.YouTube
-            val search = yt.getSearchExtractor(query, listOf("music_songs"), "")
-            search.fetchPage()
-            val items = search.initialPage.items.filterIsInstance<StreamInfoItem>()
-            if (items.isEmpty()) return@runCatching null
-            val best = if (durationSec > 0) items.minByOrNull { abs(it.duration - durationSec) } else null
-            val pick = best ?: items.first()
-            val info = StreamInfo.getInfo(yt, pick.url)
-            // fall back to progressive muxed stream when audio-only withheld po_token
-            val audio = info.audioStreams
-                .filter { !it.content.isNullOrBlank() }
-                .maxByOrNull { it.averageBitrate }
-            rememberBitrate("spotify:$spotifyId", audio?.averageBitrate ?: 0)
-            val url = audio?.content
-                ?: info.videoStreams
-                    .filter { !it.content.isNullOrBlank() }
-                    .minByOrNull { it.resolution?.removeSuffix("p")?.toIntOrNull() ?: 9999 }
-                    ?.content
-            if (!url.isNullOrBlank()) {
-                remember("spotify:$spotifyId", url)
-                Log.d(TAG, "resolved '$query' -> ${pick.name} (${pick.duration}s)")
-            } else {
-                Log.d(TAG, "no audio stream for '$query'")
-            }
-            url
-        }.getOrElse { Log.d(TAG, "resolve failed '$query': ${it.message}"); null }
+        matched[key]?.let { id -> resolvePlayback(id)?.let { return it.url } }
+        val match = YouTubeSearchMatch.find(query, durationSec, { source -> searchCandidates(query, source) },
+            { id -> resolvePlayback(id) }, { Log.d(TAG, it) })
+        if (match == null) {
+            Log.w(TAG, "No playable YouTube match for '$query'")
+            return null
+        }
+        if (matched.size >= 512) matched.clear()
+        matched[key] = match.candidate.videoId
+        Log.d(TAG, "Matched '$query' to ${match.candidate.videoId} (${match.candidate.durationSec}s)")
+        return match.stream.url
+    }
+
+    private fun searchCandidates(query: String, source: YouTubeSearchMatch.Source): List<YouTubeSearchMatch.Candidate> {
+        ensureInit()
+        val search = ServiceList.YouTube.getSearchExtractor(query, listOf(source.filter), "").apply { fetchPage() }
+        return search.initialPage.items.filterIsInstance<StreamInfoItem>().mapNotNull { item ->
+            val id = item.url.substringAfter("v=", "").take(11)
+            if (id.matches(VIDEO_ID)) YouTubeSearchMatch.Candidate(id, item.name.orEmpty(), item.uploaderName.orEmpty(), item.duration.toInt()) else null
+        }
     }
 
     data class SearchResult(val videoId: String, val title: String, val artist: String, val durationSec: Int, val thumbnailUrl: String)
@@ -268,7 +261,6 @@ class YoutubeResolver(
             }
             stream?.also {
                 if (audio.isEmpty()) rememberBitrate("video:$videoId", 0)
-                remember("video:$videoId", it.url)
                 val now = System.currentTimeMillis()
                 val expiresAt = if (live) now + 60_000 else linkExpiry(it.url) ?: (now + 600_000)
                 playbackCache.entries.removeAll { entry -> entry.value.expiresAt <= now }
@@ -352,25 +344,12 @@ class YoutubeResolver(
     }
 
     fun streamBitrateKbps(uri: android.net.Uri): Int? =
-        bitrates[if (uri.host == "video") "video:${uri.lastPathSegment}" else chosenVideo(uri.host.orEmpty())?.let { "video:$it" } ?: "spotify:${uri.host}"]
+        bitrates["video:" + if (uri.host == "video") uri.lastPathSegment else chosenVideo(uri.host.orEmpty()) ?: matched[uri.host.orEmpty()]]
 
     private fun rememberBitrate(key: String, kbps: Int) {
         if (kbps <= 0) { bitrates.remove(key); return }
         if (bitrates.size >= 256) bitrates.clear()
         bitrates[key] = kbps
-    }
-
-    private fun cached(key: String): String? = cache[key]?.let {
-        if (it.expiresAt > System.currentTimeMillis()) it.url else { cache.remove(key, it); null }
-    }
-
-    private fun remember(key: String, url: String) {
-        val now = System.currentTimeMillis()
-        val expires = runCatching { java.net.URI(url).rawQuery.orEmpty().split('&')
-            .firstOrNull { it.startsWith("expire=") }?.substringAfter('=')?.toLongOrNull()?.times(1000) }.getOrNull()
-        cache.entries.removeAll { it.value.expiresAt <= now }
-        if (cache.size >= 256) cache.clear()
-        cache[key] = CachedStream(url, minOf(expires?.minus(60_000) ?: Long.MAX_VALUE, now + 10 * 60_000))
     }
 
     private class OkHttpDownloader(private val client: OkHttpClient) : Downloader() {
