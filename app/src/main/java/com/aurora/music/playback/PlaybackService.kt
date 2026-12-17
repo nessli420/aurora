@@ -112,6 +112,21 @@ class PlaybackService : MediaLibraryService() {
 
     private var youtubeSkips = 0
     private lateinit var musicSourceFactory: YoutubeMediaSourceFactory
+    private val endStall = EndOfTrackStall()
+    private val stallHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    // seen on device: a song sat "playing" at its end when the next YouTube item never loaded, and a manual next
+    // played on; this does that next, so a next item that does fail is current and reaches onPlayerError's skip
+    private val stallCheck = object : Runnable {
+        override fun run() {
+            val p = player
+            if (!p.isPlaying) { endStall.reset(); return }
+            if (!fades.xfadeActive && p.repeatMode != Player.REPEAT_MODE_ONE && endStall.check(android.os.SystemClock.elapsedRealtime(), true, p.hasNextMediaItem(), p.currentPosition, p.duration)) {
+                android.util.Log.w("AuroraPlayback", "Stuck at the end of the track, moving to the next one")
+                p.seekToNextMediaItem()
+            }
+            stallHandler.postDelayed(this, EndOfTrackStall.CHECK_INTERVAL_MS)
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -265,6 +280,11 @@ class PlaybackService : MediaLibraryService() {
                     if (next != C.INDEX_UNSET) musicSourceFactory.prefetch(p.getMediaItemAt(next))
                 }
                 if (events.contains(Player.EVENT_PLAYBACK_STATE_CHANGED) && p.playbackState == Player.STATE_READY) youtubeSkips = 0
+                if (events.contains(Player.EVENT_IS_PLAYING_CHANGED)) {
+                    stallHandler.removeCallbacks(stallCheck)
+                    endStall.reset()
+                    if (p.isPlaying) stallHandler.postDelayed(stallCheck, EndOfTrackStall.CHECK_INTERVAL_MS)
+                }
                 if (events.contains(Player.EVENT_TRACKS_CHANGED) ||
                     events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION) ||
                     events.contains(Player.EVENT_PLAYBACK_STATE_CHANGED) ||
@@ -1013,6 +1033,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        stallHandler.removeCallbacks(stallCheck)
         container.aiDjMode.stop()
         container.aiDjQueue = null
         container.playbackShuffleOrder = null
