@@ -13,6 +13,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.ByteArrayInputStream
 import java.io.File
+import java.util.concurrent.atomic.AtomicInteger
 
 class CoverThumbnailsTest {
     @get:Rule val temp = TemporaryFolder()
@@ -22,38 +23,29 @@ class CoverThumbnailsTest {
         override fun isPlaceholder(bytes: ByteArray) = false
     }
 
-    @Test fun bucketsRoundUpSoACopyIsNeverSmallerThanItsBox() {
-        assertEquals(64, CoverThumbnails.bucket(1, 1))
-        assertEquals(64, CoverThumbnails.bucket(50, 50))
-        assertEquals(64, CoverThumbnails.bucket(64, 64))
-        assertEquals(96, CoverThumbnails.bucket(65, 40))
-        assertEquals(192, CoverThumbnails.bucket(137, 137))
-        assertEquals(384, CoverThumbnails.bucket(200, 364))
-        assertEquals(512, CoverThumbnails.bucket(512, 512))
-        for (side in 1..CoverThumbnails.MAX_BUCKET) {
-            val bucket = CoverThumbnails.bucket(side, side)!!
-            assertTrue(bucket >= side)
-            // never more than one and a half times the box, so the saved copies stay small
-            assertTrue("$side -> $bucket", side <= 64 || bucket <= side * 3 / 2)
-        }
+    @Test fun rowAndGridSizesGetACopyAndThePlayersDoNot() {
+        assertTrue(CoverThumbnails.fits(1, 1))
+        assertTrue(CoverThumbnails.fits(50, 50))
+        assertTrue(CoverThumbnails.fits(364, 200))
+        assertTrue(CoverThumbnails.fits(CoverThumbnails.MAX_SIDE, CoverThumbnails.MAX_SIDE))
+        assertFalse(CoverThumbnails.fits(CoverThumbnails.MAX_SIDE + 1, 100))
+        assertFalse(CoverThumbnails.fits(100, 1200))
+        assertFalse(CoverThumbnails.fits(0, 100))
+        assertFalse(CoverThumbnails.fits(-1, -1))
     }
 
-    @Test fun bigOrUnknownBoxesGetNoThumbnail() {
-        assertNull(CoverThumbnails.bucket(513, 513))
-        assertNull(CoverThumbnails.bucket(100, 1200))
-        assertNull(CoverThumbnails.bucket(0, 100))
-        assertNull(CoverThumbnails.bucket(-1, -1))
-    }
-
-    @Test fun keysChangeWithTheDataTheSizeAndThePicture() {
-        val key = CoverThumbnails.key("file:///a.jpg", 64, "1:2")
-        assertEquals(key, CoverThumbnails.key("file:///a.jpg", 64, "1:2"))
+    @Test fun keysChangeWithTheDataTheSizeTheFitAndThePicture() {
+        val key = CoverThumbnails.key("file:///a.jpg", 50, 50, "FILL/INEXACT", "1:2")
+        assertEquals(key, CoverThumbnails.key("file:///a.jpg", 50, 50, "FILL/INEXACT", "1:2"))
         assertEquals(64, key.length)
-        assertNotEquals(key, CoverThumbnails.key("file:///b.jpg", 64, "1:2"))
-        assertNotEquals(key, CoverThumbnails.key("file:///a.jpg", 96, "1:2"))
-        assertNotEquals(key, CoverThumbnails.key("file:///a.jpg", 64, "1:3"))
-        assertNotEquals(CoverThumbnails.memoryKey("file:///a.jpg", 64), CoverThumbnails.memoryKey("file:///a.jpg", 96))
-        assertNotEquals("file:///a.jpg", CoverThumbnails.memoryKey("file:///a.jpg", 64))
+        assertNotEquals(key, CoverThumbnails.key("file:///b.jpg", 50, 50, "FILL/INEXACT", "1:2"))
+        assertNotEquals(key, CoverThumbnails.key("file:///a.jpg", 51, 50, "FILL/INEXACT", "1:2"))
+        assertNotEquals(key, CoverThumbnails.key("file:///a.jpg", 50, 51, "FILL/INEXACT", "1:2"))
+        assertNotEquals(key, CoverThumbnails.key("file:///a.jpg", 50, 50, "FIT/INEXACT", "1:2"))
+        assertNotEquals(key, CoverThumbnails.key("file:///a.jpg", 50, 50, "FILL/INEXACT", "1:3"))
+        // the memory key is per cover, coil compares sizes, and never the key the full-size art uses
+        assertEquals(CoverThumbnails.memoryKey("file:///a.jpg"), CoverThumbnails.memoryKey("file:///a.jpg"))
+        assertNotEquals("file:///a.jpg", CoverThumbnails.memoryKey("file:///a.jpg"))
     }
 
     @Test fun onlyFilesWebImagesAndLookedUpCoversAreEligible() {
@@ -75,7 +67,7 @@ class CoverThumbnailsTest {
         assertNotEquals(first, thumbs.stamp(uri))
         cover.delete()
         assertNull(thumbs.stamp(uri))
-        assertEquals("", thumbs.stamp("https://example.com/a.jpg"))
+        assertTrue(thumbs.stamp("https://example.com/a.jpg")!!.startsWith("day:"))
         assertNull(thumbs.stamp("content://media/external/audio/albumart/1"))
     }
 
@@ -107,6 +99,36 @@ class CoverThumbnailsTest {
         assertNull(thumbs.cached("empty"))
         thumbs.clear()
         assertNull(thumbs.cached("a"))
+    }
+
+    @Test fun copiesSavedLaterAreWrittenOnceInTheBackground() = runBlocking {
+        val thumbs = CoverThumbnails(temp.newFolder("thumbs"))
+        val encodes = AtomicInteger()
+        repeat(3) { thumbs.saveLater("a", 4) { encodes.incrementAndGet(); Thread.sleep(50); byteArrayOf(7) } }
+        thumbs.saveLater("broken", 4) { throw IllegalStateException("no pixels") }
+        thumbs.saveLater("animated", 4) { null }
+        thumbs.flush()
+        assertEquals(1, encodes.get())
+        assertEquals(listOf<Byte>(7), thumbs.cached("a")!!.readBytes().toList())
+        assertNull(thumbs.cached("broken"))
+        assertNull(thumbs.cached("animated"))
+    }
+
+    @Test fun copiesWaitingPastThePixelBudgetAreSkipped() = runBlocking {
+        val thumbs = CoverThumbnails(temp.newFolder("thumbs"))
+        val mb = 1024L * 1024
+        // one copy is always taken, however big
+        thumbs.saveLater("first", 30 * mb) { Thread.sleep(100); byteArrayOf(1) }
+        thumbs.saveLater("second", 4 * mb) { byteArrayOf(2) }
+        thumbs.saveLater("small", 1 * mb) { byteArrayOf(3) }
+        thumbs.flush()
+        assertNotNull(thumbs.cached("first"))
+        assertNull(thumbs.cached("second"))
+        assertNotNull(thumbs.cached("small"))
+        // the budget frees up once the queue drains
+        thumbs.saveLater("second", 4 * mb) { byteArrayOf(2) }
+        thumbs.flush()
+        assertNotNull(thumbs.cached("second"))
     }
 
     @Test fun trimDropsTheOldestCopiesBelowTheLimit() {
