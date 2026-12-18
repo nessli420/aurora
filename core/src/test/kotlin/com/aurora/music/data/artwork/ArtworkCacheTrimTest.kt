@@ -30,6 +30,20 @@ class ArtworkCacheTrimTest {
         assertTrue(File(dir, "${request(8).key}.img").isFile)
     }
 
+    @Test fun anUnchangedCoverIsNotWrittenAgain() = runBlocking {
+        val dir = temp.newFolder("unchanged")
+        val payload = byteArrayOf(1, 2, 3)
+        val repo = ArtworkRepository(dir, { ByteArrayInputStream(payload) }, Images, offline = { true }, enabled = { false }, separators = { ArtistSeparators() })
+        repo.open(request(0)) { }
+        // the sidecar holds the save time, a second save would change it
+        val fresh = File(dir, "${request(0).key}.fresh")
+        val saved = fresh.readText()
+        Thread.sleep(20)
+        assertArrayEquals(payload, repo.open(request(0)) { it.readBytes() })
+        assertTrue(fresh.readText() == saved)
+        assertTrue(dir.list()!!.none { it.endsWith(".tmp") })
+    }
+
     @Test fun aNewCoverReplacesTheOneAlreadySaved() = runBlocking {
         val dir = temp.newFolder("replace")
         var payload = byteArrayOf(1)
