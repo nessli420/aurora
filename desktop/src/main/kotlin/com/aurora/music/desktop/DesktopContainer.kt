@@ -358,7 +358,8 @@ class DesktopContainer(
     // keeps the startup trim, the storage page reads its total once
     init { scope.launch(Dispatchers.IO) { artworkRepository } }
 
-    private val imageLoaderDelegate = lazy { desktopImageLoader(paths.images, http, artworkRepository) }
+    val coverThumbnails by lazy { com.aurora.music.data.artwork.CoverThumbnails(paths.thumbnails, artworkRepository) }
+    private val imageLoaderDelegate = lazy { desktopImageLoader(paths.images, http, artworkRepository, coverThumbnails) }
     val imageLoader: ImageLoader by imageLoaderDelegate
 
     val repository: MusicRepository = MusicRepository(
