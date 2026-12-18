@@ -61,7 +61,7 @@ class StorageInventory(private val container: DesktopContainer) {
             downloadsByServer = byServer,
             audioCache = container.audioCache.status.value.bytes,
             artwork = container.artworkRepository.bytes.value,
-            images = paths.images.diskBytes(),
+            images = paths.images.diskBytes() + paths.thumbnails.diskBytes(),
             mapTiles = mapTiles.diskBytes(),
             stems = container.stemSeparator.stemBytes(),
             temporary = temporaryFiles().sumOf { it.diskBytes() },
@@ -94,11 +94,13 @@ class StorageInventory(private val container: DesktopContainer) {
 
     suspend fun clearArtwork() {
         container.artworkRepository.clear()
+        withContext(Dispatchers.IO) { container.coverThumbnails.clear() }
         container.imageLoader.memoryCache?.clear()
     }
 
     suspend fun clearImages() = withContext(Dispatchers.IO) {
         container.imageLoader.diskCache?.clear()
+        container.coverThumbnails.clear()
         container.imageLoader.memoryCache?.clear()
     }
 

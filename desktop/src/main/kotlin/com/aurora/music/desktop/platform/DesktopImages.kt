@@ -15,6 +15,7 @@ import coil3.request.Options
 import coil3.size.pxOrElse
 import com.aurora.music.data.artwork.ArtworkRepository
 import com.aurora.music.data.artwork.ArtworkUrls
+import com.aurora.music.data.artwork.CoverThumbnails
 import okhttp3.OkHttpClient
 import okio.Buffer
 import okio.FileSystem
@@ -47,9 +48,15 @@ class LocalFileFetcher(private val path: Path) : Fetcher {
     }
 }
 
-fun desktopImageLoader(cacheDir: File, http: OkHttpClient, artwork: ArtworkRepository): ImageLoader =
+fun desktopImageLoader(cacheDir: File, http: OkHttpClient, artwork: ArtworkRepository, thumbnails: CoverThumbnails? = null): ImageLoader =
     ImageLoader.Builder(PlatformContext.INSTANCE)
         .components {
+            // rows and grids read small saved copies instead of decoding the full art each time
+            if (thumbnails != null) {
+                add(CoverThumbnailInterceptor)
+                add(CoverThumbnailKeyer)
+                add(CoverThumbnailFetcher.Factory(thumbnails))
+            }
             // upgrading before coil's cache key also replaces small art saved in queues, history and playlists
             add(coil3.map.Mapper<String, String> { data, options ->
                 com.aurora.music.data.remote.YouTubeMusicParser.sized(data, options.size.width.pxOrElse { 0 }, options.size.height.pxOrElse { 0 })

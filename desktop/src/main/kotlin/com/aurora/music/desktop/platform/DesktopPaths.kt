@@ -14,6 +14,7 @@ class DesktopPaths(val roaming: File, val local: File) {
     val javacpp = File(local, "javacpp")
     val artwork = File(cache, "metadata-artwork")
     val images = File(cache, "images")
+    val thumbnails = File(cache, "cover-thumbnails")
     val staging = File(cache, "staging")
 
     fun createDirectories() = listOf(roaming, local, cache, downloads, logs, library, staging).forEach(File::mkdirs)
