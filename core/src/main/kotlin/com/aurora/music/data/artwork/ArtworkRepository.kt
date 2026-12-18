@@ -64,7 +64,16 @@ class ArtworkRepository(
                 catch (_: FileNotFoundException) { null }
                 catch (_: SecurityException) { null }
             }
-            if (original != null) return@withLock saveAndOpen(image, original, version, read)
+            if (original != null) {
+                // the same cover as last time: rewriting it and its sidecars under the shared lock held every other cover back
+                if (sameBytes(image, original)) synchronized(storage) {
+                    if (version == generation && image.isFile && !File(root, "$key.placeholder").isFile) {
+                        image.setLastModified(System.currentTimeMillis())
+                        return@withLock read(image)
+                    }
+                }
+                return@withLock saveAndOpen(image, original, version, read)
+            }
             synchronized(storage) {
                 val freshUntil = runCatching { File(root, "$key.fresh").readText().toLong() }.getOrDefault(0L)
                 if (File(root, "$key.placeholder").isFile && match.isFile) {
@@ -143,6 +152,10 @@ class ArtworkRepository(
                 else -> response.body?.byteStream()?.use(::readImage)
             }
         }
+
+    // a trim or clear may delete the file meanwhile, that reads as a change
+    private fun sameBytes(file: File, bytes: ByteArray): Boolean =
+        file.length() == bytes.size.toLong() && runCatching { file.readBytes().contentEquals(bytes) }.getOrDefault(false)
 
     private fun readImage(input: InputStream): ByteArray? {
         val bytes = input.readBytesLimited(MAX_IMAGE_BYTES) ?: return null
