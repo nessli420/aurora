@@ -144,6 +144,21 @@ class ArtworkRepository(
         }
     }
 
+    /**
+     * Changes whenever the picture [open] gives for [request] does. An embedded cover wins in [open] too,
+     * so its bytes are checked straight away without saving a copy or taking the shared lock.
+     */
+    suspend fun stamp(request: ArtworkRequest): String? = withContext(Dispatchers.IO) {
+        val local = request.original?.takeIf { it.isNotBlank() && !ArtworkUrls.isServerArt(it) }?.let { uri ->
+            try { openStream(uri)?.use(::readImage) }
+            catch (_: FileNotFoundException) { null }
+            catch (_: SecurityException) { null }
+        }
+        if (local != null) return@withContext contentStamp(local)
+        try { open(request) { contentStamp(it.readBytes()) } }
+        catch (_: IOException) { null }
+    }
+
     private fun fetchImage(url: String): ByteArray? =
         http.newCall(Request.Builder().url(url).header("User-Agent", CoverArtClient.USER_AGENT).build()).execute().use { response ->
             when {
@@ -219,6 +234,9 @@ class ArtworkRepository(
         private const val SAVES_PER_TRIM = 32
     }
 }
+
+internal fun contentStamp(bytes: ByteArray): String =
+    java.util.zip.CRC32().apply { update(bytes) }.value.toString(16) + ":" + bytes.size
 
 internal fun InputStream.readBytesLimited(limit: Int): ByteArray? {
     val output = java.io.ByteArrayOutputStream()
