@@ -496,6 +496,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
         offline = { offlineToggle || !networkUp }, enabled = { settingsStore.artworkLookupEnabled.first() },
         separators = { settingsStore.artistSeparators.first() },
         client = com.aurora.music.data.artwork.CoverArtClient(artworkHttp), http = artworkHttp)
+    val coverThumbnails = com.aurora.music.data.artwork.CoverThumbnails(java.io.File(appContext.cacheDir, "cover-thumbnails"), artworkRepository)
     val animatedCovers = AnimatedCovers(appContext, settingsStore, scope)
     val storage by lazy { StorageInventory(appContext, this, downloadsDir) }
 

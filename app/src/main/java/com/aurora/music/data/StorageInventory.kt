@@ -71,7 +71,7 @@ class StorageInventory(private val context: Context, private val container: AppC
             downloadsByServer = byServer,
             audioCache = container.audioCache.status.value.bytes,
             artwork = container.artworkRepository.bytes.value,
-            images = runCatching { context.imageLoader.diskCache?.size }.getOrNull() ?: 0L,
+            images = (runCatching { context.imageLoader.diskCache?.size }.getOrNull() ?: 0L) + container.coverThumbnails.bytes(),
             mapTiles = mapTiles.diskBytes(),
             vocals = container.vocalAnalysis.bytes(),
             stems = container.stemSeparator.stemBytes(),
@@ -110,11 +110,13 @@ class StorageInventory(private val context: Context, private val container: AppC
 
     suspend fun clearArtwork() {
         container.artworkRepository.clear()
+        withContext(Dispatchers.IO) { container.coverThumbnails.clear() }
         context.imageLoader.memoryCache?.clear()
     }
 
     suspend fun clearImages() = withContext(Dispatchers.IO) {
         context.imageLoader.diskCache?.clear()
+        container.coverThumbnails.clear()
         context.imageLoader.memoryCache?.clear()
     }
 
@@ -154,7 +156,7 @@ class StorageInventory(private val context: Context, private val container: AppC
         const val YOUTUBE_WORK = "youtube-downloads"
         const val MAP_TILES = "osmdroid"
         // these have their own rows or are in use by playback and clean themselves up
-        val MANAGED_CACHE = setOf("audio-streams", "metadata-artwork", "image_cache", "vocal-activity", "separated-stems-v1",
+        val MANAGED_CACHE = setOf("audio-streams", "metadata-artwork", "image_cache", "cover-thumbnails", "vocal-activity", "separated-stems-v1",
             "network-audio", "renderer-media", "local-profile", "connect-art", "dj-speech", GENIUS_CACHE, MAP_TILES)
     }
 }

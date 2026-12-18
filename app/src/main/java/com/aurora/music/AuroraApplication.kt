@@ -69,6 +69,10 @@ class AuroraApplication : Application(), coil.ImageLoaderFactory, androidx.lifec
             add(coil.map.Mapper<String, String> { data, options ->
                 com.aurora.music.data.remote.YouTubeMusicParser.sized(data, options.size.width.pxOrElse { 0 }, options.size.height.pxOrElse { 0 })
             })
+            // rows and grids read small saved copies instead of decoding the full art each time
+            add(com.aurora.music.data.artwork.CoverThumbnailInterceptor)
+            add(com.aurora.music.data.artwork.CoverThumbnailKeyer)
+            add(com.aurora.music.data.artwork.CoverThumbnailFetcher.Factory { container.coverThumbnails })
         }
         .okHttpClient { container.http.newBuilder().addInterceptor(com.aurora.music.data.remote.YouTubeArtworkFallback).build() }
         .build()
