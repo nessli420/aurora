@@ -5,11 +5,14 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.view.ViewGroup
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.aurora.music.data.remote.SoundCloudBrowser
 import com.aurora.music.data.remote.SoundCloudWebSession
+import com.aurora.music.util.AppLog
 import com.aurora.music.util.SafeWebViewClient
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -26,13 +29,17 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /** A hidden page on soundcloud's own site; its fetches carry the browser identity and bot-check cookie the login earned. */
 class SoundCloudWebWriter(context: Context) : SoundCloudBrowser {
+    private class Page(val view: WebView, val origin: String) {
+        // false once the site could not be opened
+        val loaded = CompletableDeferred<Boolean>()
+    }
+
     private val context = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
     private val lock = Mutex()
     private val replies = ConcurrentHashMap<Int, CompletableDeferred<Pair<Int, String>>>()
     private val ids = AtomicInteger()
-    private var view: WebView? = null
-    private var viewOrigin = ""
+    private var current: Page? = null
     private val idle = Runnable { close() }
 
     // the page the user solves soundcloud's captcha in, while one is waiting
@@ -54,26 +61,26 @@ class SoundCloudWebWriter(context: Context) : SoundCloudBrowser {
     }
 
     // a solved check stays with this browser, so later writes go straight through
-    private suspend fun solve(page: WebView, challenge: String): Boolean {
+    private suspend fun solve(page: Page, challenge: String): Boolean {
         val done = CompletableDeferred<Boolean>().also { solved = it }
         try {
             withContext(Dispatchers.Main) {
-                page.evaluateJavascript(captchaScript(challenge), null)
-                captcha.value = page
+                page.view.evaluateJavascript(captchaScript(challenge), null)
+                captcha.value = page.view
             }
             return withTimeoutOrNull(CAPTCHA_TIMEOUT_MS) { done.await() } == true
         } finally {
             solved = null
             withContext(NonCancellable + Dispatchers.Main) {
                 captcha.value = null
-                page.evaluateJavascript("var f = document.getElementById('aurora-captcha'); if (f) f.remove();", null)
+                if (current === page) page.view.evaluateJavascript("var f = document.getElementById('aurora-captcha'); if (f) f.remove();", null)
             }
         }
     }
 
     fun cancelCaptcha() { solved?.complete(false) }
 
-    private suspend fun request(page: WebView, method: String, url: String, token: String, body: String?, contentType: String): Pair<Int, String> {
+    private suspend fun request(page: Page, method: String, url: String, token: String, body: String?, contentType: String): Pair<Int, String> {
         val id = ids.incrementAndGet()
         val reply = CompletableDeferred<Pair<Int, String>>()
         replies[id] = reply
@@ -86,22 +93,25 @@ class SoundCloudWebWriter(context: Context) : SoundCloudBrowser {
                 body: ${body?.let(JSONObject::quote) ?: "undefined"}})
                 .then(r => r.text().then(t => $BRIDGE.postMessage(JSON.stringify({id: $id, status: r.status, body: t}))))
                 .catch(e => $BRIDGE.postMessage(JSON.stringify({id: $id, status: 0, body: String(e)})))"""
-            withContext(Dispatchers.Main) { page.evaluateJavascript(script, null) }
-            withTimeoutOrNull(TIMEOUT_MS) { reply.await() }?.takeIf { it.first != 0 }
-                ?: throw IOException("Could not connect to SoundCloud. Please retry.").also { com.aurora.music.util.AppLog.d("SoundCloud", "$method got no answer from the page") }
+            withContext(Dispatchers.Main) { if (current === page) page.view.evaluateJavascript(script, null) else reply.complete(0 to "") }
+            val answer = withTimeoutOrNull(TIMEOUT_MS) { reply.await() }
+            // a page that says nothing won't recover, so the next change opens a new one
+            if (answer == null) withContext(Dispatchers.Main) { close() }
+            answer?.takeIf { it.first != 0 }
+                ?: throw IOException("Could not connect to SoundCloud. Please retry.").also { AppLog.d("SoundCloud", "$method got no answer from the page") }
         } finally {
             replies.remove(id)
         }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
-    private suspend fun open(origin: String): WebView {
-        val loaded = CompletableDeferred<Unit>()
+    private suspend fun open(origin: String): Page {
         val page = withContext(Dispatchers.Main) {
-            view?.takeIf { viewOrigin == origin }?.let { return@withContext it.also { loaded.complete(Unit) } }
+            current?.takeIf { it.origin == origin }?.let { return@withContext it }
             close()
             if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) throw IOException("This WebView is too old for SoundCloud changes.")
-            WebView(context).apply {
+            val opened = Page(WebView(context), origin)
+            opened.view.apply {
                 layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                 settings.javaScriptEnabled = true
                 settings.allowFileAccess = false
@@ -111,25 +121,41 @@ class SoundCloudWebWriter(context: Context) : SoundCloudBrowser {
                     if (json.optBoolean("captcha")) solved?.complete(true)
                     replies[json.optInt("id")]?.complete(json.optInt("status") to json.optString("body"))
                 }
-                webViewClient = object : SafeWebViewClient({ if (view === it) { view = null; viewOrigin = "" } }) {
-                    override fun onPageFinished(view: WebView, url: String?) { loaded.complete(Unit) }
+                webViewClient = object : SafeWebViewClient({ if (current === opened) forget() }) {
+                    override fun onPageFinished(view: WebView, url: String?) { opened.loaded.complete(true) }
+                    // the error page left behind counts as finished too, but it answers nothing
+                    override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                        if (!request.isForMainFrame) return
+                        opened.loaded.complete(false)
+                        main.post { if (current === opened) close() }
+                    }
                 }
                 // the real page runs soundcloud's bot check script, which vouches for this browser
                 settings.domStorageEnabled = true
+                current = opened
                 loadUrl("$origin/")
-                view = this
-                viewOrigin = origin
             }
+            opened
         }
-        withTimeoutOrNull(TIMEOUT_MS) { loaded.await() } ?: throw IOException("Could not connect to SoundCloud. Please retry.")
-        return page
+        if (withTimeoutOrNull(TIMEOUT_MS) { page.loaded.await() } == true) return page
+        withContext(Dispatchers.Main) { if (current === page) close() }
+        throw IOException("Could not connect to SoundCloud. Please retry.")
     }
 
     // main thread
     private fun close() {
-        view?.apply { stopLoading(); destroy() }
-        view = null
-        viewOrigin = ""
+        val page = current ?: return
+        forget()
+        page.view.stopLoading()
+        page.view.destroy()
+    }
+
+    // whatever still waits for the page gives up
+    private fun forget() {
+        current?.loaded?.complete(false)
+        current = null
+        solved?.complete(false)
+        replies.values.forEach { it.complete(0 to "") }
     }
 
     private companion object {

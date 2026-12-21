@@ -24,15 +24,38 @@ import java.net.URI
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
+internal interface SoundCloudPage {
+    // false when the site could not be opened
+    suspend fun load(timeoutMs: Long): Boolean
+    fun run(script: String)
+    fun close()
+}
+
+private class HiddenPage(private val page: WebPage, receive: (String) -> Unit) : SoundCloudPage {
+    init {
+        page.startScript = page.bridgeScript(SoundCloudWebWriter.BRIDGE)
+        page.onMessage = { bridge, data -> if (bridge == SoundCloudWebWriter.BRIDGE) receive(data) }
+    }
+
+    override suspend fun load(timeoutMs: Long) = withTimeoutOrNull(timeoutMs) { page.loading.first { !it } } != null && !page.failed.value
+    override fun run(script: String) = page.run(script)
+    override fun close() = page.close()
+}
+
 /** A hidden page on soundcloud's own site; its fetches carry the browser identity and bot-check cookie the login earned. */
-class SoundCloudWebWriter : SoundCloudBrowser {
+class SoundCloudWebWriter internal constructor(
+    private val answerWithinMs: Long = TIMEOUT_MS,
+    private val createPage: suspend (origin: String, receive: (String) -> Unit) -> SoundCloudPage,
+) : SoundCloudBrowser {
+    constructor() : this(createPage = { origin, receive -> HiddenPage(Chromium.open("$origin/", hidden = true, origins = setOf(origin)), receive) })
+
     data class Captcha(val origin: String, val url: String)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val lock = Mutex()
     private val replies = ConcurrentHashMap<Int, CompletableDeferred<Pair<Int, String>>>()
     private val ids = AtomicInteger()
-    private var page: WebPage? = null
+    private var page: SoundCloudPage? = null
     private var pageOrigin = ""
     private var idle: Job? = null
 
@@ -73,7 +96,7 @@ class SoundCloudWebWriter : SoundCloudBrowser {
         solved?.complete(ok)
     }
 
-    private suspend fun request(page: WebPage, method: String, url: String, token: String, body: String?, contentType: String): Pair<Int, String> {
+    private suspend fun request(page: SoundCloudPage, method: String, url: String, token: String, body: String?, contentType: String): Pair<Int, String> {
         val id = ids.incrementAndGet()
         val reply = CompletableDeferred<Pair<Int, String>>()
         replies[id] = reply
@@ -87,28 +110,31 @@ class SoundCloudWebWriter : SoundCloudBrowser {
                 .then(r => r.text().then(t => $BRIDGE.postMessage(JSON.stringify({id: $id, status: r.status, body: t}))))
                 .catch(e => $BRIDGE.postMessage(JSON.stringify({id: $id, status: 0, body: String(e)})))"""
             page.run(script)
-            withTimeoutOrNull(TIMEOUT_MS) { reply.await() }?.takeIf { it.first != 0 }
+            val answer = withTimeoutOrNull(answerWithinMs) { reply.await() }
+            // a page that says nothing won't recover, so the next change opens a new one
+            if (answer == null) close()
+            answer?.takeIf { it.first != 0 }
                 ?: throw IOException("Could not connect to SoundCloud. Please retry.").also { AppLog.d("SoundCloud", "$method got no answer from the page") }
         } finally {
             replies.remove(id)
         }
     }
 
-    private suspend fun open(origin: String): WebPage {
-        page?.takeIf { pageOrigin == origin }?.let { return it }
+    private suspend fun open(origin: String): SoundCloudPage {
+        page?.takeIf { pageOrigin == origin }?.let { if (it.load(TIMEOUT_MS)) return it }
         close()
-        val created = Chromium.open("$origin/", hidden = true, origins = setOf(origin))
-        created.startScript = created.bridgeScript(BRIDGE)
-        created.onMessage = { bridge, data ->
-            if (bridge == BRIDGE) runCatching { JsonParser.parseString(data).asJsonObject }.getOrNull()?.let { json ->
-                replies[json.get("id")?.asInt ?: return@let]?.complete((json.get("status")?.asInt ?: 0) to (json.get("body")?.asString.orEmpty()))
-            }
-        }
+        // the real page runs soundcloud's bot check script, which vouches for this browser
+        val created = createPage(origin, ::receive)
         page = created
         pageOrigin = origin
-        // the real page runs soundcloud's bot check script, which vouches for this browser
-        withTimeoutOrNull(TIMEOUT_MS) { created.loading.first { !it } } ?: throw IOException("Could not connect to SoundCloud. Please retry.")
-        return created
+        if (created.load(TIMEOUT_MS)) return created
+        close()
+        throw IOException("Could not connect to SoundCloud. Please retry.")
+    }
+
+    private fun receive(data: String) {
+        val json = runCatching { JsonParser.parseString(data).asJsonObject }.getOrNull() ?: return
+        replies[json.get("id")?.asInt ?: return]?.complete((json.get("status")?.asInt ?: 0) to (json.get("body")?.asString.orEmpty()))
     }
 
     private fun close() {
