@@ -9,4 +9,6 @@
     <string name="search_note_needs_words">"Type something as well. %1$s can't list songs by year or length alone."</string>
     <string name="search_note_lyrics_genius">"Looks in lyrics saved on this device, then sends the words to genius.com. Only finds songs in your library."</string>
     <string name="search_note_lyrics_saved">"Offline, so this only looks in lyrics saved on this device."</string>
+    <string name="whats_new_find_songs_title">"Search by Year, Length or Lyrics"</string>
+    <string name="whats_new_find_songs_body">"Open the filters next to the search bar to find a song by its year, its length or a line from the lyrics. Results from your library now show up as you type, even with a typo."</string>
 </resources>

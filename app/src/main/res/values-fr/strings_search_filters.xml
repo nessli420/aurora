@@ -9,4 +9,6 @@
     <string name="search_note_needs_words">"Saisissez aussi quelque chose. %1$s ne peut pas lister des titres par année ou durée seulement."</string>
     <string name="search_note_lyrics_genius">"Cherche dans les paroles enregistrées sur cet appareil, puis envoie les mots à genius.com. Ne trouve que des titres de votre bibliothèque."</string>
     <string name="search_note_lyrics_saved">"Hors ligne : la recherche se limite aux paroles enregistrées sur cet appareil."</string>
+    <string name="whats_new_find_songs_title">"Recherche par année, durée ou paroles"</string>
+    <string name="whats_new_find_songs_body">"Ouvrez les filtres à côté de la barre de recherche pour trouver un titre par son année, sa durée ou une ligne des paroles. Les résultats de votre bibliothèque s'affichent désormais pendant la saisie, même avec une faute de frappe."</string>
 </resources>

@@ -9,4 +9,6 @@
     <string name="search_note_needs_words">"Bir şeyler de yaz. %1$s şarkıları yalnızca yıla veya süreye göre listeleyemez."</string>
     <string name="search_note_lyrics_genius">"Bu cihazda kayıtlı sözlerde arar, sonra kelimeleri genius.com adresine gönderir. Yalnızca kitaplığındaki şarkıları bulur."</string>
     <string name="search_note_lyrics_saved">"Çevrimdışı olduğundan yalnızca bu cihazda kayıtlı sözlerde aranır."</string>
+    <string name="whats_new_find_songs_title">"Yıla, süreye veya şarkı sözlerine göre ara"</string>
+    <string name="whats_new_find_songs_body">"Arama çubuğunun yanındaki filtreleri açarak bir şarkıyı yılına, süresine veya sözlerinden bir satıra göre bul. Kitaplığındaki sonuçlar artık sen yazarken görünür, yazım hatası olsa bile."</string>
 </resources>

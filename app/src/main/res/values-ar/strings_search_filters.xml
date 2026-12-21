@@ -9,4 +9,6 @@
     <string name="search_note_needs_words">"اكتب شيئًا أيضًا. لا يستطيع %1$s عرض الأغاني حسب السنة أو المدة وحدها."</string>
     <string name="search_note_lyrics_genius">"يبحث في الكلمات المحفوظة على هذا الجهاز، ثم يرسل العبارة إلى genius.com. يعثر فقط على الأغاني الموجودة في مكتبتك."</string>
     <string name="search_note_lyrics_saved">"أنت غير متصل، لذلك يشمل البحث الكلمات المحفوظة على هذا الجهاز فقط."</string>
+    <string name="whats_new_find_songs_title">"البحث حسب السنة أو المدة أو الكلمات"</string>
+    <string name="whats_new_find_songs_body">"افتح عوامل التصفية بجوار شريط البحث للعثور على أغنية حسب سنتها أو مدتها أو سطر من كلماتها. وتظهر نتائج مكتبتك الآن أثناء الكتابة، حتى مع وجود خطأ إملائي."</string>
 </resources>

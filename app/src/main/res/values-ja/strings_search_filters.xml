@@ -9,4 +9,6 @@
     <string name="search_note_needs_words">"言葉も入力してください。%1$s は年や長さだけで曲を一覧できません。"</string>
     <string name="search_note_lyrics_genius">"この端末に保存された歌詞を探してから、入力した言葉を genius.com に送ります。見つかるのはライブラリ内の曲だけです。"</string>
     <string name="search_note_lyrics_saved">"オフラインのため、この端末に保存された歌詞だけを探します。"</string>
+    <string name="whats_new_find_songs_title">"年・長さ・歌詞で検索"</string>
+    <string name="whats_new_find_songs_body">"検索バーの横にあるフィルターを開くと、年、曲の長さ、歌詞の一節から曲を探せます。ライブラリの検索結果は入力中に表示されるようになり、打ち間違いがあっても見つかります。"</string>
 </resources>

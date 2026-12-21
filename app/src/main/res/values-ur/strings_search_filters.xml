@@ -9,4 +9,6 @@
     <string name="search_note_needs_words">"کچھ لکھیں بھی۔ %1$s صرف سال یا دورانیے سے گانے نہیں دکھا سکتا۔"</string>
     <string name="search_note_lyrics_genius">"پہلے اس ڈیوائس پر محفوظ بول میں تلاش کرتا ہے، پھر الفاظ genius.com کو بھیجتا ہے۔ صرف آپ کی لائبریری کے گانے ملتے ہیں۔"</string>
     <string name="search_note_lyrics_saved">"آف لائن، اس لیے صرف اس ڈیوائس پر محفوظ بول میں تلاش ہوتی ہے۔"</string>
+    <string name="whats_new_find_songs_title">"سال، دورانیے یا بول سے تلاش کریں"</string>
+    <string name="whats_new_find_songs_body">"تلاش بار کے ساتھ موجود فلٹر کھولیں اور گانے کو اس کے سال، دورانیے یا بول کی کسی سطر سے تلاش کریں۔ آپ کی لائبریری کے نتائج اب لکھتے وقت ہی نظر آتے ہیں، چاہے ٹائپنگ کی غلطی ہو۔"</string>
 </resources>

@@ -9,4 +9,6 @@
     <string name="search_note_needs_words">"Scrivi anche qualcosa. %1$s non può elencare i brani solo per anno o durata."</string>
     <string name="search_note_lyrics_genius">"Cerca nei testi salvati su questo dispositivo, poi invia le parole a genius.com. Trova solo brani della tua libreria."</string>
     <string name="search_note_lyrics_saved">"Offline: cerca solo nei testi salvati su questo dispositivo."</string>
+    <string name="whats_new_find_songs_title">"Cerca per anno, durata o testo"</string>
+    <string name="whats_new_find_songs_body">"Apri i filtri accanto alla barra di ricerca per trovare un brano in base all'anno, alla durata o a un verso del testo. I risultati della tua libreria compaiono ora mentre scrivi, anche con un errore di battitura."</string>
 </resources>

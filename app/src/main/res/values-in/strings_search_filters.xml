@@ -9,4 +9,6 @@
     <string name="search_note_needs_words">"Ketik sesuatu juga. %1$s tidak bisa menampilkan lagu hanya berdasarkan tahun atau durasi."</string>
     <string name="search_note_lyrics_genius">"Mencari di lirik yang tersimpan di perangkat ini, lalu mengirim kata-katanya ke genius.com. Hanya menemukan lagu di koleksimu."</string>
     <string name="search_note_lyrics_saved">"Offline, jadi hanya mencari di lirik yang tersimpan di perangkat ini."</string>
+    <string name="whats_new_find_songs_title">"Cari Berdasarkan Tahun, Durasi, atau Lirik"</string>
+    <string name="whats_new_find_songs_body">"Buka filter di samping kolom pencarian untuk menemukan lagu berdasarkan tahun, durasi, atau sebaris liriknya. Hasil dari koleksimu kini muncul saat kamu mengetik, meski ada salah ketik."</string>
 </resources>
