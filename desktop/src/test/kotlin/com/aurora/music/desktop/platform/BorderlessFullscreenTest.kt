@@ -30,7 +30,7 @@ import java.awt.GraphicsEnvironment
 class BorderlessFullscreenTest {
     @Test fun aMaximizedWindowLaysOutForItsClientAreaAfterFullScreen() = runBlocking {
         assumeTrue(BorderlessFullscreen.supported && !GraphicsEnvironment.isHeadless())
-        val state = WindowState(placement = WindowPlacement.Maximized)
+        val state = WindowState(placement = WindowPlacement.Maximized, position = TestScreen.position)
         var window: ComposeWindow? = null
         val app = launch(Dispatchers.Default) {
             awaitApplication {

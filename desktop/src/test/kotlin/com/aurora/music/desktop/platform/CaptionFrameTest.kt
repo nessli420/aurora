@@ -36,7 +36,7 @@ import java.awt.GraphicsEnvironment
 class CaptionFrameTest {
     @Test fun composeOwnsTheCaptionWhileTheNativeFrameKeepsSnapAndResize() = runBlocking {
         assumeTrue(HostPlatform.isWindows && !GraphicsEnvironment.isHeadless())
-        val state = WindowState(size = DpSize(1000.dp, 700.dp))
+        val state = WindowState(position = TestScreen.position, size = DpSize(1000.dp, 700.dp))
         var window by mutableStateOf<ComposeWindow?>(null)
         var caption: CaptionFrame? = null
         val app = launch(Dispatchers.Default) {

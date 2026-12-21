@@ -16,6 +16,7 @@ import androidx.compose.ui.awt.ComposeWindow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
+import com.aurora.music.desktop.platform.TestScreen
 import com.aurora.music.desktop.ui.Shortcut
 import com.aurora.music.desktop.ui.claimsSpace
 import com.aurora.music.desktop.ui.shortcut
@@ -63,6 +64,7 @@ class SpaceShortcutWindowTest {
                     LaunchedEffect(Unit) { if (probe.focusText) focus.requestFocus() }
                 }
                 size = Dimension(320, 240)
+                location = TestScreen.location
                 isVisible = true
             }
         }
