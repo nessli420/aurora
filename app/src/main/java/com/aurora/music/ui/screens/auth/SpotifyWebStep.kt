@@ -4,7 +4,6 @@ import android.view.ViewGroup
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
-import android.webkit.WebViewClient
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
@@ -49,6 +48,7 @@ import com.aurora.music.data.SpotifyWebBackend
 import com.aurora.music.data.SpotifyWebPlayer
 import com.aurora.music.data.SpotifyWebProfile
 import com.aurora.music.localization.appString
+import com.aurora.music.util.SafeWebViewClient
 import com.aurora.music.viewmodel.AuthUiState
 import kotlinx.coroutines.launch
 
@@ -82,6 +82,7 @@ private fun SpotifyLoginBrowser(onClose: () -> Unit, onCaptured: (String, Spotif
     var reading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val captured by rememberUpdatedState(onCaptured)
+    val close by rememberUpdatedState(onClose)
     DisposableEffect(Unit) {
         onDispose {
             page?.close()
@@ -129,7 +130,8 @@ private fun SpotifyLoginBrowser(onClose: () -> Unit, onCaptured: (String, Spotif
                         }
                         val hooked = created.install()
                         if (!hooked) error = appString(R.string.spotify_web_unsupported)
-                        webViewClient = object : WebViewClient() {
+                        // a login that already went through only does without its profile
+                        webViewClient = object : SafeWebViewClient({ created.end(); page = null; if (!done) close() }) {
                             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
                                 request.url.scheme != "https"
                             override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) { pageLoading = true }

@@ -10,12 +10,12 @@ import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
-import android.webkit.WebViewClient
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.aurora.music.data.remote.SpotifyGraphql
 import com.aurora.music.data.remote.SpotifyGraphqlException
 import com.aurora.music.util.AppLog
+import com.aurora.music.util.SafeWebViewClient
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import kotlinx.coroutines.CompletableDeferred
@@ -293,6 +293,8 @@ class SpotifyPage(val view: WebView, private val operations: SpotifyOperations) 
     private val ready = CompletableDeferred<Unit>()
     private val calls = ConcurrentHashMap<Int, CompletableDeferred<Reply>>()
     private val ids = AtomicInteger()
+    @Volatile private var ended: SpotifyGraphqlException? = null
+    val started: Boolean get() = ready.isCompleted
     @Volatile var signedIn: Boolean? = null
         private set
     var onSignedIn: () -> Unit = {}
@@ -365,19 +367,27 @@ class SpotifyPage(val view: WebView, private val operations: SpotifyOperations) 
         val reply = CompletableDeferred<Reply>()
         calls[id] = reply
         try {
-            withContext(Dispatchers.Main) { view.evaluateJavascript(script(id), null) }
+            ended?.let { throw it }
+            withContext(Dispatchers.Main) { if (ended == null) view.evaluateJavascript(script(id), null) }
             return withTimeoutOrNull(QUERY_TIMEOUT_MS) { reply.await() } ?: throw SpotifyGraphqlException("$label timed out")
         } finally {
             calls.remove(id)
         }
     }
 
-    // main thread
-    fun close() {
+    // nobody is left waiting for a page that is gone
+    fun end() {
         val closed = SpotifyGraphqlException("web player closed")
+        ended = closed
         ready.completeExceptionally(closed)
         calls.values.forEach { it.completeExceptionally(closed) }
         calls.clear()
+    }
+
+    // main thread
+    fun close() {
+        if (ended != null) return
+        end()
         view.stopLoading()
         view.destroy()
     }
@@ -480,7 +490,7 @@ class SpotifyWebBridge(context: Context) {
         // a zero-sized page lays out nothing and some of spotify's startup waits on layout
         view.layout(0, 0, metrics.widthPixels, metrics.heightPixels)
         SpotifyWebPlayer.configure(view)
-        view.webViewClient = object : WebViewClient() {
+        view.webViewClient = object : SafeWebViewClient(::lost) {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = request.url.scheme != "https"
         }
         val created = SpotifyPage(view, operations)
@@ -498,11 +508,23 @@ class SpotifyWebBridge(context: Context) {
 
     // main thread
     private fun close(target: SpotifyPage) {
-        if (page === target) {
-            page = null
-            pageCookie = ""
-        }
+        forget(target)
         target.close()
+    }
+
+    private fun forget(target: SpotifyPage) {
+        if (page !== target) return
+        page = null
+        pageCookie = ""
+    }
+
+    // main thread
+    private fun lost(view: WebView) {
+        val target = page?.takeIf { it.view === view } ?: return
+        // one that can't even start would only be lost again with the next request
+        if (!target.started) failedAt = SystemClock.elapsedRealtime()
+        forget(target)
+        target.end()
     }
 
     private fun scheduleIdle() {
@@ -581,7 +603,7 @@ class SpotifyMirrorPlayer(private val context: Context) {
                 } else request.deny()
             }
         }
-        page.webViewClient = object : WebViewClient() {
+        page.webViewClient = object : SafeWebViewClient({ if (view === it) forget() }) {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = request.url.scheme != "https"
             override fun onPageFinished(view: WebView, url: String?) {
                 val at = startAt?.takeIf { url.orEmpty().contains("/track/") } ?: return
@@ -599,9 +621,14 @@ class SpotifyMirrorPlayer(private val context: Context) {
 
     // main thread
     fun close() {
+        val open = view
+        forget()
+        open?.let { it.stopLoading(); it.destroy() }
+    }
+
+    private fun forget() {
         main.removeCallbacks(idle)
         startAt = null
-        view?.let { it.stopLoading(); it.destroy() }
         view = null
         viewCookie = ""
     }

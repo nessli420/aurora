@@ -11,7 +11,6 @@ import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
-import android.webkit.WebViewClient
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import com.aurora.music.ui.theme.Motion
@@ -24,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.aurora.music.util.SafeWebViewClient
 import com.aurora.music.viewmodel.AuthUiState
 import kotlinx.coroutines.delay
 
@@ -61,6 +61,7 @@ internal fun WebSignInDialog(
     var sentKey by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     val connect by rememberUpdatedState(onConnect)
+    val close by rememberUpdatedState(onClose)
     val connecting by rememberUpdatedState(state.loading)
     val signedIn by rememberUpdatedState(read)
     LaunchedEffect(browser, cleared) {
@@ -114,7 +115,7 @@ internal fun WebSignInDialog(
                                 override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message): Boolean {
                                     val window = WebView(view.context).apply {
                                         secure(popups = false)
-                                        webViewClient = WebViewClient()
+                                        webViewClient = SafeWebViewClient { if (popup === it) popup = null }
                                         webChromeClient = object : WebChromeClient() {
                                             override fun onCloseWindow(window: WebView) { if (popup === window) { popup = null; window.destroy() } }
                                         }
@@ -126,7 +127,7 @@ internal fun WebSignInDialog(
                                     return true
                                 }
                             }
-                            webViewClient = object : WebViewClient() {
+                            webViewClient = object : SafeWebViewClient({ browser = null; close() }) {
                                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = request.url.scheme != "https"
                                 override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) { pageLoading = true; error = null }
                                 override fun onPageFinished(view: WebView, url: String?) { pageLoading = false }

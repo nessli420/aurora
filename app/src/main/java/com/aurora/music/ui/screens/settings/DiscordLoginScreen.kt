@@ -10,7 +10,6 @@ import android.webkit.WebStorage
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
-import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -31,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.aurora.music.util.SafeWebViewClient
 
 // grabs token from a fresh iframe localStorage discord scrubs it from the top window but not an iframe
 @SuppressLint("SetJavaScriptEnabled")
@@ -90,7 +90,7 @@ fun DiscordLoginScreen(contentPadding: PaddingValues, onBack: () -> Unit, onToke
                             postDelayed(this, 1500)
                         }
                     }
-                    webViewClient = object : WebViewClient() {
+                    webViewClient = object : SafeWebViewClient({ if (!captured) onBack() }) {
                         override fun onPageFinished(view: WebView, url: String?) {
                             view.removeCallbacks(poll)
                             view.post(poll)

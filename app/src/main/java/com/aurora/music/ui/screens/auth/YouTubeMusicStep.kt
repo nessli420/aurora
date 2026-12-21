@@ -9,7 +9,6 @@ import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
-import android.webkit.WebViewClient
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import com.aurora.music.ui.theme.Motion
@@ -30,6 +29,7 @@ import com.aurora.music.data.remote.YouTubeMusicClient
 import com.aurora.music.data.remote.YouTubeMusicLoginRecovery
 import com.aurora.music.data.remote.YouTubeMusicWebSession
 import com.aurora.music.data.remote.string
+import com.aurora.music.util.SafeWebViewClient
 import com.aurora.music.viewmodel.AuthUiState
 import com.google.gson.JsonParser
 import kotlinx.coroutines.CancellationException
@@ -79,6 +79,7 @@ private fun YouTubeMusicBrowser(state: AuthUiState, onClose: () -> Unit, onConne
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val connect by rememberUpdatedState(onConnect)
+    val close by rememberUpdatedState(onClose)
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(browser, lifecycleOwner) {
         val view = browser ?: return@LaunchedEffect
@@ -175,7 +176,7 @@ private fun YouTubeMusicBrowser(state: AuthUiState, onClose: () -> Unit, onConne
                         webChromeClient = object : WebChromeClient() {
                             override fun onConsoleMessage(message: android.webkit.ConsoleMessage?) = true
                         }
-                        webViewClient = object : WebViewClient() {
+                        webViewClient = object : SafeWebViewClient({ browser = null; close() }) {
                             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                                 // Google may use regional hosts during the account handoff.
                                 if (request.url.scheme == "https") return false

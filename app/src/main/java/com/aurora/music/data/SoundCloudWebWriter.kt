@@ -6,11 +6,11 @@ import android.os.Handler
 import android.os.Looper
 import android.view.ViewGroup
 import android.webkit.WebView
-import android.webkit.WebViewClient
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.aurora.music.data.remote.SoundCloudBrowser
 import com.aurora.music.data.remote.SoundCloudWebSession
+import com.aurora.music.util.SafeWebViewClient
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -111,7 +111,7 @@ class SoundCloudWebWriter(context: Context) : SoundCloudBrowser {
                     if (json.optBoolean("captcha")) solved?.complete(true)
                     replies[json.optInt("id")]?.complete(json.optInt("status") to json.optString("body"))
                 }
-                webViewClient = object : WebViewClient() {
+                webViewClient = object : SafeWebViewClient({ if (view === it) { view = null; viewOrigin = "" } }) {
                     override fun onPageFinished(view: WebView, url: String?) { loaded.complete(Unit) }
                 }
                 // the real page runs soundcloud's bot check script, which vouches for this browser
