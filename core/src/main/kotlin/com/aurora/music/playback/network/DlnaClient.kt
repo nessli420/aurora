@@ -6,8 +6,10 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.w3c.dom.Element
+import org.xml.sax.Attributes
 import org.xml.sax.InputSource
 import org.xml.sax.SAXException
+import org.xml.sax.helpers.DefaultHandler
 import java.io.IOException
 import java.io.StringReader
 import java.net.DatagramPacket
@@ -19,6 +21,7 @@ import java.net.SocketTimeoutException
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import javax.xml.parsers.DocumentBuilderFactory
+import javax.xml.parsers.SAXParserFactory
 
 data class DlnaService(val type: String, val controlUrl: String)
 data class DlnaRenderer(
@@ -191,6 +194,7 @@ class DlnaClient(client: OkHttpClient = OkHttpClient()) {
 
     companion object {
         private const val MAX_XML_BYTES = 262_144
+        private const val MAX_XML_DEPTH = 32
 
         fun parseProtocols(value: String): List<DlnaProtocol> = value.split(',').take(256).mapNotNull { item ->
             val parts = item.trim().split(':', limit = 4)
@@ -264,6 +268,7 @@ class DlnaClient(client: OkHttpClient = OkHttpClient()) {
                 throw DlnaException("Receiver description is invalid.")
             }
             return try {
+                checkDepth(xml)
                 val factory = DocumentBuilderFactory.newInstance().apply {
                     isNamespaceAware = true
                     isExpandEntityReferences = false
@@ -273,12 +278,25 @@ class DlnaClient(client: OkHttpClient = OkHttpClient()) {
                 }
                 factory.newDocumentBuilder().apply {
                     setEntityResolver { _, _ -> throw SAXException("External entities are disabled.") }
-                    setErrorHandler(object : org.xml.sax.helpers.DefaultHandler() {
+                    setErrorHandler(object : DefaultHandler() {
                         override fun error(error: org.xml.sax.SAXParseException) { throw error }
                         override fun fatalError(error: org.xml.sax.SAXParseException) { throw error }
                     })
                 }.parse(InputSource(StringReader(xml)))
             } catch (_: Exception) { throw DlnaException("Receiver description is invalid.") }
+        }
+
+        // building the tree and reading it can take a stack frame per level, which a hostile answer could exhaust
+        private fun checkDepth(xml: String) {
+            SAXParserFactory.newInstance().newSAXParser().parse(InputSource(StringReader(xml)), object : DefaultHandler() {
+                private var depth = 0
+                override fun startElement(uri: String?, localName: String?, qName: String?, attributes: Attributes?) {
+                    if (++depth > MAX_XML_DEPTH) throw SAXException("Too many nested elements.")
+                }
+                override fun endElement(uri: String?, localName: String?, qName: String?) { depth-- }
+                override fun resolveEntity(publicId: String?, systemId: String?): InputSource =
+                    throw SAXException("External entities are disabled.")
+            })
         }
 
         private fun childElement(element: Element, name: String): Element? = element.childNodes.let { nodes ->

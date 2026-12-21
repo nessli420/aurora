@@ -38,6 +38,13 @@ class DlnaClientTest {
         assertEquals("http://127.0.0.1:1234/device.xml?udn=1", DlnaClient.parseDiscoveryResponse(packet, loopback))
     }
 
+    @Test fun aDeeplyNestedAnswerIsRefusedInsteadOfExhaustingTheStack() {
+        listOf(100, 10_000).forEach { levels ->
+            val xml = descriptor().replace("<friendlyName>", "<x>".repeat(levels) + "</x>".repeat(levels) + "<friendlyName>")
+            assertThrows(DlnaException::class.java) { DlnaClient.parseDescription("http://127.0.0.1/device.xml", xml) }
+        }
+    }
+
     @Test fun protocolNegotiationHonorsMimeAndPcmRateConstraints() {
         val supported = DlnaClient.parseProtocols("http-get:*:audio/wav:*,http-get:*:audio/L16;rate=44100;channels=2:*,rtsp-rtp-udp:*:audio/mpeg:*")
         assertTrue(supported[0].accepts("audio/wav"))
