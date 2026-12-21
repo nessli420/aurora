@@ -5,8 +5,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeFalse
-import org.junit.Before
 import org.junit.Test
 import java.io.File
 import java.nio.file.Files
@@ -23,10 +21,6 @@ class WebCredentialsTest {
         var secret: ByteArray? = null
         override fun read(): ByteArray? = secret.also { check(available) }
         override fun write(secret: ByteArray): Boolean = available.also { if (it) this.secret = secret }
-    }
-
-    @Before fun notWindows() {
-        assumeFalse(HostPlatform.isWindows)
     }
 
     @After fun cleanUp() {
@@ -54,6 +48,18 @@ class WebCredentialsTest {
         assertEquals("", WebCredentials(root, "spotify-web", CredentialVault(Keyring(available = false))).read(id))
         credentials.remove(id)
         assertEquals("", credentials.read(id))
+    }
+
+    @Test fun aLockedKeyringLeavesTheSavedLoginOnDisk() {
+        val keyring = Keyring()
+        val id = WebCredentials(root, "aurora-connect", CredentialVault(keyring)).save("identity-1")
+        keyring.available = false
+        val locked = WebCredentials(root, "aurora-connect", CredentialVault(keyring))
+        assertEquals("", locked.read(id))
+        locked.update(id, "identity-2")
+        assertEquals("identity-2", locked.read(id))
+        keyring.available = true
+        assertEquals("identity-1", WebCredentials(root, "aurora-connect", CredentialVault(keyring)).read(id))
     }
 
     @Test fun loginsFromTheOldKeyFileMoveUnderTheKeyring() {

@@ -1,9 +1,8 @@
 package com.aurora.music.desktop.platform
 
+import com.aurora.music.util.writeAtomically
 import com.sun.jna.platform.win32.Crypt32Util
 import java.io.File
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import javax.crypto.Cipher
@@ -22,22 +21,18 @@ class WebCredentials(private val root: File, name: String, private val vault: Cr
     @Synchronized fun update(id: String, session: String) {
         val target = file(id)
         val sealed = seal(session.toByteArray(Charsets.UTF_8))
-        if (sealed == null) {
-            memory[id] = session
-            target.delete()
-            return
+        // while the keyring is locked the login lasts for this run, and the one saved before stays for the next
+        if (sealed != null) {
+            directory.mkdirs()
+            target.writeAtomically { it.write(sealed) }
         }
-        directory.mkdirs()
-        val temp = File(directory, "$id.tmp")
-        temp.writeBytes(sealed)
-        Files.move(temp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
         memory[id] = session
     }
 
     // memory holds keyring-less logins and caches sealed ones; filled under update's lock so a rotation never reverts
     fun read(id: String): String = memory[id] ?: synchronized(this) {
         memory[id] ?: run {
-            if (!HostPlatform.isWindows) migrateLegacy(root, vault)
+            migrateLegacy(root, vault)
             (runCatching { open(file(id).readBytes())?.let { String(it, Charsets.UTF_8) } }.getOrNull() ?: "")
                 .also { if (it.isNotEmpty()) memory[id] = it }
         }
@@ -54,10 +49,10 @@ class WebCredentials(private val root: File, name: String, private val vault: Cr
     }
 
     private fun seal(plain: ByteArray): ByteArray? =
-        if (HostPlatform.isWindows) Crypt32Util.cryptProtectData(plain) else vault?.seal(plain)
+        if (vault == null && HostPlatform.isWindows) Crypt32Util.cryptProtectData(plain) else vault?.seal(plain)
 
     private fun open(sealed: ByteArray): ByteArray? =
-        if (HostPlatform.isWindows) Crypt32Util.cryptUnprotectData(sealed) else vault?.open(sealed)
+        if (vault == null && HostPlatform.isWindows) Crypt32Util.cryptUnprotectData(sealed) else vault?.open(sealed)
 
     companion object {
         private val ID = Regex("[0-9a-fA-F-]{36}")
@@ -82,9 +77,7 @@ class WebCredentials(private val root: File, name: String, private val vault: Cr
                         .doFinal(sealed, 12, sealed.size - 12)
                 }.getOrNull() ?: return@filter false
                 val resealed = vault.seal(plain) ?: return@filter true
-                val temp = File(file.parentFile, file.name + ".tmp")
-                temp.writeBytes(resealed)
-                Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+                file.writeAtomically { it.write(resealed) }
                 false
             }
             if (pending.isEmpty()) keyFile.delete()

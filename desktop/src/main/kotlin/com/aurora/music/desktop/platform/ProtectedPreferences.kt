@@ -2,14 +2,18 @@ package com.aurora.music.desktop.platform
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.okio.OkioSerializer
-import androidx.datastore.core.okio.OkioStorage
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.PreferencesSerializer
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.aurora.music.data.keepCopy
+import com.aurora.music.data.settingsCopies
+import com.aurora.music.data.settingsDataStore
+import com.aurora.music.data.withAccountsFrom
 import com.aurora.music.data.withoutCredentials
 import com.aurora.music.desktop.natives.SystemNative
+import com.aurora.music.util.AppLog
+import com.aurora.music.util.writeAtomically
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.runBlocking
 import okio.Buffer
@@ -18,11 +22,9 @@ import okio.BufferedSource
 import okio.FileSystem
 import okio.ForwardingFileSystem
 import okio.Path
-import okio.Path.Companion.toOkioPath
 import java.io.File
-import java.nio.file.AccessDeniedException
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
+import java.nio.file.FileSystemException
+import java.nio.file.NoSuchFileException
 import java.util.Base64
 
 class ProtectedPreferencesSerializer(
@@ -34,23 +36,40 @@ class ProtectedPreferencesSerializer(
     @Volatile
     private var unsealed: Pair<Preferences, Preferences>? = null
 
+    // sign-ins a locked keyring kept shut, written back until new ones are sealed
+    @Volatile
+    private var unopened: String? = null
+
+    // a file windows would not decrypt, handed to keep before it is replaced
+    @Volatile
+    private var unreadable: ByteArray? = null
+    internal var keep: (ByteArray) -> Unit = {}
+
     override val defaultValue: Preferences get() = emptyPreferences()
 
     override suspend fun readFrom(source: BufferedSource): Preferences {
         val bytes = source.readByteArray()
         if (!isProtected(bytes)) {
-            val stored = PreferencesSerializer.readFrom(Buffer().write(bytes))
+            unreadable = null
+            val stored = parse(bytes)
             unsealed?.takeIf { it.first == stored }?.let { return it.second }
-            val blob = stored[VAULTED] ?: return stored
-            val opened = vault?.let { runCatching { it.open(Base64.getDecoder().decode(blob)) }.getOrNull() }
-            return opened?.let { PreferencesSerializer.readFrom(Buffer().write(it)) } ?: stored.toMutablePreferences().apply { remove(VAULTED) }.toPreferences()
+            val blob = stored[VAULTED]
+            val opened = blob?.let { runCatching { vault?.open(Base64.getDecoder().decode(it)) }.getOrNull() }
+            unopened = blob.takeIf { opened == null }
+            if (blob == null) return stored
+            val settings = stored.toMutablePreferences().apply { remove(VAULTED) }.toPreferences()
+            // everything but the accounts may have changed while the keyring was locked
+            return if (opened == null) settings else scrub(settings).withAccountsFrom(parse(opened))
         }
         // another user or machine cannot decrypt the file so it starts over signed out
-        val plain = runCatching { unprotect(bytes.copyOfRange(MAGIC.size, bytes.size)) }.getOrNull() ?: return emptyPreferences()
-        return PreferencesSerializer.readFrom(Buffer().write(plain))
+        val plain = unprotected(bytes)
+        unreadable = bytes.takeIf { plain == null }
+        return if (plain == null) emptyPreferences() else parse(plain)
     }
 
     override suspend fun writeTo(t: Preferences, sink: BufferedSink) {
+        unreadable?.let(keep)
+        unreadable = null
         val sealed = seal(serialize(t))
         if (sealed != null) {
             unsealed = null
@@ -60,26 +79,42 @@ class ProtectedPreferencesSerializer(
             unsealed = written to t
             sink.write(serialize(written))
         }
+        // datastore syncs the file before it empties this buffer
+        sink.emit()
     }
 
     fun protectFile(file: File) {
         val bytes = file.takeIf(File::isFile)?.readBytes() ?: return
         if (bytes.isEmpty() || isProtected(bytes)) return
-        val replacement = seal(bytes) ?: runBlocking {
-            val stored = PreferencesSerializer.readFrom(Buffer().write(bytes))
-            vaulted(stored).takeIf { it != stored }?.let { serialize(it) }
-        } ?: return
-        val temporary = File(file.path + ".tmp")
-        temporary.writeBytes(replacement)
-        Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+        // a damaged file throws here and is left to the store, which keeps a copy
+        val stored = runBlocking { parse(bytes) }
+        val replacement = seal(bytes) ?: runBlocking { vaulted(stored).takeIf { it != stored }?.let { serialize(it) } } ?: return
+        file.writeAtomically { it.write(replacement) }
+    }
+
+    // a file windows would not decrypt before may open again; whatever was changed since stays
+    internal fun restore(copy: File, file: File) = runBlocking {
+        val old = parse(unprotected(copy.readBytes()) ?: return@runBlocking)
+        val now = if (file.isFile) readFrom(Buffer().write(file.readBytes())) else emptyPreferences()
+        if (unreadable != null) return@runBlocking
+        val current = now.withAccountsFrom(old)
+        val merged = scrub(old).withAccountsFrom(current).toMutablePreferences().apply { this += current }
+        val sealed = seal(serialize(merged)) ?: return@runBlocking
+        file.writeAtomically { it.write(sealed) }
+        copy.delete()
     }
 
     private suspend fun vaulted(preferences: Preferences): Preferences {
         val scrubbed = scrub(preferences)
-        if (scrubbed == preferences) return scrubbed
-        val blob = vault?.let { runCatching { it.seal(serialize(preferences)) }.getOrNull() } ?: return scrubbed
-        return scrubbed.toMutablePreferences().apply { this[VAULTED] = Base64.getEncoder().encodeToString(blob) }.toPreferences()
+        val sealed = if (scrubbed == preferences) null else vault?.let { runCatching { it.seal(serialize(preferences)) }.getOrNull() }
+        if (sealed != null) unopened = null
+        val blob = sealed?.let(Base64.getEncoder()::encodeToString) ?: unopened ?: return scrubbed
+        return scrubbed.toMutablePreferences().apply { this[VAULTED] = blob }.toPreferences()
     }
+
+    private suspend fun parse(bytes: ByteArray): Preferences = PreferencesSerializer.readFrom(Buffer().write(bytes))
+
+    private fun unprotected(bytes: ByteArray): ByteArray? = runCatching { unprotect(bytes.copyOfRange(MAGIC.size, bytes.size)) }.getOrNull()
 
     private suspend fun serialize(preferences: Preferences): ByteArray =
         Buffer().also { PreferencesSerializer.writeTo(preferences, it) }.readByteArray()
@@ -100,11 +135,17 @@ fun protectedPreferencesStore(
     serializer: ProtectedPreferencesSerializer = ProtectedPreferencesSerializer(),
 ): DataStore<Preferences> {
     runCatching { serializer.protectFile(file) }
-    return PreferenceDataStoreFactory.create(OkioStorage(RetryingFileSystem(), serializer) { file.absoluteFile.toOkioPath() }, scope = scope)
+    // the newest copy first, so an older one only fills in what is still missing
+    settingsCopies(file, UNREADABLE).filter(File::isFile).asReversed().forEach { copy ->
+        runCatching { serializer.restore(copy, file) }.onFailure { AppLog.w("ProtectedPreferences", "Could not restore ${copy.name}", it) }
+    }
+    serializer.keep = { keepCopy(file, UNREADABLE, it) }
+    return settingsDataStore(file, scope, RetryingFileSystem(), serializer)
 }
 
-fun preferencesStore(file: File, scope: CoroutineScope): DataStore<Preferences> =
-    PreferenceDataStoreFactory.create(OkioStorage(RetryingFileSystem(), PreferencesSerializer) { file.absoluteFile.toOkioPath() }, scope = scope)
+private const val UNREADABLE = "unreadable"
+
+fun preferencesStore(file: File, scope: CoroutineScope): DataStore<Preferences> = settingsDataStore(file, scope, RetryingFileSystem())
 
 // defender and the search indexer briefly lock freshly written files, which fails the datastore rename
 internal class RetryingFileSystem(delegate: FileSystem = SYSTEM) : ForwardingFileSystem(delegate) {
@@ -112,8 +153,8 @@ internal class RetryingFileSystem(delegate: FileSystem = SYSTEM) : ForwardingFil
         for (attempt in 1..ATTEMPTS) {
             try {
                 return super.atomicMove(source, target)
-            } catch (e: AccessDeniedException) {
-                if (attempt == ATTEMPTS) throw e
+            } catch (e: FileSystemException) {
+                if (attempt == ATTEMPTS || e is NoSuchFileException) throw e
                 Thread.sleep(attempt * 25L)
             }
         }

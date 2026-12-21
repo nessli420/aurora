@@ -16,11 +16,18 @@ class SecretServiceStore(
     override fun read(): ByteArray? {
         val bus = connection() ?: return null
         val service = service(bus)
-        val found = service.SearchItems(attributes)
-        val item = found.unlocked.firstOrNull()
-            ?: found.locked.firstOrNull()?.also { check(unlock(bus, service, it)) { "The keyring stayed locked" } }
-            ?: return null
+        val item = find(bus, service) ?: run {
+            // keepassxc finds nothing while it is locked, and a new key would lock every saved login out
+            val collection = service.ReadAlias("default").takeIf { it.path != NONE } ?: return null
+            check(unlock(bus, service, collection)) { LOCKED }
+            find(bus, service) ?: return null
+        }
         return withSession(bus, service) { session -> remote<SecretItem>(bus, item.path).GetSecret(session).value }
+    }
+
+    private fun find(bus: DBusConnection, service: SecretService): DBusPath? {
+        val found = service.SearchItems(attributes)
+        return found.unlocked.firstOrNull() ?: found.locked.firstOrNull()?.also { check(unlock(bus, service, it)) { LOCKED } }
     }
 
     override fun write(secret: ByteArray): Boolean {
@@ -73,5 +80,6 @@ class SecretServiceStore(
         const val BUS = "org.freedesktop.secrets"
         const val PATH = "/org/freedesktop/secrets"
         const val NONE = "/"
+        const val LOCKED = "The keyring stayed locked"
     }
 }

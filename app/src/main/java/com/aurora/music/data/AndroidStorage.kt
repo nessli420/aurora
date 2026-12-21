@@ -4,13 +4,21 @@ import android.content.Context
 import android.net.Uri
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.preferencesDataStore
+import androidx.datastore.preferences.preferencesDataStoreFile
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import java.io.File
 import java.io.InputStream
 
-private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "aurora_settings")
+private var openSettings: DataStore<Preferences>? = null
 
-fun SettingsStore(context: Context) = SettingsStore(context.dataStore, context.filesDir, context.cacheDir)
+// one store for the whole process, the same file can't be open twice
+@Synchronized
+private fun Context.settings(): DataStore<Preferences> = openSettings
+    ?: settingsDataStore(preferencesDataStoreFile("aurora_settings"), CoroutineScope(Dispatchers.IO + SupervisorJob())).also { openSettings = it }
+
+fun SettingsStore(context: Context) = SettingsStore(context.settings(), context.filesDir, context.cacheDir)
 
 fun androidFileUri(path: String): String = Uri.fromFile(File(path)).toString()
 
