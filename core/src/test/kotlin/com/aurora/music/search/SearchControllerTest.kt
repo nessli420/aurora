@@ -118,6 +118,15 @@ class SearchControllerTest {
         assertTrue(fake.asked.isEmpty())
     }
 
+    @Test fun wordsFromElsewhereAreSearchedWithoutTheFiltersOfTheLastSearch() = runTest {
+        val search = controller("library")
+        search.setFilters(SearchFilters(1980..1989)); advanceUntilIdle()
+        search.speak("blue"); advanceUntilIdle()
+        assertEquals("Blue", search.titles.first())
+        assertEquals("blue", search.typed)
+        assertEquals("blue", fake.asked.last())
+    }
+
     @Test fun cataloguesSayWhatTheyCantDo() = runTest {
         val search = controller("discovery")
         fake.answer = { SearchResults(listOf(song("Song")), listOf(Album("a", "Old", "", "", 1980, 1), Album("b", "New", "", "", 2020, 1))) }

@@ -1850,7 +1850,7 @@ private fun Shell(
                     // the song a station announces opens in search, where it can be played or saved
                     val searchFor = remember(searchVM) {
                         { query: String ->
-                            searchVM.onQuery(query)
+                            searchVM.searchFor(query)
                             player.setExpanded(false)
                             showVisualizer = false
                             navigateTopLevel(Routes.SEARCH)
