@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="selection_start">Auswählen</string>
+    <string name="selection_count">%1$d ausgewählt</string>
+    <string name="selection_all">Alle auswählen</string>
+    <string name="selection_remove">Aus Playlist entfernen</string>
+    <string name="selection_remove_title">%1$s entfernen?</string>
+    <string name="selection_remove_body">Das kann nicht rückgängig gemacht werden.</string>
+    <string name="selection_removed">Entfernt: %1$s</string>
+    <string name="selection_removed_partly">%1$d von %2$d Titeln entfernt. Versuche es mit dem Rest erneut.</string>
+    <string name="selection_remove_failed">Titel konnten nicht entfernt werden. Prüfe deine Verbindung und Bearbeitungsrechte.</string>
+    <string name="selection_added">%1$s zu %2$s hinzugefügt</string>
+    <string name="selection_added_partly">%1$d von %2$d Titeln zu %3$s hinzugefügt</string>
+    <string name="selection_already">Bereits in %1$s</string>
+    <string name="selection_no_playlist">Noch keine Playlist kann alle diese Titel aufnehmen. Erstelle eine neue mit ihnen.</string>
+    <string name="suggest_title">Empfohlene Songs</string>
+    <string name="suggest_hint">Basierend auf den Songs in dieser Playlist</string>
+    <string name="suggest_empty">Gerade keine Empfehlungen. Versuche es gleich noch einmal.</string>
+    <string name="suggest_preview">Vorschau abspielen</string>
+    <string name="suggest_stop">Vorschau stoppen</string>
+    <string name="suggest_failed">Vorschau von %1$s konnte nicht abgespielt werden</string>
+    <string name="suggest_add">%1$s hinzufügen</string>
+    <string name="suggest_added">%1$s hinzugefügt</string>
+</resources>

@@ -1,6 +1,5 @@
 package com.aurora.music.ui.screens.aidj
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -66,6 +65,11 @@ import com.aurora.music.viewmodel.AiPlaylistViewModel
 import androidx.compose.animation.animateContentSize
 import androidx.compose.material.icons.filled.MusicNote
 import com.aurora.music.ui.components.EmptyState
+import com.aurora.music.ui.playlist.LocalSelectableSongs
+import com.aurora.music.ui.playlist.PickMark
+import com.aurora.music.ui.playlist.SongPicking
+import com.aurora.music.ui.playlist.pickClick
+import com.aurora.music.ui.playlist.rememberRowPick
 import com.aurora.music.ui.theme.Motion
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -85,6 +89,7 @@ fun AiPlaylistScreen(
 
     Column(Modifier.fillMaxSize()) {
         SettingsTopBar(title = appString(R.string.ai_playlist_title), onBack = onBack)
+        SongPicking(state.songs) {
         LazyColumn(
             Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = contentPadding.calculateBottomPadding() + 24.dp),
@@ -148,6 +153,7 @@ fun AiPlaylistScreen(
             }
             item { AiDjModelCard(vm) }
         }
+        }
     }
 
     if (saving) {
@@ -186,7 +192,8 @@ private fun IntentSummary(intent: DjIntent, usedModel: Boolean, thinkingMs: Long
 
 @Composable
 private fun TrackRow(song: Song, playing: Boolean, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    val pick = rememberRowPick(song, LocalSelectableSongs.current)
+    Row(Modifier.fillMaxWidth().pickClick(pick, onClick).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Artwork(song.artworkUrl, song.accent, Modifier.size(48.dp), corner = 8.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -195,6 +202,7 @@ private fun TrackRow(song: Song, playing: Boolean, onClick: () -> Unit) {
             Text(song.artist, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        if (pick?.active == true) PickMark(pick.picked, Modifier.padding(horizontal = 12.dp).size(24.dp))
     }
 }
 

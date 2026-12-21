@@ -967,6 +967,7 @@ private fun SongsTab(
     }
     val scope = rememberCoroutineScope()
 
+    com.aurora.music.ui.playlist.SongPicking(songs) {
     Box(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = 8.dp), state = listState, contentPadding = PaddingValues(bottom = bottom)) {
             items(songs.size, contentType = { "song" }) { i ->
@@ -1001,6 +1002,7 @@ private fun SongsTab(
                 },
             )
         }
+    }
     }
 }
 

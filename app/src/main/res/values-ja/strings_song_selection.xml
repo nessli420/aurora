@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="selection_start">選択</string>
+    <string name="selection_count">%1$d件を選択中</string>
+    <string name="selection_all">すべて選択</string>
+    <string name="selection_remove">プレイリストから削除</string>
+    <string name="selection_remove_title">%1$sを削除しますか？</string>
+    <string name="selection_remove_body">この操作は元に戻せません。</string>
+    <string name="selection_removed">%1$sを削除しました</string>
+    <string name="selection_removed_partly">%2$d曲中%1$d曲を削除しました。残りはもう一度お試しください。</string>
+    <string name="selection_remove_failed">曲を削除できませんでした。接続と編集権限を確認してください。</string>
+    <string name="selection_added">%1$sを%2$sに追加しました</string>
+    <string name="selection_added_partly">%2$d曲中%1$d曲を%3$sに追加しました</string>
+    <string name="selection_already">すでに%1$sにあります</string>
+    <string name="selection_no_playlist">これらの曲をすべて入れられるプレイリストがまだありません。新しく作成してください。</string>
+    <string name="suggest_title">おすすめの曲</string>
+    <string name="suggest_hint">このプレイリストの曲に基づくおすすめ</string>
+    <string name="suggest_empty">現在おすすめはありません。しばらくしてからもう一度お試しください。</string>
+    <string name="suggest_preview">プレビューを再生</string>
+    <string name="suggest_stop">プレビューを停止</string>
+    <string name="suggest_failed">%1$sのプレビューを再生できませんでした</string>
+    <string name="suggest_add">%1$sを追加</string>
+    <string name="suggest_added">%1$sを追加しました</string>
+</resources>

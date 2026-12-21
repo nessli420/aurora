@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="selection_start">Zaznacz</string>
+    <string name="selection_count">Zaznaczono: %1$d</string>
+    <string name="selection_all">Zaznacz wszystko</string>
+    <string name="selection_remove">Usuń z playlisty</string>
+    <string name="selection_remove_title">Usunąć %1$s?</string>
+    <string name="selection_remove_body">Tej operacji nie można cofnąć.</string>
+    <string name="selection_removed">Usunięto: %1$s</string>
+    <string name="selection_removed_partly">Usunięto %1$d z %2$d utworów. Spróbuj ponownie z resztą.</string>
+    <string name="selection_remove_failed">Nie udało się usunąć utworów. Sprawdź połączenie i uprawnienia do edycji.</string>
+    <string name="selection_added">Dodano do %2$s: %1$s</string>
+    <string name="selection_added_partly">Dodano %1$d z %2$d utworów do %3$s</string>
+    <string name="selection_already">Już w %1$s</string>
+    <string name="selection_no_playlist">Żadna playlista nie może jeszcze pomieścić wszystkich tych utworów. Utwórz z nich nową.</string>
+    <string name="suggest_title">Polecane utwory</string>
+    <string name="suggest_hint">Na podstawie utworów z tej playlisty</string>
+    <string name="suggest_empty">Brak poleceń w tej chwili. Spróbuj ponownie za moment.</string>
+    <string name="suggest_preview">Odtwórz fragment</string>
+    <string name="suggest_stop">Zatrzymaj fragment</string>
+    <string name="suggest_failed">Nie udało się odtworzyć fragmentu %1$s</string>
+    <string name="suggest_add">Dodaj %1$s</string>
+    <string name="suggest_added">Dodano: %1$s</string>
+</resources>

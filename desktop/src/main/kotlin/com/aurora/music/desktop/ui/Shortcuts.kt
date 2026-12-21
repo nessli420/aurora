@@ -16,7 +16,7 @@ import com.aurora.music.desktop.platform.HostPlatform
 
 enum class Shortcut {
     PLAY_PAUSE, PREVIOUS, NEXT, SEEK_BACK, SEEK_FORWARD, VOLUME_UP, VOLUME_DOWN, MUTE, SHUFFLE, REPEAT,
-    LIKE, QUEUE, SEARCH, SETTINGS, FULLSCREEN, BACK, SHORTCUTS,
+    LIKE, QUEUE, SEARCH, SELECT_ALL, SETTINGS, FULLSCREEN, BACK, SHORTCUTS,
 }
 
 // macos binds the same shortcuts to command, and keeps command+q for quit
@@ -37,6 +37,7 @@ val ShortcutKeys: Map<Shortcut, List<String>> = if (mac) linkedMapOf(
     Shortcut.LIKE to listOf("⌥ ⇧ B", "⌘ L"),
     Shortcut.QUEUE to listOf("⌥ ⇧ Q"),
     Shortcut.SEARCH to listOf("⌘ K", "⌘ F"),
+    Shortcut.SELECT_ALL to listOf("⌘ A"),
     Shortcut.SETTINGS to listOf("⌘ ,"),
     Shortcut.FULLSCREEN to listOf("⌃ ⌘ F", "F11"),
     Shortcut.BACK to listOf("⌘ [", "Esc"),
@@ -55,6 +56,7 @@ val ShortcutKeys: Map<Shortcut, List<String>> = if (mac) linkedMapOf(
     Shortcut.LIKE to listOf("Alt + Shift + B", "Ctrl + L"),
     Shortcut.QUEUE to listOf("Alt + Shift + Q", "Ctrl + Q"),
     Shortcut.SEARCH to listOf("Ctrl + K", "Ctrl + F"),
+    Shortcut.SELECT_ALL to listOf("Ctrl + A"),
     Shortcut.SETTINGS to listOf("Ctrl + ,"),
     Shortcut.FULLSCREEN to listOf("F11"),
     Shortcut.BACK to listOf("Alt + ←", "Esc"),
@@ -101,6 +103,7 @@ private fun KeyEvent.macShortcut(): Shortcut? {
             Key.S -> Shortcut.SHUFFLE
             Key.R -> Shortcut.REPEAT
             Key.F, Key.K -> Shortcut.SEARCH
+            Key.A -> Shortcut.SELECT_ALL
             Key.L -> Shortcut.LIKE
             Key.Comma -> Shortcut.SETTINGS
             Key.Slash -> Shortcut.SHORTCUTS
@@ -143,6 +146,7 @@ private fun KeyEvent.pcShortcut(): Shortcut? {
             Key.S -> Shortcut.SHUFFLE
             Key.R -> Shortcut.REPEAT
             Key.F, Key.K -> Shortcut.SEARCH
+            Key.A -> Shortcut.SELECT_ALL
             Key.L -> Shortcut.LIKE
             Key.Q -> Shortcut.QUEUE
             Key.Comma -> Shortcut.SETTINGS

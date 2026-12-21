@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="selection_start">Selecionar</string>
+    <string name="selection_count">Selecionadas: %1$d</string>
+    <string name="selection_all">Selecionar tudo</string>
+    <string name="selection_remove">Remover da playlist</string>
+    <string name="selection_remove_title">Remover %1$s?</string>
+    <string name="selection_remove_body">Esta ação não pode ser desfeita.</string>
+    <string name="selection_removed">Removido: %1$s</string>
+    <string name="selection_removed_partly">%1$d de %2$d músicas removidas. Tente novamente com as restantes.</string>
+    <string name="selection_remove_failed">Não foi possível remover as músicas. Verifique a conexão e as permissões de edição.</string>
+    <string name="selection_added">%1$s: adicionado a %2$s</string>
+    <string name="selection_added_partly">%1$d de %2$d músicas adicionadas a %3$s</string>
+    <string name="selection_already">Já está em %1$s</string>
+    <string name="selection_no_playlist">Nenhuma playlist pode conter todas estas músicas ainda. Crie uma nova com elas.</string>
+    <string name="suggest_title">Músicas recomendadas</string>
+    <string name="suggest_hint">Com base nas músicas desta playlist</string>
+    <string name="suggest_empty">Sem recomendações no momento. Tente novamente daqui a pouco.</string>
+    <string name="suggest_preview">Reproduzir prévia</string>
+    <string name="suggest_stop">Parar prévia</string>
+    <string name="suggest_failed">Não foi possível reproduzir uma prévia de %1$s</string>
+    <string name="suggest_add">Adicionar %1$s</string>
+    <string name="suggest_added">%1$s: adicionada</string>
+</resources>

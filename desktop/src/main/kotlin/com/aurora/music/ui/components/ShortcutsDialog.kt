@@ -79,6 +79,7 @@ private fun Shortcut.label(): String = appString(
         Shortcut.LIKE -> R.string.text_like_c7e02c
         Shortcut.QUEUE -> R.string.text_view_queue_827a90
         Shortcut.SEARCH -> R.string.text_search_bce064
+        Shortcut.SELECT_ALL -> R.string.selection_all
         Shortcut.SETTINGS -> R.string.text_settings_c7f73b
         Shortcut.FULLSCREEN -> R.string.player_fullscreen
         Shortcut.BACK -> R.string.text_back_b52b36

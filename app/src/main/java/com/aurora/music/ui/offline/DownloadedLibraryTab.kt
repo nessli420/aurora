@@ -23,6 +23,7 @@ import com.aurora.music.localization.appString
 import com.aurora.music.model.Song
 import com.aurora.music.ui.components.SongRow
 import com.aurora.music.ui.components.TrackSortButton
+import com.aurora.music.ui.playlist.SongPicking
 import kotlinx.coroutines.launch
 
 @Composable
@@ -63,6 +64,7 @@ internal fun DownloadedLibraryTab(
         }
     } else {
         val songs = remember(downloads.songs, order) { order.apply(downloads.songs) }
+        SongPicking(songs) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = (start - 8.dp).coerceAtLeast(0.dp),
             end = (end - 8.dp).coerceAtLeast(0.dp), bottom = bottom)) {
             itemsIndexed(songs, key = { _, song -> song.id }, contentType = { _, _ -> "song" }) { index, song ->
@@ -74,6 +76,7 @@ internal fun DownloadedLibraryTab(
                     onGoToArtist = song.artistId.takeIf(String::isNotBlank)?.let { { onOpenDetail("artist", it) } },
                     onEditTags = onEditTags?.let { edit -> { edit(song) } }, serverTagEditing = serverTagEditing)
             }
+        }
         }
     }
 }

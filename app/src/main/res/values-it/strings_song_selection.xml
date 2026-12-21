@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="selection_start">Seleziona</string>
+    <string name="selection_count">Selezionati: %1$d</string>
+    <string name="selection_all">Seleziona tutto</string>
+    <string name="selection_remove">Rimuovi dalla playlist</string>
+    <string name="selection_remove_title">Rimuovere %1$s?</string>
+    <string name="selection_remove_body">L’operazione non può essere annullata.</string>
+    <string name="selection_removed">Rimossi: %1$s</string>
+    <string name="selection_removed_partly">Rimossi %1$d brani su %2$d. Riprova con gli altri.</string>
+    <string name="selection_remove_failed">Impossibile rimuovere i brani. Controlla la connessione e i permessi di modifica.</string>
+    <string name="selection_added">%1$s: aggiunta a %2$s</string>
+    <string name="selection_added_partly">Aggiunti %1$d brani su %2$d a %3$s</string>
+    <string name="selection_already">Già in %1$s</string>
+    <string name="selection_no_playlist">Nessuna playlist può ancora contenere tutti questi brani. Creane una nuova con questi.</string>
+    <string name="suggest_title">Brani consigliati</string>
+    <string name="suggest_hint">In base ai brani di questa playlist</string>
+    <string name="suggest_empty">Nessun consiglio al momento. Riprova tra poco.</string>
+    <string name="suggest_preview">Riproduci anteprima</string>
+    <string name="suggest_stop">Interrompi anteprima</string>
+    <string name="suggest_failed">Impossibile riprodurre un’anteprima di %1$s</string>
+    <string name="suggest_add">Aggiungi %1$s</string>
+    <string name="suggest_added">%1$s: aggiunto</string>
+</resources>

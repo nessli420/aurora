@@ -408,10 +408,12 @@ fun SearchScreen(
         onPlayCollection = { k, id -> commitAnd { onPlayCollection(k, id) } },
         onAddToQueue = onAddToQueue, onPlayNext = onPlayNext, onToggleLike = onToggleLike, onDownload = onDownload, onRemoveDownload = onRemoveDownload,
     )
+    // picks outlive the query, so songs from several searches go together
+    com.aurora.music.ui.playlist.SongPicking(if (kind == Pane.RESULTS) results.songs else emptyList()) {
     when (com.aurora.music.ui.theme.LocalUiPrefs.current.searchLayout) {
-        com.aurora.music.data.PageLayout.SPOTLIGHT -> return SearchSpotlight(parts)
-        com.aurora.music.data.PageLayout.CONSOLE -> return SearchConsole(parts)
-        com.aurora.music.data.PageLayout.DRIFT -> return SearchDrift(parts)
+        com.aurora.music.data.PageLayout.SPOTLIGHT -> return@SongPicking SearchSpotlight(parts)
+        com.aurora.music.data.PageLayout.CONSOLE -> return@SongPicking SearchConsole(parts)
+        com.aurora.music.data.PageLayout.DRIFT -> return@SongPicking SearchDrift(parts)
     }
 
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
@@ -502,6 +504,7 @@ fun SearchScreen(
             else -> SearchNotice(shown)
         }
         }
+    }
     }
     }
 }

@@ -401,6 +401,25 @@ private fun Shell(
             snackbarHostState.showSnackbar(message, duration = SnackbarDuration.Short)
         }
     }
+    var playlistsVersion by remember { mutableStateOf(0) }
+    val selection = remember(container, player) {
+        com.aurora.music.ui.playlist.SelectionController(com.aurora.music.ui.playlist.SongSelecting(), com.aurora.music.ui.playlist.SelectionActions(
+            playNext = { player.playNext(it); confirm(appString(R.string.text_playing_next_b23445)) },
+            addToQueue = { player.addToQueue(it); confirm(appString(R.string.text_added_to_queue_88e96c, com.aurora.music.localization.appPlural(R.plurals.track_count, it.size))) },
+            editor = repository::playlistEditor,
+            message = { confirm(it); playlistsVersion++ },
+        ))
+    }
+    val previews = remember(container, player) {
+        com.aurora.music.data.SongPreviews(scope,
+            com.aurora.music.desktop.player.PreviewEngine({ container.desktopSettings.output.first().deviceId }, player.volume) {
+                com.aurora.music.desktop.audio.DesktopPlaybackEngine(resolver = container.streamResolver)
+            },
+            com.aurora.music.desktop.player.PausedForPreview(player),
+            lyrics = { container.lyricsRepository.lyricsFor(it) },
+            onFailed = { confirm(appString(R.string.suggest_failed, it.title)) })
+    }
+    androidx.compose.runtime.DisposableEffect(previews) { onDispose { previews.stop() } }
     // a newer release on GitHub gets one notice at launch; the same release never comes up again
     LaunchedEffect(container) {
         val updater = container.appUpdater
@@ -510,7 +529,6 @@ private fun Shell(
     var dockHeight by remember { mutableStateOf(0.dp) }
     val dockVisible = rail && playerState.showsBar
     val detailId = if (currentRoute == Routes.DETAIL) backStackEntry?.arg("id") else null
-    var playlistsVersion by remember { mutableStateOf(0) }
     val sidebarPlaylists by produceState(emptyList<Playlist>(), sessionReady, session?.server, accountEpoch, libraryReload, offlineMode, playlistsVersion) {
         if (sessionReady == true && session != null) value = runCatching { repository.allPlaylists() }.getOrNull() ?: value
     }
@@ -666,7 +684,8 @@ private fun Shell(
                 player.setExpanded(true)
                 onFullscreenChange(true)
             }
-            Shortcut.BACK -> back()
+            Shortcut.SELECT_ALL -> if (showChrome && !playerState.expanded) selection.selecting.selectAll()
+            Shortcut.BACK -> if (selection.selecting.active && !playerState.expanded) selection.selecting.clear() else back()
         }
     }
     LaunchedEffect(shortcuts) { shortcuts.collect { onShortcut(it) } }
@@ -766,6 +785,8 @@ private fun Shell(
             LaunchedEffect(detailState.data?.tracks?.size) {
                 detailState.data?.tracks?.let { ts -> player.checkLiked(ts) }
             }
+            val ownPlaylist = kind == "playlist" && !offlineMode && sessionReady == true && detailState.data?.info?.editable == true
+            androidx.compose.runtime.DisposableEffect(kind, id) { onDispose { previews.stop() } }
             DetailScreen(
                 contentPadding = padding,
                 collectionKey = "$kind:$id",
@@ -799,6 +820,18 @@ private fun Shell(
                 onRemoveDownload = onRemoveDownload,
                 autoDownloadEnabled = autoDownloadEnabled,
                 onOpenOffline = if (kind == "playlist" || kind == "liked") ({ showOffline = true }) else null,
+                onRemoveSongs = if (ownPlaylist) ({ songs ->
+                    detailVM.removeSongs(id, songs) {
+                        playlistsVersion++
+                        confirm(com.aurora.music.ui.playlist.removedMessage(it, songs.size))
+                    }
+                }) else null,
+                suggestions = if (ownPlaylist) remember(detailVM, id, previews) {
+                    com.aurora.music.ui.playlist.SuggestionsUi(detailVM.suggestions(id, SUGGESTIONS), SUGGESTIONS, previews) { song, added ->
+                        if (added) playlistsVersion++
+                        confirm(if (added) appString(R.string.suggest_added, song.title) else appString(R.string.track_playlists_save_error))
+                    }
+                } else null,
                 onAutoDownloadChange = { enabled ->
                     if (playlist != null) scope.launch { store.setPlaylistAutoDownload(playlist.account, playlist.id, enabled) }
                 },
@@ -1045,6 +1078,8 @@ private fun Shell(
     } }
     CompositionLocalProvider(
         LocalShownEntry provides androidx.compose.runtime.rememberUpdatedState(backStackEntry?.id),
+        com.aurora.music.ui.playlist.LocalSongSelecting provides selection.selecting,
+        com.aurora.music.ui.playlist.LocalSelectionController provides selection,
         com.aurora.music.ui.components.LocalStartRadio provides startRadio,
         com.aurora.music.ui.components.LocalCanLike provides container.repository::canLikeSong,
         com.aurora.music.ui.components.LocalHiddenSongs provides hiddenIndex,
@@ -1096,6 +1131,7 @@ private fun Shell(
         com.aurora.music.ui.screens.player.LocalPlayerPanes provides
             (if (exploreAvailable) PlayerPane.entries else listOf(PlayerPane.LYRICS, PlayerPane.QUEUE)).let { if (aiDjActive) it - PlayerPane.QUEUE else it },
     ) {
+    com.aurora.music.ui.playlist.SelectionDialogs(selection)
     matchSong?.let { com.aurora.music.ui.components.MatchPickerDialog(it, ::confirm, onSwap = player::swapCurrent) { matchSong = null } }
     com.aurora.music.ui.components.GuestLikesPrompt(savedSessions, container.guestLikes, container::moveGuestLikes, container::guestLikesHeld,
         onMoved = { player.refreshLikes() }, notify = ::confirm, canTake = container::acceptsGuestLikes)
@@ -1174,7 +1210,7 @@ private fun Shell(
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 snackbarHost = { SnackbarHost(snackbarHostState) },
                 bottomBar = {
-                    if (showChrome && (activeDownloads > 0 || offlineMode)) {
+                    if (showChrome && (activeDownloads > 0 || offlineMode || selection.selecting.active)) {
                         Column(
                             Modifier.fillMaxWidth()
                                 .padding(start = gutter, end = gutter, top = 8.dp, bottom = if (dockVisible) 0.dp else 12.dp),
@@ -1184,6 +1220,7 @@ private fun Shell(
                                 DownloadProgressBanner(count = activeDownloads)
                                 Spacer(Modifier.height(8.dp))
                             }
+                            com.aurora.music.ui.playlist.SelectionBar(selection, Modifier.padding(bottom = if (offlineMode) 8.dp else 0.dp))
                             if (offlineMode) {
                                 Row(
                                     Modifier.paperClip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f))
@@ -2005,6 +2042,7 @@ private suspend fun playlistMutation(block: suspend () -> Boolean): Boolean = tr
     false
 }
 
+private const val SUGGESTIONS = 8
 private const val SEEK_STEP_SECONDS = 5
 private const val VOLUME_STEP = 0.1f
 private const val KEY_SEEK_WINDOW_MS = 1_000L

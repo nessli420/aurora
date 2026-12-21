@@ -3,6 +3,10 @@ package com.aurora.music.ui.components
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.testTag
 import com.aurora.music.ui.playing.PlayingBars
+import com.aurora.music.ui.playlist.LocalSelectableSongs
+import com.aurora.music.ui.playlist.PickMark
+import com.aurora.music.ui.playlist.pickedRow
+import com.aurora.music.ui.playlist.rememberRowPick
 import com.aurora.music.ui.theme.paperClip
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Visibility
@@ -14,6 +18,7 @@ import com.aurora.music.R
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -126,7 +131,9 @@ fun SongRow(
     val hide = LocalHideSong.current
     val canLike = LocalCanLike.current(song.id) && !hiddenEverywhere
     val itemKey = remember(song.id, song.playbackSource?.providerId) { song.id to song.playbackSource?.providerId }
-    TrackSwipeActions(modifier, shape, isLiked, enabled = !menuOpen && !showPlaylists && !hiddenEverywhere, itemKey = itemKey,
+    val pick = rememberRowPick(song, LocalSelectableSongs.current.takeUnless { hiddenEverywhere })
+    val picking = pick?.active == true
+    TrackSwipeActions(modifier, shape, isLiked, enabled = !menuOpen && !showPlaylists && !hiddenEverywhere && !picking, itemKey = itemKey,
         onPlayNext = onPlayNext, onQueue = onAddToQueue, onLike = onToggleLike.takeIf { canLike },
         onPlaylists = { showPlaylists = true }) {
     // only tablets need the measured width so phones skip the per-row subcomposition
@@ -137,7 +144,13 @@ fun SongRow(
             .fillMaxWidth()
             .then(if (glass) Modifier.padding(vertical = 3.dp).glassCard(shape, if (isPlaying) MaterialTheme.colorScheme.primary else Color.Unspecified)
                 else Modifier.clip(shape))
-            .clickable(enabled = !hiddenEverywhere, onClick = onClick)
+            .pickedRow(pick)
+            .then(if (pick == null) Modifier.clickable(enabled = !hiddenEverywhere, onClick = onClick) else Modifier.combinedClickable(
+                onLongClickLabel = appString(R.string.selection_start),
+                // a second hold takes everything in between
+                onLongClick = { if (pick.active) pick.stretch() else pick.toggle() },
+                onClick = { if (pick.active) pick.toggle() else onClick() },
+            ))
             .padding(horizontal = 8.dp, vertical = if (glass) 6.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -210,13 +223,18 @@ fun SongRow(
             Icon(Icons.Filled.DownloadDone, appString(R.string.text_downloaded_c61970), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
         }
-        if (canLike) LikeHeart(song, onToggleLike, Modifier.size(target).paperClip(CircleShape)) {
-            Icon(
-                imageVector = if (isLiked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                contentDescription = appString(if (isLiked) R.string.text_remove_from_liked_9d1568 else R.string.text_add_to_liked_b99f26),
-                tint = if (isLiked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(if (tablet) 12.dp else 6.dp),
-            )
+        if (canLike) {
+            val heart: @Composable () -> Unit = {
+                Icon(
+                    imageVector = if (isLiked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                    contentDescription = appString(if (isLiked) R.string.text_remove_from_liked_9d1568 else R.string.text_add_to_liked_b99f26).takeUnless { picking },
+                    tint = if (isLiked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(if (tablet) 12.dp else 6.dp),
+                )
+            }
+            // while picking, a tap anywhere on the row picks it
+            if (picking) Box(Modifier.size(target)) { heart() }
+            else LikeHeart(song, onToggleLike, Modifier.size(target).paperClip(CircleShape)) { heart() }
         }
         Text(
             if (song.durationSec > 0) formatTime(song.durationSec) else "—",
@@ -225,7 +243,8 @@ fun SongRow(
             textAlign = if (tablet) androidx.compose.ui.text.style.TextAlign.End else null,
             modifier = Modifier.padding(horizontal = 6.dp).then(if (tablet) Modifier.width(44.dp) else Modifier),
         )
-        Box {
+        if (picking) PickMark(pick?.picked == true, Modifier.size(if (tablet) 48.dp else 32.dp).padding(if (tablet) 12.dp else 4.dp))
+        else Box {
             Icon(
                 Icons.Outlined.MoreVert, appString(R.string.text_more_4bab2d),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,

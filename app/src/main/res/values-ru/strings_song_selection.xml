@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="selection_start">Выбрать</string>
+    <string name="selection_count">Выбрано: %1$d</string>
+    <string name="selection_all">Выбрать все</string>
+    <string name="selection_remove">Удалить из плейлиста</string>
+    <string name="selection_remove_title">Удалить %1$s?</string>
+    <string name="selection_remove_body">Это действие нельзя отменить.</string>
+    <string name="selection_removed">Удалено: %1$s</string>
+    <string name="selection_removed_partly">Удалено треков: %1$d из %2$d. Повторите попытку с остальными.</string>
+    <string name="selection_remove_failed">Не удалось удалить треки. Проверьте соединение и права на редактирование.</string>
+    <string name="selection_added">Добавлено в %2$s: %1$s</string>
+    <string name="selection_added_partly">Добавлено в %3$s: %1$d из %2$d</string>
+    <string name="selection_already">Уже в %1$s</string>
+    <string name="selection_no_playlist">Пока ни один плейлист не может вместить все эти треки. Создайте из них новый.</string>
+    <string name="suggest_title">Рекомендуемые треки</string>
+    <string name="suggest_hint">На основе треков этого плейлиста</string>
+    <string name="suggest_empty">Сейчас рекомендаций нет. Попробуйте чуть позже.</string>
+    <string name="suggest_preview">Прослушать фрагмент</string>
+    <string name="suggest_stop">Остановить фрагмент</string>
+    <string name="suggest_failed">Не удалось воспроизвести фрагмент %1$s</string>
+    <string name="suggest_add">Добавить %1$s</string>
+    <string name="suggest_added">Добавлено: %1$s</string>
+</resources>

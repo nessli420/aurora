@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="selection_start">\u2067تحديد\u2069</string>
+    <string name="selection_count">\u2067تم تحديد %1$d\u2069</string>
+    <string name="selection_all">\u2067تحديد الكل\u2069</string>
+    <string name="selection_remove">\u2067إزالة من قائمة التشغيل\u2069</string>
+    <string name="selection_remove_title">\u2067إزالة %1$s؟\u2069</string>
+    <string name="selection_remove_body">\u2067لا يمكن التراجع عن هذا الإجراء.\u2069</string>
+    <string name="selection_removed">\u2067تمت إزالة %1$s\u2069</string>
+    <string name="selection_removed_partly">\u2067تمت إزالة %1$d من أصل %2$d من المقاطع. أعد المحاولة مع البقية.\u2069</string>
+    <string name="selection_remove_failed">\u2067تعذّرت إزالة المقاطع. تحقق من اتصالك وأذونات التعديل.\u2069</string>
+    <string name="selection_added">\u2067تمت إضافة %1$s إلى %2$s\u2069</string>
+    <string name="selection_added_partly">\u2067تمت إضافة %1$d من أصل %2$d من المقاطع إلى %3$s\u2069</string>
+    <string name="selection_already">\u2067موجود بالفعل في %1$s\u2069</string>
+    <string name="selection_no_playlist">\u2067لا توجد قائمة تشغيل تتسع لكل هذه المقاطع بعد. أنشئ قائمة جديدة بها.\u2069</string>
+    <string name="suggest_title">\u2067أغانٍ مقترحة\u2069</string>
+    <string name="suggest_hint">\u2067بناءً على الأغاني في قائمة التشغيل هذه\u2069</string>
+    <string name="suggest_empty">\u2067لا توجد اقتراحات الآن. حاول مرة أخرى بعد قليل.\u2069</string>
+    <string name="suggest_preview">\u2067تشغيل مقتطف\u2069</string>
+    <string name="suggest_stop">\u2067إيقاف المقتطف\u2069</string>
+    <string name="suggest_failed">\u2067تعذّر تشغيل مقتطف من %1$s\u2069</string>
+    <string name="suggest_add">\u2067إضافة %1$s\u2069</string>
+    <string name="suggest_added">\u2067تمت إضافة %1$s\u2069</string>
+</resources>

@@ -109,6 +109,7 @@ fun FolderScreen(
             content == null || (content.folders.isEmpty() && content.songs.isEmpty()) -> 1
             else -> 2
         }
+        com.aurora.music.ui.playlist.SongPicking(content?.songs.orEmpty()) {
         Crossfade(pane, animationSpec = Motion.state(), label = "folderPane") { shown ->
         when {
             shown == 0 -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LottieLoader(modifier = Modifier.size(72.dp)) }
@@ -150,6 +151,7 @@ fun FolderScreen(
                     }
                 }
             }
+        }
         }
         }
         }
