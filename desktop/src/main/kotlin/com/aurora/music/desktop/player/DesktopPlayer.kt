@@ -882,6 +882,10 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         scope.launch { deps.desktopSettings.setOutputDevice(deviceId) }
     }
 
+    override fun shareOutput(share: Boolean) {
+        if (_exclusiveOutput.value) engine.setOutput(_preferredOutput.value, exclusive = !share)
+    }
+
     override fun setExclusiveOutput(enabled: Boolean) {
         if (enabled && !engine.exclusiveAvailable) return
         _exclusiveOutput.value = enabled
@@ -1126,19 +1130,25 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         engine.setShuffle(if (order == null) ShuffleTarget.OFF else ShuffleTarget.ON, order)
     }
 
-    override fun addToQueue(song: Song) {
-        if (queueSize() == 0) { play(song); return }
+    override fun addToQueue(song: Song): Unit = addToQueue(listOf(song))
+
+    override fun addToQueue(songs: List<Song>) {
+        if (songs.isEmpty()) return
+        if (queueSize() == 0) { playAll(songs, 0); return }
         editQueue()
         // what you add yourself plays before autoplay's picks
         val autoplay = if (retiredEntries == null) autoplayFrom(engine.state.value) else -1
-        if (autoplay >= 0) engine.insert(autoplay, listOf(song)) else engine.append(listOf(song))
+        if (autoplay >= 0) engine.insert(autoplay, songs) else engine.append(songs)
     }
 
-    override fun playNext(song: Song) {
+    override fun playNext(song: Song): Unit = playNext(listOf(song))
+
+    override fun playNext(songs: List<Song>) {
+        if (songs.isEmpty()) return
         val count = queueSize()
-        if (count == 0) { play(song); return }
+        if (count == 0) { playAll(songs, 0); return }
         editQueue()
-        engine.insert((currentIndex() + 1).coerceIn(0, count), listOf(song))
+        engine.insert((currentIndex() + 1).coerceIn(0, count), songs)
     }
 
     // the song playing now starts over with its stream looked up again, as after its youtube match changed

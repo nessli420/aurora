@@ -119,6 +119,10 @@ interface PlayerController {
     fun aiDjHear() {}
     fun addToQueue(song: Song)
     fun playNext(song: Song)
+    // while true, a device held in exclusive mode is open to the rest of the app
+    fun shareOutput(share: Boolean) {}
+    fun addToQueue(songs: List<Song>) = songs.forEach { addToQueue(it) }
+    fun playNext(songs: List<Song>) = songs.asReversed().forEach { playNext(it) }
     fun jumpTo(index: Int)
     fun seekChapter(target: SpokenSeek) {}
     /** Starts [songId] over with its stream looked up again if it is the song playing now, as after its match changed. */
