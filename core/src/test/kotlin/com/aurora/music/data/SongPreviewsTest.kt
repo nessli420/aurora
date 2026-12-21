@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -20,6 +21,7 @@ class SongPreviewsTest {
     private val output = object : PreviewOutput {
         override suspend fun play(song: Song, startMs: suspend (Long) -> Long, onPlaying: (Long) -> Unit) {
             if (song.id == "broken") error("no stream")
+            if (song.id == "stuck") withTimeout(5_000) { awaitCancellation() }
             log += "${song.id}@${startMs(200_000)}"
             onPlaying(30_000)
             try { finish.await() } finally { log += "quiet ${song.id}" }
@@ -83,6 +85,16 @@ class SongPreviewsTest {
         assertEquals(listOf("broken"), failed)
         assertNull(previews.state.value.song)
         assertEquals(listOf("hold", "release true"), log)
+    }
+
+    @Test fun aStreamThatNeverOpensSaysSoToo() = runTest {
+        val previews = previews()
+        previews.toggle(song("stuck"))
+        testScheduler.advanceTimeBy(5_100)
+        runCurrent()
+        assertEquals(listOf("stuck"), failed)
+        assertNull(previews.state.value.song)
+        assertEquals("release true", log.last())
     }
 
     @Test fun slowLyricsDontHoldItUp() = runTest {
