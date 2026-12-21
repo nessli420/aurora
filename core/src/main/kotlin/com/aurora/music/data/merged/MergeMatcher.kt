@@ -12,6 +12,7 @@ import com.aurora.music.data.attempt
 import com.aurora.music.data.findTwin
 import com.aurora.music.data.providerNamespace
 import com.aurora.music.data.sourceLabels
+import com.aurora.music.data.merged.SourceRouter.Companion.COPY_TIMEOUT_MS
 import com.aurora.music.data.merged.SourceRouter.Companion.DOWN_MS
 import com.aurora.music.data.merged.SourceRouter.Companion.SEP
 import com.aurora.music.data.recordingMatches
@@ -219,7 +220,6 @@ internal class MergeMatcher(
     }
 
     private companion object {
-        const val COPY_TIMEOUT_MS = 6_000L
         val LOSSLESS = setOf("flac", "alac", "wav", "aiff", "aif", "ape", "wv", "dsf", "dff")
     }
 }

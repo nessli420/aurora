@@ -573,6 +573,15 @@ class SoundCloudBackend(
     // the page lives at the uploader's and the track's names, which only the track itself carries
     override suspend fun songLink(song: Song): String? = song.id.takeIf { it.matches(Regex("[0-9]+")) }
         ?.let { item("/tracks/$it")?.string("permalink_url")?.takeIf { url -> url.startsWith("https://soundcloud.com/") } }
+    override fun linksCollection(kind: String, id: String): Boolean =
+        kind == "album" && id.matches(TRACK_ID) || kind == "playlist" && (id.matches(TRACK_ID) || id.startsWith(SYSTEM_PLAYLIST))
+    // asked for anew each time, since its owner can hide or rename it at any moment
+    override suspend fun collectionLink(kind: String, id: String): String? {
+        if (!linksCollection(kind, id)) return null
+        val set = api.get(if (id.startsWith(SYSTEM_PLAYLIST)) "/system-playlists/$id" else "/playlists/$id?representation=mini").asJsonObject
+        val hidden = set.string("sharing") == "private" || set.string("is_public") == "false" || set.obj("made_for").size() > 0
+        return set.string("permalink_url").takeIf { !hidden && it.startsWith("https://soundcloud.com/") }
+    }
 
     // the hls stream is joined into one file; previews and drm-only tracks save their youtube match instead
     override suspend fun downloadUrl(songId: String, maxBitrate: Int, lossless: Boolean): String {

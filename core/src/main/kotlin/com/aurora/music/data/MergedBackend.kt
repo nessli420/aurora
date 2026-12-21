@@ -4,6 +4,7 @@ import com.aurora.music.data.merged.FeatureBorrower
 import com.aurora.music.data.merged.MergeMatcher
 import com.aurora.music.data.merged.SourceRouter
 import com.aurora.music.data.merged.SourceRouter.Companion.SEP
+import com.aurora.music.data.merged.SourceRouter.Companion.COPY_TIMEOUT_MS
 import com.aurora.music.data.merged.SourceRouter.Companion.SOURCE_TIMEOUT_MS
 import com.aurora.music.model.Album
 import com.aurora.music.model.Artist
@@ -119,6 +120,27 @@ class MergedBackend(
         matcher.copies(song) { it.linksSongs }.map { copy ->
             async { attempt(null) { songLink(copy.song) }?.let { SongLink(copy.label, sourceType(copy.song), it) } }
         }.awaitAll().filterNotNull().distinctBy { it.url }
+    }
+    // a playlist belongs to one source; an album may be on every one that links
+    override fun linksCollection(kind: String, id: String): Boolean =
+        if (kind == "album") linksSongs else router.unwrap(id)?.let { (i, own) -> sources[i].linksCollection(kind, own) } == true
+    override suspend fun collectionLink(kind: String, id: String): String? = router.unwrap(id)?.let { (i, own) -> sources[i].collectionLink(kind, own) }
+    override suspend fun collectionLinks(kind: String, id: String): List<SongLink> {
+        val (owner, own) = router.unwrap(id) ?: return emptyList()
+        val labels = sourceLabels(sources)
+        if (kind != "album") return listOfNotNull(sources[owner].collectionLink(kind, own)?.let { SongLink(labels[owner], sources[owner].session.type, it) })
+        val album = if (sources.indices.none { it != owner && sources[it].linksSongs }) null else sources[owner].detail(kind, own)
+        return coroutineScope {
+            sources.mapIndexed { i, source ->
+                async {
+                    if (i != owner && (album == null || !source.linksSongs || router.isDown(i))) null else attempt(null) {
+                        withTimeoutOrNull(COPY_TIMEOUT_MS) {
+                            (if (i == owner) own else findAlbumTwin(source, album!!)?.id)?.let { source.collectionLink(kind, it) }
+                        }
+                    }?.let { SongLink(labels[i], source.session.type, it) }
+                }
+            }.awaitAll().filterNotNull().distinctBy { it.url }
+        }
     }
     override suspend fun searchOwnSource(song: Song, query: String): List<Song> {
         val (i, _) = router.unwrap(song.id) ?: return search(query).songs

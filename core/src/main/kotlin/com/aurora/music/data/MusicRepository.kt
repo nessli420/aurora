@@ -522,6 +522,11 @@ class MusicRepository(
     suspend fun songLinks(song: Song): List<SongLink> = if (!linksSongs) emptyList() else withContext(Dispatchers.IO) { backend?.songLinks(song).orEmpty() }
     // the link on the song's own source, without looking for the song on the others
     suspend fun ownLink(song: Song): String? = if (!linksSongs) null else withContext(Dispatchers.IO) { backend?.songLink(song) }
+    // a mix aurora saved under one catalogue exists only in the app
+    fun linksCollection(kind: String, id: String): Boolean =
+        !offline && (kind == "album" || kind == "playlist") && !id.startsWith(LOCAL_PLAYLIST_PREFIX) && backend?.linksCollection(kind, id) == true
+    suspend fun collectionLinks(kind: String, id: String): List<SongLink> =
+        if (!linksCollection(kind, id)) emptyList() else withContext(Dispatchers.IO) { backend?.collectionLinks(kind, id).orEmpty() }
 
     suspend fun searchOwnSource(song: Song, query: String): List<Song> = withContext(mapping) {
         val source = backend?.takeUnless { offline } ?: return@withContext emptyList()

@@ -52,6 +52,12 @@ interface MediaBackend {
     val linksSongs: Boolean get() = false
     suspend fun songLink(song: Song): String? = null
     suspend fun songLinks(song: Song): List<SongLink> = listOfNotNull(songLink(song)?.let { SongLink(session.typeLabel, session.type, it) })
+    // whether an album or playlist can have a public page at all; whether it does right now is up to [collectionLink]
+    fun linksCollection(kind: String, id: String): Boolean = false
+    // null when nobody else could open it, such as a private playlist
+    suspend fun collectionLink(kind: String, id: String): String? = null
+    suspend fun collectionLinks(kind: String, id: String): List<SongLink> =
+        listOfNotNull(collectionLink(kind, id)?.let { SongLink(session.typeLabel, session.type, it) })
     // songs on the source this one came from, to trade a wrong match for the right one
     suspend fun searchOwnSource(song: Song, query: String): List<Song> = search(query).songs
 

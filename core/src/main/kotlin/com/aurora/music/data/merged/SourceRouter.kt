@@ -161,6 +161,8 @@ internal class SourceRouter(
         const val SEP = '\u0001'   // control char that never appears in a real backend id
         const val SOURCE_TIMEOUT_MS = 20_000L
         private const val CATALOGUE_TIMEOUT_MS = 90_000L
+        // one lookup of a twin on another source
+        const val COPY_TIMEOUT_MS = 6_000L
         const val DOWN_MS = 60_000L
         private const val SLOW_EMPTY_MS = 8_000L
     }

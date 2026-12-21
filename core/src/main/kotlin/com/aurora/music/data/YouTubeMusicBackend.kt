@@ -341,11 +341,28 @@ class YouTubeMusicBackend(
 
     override val linksSongs: Boolean get() = true
     override suspend fun songLink(song: Song): String? = song.id.takeIf { it.matches(VIDEO_ID) }?.let { "https://music.youtube.com/watch?v=$it" }
+    override fun linksCollection(kind: String, id: String): Boolean = when (kind) {
+        "album" -> id.startsWith("MPRE")
+        "playlist" -> id.removePrefix("VL").matches(PUBLIC_PLAYLIST)
+        else -> false
+    }
+    override suspend fun collectionLink(kind: String, id: String): String? {
+        if (!linksCollection(kind, id)) return null
+        if (kind == "album") return YouTubeMusicParser.albumPlaylistId(browse(id))?.let(::playlistPage) ?: "https://music.youtube.com/browse/$id"
+        val list = id.removePrefix("VL")
+        // only its owner sees how a playlist is shared, and nobody else can open a private one
+        val owned = signedIn && list.startsWith("PL")
+        if (owned && browse("VL$list").objects("musicPlaylistEditHeaderRenderer").any { it.string("privacy") == "PRIVATE" }) return null
+        return playlistPage(list)
+    }
+    private fun playlistPage(list: String) = "https://music.youtube.com/playlist?list=$list"
     override fun coverArtUrl(id: String, size: Int) = songs[id]?.artworkUrl.orEmpty()
 
     companion object {
         private val VIDEO_ID = Regex("[A-Za-z0-9_-]{11}")
         private const val LIKED = "VLLM"
+        // saved lists such as liked music, and the mixes youtube makes for one listener, open for nobody else
+        private val PUBLIC_PLAYLIST = Regex("(?:PL|OLAK5uy_|RDCLAK5uy_|UU|FL)[A-Za-z0-9_-]{8,}")
 
         suspend fun account(api: YouTubeMusicTransport, profileId: String = ""): Triple<String, String, String> {
             val response = api.request("account/account_menu", JsonObject())

@@ -606,6 +606,12 @@ class SpotifyWebBackend(
 
     override val linksSongs: Boolean get() = true
     override suspend fun songLink(song: Song): String? = song.id.takeIf { it.matches(TRACK_ID) }?.let { "https://open.spotify.com/track/$it" }
+    override fun linksCollection(kind: String, id: String): Boolean = collectionPage(kind, id) != null
+    // everyone else is blocked from a private playlist
+    override suspend fun collectionLink(kind: String, id: String): String? = collectionPage(kind, id)?.takeUnless {
+        kind == "playlist" && q("fetchPlaylist", "uri" to PLAYLIST + id, "offset" to 0, "limit" to 1,
+            "enableWatchFeedEntrypoint" to false, "includeEpisodeContentRatingsV2" to false).obj("playlistV2").string("basePermission") == "BLOCKED"
+    }
 
     override fun coverArtUrl(id: String, size: Int): String = ""
 
@@ -646,6 +652,9 @@ class SpotifyWebBackend(
         private const val ARTIST = "spotify:artist:"
         private const val PLAYLIST = "spotify:playlist:"
         private val TRACK_ID = Regex("[A-Za-z0-9]{22}")
+        fun collectionPage(kind: String, id: String): String? =
+            "https://open.spotify.com/$kind/$id".takeIf { (kind == "album" || kind == "playlist") && id.matches(TRACK_ID) }
+
         private const val PRODUCT_STATE = "/melody/v1/product_state?market=from_token"
         private val NO_ATTRIBUTES = mapOf("formatAttributes" to emptyList<Any>(), "availableSignals" to emptyList<Any>())
         private const val LIBRARY_PAGE = 200

@@ -79,6 +79,7 @@ data class SpFullPlaylist(
     val images: List<SpImage>? = null,
     val items: SpEmbeddedTracks? = null,
     val tracks: SpEmbeddedTracks? = null,
+    val public: Boolean? = null,
 )
 data class SpEmbeddedTracks(val items: List<SpEmbeddedItem?>? = null, val total: Int? = null, val next: String? = null)
 // track is under item new or track legacy
