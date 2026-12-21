@@ -14,6 +14,7 @@ import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.aurora.music.data.remote.SpotifyGraphql
 import com.aurora.music.data.remote.SpotifyGraphqlException
+import com.aurora.music.data.remote.SpotifyPageRestartedException
 import com.aurora.music.util.AppLog
 import com.aurora.music.util.SafeWebViewClient
 import com.google.gson.JsonObject
@@ -376,18 +377,17 @@ class SpotifyPage(val view: WebView, private val operations: SpotifyOperations) 
     }
 
     // nobody is left waiting for a page that is gone
-    fun end() {
-        val closed = SpotifyGraphqlException("web player closed")
-        ended = closed
-        ready.completeExceptionally(closed)
-        calls.values.forEach { it.completeExceptionally(closed) }
+    fun end(cause: SpotifyGraphqlException = SpotifyGraphqlException("web player closed")) {
+        ended = cause
+        ready.completeExceptionally(cause)
+        calls.values.forEach { it.completeExceptionally(cause) }
         calls.clear()
     }
 
     // main thread
-    fun close() {
+    fun close(restarting: Boolean = false) {
         if (ended != null) return
-        end()
+        if (restarting) end(SpotifyPageRestartedException()) else end()
         view.stopLoading()
         view.destroy()
     }
@@ -413,11 +413,12 @@ class SpotifyWebBridge(context: Context) {
     private val mirror by lazy { SpotifyMirrorPlayer(this.context) }
 
     fun account(cookie: () -> String): SpotifyGraphql = object : SpotifyGraphql {
+        // an addition cut off by a restart may have been made already, and asking again would double it
         override suspend fun query(operation: String, variables: JsonObject): JsonObject =
-            run(withContext(Dispatchers.IO) { cookie() }) { it.query(operation, variables) }
+            run(withContext(Dispatchers.IO) { cookie() }, repeatable = operation != "addToPlaylist") { it.query(operation, variables) }
 
         override suspend fun spclient(path: String, body: JsonObject?): JsonObject =
-            run(withContext(Dispatchers.IO) { cookie() }) { it.spclient(path, body) }
+            run(withContext(Dispatchers.IO) { cookie() }, repeatable = body == null) { it.spclient(path, body) }
 
         override val canMirror: Boolean get() = SpotifyWebPlayer.supported
 
@@ -428,11 +429,11 @@ class SpotifyWebBridge(context: Context) {
     }
 
     // spotify rate limits bursts such as a whole liked library; a short back-off keeps pages from going missing
-    private suspend fun run(cookie: String, request: suspend (SpotifyPage) -> JsonObject): JsonObject {
+    private suspend fun run(cookie: String, repeatable: Boolean, request: suspend (SpotifyPage) -> JsonObject): JsonObject {
         var attempt = 0
         while (true) {
             try {
-                return runOnce(cookie, request)
+                return runOnce(cookie, repeatable, request)
             } catch (e: SpotifyGraphqlException) {
                 if (e.status != 429 || ++attempt > RATE_RETRIES) throw e
                 delay(RATE_BACKOFF_MS * attempt)
@@ -440,17 +441,20 @@ class SpotifyWebBridge(context: Context) {
         }
     }
 
-    private suspend fun runOnce(cookie: String, request: suspend (SpotifyPage) -> JsonObject): JsonObject {
+    private suspend fun runOnce(cookie: String, repeatable: Boolean, request: suspend (SpotifyPage) -> JsonObject): JsonObject {
         if (cookie.isBlank()) throw SpotifyGraphqlException("signed out", 401)
         inFlight.incrementAndGet()
         try {
             val current = open(cookie)
             return try {
                 request(current)
+            } catch (cutOff: SpotifyPageRestartedException) {
+                if (!repeatable) throw cutOff
+                request(open(cookie))
             } catch (e: SpotifyGraphqlException) {
                 if (e.status != 401) throw e
                 // the page's token ran out; a fresh start mints a new one
-                withContext(Dispatchers.Main) { close(current) }
+                withContext(Dispatchers.Main) { close(current, restarting = true) }
                 try {
                     request(open(cookie))
                 } catch (again: SpotifyGraphqlException) {
@@ -507,9 +511,9 @@ class SpotifyWebBridge(context: Context) {
     }
 
     // main thread
-    private fun close(target: SpotifyPage) {
+    private fun close(target: SpotifyPage, restarting: Boolean = false) {
         forget(target)
-        target.close()
+        target.close(restarting)
     }
 
     private fun forget(target: SpotifyPage) {

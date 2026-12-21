@@ -1,10 +1,14 @@
 package com.aurora.music.desktop.web
 
+import com.aurora.music.data.remote.SpotifyGraphql
 import com.aurora.music.data.remote.SpotifyGraphqlException
+import com.aurora.music.data.remote.SpotifyPageRestartedException
 import com.google.gson.JsonObject
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
@@ -13,6 +17,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.util.concurrent.CopyOnWriteArrayList
 
 class SpotifyWebBridgeTest {
     @get:Rule val folder = TemporaryFolder()
@@ -83,6 +88,64 @@ class SpotifyWebBridgeTest {
         }
     }
 
+    @Test fun anExpiredTokenRestartsThePageAndTheOtherRequestsGoToTheNextOne() = runBlocking {
+        val (expired, account) = restarting()
+        withTimeout(10_000) {
+            val requests = listOf("liked", "albums", "artists").map { async { account.query(it, JsonObject())["title"].asString } }
+            expired.await(3)
+            expired.refuse("albums")
+            assertEquals(List(3) { "library" }, requests.awaitAll())
+        }
+        assertTrue(expired.closed)
+    }
+
+    @Test fun anAdditionCutOffByTheRestartIsNotMadeTwice() = runBlocking {
+        val (expired, account) = restarting()
+        withTimeout(10_000) {
+            val added = async { runCatching { account.query("addToPlaylist", JsonObject()) } }
+            val created = async { runCatching { account.spclient("/playlist/v2/playlist", JsonObject()) } }
+            val library = async { account.query("libraryV3", JsonObject()) }
+            expired.await(3)
+            expired.refuse("libraryV3")
+            assertEquals("library", library.await()["title"].asString)
+            assertTrue(added.await().exceptionOrNull() is SpotifyPageRestartedException)
+            assertTrue(created.await().exceptionOrNull() is SpotifyPageRestartedException)
+        }
+    }
+
+    @Test fun signingOutRepeatsNothingWithTheOldLogin() = runBlocking {
+        val open = HeldPage()
+        val bridge = SpotifyWebBridge(folder.root) { _, _ -> check(!open.closed); open }
+        withTimeout(10_000) {
+            val waiting = async { runCatching { bridge.account { "listener" }.query("liked", JsonObject()) } }
+            open.await(1)
+            bridge.reset()
+            assertEquals("signed out meanwhile", waiting.await().exceptionOrNull()?.message)
+        }
+    }
+
+    private fun restarting(): Pair<HeldPage, SpotifyGraphql> {
+        val expired = HeldPage()
+        val bridge = SpotifyWebBridge(folder.root) { _, _ -> if (expired.closed) Page("library") { true } else expired }
+        return expired to bridge.account { "listener" }
+    }
+
+    // keeps every request waiting until the page is closed or the test refuses it
+    private class HeldPage : SpotifyBrowserPage {
+        private val calls = CopyOnWriteArrayList<Pair<String, CompletableDeferred<JsonObject>>>()
+        @Volatile var closed = false
+        override val signedIn = true
+        override suspend fun awaitReady(timeoutMs: Long) = true
+        override suspend fun query(operation: String, variables: JsonObject) = CompletableDeferred<JsonObject>().also { calls += operation to it }.await()
+        override suspend fun spclient(path: String, body: JsonObject?) = query(path, JsonObject())
+        override fun close(restarting: Boolean) {
+            closed = true
+            calls.forEach { it.second.completeExceptionally(if (restarting) SpotifyPageRestartedException() else SpotifyGraphqlException("signed out meanwhile")) }
+        }
+        suspend fun await(count: Int) { while (calls.size < count) delay(5) }
+        fun refuse(operation: String) { calls.single { it.first == operation }.second.completeExceptionally(SpotifyGraphqlException("expired", 401)) }
+    }
+
     private class Page(private val title: String, private val onClose: () -> Unit = {}, private val load: suspend () -> Boolean) : SpotifyBrowserPage {
         @Volatile override var alive = true
         private var ready = false
@@ -93,6 +156,6 @@ class SpotifyWebBridgeTest {
             return JsonObject().apply { addProperty("title", title) }
         }
         override suspend fun spclient(path: String, body: JsonObject?) = error("Unexpected service call")
-        override fun close() { ready = false; onClose() }
+        override fun close(restarting: Boolean) { ready = false; onClose() }
     }
 }

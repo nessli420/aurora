@@ -2,6 +2,7 @@ package com.aurora.music.desktop.web
 
 import com.aurora.music.data.remote.SpotifyGraphql
 import com.aurora.music.data.remote.SpotifyGraphqlException
+import com.aurora.music.data.remote.SpotifyPageRestartedException
 import com.aurora.music.util.AppLog
 import com.google.gson.Gson
 import com.google.gson.JsonObject
@@ -216,7 +217,8 @@ internal interface SpotifyBrowserPage : SpotifyGraphql {
     val alive: Boolean get() = true
     val signedIn: Boolean?
     suspend fun awaitReady(timeoutMs: Long): Boolean
-    fun close()
+    // requests cut off by a restart are told so, the next page can still answer them
+    fun close(restarting: Boolean = false)
 }
 
 // one open.spotify.com page
@@ -226,6 +228,7 @@ class SpotifyPage(val page: WebPage, private val operations: SpotifyOperations, 
     private val ready = CompletableDeferred<Unit>()
     private val calls = ConcurrentHashMap<Int, CompletableDeferred<Reply>>()
     private val ids = AtomicInteger()
+    @Volatile private var ended: SpotifyGraphqlException? = null
     @Volatile override var signedIn: Boolean? = null
         private set
     @Volatile var onSignedIn: () -> Unit = {}
@@ -300,6 +303,7 @@ class SpotifyPage(val page: WebPage, private val operations: SpotifyOperations, 
         val reply = CompletableDeferred<Reply>()
         calls[id] = reply
         try {
+            ended?.let { throw it }
             page.run(script(id))
             withTimeoutOrNull(queryTimeoutMs) { reply.await() }?.let { return it }
             if (heard.get() == before) silentAt = before
@@ -309,8 +313,9 @@ class SpotifyPage(val page: WebPage, private val operations: SpotifyOperations, 
         }
     }
 
-    override fun close() {
-        val closed = SpotifyGraphqlException("web player closed")
+    override fun close(restarting: Boolean) {
+        val closed = if (restarting) SpotifyPageRestartedException() else SpotifyGraphqlException("web player closed")
+        ended = closed
         ready.completeExceptionally(closed)
         calls.values.forEach { it.completeExceptionally(closed) }
         calls.clear()
@@ -347,19 +352,20 @@ class SpotifyWebBridge internal constructor(root: File, private val createPage: 
     @Volatile private var idle: Job? = null
 
     fun account(cookie: () -> String): SpotifyGraphql = object : SpotifyGraphql {
+        // an addition cut off by a restart may have been made already, and asking again would double it
         override suspend fun query(operation: String, variables: JsonObject): JsonObject =
-            run(cookie()) { it.query(operation, variables) }
+            run(cookie(), repeatable = operation != "addToPlaylist") { it.query(operation, variables) }
 
         override suspend fun spclient(path: String, body: JsonObject?): JsonObject =
-            run(cookie()) { it.spclient(path, body) }
+            run(cookie(), repeatable = body == null) { it.spclient(path, body) }
     }
 
     // spotify rate limits bursts such as a whole liked library; a short back-off keeps pages from going missing
-    private suspend fun run(cookie: String, request: suspend (SpotifyBrowserPage) -> JsonObject): JsonObject {
+    private suspend fun run(cookie: String, repeatable: Boolean, request: suspend (SpotifyBrowserPage) -> JsonObject): JsonObject {
         var attempt = 0
         while (true) {
             try {
-                return runOnce(cookie, request)
+                return runOnce(cookie, repeatable, request)
             } catch (e: SpotifyGraphqlException) {
                 if (e.status != 429 || ++attempt > RATE_RETRIES) throw e
                 delay(RATE_BACKOFF_MS * attempt)
@@ -367,17 +373,20 @@ class SpotifyWebBridge internal constructor(root: File, private val createPage: 
         }
     }
 
-    private suspend fun runOnce(cookie: String, request: suspend (SpotifyBrowserPage) -> JsonObject): JsonObject {
+    private suspend fun runOnce(cookie: String, repeatable: Boolean, request: suspend (SpotifyBrowserPage) -> JsonObject): JsonObject {
         if (cookie.isBlank()) throw SpotifyGraphqlException("signed out", 401)
         inFlight.incrementAndGet()
         try {
             val current = open(cookie)
             return try {
                 request(current)
+            } catch (cutOff: SpotifyPageRestartedException) {
+                if (!repeatable) throw cutOff
+                request(open(cookie))
             } catch (e: SpotifyGraphqlException) {
                 if (e.status != 401) throw e
                 // the page's token ran out; a fresh start mints a new one
-                lock.withLock { close(current) }
+                lock.withLock { close(current, restarting = true) }
                 try {
                     request(open(cookie))
                 } catch (again: SpotifyGraphqlException) {
@@ -432,12 +441,12 @@ class SpotifyWebBridge internal constructor(root: File, private val createPage: 
         fresh
     }
 
-    private fun close(target: SpotifyBrowserPage) {
+    private fun close(target: SpotifyBrowserPage, restarting: Boolean = false) {
         if (page === target) {
             page = null
             pageCookie = ""
         }
-        target.close()
+        target.close(restarting)
     }
 
     private fun scheduleIdle() {

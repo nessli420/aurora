@@ -15,4 +15,7 @@ interface SpotifyGraphql {
     suspend fun mirror(command: com.aurora.music.data.SpotifyMirrorCommand) {}
 }
 
-class SpotifyGraphqlException(message: String, val status: Int = 0) : Exception(message)
+open class SpotifyGraphqlException(message: String, val status: Int = 0) : Exception(message)
+
+// the page was restarted for a new token before this request got its answer; the next page can still give one
+class SpotifyPageRestartedException : SpotifyGraphqlException("web player restarted")
