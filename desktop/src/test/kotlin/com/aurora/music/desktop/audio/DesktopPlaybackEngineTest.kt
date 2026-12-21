@@ -2,6 +2,7 @@ package com.aurora.music.desktop.audio
 
 import com.aurora.music.data.AudioPrefs
 import com.aurora.music.data.DspMode
+import com.aurora.music.desktop.audio.decode.RawServer
 import com.aurora.music.desktop.natives.AudioDevice
 import com.aurora.music.desktop.natives.DeviceEvent
 import com.aurora.music.desktop.natives.DeviceKind
@@ -377,6 +378,39 @@ class DesktopPlaybackEngineTest {
             assertFalse(stopped.playWhenReady)
             log.await { events -> events.count { it is EngineEvent.Failed } >= 5 }
             assertEquals(5, log.all<EngineEvent.Failed>().size)
+        }
+    }
+
+    // the song before goes on being heard for minutes, which must not bring the broken one back again and again
+    @Test fun aBrokenSongAfterALongOneIsSkippedOnce() {
+        val (a, _) = tone("ok1", 48_000, 16, 96_000) { frame, _ -> frame % 1_000 }
+        val (c, _) = tone("ok2", 48_000, 16, 2_400) { frame, _ -> -frame }
+        val broken = Song("yt", "Video", "Artist", "Album", "", 30, streamUrl = "aurora-yt://video/abcdefghijk")
+        val engine = engine(FakeBackend(speed = 8.0))
+        EventLog(engine).use { log ->
+            engine.setQueue(listOf(tracks.song(a), broken, tracks.song(c)))
+            log.await { EngineEvent.Ended in it }
+            assertEquals("yt", log.all<EngineEvent.Failed>().single().entry?.song?.id)
+            assertEquals("ok1" to "ok2", log.transitions().last().let { it.from?.song?.id to it.to?.song?.id })
+        }
+    }
+
+    @Test fun repeatOneEndsWithASongThatBreaksInTheMiddle() {
+        val (file, _) = tone("damaged", 48_000, 16, 240_000) { frame, _ -> frame % 1_000 }
+        val part = file.readBytes().copyOf(48_000 * 4 * 2)
+        // a chunk size no server would send, so the read fails at once and at the same place every time
+        RawServer { _, out ->
+            out.write("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n${part.size.toString(16)}\r\n".toByteArray())
+            out.write(part)
+            out.write("\r\nffffffffffffffff\r\n".toByteArray())
+        }.use { server ->
+            val engine = engine(FakeBackend(speed = 8.0))
+            EventLog(engine).use { log ->
+                engine.setRepeat(RepeatMode.ONE)
+                engine.setQueue(listOf(Song("cut", "Cut", "Artist", "Album", "", 5, streamUrl = "${server.base}/cut.wav")))
+                log.await { EngineEvent.Ended in it }
+                assertEquals("cut", log.all<EngineEvent.Failed>().single().entry?.song?.id)
+            }
         }
     }
 

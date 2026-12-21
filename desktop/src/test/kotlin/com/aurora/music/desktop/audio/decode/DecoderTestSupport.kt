@@ -5,13 +5,17 @@ import com.sun.net.httpserver.HttpServer
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
+import java.io.OutputStream
 import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.net.ServerSocket
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import javax.imageio.ImageIO
+import kotlin.concurrent.thread
 
 internal object TestAssets {
     private const val RELATIVE = "app/src/androidTest/assets/network"
@@ -151,4 +155,28 @@ internal class TestServer(private val handler: (HttpExchange) -> Unit) : AutoClo
         server.stop(0)
         executor.shutdownNow()
     }
+}
+
+/** Answers every connection with whatever bytes the test writes, broken ones too; the request comes as its header lines. */
+internal class RawServer(private val answer: (String, OutputStream) -> Unit) : AutoCloseable {
+    private val socket = ServerSocket(0, 50, InetAddress.getLoopbackAddress())
+
+    init {
+        thread(isDaemon = true) {
+            while (true) {
+                val client = try { socket.accept() } catch (_: IOException) { break }
+                thread(isDaemon = true) {
+                    client.use {
+                        val lines = it.getInputStream().bufferedReader(Charsets.ISO_8859_1)
+                        val request = generateSequence { lines.readLine() }.takeWhile { line -> line.isNotEmpty() }.joinToString("\n")
+                        runCatching { answer(request, it.getOutputStream()) }
+                    }
+                }
+            }
+        }
+    }
+
+    val base: String get() = "http://127.0.0.1:${socket.localPort}"
+
+    override fun close() = socket.close()
 }

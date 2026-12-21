@@ -140,6 +140,8 @@ class DesktopPlaybackEngine(
     private var stalled = false
     private var restartPending = false
     private var failures = 0
+    // what was heard when the last song failed; that it goes on playing says nothing about the songs after it
+    private var failedWhile = 0L
     private var blockUnity = true
     private var lastQuantized = false
     private var sleepPauseAt = -1L
@@ -835,7 +837,8 @@ class DesktopPlaybackEngine(
         val frames = heard(now)
         while (markers.isNotEmpty() && markers.first().frame <= frames) cross(markers.removeFirst())
         val marker = heardMarker
-        if (failures > 0 && marker != null && marker.msPerFrame > 0 && positionOf(marker, frames) - marker.startMs >= 1_000) resetFailures()
+        val heardMs = if (marker != null && marker.msPerFrame > 0) positionOf(marker, frames) - marker.startMs else 0
+        if (failures > 0 && heardMs >= 1_000 && marker?.entry?.uid != failedWhile) resetFailures()
         if (sleepPauseAt in 0..frames) {
             pauseInternal()
             restartAtHeard()
@@ -965,6 +968,7 @@ class DesktopPlaybackEngine(
 
     private fun failed(entry: QueueEntry?, failure: PlaybackFailure) {
         failures++
+        failedWhile = heardMarker?.entry?.uid ?: 0
         if (entry != null) skipped += entry.uid
         skipVersion++
         if (failures >= config.maxConsecutiveFailures) endError = failure
