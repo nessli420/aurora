@@ -7,6 +7,7 @@ import com.aurora.music.desktop.audio.decode.decodeAll
 import com.aurora.music.model.Song
 import com.aurora.music.model.SpokenChapter
 import com.aurora.music.model.SpokenPart
+import com.aurora.music.playback.LostConnection
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -14,6 +15,8 @@ import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
+import okhttp3.tls.HandshakeCertificates
+import okhttp3.tls.HeldCertificate
 import okio.Buffer
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -211,6 +214,51 @@ class AudioCacheTest {
         runBlocking { cache.configure(AudioCachePrefs(enabled = true)) }
         assertEquals(plain.streamUrl, cache.resolve(plain, upstream(plain)).url)
         cache.close()
+    }
+
+    private fun secureServer(): Pair<MockWebServer, HeldCertificate> {
+        val certificate = HeldCertificate.Builder().commonName("localhost").addSubjectAlternativeName("localhost").build()
+        val secure = MockWebServer()
+        secure.useHttps(HandshakeCertificates.Builder().heldCertificate(certificate).build().sslSocketFactory(), false)
+        secure.dispatcher = server.dispatcher
+        secure.start()
+        return secure to certificate
+    }
+
+    @Test fun httpsLinksAreOpenedByTheAppsOwnClient() {
+        val cache = cache()
+        fun opened(song: Song) = cache.resolve(song) { ResolvedStream(song.streamUrl) }.url
+        val link = song("s", "/").copy(streamUrl = "https://music.example/rest/stream.view?u=a&t=b&s=c")
+        val own = "http://127.0.0.1:"
+        assertTrue(opened(link.copy(durationSec = 0)).startsWith(own))
+        assertTrue(cache.checked(link, ResolvedStream(link.streamUrl)).url.startsWith(own))
+        runBlocking { cache.configure(AudioCachePrefs(enabled = false)) }
+        assertTrue(opened(link).startsWith(own))
+        for (left in listOf(link.copy(streamUrl = "https://cdn.example/playlist.m3u8"), link.copy(id = "radio:1", durationSec = 0))) {
+            assertEquals(left.streamUrl, opened(left))
+        }
+        cache.close()
+    }
+
+    @Test fun aServerWithAnUnknownCertificateNeverSeesTheLink() {
+        files["/song.mp3"] = TestAssets.file("gapless.mp3").readBytes()
+        val (secure, certificate) = secureServer()
+        val trusting = HandshakeCertificates.Builder().addTrustedCertificate(certificate.certificate).build()
+        val knows = http.newBuilder().sslSocketFactory(trusting.sslSocketFactory(), trusting.trustManager).build()
+        secure.use {
+            for (enabled in listOf(true, false)) for (client in listOf(http, knows)) AudioCache(temp.newFolder(), client, null).use { cache ->
+                runBlocking { cache.configure(AudioCachePrefs(enabled)) }
+                val song = song("s$enabled", "/").copy(streamUrl = "https://localhost:${secure.port}/song.mp3?u=a&t=b&s=c")
+                val before = secure.requestCount
+                val stream = cache.resolve(song) { ResolvedStream(song.streamUrl) }
+                if (client === knows) assertEquals(10_001 * 2, FfmpegDecoder.open(stream.url).use { decodeAll(it) }.size)
+                else {
+                    val failure = runCatching { FfmpegDecoder.open(stream.url).close() }.exceptionOrNull()
+                    assertTrue("$failure", failure != null && !LostConnection.isConnectionLoss(failure))
+                    assertEquals(before, secure.requestCount)
+                }
+            }
+        }
     }
 
     // a youtube match is usually corrected while the wrong song is still streaming in: that audio must not finish into

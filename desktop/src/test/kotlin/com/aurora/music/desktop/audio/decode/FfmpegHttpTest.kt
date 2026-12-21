@@ -1,17 +1,29 @@
 package com.aurora.music.desktop.audio.decode
 
+import com.aurora.music.data.remote.AuroraHttp
+import com.aurora.music.playback.LostConnection
 import com.sun.net.httpserver.Headers
+import okhttp3.mockwebserver.Dispatcher
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
+import okhttp3.tls.HandshakeCertificates
+import okhttp3.tls.HeldCertificate
+import okio.Buffer
 import org.bytedeco.ffmpeg.global.avutil.AVERROR_HTTP_NOT_FOUND
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
+import java.security.cert.CertificateFactory
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
+import javax.net.ssl.SSLException
 import kotlin.concurrent.thread
 import kotlin.math.abs
 
@@ -218,6 +230,49 @@ class FfmpegHttpTest {
             assertFalse(failure.message!!.contains("secret-token"))
             assertTrue(failure.message!!, failure.message!!.contains("/missing.flac"))
         }
+    }
+
+    @Test fun onlyServersWithATrustedCertificateGetToSeeTheLink() {
+        val mp3 = TestAssets.file("gapless.mp3").readBytes()
+        val folder = java.nio.file.Files.createTempDirectory("aurora-tls Zertifikate ü 音").toFile()
+        fun held(name: String) = HeldCertificate.Builder().commonName(name).addSubjectAlternativeName(name).build()
+        fun open(certificate: HeldCertificate, trusted: File?): Pair<Throwable?, Int> = MockWebServer().use { server ->
+            server.useHttps(HandshakeCertificates.Builder().heldCertificate(certificate).build().sslSocketFactory(), false)
+            server.dispatcher = object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest) = MockResponse().setBody(Buffer().write(mp3))
+            }
+            server.start()
+            val url = "https://localhost:${server.port}/rest/stream.view?u=a&t=b&s=c"
+            val failure = runCatching {
+                FfmpegDecoder.open(url, HttpOptions(retryConnect = false, certificates = trusted)).use { assertEquals(10_001 * 2, decodeAll(it).size) }
+            }.exceptionOrNull()
+            failure to server.requestCount
+        }
+        try {
+            val own = held("localhost")
+            val other = held("music.example")
+            val trusted = File(folder, "trusted.pem").apply { writeText(own.certificatePem() + other.certificatePem()) }
+            val (unknown, requests) = open(own, null)
+            assertTrue("$unknown", unknown is DecoderException && generateSequence<Throwable>(unknown) { it.cause }.any { it is SSLException })
+            assertFalse(LostConnection.isConnectionLoss(unknown!!))
+            assertEquals(0, requests)
+            val (known, _) = open(own, trusted)
+            assertEquals(null, known)
+            val (mismatch, sent) = open(other, trusted)
+            assertTrue("$mismatch", mismatch is DecoderException)
+            assertEquals(0, sent)
+        } finally { folder.deleteRecursively() }
+    }
+
+    @Test fun ffmpegGetsEveryCertificateTheAppTrusts() {
+        val trusted = AuroraHttp.base.x509TrustManager!!.acceptedIssuers.toSet()
+        val file = TrustedCertificates.file()!!
+        val listed = file.inputStream().use { CertificateFactory.getInstance("X.509").generateCertificates(it) }
+        assertTrue(trusted.isNotEmpty())
+        assertEquals(trusted, listed.toSet())
+        assertEquals(file, TrustedCertificates.file())
+        assertTrue(file.delete())
+        assertTrue(TrustedCertificates.file()!!.isFile)
     }
 
     @Test fun aTruncatedResponseFailsInsteadOfEndingEarly() {

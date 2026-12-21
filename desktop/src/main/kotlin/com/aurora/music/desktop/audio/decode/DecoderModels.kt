@@ -1,6 +1,7 @@
 package com.aurora.music.desktop.audio.decode
 
 import java.io.EOFException
+import java.io.File
 import java.io.IOException
 
 enum class SampleKind { INTEGER, FLOAT, LOSSY }
@@ -49,6 +50,8 @@ data class HttpOptions(
     val rangedRequests: Boolean = false,
     // a station has no length and no place to go back to, so a dropped connection just starts a new one
     val live: Boolean = false,
+    // whom https servers are checked against, as a pem file; null for whom the app trusts
+    val certificates: File? = null,
 ) {
     init {
         require(timeoutMs > 0)

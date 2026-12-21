@@ -217,7 +217,7 @@ class DesktopContainer(
     }
 
     // a song's audio for offline work like analysis or comparison: the cached file when there is one, never filling the cache
-    fun sourceFor(song: Song): com.aurora.music.desktop.audio.ResolvedStream = audioCache.local(song) ?: resolveUpstream(song)
+    fun sourceFor(song: Song): com.aurora.music.desktop.audio.ResolvedStream = audioCache.local(song) ?: audioCache.checked(song, resolveUpstream(song))
 
     private fun resolveUpstream(song: Song): com.aurora.music.desktop.audio.ResolvedStream {
         val url = song.streamUrl.trim()

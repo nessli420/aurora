@@ -53,9 +53,9 @@ class AudioCache(
     private val generation = AtomicLong()
     private val downloads = ConcurrentHashMap<String, Download>()
     private val byToken = ConcurrentHashMap<String, Download>()
-    // FFmpeg can reopen a URL when seeking. Keep the account credential inside the HTTP client.
-    private val mediaRoutes = object : LinkedHashMap<String, String>(16, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?): Boolean = size > 256
+    // FFmpeg can reopen a URL when seeking. The account credential and the check of the server stay inside the HTTP client.
+    private val mediaRoutes = object : LinkedHashMap<String, ResolvedStream>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ResolvedStream>?): Boolean = size > 2048
     }
     private val readers = ConcurrentHashMap<String, Int>()
     @Volatile private var prefs = AudioCachePrefs()
@@ -92,14 +92,14 @@ class AudioCache(
             val key = song.streamUrl.substringAfter("://")
             return complete(key)?.let { ResolvedStream(desktopFileUri(it.path)) } ?: throw IOException("Cached audio is unavailable")
         }
-        val key = keyFor(song) ?: return upstream()
+        val key = keyFor(song) ?: return checked(song, upstream())
         complete(key)?.let { file ->
             touch(key)
             return ResolvedStream(desktopFileUri(file.path))
         }
         val stream = upstream()
-        if (!prefs.enabled || offline() || song.durationSec <= 0 || song.isRadio() || !progressive(stream.url)) return stream
-        if (root.usableSpace < FREE_SPACE_RESERVE) return stream
+        if (!prefs.enabled || offline() || song.durationSec <= 0 || song.isRadio() || !progressive(stream.url)) return checked(song, stream)
+        if (root.usableSpace < FREE_SPACE_RESERVE) return checked(song, stream)
         val download = downloads.compute(key) { _, existing -> existing?.takeIf { !it.finished } ?: Download(key, stream, Record.of(song)) }!!
         byToken[download.token] = download
         download.start()
@@ -196,8 +196,19 @@ class AudioCache(
 
     fun authenticatedStream(url: String): ResolvedStream {
         require(AudiobookshelfMediaAccess.marked(url))
+        return routed(ResolvedStream(url))
+    }
+
+    /**
+     * What ffmpeg may open for [stream]. An https link, which often holds a login, goes through the app's own client: only
+     * that one knows whose certificates the listener trusts. Ffmpeg opens playlists and stations itself, they have no login.
+     */
+    fun checked(song: Song, stream: ResolvedStream): ResolvedStream =
+        if (stream.url.startsWith("https://", ignoreCase = true) && !song.isRadio() && progressive(stream.url)) routed(stream) else stream
+
+    private fun routed(stream: ResolvedStream): ResolvedStream {
         val token = synchronized(mediaRoutes) {
-            UUID.randomUUID().toString().also { mediaRoutes[it] = url }
+            UUID.randomUUID().toString().also { mediaRoutes[it] = stream }
         }
         return ResolvedStream("http://127.0.0.1:${port()}/media/$token")
     }
@@ -208,16 +219,12 @@ class AudioCache(
         created.createContext("/a/") { exchange -> serve(exchange) }
         created.createContext("/media/") { exchange ->
             exchange.use {
-                val url = synchronized(mediaRoutes) { mediaRoutes[exchange.requestURI.path.removePrefix("/media/")] }
-                if (url == null || exchange.requestMethod !in setOf("GET", "HEAD")) {
+                val stream = synchronized(mediaRoutes) { mediaRoutes[exchange.requestURI.path.removePrefix("/media/")] }
+                if (stream == null || exchange.requestMethod !in setOf("GET", "HEAD")) {
                     exchange.sendResponseHeaders(404, -1)
                 } else {
-                    val request = Request.Builder().url(url).method(exchange.requestMethod, null).apply {
-                        exchange.requestHeaders.getFirst("Range")?.let { header("Range", it) }
-                    }.build()
-                    try { passthrough(exchange, request) } catch (_: IOException) {
-                        if (exchange.responseCode == -1) exchange.sendResponseHeaders(502, -1)
-                    }
+                    val request = stream.request(exchange.requestHeaders.getFirst("Range"), exchange.requestMethod)
+                    try { passthrough(exchange, request) } catch (e: IOException) { broken(exchange, e) }
                 }
             }
         }
@@ -237,10 +244,16 @@ class AudioCache(
                 if (!download.awaitLength() || !download.covers(start)) return passthrough(exchange, download, range)
                 readers.merge(download.key, 1, Int::plus)
                 try { fromFile(exchange, download, start, end, range != null) } finally { readers.computeIfPresent(download.key) { _, n -> (n - 1).takeIf { it > 0 } } }
-            } catch (_: IOException) {
+            } catch (e: IOException) {
                 // the player hung up, usually to seek; the download carries on regardless
+                broken(exchange, e)
             }
         }
+    }
+
+    // when the source is only out of reach the player is hung up on, and waits for it; a source that is refused won't get any better
+    private fun broken(exchange: HttpExchange, cause: IOException) {
+        if (exchange.responseCode == -1 && !LostConnection.isConnectionLoss(cause)) exchange.sendResponseHeaders(403, -1)
     }
 
     private fun fromFile(exchange: HttpExchange, download: Download, start: Long, requestedEnd: Long?, ranged: Boolean) {
@@ -271,7 +284,7 @@ class AudioCache(
 
     // a seek far past the download, or a download that failed, goes straight to the source
     private fun passthrough(exchange: HttpExchange, download: Download, range: String?) {
-        passthrough(exchange, download.request(range))
+        passthrough(exchange, download.stream.request(range))
     }
 
     private fun passthrough(exchange: HttpExchange, request: Request) {
@@ -289,7 +302,13 @@ class AudioCache(
         }
     }
 
-    private inner class Download(val key: String, private val stream: ResolvedStream, private val record: Record) {
+    private fun ResolvedStream.request(range: String?, method: String = "GET"): Request = Request.Builder().url(url).method(method, null).apply {
+        headers.forEach { (name, value) -> header(name, value) }
+        userAgent?.let { header("User-Agent", it) }
+        range?.let { header("Range", it) }
+    }.build()
+
+    private inner class Download(val key: String, val stream: ResolvedStream, private val record: Record) {
         val token: String = UUID.randomUUID().toString()
         val file = File(root, "$key.$AUDIO")
         val songId: String? get() = record.id
@@ -307,12 +326,6 @@ class AudioCache(
         @Volatile var finished = false
             private set
         @Volatile private var started = false
-
-        fun request(range: String?): Request = Request.Builder().url(stream.url).apply {
-            stream.headers.forEach { (name, value) -> header(name, value) }
-            stream.userAgent?.let { header("User-Agent", it) }
-            range?.let { header("Range", it) }
-        }.build()
 
         @Synchronized fun start() {
             if (started) return
@@ -387,7 +400,7 @@ class AudioCache(
         }
 
         private fun fetch(out: RandomAccessFile) {
-            http.newCall(request("bytes=$written-${written + CHUNK - 1}")).execute().use { response ->
+            http.newCall(stream.request("bytes=$written-${written + CHUNK - 1}")).execute().use { response ->
                 if (!response.isSuccessful) throw HttpError(response.code)
                 val body = response.body ?: throw IOException("Empty response")
                 if (length < 0) {

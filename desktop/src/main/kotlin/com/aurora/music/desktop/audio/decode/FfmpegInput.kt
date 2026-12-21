@@ -81,6 +81,9 @@ internal class FfmpegInput(source: String, http: HttpOptions, val interrupt: Ato
                 av_dict_free(options)
                 url.close()
             }
+            if (result == AVERROR_EIO() && !interrupt.get() && source.startsWith("https://", ignoreCase = true)) {
+                TrustedCertificates.problem(source)?.let { throw DecoderException("Could not open $description: ${it.message}", result, it) }
+            }
             ok(result) { "Could not open $description" }
             opened = true
             segmented = format.iformat().name().string.split(',').any { it in SEEKS_BY_TIME }
@@ -255,6 +258,9 @@ internal fun httpOptions(http: HttpOptions): List<Pair<String, String>> = buildL
     if (http.headers.isNotEmpty()) add("headers" to http.headers.entries.joinToString("") { "${it.key}: ${it.value}\r\n" })
     http.userAgent?.let { add("user_agent" to it) }
     add("rw_timeout" to (http.timeoutMs * 1000L).toString())
+    // ffmpeg would take any certificate; http links get the check too, since they may lead to https
+    add("tls_verify" to "1")
+    (http.certificates ?: TrustedCertificates.file())?.let { add("ca_file" to it.path) }
     if (http.rangedRequests) add("request_size" to (4L shl 20).toString())
     if (http.reconnect) {
         add("reconnect" to "1")
