@@ -123,6 +123,7 @@ class StorageInventory(private val context: Context, private val container: AppC
     suspend fun clearMapTiles() = withContext(Dispatchers.IO) { mapTiles.listFiles()?.forEach(File::deleteRecursively) }
 
     suspend fun clearTemporary() = withContext(Dispatchers.IO) {
+        container.savedLyrics.clear()
         temporaryFiles().forEach { if (it.isDirectory) it.listFiles()?.forEach(File::deleteRecursively) else it.delete() }
     }
 

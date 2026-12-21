@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_filters">"搜索筛选"</string>
+    <string name="search_typed_hint">"也可以直接输入：year:1994  year:90s  length:3-5  lyrics:…"</string>
+    <string name="search_note_album_years">"%1$s 不提供歌曲的年份，因此这里按年份只能找到专辑。"</string>
+    <string name="search_note_length">"%1$s 无法按时长搜索，这里只会筛选它返回的结果。"</string>
+    <string name="search_note_no_lyrics">"%1$s 无法搜索歌词，请选择其他来源。"</string>
+    <string name="search_note_lyrics_its_way">"由 %1$s 决定哪些歌词匹配，因此也可能出现其他歌曲。"</string>
+    <string name="search_note_needs_words">"请同时输入一些文字。%1$s 无法只按年份或时长列出歌曲。"</string>
+    <string name="search_note_lyrics_genius">"先在此设备保存的歌词中查找，再把输入的词发送到 genius.com。只会找到你音乐库中的歌曲。"</string>
+    <string name="search_note_lyrics_saved">"当前离线，只在此设备保存的歌词中查找。"</string>
+</resources>

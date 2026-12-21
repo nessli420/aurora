@@ -239,7 +239,8 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
 
     val artistInfoClient by lazy { com.aurora.music.data.remote.ArtistInfoClient(http) }
     val artistInfoStore = ArtistInfoStore(appContext.filesDir)
-    val genius by lazy { GeniusMeanings(com.aurora.music.data.remote.GeniusClient(http), GeniusStore(java.io.File(appContext.cacheDir, GENIUS_CACHE))) }
+    private val geniusClient by lazy { com.aurora.music.data.remote.GeniusClient(http) }
+    val genius by lazy { GeniusMeanings(geniusClient, GeniusStore(java.io.File(appContext.cacheDir, GENIUS_CACHE))) }
 
     // soundcloud previews and drm-only tracks play from a youtube match instead
     suspend fun resolveSoundCloud(item: androidx.media3.common.MediaItem): com.aurora.music.playback.YoutubeResolver.PlaybackStream? {
@@ -380,12 +381,16 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
 
     private val lrclibEnabled = settingsStore.lrclibEnabled.stateIn(scope, SharingStarted.Eagerly, true)
 
+    val savedLyrics by lazy { com.aurora.music.search.SavedLyrics(java.io.File(appContext.cacheDir, com.aurora.music.search.SAVED_LYRICS)) }
+    val librarySearch by lazy { com.aurora.music.search.LibrarySearch(repository, savedLyrics, { geniusClient }, scope, epoch = { accountEpoch.value to libraryReload.value }) }
+
     val lyricsRepository by lazy {
         LyricsRepository(backendProvider = { backend }, lrclibEnabledProvider = { lrclibEnabled.value },
             separatorsProvider = { settingsStore.artistSeparators.first() },
             orderProvider = { settingsStore.lyricsSources.first() },
             spotifyAllowed = { type -> settingsStore.mergeFeatures.first().lyricsFor(type) },
             appleAllowed = { type -> settingsStore.mergeFeatures.first().appleLyricsFor(type) },
+            onFound = savedLyrics::add,
             http = http.newBuilder().connectTimeout(8, java.util.concurrent.TimeUnit.SECONDS).readTimeout(8, java.util.concurrent.TimeUnit.SECONDS).build())
     }
 

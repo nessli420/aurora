@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_filters">"Фильтры поиска"</string>
+    <string name="search_typed_hint">"Их можно и ввести: year:1994  year:90s  length:3-5  lyrics:…"</string>
+    <string name="search_note_album_years">"%1$s не сообщает год песен, поэтому по году здесь находятся только альбомы."</string>
+    <string name="search_note_length">"%1$s не умеет искать по длительности. Это лишь отсеивает присланные результаты."</string>
+    <string name="search_note_no_lyrics">"%1$s не умеет искать по текстам песен. Выберите другой источник."</string>
+    <string name="search_note_lyrics_its_way">"%1$s сам решает, какие тексты подходят, поэтому могут появиться и другие песни."</string>
+    <string name="search_note_needs_words">"Введите ещё что-нибудь. %1$s не может показать песни только по году или длительности."</string>
+    <string name="search_note_lyrics_genius">"Ищет в текстах, сохранённых на этом устройстве, затем отправляет слова на genius.com. Находит только песни из вашей библиотеки."</string>
+    <string name="search_note_lyrics_saved">"Нет сети, поэтому поиск идёт только по текстам, сохранённым на этом устройстве."</string>
+</resources>

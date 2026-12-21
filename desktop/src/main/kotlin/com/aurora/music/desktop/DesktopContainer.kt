@@ -119,7 +119,8 @@ class DesktopContainer(
     val replayGainStore = ReplayGainStore(paths.roaming)
     val artistInfoStore = ArtistInfoStore(paths.roaming)
     val artistInfoClient by lazy { ArtistInfoClient(http) }
-    val genius by lazy { com.aurora.music.data.GeniusMeanings(com.aurora.music.data.remote.GeniusClient(http), com.aurora.music.data.GeniusStore(java.io.File(paths.cache, com.aurora.music.data.GENIUS_CACHE))) }
+    private val geniusClient by lazy { com.aurora.music.data.remote.GeniusClient(http) }
+    val genius by lazy { com.aurora.music.data.GeniusMeanings(geniusClient, com.aurora.music.data.GeniusStore(java.io.File(paths.cache, com.aurora.music.data.GENIUS_CACHE))) }
     val radioBrowser by lazy { com.aurora.music.data.remote.RadioBrowserClient(http) }
     val podcastClient by lazy { com.aurora.music.data.remote.PodcastClient(http) }
     val tagEditor = com.aurora.music.desktop.library.TagEditor()
@@ -340,12 +341,16 @@ class DesktopContainer(
     private val discordDelegate = lazy { com.aurora.music.data.DiscordRpc(settingsStore, scope, discordUser) { url -> com.aurora.music.desktop.player.artworkBytes(url, http, artworkRepository) } }
     val discord by discordDelegate
 
+    val savedLyrics by lazy { com.aurora.music.search.SavedLyrics(java.io.File(paths.cache, com.aurora.music.search.SAVED_LYRICS)) }
+    val librarySearch by lazy { com.aurora.music.search.LibrarySearch(repository, savedLyrics, { geniusClient }, scope, epoch = { accountEpoch.value to libraryReload.value }) }
+
     val lyricsRepository by lazy {
         LyricsRepository(backendProvider = { backend }, lrclibEnabledProvider = { lrclibEnabled.value },
             separatorsProvider = { settingsStore.artistSeparators.first() },
             orderProvider = { settingsStore.lyricsSources.first() },
             spotifyAllowed = { type -> settingsStore.mergeFeatures.first().lyricsFor(type) },
             appleAllowed = { type -> settingsStore.mergeFeatures.first().appleLyricsFor(type) },
+            onFound = savedLyrics::add,
             http = http.newBuilder().connectTimeout(8, TimeUnit.SECONDS).readTimeout(8, TimeUnit.SECONDS).build())
     }
 

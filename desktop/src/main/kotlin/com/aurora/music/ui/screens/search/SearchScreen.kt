@@ -120,6 +120,12 @@ import com.aurora.music.ui.theme.auroraPanel
 import com.aurora.music.ui.theme.isPaperTheme
 import com.aurora.music.ui.theme.pressClickable
 import com.aurora.music.util.accentFor
+import com.aurora.music.search.SearchFilters
+import com.aurora.music.search.SearchQuery
+import com.aurora.music.search.SearchText
+import com.aurora.music.ui.searching.LyricLineFound
+import com.aurora.music.ui.searching.RefineToggle
+import com.aurora.music.ui.searching.SearchRefine
 import com.aurora.music.viewmodel.SearchUiState
 import kotlin.math.roundToInt
 import com.aurora.music.ui.theme.themedCorner
@@ -179,17 +185,8 @@ internal fun Album.hit() = TopHit("album", id, title, typeLabel.localizedMediaTy
 internal fun Playlist.hit() = TopHit("playlist", id, title, appString(R.string.text_playlist_cd95b4), subtitle, coverUrl, accent, round = false)
 
 internal fun topHit(query: String, r: SearchResults): TopHit? {
-    val q = query.trim().lowercase()
-    fun score(name: String): Int {
-        val n = name.trim().lowercase()
-        return when {
-            q.isEmpty() -> 0
-            n == q -> 3
-            n.startsWith(q) -> 2
-            n.split(' ').any { it.startsWith(q) } -> 1
-            else -> 0
-        }
-    }
+    val words = SearchQuery.parse(query).text
+    fun score(name: String) = SearchText.matchScore(words, name)
     val hits = buildList {
         r.artists.firstOrNull()?.let { a: Artist ->
             add(score(a.name) to a.hit(a.counts(r)))
@@ -226,6 +223,9 @@ internal class SearchParts(
     val onFilter: (SearchFilter) -> Unit,
     val onSelectSource: (String) -> Unit,
     val onToggleLongForm: () -> Unit,
+    val refining: Boolean,
+    val onRefine: () -> Unit,
+    val onFilters: (SearchFilters) -> Unit,
     val onRecentClick: (String) -> Unit,
     val onRemoveRecent: (String) -> Unit,
     val onClearRecents: () -> Unit,
@@ -275,16 +275,19 @@ fun SearchScreen(
     onCommitSearch: () -> Unit = {},
     onSelectSource: (String) -> Unit = {},
     onToggleLongForm: () -> Unit = {},
+    onFilters: (SearchFilters) -> Unit = {},
     jumpBackIn: List<Album> = emptyList(),
     onPlayCollection: ((kind: String, id: String, shuffle: Boolean) -> Unit)? = null,
 ) {
     val results = state.results
     val initialFilter = if (state.longForm) SearchFilter.SONGS else SearchFilter.ALL
+    var refining by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var filter by rememberSaveable(state.longForm) { mutableStateOf(initialFilter) }
-    var filterQuery by rememberSaveable { mutableStateOf(state.query) }
+    val asked = state.filters.with(state.query)
+    var filterQuery by rememberSaveable { mutableStateOf(asked) }
     // reset filter on new query so it can't strand on an empty section
-    LaunchedEffect(state.query) {
-        if (filterQuery != state.query) { filterQuery = state.query; filter = initialFilter }
+    LaunchedEffect(asked) {
+        if (filterQuery != asked) { filterQuery = asked; filter = initialFilter }
     }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
@@ -293,7 +296,7 @@ fun SearchScreen(
     val empty = results.songs.isEmpty() && results.albums.isEmpty() && results.artists.isEmpty() && results.playlists.isEmpty()
     val kind = when {
         state.error != null -> Pane.ERROR
-        state.query.isBlank() && !state.longForm -> if (recentSearches.isEmpty()) Pane.HINT else Pane.RECENTS
+        !state.searching -> if (recentSearches.isEmpty()) Pane.HINT else Pane.RECENTS
         state.loading && empty -> Pane.LOADING
         empty -> Pane.NONE
         else -> Pane.RESULTS
@@ -305,6 +308,7 @@ fun SearchScreen(
         state, pane, held[0], filter, jumpBackIn, contentPadding, focus, likedIds, currentSongId, isPlaying, downloadedIds, canDownload,
         onQuery = onQuery, onCommit = onCommitSearch, onFilter = { filter = it }, onSelectSource = onSelectSource,
         onToggleLongForm = onToggleLongForm,
+        refining = refining, onRefine = { refining = !refining }, onFilters = onFilters,
         onRecentClick = onRecentClick, onRemoveRecent = onRemoveRecent, onClearRecents = onClearRecents,
         onPlayAll = { songs, i -> commitAnd { onPlayAll(songs, i) } },
         onOpenDetail = { k, id -> commitAnd { onOpenDetail(k, id) } },
@@ -330,10 +334,13 @@ fun SearchScreen(
                 modifier = Modifier.weight(1f, fill = false).widthIn(max = PageMetrics.SearchFieldMaxWidth).fillMaxWidth().focusRequester(focus),
                 placeholder = { Text(appString(R.string.text_artists_albums_or_songs_d1863c)) },
                 leadingIcon = { Icon(Icons.Filled.Search, null, tint = MaterialTheme.colorScheme.primary) },
-                trailingIcon = if (state.query.isEmpty()) null else ({
-                    Icon(Icons.Filled.Close, appString(R.string.text_clear_719ea3), modifier = Modifier.size(36.dp).paperClip(CircleShape)
-                        .clickable { onQuery("") }.pointerHoverIcon(PointerIcon.Hand).padding(7.dp))
-                }),
+                trailingIcon = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        parts.Toggle()
+                        if (state.query.isNotEmpty()) Icon(Icons.Filled.Close, appString(R.string.text_clear_719ea3), modifier = Modifier.size(36.dp).paperClip(CircleShape)
+                            .clickable { onQuery("") }.pointerHoverIcon(PointerIcon.Hand).padding(7.dp))
+                    }
+                },
                 singleLine = true,
                 shape = com.aurora.music.ui.theme.paperSquare(RoundedCornerShape(themedCorner(16.dp))),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -352,7 +359,7 @@ fun SearchScreen(
             }
         }
 
-        parts.SoundCloudFilter(Modifier.padding(horizontal = gutter))
+        parts.Refine(Modifier.padding(horizontal = gutter))
         Spacer(Modifier.height(16.dp))
 
         SearchPanes(pane) { shown ->
@@ -476,21 +483,26 @@ internal fun SearchParts.Track(
     tableMinWidth: Dp = PageMetrics.SongTableMinWidth,
 ) {
     val song = songs[i]
-    SongRow(
-        song = song,
-        isPlaying = song.id == currentSongId && isPlaying,
-        isLiked = likedIds.contains(song.id),
-        onClick = { onPlayAll(songs, i) },
-        onToggleLike = { onToggleLike(song.id) },
-        onAddToQueue = { onAddToQueue(song) },
-        onPlayNext = { onPlayNext(song) },
-        onGoToAlbum = if (song.albumId.isNotBlank()) ({ onOpenDetail("album", song.albumId) }) else null,
-        onGoToArtist = if (song.artistId.isNotBlank()) ({ onOpenDetail("artist", song.artistId) }) else null,
-        isDownloaded = canDownload && downloadedIds.contains(song.id),
-        onDownload = if (canDownload) ({ onDownload(song) }) else null,
-        onRemoveDownload = if (canDownload) ({ onRemoveDownload(song.id) }) else null,
-        index = index, showArt = showArt, lead = lead, badge = badge, titleStyle = titleStyle, tableMinWidth = tableMinWidth,
-    )
+    val line = state.results.lyricLines[song.id]
+    Column {
+        SongRow(
+            song = song,
+            isPlaying = song.id == currentSongId && isPlaying,
+            isLiked = likedIds.contains(song.id),
+            onClick = { onPlayAll(songs, i) },
+            onToggleLike = { onToggleLike(song.id) },
+            onAddToQueue = { onAddToQueue(song) },
+            onPlayNext = { onPlayNext(song) },
+            onGoToAlbum = if (song.albumId.isNotBlank()) ({ onOpenDetail("album", song.albumId) }) else null,
+            onGoToArtist = if (song.artistId.isNotBlank()) ({ onOpenDetail("artist", song.artistId) }) else null,
+            isDownloaded = canDownload && downloadedIds.contains(song.id),
+            onDownload = if (canDownload) ({ onDownload(song) }) else null,
+            onRemoveDownload = if (canDownload) ({ onRemoveDownload(song.id) }) else null,
+            index = index, showArt = showArt, lead = lead, badge = badge, titleStyle = titleStyle, tableMinWidth = tableMinWidth,
+        )
+        // the lyric that was searched for goes under its song
+        if (!line.isNullOrBlank()) LyricLineFound(line, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
+    }
 }
 
 internal fun sourceIcon(id: String): ImageVector = when (id) {
@@ -525,12 +537,10 @@ private fun SourcePicker(state: SearchUiState, onSelectSource: (String) -> Unit)
 }
 
 @Composable
-internal fun SearchParts.SoundCloudFilter(modifier: Modifier = Modifier) {
-    if (state.selectedSource == "soundcloud") {
-        androidx.compose.material3.FilterChip(selected = state.longForm, onClick = onToggleLongForm, modifier = modifier,
-            label = { Text(appString(R.string.soundcloud_dj_sets_podcasts)) })
-    }
-}
+internal fun SearchParts.Toggle(modifier: Modifier = Modifier) = RefineToggle(refining || state.filters.active, onRefine, modifier, busy = state.loading && pane.kind == Pane.RESULTS)
+
+@Composable
+internal fun SearchParts.Refine(modifier: Modifier = Modifier) = SearchRefine(state, refining, onFilters, onToggleLongForm, modifier)
 
 @Composable
 private fun FilterChips(selected: SearchFilter, results: SearchResults, onSelect: (SearchFilter) -> Unit) {

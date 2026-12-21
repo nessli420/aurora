@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_filters">"검색 필터"</string>
+    <string name="search_typed_hint">"직접 입력할 수도 있습니다: year:1994  year:90s  length:3-5  lyrics:…"</string>
+    <string name="search_note_album_years">"%1$s에서는 곡의 연도를 알려 주지 않으므로 여기서 연도로는 앨범만 찾습니다."</string>
+    <string name="search_note_length">"%1$s에서는 길이로 검색할 수 없습니다. 받은 결과만 추려 냅니다."</string>
+    <string name="search_note_no_lyrics">"%1$s에서는 가사를 검색할 수 없습니다. 다른 소스를 선택하세요."</string>
+    <string name="search_note_lyrics_its_way">"어떤 가사가 일치하는지는 %1$s에서 정하므로 다른 곡도 나올 수 있습니다."</string>
+    <string name="search_note_needs_words">"검색어도 입력하세요. %1$s에서는 연도나 길이만으로 곡을 나열할 수 없습니다."</string>
+    <string name="search_note_lyrics_genius">"이 기기에 저장된 가사에서 찾은 다음 입력한 단어를 genius.com으로 보냅니다. 라이브러리에 있는 곡만 찾습니다."</string>
+    <string name="search_note_lyrics_saved">"오프라인이므로 이 기기에 저장된 가사에서만 찾습니다."</string>
+</resources>

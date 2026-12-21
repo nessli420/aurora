@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_filters">"Search filters"</string>
+    <string name="search_typed_hint">"You can type them too: year:1994  year:90s  length:3-5  lyrics:…"</string>
+    <string name="search_note_album_years">"%1$s doesn't say which year a song is from, so a year only finds albums here."</string>
+    <string name="search_note_length">"%1$s can't search by length. This only narrows down what it sends back."</string>
+    <string name="search_note_no_lyrics">"%1$s can't search lyrics. Pick another source."</string>
+    <string name="search_note_lyrics_its_way">"%1$s decides which lyrics match, so other songs can show up too."</string>
+    <string name="search_note_needs_words">"Type something as well. %1$s can't list songs by year or length alone."</string>
+    <string name="search_note_lyrics_genius">"Looks in lyrics saved on this device, then sends the words to genius.com. Only finds songs in your library."</string>
+    <string name="search_note_lyrics_saved">"Offline, so this only looks in lyrics saved on this device."</string>
+</resources>

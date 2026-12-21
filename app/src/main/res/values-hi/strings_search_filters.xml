@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_filters">"खोज फ़िल्टर"</string>
+    <string name="search_typed_hint">"इन्हें लिखा भी जा सकता है: year:1994  year:90s  length:3-5  lyrics:…"</string>
+    <string name="search_note_album_years">"%1$s गाने का साल नहीं बताता, इसलिए यहाँ साल से सिर्फ़ एल्बम मिलते हैं।"</string>
+    <string name="search_note_length">"%1$s अवधि से खोज नहीं सकता। यह सिर्फ़ उसके भेजे नतीजों को छाँटता है।"</string>
+    <string name="search_note_no_lyrics">"%1$s बोल में खोज नहीं सकता। कोई दूसरा स्रोत चुनें।"</string>
+    <string name="search_note_lyrics_its_way">"%1$s तय करता है कि कौन से बोल मिलते हैं, इसलिए दूसरे गाने भी दिख सकते हैं।"</string>
+    <string name="search_note_needs_words">"कुछ लिखें भी। %1$s सिर्फ़ साल या अवधि से गाने नहीं दिखा सकता।"</string>
+    <string name="search_note_lyrics_genius">"पहले इस डिवाइस पर सहेजे बोल में खोजता है, फिर शब्द genius.com को भेजता है। सिर्फ़ आपकी लाइब्रेरी के गाने मिलते हैं।"</string>
+    <string name="search_note_lyrics_saved">"ऑफ़लाइन, इसलिए सिर्फ़ इस डिवाइस पर सहेजे बोल में खोजा जाता है।"</string>
+</resources>

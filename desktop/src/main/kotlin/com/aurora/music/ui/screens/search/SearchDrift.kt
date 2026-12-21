@@ -97,6 +97,7 @@ internal fun SearchDrift(p: SearchParts) {
                         sources.firstOrNull { it.id == p.state.selectedSource }?.let { ConsoleLabel(appString(R.string.text_search_in_0dcb13, it.label), Modifier.padding(bottom = 4.dp)) }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.weight(1f)) { Headline(p) }
+                            p.Toggle()
                             // the room is held either way, so the first letter typed does not resize the line
                             Box(Modifier.size(40.dp)) {
                                 if (p.state.query.isNotEmpty()) Icon(Icons.Filled.Close, appString(R.string.text_clear_719ea3), tint = colors.onSurface,
@@ -112,7 +113,7 @@ internal fun SearchDrift(p: SearchParts) {
                             sources.forEach { source -> Source(source.label, source.id == p.state.selectedSource) { p.onSelectSource(source.id) } }
                         }
                     }
-                    p.SoundCloudFilter()
+                    p.Refine()
                     SearchBody(p, Modifier.weight(1f).rise(clock, 2), idle = { Recents(p, it) }) { Found(p, it, leadWithTop = !two) }
                 }
                 if (two) SearchPanes(p.pane, Modifier.weight(0.42f).fillMaxHeight().rise(clock, 1)) { shown ->

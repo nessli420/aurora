@@ -1397,7 +1397,10 @@ private fun Shell(
                                 val recentSearches by searchVM.recentSearches.collectAsStateWithLifecycle()
                                 val homeVM = viewModel(viewModelStoreOwner = rootOwner) { HomeViewModel(container) }
                                 val homeState by homeVM.state.collectAsStateWithLifecycle()
-                                LaunchedEffect(searchState.results.songs.size) {
+                                LaunchedEffect(Unit) { searchVM.open() }
+                                LaunchedEffect(searchState.results.songs) {
+                                    // results change on every letter, and asking about likes can cost a request
+                                    kotlinx.coroutines.delay(400)
                                     player.checkLiked(searchState.results.songs)
                                 }
                                 SearchScreen(
@@ -1409,6 +1412,7 @@ private fun Shell(
                                     onQuery = searchVM::onQuery,
                                     onSelectSource = searchVM::selectSource,
                                     onToggleLongForm = searchVM::toggleLongForm,
+                                    onFilters = searchVM::setFilters,
                                     onPlayAll = { songs, index -> player.playAll(songs, index) },
                                     onAddToQueue = { player.addToQueue(it); confirm(appString(R.string.text_added_to_queue_9d7749)) },
                                     onPlayNext = { player.playNext(it); confirm(appString(R.string.text_playing_next_b23445)) },

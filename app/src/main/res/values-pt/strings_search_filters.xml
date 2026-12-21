@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_filters">"Filtros de pesquisa"</string>
+    <string name="search_typed_hint">"Também pode digitá-los: year:1994  year:90s  length:3-5  lyrics:…"</string>
+    <string name="search_note_album_years">"%1$s não indica o ano das músicas, por isso aqui um ano só encontra álbuns."</string>
+    <string name="search_note_length">"%1$s não consegue pesquisar por duração. Isto só filtra o que é devolvido."</string>
+    <string name="search_note_no_lyrics">"%1$s não consegue pesquisar letras. Escolha outra fonte."</string>
+    <string name="search_note_lyrics_its_way">"%1$s decide que letras correspondem, por isso também podem aparecer outras músicas."</string>
+    <string name="search_note_needs_words">"Digite também alguma coisa. %1$s não consegue listar músicas só por ano ou duração."</string>
+    <string name="search_note_lyrics_genius">"Procura nas letras guardadas neste dispositivo e depois envia as palavras para genius.com. Só encontra músicas da sua biblioteca."</string>
+    <string name="search_note_lyrics_saved">"Offline: só procura nas letras guardadas neste dispositivo."</string>
+</resources>

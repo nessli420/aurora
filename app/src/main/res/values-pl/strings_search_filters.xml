@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_filters">"Filtry wyszukiwania"</string>
+    <string name="search_typed_hint">"Możesz je też wpisać: year:1994  year:90s  length:3-5  lyrics:…"</string>
+    <string name="search_note_album_years">"%1$s nie podaje roku utworów, więc rok znajduje tu tylko albumy."</string>
+    <string name="search_note_length">"%1$s nie potrafi szukać po długości. To tylko zawęża otrzymane wyniki."</string>
+    <string name="search_note_no_lyrics">"%1$s nie potrafi przeszukiwać tekstów. Wybierz inne źródło."</string>
+    <string name="search_note_lyrics_its_way">"%1$s decyduje, które teksty pasują, więc mogą pojawić się też inne utwory."</string>
+    <string name="search_note_needs_words">"Wpisz też jakieś słowa. %1$s nie potrafi wyświetlić utworów według samego roku lub długości."</string>
+    <string name="search_note_lyrics_genius">"Szuka w tekstach zapisanych na tym urządzeniu, a potem wysyła słowa do genius.com. Znajduje tylko utwory z twojej biblioteki."</string>
+    <string name="search_note_lyrics_saved">"Tryb offline: szuka tylko w tekstach zapisanych na tym urządzeniu."</string>
+</resources>

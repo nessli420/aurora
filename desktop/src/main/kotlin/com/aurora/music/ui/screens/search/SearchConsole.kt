@@ -139,7 +139,7 @@ internal fun SearchConsole(p: SearchParts) {
                 if (sources.size > 1) Module(appString(R.string.text_source_6da13a)) {
                     sources.forEach { source -> PaneRow(sourceIcon(source.id), source.label, "", source.id == p.state.selectedSource) { p.onSelectSource(source.id) } }
                 }
-                p.SoundCloudFilter()
+                p.Refine()
                 if (recents.isNotEmpty()) Recents(p, recents, Modifier.weight(1f, fill = false))
             }
             body(Modifier.weight(1f).fillMaxHeight().rise(clock, 1))
@@ -149,7 +149,7 @@ internal fun SearchConsole(p: SearchParts) {
         ) {
             Field(p)
             if (sources.size > 1) ConsoleSegments(sources.map { it.label }, sources.indexOfFirst { it.id == p.state.selectedSource }) { p.onSelectSource(sources[it].id) }
-            p.SoundCloudFilter()
+            p.Refine()
             if (found != null) ConsoleSegments(filters.map { "${it.label} ${it.count(found)}" }, filters.indexOf(chosen)) { p.onFilter(filters[it]) }
             body(Modifier.weight(1f).fillMaxWidth())
         }
@@ -169,6 +169,7 @@ private fun Field(p: SearchParts) {
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = colors.primary, modifier = Modifier.size(24.dp))
         Spacer(Modifier.width(6.dp))
         SearchInput(p, MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), Modifier.weight(1f))
+        p.Toggle()
         if (p.state.query.isNotEmpty()) Icon(
             Icons.Filled.Close, appString(R.string.text_clear_719ea3), tint = colors.onSurface,
             modifier = Modifier.size(40.dp).paperFrame(MaterialTheme.shapes.small, { background(recess) }, fill = PaperTokens.plate)
