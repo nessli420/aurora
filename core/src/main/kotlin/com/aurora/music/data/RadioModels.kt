@@ -53,6 +53,7 @@ suspend fun moveStationLikes(store: LocalStore, settings: CollectionSettings, lo
     val missing = old.filter { it !in kept && it.isRadioBrowserStationId() }
     val found = (if (missing.isEmpty()) null else lookup(missing)).orEmpty().filter { it.uuid in missing }.distinctBy { it.uuid }
     found.forEach { settings.saveRadioStation(it) }
-    val moved = kept + found.map { it.uuid }
+    // a station only leaves the likes once it is really saved
+    val moved = settings.radioFavorites.first().mapTo(HashSet()) { it.uuid }
     old.filter { it in moved }.forEach { store.setLiked("radio:$it", false) }
 }

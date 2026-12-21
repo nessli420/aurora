@@ -3,6 +3,7 @@ package com.aurora.music.data
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.aurora.music.playback.engine.OutputRatePolicy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -18,8 +19,11 @@ import okio.Path
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 
 class SettingsFileTest {
@@ -28,13 +32,16 @@ class SettingsFileTest {
     private val file = File(directory, "aurora_settings.preferences_pb")
     private val theme = stringPreferencesKey("theme")
     private val disk = Disk()
+    private var told = 0
 
     @After fun clean() { scope.cancel(); directory.deleteRecursively() }
 
     private class Disk : ForwardingFileSystem(FileSystem.SYSTEM) {
         val calls = mutableListOf<String>()
+        @Volatile var full = false
 
         override fun openReadWrite(file: Path, mustCreate: Boolean, mustExist: Boolean): FileHandle {
+            if (full) throw IOException("There is not enough space on the disk")
             val handle = super.openReadWrite(file, mustCreate, mustExist)
             return object : FileHandle(true) {
                 override fun protectedRead(fileOffset: Long, array: ByteArray, arrayOffset: Int, byteCount: Int) = handle.read(fileOffset, array, arrayOffset, byteCount)
@@ -72,5 +79,35 @@ class SettingsFileTest {
     @Test fun theContentIsWrittenBeforeTheFileIsSynced() = runBlocking {
         settingsDataStore(file, scope, disk).edit { it[theme] = "dark" }
         assertEquals(listOf("write", "sync"), disk.calls)
+    }
+
+    @Test fun aFullDiskKeepsTheOldSettingAndTellsTheListenerOnce() = runBlocking {
+        val store = SettingsStore(settingsDataStore(file, scope, disk), directory, directory) { told++ }
+        store.setWhatsNewSeen("1")
+        disk.full = true
+        store.setWhatsNewSeen("2")
+        store.setWhatsNewSeen("3")
+        assertEquals("1", store.whatsNewSeen.first())
+        assertEquals(1, told)
+        disk.full = false
+        store.setWhatsNewSeen("4")
+        assertEquals("4", store.whatsNewSeen.first())
+    }
+
+    @Test fun savesThatReportTheirOwnFailureStillDo() = runBlocking {
+        val store = SettingsStore(settingsDataStore(file, scope, disk), directory, directory) { told++ }
+        disk.full = true
+        assertTrue(store.restoreBackupPrefs(PrefsBackup(strings = mapOf("whats_new" to "1"))).isFailure)
+        assertTrue(store.saveProcessingPreset("Evening").isFailure)
+        assertTrue(store.migrateProcessingRack().isFailure)
+        assertTrue(store.setOutputRatePolicy(OutputRatePolicy(fixedRate = 44_100)).isFailure)
+        assertThrows(IOException::class.java) { runBlocking { store.setLocalProfile(LocalProfile(name = "Mara")) } }
+        assertEquals(0, told)
+    }
+
+    @Test fun anErrorInsideTheChangeIsNotTakenForAFullDisk() {
+        val store = settingsDataStore(file, scope, disk).keepingOldValues { told++ }
+        assertThrows(IOException::class.java) { runBlocking { store.edit { throw IOException("The cover could not be copied") } } }
+        assertEquals(0, told)
     }
 }

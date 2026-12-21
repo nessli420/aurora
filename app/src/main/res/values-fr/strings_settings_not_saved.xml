@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_not_saved">"Impossible d'enregistrer tes réglages. Le stockage est peut-être plein."</string>
+</resources>

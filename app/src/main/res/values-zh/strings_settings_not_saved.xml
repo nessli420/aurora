@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_not_saved">"无法保存设置，存储空间可能已满。"</string>
+</resources>

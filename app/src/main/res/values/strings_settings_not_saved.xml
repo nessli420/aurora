@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_not_saved">"Couldn't save your settings. Storage may be full."</string>
+</resources>

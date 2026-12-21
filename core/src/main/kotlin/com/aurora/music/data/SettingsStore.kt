@@ -44,19 +44,23 @@ import java.io.File
 import kotlinx.coroutines.flow.first
 
 class SettingsStore private constructor(
-    private val dataStore: DataStore<Preferences>, processing: ProcessingEditor, filesDir: File, cacheDir: File,
-) : AccountSettings by AccountSettingsStore(dataStore),
-    IntegrationSettings by IntegrationSettingsStore(dataStore),
-    AppearanceSettings by AppearanceSettingsStore(dataStore),
-    PlaybackSettings by PlaybackSettingsStore(dataStore, processing::editManualProcessing),
-    LibrarySettings by LibrarySettingsStore(dataStore),
-    CollectionSettings by CollectionSettingsStore(dataStore),
-    GeneralSettings by GeneralSettingsStore(dataStore),
-    DspSettings by DspSettingsStore(dataStore, processing),
+    // a failed save throws here and is told through onNotSaved in saves
+    private val dataStore: DataStore<Preferences>, saves: DataStore<Preferences>, processing: ProcessingEditor, filesDir: File, cacheDir: File,
+) : AccountSettings by AccountSettingsStore(saves, dataStore),
+    IntegrationSettings by IntegrationSettingsStore(saves),
+    AppearanceSettings by AppearanceSettingsStore(saves),
+    PlaybackSettings by PlaybackSettingsStore(saves, processing::editManualProcessing),
+    LibrarySettings by LibrarySettingsStore(saves),
+    CollectionSettings by CollectionSettingsStore(saves),
+    GeneralSettings by GeneralSettingsStore(saves),
+    DspSettings by DspSettingsStore(saves, dataStore, processing),
     PresetSettings by PresetSettingsStore(dataStore, processing, filesDir, cacheDir),
     RackLibrarySettings by RackLibrarySettingsStore(dataStore, processing, filesDir) {
-    constructor(dataStore: DataStore<Preferences>, filesDir: File, cacheDir: File) :
-        this(dataStore, ProcessingEditor(dataStore, filesDir), filesDir, cacheDir)
+    private constructor(dataStore: DataStore<Preferences>, saves: DataStore<Preferences>, filesDir: File, cacheDir: File) :
+        this(dataStore, saves, ProcessingEditor(saves, filesDir), filesDir, cacheDir)
+
+    constructor(dataStore: DataStore<Preferences>, filesDir: File, cacheDir: File, onNotSaved: () -> Unit = {}) :
+        this(dataStore, dataStore.keepingOldValues(onNotSaved), filesDir, cacheDir)
 
     // typed so json round-trips losslessly
     suspend fun exportPrefs(includeCredentials: Boolean = true): PrefsBackup {

@@ -1,6 +1,8 @@
 package com.aurora.music.data
 
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
 import com.aurora.music.model.Album
 import com.aurora.music.model.Artist
 import com.aurora.music.model.Playlist
@@ -19,6 +21,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 import java.util.concurrent.Executors
 
@@ -121,6 +124,16 @@ class StationPodcastLikesTest {
 
         moveStationLikes(LocalStore(File(dir, "offline").apply { mkdirs() }).apply { setLiked("radio:st-3", true) }, store) { null }
         assertEquals(2, store.radioFavorites.first().size)
+    }
+
+    @Test fun aStationThatCouldNotBeSavedStaysLiked() = runBlocking {
+        val real = PreferenceDataStoreFactory.create(scope = io) { File(dir, "full.preferences_pb") }
+        val fullDisk = object : DataStore<Preferences> by real {
+            override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences = throw IOException("There is not enough space on the disk")
+        }
+        val local = LocalStore(dir).apply { setLiked("radio:st-1", true) }
+        moveStationLikes(local, SettingsStore(fullDisk, dir, dir)) { listOf(station) }
+        assertEquals(setOf("radio:st-1"), local.likedIds())
     }
 
     @Test fun backupCarriesStationsAndShows() = runBlocking {

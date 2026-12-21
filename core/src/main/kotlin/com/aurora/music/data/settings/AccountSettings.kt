@@ -34,7 +34,7 @@ interface AccountSettings {
     suspend fun setLocalProfile(profile: LocalProfile)
 }
 
-internal class AccountSettingsStore(private val dataStore: DataStore<Preferences>) : AccountSettings {
+internal class AccountSettingsStore(private val dataStore: DataStore<Preferences>, private val strict: DataStore<Preferences>) : AccountSettings {
     private val gson = Gson()
 
     override val spotifyClientId: Flow<String> = dataStore.data.map { it[Keys.SPOTIFY_CLIENT_ID] ?: "" }.distinctUntilChanged()
@@ -121,6 +121,7 @@ internal class AccountSettingsStore(private val dataStore: DataStore<Preferences
 
     override suspend fun setLocalProfile(profile: LocalProfile) {
         val encoded = LocalProfileCodec.encode(profile)
-        dataStore.edit { it[Keys.LOCAL_PROFILE] = encoded }
+        // the profile editor shows a failure itself and keeps what was typed
+        strict.edit { it[Keys.LOCAL_PROFILE] = encoded }
     }
 }

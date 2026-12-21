@@ -104,7 +104,9 @@ internal class ProcessingEditor(private val dataStore: DataStore<Preferences>, p
         if (fullBinding || legacyBinding) p[Keys.PROCESSING_ROUTES] = ProcessingRouteCodec.encode(rules.copy(manual = rules.manual + key))
     }
 
-    suspend fun editManualProcessing(change: (MutablePreferences) -> Unit) = dataStore.edit { p ->
+    suspend fun editManualProcessing(change: (MutablePreferences) -> Unit) = editManualProcessing(dataStore, change)
+
+    suspend fun editManualProcessing(store: DataStore<Preferences>, change: (MutablePreferences) -> Unit) = store.edit { p ->
         change(p)
         holdManualRoute(p)
     }

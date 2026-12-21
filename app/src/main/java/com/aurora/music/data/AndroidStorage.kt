@@ -18,7 +18,7 @@ private var openSettings: DataStore<Preferences>? = null
 private fun Context.settings(): DataStore<Preferences> = openSettings
     ?: settingsDataStore(preferencesDataStoreFile("aurora_settings"), CoroutineScope(Dispatchers.IO + SupervisorJob())).also { openSettings = it }
 
-fun SettingsStore(context: Context) = SettingsStore(context.settings(), context.filesDir, context.cacheDir)
+fun SettingsStore(context: Context, onNotSaved: () -> Unit = {}) = SettingsStore(context.settings(), context.filesDir, context.cacheDir, onNotSaved)
 
 fun androidFileUri(path: String): String = Uri.fromFile(File(path)).toString()
 

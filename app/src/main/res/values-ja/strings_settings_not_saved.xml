@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_not_saved">"設定を保存できませんでした。空き容量が足りない可能性があります。"</string>
+</resources>

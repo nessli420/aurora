@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_not_saved">"설정을 저장하지 못했어요. 저장 공간이 부족할 수 있어요."</string>
+</resources>

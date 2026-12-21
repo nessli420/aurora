@@ -59,7 +59,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
             .addNetworkInterceptor(AudiobookshelfMediaAccess(::storedSessions)).addNetworkInterceptor(serverMedia).build()
     }
 
-    val settingsStore = SettingsStore(appContext)
+    val settingsStore = SettingsStore(appContext) { _sourceErrors.tryEmit(appContext.getString(com.aurora.music.R.string.settings_not_saved)) }
     val folderGrants = LibraryFolderGrants(appContext, settingsStore)
     // ui reads only, so a first frame starts from stored values; logic keeps reading settingsStore
     val uiPrefs = settingsStore.uiPrefs.stateIn(scope, SharingStarted.Eagerly, UiPrefs())

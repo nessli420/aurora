@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_not_saved">"No se pudieron guardar tus ajustes. Puede que no quede espacio."</string>
+</resources>

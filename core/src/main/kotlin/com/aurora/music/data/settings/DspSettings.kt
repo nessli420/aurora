@@ -73,7 +73,9 @@ interface DspSettings {
     suspend fun setDspTrimRight(v: Float): Preferences
 }
 
-internal class DspSettingsStore(private val dataStore: DataStore<Preferences>, private val editor: ProcessingEditor) : DspSettings {
+internal class DspSettingsStore(
+    private val dataStore: DataStore<Preferences>, private val strict: DataStore<Preferences>, private val editor: ProcessingEditor,
+) : DspSettings {
     private val gson = Gson()
 
     override val audioPrefs: Flow<AudioPrefs> = editor.audioPrefs
@@ -97,7 +99,7 @@ internal class DspSettingsStore(private val dataStore: DataStore<Preferences>, p
         runCatching {
             val validated = ProcessingRackCodec.validate(rack)
             val encoded = ProcessingRackCodec.encode(validated)
-            dataStore.edit { p ->
+            strict.edit { p ->
                 p[Keys.ACTIVE_RACK_IMPULSES] = ImpulseLibraryCodec.encodeLibrary(editor.resolveRackAssets(p, validated))
                 p[Keys.PROCESSING_RACK] = encoded
                 if (validated.enabled) p[Keys.DSP_MODE] = DspMode.CUSTOM
@@ -110,7 +112,7 @@ internal class DspSettingsStore(private val dataStore: DataStore<Preferences>, p
     /** Rebuild a disabled graph from current effective legacy settings in one transaction. */
     override suspend fun migrateProcessingRack(): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
-            dataStore.edit { p ->
+            strict.edit { p ->
                 p[Keys.PROCESSING_RACK] = ProcessingRackCodec.encode(
                     ProcessingRack.legacy(readAudioPrefs(p), readPlaybackPrefs(p).monoAudio))
                 editor.holdManualRoute(p)
@@ -127,11 +129,11 @@ internal class DspSettingsStore(private val dataStore: DataStore<Preferences>, p
 
     override suspend fun setOutputRatePolicy(value: com.aurora.music.playback.engine.OutputRatePolicy): Result<Unit> = impulseResult {
         val encoded = OutputRatePolicyCodec.encode(value)
-        editor.editManualProcessing { it[Keys.OUTPUT_RATE_POLICY] = encoded }
+        editor.editManualProcessing(strict) { it[Keys.OUTPUT_RATE_POLICY] = encoded }
     }
 
     override suspend fun updateOutputRatePolicy(change: (com.aurora.music.playback.engine.OutputRatePolicy) -> com.aurora.music.playback.engine.OutputRatePolicy): Result<Unit> = impulseResult {
-        editor.editManualProcessing { preferences ->
+        editor.editManualProcessing(strict) { preferences ->
             val current = OutputRatePolicyCodec.decode(preferences[Keys.OUTPUT_RATE_POLICY]).getOrThrow()
             preferences[Keys.OUTPUT_RATE_POLICY] = OutputRatePolicyCodec.encode(change(current))
         }
@@ -149,7 +151,7 @@ internal class DspSettingsStore(private val dataStore: DataStore<Preferences>, p
 
     override suspend fun applyEqBindingIfEnabled(binding: EqBinding, expectedRoute: RouteObservation?): Boolean {
         var applied = false
-        dataStore.edit { p ->
+        strict.edit { p ->
             if (editor.orderedRulesBlockFallback(p)) return@edit
             if (p[Keys.AUTOEQ_SWITCH] != true || binding !in editor.parseBindings(p[Keys.EQ_BINDINGS])) return@edit
             val rules = ProcessingRouteCodec.decode(p[Keys.PROCESSING_ROUTES]).getOrThrow()
@@ -230,7 +232,7 @@ internal class DspSettingsStore(private val dataStore: DataStore<Preferences>, p
         }
         require(correction.preampDb.isFinite() && correction.preampDb in -60f..24f) { "Invalid equalizer preamp." }
         val bands = ParamBandCodec.encodePreference(correction.bands)
-        editor.editManualProcessing { p ->
+        editor.editManualProcessing(strict) { p ->
             p[Keys.DSP_PARAMETRIC] = bands
             p[Keys.DSP_PREAMP] = correction.preampDb
             p[Keys.DSP_MODE] = DspMode.CUSTOM
@@ -248,7 +250,7 @@ internal class DspSettingsStore(private val dataStore: DataStore<Preferences>, p
             val expected = editor.processingRoutes.current
             val key = expected.route.key ?: error("Output identity is unavailable.")
             require(expected.route.bindsDeviceEq) { "This output bypasses local processing." }
-            dataStore.edit { p ->
+            strict.edit { p ->
                 require(editor.processingRoutes.current == expected) { "The output changed. Try again." }
                 val binding = EqBinding(key, expected.route.label, profile, preampDb, bands)
                 p[Keys.EQ_BINDINGS] = gson.toJson(editor.parseBindings(p[Keys.EQ_BINDINGS]).filterNot { it.deviceKey == key } + binding)

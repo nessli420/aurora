@@ -10,6 +10,8 @@ import androidx.datastore.preferences.core.PreferencesSerializer
 import androidx.datastore.preferences.core.emptyPreferences
 import com.aurora.music.util.AppLog
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import okio.BufferedSink
 import okio.FileSystem
 import okio.Path.Companion.toOkioPath
@@ -58,5 +60,46 @@ fun keepCopy(file: File, kind: String, bytes: ByteArray) {
     } catch (e: IOException) {
         copy.delete()
         throw e
+    }
+}
+
+// most settings are saved from a click with nobody to catch a full disk, which ended the app.
+// here the old value stays and the listener is told; whoever reports a failure itself uses the store underneath
+fun DataStore<Preferences>.keepingOldValues(onNotSaved: () -> Unit): DataStore<Preferences> = ForgivingDataStore(this, onNotSaved)
+
+private class ForgivingDataStore(private val store: DataStore<Preferences>, private val onNotSaved: () -> Unit) : DataStore<Preferences> {
+    private var told: Long? = null
+
+    override val data: Flow<Preferences> get() = store.data
+
+    override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
+        var changeFailed = false
+        return try {
+            store.updateData { current ->
+                try {
+                    transform(current)
+                } catch (e: Throwable) {
+                    changeFailed = true
+                    throw e
+                }
+            }
+        } catch (e: IOException) {
+            if (changeFailed) throw e
+            AppLog.w(TAG, "Settings could not be saved", e)
+            if (shouldTell()) onNotSaved()
+            store.data.first()
+        }
+    }
+
+    // a volume drag saves many times a second
+    @Synchronized private fun shouldTell(): Boolean {
+        val now = System.nanoTime()
+        if (told?.let { now - it < TELL_AGAIN_NS } == true) return false
+        told = now
+        return true
+    }
+
+    private companion object {
+        const val TELL_AGAIN_NS = 30_000_000_000L
     }
 }

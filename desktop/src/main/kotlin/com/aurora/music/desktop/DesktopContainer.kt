@@ -31,6 +31,7 @@ import com.aurora.music.data.SmartPlaylistEngine
 import com.aurora.music.data.SourceLocalizer
 import com.aurora.music.data.SquigEqRepository
 import com.aurora.music.data.accountKey
+import com.aurora.music.data.keepingOldValues
 import com.aurora.music.data.artwork.ArtworkRepository
 import com.aurora.music.data.artwork.ArtworkUrls
 import com.aurora.music.data.container.BackendFactory
@@ -106,8 +107,12 @@ class DesktopContainer(
         com.aurora.music.util.NativeLibraries.loader = com.aurora.music.desktop.natives.NativeLoader::load
     }
 
-    val settingsStore = SettingsStore(protectedPreferencesStore(paths.settingsFile, storageScope), paths.roaming, paths.staging)
-    val desktopSettings = DesktopSettings(preferencesStore(paths.desktopSettingsFile, storageScope))
+    val settingsStore = SettingsStore(protectedPreferencesStore(paths.settingsFile, storageScope), paths.roaming, paths.staging, ::tellNotSaved)
+    val desktopSettings = DesktopSettings(preferencesStore(paths.desktopSettingsFile, storageScope).keepingOldValues(::tellNotSaved))
+
+    private fun tellNotSaved() {
+        _sourceErrors.tryEmit(appString(R.string.settings_not_saved))
+    }
 
     val playbackReportingAllowed: StateFlow<Boolean> = combine(settingsStore.playbackPrefs, settingsStore.privateSession) { prefs, private ->
         prefs.scrobble && !private
