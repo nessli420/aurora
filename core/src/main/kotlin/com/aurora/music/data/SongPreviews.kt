@@ -4,6 +4,7 @@ import com.aurora.music.model.Song
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -72,6 +73,8 @@ class SongPreviews(
                     val left = LYRICS_WAIT_MS - (System.nanoTime() - asked) / 1_000_000
                     PreviewWindow.startMs(duration, withTimeoutOrNull(left.coerceAtLeast(1)) { words.await() })
                 }) { length -> _state.value = PreviewState(song, System.nanoTime(), length) }
+            } catch (_: TimeoutCancellationException) {
+                onFailed(song)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
