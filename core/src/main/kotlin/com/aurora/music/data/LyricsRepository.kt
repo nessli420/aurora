@@ -43,6 +43,7 @@ class LyricsRepository(
     private val spotifyAllowed: suspend (ServerType?) -> Boolean = { true },
     private val clock: () -> Long = System::currentTimeMillis,
     private val appleAllowed: suspend (ServerType?) -> Boolean = { true },
+    private val onFound: (Song, Lyrics) -> Unit = { _, _ -> },
 ) {
     private val gson = Gson()
     private val cache = object : LinkedHashMap<List<Any?>, CachedLyrics>(32, 0.75f, true) {
@@ -50,7 +51,7 @@ class LyricsRepository(
     }
     private var cacheBackend: MediaBackend? = null
 
-    suspend fun lyricsFor(song: Song): Lyrics? = withContext(Dispatchers.IO) { lookup(song) }
+    suspend fun lyricsFor(song: Song): Lyrics? = withContext(Dispatchers.IO) { lookup(song)?.also { onFound(song, it) } }
 
     // sources are asked in the chosen order; synced lyrics win over an earlier plain result
     private suspend fun lookup(song: Song): Lyrics? {
