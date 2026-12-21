@@ -15,6 +15,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.MediaItem
+import com.aurora.music.playback.isAlarm
 import com.aurora.music.playback.spokenPart
 import com.aurora.music.playback.queuedArtist
 import com.aurora.music.playback.queuedTitle
@@ -620,7 +621,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         val key = playingAccountKey.ifBlank { container.currentAccountKey() }
         if (key.isBlank()) return
         // don't clear on an empty controller it fires at startup before restore and wipes what we're about to restore
-        if (c.mediaItemCount == 0 || c.currentMediaItem?.mediaId.orEmpty().startsWith("aurora-mix:")) return
+        if (c.mediaItemCount == 0 || c.currentMediaItem.isBorrowed()) return
         // the track list only gets rebuilt when the timeline or the song map changed
         val tracks = savedTracks.takeIf { !savedTracksDirty && savedTracksFor === songById && savedTracksCount == c.mediaItemCount }
             ?: (0 until c.mediaItemCount).mapNotNull { songById[c.getMediaItemAt(it).mediaId] }
@@ -681,11 +682,15 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         if (sq.shuffle || fromUndo) setDeliveredShuffle(c, if (sq.shuffle) sq.shuffleOrder ?: songs.map { it.id } else null)
     }
 
+    /** Plays here without being the listener's own queue, so it must not be saved over that: a mix, the alarm, songs another device sent. */
+    private fun MediaItem?.isBorrowed(): Boolean = isAlarm() ||
+        this?.mediaId.orEmpty().let { it.startsWith("aurora-mix:") || it.startsWith("aurora-renderer:") }
+
     private fun rememberReplacedQueue(c: MediaController) {
         val count = c.mediaItemCount
         if (count == 0 || playingAccountKey != container.currentAccountKey() || remoteSession != null ||
             aiDj.state.value.active || container.mixController.activeProject != null ||
-            c.currentMediaItem?.mediaId.orEmpty().startsWith("aurora-mix:")) {
+            c.currentMediaItem.isBorrowed()) {
             undo.clear()
             return
         }

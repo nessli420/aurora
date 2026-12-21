@@ -75,6 +75,50 @@ class AlarmPlaybackDeviceTest {
         })
     }
 
+    @Test fun theAlarmGivesBackTheQueueAndTheRepeatModeItFound() = withFixture { fixture, controller ->
+        main {
+            controller.setMediaItem(own(fixture), 3_000)
+            controller.repeatMode = androidx.media3.common.Player.REPEAT_MODE_OFF
+            controller.prepare()
+        }
+        await("the listener's queue is ready") { main { controller.playbackState == androidx.media3.common.Player.STATE_READY } }
+        send(PlaybackService.ACTION_ALARM)
+        await("alarm fixture plays") { main { controller.currentMediaItem?.mediaId == fixture.song.id && controller.isPlaying } }
+        send(PlaybackService.ACTION_ALARM_DISMISS)
+        await("the listener's own queue is back where it was") {
+            main { controller.currentMediaItem?.mediaId == OWN && controller.repeatMode == androidx.media3.common.Player.REPEAT_MODE_OFF &&
+                controller.currentPosition in 2_900..3_100 }
+        }
+        SystemClock.sleep(600)
+        main { assertFalse(controller.playWhenReady) }
+    }
+
+    @Test fun aSongPickedWhileTheAlarmRingsPlaysOnceAndSurvivesTheDismissal() = withFixture { fixture, controller ->
+        main { controller.repeatMode = androidx.media3.common.Player.REPEAT_MODE_OFF }
+        send(PlaybackService.ACTION_ALARM)
+        await("alarm fixture plays") { main { controller.currentMediaItem?.mediaId == fixture.song.id && controller.isPlaying } }
+        main { controller.setMediaItem(own(fixture)); controller.prepare(); controller.play() }
+        await("the picked song plays without repeating") {
+            main { controller.currentMediaItem?.mediaId == OWN && controller.isPlaying && controller.repeatMode == androidx.media3.common.Player.REPEAT_MODE_OFF }
+        }
+        send(PlaybackService.ACTION_ALARM_DISMISS)
+        SystemClock.sleep(600)
+        main { assertEquals(OWN, controller.currentMediaItem?.mediaId); assertTrue(controller.isPlaying) }
+    }
+
+    @Test fun withoutAnyMusicThePhonesAlarmSoundPlaysUntilItIsDismissed() = withFixture(empty = true) { _, _ ->
+        val audio = context.getSystemService(android.media.AudioManager::class.java)
+        fun ringing() = audio.activePlaybackConfigurations.any { it.audioAttributes.usage == android.media.AudioAttributes.USAGE_ALARM }
+        assumeFalse("The library here has downloads to play", (context.applicationContext as AuroraApplication).container.repository.downloadedSongs().isNotEmpty())
+        assertFalse(ringing())
+        send(PlaybackService.ACTION_ALARM)
+        await("the alarm sound") { ringing() }
+        send(PlaybackService.ACTION_ALARM_DISMISS)
+        await("silence") { !ringing() }
+    }
+
+    private fun own(fixture: FixtureBackend) = MediaItem.Builder().setMediaId(OWN).setUri(fixture.song.streamUrl).setMimeType("audio/wav").build()
+
     @Test fun dismissDuringLibraryLookupCannotRestartMusicLater() = withFixture(delayed = true) { fixture, controller ->
         send(PlaybackService.ACTION_ALARM)
         runBlocking { withTimeout(5_000) { fixture.lookupStarted.await() } }
@@ -112,8 +156,11 @@ class AlarmPlaybackDeviceTest {
                         }
                         assertFalse(receiver.playing)
                         send(PlaybackService.ACTION_ALARM_DISMISS)
-                        await("alarm dismissed after network handoff") { main { controller.mediaItemCount == 0 } }
-                        assertStoppedFor(controller, 800)
+                        await("the queue from before the alarm is back, paused") {
+                            main { controller.currentMediaItem?.mediaId == "remote-alarm-fixture" && !controller.playWhenReady }
+                        }
+                        SystemClock.sleep(800)
+                        main { assertFalse("Dismissed alarm restarted playback", controller.playWhenReady) }
                     } finally {
                         main { container.networkOutput.disconnect() }
                         await("network fixture disconnected") { container.networkOutput.state.value.receiverName == null }
@@ -137,7 +184,7 @@ class AlarmPlaybackDeviceTest {
         } while (SystemClock.elapsedRealtime() < until)
     }
 
-    private fun withFixture(delayed: Boolean = false, check: (FixtureBackend, MediaController) -> Unit) {
+    private fun withFixture(delayed: Boolean = false, empty: Boolean = false, check: (FixtureBackend, MediaController) -> Unit) {
         val container = (context.applicationContext as AuroraApplication).container
         runBlocking { withTimeout(5_000) { container.sessionReady.first { it != null } } }
         assumeFalse("Leave an active exclusive USB route untouched", runBlocking { container.settingsStore.playbackPrefs.first().bitPerfectUsb })
@@ -167,7 +214,7 @@ class AlarmPlaybackDeviceTest {
         val fixture = FixtureBackend(fallback, Song(
             "alarm-qa-${System.nanoTime()}", "Alarm fixture", "Aurora QA", "", "", 12,
             streamUrl = wave.toURI().toString(),
-        ), if (delayed) CompletableDeferred() else null)
+        ), if (delayed) CompletableDeferred() else null, empty)
         try {
             main { controller.pause(); controller.clearMediaItems() }
             backendField.set(container, fixture)
@@ -208,12 +255,13 @@ class AlarmPlaybackDeviceTest {
         private val delegate: MediaBackend,
         val song: Song,
         val lookupGate: CompletableDeferred<Unit>?,
+        private val empty: Boolean = false,
     ) : MediaBackend by delegate {
         val lookupStarted = CompletableDeferred<Unit>()
         override suspend fun starredSongs(): List<Song> {
             lookupStarted.complete(Unit)
             lookupGate?.await()
-            return listOf(song)
+            return if (empty) emptyList() else listOf(song)
         }
         override suspend fun songFor(id: String): Song? = song.takeIf { id == it.id }
         override suspend fun scrobble(id: String) { /* The test fixture must not be scrobbled to a server. */ }
@@ -236,4 +284,6 @@ class AlarmPlaybackDeviceTest {
         }
         return file
     }
+
+    private companion object { const val OWN = "alarm-own-song" }
 }

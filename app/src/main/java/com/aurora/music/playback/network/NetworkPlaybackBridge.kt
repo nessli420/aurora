@@ -35,6 +35,7 @@ class NetworkPlaybackBridge(
     private var receiverGeneration = 0L
     @Volatile private var closed = false
     private var volumeBefore: Int? = null
+    private var repeatBefore: Int? = null
     private val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private var received = false
     private var receivedFiles = emptyMap<String, File>()
@@ -64,6 +65,7 @@ class NetworkPlaybackBridge(
                 val receiverFiles = cachedQueueFiles()
                 if (ownsQueue()) {
                     player.pause(); player.stop(); player.clearMediaItems()
+                    giveRepeatBack()
                     mediaCache.retain(emptyList())
                 } else mediaCache.retain(receiverFiles)
                 received = false
@@ -155,6 +157,7 @@ class NetworkPlaybackBridge(
                                 .setAlbumTitle(track.album).setIsPlayable(true).setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC).build()).build() }
                         player.setMediaItems(items, command.startIndex, command.positionMs)
                         player.shuffleModeEnabled = false
+                        if (repeatBefore == null) repeatBefore = player.repeatMode
                         player.repeatMode = command.repeatMode
                         player.playWhenReady = command.playWhenReady
                         player.prepare(); received = true
@@ -184,6 +187,14 @@ class NetworkPlaybackBridge(
             else if (command is RendererCommand.Reorder) mediaCache.retain(onMain { cachedQueueFiles() })
             return status()
         } catch (e: Exception) { if (!committed) files?.let(mediaCache::discard); throw e }
+    }
+
+    /** Called when the queue changed: music picked here instead of the sender's songs gets this device's repeat mode back. */
+    fun queueReplaced() { if (repeatBefore != null && player.mediaItemCount > 0 && !ownsQueue()) giveRepeatBack() }
+
+    private fun giveRepeatBack() {
+        repeatBefore?.let { player.repeatMode = it }
+        repeatBefore = null
     }
 
     private fun queueIdentity(): List<Pair<String, Uri?>> = (0 until player.mediaItemCount).map { index ->

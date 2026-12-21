@@ -268,7 +268,7 @@ class PlaybackService : MediaLibraryService() {
                 if (events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION) || events.contains(Player.EVENT_MEDIA_METADATA_CHANGED) ||
                     events.contains(Player.EVENT_TIMELINE_CHANGED)
                 ) fades.applyIdleGain()
-                if (events.contains(Player.EVENT_TIMELINE_CHANGED)) fades.onTimelineChanged()
+                if (events.contains(Player.EVENT_TIMELINE_CHANGED)) { fades.onTimelineChanged(); alarm.queueChanged(); networkBridge?.queueReplaced() }
                 if (events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) {
                     recovery.songChanged()
                     // next after a song that failed: a stopped player only moves its title
@@ -286,7 +286,7 @@ class PlaybackService : MediaLibraryService() {
                 if (events.contains(Player.EVENT_IS_PLAYING_CHANGED)) {
                     stallHandler.removeCallbacks(stallCheck)
                     endStall.reset()
-                    if (p.isPlaying) stallHandler.postDelayed(stallCheck, EndOfTrackStall.CHECK_INTERVAL_MS)
+                    if (p.isPlaying) { alarm.musicPlays(); stallHandler.postDelayed(stallCheck, EndOfTrackStall.CHECK_INTERVAL_MS) }
                 }
                 if (events.contains(Player.EVENT_TRACKS_CHANGED) ||
                     events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION) ||
@@ -983,8 +983,8 @@ class PlaybackService : MediaLibraryService() {
             ACTION_PLAY_PAUSE -> { fades.stopWakeFade(); if (transport.playWhenReady) transport.pause() else transport.play() }
             ACTION_NEXT -> transport.seekToNextMediaItem()
             ACTION_PREV -> if (transport.currentPosition > 4000) transport.seekTo(0) else transport.seekToPreviousMediaItem()
-            ACTION_ALARM -> startAlarmPlayback()
-            ACTION_ALARM_DISMISS -> dismissAlarm()
+            ACTION_ALARM -> alarm.start()
+            ACTION_ALARM_DISMISS -> { fades.stopWakeFade(); alarm.dismiss() }
         }
         super.onStartCommand(intent, flags, startId)
         // Restore on a controller's request. An unattended service restart has nothing to play.
@@ -1031,57 +1031,28 @@ class PlaybackService : MediaLibraryService() {
 
     private fun mixAudioConfig(volume: Double = 1.0): com.aurora.music.mix.MixAudioConfig = processing.mixAudioConfig(volume, fades.replayGainMode, container.audioSessionId)
 
-    private var alarmLoadJob: kotlinx.coroutines.Job? = null
+    private val alarm by lazy { AlarmPlayback(this, scope, container, { player }, shuffleQueue, foreground, libraryBrowser::songItem,
+        takeOver = ::playHereForAlarm, fadeIn = { fades.startWakeFade(30_000) }, started = { refreshEngaged(); publishNowPlaying() }) }
 
-    private fun dismissAlarm() {
-        alarmLoadJob?.cancel()
-        alarmLoadJob = null
-        fades.stopWakeFade()
-        runCatching { player.pause(); player.stop(); player.clearMediaItems() }
-        foreground.cancelAlarmNotification()
-        foreground.releaseAlarmForeground()
-    }
-
-    private fun startAlarmPlayback() {
-        alarmLoadJob?.cancel()
-        foreground.holdAlarmForeground()
-        alarmLoadJob = scope.launch {
-            val repo = container.repository
-            val songs = runCatching { kotlinx.coroutines.withTimeoutOrNull(ALARM_LIKES_TIMEOUT_MS) { repo.starredSongs() } }.getOrNull()?.takeIf { it.isNotEmpty() }
-                ?: runCatching { repo.downloadedSongs() }.getOrNull()?.takeIf { it.isNotEmpty() }
-            // ignore dismissed or replaced alarms
-            if (!isActive) return@launch
-            if (songs == null) { foreground.releaseAlarmForeground(); return@launch }
-            val ordered = withContext(Dispatchers.Default) { songs.shuffled().map { libraryBrowser.songItem(it) } }
-            networkSwitchJob?.cancel()
-            networkPlayer?.let { remote ->
-                withContext(kotlinx.coroutines.NonCancellable) {
-                    remote.shutdown()
-                    if (!networkDisposed && networkPlayer === remote) {
-                        completeNetworkOutputSwitch(null)
-                        handoffPlayWhenReady = null
-                    }
-                }
-                if (!isActive || networkDisposed) return@launch
-                if (networkPlayer != null) { foreground.releaseAlarmForeground(); return@launch }
-                if (!remote.stopConfirmed) container.networkOutput.update {
-                    it.copy(error = "The receiver did not confirm stop. The alarm is playing on this device.")
+    private suspend fun playHereForAlarm(): Boolean {
+        networkSwitchJob?.cancel()
+        remotePlayer?.let { leaveRemote(it, moveBack = false) }
+        networkPlayer?.let { remote ->
+            withContext(kotlinx.coroutines.NonCancellable) {
+                remote.shutdown()
+                if (!networkDisposed && networkPlayer === remote) {
+                    completeNetworkOutputSwitch(null)
+                    handoffPlayWhenReady = null
                 }
             }
-            if (mixPlayer != null) stopMix()
-            fades.cancel()
-            shuffleQueue.originalOrder = null
-            player.shuffleModeEnabled = false
-            player.setMediaItems(ordered, 0, 0L)
-            player.repeatMode = Player.REPEAT_MODE_ALL
-            player.prepare()
-            player.volume = 0f
-            fades.startWakeFade(30_000)
-            player.play()
-            refreshEngaged()
-            publishNowPlaying()
-            foreground.postAlarmNotification()
+            if (networkDisposed || networkPlayer != null) return false
+            if (!remote.stopConfirmed) container.networkOutput.update {
+                it.copy(error = "The receiver did not confirm stop. The alarm is playing on this device.")
+            }
         }
+        if (mixPlayer != null) stopMix()
+        fades.cancel()
+        return true
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = mediaSession
@@ -1094,7 +1065,7 @@ class PlaybackService : MediaLibraryService() {
         super.onUpdateNotification(session, startInForegroundRequired)
 
     override fun onTaskRemoved(rootIntent: android.content.Intent?) {
-        if (foreground.receiverForeground || alarmLoadJob?.isActive == true || playbackEngaged()) return
+        if (foreground.receiverForeground || alarm.starting || playbackEngaged()) return
         // idle like media3: the view model saves the queue and unbinds, so stopSelf can end the service
         (application as AuroraApplication).viewModelStore.clear()
         stopSelf()
@@ -1102,6 +1073,7 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onDestroy() {
         stallHandler.removeCallbacks(stallCheck)
+        alarm.release()
         container.aiDjMode.stop()
         container.aiDjQueue = null
         container.playbackShuffleOrder = null
@@ -1160,7 +1132,6 @@ class PlaybackService : MediaLibraryService() {
         const val ACTION_PREV = "com.aurora.music.action.PREV"
         const val ACTION_ALARM = "com.aurora.music.action.ALARM"
         const val ACTION_ALARM_DISMISS = "com.aurora.music.action.ALARM_DISMISS"
-        private const val ALARM_LIKES_TIMEOUT_MS = 15_000L
-        private val LOCAL_SCHEMES = setOf("file", "content", "android.resource", "aurora-sacd", "aurora-cache")
+        internal val LOCAL_SCHEMES = setOf("file", "content", "android.resource", "aurora-sacd", "aurora-cache")
     }
 }
