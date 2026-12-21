@@ -25,6 +25,7 @@ import com.aurora.music.model.Song
 import com.aurora.music.util.AppLog
 import com.aurora.music.util.accentArgbFor
 import com.aurora.music.data.remote.SpPlaylistItem
+import com.aurora.music.data.remote.SpSavedAlbum
 import com.aurora.music.data.remote.SpSavedTrack
 import com.aurora.music.data.remote.SpPaging
 import com.google.gson.JsonParser
@@ -153,7 +154,12 @@ class SpotifyBackend internal constructor(
         return out
     }
 
-    private companion object { const val LIKED_CAP = 10000; const val PAGE = 50 }
+    private companion object {
+        const val LIKED_CAP = 10000
+        const val LIBRARY_CAP = 5000
+        const val PAGE = 50
+        const val CHANGE_LIMIT = 100
+    }
 
 
     private fun img(list: List<com.aurora.music.data.remote.SpImage>?): String = list?.firstOrNull()?.url ?: ""
@@ -265,14 +271,27 @@ class SpotifyBackend internal constructor(
         )
     }
 
+    // the api hands out fifty at a time; a page that fails ends the list there instead of emptying it
+    private suspend fun <T> allPages(load: suspend (loaded: List<T>) -> SpPaging<T>?): List<T> {
+        val out = ArrayList<T>()
+        while (out.size < LIBRARY_CAP) {
+            val page = attempt(null) { load(out) } ?: break
+            val items = page.items.orEmpty()
+            out += items
+            if (page.next == null || items.isEmpty()) break
+            delay(120)
+        }
+        return out
+    }
+
     override suspend fun allAlbums(): List<Album> =
-        runCatching { api.savedAlbums().items?.mapNotNull { it.album?.toAlbum() } }.getOrNull().orEmpty()
+        allPages<SpSavedAlbum> { api.savedAlbums(offset = it.size) }.mapNotNull { it.album?.toAlbum() }
 
     override suspend fun allArtists(): List<Artist> =
-        runCatching { api.followedArtists().artists?.items?.map { it.toArtist() } }.getOrNull().orEmpty()
+        allPages<SpArtist> { api.followedArtists(after = it.lastOrNull()?.id).artists }.map { it.toArtist() }
 
     override suspend fun allPlaylists(): List<Playlist> =
-        runCatching { api.myPlaylists().items?.map { it.toPlaylist() } }.getOrNull().orEmpty()
+        allPages<SpPlaylist> { api.myPlaylists(offset = it.size) }.map { it.toPlaylist() }
 
     // fast preview of liked tracks; full list lives in liked songs
     override suspend fun allSongs(): List<Song> = runCatching {
@@ -308,8 +327,8 @@ class SpotifyBackend internal constructor(
 
     override suspend fun starredIds(): Set<String> = coroutineScope {
         val tracks = async { runCatching { api.savedTracks(limit = 50).items?.mapNotNull { it.track?.id } }.getOrNull().orEmpty() }
-        val albums = async { runCatching { api.savedAlbums(limit = 50).items?.mapNotNull { it.album?.id } }.getOrNull().orEmpty() }
-        val artists = async { runCatching { api.followedArtists().artists?.items?.mapNotNull { it.id } }.getOrNull().orEmpty() }
+        val albums = async { allAlbums().map { it.id } }
+        val artists = async { allArtists().map { it.id } }
         (tracks.await() + albums.await() + artists.await()).toSet()
     }
 
@@ -473,11 +492,13 @@ class SpotifyBackend internal constructor(
     override suspend fun createPlaylistWithId(name: String): String? =
         runCatching { api.createPlaylist(session.userId, CreatePlaylistBody(name)).id }.getOrNull()
 
-    override suspend fun addToPlaylist(playlistId: String, trackIds: List<String>): Boolean =
-        runCatching { api.addToPlaylist(playlistId, AddTracksBody(trackIds.map { "spotify:track:$it" })).isSuccessful }.getOrDefault(false)
+    override suspend fun addToPlaylist(playlistId: String, trackIds: List<String>): Boolean = runCatching {
+        trackIds.chunked(CHANGE_LIMIT).all { chunk -> api.addToPlaylist(playlistId, AddTracksBody(chunk.map { "spotify:track:$it" })).isSuccessful }
+    }.getOrDefault(false)
 
-    override suspend fun removeFromPlaylist(playlistId: String, trackIds: List<String>): Boolean =
-        runCatching { api.removeFromPlaylist(playlistId, RemoveTracksBody(trackIds.map { TrackUri("spotify:track:$it") })).isSuccessful }.getOrDefault(false)
+    override suspend fun removeFromPlaylist(playlistId: String, trackIds: List<String>): Boolean = runCatching {
+        trackIds.chunked(CHANGE_LIMIT).all { chunk -> api.removeFromPlaylist(playlistId, RemoveTracksBody(chunk.map { TrackUri("spotify:track:$it") })).isSuccessful }
+    }.getOrDefault(false)
 
     override suspend fun serverLyrics(song: Song): Lyrics? = null
 

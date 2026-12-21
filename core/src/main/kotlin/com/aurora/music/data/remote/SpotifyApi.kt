@@ -126,7 +126,7 @@ interface SpotifyApi {
     suspend fun savedAlbums(@Query("limit") limit: Int = 50, @Query("offset") offset: Int = 0): SpPaging<SpSavedAlbum>
 
     @GET("v1/me/following")
-    suspend fun followedArtists(@Query("type") type: String = "artist", @Query("limit") limit: Int = 50): SpFollowingArtists
+    suspend fun followedArtists(@Query("type") type: String = "artist", @Query("limit") limit: Int = 50, @Query("after") after: String? = null): SpFollowingArtists
 
     @GET("v1/me/top/tracks")
     suspend fun topTracks(@Query("limit") limit: Int = 50, @Query("time_range") range: String = "medium_term"): SpPaging<SpTrack>
@@ -194,10 +194,10 @@ interface SpotifyApi {
     @DELETE("v1/me/following")
     suspend fun unfollowArtists(@Query("type") type: String, @Query("ids") ids: String): retrofit2.Response<Unit>
 
-    @PUT("v1/albums")
+    @PUT("v1/me/albums")
     suspend fun saveAlbums(@Query("ids") ids: String): retrofit2.Response<Unit>
 
-    @DELETE("v1/albums")
+    @DELETE("v1/me/albums")
     suspend fun removeAlbums(@Query("ids") ids: String): retrofit2.Response<Unit>
 
     @PUT("v1/playlists/{id}/followers")
