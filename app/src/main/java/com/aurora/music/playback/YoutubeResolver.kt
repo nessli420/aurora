@@ -209,7 +209,7 @@ class YoutubeResolver(
             .thenByDescending { it.codec.orEmpty().contains("avc", ignoreCase = true) || it.codec.orEmpty().contains("h264", ignoreCase = true) }
             .thenByDescending { it.fps })
             .distinctBy { it.content }.take(12)
-            .firstOrNull { canOpenStream(it.content) }?.content
+            .let { found -> com.aurora.music.data.remote.YouTubeServers.firstOpen(http, found.map { it.content }, USER_AGENT) }
     }
 
     private fun videoSearchText(value: String): String = value.lowercase(java.util.Locale.ROOT)
@@ -320,19 +320,6 @@ class YoutubeResolver(
         }
     }
 
-    private fun canOpenStream(url: String): Boolean {
-        val source = androidx.media3.datasource.DefaultHttpDataSource.Factory()
-            .setConnectTimeoutMs(8_000).setReadTimeoutMs(8_000).createDataSource()
-        return try {
-            source.open(androidx.media3.datasource.DataSpec.Builder().setUri(url).build())
-            true
-        } catch (_: java.io.IOException) {
-            false
-        } finally {
-            runCatching { source.close() }
-        }
-    }
-
     fun resolveSentinel(uri: android.net.Uri): String? {
         if (uri.scheme != "aurora-yt") return null
         return if (uri.host == "video") resolveVideo(
@@ -383,12 +370,12 @@ class YoutubeResolver(
 
         companion object {
             val account = ThreadLocal<YouTubeMusicWebSession?>()
-            const val USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
         }
     }
 
-    private companion object {
-        const val TAG = "YtResolver"
-        val VIDEO_ID = Regex("[A-Za-z0-9_-]{11}")
+    companion object {
+        const val USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+        private const val TAG = "YtResolver"
+        private val VIDEO_ID = Regex("[A-Za-z0-9_-]{11}")
     }
 }

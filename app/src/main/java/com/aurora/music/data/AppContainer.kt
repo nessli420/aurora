@@ -52,7 +52,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     val sourceErrors = _sourceErrors.asSharedFlow()
 
     val http: okhttp3.OkHttpClient by lazy {
-        com.aurora.music.data.remote.AuroraHttp.base.newBuilder().addNetworkInterceptor(
+        com.aurora.music.data.remote.AuroraHttp.base.newBuilder().addInterceptor(com.aurora.music.data.remote.YouTubeServers()).addNetworkInterceptor(
             AudiobookshelfMediaAccess { runBlocking { settingsStore.savedSessions.first() } }
         ).build()
     }

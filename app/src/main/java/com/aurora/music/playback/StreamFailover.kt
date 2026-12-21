@@ -6,11 +6,17 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.HttpDataSource
+import androidx.media3.datasource.okhttp.OkHttpDataSource
+import com.aurora.music.data.remote.YouTubeServers
+import okhttp3.OkHttpClient
+import java.net.ConnectException
+import java.net.SocketTimeoutException
 
 /**
  * YouTube can refuse one of a song's streams (403). Rather than test-opening every stream before playback, the
  * player's own first open falls through to the next stream, and later opens stick to the one that answered. When
  * every stream is refused (expired, or tied to another network), they are fetched again, at most once a minute.
+ * A server that doesn't answer (its backup neither, see YouTubeServers) counts as refusing every stream on it.
  * A resumed read only continues the file its first bytes came from ([sameFile]), from a fresh link if need be.
  */
 @UnstableApi
@@ -32,21 +38,25 @@ class StreamFailover(private val sameFile: (String, String) -> Boolean = { a, b 
 
     fun urls(url: String): List<String> = synchronized(entries) { entries[url] }?.urls ?: listOf(url)
 
-    fun <T> open(url: String, refused: (Exception) -> Boolean, resumed: Boolean = false, attempt: (String) -> T): T {
+    fun <T> open(url: String, refused: (Exception) -> Boolean, resumed: Boolean = false, silent: (Exception) -> Boolean = { false }, attempt: (String) -> T): T {
         val entry = synchronized(entries) { entries[url] } ?: return attempt(url)
         val file = entry.chosen ?: url
         var last: Exception? = null
+        val dead = HashSet<String>()
+        fun note(e: Exception, on: String) {
+            if (silent(e)) dead += server(on) else if (!refused(e)) throw e
+            last = e
+        }
         entry.chosen?.let { chosen ->
-            try { return attempt(chosen) } catch (e: Exception) { if (!refused(e)) throw e; last = e; entry.chosen = null }
+            try { return attempt(chosen) } catch (e: Exception) { note(e, chosen); entry.chosen = null }
         }
         while (true) {
             for (candidate in entry.urls) {
-                if (resumed && !sameFile(candidate, file)) continue
+                if (resumed && !sameFile(candidate, file) || server(candidate) in dead) continue
                 try {
                     return attempt(candidate).also { entry.chosen = candidate }
                 } catch (e: Exception) {
-                    if (!refused(e)) throw e
-                    last = e
+                    note(e, candidate)
                 }
             }
             val now = System.nanoTime()
@@ -57,14 +67,18 @@ class StreamFailover(private val sameFile: (String, String) -> Boolean = { a, b 
         }
     }
 
-    fun factory(upstream: DataSource.Factory, accountMedia: DataSource.Factory? = null) = DataSource.Factory {
-        Source(upstream.createDataSource(), accountMedia?.createDataSource())
+    private fun server(url: String) = url.substringAfter("://").substringBefore('/')
+
+    /** [youtube] opens YouTube's own media servers, on a client that knows their backups. */
+    fun factory(upstream: DataSource.Factory, youtube: DataSource.Factory, accountMedia: DataSource.Factory? = null) = DataSource.Factory {
+        Source(upstream.createDataSource(), youtube.createDataSource(), accountMedia?.createDataSource())
     }
 
-    private inner class Source(private val normal: DataSource, private val accountMedia: DataSource?) : DataSource {
+    private inner class Source(private val normal: DataSource, private val youtube: DataSource, private val accountMedia: DataSource?) : DataSource {
         private var upstream = normal
         override fun addTransferListener(listener: androidx.media3.datasource.TransferListener) {
             normal.addTransferListener(listener)
+            youtube.addTransferListener(listener)
             accountMedia?.addTransferListener(listener)
         }
         override fun read(buffer: ByteArray, offset: Int, length: Int) = upstream.read(buffer, offset, length)
@@ -72,8 +86,9 @@ class StreamFailover(private val sameFile: (String, String) -> Boolean = { a, b 
         override fun close() = upstream.close()
         override fun open(dataSpec: DataSpec): Long {
             val original = dataSpec.uri.toString()
-            upstream = if (accountMedia != null && AudiobookshelfMediaAccess.marked(original)) accountMedia else normal
-            return open(original, { it is HttpDataSource.InvalidResponseCodeException }, resumed = dataSpec.position > 0) { url ->
+            val marked = accountMedia != null && AudiobookshelfMediaAccess.marked(original)
+            return open(original, { it is HttpDataSource.InvalidResponseCodeException }, resumed = dataSpec.position > 0, silent = ::noAnswer) { url ->
+                upstream = if (marked) accountMedia!! else if (YouTubeServers.isMedia(Uri.parse(url).host)) youtube else normal
                 try {
                     upstream.open(if (url == original) dataSpec else dataSpec.withUri(Uri.parse(url)))
                 } catch (e: Exception) {
@@ -86,7 +101,13 @@ class StreamFailover(private val sameFile: (String, String) -> Boolean = { a, b 
         override fun getResponseHeaders(): Map<String, List<String>> = upstream.responseHeaders
     }
 
-    private companion object {
-        const val REFRESH_GAP_NS = 60_000_000_000L
+    companion object {
+        private const val REFRESH_GAP_NS = 60_000_000_000L
+
+        fun youtube(http: OkHttpClient): DataSource.Factory = OkHttpDataSource.Factory(http).setUserAgent(YoutubeResolver.USER_AGENT)
+
+        // without a network the name lookup fails instead, and a fresh link wouldn't help
+        private fun noAnswer(e: Exception) = e is HttpDataSource.HttpDataSourceException && e.type == HttpDataSource.HttpDataSourceException.TYPE_OPEN &&
+            generateSequence<Throwable>(e) { it.cause }.take(6).any { it is SocketTimeoutException || it is ConnectException }
     }
 }
