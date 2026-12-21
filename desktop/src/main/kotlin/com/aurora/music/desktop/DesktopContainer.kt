@@ -89,6 +89,7 @@ class DesktopContainer(
     val sourceErrors: SharedFlow<String> = _sourceErrors.asSharedFlow()
 
     val http: OkHttpClient by lazy { AuroraHttp.base.newBuilder().connectTimeout(10, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS)
+        .addInterceptor(com.aurora.music.data.remote.YouTubeServers())
         .addNetworkInterceptor(AudiobookshelfMediaAccess { runBlocking { settingsStore.savedSessions.first() } })
         .build() }
 

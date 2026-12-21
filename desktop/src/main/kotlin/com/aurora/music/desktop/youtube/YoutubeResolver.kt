@@ -82,21 +82,26 @@ class YoutubeResolver(http: OkHttpClient, private val chosenVideo: (String) -> S
     fun resolveVideo(videoId: String): String? {
         if (!videoId.matches(VIDEO_ID)) return null
         cached("video:$videoId")?.let { return it }
+        // a fresh link often names other servers, so a song whose servers don't answer is looked up once more
         return runCatching {
-            ensureInit()
-            val info = StreamInfo.getInfo(ServiceList.YouTube, "https://www.youtube.com/watch?v=$videoId")
-            val live = info.streamType in setOf(StreamType.LIVE_STREAM, StreamType.AUDIO_LIVE_STREAM)
-            val audio = info.audioStreams.filter { it.isUrl && it.content.isNotBlank() && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP }
-                .sortedByDescending { it.averageBitrate }.distinctBy { it.content }.take(6)
-                .firstOrNull { canOpen(it.content) }?.content
-            // when the audio-only streams are withheld, the smallest muxed stream still carries the sound
-            val muxed = if (audio != null || live) null else info.videoStreams
-                .filter { it.isUrl && it.content.isNotBlank() && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP }
-                .sortedBy { it.resolution.orEmpty().takeWhile(Char::isDigit).toIntOrNull() ?: 9999 }
-                .distinctBy { it.content }.take(6).firstOrNull { canOpen(it.content) }?.content
-            val url = audio ?: muxed ?: info.hlsUrl.takeIf { it.isNotBlank() } ?: info.dashMpdUrl.takeIf { it.isNotBlank() }
-            url?.also { if (!live) remember("video:$videoId", it) }
+            try { openVideo(videoId) } catch (_: java.io.IOException) { openVideo(videoId) }
         }.getOrElse { AppLog.w(TAG, "stream extraction failed for $videoId: ${it.javaClass.simpleName}"); null }
+    }
+
+    private fun openVideo(videoId: String): String? {
+        ensureInit()
+        val info = StreamInfo.getInfo(ServiceList.YouTube, "https://www.youtube.com/watch?v=$videoId")
+        val live = info.streamType in setOf(StreamType.LIVE_STREAM, StreamType.AUDIO_LIVE_STREAM)
+        val audio = info.audioStreams.filter { it.isUrl && it.content.isNotBlank() && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP }
+            .sortedByDescending { it.averageBitrate }.distinctBy { it.content }.take(6)
+            .let { streams -> firstOpen(streams.map { it.content }) }
+        // when the audio-only streams are withheld, the smallest muxed stream still carries the sound
+        val muxed = if (audio != null || live) null else info.videoStreams
+            .filter { it.isUrl && it.content.isNotBlank() && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP }
+            .sortedBy { it.resolution.orEmpty().takeWhile(Char::isDigit).toIntOrNull() ?: 9999 }
+            .distinctBy { it.content }.take(6).let { streams -> firstOpen(streams.map { it.content }) }
+        val url = audio ?: muxed ?: info.hlsUrl.takeIf { it.isNotBlank() } ?: info.dashMpdUrl.takeIf { it.isNotBlank() }
+        return url?.also { if (!live) remember("video:$videoId", it) }
     }
 
     data class SearchResult(val videoId: String, val title: String, val artist: String, val durationSec: Int, val thumbnailUrl: String)
@@ -211,8 +216,7 @@ class YoutubeResolver(http: OkHttpClient, private val chosenVideo: (String) -> S
         return candidates.sortedWith(compareByDescending<org.schabi.newpipe.extractor.stream.VideoStream>(::height)
             .thenByDescending { it.codec.orEmpty().contains("avc", ignoreCase = true) || it.codec.orEmpty().contains("h264", ignoreCase = true) }
             .thenByDescending { it.fps })
-            .distinctBy { it.content }.take(12)
-            .firstOrNull { canOpen(it.content) }?.content
+            .distinctBy { it.content }.take(12).let { found -> firstOpen(found.map { it.content }) }
     }
 
     private fun videoSearchText(value: String): String = value.lowercase(java.util.Locale.ROOT)
@@ -221,10 +225,7 @@ class YoutubeResolver(http: OkHttpClient, private val chosenVideo: (String) -> S
     private fun hasVideoPhrase(value: String, phrase: String): Boolean =
         phrase.isNotBlank() && " $value ".contains(" $phrase ")
 
-    private fun canOpen(url: String): Boolean = runCatching {
-        http.newCall(Request.Builder().url(url).header("Range", "bytes=0-0").header("User-Agent", USER_AGENT).build()).execute()
-            .use { it.code in 200..299 }
-    }.getOrDefault(false)
+    private fun firstOpen(urls: List<String>): String? = com.aurora.music.data.remote.YouTubeServers.firstOpen(http, urls, USER_AGENT)
 
     private fun cached(key: String): String? = cache[key]?.let {
         if (it.expiresAt > System.currentTimeMillis()) it.url else { cache.remove(key, it); null }
