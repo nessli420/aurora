@@ -1278,11 +1278,13 @@ internal fun artistRow(artist: com.aurora.music.model.Artist, albums: Int, plays
 )
 
 // tree is the view's playlist folders; an open folder lists only what is filed in it, the top level leaves those out
+internal fun playlistCountLabel(count: Int): String = appString(R.string.playlist_track_count, appPlural(R.plurals.track_count, count))
+
 internal fun buildRows(state: LibraryUiState, filter: LibraryFilter, sort: LibrarySort, pins: List<com.aurora.music.data.Pin>,
     tree: com.aurora.music.data.PlaylistFolder? = null, folder: com.aurora.music.data.PlaylistFolder? = null,
     artists: List<com.aurora.music.model.Artist>? = null): List<LibRow> {
     fun playlistRow(it: com.aurora.music.model.Playlist) = LibRow(
-        it.title, if (it.songCount < 0) appString(R.string.text_playlist_cd95b4) else appString(R.string.playlist_track_count, appPlural(R.plurals.track_count, (it.songCount))), it.coverUrl, it.accent, it.id, "playlist",
+        it.title, if (it.songCount < 0) appString(R.string.text_playlist_cd95b4) else playlistCountLabel(it.songCount), it.coverUrl, it.accent, it.id, "playlist",
         detail = appString(R.string.text_playlist_cd95b4), cells = listOf(it.songCount.takeIf { n -> n >= 0 }?.toString().orEmpty()),
     )
     fun folderRow(f: com.aurora.music.data.PlaylistFolder): LibRow {
