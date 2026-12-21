@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.Call
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
@@ -35,7 +36,9 @@ import java.net.InetSocketAddress
 import java.security.MessageDigest
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 
 data class AudioCacheStatus(val bytes: Long = 0, val tracks: Int = 0, val ready: Boolean = false, val failed: Boolean = false)
@@ -47,6 +50,7 @@ class AudioCache(
     http: OkHttpClient,
     private val settings: SettingsStore?,
     private val offline: () -> Boolean = { false },
+    private val abandonedAfterMs: Long = 10_000,
     private val limitOf: (AudioCachePrefs) -> Long = { it.limitBytes },
 ) : AutoCloseable {
     private val http = http.newBuilder().retryOnConnectionFailure(true).build()
@@ -106,10 +110,18 @@ class AudioCache(
         val stream = upstream()
         if (!prefs.enabled || song.durationSec <= 0 || song.isRadio() || !progressive(stream.url)) return checked(song, stream)
         if (root.usableSpace < FREE_SPACE_RESERVE) return checked(song, stream)
-        val download = downloads.compute(key) { _, existing -> existing?.takeIf { !it.finished } ?: Download(key, stream, Record.of(song)) }!!
+        val download = downloads.compute(key) { _, existing -> existing?.takeIf { !it.finished && !it.cancelled } ?: Download(key, stream, Record.of(song), existing) }!!
         byToken[download.token] = download
         download.start()
+        stopSkipped(download)
         return ResolvedStream("http://127.0.0.1:${port()}/a/${download.token}")
+    }
+
+    // skipping through a list would leave a download behind for every song on the way, all of them slowing down the one that is played
+    private fun stopSkipped(current: Download) {
+        val running = downloads.values.filterNot { it.cancelled }
+        running.filter { it !== current }.mapNotNull { download -> download.unreadNanos()?.let { it to download } }
+            .sortedByDescending { it.first }.take((running.size - MAX_DOWNLOADS).coerceAtLeast(0)).forEach { it.second.cancel() }
     }
 
     // a song already on disk, for work like analysis that should neither stream nor fill the cache
@@ -246,13 +258,16 @@ class AudioCache(
             val range = exchange.requestHeaders.getFirst("Range")
             val start = range?.let { RANGE.find(it)?.groupValues?.get(1)?.toLongOrNull() } ?: 0L
             val end = range?.let { RANGE.find(it)?.groupValues?.get(2)?.takeIf(String::isNotEmpty)?.toLongOrNull() }
+            download.readers(+1)
             try {
                 if (!download.awaitLength() || !download.covers(start)) return passthrough(exchange, download, range)
                 readers.merge(download.key, 1, Int::plus)
                 try { fromFile(exchange, download, start, end, range != null) } finally { readers.computeIfPresent(download.key) { _, n -> (n - 1).takeIf { it > 0 } } }
             } catch (e: IOException) {
-                // the player hung up, usually to seek; the download carries on regardless
+                // the player hung up, usually to seek; the download carries on for a while, in case it comes back
                 broken(exchange, e)
+            } finally {
+                download.readers(-1)
             }
         }
     }
@@ -314,7 +329,7 @@ class AudioCache(
         range?.let { header("Range", it) }
     }.build()
 
-    private inner class Download(val key: String, val stream: ResolvedStream, private val record: Record) {
+    private inner class Download(val key: String, val stream: ResolvedStream, private val record: Record, private var before: Download?) {
         val token: String = UUID.randomUUID().toString()
         val file = File(root, "$key.$AUDIO")
         val songId: String? get() = record.id
@@ -326,12 +341,17 @@ class AudioCache(
             private set
         @Volatile private var written = 0L
         @Volatile private var failed = false
-        @Volatile private var cancelled = false
+        @Volatile var cancelled = false
+            private set
         // between two tries of a dropped connection; whoever reads along should hear of it instead of waiting too
         @Volatile private var waiting = false
         @Volatile var finished = false
             private set
         @Volatile private var started = false
+        @Volatile private var call: Call? = null
+        private val done = CountDownLatch(1)
+        private var reading = 0
+        private var unreadSince = System.nanoTime()
 
         @Synchronized fun start() {
             if (started) return
@@ -341,7 +361,21 @@ class AudioCache(
 
         fun cancel() {
             cancelled = true
+            call?.cancel()
             signal()
+        }
+
+        fun readers(change: Int) = synchronized(lock) {
+            reading += change
+            unreadSince = System.nanoTime()
+        }
+
+        /** How long nobody has listened to it, null while somebody does. */
+        fun unreadNanos(): Long? = synchronized(lock) { if (reading > 0) null else System.nanoTime() - unreadSince }
+
+        private fun wanted(): Boolean {
+            if ((unreadNanos() ?: 0) > abandonedAfterMs * 1_000_000) cancel()
+            return !cancelled
         }
 
         fun awaitLength(): Boolean = synchronized(lock) {
@@ -373,10 +407,13 @@ class AudioCache(
 
         private fun run() {
             try {
+                // a stopped download of the same song still has to let go of the file
+                before?.done?.await(20, TimeUnit.SECONDS)
+                before = null
                 RandomAccessFile(file, "rw").use { out ->
                     out.setLength(0)
                     var tries = 0
-                    while (!cancelled && (length < 0 || written < length)) {
+                    while (wanted() && (length < 0 || written < length)) {
                         val before = written
                         try {
                             fetch(out)
@@ -402,11 +439,14 @@ class AudioCache(
                 if (readers[key] == null) file.delete()
             } finally {
                 downloads.remove(key, this)
+                done.countDown()
             }
         }
 
         private fun fetch(out: RandomAccessFile) {
-            http.newCall(stream.request("bytes=$written-${written + CHUNK - 1}")).execute().use { response ->
+            val next = http.newCall(stream.request("bytes=$written-${written + CHUNK - 1}")).also { call = it }
+            if (cancelled) return
+            next.execute().use { response ->
                 if (!response.isSuccessful) throw HttpError(response.code)
                 val body = response.body ?: throw IOException("Empty response")
                 if (length < 0) {
@@ -419,7 +459,7 @@ class AudioCache(
                 } else if (response.code != 206) throw IOException("Range ignored mid download")
                 val buffer = ByteArray(64 * 1024)
                 body.byteStream().use { input ->
-                    while (!cancelled) {
+                    while (wanted()) {
                         val count = input.read(buffer)
                         if (count < 0) break
                         out.write(buffer, 0, count)
@@ -463,6 +503,7 @@ class AudioCache(
         private const val CHUNK = 4L * 1024 * 1024
         private const val LOOKAHEAD = 2L * 1024 * 1024
         private const val FREE_SPACE_RESERVE = 64 * 1024 * 1024L
+        private const val MAX_DOWNLOADS = 2
         private val RANGE = Regex("bytes=(\\d+)-(\\d*)")
 
         private fun progressive(url: String): Boolean {

@@ -27,6 +27,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.util.concurrent.TimeUnit
 
 class AudioCacheTest {
     @get:Rule val temp = TemporaryFolder()
@@ -299,6 +300,68 @@ class AudioCacheTest {
         cache.resolve(song) { upstreamAgain = true; ResolvedStream(song.streamUrl) }
         assertTrue("the corrected song is looked up again", upstreamAgain)
         cache.close()
+    }
+
+    // half a megabyte a second
+    private fun slowly() {
+        val fast = server.dispatcher
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse = fast.dispatch(request).throttleBody(16 * 1024, 32, TimeUnit.MILLISECONDS)
+        }
+    }
+
+    private fun open(url: String): okhttp3.Response = http.newCall(Request.Builder().url(url).header("Range", "bytes=0-").build()).execute()
+        .also { it.body!!.byteStream().read(ByteArray(1024)) }
+
+    @Test fun songsThatWereSkippedAreNotFetchedToTheEnd() {
+        slowly()
+        val names = listOf("a", "b", "c", "d", "e")
+        names.forEach { files["/$it.bin"] = ByteArray(1024 * 1024) { i -> (i % 247).toByte() } }
+        AudioCache(temp.newFolder(), http, null, abandonedAfterMs = 700).use { cache ->
+            runBlocking { cache.configure(AudioCachePrefs(enabled = true)) }
+            for (name in names.dropLast(1)) song(name, "/$name.bin").let { open(cache.resolve(it, upstream(it)).url).close() }
+            val last = song("e", "/e.bin")
+            assertEquals(1024 * 1024, fetch(cache.resolve(last, upstream(last)).url).size)
+            awaitCached(cache, 1)
+            Thread.sleep(1_500)
+            assertEquals(listOf("Song e"), cache.songs.value.map { it.title })
+        }
+    }
+
+    @Test fun aSongThatIsOpenedAgainSoonGoesOnLoading() {
+        slowly()
+        files["/a.bin"] = ByteArray(2 * 1024 * 1024) { (it % 247).toByte() }
+        AudioCache(temp.newFolder(), http, null, abandonedAfterMs = 1_500).use { cache ->
+            runBlocking { cache.configure(AudioCachePrefs(enabled = true)) }
+            val song = song("a", "/a.bin")
+            val url = cache.resolve(song, upstream(song)).url
+            repeat(4) {
+                open(url).close()
+                Thread.sleep(500)
+            }
+            assertEquals(url, cache.resolve(song, upstream(song)).url)
+            assertArrayEquals(files["/a.bin"], fetch(url))
+            awaitCached(cache, 1)
+            assertEquals(1, server.requestCount)
+        }
+    }
+
+    @Test fun aSongThatWasStoppedCanBeFetchedAgain() {
+        slowly()
+        files["/a.bin"] = ByteArray(1024 * 1024) { (it % 247).toByte() }
+        AudioCache(temp.newFolder(), http, null, abandonedAfterMs = 300).use { cache ->
+            runBlocking { cache.configure(AudioCachePrefs(enabled = true)) }
+            val song = song("a", "/a.bin")
+            val first = cache.resolve(song, upstream(song)).url
+            open(first).close()
+            Thread.sleep(1_200)
+            val second = cache.resolve(song, upstream(song)).url
+            assertFalse(first == second)
+            assertArrayEquals(files["/a.bin"], fetch(second))
+            awaitCached(cache, 1)
+            // whoever still holds the old address gets the song from its source
+            assertArrayEquals(files["/a.bin"], fetch(first))
+        }
     }
 
     @Test fun clearingRemovesEverything() {
