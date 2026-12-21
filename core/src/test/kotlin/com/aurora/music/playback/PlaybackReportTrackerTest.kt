@@ -28,6 +28,17 @@ class PlaybackReportTrackerTest {
         assertEquals(0L, harness.reports.last().listenedMs)
     }
 
+    @Test fun anAbandonedReportEndsWithoutAStopAndPlayingAgainIsANewListen() {
+        val harness = Harness()
+        harness.update(snapshot())
+        harness.tracker.abandon()
+        harness.update(snapshot(state = PlaybackReportState.PAUSED), elapsed = 1_000)
+        assertEquals(listOf(PlaybackReportEvent.START), harness.events())
+        harness.update(snapshot(), elapsed = 1_000)
+        assertEquals(listOf(PlaybackReportEvent.START, PlaybackReportEvent.START), harness.events())
+        assertEquals("session-2", harness.reports.last().sessionId)
+    }
+
     private class Harness {
         var now = 0L
         var source = "first"

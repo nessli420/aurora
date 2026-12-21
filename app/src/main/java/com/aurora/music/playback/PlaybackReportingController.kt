@@ -79,6 +79,8 @@ internal class PlaybackReportingController(
         endingPosition = null
     }
 
+    fun abandon() = tracker.abandon()
+
     fun close() {
         sample()
         tracker.finish(SystemClock.elapsedRealtime(), countListen = allowed())

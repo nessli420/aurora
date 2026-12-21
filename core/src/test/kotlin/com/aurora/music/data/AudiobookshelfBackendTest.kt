@@ -1,7 +1,10 @@
 package com.aurora.music.data
 
 import com.google.gson.JsonParser
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -94,6 +97,53 @@ class AudiobookshelfBackendTest {
         val body = JsonParser.parseString(patch.body.readUtf8()).asJsonObject
         assertTrue(body["isFinished"].asBoolean)
         assertFalse(body.has("markAsFinishedTimeRemaining"))
+    }
+
+    @Test fun aFinishedMarkHoldsAgainstWhatWasAlreadyPlaying() = withServer { source, _, requests ->
+        val song = source.detail("album", "book1")!!.tracks.first()
+        fun report(startedAt: Long, event: PlaybackReportEvent = PlaybackReportEvent.PROGRESS) =
+            PlaybackReport(song, "fixture", event, PlaybackReportState.PLAYING, 40_000, 60_500, 3_000, startedAt)
+        fun saves() = requests.count { it.method == "PATCH" }
+        val started = System.currentTimeMillis() - 1_000
+        source.reportPlayback(report(started))
+        assertTrue(source.setSpokenFinished(song.id, true))
+        assertEquals(2, saves())
+        // still queued from before the mark, then the stop that leaving the book sends
+        source.reportPlayback(report(started))
+        source.reportPlayback(report(started, PlaybackReportEvent.STOP))
+        assertEquals(2, saves())
+        source.reportPlayback(report(System.currentTimeMillis() + 1))
+        assertEquals("playing it again counts", 3, saves())
+        assertTrue(source.setSpokenFinished(song.id, false))
+        source.reportPlayback(report(started))
+        assertEquals("so does going on after the mark is taken back", 5, saves())
+    }
+
+    @Test fun aPositionOnItsWayLandsBeforeTheFinishedMark() = runBlocking {
+        MockWebServer().use { server ->
+            val order = java.util.Collections.synchronizedList(mutableListOf<String>())
+            val arrived = java.util.concurrent.CountDownLatch(1)
+            server.dispatcher = object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest): MockResponse {
+                    if (request.method != "PATCH") return MockResponse().setHeader("Content-Type", "application/json").setBody(bookDetail)
+                    val name = if (JsonParser.parseString(request.body.readUtf8()).asJsonObject.has("isFinished")) "mark" else "position"
+                    order += name
+                    if (name == "position") { arrived.countDown(); Thread.sleep(300) }
+                    order += "$name saved"
+                    return MockResponse()
+                }
+            }
+            server.start()
+            val source = AudiobookshelfBackend(Session(server.url("/").toString(), "reader", "", "test-key", ServerType.AUDIOBOOKSHELF))
+            val song = source.detail("album", "book1")!!.tracks.first()
+            val position = launch(Dispatchers.IO) {
+                source.reportPlayback(PlaybackReport(song, "fixture", PlaybackReportEvent.PROGRESS, PlaybackReportState.PLAYING, 40_000, 60_500, 3_000, 1))
+            }
+            withContext(Dispatchers.IO) { assertTrue(arrived.await(5, java.util.concurrent.TimeUnit.SECONDS)) }
+            assertTrue(source.setSpokenFinished(song.id, true))
+            position.join()
+            assertEquals(listOf("position", "position saved", "mark", "mark saved"), order.toList())
+        }
     }
 
     @Test fun allSongsWalksEveryPageAndKeepsTheRequestedOrderAcrossBatches() = runBlocking {

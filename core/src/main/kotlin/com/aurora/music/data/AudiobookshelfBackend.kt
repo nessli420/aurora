@@ -12,11 +12,17 @@ import com.aurora.music.model.Song
 import com.aurora.music.util.accentArgbFor
 import com.google.gson.JsonObject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import retrofit2.HttpException
 
 class AudiobookshelfBackend(override val session: Session) : MediaBackend {
     private val client = AudiobookshelfClient(session)
     private val api = client.api
+    // A position sent after a finished mark undoes it, so the two never overlap, and what was playing
+    // when it was marked stops counting until it's started again.
+    private val progressOrder = Mutex()
+    private val finishedAtMs = HashMap<Pair<String, String>, Long>()
 
     override suspend fun ping(): Boolean = client.me().string("id").isNotBlank()
 
@@ -144,20 +150,25 @@ class AudiobookshelfBackend(override val session: Session) : MediaBackend {
             // ABS otherwise finishes any update with under ten seconds left, even a paused short episode.
             if (finished) addProperty("isFinished", true) else addProperty("markAsFinishedTimeRemaining", 0)
         }
-        val result = if (ref.episode.isEmpty()) api.bookProgress(ref.item, body) else api.episodeProgress(ref.item, ref.episode, body)
-        if (!result.isSuccessful) throw HttpException(result)
+        progressOrder.withLock { if (report.startedAtMs > (finishedAtMs[ref.item to ref.episode] ?: -1)) save(ref, body) }
     }
 
     override suspend fun setSpokenFinished(songId: String, finished: Boolean): Boolean {
         val ref = ShelfTrackId.parse(songId, client.account) ?: return false
-        val body = JsonObject().apply {
-            addProperty("isFinished", finished)
-            // one listened to the end would otherwise pick up again in its last seconds
-            if (!finished && listenedToEnd(ref)) { addProperty("currentTime", 0); addProperty("progress", 0) }
+        progressOrder.withLock {
+            save(ref, JsonObject().apply {
+                addProperty("isFinished", finished)
+                // one listened to the end would otherwise pick up again in its last seconds
+                if (!finished && listenedToEnd(ref)) { addProperty("currentTime", 0); addProperty("progress", 0) }
+            })
+            if (finished) finishedAtMs[ref.item to ref.episode] = System.currentTimeMillis() else finishedAtMs -= ref.item to ref.episode
         }
+        return true
+    }
+
+    private suspend fun save(ref: ShelfTrackId, body: JsonObject) {
         val result = if (ref.episode.isEmpty()) api.bookProgress(ref.item, body) else api.episodeProgress(ref.item, ref.episode, body)
         if (!result.isSuccessful) throw HttpException(result)
-        return true
     }
 
     private suspend fun listenedToEnd(ref: ShelfTrackId): Boolean {

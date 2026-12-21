@@ -82,6 +82,13 @@ class PlaybackReportTracker(
         tick = nowMs
     }
 
+    /** Ends the report without a stop, so playing the same item again counts as a new listen. */
+    fun abandon() {
+        target = null
+        snapshot = null
+        listened = 0
+    }
+
     private fun accrue(nowMs: Long) {
         if (snapshot?.state == PlaybackReportState.PLAYING) {
             listened += (nowMs - tick).coerceIn(0, 2_000)
