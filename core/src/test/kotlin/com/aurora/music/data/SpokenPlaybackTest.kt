@@ -36,6 +36,14 @@ class SpokenPlaybackTest {
         assertEquals(listOf("Chapter second"), SpokenPlayback.chapters(listOf(second), second).map { it.chapter.title })
     }
 
+    @Test fun onlyAPageThatIsOneWholeBookCanBeMarkedFinishedFromItsHeader() {
+        assertEquals("first", SpokenPlayback.book(listOf(first, second))?.id)
+        assertNull("two books", SpokenPlayback.book(listOf(first, second, other)))
+        assertNull("a show has many episodes", SpokenPlayback.book(listOf(first.copy(spokenPart = first.spokenPart!!.copy(isPodcast = true)))))
+        assertNull("music", SpokenPlayback.book(listOf(first.copy(spokenPart = null))))
+        assertNull(SpokenPlayback.book(emptyList()))
+    }
+
     @Test fun newerLocalProgressSurvivesReopenAndNewerRemoteProgressWins() {
         val store = ResumePoints(folder.root)
         val part = second.spokenPart!!

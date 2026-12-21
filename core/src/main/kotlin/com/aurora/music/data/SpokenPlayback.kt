@@ -57,6 +57,12 @@ object SpokenPlayback {
         }
     }
 
+    /** The first file when [songs] are the files of one book. Marking that file marks the whole book. */
+    fun book(songs: List<Song>): Song? = songs.firstOrNull()?.takeIf { first ->
+        val part = first.spokenPart
+        part != null && !part.isPodcast && songs.all { it.spokenPart?.itemId == part.itemId }
+    }
+
     fun chapters(queue: List<Song>, current: Song): List<QueuedChapter> {
         val id = current.spokenPart?.itemId ?: return emptyList()
         return queue.flatMap { song ->

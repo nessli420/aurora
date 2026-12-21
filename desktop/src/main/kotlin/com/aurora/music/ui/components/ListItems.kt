@@ -146,6 +146,18 @@ val LocalHiddenSongs = androidx.compose.runtime.compositionLocalOf { com.aurora.
 val LocalHideSong = androidx.compose.runtime.staticCompositionLocalOf<((Song, Boolean) -> Unit)?> { null }
 // marks a book or episode listened to on its server, or not
 val LocalSpokenFinished = androidx.compose.runtime.staticCompositionLocalOf<((Song, Boolean) -> Unit)?> { null }
+
+/** Marks a book or an episode as finished, or takes the mark away. Nothing for music. */
+@Composable
+fun SpokenFinishedMenuItem(song: Song, close: () -> Unit) {
+    val part = song.spokenPart ?: return
+    val mark = LocalSpokenFinished.current ?: return
+    DropdownMenuItem(
+        text = { Text(appString(if (part.finished) R.string.spoken_mark_unfinished else R.string.spoken_mark_finished)) },
+        onClick = { close(); mark(song, !part.finished) },
+        leadingIcon = { Icon(if (part.finished) Icons.Filled.RemoveDone else Icons.Filled.DoneAll, null) },
+    )
+}
 val LocalBlockArtist = androidx.compose.runtime.staticCompositionLocalOf<((String, Boolean) -> Unit)?> { null }
 
 @Composable
@@ -243,14 +255,7 @@ fun SongRow(
                 onClick = { close(); onToggleLike() },
                 leadingIcon = { Icon(if (isLiked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, null) },
             )
-            song.spokenPart?.let { part ->
-                val mark = LocalSpokenFinished.current
-                if (mark != null) DropdownMenuItem(
-                    text = { Text(appString(if (part.finished) R.string.spoken_mark_unfinished else R.string.spoken_mark_finished)) },
-                    onClick = { close(); mark(song, !part.finished) },
-                    leadingIcon = { Icon(if (part.finished) Icons.Filled.RemoveDone else Icons.Filled.DoneAll, null) },
-                )
-            }
+            SpokenFinishedMenuItem(song, close)
             RepostMenuItem(song, close)
             com.aurora.music.ui.screens.player.CopyLinkMenuItem(song) { linking = true }
             if (if (hidden) onToggleHidden != null else hide != null) DropdownMenuItem(

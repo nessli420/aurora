@@ -336,6 +336,7 @@ fun DetailScreen(
                             )
                             DetailPlaybackMenuItems(playback, enabled = tracks.isNotEmpty()) { headerMenu = false }
                             DropdownMenuItem(text = { Text(appString(R.string.text_add_all_to_queue_6cb104)) }, enabled = tracks.isNotEmpty(), onClick = { headerMenu = false; hiddenSongs.visible(tracks).forEach { onAddToQueue(it) } }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.QueueMusic, null) })
+                            com.aurora.music.data.SpokenPlayback.book(tracks)?.let { com.aurora.music.ui.components.SpokenFinishedMenuItem(it) { headerMenu = false } }
                             if (autoDownload != null) DropdownMenuItem(
                                 text = { Text(appString(R.string.playlist_auto_download)) },
                                 leadingIcon = { Checkbox(checked = autoDownload, onCheckedChange = null) },
