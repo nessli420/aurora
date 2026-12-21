@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.media.AudioFocusRequest
 import android.media.AudioManager
-import android.net.Uri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -12,15 +11,10 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import com.aurora.music.data.AppContainer
 import com.aurora.music.model.Song
-import com.aurora.music.playback.PreferredPlayback
-import com.aurora.music.playback.YoutubeMediaSourceFactory
-import com.aurora.music.playback.YoutubeStreamException
+import com.aurora.music.playback.sideSources
 import com.aurora.music.playback.songMediaItem
 import com.aurora.music.viewmodel.PlayerViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -193,7 +187,7 @@ fun RecapStoryDialog(window: RecapWindow, onDismiss: () -> Unit, onOpenStats: ((
 // players of their own, so story songs never touch the queue, the play history or scrobbling
 @androidx.annotation.OptIn(UnstableApi::class)
 private class StorySoundtrack(private val context: Context, private val container: AppContainer, private val scope: CoroutineScope) {
-    private val sources: YoutubeMediaSourceFactory
+    private val sources = sideSources(context, container)
     private val players = HashMap<String, ExoPlayer>()
     private val found = HashMap<String, Song>()
     private var job: Job? = null
@@ -208,19 +202,6 @@ private class StorySoundtrack(private val context: Context, private val containe
     var muted = false
         set(value) { field = value; players.values.forEach { it.volume = if (value || it !== current) 0f else 1f } }
 
-    init {
-        val resolver = container.youtubeResolver
-        val data = ResolvingDataSource.Factory(resolver.failover.factory(DefaultDataSource.Factory(context))) { spec ->
-            when (spec.uri.scheme) {
-                "aurora-yt" -> spec.withUri(Uri.parse(resolver.resolveSentinel(spec.uri) ?: throw YoutubeStreamException("This YouTube stream is unavailable.")))
-                "aurora-extension" -> spec.withUri(container.extensions.resolve(spec.uri))
-                else -> spec
-            }
-        }
-        sources = YoutubeMediaSourceFactory(DefaultMediaSourceFactory(data), resolver,
-            preferred = { PreferredPlayback.resolve(context, container.repository, it, container::localCopy) },
-            soundcloud = container::resolveSoundCloud, standIn = container::playOrStandIn)
-    }
 
     // starts inside the song rather than at its intro, and loops so a long story never runs out of music
     private fun playerFor(song: Song): ExoPlayer = players.getOrPut(song.id) {
