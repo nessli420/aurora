@@ -28,6 +28,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.coroutineContext
@@ -47,6 +48,7 @@ class YoutubeMediaSourceFactory(
     private val prepare: (MediaItem) -> MediaItem = { it },
     private val soundcloud: suspend (MediaItem) -> YoutubeResolver.PlaybackStream? = { null },
     private val standIn: suspend (MediaItem, suspend () -> YoutubeResolver.PlaybackStream?) -> YoutubeResolver.PlaybackStream? = { _, youtube -> youtube() },
+    private val online: () -> Boolean = { true },
     private val resolveStream: suspend (MediaItem) -> YoutubeResolver.PlaybackStream? = { item ->
         val uri = item.localConfiguration!!.uri
         if (uri.scheme == "aurora-sc") soundcloud(item)
@@ -114,6 +116,8 @@ class YoutubeMediaSourceFactory(
         // Extraction and stream probes fail transiently on flaky or just-woken networks; a later attempt usually succeeds.
         for (attempt in 0 until RESOLVE_ATTEMPTS) {
             if (attempt > 0) delay(RETRY_BACKOFF_MS * attempt)
+            // nothing resolves without a network, so the song waits for it like a stream does (PatientLoadErrors)
+            withTimeoutOrNull(NETWORK_WAIT_MS) { while (!online()) delay(NETWORK_POLL_MS) }
             val stream = try { resolveStream(selected) } catch (e: Exception) { error = e; null }
             coroutineContext.ensureActive()
             if (stream != null) return YoutubeResolution(selected, stream)
@@ -135,6 +139,8 @@ class YoutubeMediaSourceFactory(
         val SCHEMES = setOf("aurora-yt", "aurora-sc")
         const val RESOLVE_ATTEMPTS = 3
         const val RETRY_BACKOFF_MS = 1_500L
+        const val NETWORK_WAIT_MS = 10 * 60_000L
+        const val NETWORK_POLL_MS = 2_000L
         const val MAX_PREFETCHED = 8
         const val PREFETCH_TTL_MS = 20 * 60_000L
     }

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playback_song_skipped">Se omitió “%1$s”: no se pudo reproducir</string>
+    <string name="playback_song_failed">No se pudo reproducir “%1$s”</string>
+</resources>

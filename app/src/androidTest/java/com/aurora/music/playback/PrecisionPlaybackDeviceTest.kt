@@ -442,7 +442,7 @@ class PrecisionPlaybackDeviceTest {
         ProcessingRackNode("00000000-0000-0000-0000-000000000001", "Input gain", RackNodeKind.GAIN, audio = AudioPrefs(dspPreampDb = -6f)),
         ProcessingRackNode("00000000-0000-0000-0000-000000000002", "Stereo IR", RackNodeKind.CONVOLUTION)))
 
-    internal fun withProcessingFixture(crossfadeSeconds: Int, block: (MediaController, File) -> Unit) {
+    internal fun withProcessingFixture(crossfadeSeconds: Int, errorsExpected: Boolean = false, block: (MediaController, File) -> Unit) {
         val store = container.settingsStore
         val original = runBlocking { store.processingSettings.first() }
         val originalAutoEq = runBlocking { store.autoEqAutoSwitch.first() }
@@ -495,8 +495,8 @@ class PrecisionPlaybackDeviceTest {
             }
             main { controller.setPlaybackSpeed(1f); controller.repeatMode = Player.REPEAT_MODE_OFF }
             block(controller, ir)
-            main { assertNull("No renderer error", controller.playerError) }
-            assertTrue("Playback error codes: $errors", errors.isEmpty())
+            if (!errorsExpected) main { assertNull("No renderer error", controller.playerError) }
+            assertTrue("Playback error codes: $errors", errorsExpected || errors.isEmpty())
         } finally {
             try {
             main { controller.pause(); controller.removeListener(listener) }

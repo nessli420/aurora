@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playback_song_skipped">“%1$s” overgeslagen: afspelen lukte niet</string>
+    <string name="playback_song_failed">“%1$s” kon niet worden afgespeeld</string>
+</resources>

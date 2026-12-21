@@ -6,7 +6,7 @@ import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.ResolvingDataSource
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.extractor.DefaultExtractorsFactory
 import com.aurora.music.data.AppContainer
 
 /** Opens songs the way the main player does, for players beside it that never touch the queue, the play history or scrobbling. */
@@ -20,7 +20,7 @@ fun sideSources(context: Context, container: AppContainer): YoutubeMediaSourceFa
             else -> spec
         }
     }
-    return YoutubeMediaSourceFactory(DefaultMediaSourceFactory(data), resolver,
+    return YoutubeMediaSourceFactory(KnownLengthSources(data, DefaultExtractorsFactory()), resolver,
         preferred = { PreferredPlayback.resolve(context, container.repository, it, container::localCopy) },
         soundcloud = container::resolveSoundCloud, standIn = container::playOrStandIn)
 }

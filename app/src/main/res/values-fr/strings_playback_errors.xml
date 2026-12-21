@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playback_song_skipped">« %1$s » ignoré : lecture impossible</string>
+    <string name="playback_song_failed">Impossible de lire « %1$s »</string>
+</resources>

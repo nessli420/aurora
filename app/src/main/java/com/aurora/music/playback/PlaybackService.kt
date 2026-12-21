@@ -114,7 +114,7 @@ class PlaybackService : MediaLibraryService() {
         return queue
     }
 
-    private var youtubeSkips = 0
+    private val recovery = PlaybackRecovery()
     private lateinit var musicSourceFactory: YoutubeMediaSourceFactory
     private val endStall = EndOfTrackStall()
     private val stallHandler = android.os.Handler(android.os.Looper.getMainLooper())
@@ -124,6 +124,7 @@ class PlaybackService : MediaLibraryService() {
         override fun run() {
             val p = player
             if (!p.isPlaying) { endStall.reset(); return }
+            recovery.heard(EndOfTrackStall.CHECK_INTERVAL_MS)
             if (!fades.xfadeActive && p.repeatMode != Player.REPEAT_MODE_ONE && endStall.check(android.os.SystemClock.elapsedRealtime(), true, p.hasNextMediaItem(), p.currentPosition, p.duration)) {
                 android.util.Log.w("AuroraPlayback", "Stuck at the end of the track, moving to the next one")
                 p.seekToNextMediaItem()
@@ -170,9 +171,10 @@ class PlaybackService : MediaLibraryService() {
         networkMedia = NetworkMediaPreparer(this, dataSourceFactory, container.settingsStore.processingSettings,
             { processing.currentImpulse }, { processing.rackImpulses }, { networkDisposed })
         val mediaSourceFactory = YoutubeMediaSourceFactory(
-            androidx.media3.exoplayer.source.DefaultMediaSourceFactory(dataSourceFactory, DsdExtractorsFactory(LocalMp3ExtractorsFactory(), rawOutput = output.dsdWire != null)), resolver,
+            KnownLengthSources(dataSourceFactory, DsdExtractorsFactory(LocalMp3ExtractorsFactory(), rawOutput = output.dsdWire != null))
+                .setLoadErrorHandlingPolicy(PatientLoadErrors { container.networkUp }), resolver,
             preferred = { PreferredPlayback.resolve(this, container.repository, it, container::localCopy) }, prepare = { container.audioCache.prepare(cueClipped(it)) },
-            soundcloud = container::resolveSoundCloud, standIn = container::playOrStandIn)
+            soundcloud = container::resolveSoundCloud, standIn = container::playOrStandIn, online = { container.networkUp })
 
         musicSourceFactory = mediaSourceFactory
         val playerBuilder = ExoPlayer.Builder(this, renderersFactory)
@@ -239,18 +241,13 @@ class PlaybackService : MediaLibraryService() {
                     (player.playerError == null || output.bitPerfect)) player.prepare()
             }
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-                if (owner === player && isYoutubeStreamFailure(error)) {
-                    container.report(com.aurora.music.localization.appString(com.aurora.music.R.string.stand_in_skipped,
-                        player.currentMediaItem?.mediaMetadata?.title?.toString().orEmpty()))
-                    skipUnplayableYoutube()
-                    return
-                }
                 if (owner === player && error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
                     player.seekToDefaultPosition()
                     player.prepare()
                     return
                 }
-                if (owner !== player || !output.bitPerfect) return
+                if (owner !== player) return
+                if (!output.bitPerfect || error.errorCode in SONG_ERRORS) { recover(error); return }
                 val resume = player.playWhenReady
                 if (output.processedUsbSink?.useAndroidAfterFailure() == true) {
                     val position = player.currentPosition
@@ -272,6 +269,11 @@ class PlaybackService : MediaLibraryService() {
                     events.contains(Player.EVENT_TIMELINE_CHANGED)
                 ) fades.applyIdleGain()
                 if (events.contains(Player.EVENT_TIMELINE_CHANGED)) fades.onTimelineChanged()
+                if (events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) {
+                    recovery.songChanged()
+                    // next after a song that failed: a stopped player only moves its title
+                    if (p.playerError != null && p.playWhenReady && p.playbackState == Player.STATE_IDLE) p.prepare()
+                }
                 if (events.changesButtons()) updateCustomLayout()
                 if (events.contains(Player.EVENT_TIMELINE_CHANGED)) shuffleQueue.maybeNeutralize()
                 // only once the current song plays, so the next one's resolve doesn't compete with a tap's start
@@ -281,7 +283,6 @@ class PlaybackService : MediaLibraryService() {
                     val next = p.nextMediaItemIndex
                     if (next != C.INDEX_UNSET) musicSourceFactory.prefetch(p.getMediaItemAt(next))
                 }
-                if (events.contains(Player.EVENT_PLAYBACK_STATE_CHANGED) && p.playbackState == Player.STATE_READY) youtubeSkips = 0
                 if (events.contains(Player.EVENT_IS_PLAYING_CHANGED)) {
                     stallHandler.removeCallbacks(stallCheck)
                     endStall.reset()
@@ -318,15 +319,24 @@ class PlaybackService : MediaLibraryService() {
                     ?.dataSpec?.uri?.host?.endsWith(".googlevideo.com") == true
         }
 
-    // skip an unresolvable youtube track, capped so a dead network cannot spin through the queue
-    private fun skipUnplayableYoutube() {
-        if (!player.hasNextMediaItem() || youtubeSkips >= MAX_YOUTUBE_SKIPS) { youtubeSkips = 0; return }
-        youtubeSkips++
-        val resume = player.playWhenReady
-        android.util.Log.w("AuroraPlayback", "Skipping unplayable YouTube track ($youtubeSkips/$MAX_YOUTUBE_SKIPS)")
-        player.seekToNextMediaItem()
-        player.prepare()
-        player.playWhenReady = resume
+    // the error left the player stopped: opens the song again, moves on or stays stopped, see PlaybackRecovery
+    private fun recover(error: androidx.media3.common.PlaybackException) {
+        val title = player.currentMediaItem?.mediaMetadata?.title?.toString().orEmpty()
+        val youtube = isYoutubeStreamFailure(error)
+        // without a working audio output the next song would fare no better
+        val next = player.nextMediaItemIndex.takeIf { youtube || error.errorCode in SONG_ERRORS } ?: C.INDEX_UNSET
+        val step = recovery.failed(otherSongNext = next != C.INDEX_UNSET && next != player.currentMediaItemIndex)
+        android.util.Log.w("AuroraPlayback", "Playback failed (${error.errorCodeName}): $step")
+        when (step) {
+            PlaybackRecovery.Step.REOPEN -> player.prepare()
+            PlaybackRecovery.Step.SKIP -> {
+                container.report(com.aurora.music.localization.appString(
+                    if (youtube) com.aurora.music.R.string.stand_in_skipped else com.aurora.music.R.string.playback_song_skipped, title))
+                player.seekToNextMediaItem()
+                player.prepare()
+            }
+            PlaybackRecovery.Step.STOP -> container.report(com.aurora.music.localization.appString(com.aurora.music.R.string.playback_song_failed, title))
+        }
     }
 
     private fun startAudioObservers(audioAttributes: AudioAttributes) {
@@ -1134,7 +1144,8 @@ class PlaybackService : MediaLibraryService() {
         const val ACTION_MIX = "com.aurora.music.action.MIX"
         const val ACTION_RECEIVER_START = "com.aurora.music.action.RECEIVER_START"
         const val ACTION_RECEIVER_STOP = "com.aurora.music.action.RECEIVER_STOP"
-        private const val MAX_YOUTUBE_SKIPS = 5
+        // reading, parsing and decoding, media3's 2xxx to 4xxx, say something about the song; output errors don't
+        private val SONG_ERRORS = 2000..4999
         const val CMD_EXIT_MIX = "com.aurora.music.EXIT_MIX"
         const val CMD_QUEUE_APPEND = "com.aurora.music.QUEUE_APPEND"
         const val QUEUE_TOKEN = "aurora_queue_token"

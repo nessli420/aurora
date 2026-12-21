@@ -399,7 +399,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
 
     private data class Connection(val online: Boolean, val wifi: Boolean)
     private val connection = MutableStateFlow<Connection?>(null)
-    private val networkUp: Boolean get() = connection.value?.online ?: true
+    internal val networkUp: Boolean get() = connection.value?.online ?: true
     private val onWifi: Boolean get() = connection.value?.wifi ?: true
 
     @Volatile
