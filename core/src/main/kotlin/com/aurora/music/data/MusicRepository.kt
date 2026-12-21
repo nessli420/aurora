@@ -739,6 +739,55 @@ class MusicRepository(
             onChanged = { playlistChangeEvents.tryEmit(it) })
     }
 
+    /** For adding several songs at once; null when none of them can go in a playlist right now. */
+    fun playlistEditor(songs: List<Song>): PlaylistSongsEditor? {
+        if (offline) return null
+        val source = backend ?: return null
+        val own = songs.mapNotNull { song ->
+            val id = backendSongId(song.id) ?: return@mapNotNull null
+            if (!source.signedIn(id) && source.libraryViews.isEmpty()) return@mapNotNull null
+            val provider = song.playbackSource?.providerId
+            if (provider != null && provider != source.playbackSourceIdentity(song.copy(id = id, playbackSource = null, streamUrl = ""))?.providerId) return@mapNotNull null
+            song.copy(id = id)
+        }.distinctBy { it.id }
+        if (own.isEmpty()) return null
+        return PlaylistSongsEditor(source, own, skipped = songs.size - own.size, isActive = { !offline && backend === source }, onChanged = { playlistChangeEvents.tryEmit(it) })
+    }
+
+    fun playlistAccepts(playlistId: String, song: Song): Boolean = backend?.playlistAccepts(playlistId, song.id) == true
+
+    /** Adds to a playlist that is open; a saved mix lives with aurora, so its songs never go to the account. */
+    suspend fun addSongsToPlaylist(playlistId: String, songs: List<Song>): Boolean {
+        val source = backend ?: return false
+        if (offline || songs.isEmpty()) return false
+        val added = if (savedMix("playlist", playlistId) != null) {
+            val filed = filedForMix(source, songs) ?: return false
+            ownPlaylists?.addTracks(playlistId, filed.map { it.id }, filed.map { it.toSavedTrack() })
+            true
+        } else source.addSongsToPlaylist(playlistId, songs)
+        if (added) playlistChangeEvents.tryEmit(playlistId)
+        return added
+    }
+
+    /** Takes every copy of [songs] out of a playlist. */
+    suspend fun removeFromPlaylist(playlistId: String, songs: List<Song>): PlaylistWrite {
+        val source = backend ?: return PlaylistWrite(0, complete = false)
+        if (offline) return PlaylistWrite(0, complete = false)
+        val removed = if (savedMix("playlist", playlistId) != null) {
+            val filed = filedForMix(source, songs) ?: return PlaylistWrite(0, complete = false)
+            ownPlaylists?.removeTracks(playlistId, filed.map { it.id })
+            songs.size
+        } else writeInBatches(songs) { batch -> source.removeFromPlaylist(playlistId, batch.map { it.id }) }
+        if (removed > 0) playlistChangeEvents.tryEmit(playlistId)
+        return PlaylistWrite(removed, complete = removed == songs.size)
+    }
+
+    // a source on its own files its songs under the namespace a merged library would give them
+    private fun filedForMix(source: MediaBackend, songs: List<Song>): List<Song>? {
+        val prefix = ownPrefix(source) ?: return null
+        return songs.map { if (MERGE_NAMESPACE_SEP in it.id) it else it.copy(id = prefix + it.id) }
+    }
+
     suspend fun addToPlaylist(playlistId: String, trackIds: List<String>): Boolean {
         val added = backend?.addToPlaylist(playlistId, trackIds) ?: false
         if (added) playlistChangeEvents.tryEmit(playlistId)
@@ -758,9 +807,7 @@ class MusicRepository(
         val source = backend ?: return null
         val store = ownPlaylists ?: return null
         val id = source.createMixedPlaylist(name, songs)?.also { store.setOrigin(it.substringAfterLast(MERGE_NAMESPACE_SEP), ORIGIN_MIX) } ?: run {
-            // a source on its own files its songs under the namespace a merged library would give them
-            val prefix = ownPrefix(source) ?: return null
-            val filed = songs.map { if (MERGE_NAMESPACE_SEP in it.id) it else it.copy(id = prefix + it.id) }
+            val filed = filedForMix(source, songs) ?: return null
             store.createPlaylist(name.trim()).also { made -> store.addTracks(made, filed.map { it.id }, filed.map { it.toSavedTrack() }); store.setOrigin(made, ORIGIN_MIX) }
         }
         playlistChangeEvents.tryEmit(id)

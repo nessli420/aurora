@@ -483,6 +483,13 @@ class MergedBackend(
         return src.addSongsToPlaylist(oPid, own)
     }
 
+    override fun playlistAccepts(playlistId: String, songId: String): Boolean {
+        val (index, original) = router.unwrap(playlistId) ?: return false
+        val source = sources.getOrNull(index) ?: return false
+        val (i, id) = router.unwrap(songId) ?: return false
+        return if (i == index) source.playlistAccepts(original, id) else source.acceptsForeignTracks
+    }
+
     // a song can go in its own source's playlists and in any local one
     override suspend fun playlistsForSong(songId: String): List<Playlist> {
         val (index, original) = router.unwrap(songId) ?: return emptyList()
