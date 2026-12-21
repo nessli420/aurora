@@ -4,6 +4,7 @@ import com.aurora.music.desktop.platform.HostPlatform
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
@@ -72,6 +73,36 @@ class FfmpegProbeTest {
         assertNull(probe.cover)
         assertNull(probe.tags.title)
         assertEquals("opus", probe.info.codec)
+    }
+
+    @Test fun aManifestThatPosesAsASongOpensNothing() {
+        val folder = temp.newFolder("album")
+        val inner = File(folder, "inner.m4s").apply { writeBytes(TestAssets.file("gapless.mp3").readBytes()) }
+        val manifest = File(folder, "track.mp3").apply {
+            writeText("""<?xml version="1.0"?>
+                <MPD xmlns="urn:mpeg:dash:schema:mpd:2011" type="static" mediaPresentationDuration="PT3S" profiles="urn:mpeg:dash:profile:isoff-on-demand:2011">
+                <Period><AdaptationSet mimeType="audio/mpeg"><Representation id="0" bandwidth="128000"><BaseURL>${inner.name}</BaseURL></Representation></AdaptationSet></Period>
+                </MPD>""".trimIndent())
+        }
+        val playlist = File(folder, "track.aac").apply { writeText("#EXTM3U\n#EXT-X-TARGETDURATION:1\n#EXTINF:0.2,\ninner.m4s\n#EXT-X-ENDLIST\n") }
+        val list = File(folder, "track.wav").apply { writeText("ffconcat version 1.0\nfile inner.m4s\n") }
+        for (file in listOf(manifest, playlist, list)) {
+            assertTrue(file.name, runCatching { FfmpegDecoder.probe(file) }.exceptionOrNull() is DecoderException)
+            assertTrue(file.name, runCatching { FfmpegDecoder.open(file.toURI().toString()).close() }.exceptionOrNull() is DecoderException)
+        }
+    }
+
+    @Test fun unusualContainersStillOpenWhateverTheyAreCalled() {
+        FfmpegRuntime.init()
+        val folder = temp.newFolder("odd")
+        val odd = listOf(
+            listOf("ts.aac", "mpegts", "aac"), listOf("latm.aac", "latm", "aac"), listOf("w64.wav", "w64", "pcm_f32le"), listOf("au.wav", "au", "pcm_f32be"),
+            listOf("dolby.wav", "eac3", "eac3"), listOf("dolby.m4a", "ac3", "ac3"), listOf("caf.m4a", "caf", "pcm_f32le"), listOf("video.mp3", "matroska", "aac"),
+        )
+        for ((name, muxer, encoder) in odd) {
+            val codec = FfmpegDecoder.probe(encodedTone(File(folder, name), muxer, encoder)).info.codec
+            assertTrue("$name is $codec", codec.startsWith(encoder))
+        }
     }
 
     @Test fun tagTextIsParsedLeniently() {

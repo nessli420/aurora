@@ -14,6 +14,7 @@ import org.bytedeco.ffmpeg.global.avcodec.avcodec_get_name
 import org.bytedeco.ffmpeg.global.avformat.AVIO_SEEKABLE_NORMAL
 import org.bytedeco.ffmpeg.global.avformat.AVFMTCTX_UNSEEKABLE
 import org.bytedeco.ffmpeg.global.avformat.AV_DISPOSITION_ATTACHED_PIC
+import org.bytedeco.ffmpeg.global.avformat.av_demuxer_iterate
 import org.bytedeco.ffmpeg.global.avformat.av_find_best_stream
 import org.bytedeco.ffmpeg.global.avformat.av_read_frame
 import org.bytedeco.ffmpeg.global.avformat.avformat_alloc_context
@@ -73,7 +74,7 @@ internal class FfmpegInput(source: String, http: HttpOptions, val interrupt: Ato
         try {
             format.interrupt_callback().callback(Interrupts)
             val options = AVDictionary(null as Pointer?)
-            if (overHttp) httpOptions(http).forEach { (key, value) -> av_dict_set(options, key, value, 0) }
+            inputOptions(source, http).forEach { (key, value) -> av_dict_set(options, key, value, 0) }
             val url = BytePointer(ffmpegUrl(source), Charsets.UTF_8)
             val result = try {
                 io { avformat_open_input(format, url, null, options) }
@@ -254,7 +255,10 @@ internal fun describe(source: String): String =
     if (!isHttp(source)) source
     else runCatching { URI(source).let { "${it.scheme}://${it.host}${it.rawPath.orEmpty()}" } }.getOrDefault("stream")
 
-internal fun httpOptions(http: HttpOptions): List<Pair<String, String>> = buildList {
+internal fun inputOptions(source: String, http: HttpOptions): List<Pair<String, String>> =
+    if (isHttp(source)) httpOptions(http) else listOf("format_whitelist" to LOCAL_FORMATS)
+
+private fun httpOptions(http: HttpOptions): List<Pair<String, String>> = buildList {
     if (http.headers.isNotEmpty()) add("headers" to http.headers.entries.joinToString("") { "${it.key}: ${it.value}\r\n" })
     http.userAgent?.let { add("user_agent" to it) }
     add("rw_timeout" to (http.timeoutMs * 1000L).toString())
@@ -329,6 +333,18 @@ internal fun parseTags(all: Map<String, String>): AudioTags {
 
 private const val SEGMENT_READ_NANOS = 20_000_000_000L
 private const val MP3_TIME_BASE = 14_112_000
+
+// these open other files and addresses that are named inside, whatever the file itself is called; one that a stranger made
+// must not send ffmpeg anywhere
+private val NAMING_OTHERS = setOf("dash", "webm_dash_manifest", "hls", "imf", "concat", "image2", "sdp", "rtp", "rtsp", "sap", "vobsub", "mlv")
+
+private val LOCAL_FORMATS: String by lazy {
+    val names = LinkedHashSet<String>()
+    PointerPointer<Pointer>(1L).put(0, null as Pointer?).use { place ->
+        while (true) names += (av_demuxer_iterate(place) ?: break).name().string.split(',')
+    }
+    (names - NAMING_OTHERS).joinToString(",")
+}
 
 // demuxers that keep their own segment index and seek by timestamp, not by bytes
 private val SEEKS_BY_TIME = setOf("hls", "dash")

@@ -5,8 +5,7 @@ import androidx.compose.ui.graphics.asComposeImageBitmap
 import com.aurora.music.desktop.audio.decode.HttpOptions
 import com.aurora.music.desktop.audio.decode.Interrupts
 import com.aurora.music.desktop.audio.decode.ffmpegUrl
-import com.aurora.music.desktop.audio.decode.httpOptions
-import com.aurora.music.desktop.audio.decode.isHttp
+import com.aurora.music.desktop.audio.decode.inputOptions
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -105,7 +104,7 @@ class VideoPlayer(private val url: String, private val http: HttpOptions = HttpO
         try {
             format.interrupt_callback().callback(Interrupts)
             val options = AVDictionary(null as Pointer?)
-            if (isHttp(url)) httpOptions(http.copy(rangedRequests = true)).forEach { (key, value) -> av_dict_set(options, key, value, 0) }
+            inputOptions(url, http.copy(rangedRequests = true)).forEach { (key, value) -> av_dict_set(options, key, value, 0) }
             val target = BytePointer(ffmpegUrl(url), Charsets.UTF_8)
             val result = try { avformat_open_input(format, target, null, options) } finally { av_dict_free(options); target.close() }
             if (result < 0) return fail()
