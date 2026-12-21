@@ -14,7 +14,8 @@ import java.util.concurrent.TimeUnit
 private class GeniusEnvelope<T>(val response: T? = null)
 private class GeniusSearch(val sections: List<GeniusSection>? = emptyList())
 private class GeniusSection(val hits: List<GeniusSearchHit>? = emptyList())
-private class GeniusSearchHit(val result: GeniusHit? = null)
+private class GeniusSearchHit(val result: GeniusHit? = null, val highlights: List<GeniusHighlight>? = emptyList())
+private class GeniusHighlight(val value: String? = "")
 private class GeniusSongResponse(val song: GeniusSongDto? = null)
 private class GeniusReferents(val referents: List<GeniusReferentDto>? = emptyList())
 private class GeniusArtistSearch(val sections: List<GeniusArtistSection>? = emptyList())
@@ -23,6 +24,9 @@ private class GeniusArtistHit(val result: GeniusArtistDto? = null)
 private class GeniusArtistSongs(val songs: List<GeniusHit>? = emptyList())
 
 data class GeniusArtistDto(val id: Long? = 0, val name: String? = "")
+
+// a song whose lyrics hold the words that were asked for
+data class GeniusLyricHit(val title: String, val artist: String, val line: String)
 
 data class GeniusHit(
     val id: Long? = 0,
@@ -73,6 +77,15 @@ class GeniusClient(base: OkHttpClient = OkHttpClient()) {
         get(api("search/song").addQueryParameter("q", query).addQueryParameter("per_page", "10").build(),
             object : TypeToken<GeniusEnvelope<GeniusSearch>>() {})
             ?.sections.orEmpty().flatMap { it.hits.orEmpty() }.mapNotNull { it.result }
+
+    fun byLyrics(words: String): List<GeniusLyricHit> =
+        get(api("search/lyric").addQueryParameter("q", words).addQueryParameter("per_page", "20").build(),
+            object : TypeToken<GeniusEnvelope<GeniusSearch>>() {})?.sections.orEmpty().flatMap { it.hits.orEmpty() }.mapNotNull { hit ->
+                val song = hit.result ?: return@mapNotNull null
+                val title = song.title?.takeIf(String::isNotBlank) ?: return@mapNotNull null
+                val line = hit.highlights.orEmpty().firstNotNullOfOrNull { h -> h.value?.lines()?.map(String::trim)?.firstOrNull { it.isNotEmpty() && !it.startsWith("[") } }
+                GeniusLyricHit(title, song.primaryArtist?.name?.takeIf(String::isNotBlank) ?: song.artistNames.orEmpty(), line.orEmpty())
+            }
 
     fun artists(query: String): List<GeniusArtistDto> =
         get(api("search/artist").addQueryParameter("q", query).addQueryParameter("per_page", "5").build(),
