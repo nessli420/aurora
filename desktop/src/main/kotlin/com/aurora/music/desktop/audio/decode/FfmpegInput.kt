@@ -1,6 +1,7 @@
 package com.aurora.music.desktop.audio.decode
 
 import org.bytedeco.ffmpeg.avcodec.AVCodecParameters
+import org.bytedeco.ffmpeg.avcodec.AVPacket
 import org.bytedeco.ffmpeg.avformat.AVFormatContext
 import org.bytedeco.ffmpeg.avformat.AVIOInterruptCB
 import org.bytedeco.ffmpeg.avformat.AVStream
@@ -14,13 +15,21 @@ import org.bytedeco.ffmpeg.global.avformat.AVIO_SEEKABLE_NORMAL
 import org.bytedeco.ffmpeg.global.avformat.AVFMTCTX_UNSEEKABLE
 import org.bytedeco.ffmpeg.global.avformat.AV_DISPOSITION_ATTACHED_PIC
 import org.bytedeco.ffmpeg.global.avformat.av_find_best_stream
+import org.bytedeco.ffmpeg.global.avformat.av_read_frame
 import org.bytedeco.ffmpeg.global.avformat.avformat_alloc_context
 import org.bytedeco.ffmpeg.global.avformat.avformat_close_input
 import org.bytedeco.ffmpeg.global.avformat.avformat_find_stream_info
 import org.bytedeco.ffmpeg.global.avformat.avformat_free_context
 import org.bytedeco.ffmpeg.global.avformat.avformat_open_input
+import org.bytedeco.ffmpeg.global.avutil.AVERROR_EINVAL
+import org.bytedeco.ffmpeg.global.avutil.AVERROR_EIO
+import org.bytedeco.ffmpeg.global.avutil.AVERROR_ENOENT
+import org.bytedeco.ffmpeg.global.avutil.AVERROR_ENOMEM
+import org.bytedeco.ffmpeg.global.avutil.AVERROR_ENOSYS
 import org.bytedeco.ffmpeg.global.avutil.AVERROR_EOF
 import org.bytedeco.ffmpeg.global.avutil.AVERROR_EXIT
+import org.bytedeco.ffmpeg.global.avutil.AVERROR_HTTP_SERVER_ERROR
+import org.bytedeco.ffmpeg.global.avutil.AVERROR_HTTP_TOO_MANY_REQUESTS
 import org.bytedeco.ffmpeg.global.avutil.AVMEDIA_TYPE_AUDIO
 import org.bytedeco.ffmpeg.global.avutil.AV_NOPTS_VALUE
 import org.bytedeco.ffmpeg.global.avutil.AV_SAMPLE_FMT_DBL
@@ -39,6 +48,7 @@ import org.bytedeco.javacpp.BytePointer
 import org.bytedeco.javacpp.Pointer
 import org.bytedeco.javacpp.PointerPointer
 import java.io.File
+import java.net.SocketException
 import java.net.URI
 import java.nio.file.Path
 import java.util.Locale
@@ -50,8 +60,9 @@ internal class FfmpegInput(source: String, http: HttpOptions, val interrupt: Ato
     val format: AVFormatContext = avformat_alloc_context() ?: throw DecoderException("Could not allocate a demuxer")
     private var opened = false
     private var closed = false
-    // hls and dash fetch their segments themselves
-    private var segmented = false
+    // hls and dash fetch their segments themselves; the byte reader only holds the playlist, which was read to its end long ago
+    var segmented = false
+        private set
     val streamIndex: Int
     val stream: AVStream
     val parameters: AVCodecParameters
@@ -73,7 +84,7 @@ internal class FfmpegInput(source: String, http: HttpOptions, val interrupt: Ato
             ok(result) { "Could not open $description" }
             opened = true
             segmented = format.iformat().name().string.split(',').any { it in SEEKS_BY_TIME }
-            ok(io { avformat_find_stream_info(format, null as PointerPointer<*>?) }) { "Could not read $description" }
+            ok(fetch { avformat_find_stream_info(format, null as PointerPointer<*>?) }) { "Could not read $description" }
             if (interrupt.get()) throw DecoderInterruptedException()
             streamIndex = ok(av_find_best_stream(format, AVMEDIA_TYPE_AUDIO, -1, -1, null as PointerPointer<*>?, 0)) {
                 "No audio stream in $description"
@@ -100,12 +111,31 @@ internal class FfmpegInput(source: String, http: HttpOptions, val interrupt: Ato
 
     inline fun ok(code: Int, what: () -> String): Int = if (code >= 0) code else throw failure(code, what())
 
-    fun failure(code: Int, what: String): DecoderException =
-        if (interrupt.get() || code == AVERROR_EXIT) DecoderInterruptedException() else DecoderException("$what: ${errorText(code)}", code)
+    fun failure(code: Int, what: String): DecoderException {
+        if (interrupt.get() || code == AVERROR_EXIT) return DecoderInterruptedException()
+        val text = errorText(code)
+        // a server that hangs up without an answer looks like the end of a file
+        val lost = overHttp && (isSocketError(code) || !opened && code == AVERROR_EOF)
+        return DecoderException("$what: $text", code, if (lost) SocketException(text) else null)
+    }
 
     fun endOfInput(code: Int): Boolean {
-        val io = format.pb() ?: return code == AVERROR_EOF
+        val io = format.pb()?.takeUnless { segmented } ?: return code == AVERROR_EOF
         return (code == AVERROR_EOF || io.eof_reached() != 0) && io.error() == 0
+    }
+
+    fun readPacket(packet: AVPacket): Int = fetch { av_read_frame(format, packet) }
+
+    // with the connection gone, one call would wait out every segment that is left
+    private inline fun fetch(read: () -> Int): Int {
+        if (!segmented) return io(read)
+        Interrupts.deadline.set(System.nanoTime() + SEGMENT_READ_NANOS)
+        try {
+            val result = io(read)
+            return if (result == AVERROR_EXIT && !interrupt.get()) AVERROR_EIO() else result
+        } finally {
+            Interrupts.deadline.remove()
+        }
     }
 
     fun cover(): ByteArray? {
@@ -196,8 +226,10 @@ internal class FfmpegInput(source: String, http: HttpOptions, val interrupt: Ato
 // javacpp callback slots are allocated and freed without locking so every input shares one that is never freed
 internal object Interrupts : AVIOInterruptCB.Callback_Pointer() {
     val current = ThreadLocal<AtomicBoolean?>()
+    val deadline = ThreadLocal<Long?>()
 
-    override fun call(opaque: Pointer?): Int = if (current.get()?.get() == true) 1 else 0
+    override fun call(opaque: Pointer?): Int =
+        if (current.get()?.get() == true || deadline.get()?.let { System.nanoTime() - it > 0 } == true) 1 else 0
 }
 
 internal fun isHttp(source: String) = source.startsWith("http://", ignoreCase = true) || source.startsWith("https://", ignoreCase = true)
@@ -226,10 +258,21 @@ internal fun httpOptions(http: HttpOptions): List<Pair<String, String>> = buildL
     if (http.rangedRequests) add("request_size" to (4L shl 20).toString())
     if (http.reconnect) {
         add("reconnect" to "1")
-        add("reconnect_on_network_error" to "1")
+        if (http.retryConnect) add("reconnect_on_network_error" to "1")
         add("reconnect_delay_max" to "5")
+        // a segment is left out for good once this is used up
+        add("seg_max_retry" to "1")
+        if (http.live) add("reconnect_streamed" to "1")
     }
 }
+
+// socket errors arrive as plain errno or winsock numbers, ffmpeg's own errors are far larger
+internal fun isSocketError(code: Int): Boolean =
+    code in -20_000..-1 && code != AVERROR_EINVAL() && code != AVERROR_ENOENT() && code != AVERROR_ENOMEM() && code != AVERROR_ENOSYS()
+
+/** The server answered, but only to say that it can't right now. */
+internal fun isServerBusy(error: Throwable): Boolean =
+    error is DecoderException && (error.code == AVERROR_HTTP_SERVER_ERROR || error.code == AVERROR_HTTP_TOO_MANY_REQUESTS)
 
 private val ICY_PACKET = BytePointer("icy_metadata_packet")
 private val STREAM_TITLE = Regex("StreamTitle='(.*?)';(?=\\s*(?:[A-Za-z]+=|\u0000|$))", RegexOption.DOT_MATCHES_ALL)
@@ -278,6 +321,7 @@ internal fun parseTags(all: Map<String, String>): AudioTags {
     )
 }
 
+private const val SEGMENT_READ_NANOS = 20_000_000_000L
 private const val MP3_TIME_BASE = 14_112_000
 
 // demuxers that keep their own segment index and seek by timestamp, not by bytes

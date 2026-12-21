@@ -36,6 +36,20 @@ class HlsSeekTest {
         }
     }
 
+    @Test fun piecesThatCanNotBeFetchedAreNotTheEndOfTheSong() {
+        val playlist = PiecePlaylist(4)
+        RawServer { request, out ->
+            val path = request.substringAfter(' ').substringBefore(' ')
+            if (playlist.piece(path) > 0) out.sendStatus("403 Forbidden") else out.sendFile(request, playlist.answer(path))
+        }.use { server ->
+            FfmpegDecoder.open("${server.base}/list.m3u8").use { decoder ->
+                val failure = runCatching { decodeAll(decoder) }.exceptionOrNull()
+                assertTrue("$failure", failure is StreamCutException)
+                assertEquals(4.0, decoder.positionMs / 1000.0, 0.1)
+            }
+        }
+    }
+
     @Test fun aSeekInAnHlsStreamLandsInALaterSegment() {
         val segment = TestAssets.file("gapless.mp3").readBytes()
         val segmentMs = FfmpegDecoder.open(TestAssets.file("gapless.mp3").path).use { it.info.durationMs }

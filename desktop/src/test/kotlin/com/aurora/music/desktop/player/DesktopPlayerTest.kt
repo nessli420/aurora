@@ -2,6 +2,7 @@ package com.aurora.music.desktop.player
 
 import com.aurora.music.data.CollectionShuffle
 import com.aurora.music.data.ListenBrainzScrobbler
+import com.aurora.music.data.PlaybackSourceIdentity
 import com.aurora.music.data.QueueStore
 import com.aurora.music.data.SavedQueue
 import com.aurora.music.data.SavedTrack
@@ -14,6 +15,7 @@ import com.aurora.music.desktop.audio.EngineEvent
 import com.aurora.music.desktop.audio.EnginePhase
 import com.aurora.music.desktop.audio.FakeBackend
 import com.aurora.music.desktop.audio.PlaybackEngine
+import com.aurora.music.desktop.audio.QueueEntry
 import com.aurora.music.desktop.audio.ShuffleTarget
 import com.aurora.music.desktop.audio.Tracks
 import com.aurora.music.desktop.audio.TransitionReason
@@ -668,8 +670,11 @@ class DesktopPlayerTest {
         settle()
         on { engine.events.tryEmit(EngineEvent.OutputFallback("Exclusive mode is unavailable")) }
         waitFor { messages.isNotEmpty() }
+        val song = song("a").copy(album = "", playbackSource = PlaybackSourceIdentity(providerLabel = "Jellyfin · home"))
+        on { engine.events.tryEmit(EngineEvent.ConnectionLost(QueueEntry(1, song))) }
+        waitFor { messages.size == 2 }
         job.cancel()
-        assertEquals(listOf("Exclusive mode is unavailable"), messages)
+        assertEquals(listOf("Exclusive mode is unavailable", "Lost the connection to Jellyfin · home."), messages)
     }
 
     @Test fun realEngineCarriesTheUiThroughTransitionsAndAnAccountSwitch() = Tracks().use { tracks ->

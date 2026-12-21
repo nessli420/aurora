@@ -4,6 +4,9 @@ import com.aurora.music.desktop.audio.decode.AudioTags
 import com.aurora.music.desktop.audio.decode.FfmpegDecoder
 import com.aurora.music.desktop.audio.decode.SampleKind
 import com.aurora.music.desktop.audio.decode.StreamInfo
+import com.aurora.music.ai.isDjSpeech
+import com.aurora.music.data.isRadio
+import com.aurora.music.model.Song
 import com.aurora.music.playback.PcmLevelMeter
 import com.aurora.music.playback.chain.ChainFormat
 import com.aurora.music.playback.chain.DspChain
@@ -15,12 +18,16 @@ import java.util.concurrent.atomic.AtomicBoolean
 internal const val BLOCK_FRAMES = 1024
 internal const val DECODE_FRAMES = 1024
 
+// the dj's spoken lines carry the radio prefix too, but they are short files
+internal fun Song.isStation() = isRadio() && !isDjSpeech()
+
 internal class OpenTrack(val entry: QueueEntry, val decoder: FfmpegDecoder, val interrupt: AtomicBoolean) {
     val info: StreamInfo = decoder.info
     val tags: AudioTags = decoder.tags
     val rate: Int = info.sampleRate
     val durationMs: Long = info.durationMs.takeIf { it > 0 } ?: (entry.song.durationSec * 1000L).takeIf { it > 0 } ?: -1
     val durationFrames: Long = if (durationMs > 0) durationMs * rate / 1000 else -1
+    val live: Boolean = entry.song.isStation() && durationMs <= 0
     val precision: SamplePrecision = info.sampleFormat.let { format ->
         when {
             format.kind == SampleKind.INTEGER && format.bits in 1..8 -> SamplePrecision.PCM_SIGNED_8
@@ -35,6 +42,12 @@ internal class OpenTrack(val entry: QueueEntry, val decoder: FfmpegDecoder, val 
     // a live stream has no places to go to
     private val places = info.seekable || durationMs > 0
     private var target = 0L
+    // a stream without a length just ends when its connection breaks, only too soon for the song
+    val cutShort: Boolean get() = decoder.overHttp && !info.seekable && !live && durationMs - decoder.positionMs > maxOf(5_000L, durationMs / 50)
+    // it ended on the way to the place it was meant to go to
+    val fellShort: Boolean get() = decoder.overHttp && !info.seekable && startFrame < target - 2 * rate
+    // how far it got since it was opened or last moved
+    val decodedMs: Long get() = (decoder.positionFrames - startFrame) * 1000 / rate
     private var gainMode = -1
     private var gain = 1.0
 

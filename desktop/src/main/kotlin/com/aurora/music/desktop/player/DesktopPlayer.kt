@@ -584,6 +584,9 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
             }
             EngineEvent.Ended -> if (_state.value.sleepEndOfTrack) sleepNow() else maybeAutoplay(engine.state.value)
             is EngineEvent.Failed -> _messages.tryEmit(event.failure.message)
+            is EngineEvent.ConnectionLost -> event.entry.song.let { song ->
+                _messages.tryEmit(appString(R.string.connect_error_lost, song.playbackSource?.providerLabel ?: song.album.ifBlank { song.title }))
+            }
             is EngineEvent.OutputFallback -> _messages.tryEmit(event.reason)
             is EngineEvent.HardwareVolumeChanged -> showVolume(volumePosition(event.gain))
         }

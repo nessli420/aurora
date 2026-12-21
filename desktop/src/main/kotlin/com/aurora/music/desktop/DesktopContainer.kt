@@ -229,13 +229,17 @@ class DesktopContainer(
                     ?.let { com.aurora.music.desktop.audio.ResolvedStream(it, userAgent = com.aurora.music.desktop.youtube.YoutubeResolver.USER_AGENT) } },
                     com.aurora.music.data.TrackChoices.matchKey(url)?.let { trackChoices.matchFor(it)?.soundcloudTrack },
                 ) { com.aurora.music.desktop.audio.ResolvedStream(it) }
-            } ?: throw java.io.IOException(appString(R.string.stand_in_skipped, song.title))
+            } ?: throw unplayable("www.youtube.com", appString(R.string.stand_in_skipped, song.title))
             url.startsWith("aurora-sc:") -> resolveSoundCloud(song)?.let { com.aurora.music.desktop.audio.ResolvedStream(it) }
-                ?: throw java.io.IOException("SoundCloud could not play ${song.title}")
+                ?: throw unplayable("api-v2.soundcloud.com", "SoundCloud could not play ${song.title}")
             // ffmpeg opens it itself
             else -> com.aurora.music.desktop.audio.StreamResolver.Default.resolve(song.copy(streamUrl = serverMedia.signed(url)))
         }
     }
+
+    // the lookups find nothing without a network either; with the lost connection as the cause the player waits for the song
+    private fun unplayable(host: String, message: String) =
+        java.io.IOException(message, runCatching { java.net.InetAddress.getByName(host) }.exceptionOrNull())
 
     private val squigBase = settingsStore.squigBaseUrl.stateIn(scope, SharingStarted.Eagerly, DEFAULT_SQUIG_BASE)
     private val squigTarget = settingsStore.squigTarget.stateIn(scope, SharingStarted.Eagerly, DEFAULT_SQUIG_TARGET)

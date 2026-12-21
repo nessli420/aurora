@@ -6,7 +6,9 @@ import com.aurora.music.desktop.audio.decode.DecoderException
 import com.aurora.music.desktop.audio.decode.DecoderInterruptedException
 import com.aurora.music.desktop.audio.decode.FfmpegDecoder
 import com.aurora.music.desktop.audio.decode.HttpOptions
+import com.aurora.music.desktop.audio.decode.StreamCutException
 import com.aurora.music.desktop.audio.decode.StreamInfo
+import com.aurora.music.desktop.audio.decode.isServerBusy
 import com.aurora.music.desktop.natives.AudioDevice
 import com.aurora.music.desktop.natives.DeviceEvent
 import com.aurora.music.desktop.natives.OutputEncoding
@@ -17,6 +19,7 @@ import com.aurora.music.mix.MixMath
 import com.aurora.music.model.Song
 import com.aurora.music.playback.ConvolutionPreparationState
 import com.aurora.music.playback.ImpulseResponse
+import com.aurora.music.playback.LostConnection
 import com.aurora.music.playback.PcmConstants
 import com.aurora.music.playback.PcmLevelMeter
 import com.aurora.music.playback.VisualizerController
@@ -41,6 +44,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.io.EOFException
 import java.nio.ByteBuffer
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.Executors
@@ -55,6 +59,7 @@ class DesktopPlaybackEngine(
     private val resolver: StreamResolver = StreamResolver.Default,
     config: EngineConfig = EngineConfig(),
     random: Random = Random.Default,
+    private val networkUp: () -> Boolean = ::hasNetworkRoute,
 ) : PlaybackEngine {
     @Volatile override var config: EngineConfig = config
         private set
@@ -142,6 +147,10 @@ class DesktopPlaybackEngine(
     private var failures = 0
     // what was heard when the last song failed; that it goes on playing says nothing about the songs after it
     private var failedWhile = 0L
+    // how often in a row a stream was asked for again since one last played on
+    private var lostTries = 0
+    private var broken: BrokenStream? = null
+    private var pausedAt = 0L
     private var blockUnity = true
     private var lastQuantized = false
     private var sleepPauseAt = -1L
@@ -270,11 +279,22 @@ class DesktopPlaybackEngine(
         if (queue.size == 0) return@post
         playWhenReady = true
         resetFailures()
+        val waited = pausedAt != 0L && System.nanoTime() - pausedAt > STATION_KEEPS_NANOS
+        pausedAt = 0
+        val track = primary?.track
         when {
             phase == EnginePhase.ENDED -> restart(queue.index, 0, TransitionReason.SEEK)
             phase == EnginePhase.IDLE && load == null && primary == null ->
                 restart(queue.index.coerceAtLeast(0), heardMarker?.startMs ?: 0, null)
-            else -> publish()
+            // a station hangs up on a listener who stops reading, and what is left of it is old by now
+            waited && track?.live == true -> {
+                track.interrupt.set(true)
+                restartAtHeard()
+            }
+            else -> {
+                load?.askNow()
+                publish()
+            }
         }
     }
 
@@ -439,8 +459,9 @@ class DesktopPlaybackEngine(
                 val now = System.nanoTime()
                 refreshStatus(now)
                 advanceTimeline(now)
+                askAgain(now)
                 val busy = pump()
-                if (playWhenReady) maybePrefetch()
+                if (playWhenReady) maybePrefetch(now)
                 if (playWhenReady && phase != EnginePhase.IDLE && now - publishedAt >= PUBLISH_NANOS) publish()
                 if (!busy && commands.isEmpty()) {
                     LockSupport.parkNanos(this, if (playWhenReady && phase != EnginePhase.IDLE) ACTIVE_PARK_NANOS else IDLE_PARK_NANOS)
@@ -465,6 +486,7 @@ class DesktopPlaybackEngine(
             val target = positionMs.coerceAtLeast(0)
             request.positionMs = target
             request.goesOn = false
+            request.askNow()
             heardMarker = heard.frozenAt(target)
             emit(EngineEvent.Discontinuity(entry, heard.startMs, target))
             publish()
@@ -473,7 +495,7 @@ class DesktopPlaybackEngine(
         restart(index, positionMs, TransitionReason.SEEK)
     }
 
-    private fun restart(index: Int, positionMs: Long, reason: TransitionReason?) {
+    private fun restart(index: Int, positionMs: Long, reason: TransitionReason?, afterMs: Long = 0) {
         val entry = queue.entries.getOrNull(index) ?: return
         restartPending = false
         val reuse = detachTrack(entry.uid)
@@ -493,7 +515,7 @@ class DesktopPlaybackEngine(
             master.endSleep()
             playWhenReady = false
         }
-        startLoad(entry, start, reuse, goesOn = reason == null)
+        startLoad(entry, start, reuse, goesOn = reason == null, afterMs)
         publish()
     }
 
@@ -601,17 +623,18 @@ class DesktopPlaybackEngine(
         renderMarker = null
         contentEnded = false
         endError = null
+        broken = null
         stalled = false
         sleepPauseAt = -1
         encoder.reset()
     }
 
-    private fun startLoad(entry: QueueEntry, positionMs: Long, reuse: OpenTrack?, goesOn: Boolean) {
+    private fun startLoad(entry: QueueEntry, positionMs: Long, reuse: OpenTrack?, goesOn: Boolean, afterMs: Long) {
         cancelLoad()
         val request = Load(entry, positionMs, reuse, goesOn)
         load = request
         phase = EnginePhase.BUFFERING
-        submit(request)
+        if (afterMs > 0 && reuse == null) request.askIn(afterMs) else submit(request)
     }
 
     private fun cancelLoad() {
@@ -624,8 +647,16 @@ class DesktopPlaybackEngine(
     private fun submit(request: Load) {
         loader.execute {
             val result = runCatching { prepare(request) }
-            if (closed) result.getOrNull()?.close() else deliver { onLoaded(request, result) }
+            val online = result.isSuccess || networkUp()
+            if (closed) result.getOrNull()?.close() else deliver { onLoaded(request, online, result) }
         }
+    }
+
+    private fun askAgain(now: Long) {
+        val request = load ?: return
+        if (request.askAt == 0L || now - request.askAt < 0) return
+        request.askAt = 0
+        submit(request)
     }
 
     private fun prepare(request: Load): OpenTrack {
@@ -642,7 +673,11 @@ class DesktopPlaybackEngine(
             if (request.interrupt.get()) throw DecoderInterruptedException()
             val track = open(request.entry, request.interrupt)
             try {
-                if (track.position { frameOf(request.positionMs, track.rate) }) return track
+                if (track.position { frameOf(request.positionMs, track.rate) }) {
+                    // the song played there before, so this time the connection broke on the way
+                    if (request.goesOn && track.fellShort) throw StreamCutException("The stream broke off")
+                    return track
+                }
             } catch (e: Exception) {
                 track.close()
                 throw e
@@ -653,15 +688,23 @@ class DesktopPlaybackEngine(
 
     private fun open(entry: QueueEntry, interrupt: AtomicBoolean): OpenTrack {
         val stream = resolver.resolve(entry.song)
-        return OpenTrack(entry, FfmpegDecoder.open(stream.url, HttpOptions(stream.headers, stream.userAgent), interrupt), interrupt)
+        val http = HttpOptions(stream.headers, stream.userAgent, retryConnect = false, live = entry.song.isStation())
+        return OpenTrack(entry, FfmpegDecoder.open(stream.url, http, interrupt), interrupt)
     }
 
-    private fun onLoaded(request: Load, result: Result<OpenTrack>) {
+    private fun onLoaded(request: Load, online: Boolean, result: Result<OpenTrack>) {
         if (load !== request) {
             result.getOrNull()?.close()
             return
         }
         val track = result.getOrElse {
+            request.track = null
+            val wait = patience(it, online, station = request.onAir)
+            if (wait != null) {
+                request.askIn(wait)
+                if (lostTries == SAY_LOST_AT && playWhenReady) emit(EngineEvent.ConnectionLost(request.entry))
+                return
+            }
             load = null
             return loadFailed(request.entry, it)
         }
@@ -669,6 +712,17 @@ class DesktopPlaybackEngine(
         if (!track.isAt(frameOf(request.positionMs, track.rate))) return submit(request)
         load = null
         begin(track, null)
+    }
+
+    // how long to wait before asking again for a stream that is only out of reach, or null when it can't be played.
+    // The count runs on over the next songs, so a server that stays away holds the queue up only once
+    private fun patience(error: Throwable, online: Boolean, station: Boolean = false): Long? {
+        val lost = station || LostConnection.isConnectionLoss(error)
+        val busy = !lost && isServerBusy(error)
+        if (busy && lostTries >= BUSY_TRIES) return null
+        val wait = LostConnection.retryDelayMs(error, lostTries + 1, online = !station && (online || !lost), status = if (busy) 503 else null)
+        if (wait != null) lostTries++
+        return wait
     }
 
     private fun loadFailed(entry: QueueEntry, cause: Throwable) {
@@ -808,6 +862,7 @@ class DesktopPlaybackEngine(
     }
 
     private fun pauseInternal() {
+        if (playWhenReady) pausedAt = System.nanoTime()
         playWhenReady = false
         master.cancelWake()
         master.endSleep()
@@ -846,6 +901,7 @@ class DesktopPlaybackEngine(
         val marker = heardMarker
         val heardMs = if (marker != null && marker.msPerFrame > 0) positionOf(marker, frames) - marker.startMs else 0
         if (failures > 0 && heardMs >= 1_000 && marker?.entry?.uid != failedWhile) resetFailures()
+        if (heardMs >= PLAYED_ON_MS && broken == null) lostTries = 0
         if (sleepPauseAt in 0..frames) {
             pauseInternal()
             restartAtHeard()
@@ -875,6 +931,7 @@ class DesktopPlaybackEngine(
             closeOutput()
             return begin(reopen.track, reopen.reason)
         }
+        broken?.let { if (reopenBroken(it)) return }
         endError?.let { return stopWithError(it) }
         val next = heardMarker?.entry?.let(::successorOf)
         if (next != null) return restart(queue.indexOf(next.uid), 0, TransitionReason.AUTO)
@@ -884,6 +941,21 @@ class DesktopPlaybackEngine(
         phase = EnginePhase.ENDED
         emit(EngineEvent.Ended)
         publish()
+    }
+
+    private fun reopenBroken(stream: BrokenStream): Boolean {
+        broken = null
+        val index = queue.indexOf(stream.entry.uid)
+        if (index < 0) return false
+        val heard = heardMarker?.entry?.uid == stream.entry.uid
+        // what was decoded has been heard by now, anything beyond it is only the effects ringing out
+        val position = if (heard) minOf(heardPositionMs(), stream.positionMs) else stream.positionMs
+        restart(index, position, if (heard) null else TransitionReason.AUTO, stream.afterMs)
+        load?.let {
+            it.goesOn = true
+            it.onAir = stream.station
+        }
+        return true
     }
 
     private fun pump(): Boolean {
@@ -970,7 +1042,25 @@ class DesktopPlaybackEngine(
             restartPending = true
             return
         }
+        if (cause is StreamCutException && deck.track?.let(::isOver) == true || breaksOff(deck, cause)) return
         failed(deck.track?.entry, PlaybackFailure(PlaybackFailure.Kind.DECODE, cause.message ?: appString(R.string.text_the_track_could_not_be_decoded_3a23e8)))
+    }
+
+    // a stream that stops at the same place a second time simply ends there
+    private fun isOver(track: OpenTrack) = lostTries > 0 && track.decodedMs < 1_000
+
+    // a stream that broke off is opened again where it stopped, once everything decoded so far has played out
+    private fun breaksOff(deck: Deck, cause: Exception): Boolean {
+        val track = deck.track ?: return false
+        if (deck === fading) return LostConnection.isConnectionLoss(cause)
+        // anything else gets one more try with a fresh link, as long as the song played on since the last one
+        val wait = patience(cause, online = true, station = track.live)
+            ?: if (track.decoder.overHttp && track.decodedMs >= PLAYED_ON_MS) 0 else return false
+        // ffmpeg already tried for a few seconds, so the first time there is nothing left to wait for
+        broken = BrokenStream(track.entry, if (track.live) 0 else track.decoder.positionMs, if (lostTries <= 1) 0 else wait, track.live)
+        track.interrupt.set(true)
+        deck.endInput()
+        return true
     }
 
     private fun failed(entry: QueueEntry?, failure: PlaybackFailure) {
@@ -984,6 +1074,9 @@ class DesktopPlaybackEngine(
 
     private fun advance(deck: Deck): Boolean {
         val track = deck.track ?: return false
+        // a station never ends by itself, its server only closed the connection
+        if (track.live && breaksOff(deck, EOFException())) return true
+        if (track.cutShort && deck !== fading && !isOver(track) && breaksOff(deck, StreamCutException("The stream broke off"))) return true
         val next = if (deck === fading || endError != null) null else successorOf(track.entry)
         if (next == null) {
             deck.endInput()
@@ -997,6 +1090,11 @@ class DesktopPlaybackEngine(
         val result = slot.result ?: return false
         prepared = null
         val incoming = result.getOrElse {
+            if (LostConnection.isConnectionLoss(it)) {
+                // this song plays out and the next one takes over as the one that waits for its connection
+                deck.endInput()
+                return true
+            }
             failed(next, PlaybackFailure(if (it is UnsupportedStreamException) PlaybackFailure.Kind.UNSUPPORTED_SOURCE
                 else PlaybackFailure.Kind.SOURCE_UNAVAILABLE, it.message ?: appString(R.string.text_the_track_could_not_be_opened_5719af)))
             return true
@@ -1130,12 +1228,16 @@ class DesktopPlaybackEngine(
 
     private fun gapFrames(sourceRate: Int): Int = if (config.gapless) 0 else GAP_MS * sourceRate / 1000
 
-    private fun maybePrefetch() {
+    private fun maybePrefetch(now: Long) {
         val deck = primary ?: return
         val track = deck.track ?: return
         if (deck.draining || load != null) return
         val next = successorOf(track.entry) ?: return
-        if (prepared?.entry?.uid == next.uid) return
+        val slot = prepared
+        if (slot?.entry?.uid == next.uid) {
+            if (!deck.decoderEnded && slot.worthAnotherTry(now)) prefetch(next, slot.tries + 1)
+            return
+        }
         if (!deck.decoderEnded) {
             val remaining = deck.remainingFrames ?: return
             if (remaining > framesFor(maxOf(PREFETCH_MS, config.crossfadeMs + CROSSFADE_PREFETCH_MS))) return
@@ -1143,14 +1245,14 @@ class DesktopPlaybackEngine(
         prefetch(next)
     }
 
-    private fun prefetch(entry: QueueEntry) {
+    private fun prefetch(entry: QueueEntry, tries: Int = 1) {
         cancelPrefetch()
-        val slot = Prefetch(entry)
+        val slot = Prefetch(entry, tries)
         prepared = slot
         loader.execute {
             val result = runCatching { open(entry, slot.interrupt) }
             if (closed) result.getOrNull()?.close()
-            else deliver { if (prepared === slot) slot.result = result else result.getOrNull()?.close() }
+            else deliver { if (prepared === slot) slot.finish(result) else result.getOrNull()?.close() }
         }
     }
 
@@ -1248,6 +1350,7 @@ class DesktopPlaybackEngine(
 
     private fun resetFailures() {
         failures = 0
+        lostTries = 0
         skipped.clear()
         skipVersion++
     }
@@ -1347,12 +1450,33 @@ class DesktopPlaybackEngine(
 
     private class Load(val entry: QueueEntry, @Volatile var positionMs: Long, @Volatile var track: OpenTrack?, @Volatile var goesOn: Boolean) {
         val interrupt = AtomicBoolean()
+        // when a stream out of reach is asked for again, 0 while the loader works on it
+        var askAt = 0L
+        // a station that was playing until now: whatever its server answers at the moment, it is waited for
+        var onAir = false
+
+        fun askIn(ms: Long) { askAt = System.nanoTime() + ms * 1_000_000 }
+        fun askNow() { if (askAt != 0L) askIn(0) }
     }
 
-    private class Prefetch(val entry: QueueEntry) {
+    private class Prefetch(val entry: QueueEntry, val tries: Int) {
         val interrupt = AtomicBoolean()
         var result: Result<OpenTrack>? = null
+            private set
+        private var finishedAt = 0L
+
+        fun finish(value: Result<OpenTrack>) {
+            result = value
+            finishedAt = System.nanoTime()
+        }
+
+        fun worthAnotherTry(now: Long): Boolean {
+            val cause = result?.exceptionOrNull() ?: return false
+            return cause !is UnsupportedStreamException && tries < PREFETCH_TRIES && now - finishedAt >= PREFETCH_RETRY_NANOS
+        }
     }
+
+    private class BrokenStream(val entry: QueueEntry, val positionMs: Long, val afterMs: Long, val station: Boolean)
 
     private class Crossfade(val frames: Long, val curve: String, val headroom: Boolean) {
         var elapsed = 0L
@@ -1370,6 +1494,13 @@ class DesktopPlaybackEngine(
         const val STALLED_READ_NANOS = 300_000_000L
         const val UNHEARD_MS = 2_000
         const val PREFETCH_MS = 20_000
+        const val PREFETCH_TRIES = 3
+        const val PREFETCH_RETRY_NANOS = 3_000_000_000L
+        // a server that answers with an error is not waited for as long as one that is gone
+        const val BUSY_TRIES = 3
+        const val SAY_LOST_AT = 2
+        const val PLAYED_ON_MS = 5_000
+        const val STATION_KEEPS_NANOS = 5_000_000_000L
         const val CROSSFADE_PREFETCH_MS = 15_000
         const val MIN_CROSSFADE_MS = 150
         const val SERVICE_ROUNDS = 8

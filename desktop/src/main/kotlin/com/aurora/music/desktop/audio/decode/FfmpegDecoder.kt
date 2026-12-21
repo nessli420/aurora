@@ -19,7 +19,6 @@ import org.bytedeco.ffmpeg.global.avcodec.avcodec_receive_frame
 import org.bytedeco.ffmpeg.global.avcodec.avcodec_send_packet
 import org.bytedeco.ffmpeg.global.avformat.AVSEEK_FLAG_BACKWARD
 import org.bytedeco.ffmpeg.global.avformat.AVSEEK_FLAG_BYTE
-import org.bytedeco.ffmpeg.global.avformat.av_read_frame
 import org.bytedeco.ffmpeg.global.avformat.av_seek_frame
 import org.bytedeco.ffmpeg.global.avutil.AVERROR_EAGAIN
 import org.bytedeco.ffmpeg.global.avutil.AVERROR_EOF
@@ -72,7 +71,7 @@ class FfmpegDecoder private constructor(
     @Volatile var streamTitle: String? = null
         private set
     // radio streams name their songs in icy metadata, which only comes over http
-    private val icy = input.overHttp
+    val overHttp: Boolean = input.overHttp
     private var titleCheckedAt = 0L
     private var cursor = 0L
     val positionFrames: Long get() = cursor - clipStart
@@ -215,9 +214,10 @@ class FfmpegDecoder private constructor(
 
     private fun feed() {
         while (true) {
-            val read = input.io { av_read_frame(input.format, packet) }
+            val read = input.readPacket(packet)
             if (read < 0) {
                 if (interrupt.get() || !input.endOfInput(read)) throw input.failure(read, "Could not read ${input.description}")
+                if (input.segmented && endsEarly()) throw StreamCutException("${input.description} ended early")
                 avcodec_send_packet(codec, null as AVPacket?)
                 return
             }
@@ -225,12 +225,18 @@ class FfmpegDecoder private constructor(
                 av_packet_unref(packet)
                 continue
             }
-            if (icy) checkTitle()
+            if (overHttp) checkTitle()
             val sent = avcodec_send_packet(codec, packet)
             av_packet_unref(packet)
             if (sent < 0 && sent != AVERROR_INVALIDDATA) throw input.failure(sent, "Could not decode ${input.description}")
             return
         }
+    }
+
+    // a playlist's segments that could not be fetched are left out, and then it ends as if all was well
+    private fun endsEarly(): Boolean {
+        val lengthMs = input.info.durationMs
+        return lengthMs > 0 && nextFrame * 1000 / rate < lengthMs - maxOf(EARLY_END_MS, lengthMs / 50)
     }
 
     private fun convert(): Boolean {
@@ -314,6 +320,7 @@ class FfmpegDecoder private constructor(
     }
 
     companion object {
+        private const val EARLY_END_MS = 5_000L
         private const val DROP_FRAMES = 4096
 
         fun open(source: String, http: HttpOptions = HttpOptions(), interrupt: AtomicBoolean = AtomicBoolean()): FfmpegDecoder {

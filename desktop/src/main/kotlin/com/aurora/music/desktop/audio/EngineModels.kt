@@ -74,6 +74,8 @@ sealed interface EngineEvent {
     data class Discontinuity(val entry: QueueEntry, val fromMs: Long, val toMs: Long) : EngineEvent
     data object Ended : EngineEvent
     data class Failed(val entry: QueueEntry?, val failure: PlaybackFailure) : EngineEvent
+    /** The song's stream is out of reach and playback waits for it to come back. */
+    data class ConnectionLost(val entry: QueueEntry) : EngineEvent
     data class OutputFallback(val reason: String) : EngineEvent
     data class HardwareVolumeChanged(val gain: Float) : EngineEvent
 }

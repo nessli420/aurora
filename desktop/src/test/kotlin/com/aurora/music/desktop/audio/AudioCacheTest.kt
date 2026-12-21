@@ -133,6 +133,41 @@ class AudioCacheTest {
         cache.close()
     }
 
+    @Test fun aDroppedConnectionOnlyDelaysTheDownload() {
+        val bytes = ByteArray(9 * 1024 * 1024) { (it * 31 % 251).toByte() }
+        files["/long.bin"] = bytes
+        val drops = java.util.concurrent.atomic.AtomicInteger(2)
+        val shaky = http.newBuilder().addInterceptor { chain ->
+            val later = chain.request().header("Range")?.startsWith("bytes=0-") == false
+            if (later && drops.getAndDecrement() > 0) throw java.net.SocketException("Connection reset")
+            chain.proceed(chain.request())
+        }.build()
+        AudioCache(temp.newFolder(), shaky, null).use { cache ->
+            runBlocking { cache.configure(AudioCachePrefs(enabled = true)) }
+            val song = song("long", "/long.bin")
+            assertArrayEquals(bytes, fetch(cache.resolve(song, upstream(song)).url))
+            awaitCached(cache, 1)
+            assertTrue(drops.get() <= 0)
+        }
+    }
+
+    @Test fun whoeverReadsAlongHearsOfALostConnectionAtOnce() {
+        val bytes = ByteArray(5 * 1024 * 1024) { (it * 31 % 251).toByte() }
+        files["/long.bin"] = bytes
+        val dead = http.newBuilder().addInterceptor { chain ->
+            if (chain.request().header("Range")?.startsWith("bytes=0-") == false) throw java.net.SocketException("Connection reset")
+            chain.proceed(chain.request())
+        }.build()
+        AudioCache(temp.newFolder(), dead, null).use { cache ->
+            runBlocking { cache.configure(AudioCachePrefs(enabled = true)) }
+            val song = song("long", "/long.bin")
+            val url = cache.resolve(song, upstream(song)).url
+            val started = System.nanoTime()
+            assertTrue(runCatching { fetch(url) }.exceptionOrNull() is java.io.IOException)
+            assertTrue((System.nanoTime() - started) / 1_000_000 < 900)
+        }
+    }
+
     @Test fun servesRangesWhileDownloading() {
         val bytes = ByteArray(9 * 1024 * 1024) { (it * 31 % 251).toByte() }
         files["/big.bin"] = bytes

@@ -10,6 +10,7 @@ import com.aurora.music.data.rules.RuleSource
 import com.aurora.music.desktop.platform.desktopFileUri
 import com.aurora.music.model.Song
 import com.aurora.music.model.SpokenPart
+import com.aurora.music.playback.LostConnection
 import com.aurora.music.util.AppLog
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
@@ -301,6 +302,8 @@ class AudioCache(
         @Volatile private var written = 0L
         @Volatile private var failed = false
         @Volatile private var cancelled = false
+        // between two tries of a dropped connection; whoever reads along should hear of it instead of waiting too
+        @Volatile private var waiting = false
         @Volatile var finished = false
             private set
         @Volatile private var started = false
@@ -331,44 +334,41 @@ class AudioCache(
         fun covers(position: Long): Boolean = !failed && !cancelled && position < length && position <= written + LOOKAHEAD
 
         fun awaitBeyond(position: Long): Long = synchronized(lock) {
-            while (written <= position && !failed && !cancelled && !finished) lock.wait(250)
+            while (written <= position && !failed && !cancelled && !finished && !waiting) lock.wait(250)
             if (failed || cancelled) minOf(written, position) else written
         }
 
         private fun signal() = synchronized(lock) { lock.notifyAll() }
 
+        private fun pause(ms: Long) = synchronized(lock) {
+            waiting = true
+            lock.notifyAll()
+            val until = System.nanoTime() + ms * 1_000_000
+            while (!cancelled) {
+                val left = (until - System.nanoTime()) / 1_000_000
+                if (left <= 0) break
+                lock.wait(left)
+            }
+            waiting = false
+        }
+
         private fun run() {
             try {
                 RandomAccessFile(file, "rw").use { out ->
                     out.setLength(0)
-                    var position = 0L
-                    val buffer = ByteArray(64 * 1024)
-                    while (!cancelled && (length < 0 || position < length)) {
-                        val request = request("bytes=$position-${position + CHUNK - 1}")
-                        http.newCall(request).execute().use { response ->
-                            if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
-                            val body = response.body ?: throw IOException("Empty response")
-                            if (length < 0) {
-                                contentType = response.header("Content-Type")
-                                val total = if (response.code == 206) response.header("Content-Range")?.substringAfterLast('/')?.toLongOrNull()
-                                    else body.contentLength().takeIf { it > 0 }
-                                if (total == null || total <= 0 || total > limitOf(prefs)) throw IOException("Not cacheable")
-                                length = total
-                                signal()
-                            } else if (response.code != 206) throw IOException("Range ignored mid download")
-                            body.byteStream().use { input ->
-                                while (!cancelled) {
-                                    val count = input.read(buffer)
-                                    if (count < 0) break
-                                    out.write(buffer, 0, count)
-                                    position += count
-                                    written = position
-                                    signal()
-                                }
-                            }
+                    var tries = 0
+                    while (!cancelled && (length < 0 || written < length)) {
+                        val before = written
+                        try {
+                            fetch(out)
+                        } catch (e: IOException) {
+                            if (written > before) tries = 0
+                            // a dropped connection costs a pause, not the song. Without a first answer the player asks the source itself
+                            val wait = if (length < 0) null else LostConnection.retryDelayMs(e, ++tries, online = true, (e as? HttpError)?.code)
+                            pause(wait ?: throw e)
                         }
                     }
-                    if (cancelled || position != length) throw IOException("Incomplete")
+                    if (cancelled || written != length) throw IOException("Incomplete")
                 }
                 if (epoch != generation.get() || !prefs.enabled) throw IOException("Cache cleared")
                 File(root, "$key.$RECORD").writeText(gson.toJson(record.copy(length = length)))
@@ -385,7 +385,34 @@ class AudioCache(
                 downloads.remove(key, this)
             }
         }
+
+        private fun fetch(out: RandomAccessFile) {
+            http.newCall(request("bytes=$written-${written + CHUNK - 1}")).execute().use { response ->
+                if (!response.isSuccessful) throw HttpError(response.code)
+                val body = response.body ?: throw IOException("Empty response")
+                if (length < 0) {
+                    contentType = response.header("Content-Type")
+                    val total = if (response.code == 206) response.header("Content-Range")?.substringAfterLast('/')?.toLongOrNull()
+                        else body.contentLength().takeIf { it > 0 }
+                    if (total == null || total <= 0 || total > limitOf(prefs)) throw IOException("Not cacheable")
+                    length = total
+                    signal()
+                } else if (response.code != 206) throw IOException("Range ignored mid download")
+                val buffer = ByteArray(64 * 1024)
+                body.byteStream().use { input ->
+                    while (!cancelled) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        out.write(buffer, 0, count)
+                        written += count
+                        signal()
+                    }
+                }
+            }
+        }
     }
+
+    private class HttpError(val code: Int) : IOException("HTTP $code")
 
     private data class Record(
         val id: String? = null, val title: String? = null, val artist: String? = null, val album: String? = null,

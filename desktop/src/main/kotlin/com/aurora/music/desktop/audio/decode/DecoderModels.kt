@@ -1,5 +1,6 @@
 package com.aurora.music.desktop.audio.decode
 
+import java.io.EOFException
 import java.io.IOException
 
 enum class SampleKind { INTEGER, FLOAT, LOSSY }
@@ -42,8 +43,12 @@ data class HttpOptions(
     val userAgent: String? = null,
     val timeoutMs: Int = 15_000,
     val reconnect: Boolean = true,
+    // whoever waits for a lost connection itself wants to know at once, ffmpeg alone would try to connect for half a minute
+    val retryConnect: Boolean = true,
     // youtube throttles one long download of a file but serves ranged requests at full speed; never for live streams
     val rangedRequests: Boolean = false,
+    // a station has no length and no place to go back to, so a dropped connection just starts a new one
+    val live: Boolean = false,
 ) {
     init {
         require(timeoutMs > 0)
@@ -55,6 +60,9 @@ data class HttpOptions(
 
 class ProbeResult(val info: StreamInfo, val tags: AudioTags, val cover: ByteArray?)
 
-open class DecoderException(message: String, val code: Int = 0) : IOException(message)
+open class DecoderException(message: String, val code: Int = 0, cause: Throwable? = null) : IOException(message, cause)
 
 class DecoderInterruptedException : DecoderException("Decoding was interrupted")
+
+/** A stream that ended well before its length, because the connection or the links to its segments were gone. */
+class StreamCutException(message: String) : DecoderException(message, cause = EOFException())
