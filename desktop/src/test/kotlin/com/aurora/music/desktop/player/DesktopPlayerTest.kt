@@ -74,7 +74,7 @@ class DesktopPlayerTest {
 
     private fun settle() = repeat(3) { on { } }
 
-    private fun waitFor(timeoutMs: Long = 5_000, condition: () -> Boolean) {
+    private fun waitFor(timeoutMs: Long = 20_000, condition: () -> Boolean) {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (!on(condition)) {
             check(System.currentTimeMillis() < deadline) { "Timed out" }

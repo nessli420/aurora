@@ -155,8 +155,9 @@ internal class ShellScene(
 
     fun settle(realMillis: Long = 600): Image {
         val until = System.currentTimeMillis() + realMillis
+        val shown = ui.millis + realMillis // a busy computer draws fewer frames, so animations get their full time too
         var image = ui.frame(32)
-        while (System.currentTimeMillis() < until) {
+        while (System.currentTimeMillis() < until || ui.millis < shown) {
             Thread.sleep(15)
             image = ui.frame(32)
         }

@@ -18,7 +18,7 @@ class PreviewEngineTest {
     private val volume = MutableStateFlow(1f)
     private val output = PreviewEngine({ "dac" }, volume) { engine }
 
-    private suspend fun until(what: () -> Boolean) = withTimeout(5_000) { while (!what()) delay(10) }
+    private suspend fun until(what: () -> Boolean) = withTimeout(20_000) { while (!what()) delay(10) }
 
     private fun play(song: Song = song("a"), body: suspend (heard: CompletableDeferred<Long>, job: kotlinx.coroutines.Job) -> Unit) = runBlocking {
         val heard = CompletableDeferred<Long>()

@@ -46,7 +46,8 @@ class CoverHoverAccentTest {
         }.use { scene ->
             fun settle(realMillis: Long) {
                 val until = System.currentTimeMillis() + realMillis
-                while (System.currentTimeMillis() < until) {
+                val shown = scene.millis + realMillis
+                while (System.currentTimeMillis() < until || scene.millis < shown) {
                     Thread.sleep(15)
                     scene.frame(32)
                 }

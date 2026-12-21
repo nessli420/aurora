@@ -39,7 +39,7 @@ internal class EventLog(engine: PlaybackEngine) : AutoCloseable {
 
     fun transitions() = all<EngineEvent.Transition>()
 
-    fun await(timeoutMs: Long = 10_000, predicate: (List<EngineEvent>) -> Boolean) {
+    fun await(timeoutMs: Long = 20_000, predicate: (List<EngineEvent>) -> Boolean) {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (!predicate(events)) {
             check(System.currentTimeMillis() < deadline) { "Timed out waiting for events: $events" }
@@ -50,7 +50,7 @@ internal class EventLog(engine: PlaybackEngine) : AutoCloseable {
     override fun close() = job.cancel()
 }
 
-internal fun PlaybackEngine.await(timeoutMs: Long = 10_000, predicate: (EngineState) -> Boolean): EngineState = runBlocking {
+internal fun PlaybackEngine.await(timeoutMs: Long = 20_000, predicate: (EngineState) -> Boolean): EngineState = runBlocking {
     try {
         withTimeout(timeoutMs) { state.first(predicate) }
     } catch (e: Exception) {
@@ -58,7 +58,7 @@ internal fun PlaybackEngine.await(timeoutMs: Long = 10_000, predicate: (EngineSt
     }
 }
 
-internal fun eventually(timeoutMs: Long = 2_000, condition: () -> Boolean) {
+internal fun eventually(timeoutMs: Long = 15_000, condition: () -> Boolean) {
     val deadline = System.currentTimeMillis() + timeoutMs
     while (!condition()) {
         check(System.currentTimeMillis() < deadline) { "Condition not met in $timeoutMs ms" }

@@ -352,7 +352,7 @@ class DesktopPlaybackEngineTest {
             assertEquals(1, log.all<EngineEvent.Discontinuity>().size)
         }
         assertArrayEquals(floats(samples + samples, 16), backend.last.heardFloats(), 0f)
-        eventually { backend.awake.last() == false }
+        eventually { backend.awake.lastOrNull() == false }
     }
 
     @Test fun failingItemsAreSkippedAndConsecutiveFailuresStop() {
@@ -375,6 +375,7 @@ class DesktopPlaybackEngineTest {
             val stopped = engine.await { it.error != null }
             assertEquals(EnginePhase.IDLE, stopped.phase)
             assertFalse(stopped.playWhenReady)
+            log.await { events -> events.count { it is EngineEvent.Failed } >= 5 }
             assertEquals(5, log.all<EngineEvent.Failed>().size)
         }
     }
@@ -560,7 +561,7 @@ class DesktopPlaybackEngineTest {
             val state = engine.await { !it.playWhenReady && it.phase == EnginePhase.READY && it.output?.deviceId == "speakers" }
             assertNotNull(state.output?.fallbackReason)
             log.await { events -> events.any { it is EngineEvent.OutputFallback } }
-            eventually { backend.awake.last() == false }
+            eventually { backend.awake.lastOrNull() == false }
             backend.fire(DeviceEvent.Added("dac"))
             val back = engine.await { it.phase == EnginePhase.READY && it.output?.deviceId == "dac" }
             assertNull(back.output?.fallbackReason)

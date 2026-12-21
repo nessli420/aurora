@@ -173,9 +173,10 @@ internal class Harness(private val width: Int, private val height: Int, dark: Bo
     fun frame(millis: Long = 16): Image = ui.frame(millis)
 
     fun settle(millis: Long = 900): Image {
-        var image = ui.frame(50)
         val end = System.currentTimeMillis() + millis
-        while (System.currentTimeMillis() < end) {
+        val shown = ui.millis + millis // a busy computer draws fewer frames, so animations get their full time too
+        var image = ui.frame(50)
+        while (System.currentTimeMillis() < end || ui.millis < shown) {
             Thread.sleep(40)
             image = ui.frame(50)
         }

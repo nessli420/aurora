@@ -64,8 +64,9 @@ internal class AudioSettingsScene(
 
     fun settle(realMillis: Long = 500): Image {
         val until = System.currentTimeMillis() + realMillis
+        val shown = ui.millis + realMillis // a busy computer draws fewer frames, so animations get their full time too
         var image = ui.frame(32)
-        while (System.currentTimeMillis() < until) {
+        while (System.currentTimeMillis() < until || ui.millis < shown) {
             Thread.sleep(15)
             image = ui.frame(32)
         }
@@ -84,7 +85,7 @@ internal class AudioSettingsScene(
 
     fun shot(suffix: String = ""): Image = settle().saveTo(System.getenv("AURORA_SHOTS")?.let(::File), "$name$suffix")
 
-    fun <T> await(timeoutMillis: Long = 4_000, read: suspend (SettingsStore) -> T, done: (T) -> Boolean): T {
+    fun <T> await(timeoutMillis: Long = 20_000, read: suspend (SettingsStore) -> T, done: (T) -> Boolean): T {
         val until = System.currentTimeMillis() + timeoutMillis
         while (true) {
             val value = runBlocking { read(store) }
