@@ -107,7 +107,8 @@ class RawDsdAudioSink(delegate: AudioSink, private val wire: DsdWireFormat,
         if (drain()) queue?.end()
     }
     override fun isEnded() = queue == null || ending && queue?.finished == true
-    override fun hasPendingData() = output?.hasRemaining() == true || queue?.pending == true || inputBytes > 0 && !isEnded()
+    override fun hasPendingData() = output?.hasRemaining() == true || queue?.pending == true ||
+        (transport?.status()?.pendingFrames ?: 0L) > 0 || ending && !isEnded()
     override fun getCurrentPositionUs(sourceEnded: Boolean): Long {
         if (firstUs == C.TIME_UNSET || evidence.carrierRate <= 0) return AudioSink.CURRENT_POSITION_NOT_SET
         val source = checkNotNull(DsdSourceInfo.from(format))

@@ -137,7 +137,8 @@ class GaplessAudioSink(
             buffer.position(buffer.position() + frames * frameBytes)
             t.queue(block, 0, frames)
             source += frames
-            if (!drain()) return !buffer.hasRemaining()
+            // even with the whole buffer taken: only another call passes on what the inner sink had no room for
+            if (!drain()) return false
         }
         return true
     }
@@ -216,8 +217,10 @@ class GaplessAudioSink(
     override fun isEnded(): Boolean = if (inert) super.isEnded()
         else pending == null && !staging.hasRemaining() && trimmer?.holding != true && super.isEnded()
 
+    // the tail held back for the next join doesn't count: it only plays once more audio or the end comes, and a player
+    // told otherwise would stay on "playing" in silence when a stream dries up, and never report why
     override fun hasPendingData(): Boolean = if (inert) super.hasPendingData()
-        else staging.hasRemaining() || trimmer?.holding == true || super.hasPendingData()
+        else staging.hasRemaining() || (trimmer?.available ?: 0) > 0 || super.hasPendingData()
 
     override fun setSkipSilenceEnabled(skipSilenceEnabled: Boolean) {
         if (inert) return super.setSkipSilenceEnabled(skipSilenceEnabled)

@@ -139,8 +139,9 @@ class ProcessedUsbAudioSink(
 
     override fun playToEndOfStream() { if (queue == null) super.playToEndOfStream() else endUsb() }
     override fun isEnded(): Boolean = if (queue == null) super.isEnded() else queueEnded && queue?.finished == true
+    // what the converter still has to play; a dried-up stream has to show as buffering, not as playing
     override fun hasPendingData(): Boolean = if (queue == null) super.hasPendingData() else
-        queue?.pending == true || (inputSeen && !isEnded())
+        queue?.pending == true || (transport?.status()?.pendingFrames ?: 0L) > 0 || (ending && !isEnded())
 
     override fun getCurrentPositionUs(sourceEnded: Boolean): Long {
         if (queue == null) return super.getCurrentPositionUs(sourceEnded)

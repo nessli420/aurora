@@ -327,8 +327,9 @@ class PrecisionAudioSink(
     override fun isEnded(): Boolean = streamEnded && !output.hasRemaining() &&
         (!activePrecision || processor.isEnded && rateConverter?.isEnded != false) && super.isEnded()
 
-    override fun hasPendingData(): Boolean = output.hasRemaining() ||
-        (activePrecision && (processor.hasPendingData || (rateConverter?.bufferedFrames ?: 0) > 0)) || super.hasPendingData()
+    // a part-filled block and the resampler's delay wait for more input, so they only count once the stream is ending
+    override fun hasPendingData(): Boolean = output.hasRemaining() || (activePrecision && processorEos &&
+        (processor.hasPendingData || (rateConverter?.bufferedFrames ?: 0) > 0)) || super.hasPendingData()
 
     override fun handleDiscontinuity() { discontinuityPending = true }
 
