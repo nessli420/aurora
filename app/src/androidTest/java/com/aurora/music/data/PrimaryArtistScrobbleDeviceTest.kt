@@ -58,9 +58,11 @@ class PrimaryArtistScrobbleDeviceTest {
             store.setLastfmEnabled(true)
             store.saveListenBrainz("test-token", "Test")
             store.setListenBrainzEnabled(true)
-            val lastfm = LastfmScrobbler(store, scope) { key, secret -> LastfmClient(key, secret, http) }
+            val lastfm = LastfmScrobbler(store, scope, { key, secret -> LastfmClient(key, secret, http) })
             val listenBrainz = ListenBrainzScrobbler(store, scope, ListenBrainzClient(http))
             withTimeout(5_000) { while (!lastfm.configured || !lastfm.isConnected || !listenBrainz.isConnected) delay(10) }
+            // the queue drops listens the services would refuse for being too old
+            val startedAt = System.currentTimeMillis() / 1000 - 180
             val defaults = ArtistSeparators()
             val keepBand = ArtistSeparators(defaults.rules!!.map {
                 if (it.text in listOf(",", "&")) it.copy(match = SeparatorMatch.OFF) else it
@@ -78,16 +80,16 @@ class PrimaryArtistScrobbleDeviceTest {
                 store.setArtistSeparators(rules)
                 val song = Song("test", "Test track", credit, "Test album", "", 120)
                 lastfm.nowPlaying(song)
-                lastfm.scrobble(song, 1_700_000_000_000L)
+                lastfm.scrobble(song, startedAt * 1000)
                 listenBrainz.nowPlaying(song)
-                listenBrainz.scrobble(song, 1_700_000_000_000L)
+                listenBrainz.scrobble(song, startedAt * 1000)
                 val sent = List(4) { requireNotNull(requests.poll(10, TimeUnit.SECONDS)) { "Missing scrobble request for $credit" } }
                 assertEquals(setOf("track.updateNowPlaying", "track.scrobble", "playing_now", "single"), sent.map { it["method"] }.toSet())
                 sent.forEach {
                     assertEquals(primary, it["artist"])
                     assertEquals(song.title, it["track"])
                     assertEquals(song.album, it["album"])
-                    if (it["method"] in setOf("track.scrobble", "single")) assertEquals("1700000000", it["timestamp"])
+                    if (it["method"] in setOf("track.scrobble", "single")) assertEquals("$startedAt", it["timestamp"])
                 }
                 assertEquals(credit, song.artist)
                 assertTrue(requests.isEmpty())
