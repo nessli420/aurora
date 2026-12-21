@@ -24,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -43,11 +44,13 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowState
@@ -75,29 +78,37 @@ internal val MacLightsWidth = 78.dp
 
 private enum class Glyph { MINIMIZE, MAXIMIZE, RESTORE, CLOSE }
 
+// the window's frame doesn't turn around with the language: windows and x11 expect the buttons and edges on the same side as always
+@Composable
+private fun FrameSides(content: @Composable () -> Unit) =
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr, content = content)
+
 // caption: windows keeps its native frame and handles the drag area and maximize button itself; null means compose moves the window
 @Composable
 fun TitleBar(window: ComposeWindow, state: WindowState, caption: CaptionFrame?, onClose: () -> Unit) {
+    if (caption != null) DisposableEffect(caption) { onDispose { caption.bar = CaptionFrame.Bar() } }
+    TitleBarContent(state, if (caption == null) Modifier.windowDrag(window, X11MoveResize.MOVE) else null, onClose,
+        nativeHover = caption?.maximizeHovered == true, nativePress = caption?.maximizePressed == true) { caption?.bar = it }
+}
+
+// drag: what moves the window, null when the native frame does it
+@Composable
+internal fun TitleBarContent(state: WindowState, drag: Modifier?, onClose: () -> Unit, nativeHover: Boolean = false, nativePress: Boolean = false,
+    onBar: (CaptionFrame.Bar) -> Unit = {}) = FrameSides {
     val focused = LocalWindowInfo.current.isWindowFocused
     val ink = MaterialTheme.colorScheme.onBackground.copy(alpha = if (focused) 0.9f else 0.45f)
     val maximized = state.placement == WindowPlacement.Maximized
-    val toggle = { state.placement = if (maximized) WindowPlacement.Floating else WindowPlacement.Maximized }
     val button = with(LocalDensity.current) { ButtonWidth.roundToPx() }
-    if (caption != null) DisposableEffect(caption) { onDispose { caption.bar = CaptionFrame.Bar() } }
     Row(
-        Modifier.fillMaxWidth().height(BarHeight).then(
-            if (caption == null) Modifier else Modifier.onGloballyPositioned { bar ->
-                val right = bar.boundsInWindow().right.roundToInt()
-                caption.bar = CaptionFrame.Bar(bar.size.height, right - 3 * button until right, right - 2 * button until right - button)
-            },
-        ),
+        Modifier.fillMaxWidth().height(BarHeight).onGloballyPositioned { bar ->
+            val right = bar.boundsInWindow().right.roundToInt()
+            onBar(CaptionFrame.Bar(bar.size.height, right - 3 * button until right, right - 2 * button until right - button))
+        },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
-            Modifier.weight(1f).fillMaxHeight().then(
-                if (caption != null) Modifier
-                else Modifier.windowDrag(window, X11MoveResize.MOVE).pointerInput(Unit) { detectTapGestures(onDoubleTap = { toggle() }) },
-            ).padding(start = 14.dp),
+            Modifier.weight(1f).fillMaxHeight().then(drag?.pointerInput(state) { detectTapGestures(onDoubleTap = { state.toggleMaximized() }) } ?: Modifier)
+                .padding(start = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(rememberVectorPainter(AuroraLogo), null, tint = MaterialTheme.colorScheme.primary.copy(alpha = if (focused) 1f else 0.5f), modifier = Modifier.size(15.dp))
@@ -108,7 +119,7 @@ fun TitleBar(window: ComposeWindow, state: WindowState, caption: CaptionFrame?, 
         CaptionButton(
             if (maximized) Glyph.RESTORE else Glyph.MAXIMIZE,
             appString(if (maximized) R.string.window_restore else R.string.window_maximize), ink,
-            nativeHover = caption?.maximizeHovered == true, nativePress = caption?.maximizePressed == true, onClick = toggle,
+            nativeHover = nativeHover, nativePress = nativePress, onClick = { state.toggleMaximized() },
         )
         CaptionButton(Glyph.CLOSE, appString(R.string.text_close_bbfa77), ink, onClick = onClose)
     }
@@ -117,13 +128,16 @@ fun TitleBar(window: ComposeWindow, state: WindowState, caption: CaptionFrame?, 
 // macos: the system's own traffic lights sit on the left of this bar (MacTitleBar.install), so it only adds the logo and name
 @Composable
 fun MacTitleBar(window: ComposeWindow, state: WindowState) {
-    val toggle = { state.placement = if (state.placement == WindowPlacement.Maximized) WindowPlacement.Floating else WindowPlacement.Maximized }
     // the transparent native bar normally takes the drag and the double click itself; these only act if it lets them through
-    MacTitleBarContent(Modifier.windowDrag(window, X11MoveResize.MOVE).pointerInput(Unit) { detectTapGestures(onDoubleTap = { toggle() }) })
+    MacTitleBarContent(Modifier.windowDrag(window, X11MoveResize.MOVE).pointerInput(state) { detectTapGestures(onDoubleTap = { state.toggleMaximized() }) })
+}
+
+private fun WindowState.toggleMaximized() {
+    placement = if (placement == WindowPlacement.Maximized) WindowPlacement.Floating else WindowPlacement.Maximized
 }
 
 @Composable
-internal fun MacTitleBarContent(modifier: Modifier = Modifier) {
+internal fun MacTitleBarContent(modifier: Modifier = Modifier) = FrameSides {
     val focused = LocalWindowInfo.current.isWindowFocused
     Row(modifier.fillMaxWidth().height(MacBarHeight).padding(start = MacLightsWidth), verticalAlignment = Alignment.CenterVertically) {
         Icon(rememberVectorPainter(AuroraLogo), null, tint = MaterialTheme.colorScheme.primary.copy(alpha = if (focused) 1f else 0.5f), modifier = Modifier.size(14.dp))
@@ -183,7 +197,7 @@ private fun DrawScope.drawGlyph(glyph: Glyph, color: Color) {
 
 // linux: an undecorated window has no frame to grab, so its edges resize it
 @Composable
-fun WindowResizeEdges(window: ComposeWindow) {
+fun WindowResizeEdges(window: ComposeWindow) = FrameSides {
     val edge = 5.dp
     val corner = 10.dp
     Box(Modifier.fillMaxSize()) {

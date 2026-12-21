@@ -12,10 +12,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.aurora.music.data.ThemeMode
 import com.aurora.music.data.ThemeStyle
@@ -63,6 +66,22 @@ class MacTitleBarTest {
             val bottom = bar.maxOf { it.second }
             assertTrue("nothing under the traffic lights: logo starts at $left", left >= MacLightsWidth.value.toInt())
             assertTrue("logo and name sit inside the 28pt native bar: $top..$bottom", top > 0 && bottom < MacBarHeight.value.toInt())
+        }
+    }
+
+    @Test fun theLogoStaysNextToTheTrafficLightsInArabic() {
+        EdtScene(720, 40) {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                AuroraTheme(UiPrefs(themeMode = ThemeMode.LIGHT)) {
+                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { MacTitleBarContent() }
+                }
+            }
+        }.use { scene ->
+            scene.frame(16)
+            val bitmap = Bitmap.makeFromImage(scene.frame(16))
+            val background = bitmap.getColor(719, 39)
+            val ink = (0 until 720).filter { x -> (0 until 28).any { y -> bitmap.getColor(x, y) != background } }
+            assertTrue("logo and name at ${ink.firstOrNull()}..${ink.lastOrNull()}", ink.isNotEmpty() && ink.first() >= MacLightsWidth.value.toInt() && ink.last() < 360)
         }
     }
 
