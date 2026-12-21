@@ -114,4 +114,5 @@
     <string name="discord_not_running_desktop" formatted="false">"Discord نہیں چل رہا"</string>
     <string name="discord_without_app_desktop" formatted="false">"Discord ایپ کے بغیر"</string>
     <string name="discord_without_app_summary_desktop" formatted="false">"صرف تب ضروری ہے جب اس کمپیوٹر پر Discord ایپ نہ چل رہی ہو"</string>
+    <string name="whats_new_radio_body_desktop" formatted="false">"\u2067جو اسٹیشن گانوں کے نام بھیجتے ہیں وہ اب پلیئر میں گانا اور فنکار دکھاتے ہیں۔ گانا تلاش کرنے اور اسے کسی پلے لسٹ میں محفوظ کرنے کے لیے عنوان پر کلک کریں۔\u2069"</string>
 </resources>

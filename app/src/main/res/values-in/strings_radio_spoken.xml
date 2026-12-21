@@ -12,8 +12,9 @@
     <string name="whats_new_radio_body">"Stasiun yang mengirim judul lagu kini menampilkan lagu dan artisnya di pemutar dan notifikasi. Ketuk judulnya untuk mencari lagu itu dan menyimpannya ke playlist."</string>
     <string name="whats_new_audiobookshelf_title">"Audiobookshelf"</string>
     <string name="whats_new_audiobookshelf_body">"Tambahkan server Audiobookshelf-mu di Akun untuk mendengarkan buku audio dan podcast-nya. Buku mendapat rak Buku audio sendiri di pustakamu, acara muncul di Podcast dengan episode terbaru di atas, dan setiap buku atau episode bisa ditandai selesai dari menunya."</string>
+    <string name="car_liked">Disukai</string>
     <string name="whats_new_car_title">"Lebih banyak di Android Auto"</string>
-    <string name="whats_new_car_body">"Radio, podcast, dan buku audio kini punya tempat sendiri di Android Auto. Buku dan episode berlanjut dari posisi terakhirmu, lengkap dengan tombol lompat dan Tandai selesai."</string>
+    <string name="whats_new_car_body">"Radio, podcast, dan buku audio kini punya tempat sendiri di Android Auto. Buku dan episode berlanjut dari posisi terakhirmu, lengkap dengan tombol lompat. Yang dari Audiobookshelf juga punya tombol Tandai selesai."</string>
     <plurals name="spoken_book_count">
         <item quantity="one">%1$d buku</item>
         <item quantity="other">%1$d buku</item>

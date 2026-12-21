@@ -114,4 +114,5 @@
     <string name="discord_not_running_desktop" formatted="false">"Discord가 실행 중이 아닙니다"</string>
     <string name="discord_without_app_desktop" formatted="false">"Discord 앱 없이"</string>
     <string name="discord_without_app_summary_desktop" formatted="false">"이 컴퓨터에서 Discord 앱이 실행 중이 아닐 때만 필요합니다"</string>
+    <string name="whats_new_radio_body_desktop" formatted="false">"곡 제목을 보내는 방송국은 이제 플레이어에 곡과 아티스트를 표시합니다. 제목을 클릭하면 곡을 찾아 플레이리스트에 저장할 수 있습니다."</string>
 </resources>

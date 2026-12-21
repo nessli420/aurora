@@ -114,4 +114,5 @@
     <string name="discord_not_running_desktop" formatted="false">"Discord tidak berjalan"</string>
     <string name="discord_without_app_desktop" formatted="false">"Tanpa aplikasi Discord"</string>
     <string name="discord_without_app_summary_desktop" formatted="false">"Hanya diperlukan jika aplikasi Discord tidak berjalan di komputer ini"</string>
+    <string name="whats_new_radio_body_desktop" formatted="false">"Stasiun yang mengirim judul lagu kini menampilkan lagu dan artisnya di pemutar. Klik judulnya untuk mencari lagu itu dan menyimpannya ke playlist."</string>
 </resources>

@@ -114,4 +114,5 @@
     <string name="discord_not_running_desktop" formatted="false">"Discord لا يعمل"</string>
     <string name="discord_without_app_desktop" formatted="false">"بدون تطبيق Discord"</string>
     <string name="discord_without_app_summary_desktop" formatted="false">"مطلوب فقط عندما لا يعمل تطبيق Discord على هذا الكمبيوتر"</string>
+    <string name="whats_new_radio_body_desktop" formatted="false">"\u2067تعرض المحطات التي ترسل عناوين الأغاني الآن الأغنية والفنان في المشغّل. انقر على العنوان للعثور على الأغنية وحفظها في قائمة تشغيل.\u2069"</string>
 </resources>

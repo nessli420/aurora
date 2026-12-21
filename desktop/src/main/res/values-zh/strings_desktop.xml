@@ -114,4 +114,5 @@
     <string name="discord_not_running_desktop" formatted="false">"Discord 未运行"</string>
     <string name="discord_without_app_desktop" formatted="false">"不使用 Discord 应用"</string>
     <string name="discord_without_app_summary_desktop" formatted="false">"仅在此电脑上未运行 Discord 应用时需要"</string>
+    <string name="whats_new_radio_body_desktop" formatted="false">"发送歌曲名称的电台现在会在播放器中显示歌曲和艺人。点击标题即可查找这首歌并保存到播放列表。"</string>
 </resources>

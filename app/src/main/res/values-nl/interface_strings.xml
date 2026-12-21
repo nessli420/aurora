@@ -1722,7 +1722,7 @@
     <string name="text_searching_for_chromecast_devices_13fdbb" formatted="false">"Zoeken naar Chromecast-apparaten…"</string>
     <string name="text_secondary_025de5" formatted="false">"Secundair"</string>
     <string name="text_see_all_2941c5" formatted="false">"Alles bekijken"</string>
-    <string name="text_seek_bar_0030d0" formatted="false">"Zoekbalk"</string>
+    <string name="text_seek_bar_0030d0" formatted="false">"Voortgangsbalk"</string>
     <string name="text_select_0fc8ec">"%1$s selecteren"</string>
     <string name="text_select_a_wav_779ee2" formatted="false">"Een WAV selecteren"</string>
     <string name="text_select_rack_to_use_these_stages_e161dd" formatted="false">"Selecteer Rack om deze stappen te gebruiken."</string>

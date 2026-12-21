@@ -116,4 +116,5 @@
     <string name="discord_not_running_desktop" formatted="false">"Discord не запущен"</string>
     <string name="discord_without_app_desktop" formatted="false">"Без приложения Discord"</string>
     <string name="discord_without_app_summary_desktop" formatted="false">"Нужно, только если приложение Discord не запущено на этом компьютере"</string>
+    <string name="whats_new_radio_body_desktop" formatted="false">"Станции, которые передают названия песен, теперь показывают песню и исполнителя в плеере. Нажмите на название, чтобы найти песню и сохранить её в плейлист."</string>
 </resources>

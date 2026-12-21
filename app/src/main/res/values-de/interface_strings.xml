@@ -1722,7 +1722,7 @@
     <string name="text_searching_for_chromecast_devices_13fdbb" formatted="false">"Suche nach Chromecast-Geräten…"</string>
     <string name="text_secondary_025de5" formatted="false">"Sekundär"</string>
     <string name="text_see_all_2941c5" formatted="false">"Alle anzeigen"</string>
-    <string name="text_seek_bar_0030d0" formatted="false">"Suchleiste"</string>
+    <string name="text_seek_bar_0030d0" formatted="false">"Fortschrittsleiste"</string>
     <string name="text_select_0fc8ec">"%1$s auswählen"</string>
     <string name="text_select_a_wav_779ee2" formatted="false">"WAV auswählen"</string>
     <string name="text_select_rack_to_use_these_stages_e161dd" formatted="false">"Wähle Rack, um diese Stufen zu nutzen."</string>

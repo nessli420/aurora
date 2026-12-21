@@ -11,9 +11,10 @@
     <string name="whats_new_radio_title">"See What\'s On the Radio"</string>
     <string name="whats_new_radio_body">"Stations that send song titles now show the song and artist in the player and notification. Tap the title to find the song and save it to a playlist."</string>
     <string name="whats_new_audiobookshelf_title">"Audiobookshelf"</string>
-    <string name="whats_new_audiobookshelf_body">"Add your Audiobookshelf server in Accounts to listen to its audiobooks and podcasts. Books get their own Audiobooks shelf in your library, shows appear under Podcasts newest first, and any book or episode can be marked finished from its menu."</string>
+    <string name="whats_new_audiobookshelf_body">"Add your Audiobookshelf server in Accounts to listen to its audiobooks and podcasts. Books get their own Audiobooks shelf in your library, shows appear under Podcasts with their newest episode first, and any book or episode can be marked finished from its menu."</string>
+    <string name="car_liked">Liked Songs</string>
     <string name="whats_new_car_title">"More In Android Auto"</string>
-    <string name="whats_new_car_body">"Radio, podcasts and audiobooks have their own place in Android Auto. Books and episodes pick up where you left off, with skip buttons and Mark as Finished."</string>
+    <string name="whats_new_car_body">"Radio, podcasts and audiobooks have their own place in Android Auto. Books and episodes pick up where you left off, with skip buttons. Those from Audiobookshelf also get Mark as Finished."</string>
     <plurals name="spoken_book_count">
         <item quantity="one">%1$d book</item>
         <item quantity="other">%1$d books</item>

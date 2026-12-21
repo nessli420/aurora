@@ -31,6 +31,16 @@ class LocalizationResourcesTest {
         }
     }
 
+    // android auto cuts long tab names, and in many languages the full name starts with the word for songs
+    @Test fun theCarsTabForLikedSongsHasAShortName() {
+        for (file in File("src/main/res").listFiles()!!.map { File(it, "strings_radio_spoken.xml") }.filter { it.exists() }) {
+            val nodes = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).getElementsByTagName("string")
+            val name = (0 until nodes.length).map { nodes.item(it) as Element }.single { it.getAttribute("name") == "car_liked" }
+                .textContent.replace("\\u2067", "").replace("\\u2069", "")
+            assertTrue("${file.parentFile.name}: $name", name.length in 1..14)
+        }
+    }
+
     @Test fun translatedResourcesAreCompleteAndKeepFormatArguments() {
         fun strings(directory: String) = File("src/main/res/$directory").listFiles()!!.filter { it.extension == "xml" }.flatMap { file ->
             val nodes = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).getElementsByTagName("string")

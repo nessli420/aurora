@@ -114,4 +114,5 @@
     <string name="discord_not_running_desktop" formatted="false">"Discord çalışmıyor"</string>
     <string name="discord_without_app_desktop" formatted="false">"Discord uygulaması olmadan"</string>
     <string name="discord_without_app_summary_desktop" formatted="false">"Yalnızca bu bilgisayarda Discord uygulaması çalışmıyorken gerekir"</string>
+    <string name="whats_new_radio_body_desktop" formatted="false">"Şarkı adı gönderen istasyonlar artık şarkıyı ve sanatçıyı oynatıcıda gösteriyor. Şarkıyı bulup bir çalma listesine kaydetmek için başlığa tıkla."</string>
 </resources>

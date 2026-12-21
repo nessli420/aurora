@@ -114,4 +114,5 @@
     <string name="discord_not_running_desktop" formatted="false">"Discord is niet actief"</string>
     <string name="discord_without_app_desktop" formatted="false">"Zonder de Discord-app"</string>
     <string name="discord_without_app_summary_desktop" formatted="false">"Alleen nodig als de Discord-app niet op deze computer draait"</string>
+    <string name="whats_new_radio_body_desktop" formatted="false">"Zenders die songtitels meesturen tonen nu het nummer en de artiest in de speler. Klik op de titel om het nummer te zoeken en in een playlist te bewaren."</string>
 </resources>

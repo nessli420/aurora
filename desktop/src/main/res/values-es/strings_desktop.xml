@@ -114,4 +114,5 @@
     <string name="discord_not_running_desktop" formatted="false">"Discord no se está ejecutando"</string>
     <string name="discord_without_app_desktop" formatted="false">"Sin la app de Discord"</string>
     <string name="discord_without_app_summary_desktop" formatted="false">"Solo hace falta si la app de Discord no se está ejecutando en este ordenador"</string>
+    <string name="whats_new_radio_body_desktop" formatted="false">"Las emisoras que envían el título de la canción ahora muestran la canción y el artista en el reproductor. Haz clic en el título para buscar la canción y guardarla en una lista de reproducción."</string>
 </resources>

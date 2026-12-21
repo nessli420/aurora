@@ -25,6 +25,7 @@ import com.aurora.music.data.artwork.ArtworkUrls
 import com.aurora.music.data.isPodcast
 import com.aurora.music.data.isRadio
 import com.aurora.music.data.toSong
+import com.aurora.music.localization.AppStrings
 import com.aurora.music.localization.appString
 import com.aurora.music.model.Album
 import com.aurora.music.model.Song
@@ -241,7 +242,7 @@ internal class PlaybackLibraryBrowser(private val context: Context, private val 
     private fun Song.isEpisode() = isPodcast() || spokenPart?.isPodcast == true
 
     private fun released(song: Song): String = listOfNotNull(
-        song.dateAddedSec.takeIf { it > 0 }?.let { DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(it * 1000)) },
+        song.dateAddedSec.takeIf { it > 0 }?.let { DateFormat.getDateInstance(DateFormat.MEDIUM, AppStrings.context.resources.configuration.locales[0]).format(Date(it * 1000)) },
         song.durationSec.takeIf { it > 0 }?.let { appString(R.string.detail_duration_minutes, (it + 59) / 60) },
     ).joinToString(" • ").ifEmpty { song.artist }
 
@@ -301,7 +302,7 @@ internal class PlaybackLibraryBrowser(private val context: Context, private val 
 
     private fun sectionItem(section: CarSection, limit: Int): MediaItem {
         val (title, icon, type) = when (section) {
-            CarSection.LIKED -> Triple(R.string.text_liked_songs_58c3a9, R.drawable.ic_car_liked, MediaMetadata.MEDIA_TYPE_PLAYLIST)
+            CarSection.LIKED -> Triple(R.string.car_liked, R.drawable.ic_car_liked, MediaMetadata.MEDIA_TYPE_PLAYLIST)
             CarSection.PLAYLISTS -> Triple(R.string.text_playlists_77b69f, R.drawable.ic_car_playlists, MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS)
             CarSection.ALBUMS -> Triple(R.string.text_albums_4c45e7, R.drawable.ic_car_albums, MediaMetadata.MEDIA_TYPE_FOLDER_ALBUMS)
             CarSection.ARTISTS -> Triple(R.string.text_artists_1528d8, R.drawable.ic_car_artists, MediaMetadata.MEDIA_TYPE_FOLDER_ARTISTS)

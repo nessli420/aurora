@@ -114,4 +114,5 @@
     <string name="discord_not_running_desktop" formatted="false">"Discord n'est pas lancé"</string>
     <string name="discord_without_app_desktop" formatted="false">"Sans l'application Discord"</string>
     <string name="discord_without_app_summary_desktop" formatted="false">"Nécessaire uniquement si l'application Discord n'est pas lancée sur cet ordinateur"</string>
+    <string name="whats_new_radio_body_desktop" formatted="false">"Les stations qui envoient le titre des morceaux affichent désormais le morceau et l\'artiste dans le lecteur. Cliquez sur le titre pour trouver le morceau et l\'enregistrer dans une playlist."</string>
 </resources>

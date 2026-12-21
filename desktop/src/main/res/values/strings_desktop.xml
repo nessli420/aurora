@@ -116,4 +116,5 @@
     <string name="discord_not_running_desktop" formatted="false">"Discord isn't running"</string>
     <string name="discord_without_app_desktop" formatted="false">"Without The Discord App"</string>
     <string name="discord_without_app_summary_desktop" formatted="false">"Only needed when the Discord app isn't running on this computer"</string>
+    <string name="whats_new_radio_body_desktop" formatted="false">"Stations that send song titles now show the song and artist in the player. Click the title to find the song and save it to a playlist."</string>
 </resources>

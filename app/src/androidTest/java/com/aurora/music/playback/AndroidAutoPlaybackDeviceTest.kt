@@ -192,7 +192,7 @@ class AndroidAutoPlaybackDeviceTest {
                         val drawable = res.getDrawable(res.getIdentifier(icon.lastPathSegment, icon.pathSegments.first(), icon.authority), null)
                         assertTrue("$icon draws", drawable.intrinsicWidth > 0)
                     }
-                    assertEquals(listOf(R.string.text_radio_b11bf1, R.string.text_liked_songs_58c3a9, R.string.text_playlists_77b69f).map { appString(it) },
+                    assertEquals(listOf(R.string.text_radio_b11bf1, R.string.car_liked, R.string.text_playlists_77b69f).map { appString(it) },
                         rows(requireNotNull(tabs.last().mediaId)).map { it.description.title })
 
                     val controller = fixture.main { MediaController(context, browser.sessionToken) }

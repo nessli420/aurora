@@ -6,7 +6,7 @@
     <string name="appearance_layouts_summary">"Anordnung von Start, Bibliothek, Leisten und Player"</string>
     <string name="appearance_text">"Text"</string>
     <string name="appearance_text_summary">"Schriftart und Schriftgröße"</string>
-    <string name="appearance_player_summary">"Suchleiste, Cover und Miniplayer"</string>
+    <string name="appearance_player_summary">"Fortschrittsleiste, Cover und Miniplayer"</string>
     <string name="appearance_home_library">"Start &amp; Bibliothek"</string>
     <string name="appearance_home_library_summary">"Startseiten-Bereiche und Bibliotheksraster"</string>
 </resources>

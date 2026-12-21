@@ -47,7 +47,7 @@ object WhatsNewCatalog {
             "4.2.0",
             features = listOf(
                 WhatsNewFeature(Icons.Filled.Tune, R.string.whats_new_find_songs_title, R.string.whats_new_find_songs_body, Routes.SEARCH),
-                WhatsNewFeature(Icons.Filled.Radio, R.string.whats_new_radio_title, R.string.whats_new_radio_body, Routes.RADIO),
+                WhatsNewFeature(Icons.Filled.Radio, R.string.whats_new_radio_title, R.string.whats_new_radio_body_desktop, Routes.RADIO),
                 WhatsNewFeature(Icons.AutoMirrored.Filled.MenuBook, R.string.whats_new_audiobookshelf_title, R.string.whats_new_audiobookshelf_body,
                     Routes.SETTINGS_ACCOUNTS),
                 // picked from the playing song's menu, so there is no screen to open
