@@ -245,7 +245,7 @@ class DlnaClient(client: OkHttpClient = OkHttpClient()) {
         private fun localUri(value: String): URI {
             val uri = try { URI(value) } catch (_: Exception) { throw DlnaException("Invalid receiver address.") }
             if (uri.scheme !in setOf("http", "https") || uri.host == null || uri.userInfo != null ||
-                uri.rawQuery != null || uri.rawFragment != null || uri.port !in -1..65_535 || uri.port == 0) {
+                uri.rawFragment != null || uri.port !in -1..65_535 || uri.port == 0) {
                 throw DlnaException("Invalid receiver address.")
             }
             val addresses = try { InetAddress.getAllByName(uri.host) } catch (_: Exception) { throw DlnaException("Receiver address unavailable.") }

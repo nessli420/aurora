@@ -23,11 +23,19 @@ class DlnaClientTest {
             "<!DOCTYPE root [<!ENTITY leak SYSTEM 'file:///etc/passwd'>]>$document",
             document.replace("/transport", "http://example.com/control"),
             document.replace("/transport", "http://user:password@127.0.0.1/control"),
-            document.replace("/transport", "/control?api_key=secret"),
             document.replace("/transport", "http://localhost/control"),
         ).forEach { xml ->
             assertThrows(DlnaException::class.java) { DlnaClient.parseDescription("http://127.0.0.1/device.xml", xml) }
         }
+    }
+
+    @Test fun addressesWithAQueryAreAccepted() {
+        val xml = descriptor().replace("/transport", "/control?service=transport&amp;id=1")
+        val parsed = DlnaClient.parseDescription("http://127.0.0.1:1234/device.xml?udn=1", xml)
+        assertEquals("http://127.0.0.1:1234/device.xml?udn=1", parsed.location)
+        assertEquals("http://127.0.0.1:1234/control?service=transport&id=1", parsed.avTransport.controlUrl)
+        val packet = "HTTP/1.1 200 OK\r\nLOCATION: http://127.0.0.1:1234/device.xml?udn=1\r\nST: urn:schemas-upnp-org:device:MediaRenderer:1\r\n\r\n"
+        assertEquals("http://127.0.0.1:1234/device.xml?udn=1", DlnaClient.parseDiscoveryResponse(packet, loopback))
     }
 
     @Test fun protocolNegotiationHonorsMimeAndPcmRateConstraints() {
