@@ -25,6 +25,30 @@ class YouTubeSearchMatchTest {
         assertEquals("studio", ranked.first().videoId)
     }
 
+    @Test fun aLoopOrAnExtendedCutComesAfterTheSong() {
+        val ranked = YouTubeSearchMatch.rank("Try 6o", 0, listOf(
+            song("hours", "Try (10 Hours)", "6o", 36_000),
+            song("loop", "Try Looped", "6o", 3_600),
+            song("studio", "Try", "6o", 184),
+        ))
+        assertEquals("studio", ranked.first().videoId)
+    }
+
+    @Test fun aLiveStreamWithoutALengthIsNotTheSong() {
+        // NewPipe gives -1 for a stream that never ends
+        val stream = song("stream", "6o - Try radio", "6o", -1)
+        assertEquals("song", YouTubeSearchMatch.rank("Try 6o", 180, listOf(stream, song("song", "Try", "6o", 200))).first().videoId)
+        assertEquals(emptyList<Candidate>(), YouTubeSearchMatch.rank("Try 6o", 180, listOf(stream), Source.VIDEOS))
+    }
+
+    @Test fun anotherBandsVersionOfALongTitleLosesToTheRightArtist() {
+        val ranked = YouTubeSearchMatch.rank("Heart Shaped Box Of Sunday Rain Remastered 6o", 200, listOf(
+            song("namesake", "Heart Shaped Box Of Sunday Rain", "Someone Else", 200),
+            song("right", "Heart Shaped Box Of Sunday Rain", "6o", 203),
+        ))
+        assertEquals("right", ranked.first().videoId)
+    }
+
     @Test fun aLiveSongTheListenerAskedForIsNotPushedDown() {
         val ranked = YouTubeSearchMatch.rank("Song Live Band", 200, listOf(
             song("studio", "Song", "Band", 300),

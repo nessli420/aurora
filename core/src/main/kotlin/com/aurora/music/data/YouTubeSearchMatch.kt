@@ -17,7 +17,9 @@ object YouTubeSearchMatch {
 
     const val TRIES_PER_SOURCE = 4
 
-    private val UNWANTED = listOf("cover", "karaoke", "instrumental", "live", "remix", "sped up", "slowed", "nightcore", "reaction", "8d")
+    private val UNWANTED = listOf("cover", "karaoke", "instrumental", "live", "remix", "sped up", "speed up", "slowed", "nightcore", "reaction", "8d",
+        "loop", "looped", "hour", "hours", "extended", "bass boosted", "mashup", "parody", "tribute", "tutorial",
+        "in the style of", "made famous by", "originally performed by")
 
     fun <T : Any> find(
         query: String,
@@ -46,7 +48,8 @@ object YouTubeSearchMatch {
 
     /**
      * Results naming every word of the query at the right length first, then by how much of the query they name,
-     * then by length. Song results are all kept, as a romanised query can name nothing of a song filed in its own
+     * then by length. A result whose length YouTube doesn't tell, such as a day-long live stream, never counts as the
+     * right length. Song results are all kept, as a romanised query can name nothing of a song filed in its own
      * script. Plain videos must name every word of the query at a length near the song's: a different song that only
      * shares the title would otherwise play, where returning nothing lets the SoundCloud stand-in try.
      */
@@ -58,7 +61,11 @@ object YouTubeSearchMatch {
             val text = words("${candidate.title} ${candidate.uploader}")
             val have = text.toSet()
             val cover = if (queryWords.isEmpty()) 0.0 else queryWords.count { it in have }.toDouble() / queryWords.size
-            val gap = if (durationSec > 0 && candidate.durationSec > 0) abs(candidate.durationSec - durationSec) else null
+            val gap = when {
+                durationSec <= 0 -> null
+                candidate.durationSec > 0 -> abs(candidate.durationSec - durationSec)
+                else -> Int.MAX_VALUE
+            }
             val joined = " ${text.joinToString(" ")} "
             val unwanted = UNWANTED.any { " $it " in joined && " $it " !in queryText }
             Scored(candidate, cover, gap, unwanted)
@@ -68,6 +75,8 @@ object YouTubeSearchMatch {
             .sortedWith(compareByDescending<Scored> { it.cover >= 1.0 && lengthAgrees(it.gap, durationSec) }
                 .thenBy { it.unwanted }
                 .thenByDescending { (it.cover * 4).toInt() }
+                // a long title fills most of the query by itself, so the one naming the artist too comes first
+                .thenByDescending { if (lengthAgrees(it.gap, durationSec)) 1 + it.cover else 0.0 }
                 .thenBy { it.gap ?: Int.MAX_VALUE })
             .map { it.candidate }
     }
