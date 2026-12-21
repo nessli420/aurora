@@ -14,12 +14,17 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerKeyboardModifiers
 import androidx.compose.ui.unit.dp
+import com.aurora.music.data.MediaBackend
+import com.aurora.music.data.MusicRepository
 import com.aurora.music.data.PlaylistSuggestions
 import com.aurora.music.data.PlaylistWrite
 import com.aurora.music.data.PreviewOutput
 import com.aurora.music.data.PreviewedPlayer
 import com.aurora.music.data.SongPreviews
 import com.aurora.music.data.SuggestionShelf
+import com.aurora.music.desktop.DesktopContainer
+import com.aurora.music.desktop.closeAndJoin
+import com.aurora.music.desktop.platform.DesktopPaths
 import com.aurora.music.model.Song
 import com.aurora.music.ui.components.SongRow
 import com.aurora.music.ui.library.Harness
@@ -33,10 +38,14 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
+import java.lang.reflect.Proxy
+import java.nio.file.Files
 
 @OptIn(ExperimentalComposeUiApi::class)
 class SongSelectingTest {
@@ -47,16 +56,37 @@ class SongSelectingTest {
     private val queued = mutableListOf<List<String>>()
     private var shown by mutableStateOf(songs)
     private var open by mutableStateOf(true)
-    private val controller = SelectionController(SongSelecting(), SelectionActions(playNext = {}, addToQueue = { queued += it.ids() }, editor = { null }, message = {}))
+    private val controller = SelectionController(SongSelecting(), SelectionActions(playNext = {}, addToQueue = { queued += it.ids() }, editor = { repository.playlistEditor(it) }, message = { said += it }))
+    private val said = mutableListOf<String>()
+    private val written = mutableListOf<Pair<Any?, Any?>>()
+    private val account = Proxy.newProxyInstance(MediaBackend::class.java.classLoader, arrayOf(MediaBackend::class.java)) { _, method, args ->
+        when (method.name) {
+            "signedIn" -> true
+            "playbackSourceIdentity" -> null
+            "getLibraryViews" -> emptyList<Any>()
+            "playlistsForSong" -> Samples.playlists
+            "collectionTracks" -> songs.take(1)
+            "addSongsToPlaylist" -> { written += args[0] to args[1]; true }
+            else -> throw UnsupportedOperationException(method.name)
+        }
+    } as MediaBackend
+    private val root = Files.createTempDirectory("aurora-selecting").toFile()
+    private val container = lazy { DesktopContainer(DesktopPaths(File(root, "Roaming"), File(root, "Local"))) }
+    private val repository by lazy { MusicRepository({ account }, container.value.downloadManager) }
     private val ctrl = PointerKeyboardModifiers(isCtrlPressed = true)
     private val shift = PointerKeyboardModifiers(isShiftPressed = true)
 
     private fun List<Song>.ids() = map { it.id }
     private fun picked() = controller.selecting.songs.ids()
-    private fun Harness.row(i: Int, keys: PointerKeyboardModifiers? = null) { click(300f, i * 56f + 28f, keys); settle(120).close() }
+    private fun Harness.row(i: Int, keys: PointerKeyboardModifiers? = null) { click(150f, i * 56f + 28f, keys); settle(120).close() }
+
+    @After fun close() {
+        if (container.isInitialized()) container.value.closeAndJoin()
+        root.deleteRecursively()
+    }
 
     // rows are 56 dp tall from the top, the bar sits at the bottom
-    private fun page(body: (Harness) -> Unit) = Harness(1100, 640) {
+    private fun page(width: Int = 1100, body: (Harness) -> Unit) = Harness(width, 640) {
         CompositionLocalProvider(LocalSongSelecting provides controller.selecting, LocalSelectionController provides controller) {
             Box(Modifier.fillMaxSize()) {
                 if (open) SongPicking(shown, "list", { removed += it.ids() }) {
@@ -117,6 +147,28 @@ class SongSelectingTest {
         controller.confirmRemove()
         scene.settle(150).close()
         assertEquals(listOf(listOf("s2", "s3")), removed)
+        assertFalse(controller.selecting.active)
+    }
+
+    @Test fun aNarrowWindowKeepsTheMainActionsAsIcons() = page(400) { scene ->
+        scene.row(2, ctrl)
+        scene.row(3)
+        scene.settle(300).save(label, "narrow").close()
+        assertEquals(listOf("s2", "s3"), picked())
+    }
+
+    @Test fun everythingPickedGoesInOnePlaylist() = page { scene ->
+        scene.row(0, ctrl)
+        scene.row(2, shift)
+        controller.addToPlaylist()
+        scene.settle(700).save(label, "picker").close()
+        assertTrue("still picked while choosing", controller.selecting.active)
+        // under the title and the row for a new playlist
+        scene.click(550f, 270f)
+        scene.settle(500).close()
+        assertEquals("the one already there isn't added twice", 1, written.size)
+        assertEquals(listOf("s1", "s2"), (written.single().second as List<*>).map { (it as Song).id })
+        assertEquals(1, said.size)
         assertFalse(controller.selecting.active)
     }
 
