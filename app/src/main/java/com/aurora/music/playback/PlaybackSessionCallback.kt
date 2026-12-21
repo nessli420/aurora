@@ -7,15 +7,22 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.CommandButton
 import androidx.media3.session.LibraryResult
+import androidx.media3.session.MediaConstants
 import androidx.media3.session.MediaLibraryService.LibraryParams
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
+import com.aurora.music.R
+import com.aurora.music.data.LongForm
+import com.aurora.music.localization.appString
 import com.aurora.music.playback.PlaybackService.Companion.CMD_EXIT_MIX
+import com.aurora.music.playback.PlaybackService.Companion.CMD_FINISH_SPOKEN
 import com.aurora.music.playback.PlaybackService.Companion.CMD_QUEUE_APPEND
 import com.aurora.music.playback.PlaybackService.Companion.CMD_REPEAT
 import com.aurora.music.playback.PlaybackService.Companion.CMD_SHUFFLE
+import com.aurora.music.playback.PlaybackService.Companion.CMD_SKIP_BACK
+import com.aurora.music.playback.PlaybackService.Companion.CMD_SKIP_FORWARD
 import com.aurora.music.playback.PlaybackService.Companion.CMD_SLEEP_FADE
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
@@ -45,6 +52,9 @@ internal class PlaybackSessionCallback(
         .add(SessionCommand(CMD_SLEEP_FADE, Bundle.EMPTY))
         .add(SessionCommand(CMD_EXIT_MIX, Bundle.EMPTY))
         .add(SessionCommand(CMD_QUEUE_APPEND, Bundle.EMPTY))
+        .add(SessionCommand(CMD_SKIP_BACK, Bundle.EMPTY))
+        .add(SessionCommand(CMD_SKIP_FORWARD, Bundle.EMPTY))
+        .add(SessionCommand(CMD_FINISH_SPOKEN, Bundle.EMPTY))
         .build()
 
     private fun platformPlayerCommands(): Player.Commands = MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS.buildUpon()
@@ -66,7 +76,7 @@ internal class PlaybackSessionCallback(
         session: MediaSession,
         controller: MediaSession.ControllerInfo,
     ): MediaSession.ConnectionResult {
-        if (controller.packageName == "com.google.android.projection.gearhead") androidAutoControllers += controller
+        if (controller.packageName == ANDROID_AUTO) androidAutoControllers += controller
         val result = MediaSession.ConnectionResult.AcceptedResultBuilder(session).setAvailableSessionCommands(sessionCommands)
         if (session.isMediaNotificationController(controller)) {
             platformQueueShown = session.player.mediaItemCount <= PLATFORM_QUEUE_MAX
@@ -92,7 +102,10 @@ internal class PlaybackSessionCallback(
         browser: MediaSession.ControllerInfo,
         params: LibraryParams?,
     ): ListenableFuture<LibraryResult<MediaItem>> {
-        return Futures.immediateFuture(LibraryResult.ofItem(libraryBrowser.root(), params))
+        // the only time a car says how many tabs it has room for
+        val room = params?.extras?.getInt(MediaConstants.EXTRAS_KEY_ROOT_CHILDREN_LIMIT, 0) ?: 0
+        val limit = if (room <= 0 && browser.packageName == ANDROID_AUTO) CarSections.DEFAULT_TABS else room.coerceAtLeast(0)
+        return Futures.immediateFuture(LibraryResult.ofItem(libraryBrowser.root(limit), params))
     }
 
     override fun onGetChildren(
@@ -134,7 +147,7 @@ internal class PlaybackSessionCallback(
     override fun onPlaybackResumption(mediaSession: MediaSession, controller: MediaSession.ControllerInfo) =
         serviceFuture { resumeQueue() }
 
-    // a tapped song queues the list it came from, a voice request queues its search
+    // a tapped song queues the list it came from, a book goes on where it was left, a voice request queues what it found
     override fun onSetMediaItems(
         mediaSession: MediaSession,
         controller: MediaSession.ControllerInfo,
@@ -145,20 +158,18 @@ internal class PlaybackSessionCallback(
         val request = mediaItems.singleOrNull()?.takeIf { it.localConfiguration == null }
             ?: return super.onSetMediaItems(mediaSession, controller, mediaItems, startIndex, startPositionMs)
         val query = request.requestMetadata.searchQuery
-        val listing = if (query != null) null else libraryBrowser.listingWith(request.mediaId)
-            ?: return super.onSetMediaItems(mediaSession, controller, mediaItems, startIndex, startPositionMs)
+        val voice = query?.let { PlaybackLibraryBrowser.voiceRequest(it, request.requestMetadata.extras) }
         // a failed future keeps the queue, an empty list would wipe it
-        if (query?.isBlank() == true) {
+        if (voice?.kind == MediaSearchRequest.Kind.RESUME) {
             if (mediaSession.player.currentMediaItem == null) return serviceFuture { resumeQueue() }
             mediaSession.player.play()
             return Futures.immediateFailedFuture(UnsupportedOperationException("blank search"))
         }
         return serviceFuture {
-            val queue = listing?.let { libraryBrowser.queue(it, request.mediaId) } ?: MediaSession.MediaItemsWithStartPosition(
-                libraryBrowser.searchQueue(query.orEmpty()).ifEmpty { throw NoSuchElementException("no songs match the search") },
-                0, C.TIME_UNSET)
+            val queue = (if (query == null) libraryBrowser.queue(request.mediaId) else voice?.let { libraryBrowser.searchQueue(it) })
+                ?: throw NoSuchElementException("nothing to play for this request")
             queueReplaced(mediaSession.player)
-            queue
+            if (startPositionMs == C.TIME_UNSET) queue else MediaSession.MediaItemsWithStartPosition(queue.mediaItems, queue.startIndex, startPositionMs)
         }
     }
 
@@ -193,25 +204,27 @@ internal class PlaybackSessionCallback(
 
     companion object {
         private const val PLATFORM_QUEUE_MAX = 500
+        private const val ANDROID_AUTO = "com.google.android.projection.gearhead"
 
-        fun customLayout(active: Player): List<CommandButton> {
-            val shuffleBtn = CommandButton.Builder(
-                if (active.shuffleModeEnabled) CommandButton.ICON_SHUFFLE_ON else CommandButton.ICON_SHUFFLE_OFF
-            )
-                .setDisplayName("Shuffle")
-                .setSessionCommand(SessionCommand(CMD_SHUFFLE, Bundle.EMPTY))
-                .build()
-            val repeatIcon = when (active.repeatMode) {
-                Player.REPEAT_MODE_ONE -> CommandButton.ICON_REPEAT_ONE
-                Player.REPEAT_MODE_ALL -> CommandButton.ICON_REPEAT_ALL
-                else -> CommandButton.ICON_REPEAT_OFF
+        /** The buttons beside play. Podcasts and books [skips] a few seconds where music has shuffle and repeat, as in the player. */
+        fun customLayout(active: Player, skips: Boolean, finishes: Boolean): List<CommandButton> = buildList {
+            if (skips) {
+                add(button(CommandButton.ICON_SKIP_BACK_10, appString(R.string.skip_back_seconds, LongForm.SKIP_SEC), CMD_SKIP_BACK))
+                add(button(CommandButton.ICON_SKIP_FORWARD_10, appString(R.string.skip_forward_seconds, LongForm.SKIP_SEC), CMD_SKIP_FORWARD))
+            } else {
+                add(button(if (active.shuffleModeEnabled) CommandButton.ICON_SHUFFLE_ON else CommandButton.ICON_SHUFFLE_OFF,
+                    appString(R.string.text_shuffle_5b772b), CMD_SHUFFLE))
+                add(button(when (active.repeatMode) {
+                    Player.REPEAT_MODE_ONE -> CommandButton.ICON_REPEAT_ONE
+                    Player.REPEAT_MODE_ALL -> CommandButton.ICON_REPEAT_ALL
+                    else -> CommandButton.ICON_REPEAT_OFF
+                }, appString(R.string.text_repeat_659eba), CMD_REPEAT))
             }
-            val repeatBtn = CommandButton.Builder(repeatIcon)
-                .setDisplayName("Repeat")
-                .setSessionCommand(SessionCommand(CMD_REPEAT, Bundle.EMPTY))
-                .build()
-            return listOf(shuffleBtn, repeatBtn)
+            if (finishes) add(button(CommandButton.ICON_CHECK_CIRCLE_UNFILLED, appString(R.string.spoken_mark_finished), CMD_FINISH_SPOKEN))
         }
+
+        private fun button(icon: Int, name: String, command: String): CommandButton =
+            CommandButton.Builder(icon).setDisplayName(name).setSessionCommand(SessionCommand(command, Bundle.EMPTY)).build()
 
         fun nextRepeatMode(mode: Int): Int = when (mode) {
             Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL

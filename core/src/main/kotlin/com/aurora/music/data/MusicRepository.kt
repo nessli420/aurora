@@ -911,6 +911,13 @@ class MusicRepository(
         return backend?.setStarred(backendSongId(id) ?: return false, starred, kind) ?: false
     }
 
+    private fun librarySources(): List<MediaBackend> = ((backend as? MergedBackend)?.sources ?: listOfNotNull(backend))
+        .filterNot { it is LocalBackend && !it.readsDevice }
+
+    // an Audiobookshelf server is among the library's sources, or is all there is
+    val hasSpokenSource: Boolean get() = librarySources().any { it.session.type == ServerType.AUDIOBOOKSHELF }
+    val spokenOnly: Boolean get() = librarySources().let { all -> all.isNotEmpty() && all.all { it.session.type == ServerType.AUDIOBOOKSHELF } }
+
     suspend fun setSpokenFinished(song: Song, finished: Boolean): Boolean {
         if (offline) return false
         val done = backend?.setSpokenFinished(backendSongId(song.id) ?: return false, finished) ?: false

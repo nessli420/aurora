@@ -12,6 +12,8 @@
     <string name="whats_new_radio_body">"जो स्टेशन गानों के नाम भेजते हैं, वे अब प्लेयर और सूचना में गाना और कलाकार दिखाते हैं। गाना ढूंढने और उसे किसी प्लेलिस्ट में सहेजने के लिए शीर्षक पर टैप करें।"</string>
     <string name="whats_new_audiobookshelf_title">"Audiobookshelf"</string>
     <string name="whats_new_audiobookshelf_body">"अपने Audiobookshelf सर्वर की ऑडियोबुक और पॉडकास्ट सुनने के लिए उसे खाते में जोड़ें। किताबों को आपकी लाइब्रेरी में अपनी ऑडियोबुक शेल्फ मिलती है, शो पॉडकास्ट में सबसे नए एपिसोड से शुरू होकर दिखते हैं, और किसी भी किताब या एपिसोड को उसके मेनू से पूरा हुआ चिह्नित किया जा सकता है।"</string>
+    <string name="whats_new_car_title">"Android Auto में और भी बहुत कुछ"</string>
+    <string name="whats_new_car_body">"रेडियो, पॉडकास्ट और ऑडियोबुक की अब Android Auto में अपनी जगह है। किताबें और एपिसोड वहीं से शुरू होते हैं जहां आपने छोड़ा था, साथ में आगे-पीछे जाने के बटन और \"पूरा हुआ चिह्नित करें\" भी है।"</string>
     <plurals name="spoken_book_count">
         <item quantity="one">%1$d किताब</item>
         <item quantity="other">%1$d किताबें</item>

@@ -12,6 +12,8 @@
     <string name="whats_new_radio_body">"Şarkı adı gönderen istasyonlar artık şarkıyı ve sanatçıyı oynatıcıda ve bildirimde gösteriyor. Şarkıyı bulup bir çalma listesine kaydetmek için başlığa dokunun."</string>
     <string name="whats_new_audiobookshelf_title">"Audiobookshelf"</string>
     <string name="whats_new_audiobookshelf_body">"Sesli kitaplarını ve podcast\'lerini dinlemek için Audiobookshelf sunucunuzu Hesaplar bölümünden ekleyin. Kitaplar kitaplığınızda kendi Sesli kitaplar rafına kavuşur, programlar en yeni bölüm başta olmak üzere Podcast\'ler altında görünür ve her kitap ya da bölüm menüsünden bitti olarak işaretlenebilir."</string>
+    <string name="whats_new_car_title">"Android Auto\'da daha fazlası"</string>
+    <string name="whats_new_car_body">"Radyo, podcast\'ler ve sesli kitapların artık Android Auto\'da kendi yeri var. Kitaplar ve bölümler kaldığınız yerden devam eder; atlama düğmeleri ve \"Bitti olarak işaretle\" de orada."</string>
     <plurals name="spoken_book_count">
         <item quantity="one">%1$d kitap</item>
         <item quantity="other">%1$d kitap</item>

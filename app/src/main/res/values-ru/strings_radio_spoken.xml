@@ -12,6 +12,8 @@
     <string name="whats_new_radio_body">"Станции, которые передают названия песен, теперь показывают песню и исполнителя в плеере и уведомлении. Нажмите на название, чтобы найти песню и сохранить её в плейлист."</string>
     <string name="whats_new_audiobookshelf_title">"Audiobookshelf"</string>
     <string name="whats_new_audiobookshelf_body">"Добавьте сервер Audiobookshelf в разделе «Аккаунты», чтобы слушать его аудиокниги и подкасты. У книг теперь своя полка «Аудиокниги» в медиатеке, передачи появляются в «Подкастах» начиная с новых выпусков, а любую книгу или выпуск можно отметить прослушанными в их меню."</string>
+    <string name="whats_new_car_title">"Больше в Android Auto"</string>
+    <string name="whats_new_car_body">"У радио, подкастов и аудиокниг теперь есть своё место в Android Auto. Книги и выпуски продолжаются с того места, где вы остановились, а ещё есть кнопки перемотки и «Отметить как прослушанное»."</string>
     <plurals name="spoken_book_count">
         <item quantity="one">%1$d книга</item>
         <item quantity="few">%1$d книги</item>

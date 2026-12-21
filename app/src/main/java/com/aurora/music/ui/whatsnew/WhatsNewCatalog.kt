@@ -8,6 +8,7 @@ import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FilterAlt
@@ -50,7 +51,9 @@ object WhatsNewCatalog {
                 WhatsNewFeature(Icons.Filled.Radio, R.string.whats_new_radio_title, R.string.whats_new_radio_body, Routes.RADIO),
                 WhatsNewFeature(Icons.AutoMirrored.Filled.MenuBook, R.string.whats_new_audiobookshelf_title, R.string.whats_new_audiobookshelf_body,
                     Routes.SETTINGS_ACCOUNTS),
-                // picked from the playing song's menu, so there is no screen to open
+                // shown in the car, so there is no screen to open
+                WhatsNewFeature(Icons.Filled.DirectionsCar, R.string.whats_new_car_title, R.string.whats_new_car_body),
+                // picked from the playing song's menu
                 WhatsNewFeature(Icons.Filled.Search, R.string.whats_new_match_soundcloud_title, R.string.whats_new_match_soundcloud_body),
             ),
         ),

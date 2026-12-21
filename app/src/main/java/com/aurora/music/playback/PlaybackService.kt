@@ -12,9 +12,12 @@ import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import com.aurora.music.AuroraApplication
 import com.aurora.music.data.DspMode
+import com.aurora.music.data.LongForm
+import com.aurora.music.model.Song
 import com.aurora.music.data.UsbFallbackPolicy
 import com.aurora.music.playback.dsd.DsdExtractorsFactory
 import com.aurora.music.data.SignalPath
@@ -50,7 +53,7 @@ class PlaybackService : MediaLibraryService() {
 
     private var mediaSession: MediaLibrarySession? = null
     private val container by lazy { (application as AuroraApplication).container }
-    private val libraryBrowser by lazy { PlaybackLibraryBrowser(this, container.repository, container.sessionReady) }
+    private val libraryBrowser by lazy { PlaybackLibraryBrowser(this, container, scope) }
     private lateinit var player: ExoPlayer
     private val shuffleQueue = LocalShuffleQueue { player }
     private var castPlayer: androidx.media3.cast.CastPlayer? = null
@@ -200,7 +203,7 @@ class PlaybackService : MediaLibraryService() {
         val openPlayer = android.app.PendingIntent.getActivity(this, 0, com.aurora.music.AuroraActivity.openPlayer(this),
             android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
         mediaSession = MediaLibrarySession.Builder(this, player, sessionCallback)
-            .setCustomLayout(buildCustomLayout())
+            .setCustomLayout(buildCustomLayout().also { customLayout = it })
             .setSessionActivity(openPlayer)
             .build()
 
@@ -269,9 +272,7 @@ class PlaybackService : MediaLibraryService() {
                     events.contains(Player.EVENT_TIMELINE_CHANGED)
                 ) fades.applyIdleGain()
                 if (events.contains(Player.EVENT_TIMELINE_CHANGED)) fades.onTimelineChanged()
-                if (events.contains(Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED) ||
-                    events.contains(Player.EVENT_REPEAT_MODE_CHANGED)
-                ) updateCustomLayout()
+                if (events.changesButtons()) updateCustomLayout()
                 if (events.contains(Player.EVENT_TIMELINE_CHANGED)) shuffleQueue.maybeNeutralize()
                 // only once the current song plays, so the next one's resolve doesn't compete with a tap's start
                 if (p.playWhenReady && p.playbackState == Player.STATE_READY && (events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION) ||
@@ -369,6 +370,7 @@ class PlaybackService : MediaLibraryService() {
                 fades.crossfadeMs = prefs.crossfadeSec * 1000
                 fades.crossfadeCurve = prefs.crossfadeCurve
                 fades.crossfadeHeadroom = prefs.crossfadeHeadroom
+                if (skipButtons != prefs.longFormSkipButtons) { skipButtons = prefs.longFormSkipButtons; updateCustomLayout() }
                 fades.gapless = prefs.gapless
                 output.gapless = prefs.gapless
                 output.preferHighResPref = prefs.preferHighRes
@@ -665,6 +667,9 @@ class PlaybackService : MediaLibraryService() {
             } ?: mixPlayer?.let { mix ->
                 mix.repeatMode = PlaybackSessionCallback.nextRepeatMode(mix.repeatMode)
             } ?: cycleRepeat()
+            CMD_SKIP_BACK -> skipBy(session.player, -LongForm.SKIP_SEC)
+            CMD_SKIP_FORWARD -> skipBy(session.player, LongForm.SKIP_SEC)
+            CMD_FINISH_SPOKEN -> finishSpoken(session)
             CMD_SLEEP_FADE -> {
                 if (networkPlayer != null || remotePlayer != null) return Futures.immediateFuture(SessionResult(androidx.media3.session.SessionError.ERROR_NOT_SUPPORTED))
                 val ms = customCommand.customExtras.getInt("fadeMs", 0)
@@ -676,11 +681,64 @@ class PlaybackService : MediaLibraryService() {
         return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
     }
 
-    private fun buildCustomLayout(): List<CommandButton> =
-        if (container.aiDjMode.state.value.active) emptyList() else PlaybackSessionCallback.customLayout(mediaSession?.player ?: player)
+    private var skipButtons = true
+    private var customLayout: List<CommandButton> = emptyList()
+
+    private fun buildCustomLayout(): List<CommandButton> {
+        if (mixPlayer != null || container.aiDjMode.state.value.active) return emptyList()
+        val active = mediaSession?.player ?: player
+        val item = active.currentMediaItem
+        val extras = item?.mediaMetadata?.extras
+        val seconds = maxOf(extras?.getInt("aurora.durationSec") ?: 0, (active.duration.coerceAtLeast(0) / 1000).toInt())
+        val genre = extras?.getStringArrayList("aurora.rules.genres")?.firstOrNull().orEmpty()
+        return PlaybackSessionCallback.customLayout(active,
+            skips = skipButtons && item != null && !active.isCurrentMediaItemLive && LongForm.skips(item.mediaId, seconds, genre),
+            finishes = extras.isSpoken())
+    }
 
     private fun updateCustomLayout() {
-        runCatching { mediaSession?.setCustomLayout(buildCustomLayout()) }
+        val buttons = buildCustomLayout()
+        if (buttons == customLayout) return
+        customLayout = buttons
+        runCatching { mediaSession?.setCustomLayout(buttons) }
+    }
+
+    private fun Player.Events.changesButtons() = containsAny(Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED, Player.EVENT_REPEAT_MODE_CHANGED,
+        Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_TIMELINE_CHANGED)
+
+    private fun skipBy(active: Player, seconds: Int) {
+        val end = active.duration.takeIf { it > 0 } ?: return
+        active.seekTo((active.currentPosition + seconds * 1000L).coerceIn(0, end))
+    }
+
+    /** Marks the book or episode as finished and leaves it, since going on with it would count as listening again. */
+    private fun finishSpoken(session: MediaSession) {
+        val active = session.player
+        val item = active.currentMediaItem ?: return
+        val part = item.mediaMetadata.extras.spokenPart() ?: return
+        fun isPart(index: Int) = active.getMediaItemAt(index).mediaMetadata.extras.spokenPart()?.itemId == part.itemId
+        val here = active.currentMediaItemIndex
+        val ahead = (here + 1 until active.mediaItemCount) + if (active.repeatMode == Player.REPEAT_MODE_ALL) (0 until here) else IntRange.EMPTY
+        val next = ahead.firstOrNull { !isPart(it) }
+        // the place it was left at is saved on the way out, for when the server can't be reached
+        if (next != null) active.seekToDefaultPosition(next) else active.pause()
+        scope.launch {
+            val song = Song(item.mediaId, item.mediaMetadata.queuedTitle(), item.mediaMetadata.queuedArtist(), "", "", 0, spokenPart = part)
+            val done = try { container.repository.setSpokenFinished(song, true) }
+                catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { false }
+            if (!done) {
+                val message = com.aurora.music.localization.appString(com.aurora.music.R.string.spoken_mark_failed)
+                container.report(message)
+                session.sendError(SessionError(SessionError.ERROR_IO, message))
+                return@launch
+            }
+            // with nothing to move on to it waits at its start, and playing it again is a new listen
+            if (next == null && session.player === active && active.currentMediaItem?.mediaId == item.mediaId && !active.playWhenReady) {
+                (0 until active.mediaItemCount).firstOrNull(::isPart)?.let { active.seekTo(it, 0) }
+                playbackReporting.abandon()
+            }
+            container.resumePoints.markSpokenFinished(part.itemId, true)
+        }
     }
 
     private val djQueue by lazy { AiDjPlaybackQueue({ mediaSession?.player ?: player }, container.aiDjMode, container.repository) }
@@ -757,7 +815,7 @@ class PlaybackService : MediaLibraryService() {
         remote.addListener(object : Player.Listener {
             override fun onEvents(player: Player, events: Player.Events) {
                 if (remotePlayer !== remote) return
-                if (events.contains(Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED) || events.contains(Player.EVENT_REPEAT_MODE_CHANGED)) updateCustomLayout()
+                if (events.changesButtons()) updateCustomLayout()
                 updateSignalPath(); publishNowPlaying()
             }
         })
@@ -875,8 +933,7 @@ class PlaybackService : MediaLibraryService() {
             override fun onEvents(player: Player, events: Player.Events) {
                 if (networkPlayer === remote) {
                     shuffleQueue.originalOrder = remote.shuffleRestoreIds
-                    if (events.contains(Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED) ||
-                        events.contains(Player.EVENT_REPEAT_MODE_CHANGED)) updateCustomLayout()
+                    if (events.changesButtons()) updateCustomLayout()
                     updateSignalPath(); publishNowPlaying()
                 }
             }
@@ -946,7 +1003,7 @@ class PlaybackService : MediaLibraryService() {
             override fun onEvents(player: Player, events: Player.Events) { publishNowPlaying(); updateSignalPath() }
         })
         attach(mix)
-        mediaSession?.setCustomLayout(emptyList())
+        updateCustomLayout()
         updateSignalPath()
         mix.play()
     }
@@ -1083,6 +1140,9 @@ class PlaybackService : MediaLibraryService() {
         const val QUEUE_TOKEN = "aurora_queue_token"
         const val CMD_SHUFFLE = "com.aurora.music.SHUFFLE"
         const val CMD_REPEAT = "com.aurora.music.REPEAT"
+        const val CMD_SKIP_BACK = "com.aurora.music.SKIP_BACK"
+        const val CMD_SKIP_FORWARD = "com.aurora.music.SKIP_FORWARD"
+        const val CMD_FINISH_SPOKEN = "com.aurora.music.FINISH_SPOKEN"
         const val CMD_SLEEP_FADE = "com.aurora.music.SLEEP_FADE"
         const val ACTION_PLAY_PAUSE = "com.aurora.music.action.PLAY_PAUSE"
         const val ACTION_NEXT = "com.aurora.music.action.NEXT"

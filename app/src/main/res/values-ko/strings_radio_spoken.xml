@@ -12,6 +12,8 @@
     <string name="whats_new_radio_body">"곡 제목을 보내는 방송국은 이제 플레이어와 알림에 곡과 아티스트를 표시합니다. 제목을 탭하면 곡을 찾아 플레이리스트에 저장할 수 있습니다."</string>
     <string name="whats_new_audiobookshelf_title">"Audiobookshelf"</string>
     <string name="whats_new_audiobookshelf_body">"계정에서 Audiobookshelf 서버를 추가하면 오디오북과 팟캐스트를 들을 수 있습니다. 책은 보관함의 오디오북 칸에 따로 모이고, 프로그램은 팟캐스트에 최신 에피소드부터 표시되며, 책이나 에피소드는 메뉴에서 다 들음으로 표시할 수 있습니다."</string>
+    <string name="whats_new_car_title">"Android Auto에서 더 많이"</string>
+    <string name="whats_new_car_body">"이제 Android Auto에 라디오, 팟캐스트, 오디오북이 따로 표시됩니다. 책과 에피소드는 멈춘 곳부터 이어지며, 건너뛰기 버튼과 ‘다 들음으로 표시’도 사용할 수 있습니다."</string>
     <plurals name="spoken_book_count">
         <item quantity="one">%1$d권</item>
         <item quantity="other">%1$d권</item>

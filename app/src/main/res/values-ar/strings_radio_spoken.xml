@@ -12,6 +12,8 @@
     <string name="whats_new_radio_body">"تعرض المحطات التي ترسل عناوين الأغاني الآن الأغنية والفنان في المشغّل وفي الإشعار. اضغط على العنوان للعثور على الأغنية وحفظها في قائمة تشغيل."</string>
     <string name="whats_new_audiobookshelf_title">"Audiobookshelf"</string>
     <string name="whats_new_audiobookshelf_body">"أضف خادم Audiobookshelf من الحسابات للاستماع إلى كتبه الصوتية والبودكاست. تحصل الكتب على رف خاص بها باسم الكتب الصوتية في مكتبتك، وتظهر البرامج ضمن البودكاست بدءًا من الأحدث، ويمكن وضع علامة مكتمل على أي كتاب أو حلقة من قائمته."</string>
+    <string name="whats_new_car_title">"المزيد في Android Auto"</string>
+    <string name="whats_new_car_body">"أصبح للراديو والبودكاست والكتب الصوتية مكانها الخاص في Android Auto. تُستأنف الكتب والحلقات من حيث توقفت، مع أزرار للتخطي وزر «وضع علامة كمكتمل»."</string>
     <plurals name="spoken_book_count">
         <item quantity="one">\u2067الكتب: %1$d\u2069</item>
         <item quantity="other">\u2067الكتب: %1$d\u2069</item>

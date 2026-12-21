@@ -60,7 +60,7 @@ class AlarmPlaybackDeviceTest {
     @Test fun alarmActionStartsLocalMusicAndDismissKeepsItStopped() = withFixture { fixture, controller ->
         send(PlaybackService.ACTION_ALARM)
         await("alarm fixture plays") {
-            main { controller.currentMediaItem?.mediaId == "song_${fixture.song.id}" && controller.isPlaying }
+            main { controller.currentMediaItem?.mediaId == fixture.song.id && controller.isPlaying }
         }
         main {
             assertEquals(1, controller.mediaItemCount)
@@ -108,7 +108,7 @@ class AlarmPlaybackDeviceTest {
                         send(PlaybackService.ACTION_ALARM)
                         await("alarm takes local playback") {
                             main { container.networkOutput.state.value.receiverName == null &&
-                                controller.currentMediaItem?.mediaId == "song_${fixture.song.id}" && controller.isPlaying }
+                                controller.currentMediaItem?.mediaId == fixture.song.id && controller.isPlaying }
                         }
                         assertFalse(receiver.playing)
                         send(PlaybackService.ACTION_ALARM_DISMISS)
