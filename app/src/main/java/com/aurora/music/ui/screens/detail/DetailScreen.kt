@@ -90,6 +90,7 @@ import com.aurora.music.ui.components.CoverKey
 import com.aurora.music.ui.components.Eyebrow
 import com.aurora.music.ui.components.SectionHeader
 import com.aurora.music.ui.components.SongRow
+import com.aurora.music.ui.playlist.playlistSuggestions
 import com.aurora.music.viewmodel.DetailUiState
 import kotlinx.coroutines.launch
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -164,6 +165,9 @@ fun DetailScreen(
     follow: com.aurora.music.ui.components.FollowUi? = null,
     onToggleFollow: () -> Unit = {},
     onOpenOffline: (() -> Unit)? = null,
+    // set where the playlist's songs can be taken out again
+    onRemoveSongs: ((List<Song>) -> Unit)? = null,
+    suggestions: com.aurora.music.ui.playlist.SuggestionsUi? = null,
     onPlayPlaylist: (List<Song>, Int?, Int, CollectionShuffle) -> Unit = { songs, index, _, mode ->
         if (index == null && mode != CollectionShuffle.OFF) onShufflePlay(songs) else onPlayAll(songs, index ?: 0)
     },
@@ -373,6 +377,7 @@ fun DetailScreen(
     val compactHeader = tablet && maxWidth >= 480.dp
     val headerArt = if (maxWidth >= 800.dp) 220.dp else 176.dp
     val gutter = if (tablet) 24.dp else 20.dp
+    com.aurora.music.ui.playlist.SongPicking(shown, collectionKey.orEmpty(), onRemoveSongs) {
     LazyColumn(
         Modifier.fillMaxWidth(),
         state = listState,
@@ -643,6 +648,8 @@ fun DetailScreen(
                 }
             }
         }
+        if (suggestions != null && genreFilter == null && (query.isBlank() || !searchOpen) && !state.loadingMore && !state.canLoadMore) playlistSuggestions(suggestions, sideMargin = 8.dp)
+    }
     }
     }
     }

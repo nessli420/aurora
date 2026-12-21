@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="selection_start">선택</string>
+    <string name="selection_count">%1$d개 선택됨</string>
+    <string name="selection_all">모두 선택</string>
+    <string name="selection_remove">재생목록에서 삭제</string>
+    <string name="selection_remove_title">%1$s을(를) 삭제할까요?</string>
+    <string name="selection_remove_body">이 작업은 되돌릴 수 없습니다.</string>
+    <string name="selection_removed">%1$s 삭제됨</string>
+    <string name="selection_removed_partly">%2$d곡 중 %1$d곡을 삭제했습니다. 나머지는 다시 시도하세요.</string>
+    <string name="selection_remove_failed">곡을 삭제할 수 없습니다. 연결 상태와 편집 권한을 확인하세요.</string>
+    <string name="selection_added">%1$s을(를) %2$s에 추가했습니다</string>
+    <string name="selection_added_partly">%2$d곡 중 %1$d곡을 %3$s에 추가했습니다</string>
+    <string name="selection_already">이미 %1$s에 있음</string>
+    <string name="selection_no_playlist">이 곡을 모두 담을 수 있는 재생목록이 아직 없습니다. 이 곡들로 새로 만드세요.</string>
+    <string name="suggest_title">추천 곡</string>
+    <string name="suggest_hint">이 재생목록의 곡을 바탕으로 추천</string>
+    <string name="suggest_empty">지금은 추천할 곡이 없습니다. 잠시 후 다시 시도하세요.</string>
+    <string name="suggest_preview">미리듣기 재생</string>
+    <string name="suggest_stop">미리듣기 중지</string>
+    <string name="suggest_failed">%1$s 미리듣기를 재생할 수 없습니다</string>
+    <string name="suggest_add">%1$s 추가</string>
+    <string name="suggest_added">%1$s 추가됨</string>
+</resources>

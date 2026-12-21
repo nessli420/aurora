@@ -1,0 +1,215 @@
+package com.aurora.music.ui.playlist
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Deselect
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PlaylistRemove
+import androidx.compose.material.icons.filled.QueuePlayNext
+import androidx.compose.material.icons.filled.SelectAll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.aurora.music.R
+import com.aurora.music.data.PlaylistSongsEditor
+import com.aurora.music.data.PlaylistWrite
+import com.aurora.music.localization.appPlural
+import com.aurora.music.localization.appString
+import com.aurora.music.model.Song
+import com.aurora.music.ui.theme.Motion
+import com.aurora.music.ui.theme.TextButton
+import com.aurora.music.ui.theme.auroraPanel
+import com.aurora.music.ui.theme.paperSquare
+import com.aurora.music.ui.theme.solidColors
+
+/** What can be done with a whole selection; the selection ends once one of these is picked. */
+internal class SelectionActions(
+    val playNext: (List<Song>) -> Unit,
+    val addToQueue: (List<Song>) -> Unit,
+
+    val editor: (List<Song>) -> PlaylistSongsEditor?,
+    val message: (String) -> Unit,
+)
+
+/** What to say once songs were taken out of a playlist. */
+internal fun removedMessage(done: PlaylistWrite, asked: Int): String = when {
+    done.complete -> appString(R.string.selection_removed, appPlural(R.plurals.track_count, done.changed))
+    done.changed == 0 -> appString(R.string.selection_remove_failed)
+    else -> appString(R.string.selection_removed_partly, done.changed, asked)
+}
+
+internal class Removal(val songs: List<Song>, val run: (List<Song>) -> Unit)
+
+private class SelectionAction(val icon: ImageVector, val label: Int, val run: () -> Unit)
+
+@Stable
+internal class SelectionController(val selecting: SongSelecting, private val actions: SelectionActions) {
+    var adding by mutableStateOf<List<Song>?>(null)
+    var removing by mutableStateOf<Removal?>(null)
+    val removable: Boolean get() = selecting.list?.remove != null
+
+    fun addToPlaylist() { adding = selecting.songs }
+    fun playNext() = finish(actions.playNext)
+    fun addToQueue() = finish(actions.addToQueue)
+    fun remove() { selecting.list?.remove?.let { removing = Removal(selecting.songs, it) } }
+    fun confirmRemove() {
+        val wanted = removing ?: return
+        removing = null
+        selecting.clear()
+        wanted.run(wanted.songs)
+    }
+    fun editor(songs: List<Song>) = actions.editor(songs)
+    fun added(message: String) { selecting.clear(); actions.message(message) }
+
+    private fun finish(run: (List<Song>) -> Unit) {
+        val songs = selecting.songs
+        if (songs.isEmpty()) return
+        selecting.clear()
+        run(songs)
+    }
+}
+
+@Composable
+internal fun SelectionBar(controller: SelectionController, modifier: Modifier = Modifier) {
+    val selecting = controller.selecting
+    // the page underneath is laid out once: the bar takes its full height at once and only fades and rises
+    AnimatedVisibility(selecting.active, modifier, enter = fadeIn(Motion.enter()) + slideInVertically(Motion.enter()) { it / 3 },
+        exit = ExitTransition.None) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            BoxWithConstraints(Modifier.widthIn(max = 900.dp).fillMaxWidth()
+                .auroraPanel(paperSquare(RoundedCornerShape(26.dp)), emphasized = true).padding(horizontal = 6.dp, vertical = 4.dp)) {
+                val labelled = maxWidth >= 760.dp
+                val add = SelectionAction(Icons.AutoMirrored.Filled.PlaylistAdd, R.string.track_playlists_add, controller::addToPlaylist)
+                val remove = SelectionAction(Icons.Filled.PlaylistRemove, R.string.selection_remove, controller::remove).takeIf { controller.removable }
+                val queue = listOf(SelectionAction(Icons.Filled.QueuePlayNext, R.string.text_play_next_40d33c, controller::playNext),
+                    SelectionAction(Icons.AutoMirrored.Filled.QueueMusic, R.string.text_add_to_queue_69b498, controller::addToQueue))
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                    BarIcon(Icons.Filled.Close, appString(R.string.insights_clear_selection), selecting::clear)
+                    Text(appString(R.string.selection_count, selecting.picks.size), Modifier.weight(1f).padding(horizontal = 4.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+                        style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    val all = selecting.coversAll
+                    BarIcon(if (all) Icons.Filled.Deselect else Icons.Filled.SelectAll,
+                        appString(if (all) R.string.insights_clear_selection else R.string.selection_all), selecting::toggleAll)
+                    if (labelled) (listOf(add) + queue + listOfNotNull(remove)).forEach { action ->
+                        TextButton(onClick = action.run, modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)) {
+                            Icon(action.icon, null, Modifier.size(20.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(appString(action.label), maxLines = 1)
+                        }
+                    } else {
+                        (listOf(add) + listOfNotNull(remove)).forEach { BarIcon(it.icon, appString(it.label), it.run) }
+                        var more by remember { mutableStateOf(false) }
+                        Box {
+                            BarIcon(Icons.Filled.MoreVert, appString(R.string.text_more_4bab2d)) { more = true }
+                            DropdownMenu(more, { more = false }) {
+                                queue.forEach { SelectionMenuItem(it) { more = false } }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The dialogs the actions open; they outlive the bar, which goes when the selection ends. */
+@Composable
+internal fun SelectionDialogs(controller: SelectionController) {
+    controller.removing?.let { removal ->
+        val colors = solidColors()
+        AlertDialog(
+            onDismissRequest = { controller.removing = null },
+            containerColor = colors.surfaceContainerHigh,
+            titleContentColor = colors.onSurface,
+            textContentColor = colors.onSurface,
+            title = { Text(appString(R.string.selection_remove_title, appPlural(R.plurals.track_count, removal.songs.size))) },
+            text = { Text(appString(R.string.selection_remove_body)) },
+            confirmButton = {
+                TextButton(onClick = controller::confirmRemove) { Text(appString(R.string.text_remove_e96390), color = colors.error) }
+            },
+            dismissButton = { TextButton(onClick = { controller.removing = null }) { Text(appString(R.string.text_cancel_77dfd2)) } },
+        )
+    }
+    controller.adding?.let { songs ->
+        val editor = remember(songs) { controller.editor(songs) }
+        PlaylistPicker(songs, editor, onAdded = { controller.adding = null; controller.added(it) }) { controller.adding = null }
+    }
+}
+
+/** The same actions for a right click on a picked song. */
+@Composable
+internal fun SelectionMenuItems(controller: SelectionController, close: () -> Unit) {
+    SelectionMenuItem(SelectionAction(Icons.AutoMirrored.Filled.PlaylistAdd, R.string.track_playlists_add, controller::addToPlaylist), close)
+    SelectionMenuItem(SelectionAction(Icons.Filled.QueuePlayNext, R.string.text_play_next_40d33c, controller::playNext), close)
+    SelectionMenuItem(SelectionAction(Icons.AutoMirrored.Filled.QueueMusic, R.string.text_add_to_queue_69b498, controller::addToQueue), close)
+    if (controller.removable) SelectionMenuItem(SelectionAction(Icons.Filled.PlaylistRemove, R.string.selection_remove, controller::remove), close)
+    SelectionMenuItem(SelectionAction(Icons.Filled.Close, R.string.insights_clear_selection, controller.selecting::clear), close)
+}
+
+internal val LocalSelectionController = staticCompositionLocalOf<SelectionController?> { null }
+
+@Composable
+private fun SelectionMenuItem(action: SelectionAction, close: () -> Unit) = DropdownMenuItem(
+    text = { Text(appString(action.label)) },
+    onClick = { close(); action.run() },
+    leadingIcon = { Icon(action.icon, null) },
+)
+
+@Composable
+private fun BarIcon(icon: ImageVector, label: String, onClick: () -> Unit) =
+    IconButton(onClick = onClick, modifier = Modifier.size(48.dp).pointerHoverIcon(PointerIcon.Hand)) { Icon(icon, label) }
+
+/** Swaps the bars at the bottom for the selection bar while picking, without moving the page above them. */
+@Composable
+internal fun SelectionChrome(controller: SelectionController, bar: @Composable () -> Unit, bars: @Composable () -> Unit) {
+    val active = controller.selecting.active
+    Box(contentAlignment = Alignment.BottomCenter) {
+        // measured but not placed, so they keep their room and take no taps
+        Box(Modifier.layout { measurable, constraints ->
+            val placed = measurable.measure(constraints)
+            layout(placed.width, placed.height) { if (!active) placed.place(0, 0) }
+        }) { bars() }
+        bar()
+    }
+}

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="selection_start">Selecteren</string>
+    <string name="selection_count">%1$d geselecteerd</string>
+    <string name="selection_all">Alles selecteren</string>
+    <string name="selection_remove">Uit playlist verwijderen</string>
+    <string name="selection_remove_title">%1$s verwijderen?</string>
+    <string name="selection_remove_body">Dit kan niet ongedaan worden gemaakt.</string>
+    <string name="selection_removed">%1$s verwijderd</string>
+    <string name="selection_removed_partly">%1$d van %2$d nummers verwijderd. Probeer de rest opnieuw.</string>
+    <string name="selection_remove_failed">Kan de nummers niet verwijderen. Controleer je verbinding en bewerkingsrechten.</string>
+    <string name="selection_added">%1$s toegevoegd aan %2$s</string>
+    <string name="selection_added_partly">%1$d van %2$d nummers toegevoegd aan %3$s</string>
+    <string name="selection_already">Staat al in %1$s</string>
+    <string name="selection_no_playlist">Nog geen playlist kan al deze nummers bevatten. Maak er een nieuwe mee.</string>
+    <string name="suggest_title">Aanbevolen nummers</string>
+    <string name="suggest_hint">Op basis van de nummers in deze playlist</string>
+    <string name="suggest_empty">Nu even geen aanbevelingen. Probeer het zo nog eens.</string>
+    <string name="suggest_preview">Voorproefje afspelen</string>
+    <string name="suggest_stop">Voorproefje stoppen</string>
+    <string name="suggest_failed">Kan geen voorproefje van %1$s afspelen</string>
+    <string name="suggest_add">%1$s toevoegen</string>
+    <string name="suggest_added">%1$s toegevoegd</string>
+</resources>

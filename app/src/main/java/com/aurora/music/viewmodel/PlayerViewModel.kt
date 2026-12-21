@@ -175,6 +175,16 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             ) }
         },
     )
+    /** Suggested songs play a stretch here while the queue waits. */
+    val previews = com.aurora.music.data.SongPreviews(viewModelScope, com.aurora.music.playback.PreviewPlayer(app, container),
+        object : com.aurora.music.data.PreviewedPlayer {
+            override val playing = _state.map { it.isPlaying }.distinctUntilChanged()
+            override fun hold() { controller?.pause() }
+            override fun release(resume: Boolean) { if (resume) controller?.play() }
+        },
+        lyrics = { container.lyricsRepository.lyricsFor(it) },
+        onFailed = { android.widget.Toast.makeText(getApplication(), appString(R.string.suggest_failed, it.title), android.widget.Toast.LENGTH_SHORT).show() },
+    )
     val videoPlayer: Player? get() = companionVideo.player ?: controller
     private var ticker: Job? = null
     private var sleepJob: Job? = null
@@ -1370,27 +1380,34 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         observeShuffleResult(result, command) { if (pendingShuffle === request) pendingShuffle = null }
     }
 
-    fun addToQueue(song: Song) {
-        if (leaveMixThen { addToQueue(song) }) return
-        if (afterRestoreFill { addToQueue(song) }) return
-        val c = controller ?: run { play(song); return }
-        if (c.mediaItemCount == 0) { play(song); return }
-        songById = songById + (song.id to song)
+    fun addToQueue(song: Song): Unit = addToQueue(listOf(song))
+
+    fun addToQueue(songs: List<Song>) {
+        if (songs.isEmpty()) return
+        if (leaveMixThen { addToQueue(songs) }) return
+        if (afterRestoreFill { addToQueue(songs) }) return
+        val c = controller ?: run { playAll(songs); return }
+        if (c.mediaItemCount == 0) { playAll(songs); return }
+        songById = songById + songs.associateBy { it.id }
+        val items = songs.map { toMediaItem(it) }
         // what you add yourself plays before autoplay's picks
         val autoplay = autoplayFrom(c)
-        if (autoplay >= 0) c.addMediaItem(autoplay, toMediaItem(song)) else c.addMediaItem(toMediaItem(song))
+        if (autoplay >= 0) c.addMediaItems(autoplay, items) else c.addMediaItems(items)
         if (c.playbackState == Player.STATE_IDLE) c.prepare()
         syncFromController()
     }
 
-    fun playNext(song: Song) {
-        if (leaveMixThen { playNext(song) }) return
-        if (afterRestoreFill { playNext(song) }) return
-        val c = controller ?: run { play(song); return }
-        if (c.mediaItemCount == 0) { play(song); return }
-        songById = songById + (song.id to song)
+    fun playNext(song: Song): Unit = playNext(listOf(song))
+
+    fun playNext(songs: List<Song>) {
+        if (songs.isEmpty()) return
+        if (leaveMixThen { playNext(songs) }) return
+        if (afterRestoreFill { playNext(songs) }) return
+        val c = controller ?: run { playAll(songs); return }
+        if (c.mediaItemCount == 0) { playAll(songs); return }
+        songById = songById + songs.associateBy { it.id }
         val idx = (c.currentMediaItemIndex + 1).coerceIn(0, c.mediaItemCount)
-        c.addMediaItem(idx, toMediaItem(song))
+        c.addMediaItems(idx, songs.map { toMediaItem(it) })
         syncFromController()
     }
 

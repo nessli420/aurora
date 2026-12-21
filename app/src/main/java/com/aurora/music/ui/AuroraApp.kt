@@ -21,6 +21,7 @@ import com.aurora.music.ui.playing.LocalQueuePlayback
 import com.aurora.music.ui.playing.QueuePlayback
 import com.aurora.music.ui.offline.downloadDetail
 
+import com.aurora.music.localization.appPlural
 import com.aurora.music.localization.appString
 import com.aurora.music.R
 
@@ -293,6 +294,14 @@ fun AuroraApp() {
             snackbarHostState.currentSnackbarData?.dismiss()
             snackbarHostState.showSnackbar(message, duration = androidx.compose.material3.SnackbarDuration.Short)
         }
+    }
+    val selection = remember(container, playerVM) {
+        com.aurora.music.ui.playlist.SelectionController(com.aurora.music.ui.playlist.SongSelecting(), com.aurora.music.ui.playlist.SelectionActions(
+            playNext = { playerVM.playNext(it); confirm(appString(R.string.text_playing_next_b23445)) },
+            addToQueue = { playerVM.addToQueue(it); confirm(appString(R.string.text_added_to_queue_88e96c, appPlural(R.plurals.track_count, it.size))) },
+            editor = container.repository::playlistEditor,
+            message = ::confirm,
+        ))
     }
     var matchSong by remember { mutableStateOf<com.aurora.music.model.Song?>(null) }
     val hiddenSongs by container.trackChoices.hidden.collectAsStateWithLifecycle()
@@ -769,6 +778,8 @@ fun AuroraApp() {
                     checkDownloadAllowed = { container.playlistNetworkAllowed.value == true },
                     offlineMode = offlineMode, onDismiss = { showOffline = false })
             }
+            val ownPlaylist = kind == "playlist" && !offlineMode && sessionReady == true && detailState.data?.info?.editable == true
+            androidx.compose.runtime.DisposableEffect(kind, id) { onDispose { playerVM.previews.stop() } }
             // resolve liked state for visible tracks so hearts show beyond page 1
             androidx.compose.runtime.LaunchedEffect(detailState.data?.tracks?.size) {
                 detailState.data?.tracks?.let { ts -> playerVM.checkLikedList(ts) }
@@ -825,6 +836,14 @@ fun AuroraApp() {
                         }
                     }
                 },
+                onRemoveSongs = if (ownPlaylist) ({ songs ->
+                    detailVM.removeSongs(id, songs) { confirm(com.aurora.music.ui.playlist.removedMessage(it, songs.size)) }
+                }) else null,
+                suggestions = if (ownPlaylist) remember(detailVM, id) {
+                    com.aurora.music.ui.playlist.SuggestionsUi(detailVM.suggestions(id, SUGGESTIONS), SUGGESTIONS, playerVM.previews) { song, added ->
+                        confirm(if (added) appString(R.string.suggest_added, song.title) else appString(R.string.track_playlists_save_error))
+                    }
+                } else null,
                 autoDownload = autoDownload,
                 onOpenOffline = if (kind == "playlist" || kind == "liked") ({ showOffline = true }) else null,
                 onAutoDownloadChange = { enabled ->
@@ -1119,6 +1138,7 @@ fun AuroraApp() {
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     androidx.compose.runtime.CompositionLocalProvider(
         LocalShownEntry provides androidx.compose.runtime.rememberUpdatedState(backStackEntry?.id),
+        com.aurora.music.ui.playlist.LocalSongSelecting provides selection.selecting,
         com.aurora.music.ui.screens.player.LocalPlayerPanes provides playerPanes,
         com.aurora.music.ui.components.LocalStartRadio provides remember(playerVM) { { song: com.aurora.music.model.Song -> playerVM.startSonicRadio(song) { confirm(it) } } },
         com.aurora.music.ui.components.LocalCanLike provides container.repository::canLikeSong,
@@ -1267,6 +1287,12 @@ fun AuroraApp() {
                             }
                         }
                     }
+                    com.aurora.music.ui.playlist.SelectionChrome(selection, bar = {
+                        com.aurora.music.ui.playlist.SelectionBar(selection, Modifier.then(if (rail) Modifier else Modifier.chromeScrim())
+                            .then(if (dockVisible) Modifier else Modifier.windowInsetsPadding(WindowInsets.navigationBars))
+                            .padding(start = if (rail) pageMargin.coerceAtLeast(12.dp) else barMargin, end = if (rail) pageMargin.coerceAtLeast(12.dp) else barMargin,
+                                top = 8.dp, bottom = if (dockVisible) 0.dp else if (rail) 12.dp else 8.dp))
+                    }) {
                     if (showChrome && barStyle != com.aurora.music.data.BarStyle.CLASSIC) {
                         com.aurora.music.ui.components.StyledBars(
                             style = barStyle, state = playerState, currentRoute = navRoute, tabs = navLayout.bar, moreTab = navLayout.barMore,
@@ -1313,6 +1339,7 @@ fun AuroraApp() {
                             }
                         }
                         }
+                    }
                     }
                 },
             ) { inner ->
@@ -2133,6 +2160,10 @@ fun AuroraApp() {
     if (showMix) {
         com.aurora.music.ui.screens.player.MixScreen(mixVM, mixQueue, onClose = { showMix = false })
     }
+    // composed as a selection starts, after the nav host, so back ends the selection before it leaves the page
+    if (selection.selecting.active && !playerState.expanded && !showQueue) BackHandler { selection.selecting.clear() }
+    com.aurora.music.ui.playlist.SelectionDialogs(selection)
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { playerVM.previews.stop() }
     matchSong?.let { com.aurora.music.ui.components.MatchPickerSheet(it, onSwap = playerVM::swapCurrent) { matchSong = null } }
     com.aurora.music.ui.components.GuestLikesPrompt(savedSessions, container.guestLikes, container::moveGuestLikes, container::guestLikesHeld,
         onMoved = { playerVM.refreshLikes() }, notify = ::confirm, canTake = container::acceptsGuestLikes)
@@ -2226,6 +2257,8 @@ private fun DownloadProgressBanner(count: Int) {
         )
     }
 }
+
+private const val SUGGESTIONS = 5
 
 private suspend fun playlistMutation(block: suspend () -> Boolean): Boolean = try {
     block()

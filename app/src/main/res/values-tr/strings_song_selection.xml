@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="selection_start">Seç</string>
+    <string name="selection_count">%1$d seçildi</string>
+    <string name="selection_all">Tümünü seç</string>
+    <string name="selection_remove">Çalma listesinden kaldır</string>
+    <string name="selection_remove_title">%1$s kaldırılsın mı?</string>
+    <string name="selection_remove_body">Bu işlem geri alınamaz.</string>
+    <string name="selection_removed">%1$s kaldırıldı</string>
+    <string name="selection_removed_partly">%2$d parçadan %1$d tanesi kaldırıldı. Kalanlar için tekrar deneyin.</string>
+    <string name="selection_remove_failed">Parçalar kaldırılamadı. Bağlantınızı ve düzenleme izinlerinizi kontrol edin.</string>
+    <string name="selection_added">%1$s, %2$s listesine eklendi</string>
+    <string name="selection_added_partly">%2$d parçadan %1$d tanesi %3$s listesine eklendi</string>
+    <string name="selection_already">Zaten %1$s listesinde</string>
+    <string name="selection_no_playlist">Henüz hiçbir çalma listesi bu parçaların tümünü içeremiyor. Bunlarla yeni bir liste oluşturun.</string>
+    <string name="suggest_title">Önerilen şarkılar</string>
+    <string name="suggest_hint">Bu çalma listesindeki şarkılara göre</string>
+    <string name="suggest_empty">Şu anda öneri yok. Birazdan tekrar deneyin.</string>
+    <string name="suggest_preview">Önizlemeyi çal</string>
+    <string name="suggest_stop">Önizlemeyi durdur</string>
+    <string name="suggest_failed">%1$s önizlemesi çalınamadı</string>
+    <string name="suggest_add">%1$s ekle</string>
+    <string name="suggest_added">%1$s eklendi</string>
+</resources>

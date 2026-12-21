@@ -30,6 +30,7 @@ class ShortcutsTest {
         assertEquals(Shortcut.PREVIOUS, down(Key.DirectionLeft, ctrl = true).shortcut())
         assertEquals(Shortcut.NEXT, down(Key.DirectionRight, ctrl = true).shortcut())
         assertEquals(Shortcut.SEARCH, down(Key.F, ctrl = true).shortcut())
+        assertEquals(Shortcut.SELECT_ALL, down(Key.A, ctrl = true).shortcut())
         assertEquals(Shortcut.LIKE, down(Key.L, ctrl = true).shortcut())
         // command+q stays the mac's quit
         assertEquals(Shortcut.QUEUE.takeIf { !mac }, down(Key.Q, ctrl = true).shortcut())

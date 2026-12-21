@@ -1,0 +1,170 @@
+package com.aurora.music.ui.playlist
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerKeyboardModifiers
+import androidx.compose.ui.unit.dp
+import com.aurora.music.data.PlaylistSuggestions
+import com.aurora.music.data.PlaylistWrite
+import com.aurora.music.data.PreviewOutput
+import com.aurora.music.data.PreviewedPlayer
+import com.aurora.music.data.SongPreviews
+import com.aurora.music.data.SuggestionShelf
+import com.aurora.music.model.Song
+import com.aurora.music.ui.components.SongRow
+import com.aurora.music.ui.library.Harness
+import com.aurora.music.ui.library.Samples
+import com.aurora.music.ui.library.save
+import com.aurora.music.ui.screens.detail.DetailScreen
+import com.aurora.music.viewmodel.DetailUiState
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+@OptIn(ExperimentalComposeUiApi::class)
+class SongSelectingTest {
+    private val label = "selection"
+    private val songs = Samples.songs.take(8)
+    private val played = mutableListOf<String>()
+    private val removed = mutableListOf<List<String>>()
+    private val queued = mutableListOf<List<String>>()
+    private var shown by mutableStateOf(songs)
+    private var open by mutableStateOf(true)
+    private val controller = SelectionController(SongSelecting(), SelectionActions(playNext = {}, addToQueue = { queued += it.ids() }, editor = { null }, message = {}))
+    private val ctrl = PointerKeyboardModifiers(isCtrlPressed = true)
+    private val shift = PointerKeyboardModifiers(isShiftPressed = true)
+
+    private fun List<Song>.ids() = map { it.id }
+    private fun picked() = controller.selecting.songs.ids()
+    private fun Harness.row(i: Int, keys: PointerKeyboardModifiers? = null) { click(300f, i * 56f + 28f, keys); settle(120).close() }
+
+    // rows are 56 dp tall from the top, the bar sits at the bottom
+    private fun page(body: (Harness) -> Unit) = Harness(1100, 640) {
+        CompositionLocalProvider(LocalSongSelecting provides controller.selecting, LocalSelectionController provides controller) {
+            Box(Modifier.fillMaxSize()) {
+                if (open) SongPicking(shown, "list", { removed += it.ids() }) {
+                    Column { shown.forEach { song -> SongRow(song, false, false, onClick = { played += song.id }, onToggleLike = {}) } }
+                }
+                SelectionBar(controller, Modifier.align(Alignment.BottomCenter).padding(12.dp))
+                SelectionDialogs(controller)
+            }
+        }
+    }.use { it.settle(300).close(); body(it) }
+
+    @Test fun ctrlAndShiftPickLikeAnyFileList() = page { scene ->
+        scene.row(1)
+        assertEquals("a plain click still plays", listOf("s1"), played)
+        scene.row(1, ctrl)
+        scene.row(4, shift)
+        assertEquals(listOf("s1", "s2", "s3", "s4"), picked())
+        scene.settle(300).save(label, "picked").close()
+        // once picking, a plain click picks too
+        scene.row(6)
+        scene.row(2)
+        assertEquals(listOf("s1", "s3", "s4", "s6"), picked())
+        assertEquals(listOf("s1"), played)
+        scene.row(1); scene.row(3); scene.row(4); scene.row(6)
+        assertFalse(controller.selecting.active)
+        scene.row(3)
+        assertEquals("nothing picked, so it plays again", listOf("s1", "s3"), played)
+    }
+
+    @Test fun aSelectionEndsWithItsListAndKeepsWhatAFilterHides() = page { scene ->
+        scene.row(5, ctrl)
+        scene.row(0, ctrl)
+        shown = songs.take(3)
+        scene.settle(150).close()
+        assertEquals(listOf("s0", "s5"), picked())
+        open = false
+        scene.settle(150).close()
+        assertFalse(controller.selecting.active)
+    }
+
+    @Test fun ctrlAPicksTheListThatIsOpen() = page { scene ->
+        controller.selecting.selectAll()
+        scene.settle(150).close()
+        assertTrue(controller.selecting.coversAll)
+        controller.addToQueue()
+        assertEquals(listOf(songs.ids()), queued)
+        assertFalse(controller.selecting.active)
+    }
+
+    @Test fun removingAsksFirst() = page { scene ->
+        scene.row(2, ctrl)
+        scene.row(3, ctrl)
+        assertTrue(controller.removable)
+        controller.remove()
+        scene.settle(500).save(label, "confirm").close()
+        assertEquals(emptyList<List<String>>(), removed)
+        assertTrue("still picked while asking", controller.selecting.active)
+        controller.confirmRemove()
+        scene.settle(150).close()
+        assertEquals(listOf(listOf("s2", "s3")), removed)
+        assertFalse(controller.selecting.active)
+    }
+
+    @Test fun suggestionsSitUnderAPlaylistAndPreview() {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+        val heard = mutableListOf<String>()
+        val output = object : PreviewOutput {
+            override suspend fun play(song: Song, startMs: suspend (Long) -> Long, onPlaying: (Long) -> Unit) {
+                heard += song.id
+                onPlaying(30_000)
+                awaitCancellation()
+            }
+        }
+        val player = object : PreviewedPlayer {
+            override val playing = MutableStateFlow(false)
+            override fun hold() = Unit
+            override fun release(resume: Boolean) = Unit
+        }
+        val previews = SongPreviews(scope, output, player, lyrics = { null }, onFailed = {})
+        val data = Samples.playlistDetail.copy(info = Samples.playlistDetail.info.copy(songCount = 3), tracks = songs.take(3))
+        val shelf = SuggestionShelf(scope, PlaylistSuggestions({ _, avoid -> Samples.songs.drop(10) - avoid.toSet() }), 5, { data.tracks }) { true }
+        val added = mutableListOf<Pair<String, Boolean>>()
+        val ui = SuggestionsUi(shelf, 5, previews) { song, ok -> added += song.id to ok }
+        try {
+            Harness(1100, 960) {
+                DetailScreen(contentPadding = PaddingValues(bottom = 24.dp), state = DetailUiState(loading = false, data = data), likedIds = emptySet(), currentSongId = "",
+                    isPlaying = false, onBack = {}, onPlayAll = { _, _ -> }, onShufflePlay = {}, onAddToQueue = {}, onPlayNext = {}, onToggleLike = {},
+                    onOpenDetail = { _, _ -> }, itemKind = "playlist", isItemLiked = false, onToggleItemLike = {}, downloadedIds = emptySet(), onDownload = {}, onRemoveDownload = {},
+                    onDownloadAll = {}, onRemoveDownloads = {}, onEditPlaylist = { _, _ -> true }, onDeletePlaylist = {}, isPinned = false,
+                    collectionKey = "playlist:p", suggestions = ui)
+            }.use { scene ->
+                scene.settle(1200).close()
+                val offered = shelf.state.value.songs
+                assertEquals(5, offered.size)
+                previews.toggle(offered[1])
+                scene.settle(600).save(label, "suggestions").close()
+                assertEquals(listOf(offered[1].id), heard)
+                assertEquals(offered[1].id, previews.state.value.song?.id)
+                shelf.refresh()
+                scene.settle(300).close()
+                assertTrue("a refresh brings other songs", shelf.state.value.songs.none { it in offered })
+            }
+        } finally { scope.cancel() }
+    }
+
+    @Test fun removalSaysHowFarItGot() {
+        assertEquals("Removed 3 tracks", removedMessage(PlaylistWrite(3), 3))
+        assertEquals("Removed 100 of 130 tracks. Try the rest again.", removedMessage(PlaylistWrite(100, complete = false), 130))
+        assertTrue(removedMessage(PlaylistWrite(0, complete = false), 2).startsWith("Couldn’t remove"))
+    }
+}

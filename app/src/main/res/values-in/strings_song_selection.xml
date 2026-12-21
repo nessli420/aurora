@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="selection_start">Pilih</string>
+    <string name="selection_count">%1$d dipilih</string>
+    <string name="selection_all">Pilih semua</string>
+    <string name="selection_remove">Hapus dari playlist</string>
+    <string name="selection_remove_title">Hapus %1$s?</string>
+    <string name="selection_remove_body">Tindakan ini tidak dapat dibatalkan.</string>
+    <string name="selection_removed">%1$s dihapus</string>
+    <string name="selection_removed_partly">%1$d dari %2$d lagu dihapus. Coba lagi untuk sisanya.</string>
+    <string name="selection_remove_failed">Lagu tidak dapat dihapus. Periksa koneksi dan izin edit Anda.</string>
+    <string name="selection_added">%1$s ditambahkan ke %2$s</string>
+    <string name="selection_added_partly">%1$d dari %2$d lagu ditambahkan ke %3$s</string>
+    <string name="selection_already">Sudah ada di %1$s</string>
+    <string name="selection_no_playlist">Belum ada playlist yang dapat memuat semua lagu ini. Buat yang baru dengan lagu-lagu ini.</string>
+    <string name="suggest_title">Lagu yang direkomendasikan</string>
+    <string name="suggest_hint">Berdasarkan lagu di playlist ini</string>
+    <string name="suggest_empty">Belum ada rekomendasi saat ini. Coba lagi sebentar lagi.</string>
+    <string name="suggest_preview">Putar cuplikan</string>
+    <string name="suggest_stop">Hentikan cuplikan</string>
+    <string name="suggest_failed">Tidak dapat memutar cuplikan %1$s</string>
+    <string name="suggest_add">Tambahkan %1$s</string>
+    <string name="suggest_added">%1$s ditambahkan</string>
+</resources>

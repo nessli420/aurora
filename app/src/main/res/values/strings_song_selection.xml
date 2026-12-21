@@ -1,0 +1,23 @@
+<resources>
+    <string name="selection_start">Select</string>
+    <string name="selection_count">%1$d Selected</string>
+    <string name="selection_all">Select All</string>
+    <string name="selection_remove">Remove From Playlist</string>
+    <string name="selection_remove_title">Remove %1$s?</string>
+    <string name="selection_remove_body">This can’t be undone.</string>
+    <string name="selection_removed">Removed %1$s</string>
+    <string name="selection_removed_partly">Removed %1$d of %2$d tracks. Try the rest again.</string>
+    <string name="selection_remove_failed">Couldn’t remove the tracks. Check your connection and editing permissions.</string>
+    <string name="selection_added">Added %1$s to %2$s</string>
+    <string name="selection_added_partly">Added %1$d of %2$d tracks to %3$s</string>
+    <string name="selection_already">Already in %1$s</string>
+    <string name="selection_no_playlist">No playlist can hold all of these tracks yet. Start a new one with them.</string>
+    <string name="suggest_title">Recommended Songs</string>
+    <string name="suggest_hint">Based on the songs in this playlist</string>
+    <string name="suggest_empty">No recommendations right now. Try again in a moment.</string>
+    <string name="suggest_preview">Play Preview</string>
+    <string name="suggest_stop">Stop Preview</string>
+    <string name="suggest_failed">Couldn’t play a preview of %1$s</string>
+    <string name="suggest_add">Add %1$s</string>
+    <string name="suggest_added">Added %1$s</string>
+</resources>

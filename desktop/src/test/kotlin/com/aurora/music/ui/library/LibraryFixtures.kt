@@ -12,6 +12,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerButtons
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerKeyboardModifiers
 import com.aurora.music.data.DetailData
 import com.aurora.music.data.DownloadRow
 import com.aurora.music.data.DuplicateGroup
@@ -181,14 +182,14 @@ internal class Harness(private val width: Int, private val height: Int, dark: Bo
         return image
     }
 
-    fun click(x: Float, y: Float) = press(x, y, PointerButton.Primary, PointerButtons(isPrimaryPressed = true))
+    fun click(x: Float, y: Float, keys: PointerKeyboardModifiers? = null) = press(x, y, PointerButton.Primary, PointerButtons(isPrimaryPressed = true), keys)
 
     fun rightClick(x: Float, y: Float) = press(x, y, PointerButton.Secondary, PointerButtons(isSecondaryPressed = true))
 
-    private fun press(x: Float, y: Float, button: PointerButton, pressed: PointerButtons) = ui.input {
+    private fun press(x: Float, y: Float, button: PointerButton, pressed: PointerButtons, keys: PointerKeyboardModifiers? = null) = ui.input {
         sendPointerEvent(PointerEventType.Move, Offset(x, y))
-        sendPointerEvent(PointerEventType.Press, Offset(x, y), buttons = pressed, button = button)
-        sendPointerEvent(PointerEventType.Release, Offset(x, y), buttons = PointerButtons(), button = button)
+        sendPointerEvent(PointerEventType.Press, Offset(x, y), buttons = pressed, button = button, keyboardModifiers = keys)
+        sendPointerEvent(PointerEventType.Release, Offset(x, y), buttons = PointerButtons(), button = button, keyboardModifiers = keys)
     }
 
     override fun close() {

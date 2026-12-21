@@ -1,6 +1,12 @@
 package com.aurora.music.ui.components
 
 import com.aurora.music.ui.playing.PlayingBars
+import com.aurora.music.ui.playlist.LocalSelectableSongs
+import com.aurora.music.ui.playlist.LocalSelectionController
+import com.aurora.music.ui.playlist.PickMark
+import com.aurora.music.ui.playlist.SelectionMenuItems
+import com.aurora.music.ui.playlist.pickedRow
+import com.aurora.music.ui.playlist.rememberRowPick
 import com.aurora.music.ui.theme.pressClickable
 import androidx.compose.material.icons.filled.VisibilityOff
 import com.aurora.music.ui.theme.paperClip
@@ -31,6 +37,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.filled.RemoveDone
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
@@ -71,7 +78,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.PointerKeyboardModifiers
+import androidx.compose.ui.input.pointer.isCtrlPressed
+import androidx.compose.ui.input.pointer.isMetaPressed
 import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextStyle
@@ -179,8 +190,23 @@ fun SongRow(
     val greyed = hidden || hiddenEverywhere
     val hide = LocalHideSong.current
     val canLike = LocalCanLike.current(song.id) && !hiddenEverywhere
+    val pick = rememberRowPick(song, LocalSelectableSongs.current.takeUnless { hiddenEverywhere })
+    val picking = pick?.active == true
+    val selection = LocalSelectionController.current
+    // the keys held at the press; a click from the keyboard has none
+    val held = remember { arrayOfNulls<PointerKeyboardModifiers>(1) }
+    val clickRow = {
+        val keys = held[0].also { held[0] = null }
+        when {
+            pick == null -> onClick()
+            keys?.isShiftPressed == true -> pick.stretch()
+            pick.active || keys?.isCtrlPressed == true || keys?.isMetaPressed == true -> pick.toggle()
+            else -> onClick()
+        }
+    }
     val menuItems: @Composable (close: () -> Unit) -> Unit = { close ->
-        if (hiddenEverywhere) {
+        if (picking && pick?.picked == true && selection != null) SelectionMenuItems(selection, close)
+        else if (hiddenEverywhere) {
             if (hiddenAlone) DropdownMenuItem(
                 text = { Text(appString(R.string.hide_song_undo)) },
                 onClick = { close(); hide?.invoke(song, false) },
@@ -196,6 +222,11 @@ fun SongRow(
                 text = { Text(appString(R.string.text_play_5d12bd)) },
                 onClick = { close(); onClick() },
                 leadingIcon = { Icon(Icons.Filled.PlayArrow, null) },
+            )
+            if (pick != null) DropdownMenuItem(
+                text = { Text(appString(R.string.selection_start)) },
+                onClick = { close(); pick.toggle() },
+                leadingIcon = { Icon(Icons.Filled.Checklist, null) },
             )
             if (onPlayNext != null) DropdownMenuItem(
                 text = { Text(appString(R.string.text_play_next_40d33c)) },
@@ -270,6 +301,7 @@ fun SongRow(
         awaitPointerEventScope {
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
+                if (event.type == PointerEventType.Press) held[0] = event.keyboardModifiers
                 if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
                     event.changes.forEach { it.consume() }
                     contextAt = event.changes.first().position
@@ -286,7 +318,8 @@ fun SongRow(
             .fillMaxWidth()
             .heightIn(min = PageMetrics.SongRowHeight)
             .clip(shape)
-            .clickable(enabled = !hiddenEverywhere, interactionSource = interaction, indication = LocalIndication.current, onClick = onClick)
+            .pickedRow(pick)
+            .clickable(enabled = !hiddenEverywhere, interactionSource = interaction, indication = LocalIndication.current, onClick = clickRow)
             .pointerHoverIcon(if (hiddenEverywhere) PointerIcon.Default else PointerIcon.Hand)
             .alpha(if (greyed) 0.45f else 1f)
             .padding(horizontal = RowInset, vertical = 4.dp),
@@ -389,8 +422,9 @@ fun SongRow(
             if (isLiked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
             appString(if (isLiked) R.string.text_remove_from_liked_9d1568 else R.string.text_add_to_liked_b99f26),
             tint = if (isLiked) MaterialTheme.colorScheme.primary else muted,
-            visible = hovered || isLiked,
-            onClick = onToggleLike,
+            visible = if (picking) isLiked else hovered || isLiked,
+            // while picking, a click anywhere on the row picks it
+            onClick = if (picking) clickRow else onToggleLike,
         ) else Spacer(Modifier.size(ActionSize))
         Text(
             if (song.durationSec > 0) formatTime(song.durationSec) else "—",
@@ -400,7 +434,8 @@ fun SongRow(
             maxLines = 1,
             modifier = Modifier.width(DurationWidth).padding(end = 8.dp),
         )
-        Box {
+        if (picking) Box(Modifier.size(ActionSize), contentAlignment = Alignment.Center) { PickMark(pick?.picked == true, Modifier.size(20.dp)) }
+        else Box {
             RowAction(Icons.Outlined.MoreVert, appString(R.string.text_more_4bab2d), tint = muted, visible = hovered || menuOpen) { menuOpen = true }
             if (menuOpen && linking) com.aurora.music.ui.screens.player.CopyLinkMenu(song) { linking = false; menuOpen = false }
             DropdownMenu(expanded = menuOpen && !linking, onDismissRequest = { menuOpen = false }) { menuItems { menuOpen = false } }

@@ -127,6 +127,7 @@ import com.aurora.music.ui.components.SongListHeader
 import com.aurora.music.ui.components.FullPageButton
 import com.aurora.music.ui.components.HoverTooltip
 import com.aurora.music.ui.components.SongRow
+import com.aurora.music.ui.playlist.playlistSuggestions
 import com.aurora.music.ui.layout.LocalPageGutter
 import com.aurora.music.ui.layout.PageMetrics
 import com.aurora.music.ui.layout.pagePadding
@@ -201,6 +202,9 @@ fun DetailScreen(
     autoDownloadEnabled: Boolean? = null,
     onAutoDownloadChange: (Boolean) -> Unit = {},
     onOpenOffline: (() -> Unit)? = null,
+    // set where the playlist's songs can be taken out again
+    onRemoveSongs: ((List<Song>) -> Unit)? = null,
+    suggestions: com.aurora.music.ui.playlist.SuggestionsUi? = null,
     onPlayPlaylist: (List<Song>, Int?, Int, CollectionShuffle) -> Unit = { songs, index, _, mode ->
         if (index == null && mode != CollectionShuffle.OFF) onShufflePlay(songs) else onPlayAll(songs, index ?: 0)
     },
@@ -457,6 +461,8 @@ fun DetailScreen(
     val positions = remember(tracks) { tracks.withIndex().associate { it.value.id to it.index + 1 } }
     fun numberOf(i: Int) = if (shown === tracks) i + 1 else positions[shown[i].id]
 
+    com.aurora.music.ui.playlist.SongPicking(if (info.isArtist && !popularExpanded && !filtering) shown.take(PopularPreview) else shown,
+        collectionKey.orEmpty(), onRemoveSongs) {
     LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = padding) {
         item(key = "header") {
             DetailHeaderLayout(wideHeader, Modifier.bleed(gutter)) { wide ->
@@ -656,6 +662,8 @@ fun DetailScreen(
                 }
             }
         }
+        if (suggestions != null && genreFilter == null && !filtering && !state.loadingMore && !state.canLoadMore) playlistSuggestions(suggestions)
+    }
     }
     }
     }
