@@ -38,7 +38,9 @@ class ScopedMediaServer(
     private val requests = AtomicLong()
     private val bytes = AtomicLong()
     private val random = SecureRandom()
-    private val server = BoundedHttpServer(::handle, maxBodyBytes = 0, requestTimeoutMillis = 120_000)
+    // a speaker reads at playing speed and nothing at all while paused, so a transfer lasts as long as its grant
+    private val server = BoundedHttpServer(::handle, maxBodyBytes = 0, maxConcurrentRequests = 8,
+        replyIdleMillis = MAX_LIFETIME_MILLIS, accepts = ::expects)
     val port: Int get() = server.port
     val stats: MediaTransferStats get() {
         removeExpired()
@@ -54,7 +56,7 @@ class ScopedMediaServer(
         lifetimeMillis: Long = 30 * 60 * 1_000L,
         allowedClient: InetAddress? = null,
     ): MediaGrant {
-        require(lifetimeMillis in 1_000..4 * 60 * 60 * 1_000L) { "Invalid media lifetime." }
+        require(lifetimeMillis in 1_000..MAX_LIFETIME_MILLIS) { "Invalid media lifetime." }
         require(mimeType.matches(Regex("audio/[A-Za-z0-9.+-]+(?:;[A-Za-z0-9= -]+)*"))) { "Unsupported media type." }
         val canonical = file.canonicalFile
         require(canonical.isFile && canonical.canRead() && canonical.length() > 0) { "Audio file unavailable." }
@@ -73,6 +75,10 @@ class ScopedMediaServer(
         val now = clock()
         entries.entries.removeAll { it.value.expires <= now }
     }
+
+    // others can't take the speaker's connections; with nothing shared, everybody gets the 404
+    private fun expects(address: InetAddress) =
+        entries.isEmpty() || entries.values.any { it.allowedClient == null || it.allowedClient == address }
 
     private fun handle(request: HttpRequest): HttpResponse {
         val common = mapOf(
@@ -107,13 +113,14 @@ class ScopedMediaServer(
             if (rangeText != null) put("Content-Range", "bytes ${range.first}-${range.last}/${entry.length}")
         }
         requests.incrementAndGet()
-        return HttpResponse(if (rangeText == null) 200 else 206, headers, bodyLength = length, writeBody = { output ->
+        val shared = { entries[token] === entry && entry.expires > clock() }
+        return HttpResponse(if (rangeText == null) 200 else 206, headers, bodyLength = length, needed = shared, writeBody = { output ->
             RandomAccessFile(entry.file, "r").use { input ->
                 input.seek(range.first)
                 var remaining = length
                 val buffer = ByteArray(32 * 1_024)
                 while (remaining > 0) {
-                    if (entries[token] !== entry || entry.expires <= clock()) throw IOException("Media access expired.")
+                    if (!shared()) throw IOException("Media access expired.")
                     val read = input.read(buffer, 0, minOf(remaining, buffer.size.toLong()).toInt())
                     if (read < 0) throw IOException("Audio file changed.")
                     output.write(buffer, 0, read)
@@ -130,6 +137,8 @@ class ScopedMediaServer(
     }
 
     companion object {
+        const val MAX_LIFETIME_MILLIS = 4 * 60 * 60 * 1_000L
+
         internal fun parseRange(value: String, length: Long): LongRange? {
             if (length <= 0 || !value.startsWith("bytes=")) return null
             val match = Regex("bytes=([0-9]*)-([0-9]*)").matchEntire(value) ?: return null

@@ -71,7 +71,7 @@ open class EndpointServer(
         rendererId = fingerprint.take(32)
         val host = advertisedHost ?: defaultHost()
         fun listener() = BoundedHttpServer(::handle, maxBodyBytes = 1_048_576, maxConcurrentRequests = 12,
-            requestTimeoutMillis = 120_000, serverSocketFactory = tls.serverSocketFactory)
+            requestTimeoutMillis = 120_000, serverSocketFactory = tls.serverSocketFactory, maxPerClient = 8)
         var listener = listener()
         val actualPort = try { listener.start(port = port) } catch (_: BindException) {
             listener.close()
@@ -88,6 +88,7 @@ open class EndpointServer(
 
     @Synchronized
     fun stop() {
+        advertiser.stop()
         server?.close()
         generation++
         server = null
@@ -96,7 +97,6 @@ open class EndpointServer(
         mutablePairing.value = null
         expiryTimer?.shutdownNow()
         expiryTimer = null
-        advertiser.stop()
         responses.clear()
     }
 

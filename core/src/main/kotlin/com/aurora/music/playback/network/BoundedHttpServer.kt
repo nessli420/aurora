@@ -29,6 +29,8 @@ data class HttpResponse(
     val body: ByteArray = byteArrayOf(),
     val bodyLength: Long = body.size.toLong(),
     val writeBody: ((OutputStream) -> Unit)? = null,
+    // asked while the reply is on its way: false ends it, also when the client has stopped reading
+    val needed: () -> Boolean = { true },
 )
 
 class BoundedHttpServer(
@@ -37,6 +39,12 @@ class BoundedHttpServer(
     private val maxConcurrentRequests: Int = 4,
     private val requestTimeoutMillis: Long = 30_000,
     private val serverSocketFactory: ServerSocketFactory = ServerSocketFactory.getDefault(),
+    // the handshake and the request together, so a trickle of bytes can't hold a worker
+    private val requestReadMillis: Long = minOf(requestTimeoutMillis, 15_000),
+    // how long the client may take nothing of a reply; a slow one that keeps reading gets all of it
+    private val replyIdleMillis: Long = requestTimeoutMillis,
+    private val maxPerClient: Int = maxConcurrentRequests,
+    private val accepts: (InetAddress) -> Boolean = { true },
 ) : Closeable {
     private var listener: ServerSocket? = null
     private var workers: ThreadPoolExecutor? = null
@@ -51,6 +59,9 @@ class BoundedHttpServer(
         require(maxBodyBytes in 0..1_048_576)
         require(maxConcurrentRequests in 1..16)
         require(requestTimeoutMillis in 100..120_000)
+        require(requestReadMillis in 100..requestTimeoutMillis)
+        require(replyIdleMillis in 100..4 * 60 * 60 * 1_000L)
+        require(maxPerClient in 1..maxConcurrentRequests)
     }
 
     @Synchronized fun start(bindAddress: InetAddress = InetAddress.getByName("0.0.0.0"), port: Int = 0): Int {
@@ -73,6 +84,11 @@ class BoundedHttpServer(
             while (!server.isClosed) {
                 val socket = try { server.accept() } catch (_: SocketException) { break }
                     catch (_: Exception) { break }
+                val address = socket.inetAddress
+                if (!accepts(address) || clients.count { it.inetAddress == address } >= maxPerClient) {
+                    runCatching { socket.close() }
+                    continue
+                }
                 clients.add(socket)
                 try {
                     executor.execute { serve(socket) }
@@ -87,28 +103,75 @@ class BoundedHttpServer(
     }
 
     private fun serve(socket: Socket) {
-        val deadline = try {
-            deadlines.schedule({ runCatching { socket.close() } }, requestTimeoutMillis, TimeUnit.MILLISECONDS)
-        } catch (_: RejectedExecutionException) {
-            clients.remove(socket)
-            runCatching { socket.close() }
-            return
-        }
-        socket.use {
-            try {
-                socket.soTimeout = minOf(requestTimeoutMillis, 5_000).toInt()
-                val request = readRequest(socket)
-                val response = try { handler(request) } catch (_: Exception) { HttpResponse(500) }
-                writeResponse(socket.getOutputStream(), response, request.method == "HEAD")
-            } catch (error: InvalidRequest) {
-                runCatching { writeResponse(socket.getOutputStream(), HttpResponse(error.status), false) }
-            } catch (_: Exception) {
-                // disconnected or timed out.
-            } finally {
-                deadline.cancel(false)
-                clients.remove(socket)
+        val watch = Watch(socket)
+        try {
+            socket.use {
+                try {
+                    socket.soTimeout = minOf(requestTimeoutMillis, 5_000).toInt()
+                    val request = readRequest(socket)
+                    watch.allow(requestTimeoutMillis)
+                    val response = try { handler(request) } catch (_: Exception) { HttpResponse(500) }
+                    watch.allow(replyIdleMillis, response.needed)
+                    writeResponse(watch.output(socket.getOutputStream()), response, request.method == "HEAD")
+                } catch (error: InvalidRequest) {
+                    watch.allow(requestReadMillis)
+                    runCatching { writeResponse(socket.getOutputStream(), HttpResponse(error.status), false) }
+                } catch (_: Exception) {
+                    // disconnected or timed out.
+                }
             }
+        } finally {
+            watch.done()
+            clients.remove(socket)
         }
+    }
+
+    /** Ends a connection that makes no progress. One task re-arms itself, so a write only has to note the time. */
+    private inner class Watch(private val socket: Socket) : Runnable {
+        private inner class Phase(val nanos: Long, val needed: () -> Boolean)
+        @Volatile private var since = System.nanoTime()
+        @Volatile private var phase = Phase(TimeUnit.MILLISECONDS.toNanos(requestReadMillis)) { true }
+        @Volatile private var done = false
+
+        init { run() }
+
+        fun allow(millis: Long, needed: () -> Boolean = { true }) {
+            since = System.nanoTime()
+            phase = Phase(TimeUnit.MILLISECONDS.toNanos(millis), needed)
+        }
+
+        fun done() { done = true }
+
+        override fun run() {
+            if (done) return
+            val current = phase
+            val left = current.nanos - (System.nanoTime() - since)
+            if (left <= 0 || !current.needed()) return abort(socket)
+            try {
+                deadlines.schedule(this, minOf(left, WATCH_NANOS), TimeUnit.NANOSECONDS)
+            } catch (_: RejectedExecutionException) { abort(socket) }
+        }
+
+        // written in pieces, so a big reply shows its progress too
+        fun output(stream: OutputStream) = object : OutputStream() {
+            override fun write(value: Int) { stream.write(value); since = System.nanoTime() }
+            override fun write(bytes: ByteArray, offset: Int, length: Int) {
+                var sent = 0
+                while (sent < length) {
+                    val count = minOf(length - sent, WRITE_BYTES)
+                    stream.write(bytes, offset + sent, count)
+                    since = System.nanoTime()
+                    sent += count
+                }
+            }
+            override fun flush() = stream.flush()
+        }
+    }
+
+    // a tls close waits for the very write it should end, unless lingering is off
+    private fun abort(socket: Socket) {
+        runCatching { socket.setSoLinger(true, 0) }
+        runCatching { socket.close() }
     }
 
     private fun readRequest(socket: Socket): HttpRequest {
@@ -193,7 +256,7 @@ class BoundedHttpServer(
         runCatching { listener?.close() }
         listener = null
         port = 0
-        clients.forEach { runCatching { it.close() } }
+        clients.forEach(::abort)
         clients.clear()
         workers?.shutdownNow()
         workers = null
@@ -201,4 +264,9 @@ class BoundedHttpServer(
     }
 
     private class InvalidRequest(val status: Int) : Exception()
+
+    private companion object {
+        const val WRITE_BYTES = 32 * 1_024
+        const val WATCH_NANOS = 2_000_000_000L
+    }
 }
