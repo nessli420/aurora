@@ -1444,7 +1444,10 @@ fun AuroraApp() {
                         val recentSearches by searchVM.recentSearches.collectAsStateWithLifecycle()
                         val homeVM: HomeViewModel = viewModel(viewModelStoreOwner = activityOwner)
                         val homeState by homeVM.state.collectAsStateWithLifecycle()
+                        androidx.compose.runtime.LaunchedEffect(Unit) { searchVM.open() }
                         androidx.compose.runtime.LaunchedEffect(searchState.results.songs) {
+                            // results change on every letter, and asking about likes can cost a request
+                            kotlinx.coroutines.delay(400)
                             playerVM.checkLiked(searchState.results.songs)
                         }
                         SearchScreen(
@@ -1456,6 +1459,7 @@ fun AuroraApp() {
                             onQuery = searchVM::onQuery,
                             onSelectSource = searchVM::selectSource,
                             onToggleLongForm = searchVM::toggleLongForm,
+                            onFilters = searchVM::setFilters,
                             onPlayAll = { songs, index -> playerVM.playAll(songs, index) },
                             onAddToQueue = { playerVM.addToQueue(it); confirm(appString(R.string.text_added_to_queue_9d7749)) },
                             onPlayNext = { playerVM.playNext(it); confirm(appString(R.string.text_playing_next_b23445)) },

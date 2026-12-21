@@ -64,7 +64,7 @@ class StorageInventory(private val container: DesktopContainer) {
             images = paths.images.diskBytes() + paths.thumbnails.diskBytes(),
             mapTiles = mapTiles.diskBytes(),
             stems = container.stemSeparator.stemBytes(),
-            temporary = temporaryFiles().sumOf { it.diskBytes() },
+            temporary = temporaryFiles().sumOf { it.diskBytes() } + container.savedLyrics.bytes(),
             artistInfo = container.artistInfoStore.bytes(),
             genius = container.genius.bytes(),
             sonic = container.sonicStore.bytes() + container.mixAnalyzer.bytes(),
@@ -107,6 +107,7 @@ class StorageInventory(private val container: DesktopContainer) {
     suspend fun clearMapTiles() = withContext(Dispatchers.IO) { mapTiles.listFiles()?.forEach(File::deleteRecursively) }
 
     suspend fun clearTemporary() = withContext(Dispatchers.IO) {
+        container.savedLyrics.clear()
         temporaryFiles().forEach { dir -> dir.listFiles()?.forEach(File::deleteRecursively) }
     }
 

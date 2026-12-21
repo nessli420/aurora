@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_filters">"検索フィルター"</string>
+    <string name="search_typed_hint">"入力でも指定できます: year:1994  year:90s  length:3-5  lyrics:…"</string>
+    <string name="search_note_album_years">"%1$s は曲の年を公開していないため、ここでは年で見つかるのはアルバムだけです。"</string>
+    <string name="search_note_length">"%1$s は長さで検索できません。返ってきた結果を絞り込むだけです。"</string>
+    <string name="search_note_no_lyrics">"%1$s は歌詞を検索できません。別のソースを選んでください。"</string>
+    <string name="search_note_lyrics_its_way">"どの歌詞が一致するかは %1$s が決めるため、ほかの曲も表示されることがあります。"</string>
+    <string name="search_note_needs_words">"言葉も入力してください。%1$s は年や長さだけで曲を一覧できません。"</string>
+    <string name="search_note_lyrics_genius">"この端末に保存された歌詞を探してから、入力した言葉を genius.com に送ります。見つかるのはライブラリ内の曲だけです。"</string>
+    <string name="search_note_lyrics_saved">"オフラインのため、この端末に保存された歌詞だけを探します。"</string>
+</resources>

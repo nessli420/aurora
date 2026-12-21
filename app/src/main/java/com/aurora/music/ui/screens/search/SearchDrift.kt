@@ -87,6 +87,7 @@ internal fun SearchDrift(p: SearchParts) {
             val found = if (p.hasResults) "${appString(R.string.text_results_612e12)} · ${p.count(SearchFilter.ALL, p.state.results)}" else ""
             ConsoleLabel(listOf(found, p.source).filter { it.isNotBlank() }.joinToString(" · "), Modifier.weight(1f))
             Spacer(Modifier.width(12.dp))
+            p.Toggle(Modifier.padding(end = 4.dp))
             IconPill(p.endIcon, p.endLabel, p.onEnd)
         }
         Headline(p, driftType(MaterialTheme.typography.displayLarge, if (tablet) 1.6f else 1.2f), Modifier.padding(start = DriftGutter, end = DriftGutter, top = 6.dp).rise(clock, 0))
@@ -96,7 +97,7 @@ internal fun SearchDrift(p: SearchParts) {
             Modifier.padding(top = 6.dp).rise(clock, 1).fillMaxWidth().padding(horizontal = DriftGutter),
             horizontalArrangement = Arrangement.spacedBy(22.dp),
         ) { p.Choices { label, selected, onClick -> DriftTab(label, selected, onClick = onClick) } }
-        p.SoundCloudFilter(Modifier.padding(horizontal = DriftGutter))
+        p.Refine(Modifier.padding(horizontal = DriftGutter))
         SearchPanes(p, Modifier.weight(1f), idle = { Idle(p, it, tablet, clock) }, results = { Results(p, it, tablet, clock) })
     }
 }

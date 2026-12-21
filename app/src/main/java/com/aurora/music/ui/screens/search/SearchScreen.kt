@@ -74,6 +74,12 @@ import com.aurora.music.ui.components.Eyebrow
 import com.aurora.music.ui.components.PlaylistCard
 import com.aurora.music.ui.components.SectionHeader
 import com.aurora.music.ui.components.SongRow
+import com.aurora.music.search.SearchFilters
+import com.aurora.music.search.SearchQuery
+import com.aurora.music.search.SearchText
+import com.aurora.music.ui.searching.LyricLineFound
+import com.aurora.music.ui.searching.RefineToggle
+import com.aurora.music.ui.searching.SearchRefine
 import com.aurora.music.viewmodel.SearchUiState
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -124,21 +130,10 @@ internal fun sectionNonEmpty(f: SearchFilter, r: SearchResults): Boolean = when 
     SearchFilter.PLAYLISTS -> r.playlists.isNotEmpty()
 }
 
-internal fun matchScore(query: String, name: String): Int {
-    val q = query.trim().lowercase()
-    val n = name.trim().lowercase()
-    return when {
-        q.isEmpty() -> 0
-        n == q -> 3
-        n.startsWith(q) -> 2
-        n.split(' ').any { it.startsWith(q) } -> 1
-        else -> 0
-    }
-}
-
 // desktop's rule: the best name match among the first result of each kind, in this order on a tie
 internal fun topHits(query: String, r: SearchResults): List<Hero> {
-    fun score(name: String) = matchScore(query, name)
+    val words = SearchQuery.parse(query).text
+    fun score(name: String) = SearchText.matchScore(words, name)
     fun line(vararg parts: String) = parts.filter { it.isNotBlank() }.joinToString(" · ")
     return buildList {
         r.artists.firstOrNull()?.let {
@@ -174,6 +169,9 @@ internal class SearchParts(
     val onVoice: () -> Unit,
     val onSelectSource: (String) -> Unit,
     val onToggleLongForm: () -> Unit,
+    val refining: Boolean,
+    val onRefine: () -> Unit,
+    val onFilters: (SearchFilters) -> Unit,
     val onRecent: (String) -> Unit,
     val onRemoveRecent: (String) -> Unit,
     val onClearRecents: () -> Unit,
@@ -221,25 +219,36 @@ internal fun SearchParts.SongItem(
     tag: (@Composable () -> Unit)? = null,
 ) {
     val song = songs[index]
-    SongRow(
-        song = song,
-        isPlaying = song.id == currentSongId && isPlaying,
-        isLiked = likedIds.contains(song.id),
-        onClick = { onPlayAll(songs, index) },
-        onToggleLike = { onToggleLike(song.id) },
-        modifier = modifier,
-        onAddToQueue = { onAddToQueue(song) },
-        onPlayNext = { onPlayNext(song) },
-        onGoToAlbum = if (song.albumId.isNotBlank()) ({ onOpen("album", song.albumId) }) else null,
-        onGoToArtist = if (song.artistId.isNotBlank()) ({ onOpen("artist", song.artistId) }) else null,
-        isDownloaded = canDownload && downloadedIds.contains(song.id),
-        onDownload = if (canDownload) ({ onDownload(song) }) else null,
-        onRemoveDownload = if (canDownload) ({ onRemoveDownload(song.id) }) else null,
-        showArt = showArt,
-        titleStyle = titleStyle,
-        lead = lead,
-        tag = tag,
-    )
+    Found(song, modifier) {
+        SongRow(
+            song = song,
+            isPlaying = song.id == currentSongId && isPlaying,
+            isLiked = likedIds.contains(song.id),
+            onClick = { onPlayAll(songs, index) },
+            onToggleLike = { onToggleLike(song.id) },
+            onAddToQueue = { onAddToQueue(song) },
+            onPlayNext = { onPlayNext(song) },
+            onGoToAlbum = if (song.albumId.isNotBlank()) ({ onOpen("album", song.albumId) }) else null,
+            onGoToArtist = if (song.artistId.isNotBlank()) ({ onOpen("artist", song.artistId) }) else null,
+            isDownloaded = canDownload && downloadedIds.contains(song.id),
+            onDownload = if (canDownload) ({ onDownload(song) }) else null,
+            onRemoveDownload = if (canDownload) ({ onRemoveDownload(song.id) }) else null,
+            showArt = showArt,
+            titleStyle = titleStyle,
+            lead = lead,
+            tag = tag,
+        )
+    }
+}
+
+// the lyric that was searched for goes under its song
+@Composable
+private fun SearchParts.Found(song: Song, modifier: Modifier, row: @Composable () -> Unit) {
+    val line = state.results.lyricLines[song.id]
+    Column(modifier) {
+        row()
+        if (!line.isNullOrBlank()) LyricLineFound(line, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
+    }
 }
 
 @Composable
@@ -359,6 +368,7 @@ fun SearchScreen(
     onCommitSearch: () -> Unit = {},
     onSelectSource: (String) -> Unit = {},
     onToggleLongForm: () -> Unit = {},
+    onFilters: (SearchFilters) -> Unit = {},
     jumpBackIn: List<Album> = emptyList(),
     onPlayCollection: (kind: String, id: String) -> Unit = { _, _ -> },
 ) {
@@ -366,11 +376,13 @@ fun SearchScreen(
     val results = state.results
     val keyboard = LocalSoftwareKeyboardController.current
     val initialFilter = if (state.longForm) SearchFilter.SONGS else SearchFilter.ALL
+    var refining by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var filter by androidx.compose.runtime.saveable.rememberSaveable(state.longForm) { mutableStateOf(initialFilter) }
-    var filterQuery by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(state.query) }
+    val asked = state.filters.with(state.query)
+    var filterQuery by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(asked) }
     // reset filter on new query so it can't strand on an empty section
-    androidx.compose.runtime.LaunchedEffect(state.query) {
-        if (filterQuery != state.query) { filterQuery = state.query; filter = initialFilter }
+    androidx.compose.runtime.LaunchedEffect(asked) {
+        if (filterQuery != asked) { filterQuery = asked; filter = initialFilter }
     }
     val tablet = com.aurora.music.ui.layout.LocalWindowLayout.current.useNavigationRail
     val glass = com.aurora.music.ui.theme.isGlassTheme()
@@ -391,7 +403,7 @@ fun SearchScreen(
     val empty = results.songs.isEmpty() && results.albums.isEmpty() && results.artists.isEmpty() && results.playlists.isEmpty()
     val kind = when {
         state.error != null -> Pane.ERROR
-        state.query.isBlank() && !state.longForm -> if (recentSearches.isEmpty()) Pane.HINT else Pane.RECENTS
+        !state.searching -> if (recentSearches.isEmpty()) Pane.HINT else Pane.RECENTS
         state.loading && empty -> Pane.LOADING
         empty -> Pane.NONE
         else -> Pane.RESULTS
@@ -402,6 +414,7 @@ fun SearchScreen(
         likedIds, currentSongId, isPlaying, downloadedIds, canDownload,
         onQuery = onQuery, onSubmit = onCommitSearch, onVoice = ::launchVoice, onSelectSource = onSelectSource,
         onToggleLongForm = onToggleLongForm,
+        refining = refining, onRefine = { refining = !refining }, onFilters = onFilters,
         onRecent = onRecentClick, onRemoveRecent = onRemoveRecent, onClearRecents = onClearRecents,
         onPlayAll = { songs, i -> commitAnd { onPlayAll(songs, i) } },
         onOpen = { k, id -> commitAnd { onOpenDetail(k, id) } },
@@ -462,10 +475,12 @@ fun SearchScreen(
             leadingIcon = { Icon(Icons.Filled.Search, null, tint = MaterialTheme.colorScheme.primary) },
             trailingIcon = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    parts.Toggle()
                     if (state.query.isNotEmpty()) {
                         Icon(Icons.Filled.Close, appString(R.string.text_clear_719ea3), modifier = Modifier.size(40.dp).paperClip(CircleShape).clickable { onQuery("") }.padding(9.dp))
+                    } else {
+                        Icon(Icons.Filled.Mic, appString(R.string.text_voice_search_9df53f), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(40.dp).paperClip(CircleShape).clickable { launchVoice() }.padding(8.dp))
                     }
-                    Icon(Icons.Filled.Mic, appString(R.string.text_voice_search_9df53f), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(40.dp).paperClip(CircleShape).clickable { launchVoice() }.padding(8.dp))
                 }
             },
             singleLine = true,
@@ -481,7 +496,7 @@ fun SearchScreen(
             ),
         )
 
-        parts.SoundCloudFilter(Modifier.padding(horizontal = 16.dp))
+        parts.Refine(Modifier.padding(horizontal = 16.dp))
         // the loader below only covers an empty list, so a refresh over old results shows here
         Box(Modifier.fillMaxWidth().height(12.dp), contentAlignment = Alignment.Center) {
             if (state.loading && !empty) androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(2.dp))
@@ -510,12 +525,10 @@ fun SearchScreen(
 }
 
 @Composable
-internal fun SearchParts.SoundCloudFilter(modifier: Modifier = Modifier) {
-    if (state.selectedSource == "soundcloud") {
-        androidx.compose.material3.FilterChip(selected = state.longForm, onClick = onToggleLongForm, modifier = modifier,
-            label = { Text(appString(R.string.soundcloud_dj_sets_podcasts)) })
-    }
-}
+internal fun SearchParts.Toggle(modifier: Modifier = Modifier) = RefineToggle(refining || state.filters.active, onRefine, modifier)
+
+@Composable
+internal fun SearchParts.Refine(modifier: Modifier = Modifier) = SearchRefine(state, refining, onFilters, onToggleLongForm, modifier)
 
 @Composable
 private fun FilterChips(selected: SearchFilter, results: SearchResults, onSelect: (SearchFilter) -> Unit) {

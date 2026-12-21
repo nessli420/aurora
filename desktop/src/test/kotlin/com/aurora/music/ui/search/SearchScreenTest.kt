@@ -11,8 +11,11 @@ import androidx.compose.ui.unit.dp
 import com.aurora.music.data.PageLayout
 import com.aurora.music.data.SearchResults
 import com.aurora.music.data.SearchSourceChoice
+import com.aurora.music.data.ServerType
 import com.aurora.music.data.ThemeMode
 import com.aurora.music.data.UiPrefs
+import com.aurora.music.search.SearchFilters
+import com.aurora.music.search.SearchNote
 import com.aurora.music.ui.components.SongRow
 import com.aurora.music.ui.home.BrowseScene
 import com.aurora.music.ui.home.Sample
@@ -57,6 +60,7 @@ class SearchScreenTest {
                 onCommitSearch = { events += "commit" },
                 onSelectSource = { events += "source:$it" },
                 onToggleLongForm = { events += "long-form" },
+                onFilters = { events += "filters:${it.with("")}" },
                 jumpBackIn = if (jump) Sample.albums else emptyList(),
                 onPlayCollection = { kind, id, shuffle -> events += "collection:$kind:$id:$shuffle" },
             )
@@ -132,6 +136,40 @@ class SearchScreenTest {
             scene.shot()
             scene.click(180f, 325f)
             assertEquals(listOf("commit", "all:${Sample.songs.size}:0"), events)
+        }
+    }
+
+    @Test fun theFilterButtonOpensYearLengthAndLyrics() {
+        val events = mutableListOf<String>()
+        search("search-filters-open", SearchUiState(query = "night", results = SearchResults(songs = Sample.songs), sources = listOf(SearchSourceChoice("library", "Library"),
+            SearchSourceChoice("discovery", "Discover"), SearchSourceChoice("soundcloud", "SoundCloud"))), events = events).use { scene ->
+            scene.frames()
+            val closed = scene.shot("-closed")
+            scene.click(688f, 116f)
+            assertTrue(scene.shot().differsFrom(closed))
+            assertTrue(events.isEmpty())
+            scene.click(262f, 168f)
+            assertEquals(listOf("filters:${SearchFilters(lyrics = true).with("")}"), events.toList())
+            events.clear()
+            scene.click(60f, 168f)
+            scene.shot("-years")
+            // any, then the running decade
+            scene.click(60f, 168f + 24 + 8 + 48 + 24)
+            assertEquals(1, events.size)
+            assertTrue(events.single(), events.single().startsWith("filters:year:20"))
+        }
+    }
+
+    @Test fun filtersAndTheLyricThatMatchedShowInEveryLayout() {
+        val sources = listOf(SearchSourceChoice("library", "Library"), SearchSourceChoice("discovery", "YouTube Music"), SearchSourceChoice("soundcloud", "SoundCloud"))
+        val plain = SearchUiState(query = "night", results = SearchResults(songs = Sample.songs), sources = sources, selectedSource = "library")
+        val sung = plain.copy(results = plain.results.copy(lyricLines = mapOf("s1" to "All the lights went out at once")), filters = SearchFilters(1990..1999, lyrics = true), note = SearchNote.LYRICS_GENIUS)
+        val catalogue = plain.copy(selectedSource = "discovery", filters = SearchFilters(1990..1999, 180..300), note = SearchNote.ALBUM_YEARS_ONLY, catalogue = ServerType.YOUTUBE_MUSIC)
+        for (layout in listOf(PageLayout.CLASSIC, PageLayout.SPOTLIGHT, PageLayout.CONSOLE, PageLayout.DRIFT)) for (width in listOf(1208, 700)) {
+            val prefs = UiPrefs(pageLayout = layout)
+            val without = search("search-filters-$layout-$width-off", plain, prefs = prefs, width = width).use { it.shot() }
+            search("search-filters-$layout-$width-lyrics", sung, prefs = prefs, width = width).use { assertTrue(it.shot().differsFrom(without)) }
+            search("search-filters-$layout-$width-years", catalogue, prefs = prefs, width = width).use { assertTrue(it.shot().differsFrom(without)) }
         }
     }
 

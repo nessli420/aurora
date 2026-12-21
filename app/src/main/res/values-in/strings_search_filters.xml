@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_filters">"Filter pencarian"</string>
+    <string name="search_typed_hint">"Bisa juga diketik: year:1994  year:90s  length:3-5  lyrics:…"</string>
+    <string name="search_note_album_years">"%1$s tidak menyebut tahun lagu, jadi di sini tahun hanya menemukan album."</string>
+    <string name="search_note_length">"%1$s tidak bisa mencari berdasarkan durasi. Ini hanya menyaring hasil yang dikirimnya."</string>
+    <string name="search_note_no_lyrics">"%1$s tidak bisa mencari lirik. Pilih sumber lain."</string>
+    <string name="search_note_lyrics_its_way">"%1$s menentukan lirik mana yang cocok, jadi lagu lain juga bisa muncul."</string>
+    <string name="search_note_needs_words">"Ketik sesuatu juga. %1$s tidak bisa menampilkan lagu hanya berdasarkan tahun atau durasi."</string>
+    <string name="search_note_lyrics_genius">"Mencari di lirik yang tersimpan di perangkat ini, lalu mengirim kata-katanya ke genius.com. Hanya menemukan lagu di koleksimu."</string>
+    <string name="search_note_lyrics_saved">"Offline, jadi hanya mencari di lirik yang tersimpan di perangkat ini."</string>
+</resources>

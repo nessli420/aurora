@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_filters">"Arama filtreleri"</string>
+    <string name="search_typed_hint">"Yazarak da kullanabilirsin: year:1994  year:90s  length:3-5  lyrics:…"</string>
+    <string name="search_note_album_years">"%1$s şarkıların yılını belirtmez, bu yüzden burada yıl yalnızca albümleri bulur."</string>
+    <string name="search_note_length">"%1$s süreye göre arayamaz. Bu yalnızca gelen sonuçları daraltır."</string>
+    <string name="search_note_no_lyrics">"%1$s şarkı sözlerinde arayamaz. Başka bir kaynak seç."</string>
+    <string name="search_note_lyrics_its_way">"Hangi sözlerin eşleştiğine %1$s karar verir, bu yüzden başka şarkılar da çıkabilir."</string>
+    <string name="search_note_needs_words">"Bir şeyler de yaz. %1$s şarkıları yalnızca yıla veya süreye göre listeleyemez."</string>
+    <string name="search_note_lyrics_genius">"Bu cihazda kayıtlı sözlerde arar, sonra kelimeleri genius.com adresine gönderir. Yalnızca kitaplığındaki şarkıları bulur."</string>
+    <string name="search_note_lyrics_saved">"Çevrimdışı olduğundan yalnızca bu cihazda kayıtlı sözlerde aranır."</string>
+</resources>

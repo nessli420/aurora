@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_filters">"Zoekfilters"</string>
+    <string name="search_typed_hint">"Je kunt ze ook typen: year:1994  year:90s  length:3-5  lyrics:…"</string>
+    <string name="search_note_album_years">"%1$s zegt niet uit welk jaar een nummer komt, dus een jaar vindt hier alleen albums."</string>
+    <string name="search_note_length">"%1$s kan niet op lengte zoeken. Dit filtert alleen wat er terugkomt."</string>
+    <string name="search_note_no_lyrics">"%1$s kan niet in songteksten zoeken. Kies een andere bron."</string>
+    <string name="search_note_lyrics_its_way">"%1$s bepaalt welke songteksten passen, dus er kunnen ook andere nummers tussen staan."</string>
+    <string name="search_note_needs_words">"Typ ook iets. %1$s kan nummers niet op alleen jaar of lengte tonen."</string>
+    <string name="search_note_lyrics_genius">"Zoekt in songteksten die op dit apparaat bewaard zijn en stuurt de woorden daarna naar genius.com. Vindt alleen nummers uit je bibliotheek."</string>
+    <string name="search_note_lyrics_saved">"Offline, dus er wordt alleen gezocht in songteksten die op dit apparaat bewaard zijn."</string>
+</resources>

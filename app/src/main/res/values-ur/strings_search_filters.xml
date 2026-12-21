@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_filters">"تلاش کے فلٹر"</string>
+    <string name="search_typed_hint">"انہیں لکھا بھی جا سکتا ہے: year:1994  year:90s  length:3-5  lyrics:…"</string>
+    <string name="search_note_album_years">"%1$s گانے کا سال نہیں بتاتا، اس لیے یہاں سال سے صرف البم ملتے ہیں۔"</string>
+    <string name="search_note_length">"%1$s دورانیے سے تلاش نہیں کر سکتا۔ یہ صرف اس کے بھیجے ہوئے نتائج کو محدود کرتا ہے۔"</string>
+    <string name="search_note_no_lyrics">"%1$s بول میں تلاش نہیں کر سکتا۔ کوئی اور ذریعہ چنیں۔"</string>
+    <string name="search_note_lyrics_its_way">"%1$s طے کرتا ہے کہ کون سے بول ملتے ہیں، اس لیے دوسرے گانے بھی آ سکتے ہیں۔"</string>
+    <string name="search_note_needs_words">"کچھ لکھیں بھی۔ %1$s صرف سال یا دورانیے سے گانے نہیں دکھا سکتا۔"</string>
+    <string name="search_note_lyrics_genius">"پہلے اس ڈیوائس پر محفوظ بول میں تلاش کرتا ہے، پھر الفاظ genius.com کو بھیجتا ہے۔ صرف آپ کی لائبریری کے گانے ملتے ہیں۔"</string>
+    <string name="search_note_lyrics_saved">"آف لائن، اس لیے صرف اس ڈیوائس پر محفوظ بول میں تلاش ہوتی ہے۔"</string>
+</resources>

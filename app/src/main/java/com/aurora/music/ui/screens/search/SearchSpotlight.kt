@@ -119,6 +119,7 @@ internal fun SearchSpotlight(p: SearchParts) {
                     Text(appString(R.string.text_artists_albums_or_songs_d1863c), style = style, color = colors.onSurface.copy(alpha = 0.6f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Spacer(Modifier.width(8.dp))
+                p.Toggle()
                 IconPill(p.endIcon, p.endLabel, p.onEnd)
             }
             // centred, and wrapped onto a second line rather than run off the edge
@@ -128,7 +129,7 @@ internal fun SearchSpotlight(p: SearchParts) {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) { p.Choices { label, selected, onClick -> Pill(label, selected, onClick) } }
         }
-        p.SoundCloudFilter(Modifier.padding(horizontal = gutter))
+        p.Refine(Modifier.padding(horizontal = gutter))
         SearchProgress(p)
         SearchPanes(p, Modifier.weight(1f), idle = { Idle(p, it, gutter, tablet, clock) }, results = { Results(p, it, gutter, tablet, clock) })
     }

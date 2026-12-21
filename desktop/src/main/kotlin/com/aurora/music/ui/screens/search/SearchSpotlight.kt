@@ -129,7 +129,7 @@ private fun Band(p: SearchParts, found: SearchResults?, tint: Color, width: Dp, 
             if (sources.size > 1 && !compact) picker(Modifier.padding(start = 16.dp).widthIn(max = (width - 320.dp).coerceAtLeast(0.dp)))
         }
         if (sources.size > 1 && compact) picker(Modifier.padding(top = 12.dp))
-        p.SoundCloudFilter()
+        p.Refine()
         AnimatedVisibility(
             pills.isNotEmpty(),
             enter = fadeIn(Motion.enter()) + expandVertically(Motion.enter()),
@@ -153,6 +153,7 @@ private fun Field(p: SearchParts, modifier: Modifier) {
         Icon(Icons.Filled.Search, null, tint = colors.onSurface, modifier = Modifier.size(24.dp))
         Spacer(Modifier.width(14.dp))
         SearchInput(p, MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold), Modifier.weight(1f), hintColor = colors.onSurface.copy(alpha = 0.6f))
+        p.Toggle()
         if (p.state.query.isNotEmpty()) Icon(
             Icons.Filled.Close, appString(R.string.text_clear_719ea3), tint = colors.onSurface,
             modifier = Modifier.size(44.dp).paperClip(CircleShape).background(wash).clickable { p.onQuery("") }.pointerHoverIcon(PointerIcon.Hand).padding(12.dp),

@@ -112,12 +112,13 @@ internal fun SearchConsole(p: SearchParts) {
                     Text(appString(R.string.text_artists_albums_or_songs_d1863c), style = style, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Spacer(Modifier.width(8.dp))
+                p.Toggle()
                 Box(Modifier.size(40.dp).keycap().clickable(role = Role.Button, onClick = p.onEnd), contentAlignment = Alignment.Center) {
                     Icon(p.endIcon, p.endLabel, tint = colors.onSurface, modifier = Modifier.size(20.dp))
                 }
             }
             if (p.state.sources.size > 1) Sources(p)
-            p.SoundCloudFilter()
+            p.Refine()
             SearchProgress(p)
         }
         SearchPanes(p, Modifier.weight(1f), idle = { Idle(p, it, gutter, clock) }, results = { Results(p, it, gutter, tablet, clock) })
