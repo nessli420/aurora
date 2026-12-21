@@ -29,6 +29,28 @@ class StreamFailoverTest {
         assertEquals("x", failover.open("x", refused) { it })
     }
 
+    @Test fun aServerThatDoesNotAnswerIsTriedOnceAndTheSongIsLookedUpAgain() {
+        val failover = StreamFailover()
+        var refreshes = 0
+        val url = failover.offer(listOf("https://dead/a", "https://dead/b", "https://dead/c")) { refreshes++; listOf("https://alive/a") }
+        val tried = mutableListOf<String>()
+        val open = { failover.open(url, refused, silent = { it is java.net.SocketTimeoutException }) { tried += it; if ("dead" in it) throw java.net.SocketTimeoutException() else it } }
+        assertEquals("https://alive/a", open())
+        assertEquals(listOf("https://dead/a", "https://alive/a"), tried)
+        tried.clear()
+        assertEquals("https://alive/a", open())
+        assertEquals("the dead link is gone for good", listOf("https://alive/a"), tried)
+        assertEquals(1, refreshes)
+    }
+
+    @Test fun aServerThatStopsAnsweringMidSongIsLeftForAFreshLinkOfTheSameFile() {
+        val failover = StreamFailover { a, b -> a.last() == b.last() }
+        val url = failover.offer(listOf("https://one/a", "https://one/b")) { listOf("https://two/b", "https://two/a") }
+        assertEquals("https://one/a", failover.open(url, refused) { it })
+        val opened = failover.open(url, refused, resumed = true, silent = { it is java.net.SocketTimeoutException }) { if ("one" in it) throw java.net.SocketTimeoutException() else it }
+        assertEquals("https://two/a", opened)
+    }
+
     @Test fun whenEveryStreamIsRefusedTheLastRefusalSurfaces() {
         val failover = StreamFailover()
         val url = failover.offer(listOf("a", "b"))

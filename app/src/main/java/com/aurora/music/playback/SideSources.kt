@@ -13,7 +13,7 @@ import com.aurora.music.data.AppContainer
 @OptIn(UnstableApi::class)
 fun sideSources(context: Context, container: AppContainer): YoutubeMediaSourceFactory {
     val resolver = container.youtubeResolver
-    val data = ResolvingDataSource.Factory(resolver.failover.factory(DefaultDataSource.Factory(context))) { spec ->
+    val data = ResolvingDataSource.Factory(resolver.failover.factory(DefaultDataSource.Factory(context), StreamFailover.youtube(container.http))) { spec ->
         when (spec.uri.scheme) {
             "aurora-yt" -> spec.withUri(Uri.parse(resolver.resolveSentinel(spec.uri) ?: throw YoutubeStreamException("This YouTube stream is unavailable.")))
             "aurora-extension" -> spec.withUri(container.extensions.resolve(spec.uri))

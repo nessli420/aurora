@@ -159,7 +159,7 @@ class PlaybackService : MediaLibraryService() {
             else cueSource(uri).let { if (it == uri) dataSpec else dataSpec.withUri(it) }
         }
         val resolvedDataSourceFactory = androidx.media3.datasource.ResolvingDataSource.Factory(
-            resolver.failover.factory(androidx.media3.datasource.DefaultDataSource.Factory(this),
+            resolver.failover.factory(androidx.media3.datasource.DefaultDataSource.Factory(this), StreamFailover.youtube(container.http),
                 androidx.media3.datasource.okhttp.OkHttpDataSource.Factory(container.http)), ytResolver,
         )
         val dataSourceFactory = com.aurora.music.playback.sacd.SacdDataSource.Factory(this, container.audioCache.factory(resolvedDataSourceFactory))
