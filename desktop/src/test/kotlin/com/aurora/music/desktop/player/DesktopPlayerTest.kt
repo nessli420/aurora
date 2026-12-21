@@ -318,6 +318,38 @@ class DesktopPlayerTest {
         assertEquals("first", on { player.state.value.current.id })
     }
 
+    @Test fun severalSongsJoinTheQueueInTheOrderGiven() {
+        val engine = FakeEngine()
+        val player = player(engine)
+        on { player.playNext(songs(3)) }
+        settle()
+        assertEquals("an empty queue starts with them", listOf("s0", "s1", "s2"), engine.ids())
+        assertEquals(0, engine.state.value.index)
+        on { player.addToQueue(listOf(song("a"), song("b"))) }
+        on { player.playNext(listOf(song("x"), song("y"))) }
+        settle()
+        assertEquals(listOf("s0", "x", "y", "s1", "s2", "a", "b"), engine.ids())
+        assertEquals("s0", on { player.state.value.current.id })
+    }
+
+    @Test fun aPreviewPausesThePlayerAndBorrowsAnExclusiveDevice() {
+        runBlocking { container.desktopSettings.setExclusiveMode(true) }
+        val engine = FakeEngine()
+        val player = player(engine)
+        on { player.playAll(songs(2), 0) }
+        settle()
+        val waiting = PausedForPreview(player)
+        engine.calls.clear()
+        on { waiting.hold() }
+        settle()
+        assertEquals(listOf("pause", "setOutput(null, false)"), engine.calls.toList())
+        assertFalse(on { player.state.value.isPlaying })
+        on { waiting.release(resume = true) }
+        settle()
+        assertEquals("setOutput(null, true)", engine.calls.last())
+        assertTrue(on { player.state.value.isPlaying })
+    }
+
     @Test fun queuePersistsAndRestoresWithTheShuffleOrder() {
         ready.value = true
         val engine = FakeEngine()

@@ -75,7 +75,7 @@ internal class DesktopConnectHost(private val player: DesktopPlayer, private val
                 }
                 is ConnectCommand.Add -> {
                     if (songs.isEmpty()) throw RendererException("not_available", "Those songs aren't available on that device.", 409)
-                    if (command.index < 0) songs.forEach(player::addToQueue) else songs.asReversed().forEach(player::playNext)
+                    if (command.index < 0) player.addToQueue(songs) else player.playNext(songs)
                 }
                 is ConnectCommand.Remove -> { requireIndex(command.index); player.removeFromQueue(command.index) }
                 is ConnectCommand.Move -> { requireIndex(command.from); requireIndex(command.to); player.moveQueueItem(command.from, command.to) }

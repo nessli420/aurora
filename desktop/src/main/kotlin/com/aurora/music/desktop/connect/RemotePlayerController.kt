@@ -121,8 +121,10 @@ internal class RemotePlayerController(
     override fun shufflePlay(songs: List<Song>, collection: PlaybackCollectionIdentity?) = play(songs.shuffled(), 0)
     override fun startSonicRadio(seed: Song, onResult: (String) -> Unit) = Unit
     override fun startAutoDj(seed: Song, onResult: (String) -> Unit) = Unit
-    override fun addToQueue(song: Song) = send(ConnectCommand.Add(listOf(ConnectTrack.of(song)), -1))
-    override fun playNext(song: Song) = send(ConnectCommand.Add(listOf(ConnectTrack.of(song)), (session.status.value?.index ?: -1) + 1))
+    override fun addToQueue(song: Song): Unit = addToQueue(listOf(song))
+    override fun playNext(song: Song): Unit = playNext(listOf(song))
+    override fun addToQueue(songs: List<Song>) = send(ConnectCommand.Add(songs.map { ConnectTrack.of(it) }, -1))
+    override fun playNext(songs: List<Song>) = send(ConnectCommand.Add(songs.map { ConnectTrack.of(it) }, (session.status.value?.index ?: -1) + 1))
     override fun jumpTo(index: Int) = send(ConnectCommand.Jump(offset + index))
     override fun removeFromQueue(index: Int) = send(ConnectCommand.Remove(offset + index))
     override fun clearQueue() = send(ConnectCommand.Clear)
