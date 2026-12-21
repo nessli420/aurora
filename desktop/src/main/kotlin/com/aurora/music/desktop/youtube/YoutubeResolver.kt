@@ -82,9 +82,10 @@ class YoutubeResolver(http: OkHttpClient, private val chosenVideo: (String) -> S
     fun resolveVideo(videoId: String): String? {
         if (!videoId.matches(VIDEO_ID)) return null
         cached("video:$videoId")?.let { return it }
-        // a fresh link often names other servers, so a song whose servers don't answer is looked up once more
+        // a fresh link often names other servers and is made out to the current address, so a song that didn't open is looked up once more
         return runCatching {
-            try { openVideo(videoId) } catch (_: java.io.IOException) { openVideo(videoId) }
+            val url = try { openVideo(videoId) } catch (_: java.io.IOException) { null }
+            url ?: run { http.connectionPool.evictAll(); openVideo(videoId) }
         }.getOrElse { AppLog.w(TAG, "stream extraction failed for $videoId: ${it.javaClass.simpleName}"); null }
     }
 
