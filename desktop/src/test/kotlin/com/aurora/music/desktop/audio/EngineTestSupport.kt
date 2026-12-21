@@ -13,6 +13,8 @@ import kotlinx.coroutines.withTimeout
 import java.io.File
 import java.nio.file.Files
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 internal class Tracks : AutoCloseable {
     private val directory: File = Files.createTempDirectory("aurora-engine").toFile()
@@ -67,3 +69,12 @@ internal fun eventually(timeoutMs: Long = 15_000, condition: () -> Boolean) {
 }
 
 internal fun pcm24(value: Int) = value / 8_388_608.0f
+
+internal fun heard(backend: FakeBackend): List<Float> =
+    backend.opened.flatMap { output -> output.heardFloats().let { all -> List(all.size / 2) { all[it * 2] } } }
+
+/** The milliseconds that [com.aurora.music.desktop.audio.decode.markedWav] put into what was heard. */
+internal fun heardMs(backend: FakeBackend): List<Int> = heard(backend).map { (it * 32_768).roundToInt() }.filter { it != 0 }
+
+/** Where the song did not simply go on; opening a stream again may repeat or lose a millisecond. */
+internal fun jumps(heard: List<Int>): List<Pair<Int, Int>> = heard.zipWithNext().filter { (a, b) -> abs(b - a) > 2 }

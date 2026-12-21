@@ -50,6 +50,8 @@ internal class FfmpegInput(source: String, http: HttpOptions, val interrupt: Ato
     val format: AVFormatContext = avformat_alloc_context() ?: throw DecoderException("Could not allocate a demuxer")
     private var opened = false
     private var closed = false
+    // hls and dash fetch their segments themselves
+    private var segmented = false
     val streamIndex: Int
     val stream: AVStream
     val parameters: AVCodecParameters
@@ -70,6 +72,7 @@ internal class FfmpegInput(source: String, http: HttpOptions, val interrupt: Ato
             }
             ok(result) { "Could not open $description" }
             opened = true
+            segmented = format.iformat().name().string.split(',').any { it in SEEKS_BY_TIME }
             ok(io { avformat_find_stream_info(format, null as PointerPointer<*>?) }) { "Could not read $description" }
             if (interrupt.get()) throw DecoderInterruptedException()
             streamIndex = ok(av_find_best_stream(format, AVMEDIA_TYPE_AUDIO, -1, -1, null as PointerPointer<*>?, 0)) {
@@ -158,11 +161,13 @@ internal class FfmpegInput(source: String, http: HttpOptions, val interrupt: Ato
             sampleFormat = sampleFormat(),
             bitrate = parameters.bit_rate().takeIf { it > 0 } ?: format.bit_rate().coerceAtLeast(0),
             durationMs = durationMs,
-            seekable = format.pb()?.let { it.seekable() and AVIO_SEEKABLE_NORMAL != 0 } == true ||
-                // hls and dash read through their own playlists, so the byte reader says no, yet they seek by time to the right segment
-                (durationMs > 0 && format.ctx_flags() and AVFMTCTX_UNSEEKABLE == 0 && format.iformat().name().string.split(',').any { it in SEEKS_BY_TIME }),
+            seekable = if (segmented) durationMs > 0 && seeksByTime() else format.pb()?.let { it.seekable() and AVIO_SEEKABLE_NORMAL != 0 } == true,
         )
     }
+
+    // hls and dash read through their own playlists, so the byte reader says no, yet they seek by time to the right segment.
+    // Bare mp3 segments carry no times though: ffmpeg counts them from zero after a seek and ends up at another place
+    private fun seeksByTime() = format.ctx_flags() and AVFMTCTX_UNSEEKABLE == 0 && stream.time_base().den() != MP3_TIME_BASE
 
     private fun sampleFormat(): SourceSampleFormat {
         val codec = parameters.codec_id()
@@ -272,6 +277,8 @@ internal fun parseTags(all: Map<String, String>): AudioTags {
         all = all,
     )
 }
+
+private const val MP3_TIME_BASE = 14_112_000
 
 // demuxers that keep their own segment index and seek by timestamp, not by bytes
 private val SEEKS_BY_TIME = setOf("hls", "dash")

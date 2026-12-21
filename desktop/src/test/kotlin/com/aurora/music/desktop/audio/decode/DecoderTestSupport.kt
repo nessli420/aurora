@@ -180,3 +180,54 @@ internal class RawServer(private val answer: (String, OutputStream) -> Unit) : A
 
     override fun close() = socket.close()
 }
+
+/** Audio in which every frame says at which millisecond it belongs, counted from one. */
+internal fun markedWav(ms: Int): ByteArray = wavBytes(48_000, 2, 16, ms * 48) { frame, _ -> frame / 48 + 1 }
+
+/** Like a file server, with ranges; [until] is where the connection breaks off. */
+internal fun OutputStream.sendFile(request: String, body: ByteArray, until: Int = body.size) {
+    val from = Regex("(?im)^range: bytes=(\\d+)-").find(request)?.groupValues?.get(1)?.toInt() ?: 0
+    val status = if (from == 0) "200 OK" else "206 Partial Content\r\nContent-Range: bytes $from-${body.size - 1}/${body.size}"
+    write("HTTP/1.1 $status\r\nAccept-Ranges: bytes\r\nContent-Length: ${body.size - from}\r\nConnection: close\r\n\r\n".toByteArray())
+    if (until > from) write(body, from, until - from)
+}
+
+/** Like a server that transcodes: no length, and a range is ignored. */
+internal fun OutputStream.sendTranscode(body: ByteArray, pauseAt: Int = 0, pause: () -> Unit = {}) {
+    write("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n".toByteArray())
+    fun chunk(from: Int, to: Int) {
+        write("${(to - from).toString(16)}\r\n".toByteArray())
+        write(body, from, to - from)
+        write("\r\n".toByteArray())
+        flush()
+    }
+    if (pauseAt > 0) {
+        chunk(0, pauseAt)
+        pause()
+    }
+    chunk(pauseAt, body.size)
+    write("0\r\n\r\n".toByteArray())
+}
+
+internal fun OutputStream.sendStatus(status: String) = write("HTTP/1.1 $status\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray())
+
+/** A playlist of mp3 pieces, silent and sounding ones in turn, each four seconds long and served as /0.mp3, /1.mp3 and so on. */
+internal class PiecePlaylist(private val pieces: Int, declaredSeconds: Double = 4.008) {
+    // an mpeg frame of 24 ms whose side information is all zero holds silence
+    private val silent = ByteArrayOutputStream().also { out ->
+        val frame = ByteArray(384).also { it[0] = 0xff.toByte(); it[1] = 0xfb.toByte(); it[2] = 0x94.toByte() }
+        repeat(167) { out.write(frame) }
+    }.toByteArray()
+    private val sounding = TestAssets.file("gapless.mp3").readBytes().let { mp3 ->
+        ByteArrayOutputStream().also { out -> repeat(19) { out.write(mp3) } }.toByteArray()
+    }
+    val text = buildString {
+        appendLine("#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:${declaredSeconds.toInt() + 1}\n#EXT-X-PLAYLIST-TYPE:VOD")
+        repeat(pieces) { appendLine("#EXTINF:$declaredSeconds,\n$it.mp3") }
+        appendLine("#EXT-X-ENDLIST")
+    }.toByteArray()
+
+    fun answer(path: String): ByteArray = if (path.endsWith(".m3u8")) text else if (piece(path) % 2 == 0) silent else sounding
+
+    fun piece(path: String): Int = path.substringAfterLast('/').substringBefore('.').toIntOrNull() ?: -1
+}

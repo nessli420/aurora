@@ -32,6 +32,9 @@ internal class OpenTrack(val entry: QueueEntry, val decoder: FfmpegDecoder, val 
         }
     }
     var startFrame = 0L; private set
+    // a live stream has no places to go to
+    private val places = info.seekable || durationMs > 0
+    private var target = 0L
     private var gainMode = -1
     private var gain = 1.0
 
@@ -43,11 +46,26 @@ internal class OpenTrack(val entry: QueueEntry, val decoder: FfmpegDecoder, val 
         return gain
     }
 
-    fun position(frame: Long) {
-        if (info.seekable) {
-            if (decoder.positionFrames != frame) decoder.seekToFrame(frame)
-            startFrame = frame
-        } else startFrame = decoder.positionFrames
+    fun isAt(frame: Long) = !places || target == frame
+
+    /**
+     * Goes to the frame that [wanted] names, which may still change on the way: a stream that can't seek is read up to it.
+     * False when the frame lies more than [slackMs] behind in such a stream, then only a new one gets there.
+     */
+    fun position(slackMs: Int = 0, wanted: () -> Long): Boolean {
+        while (places) {
+            target = wanted()
+            val from = decoder.positionFrames
+            if (info.seekable) {
+                if (from != target) decoder.seekToFrame(target)
+                break
+            }
+            if (target < from - slackMs * rate / 1000) return false
+            if (target > from) decoder.seekToFrame(minOf(target, from + rate))
+            if (decoder.positionFrames == from) break
+        }
+        startFrame = if (info.seekable) target else decoder.positionFrames
+        return true
     }
 
     fun close() = decoder.close()

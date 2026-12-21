@@ -91,13 +91,13 @@ class DesktopPlaybackEngine(
         softwareGain = { master.volume = it },
         onLevel = { db ->
             hardwareDb = db
-            post { publish() }
+            deliver { publish() }
         },
         onDacChange = { gain ->
             requestedVolume = gain
             chains.forEach { it.engine.relativeVolume = gain }
             emit(EngineEvent.HardwareVolumeChanged(gain.toFloat()))
-            post { publish() }
+            deliver { publish() }
         },
     )
     @Volatile private var closed = false
@@ -319,7 +319,8 @@ class DesktopPlaybackEngine(
         requestedVolume = value
         chains.forEach { it.engine.relativeVolume = value }
         hardwareVolume.setGain(value)
-        post { publish() }
+        // the gain is set already, a read that waits for the network may go on waiting
+        deliver { publish() }
     }
 
     override fun sleepFade(fadeMs: Int) = post {
@@ -463,6 +464,7 @@ class DesktopPlaybackEngine(
         if (request != null && request.entry.uid == entry.uid && heard?.entry?.uid == entry.uid) {
             val target = positionMs.coerceAtLeast(0)
             request.positionMs = target
+            request.goesOn = false
             heardMarker = heard.frozenAt(target)
             emit(EngineEvent.Discontinuity(entry, heard.startMs, target))
             publish()
@@ -491,7 +493,7 @@ class DesktopPlaybackEngine(
             master.endSleep()
             playWhenReady = false
         }
-        startLoad(entry, start, reuse)
+        startLoad(entry, start, reuse, goesOn = reason == null)
         publish()
     }
 
@@ -604,9 +606,9 @@ class DesktopPlaybackEngine(
         encoder.reset()
     }
 
-    private fun startLoad(entry: QueueEntry, positionMs: Long, reuse: OpenTrack?) {
+    private fun startLoad(entry: QueueEntry, positionMs: Long, reuse: OpenTrack?, goesOn: Boolean) {
         cancelLoad()
-        val request = Load(entry, positionMs, reuse)
+        val request = Load(entry, positionMs, reuse, goesOn)
         load = request
         phase = EnginePhase.BUFFERING
         submit(request)
@@ -615,7 +617,8 @@ class DesktopPlaybackEngine(
     private fun cancelLoad() {
         val request = load ?: return
         load = null
-        if (request.track == null) request.interrupt.set(true)
+        request.interrupt.set(true)
+        request.track?.interrupt?.set(true)
     }
 
     private fun submit(request: Load) {
@@ -628,20 +631,24 @@ class DesktopPlaybackEngine(
     private fun prepare(request: Load): OpenTrack {
         request.track?.let { reuse ->
             try {
-                reuse.position(frameOf(request.positionMs, reuse.rate))
-                return reuse
-            } catch (e: DecoderException) {
-                reuse.close()
+                // what was decoded but not heard yet is not worth a new stream
+                val slack = if (request.goesOn) UNHEARD_MS else 0
+                if (reuse.position(slack) { frameOf(request.positionMs, reuse.rate) }) return reuse
+            } catch (_: DecoderException) {
             }
+            reuse.close()
         }
-        val track = open(request.entry, request.interrupt)
-        try {
-            track.position(frameOf(request.positionMs, track.rate))
-        } catch (e: Exception) {
+        while (true) {
+            if (request.interrupt.get()) throw DecoderInterruptedException()
+            val track = open(request.entry, request.interrupt)
+            try {
+                if (track.position { frameOf(request.positionMs, track.rate) }) return track
+            } catch (e: Exception) {
+                track.close()
+                throw e
+            }
             track.close()
-            throw e
         }
-        return track
     }
 
     private fun open(entry: QueueEntry, interrupt: AtomicBoolean): OpenTrack {
@@ -659,7 +666,7 @@ class DesktopPlaybackEngine(
             return loadFailed(request.entry, it)
         }
         request.track = track
-        if (track.info.seekable && track.startFrame != frameOf(request.positionMs, track.rate)) return submit(request)
+        if (!track.isAt(frameOf(request.positionMs, track.rate))) return submit(request)
         load = null
         begin(track, null)
     }
@@ -1338,7 +1345,7 @@ class DesktopPlaybackEngine(
         fun frozenAt(positionMs: Long) = Marker(0, entry, positionMs, 0.0, durationMs, info, decoderName, null)
     }
 
-    private class Load(val entry: QueueEntry, @Volatile var positionMs: Long, @Volatile var track: OpenTrack?) {
+    private class Load(val entry: QueueEntry, @Volatile var positionMs: Long, @Volatile var track: OpenTrack?, @Volatile var goesOn: Boolean) {
         val interrupt = AtomicBoolean()
     }
 
@@ -1361,6 +1368,7 @@ class DesktopPlaybackEngine(
         const val ACTIVE_PARK_NANOS = 2_000_000L
         const val IDLE_PARK_NANOS = 50_000_000L
         const val STALLED_READ_NANOS = 300_000_000L
+        const val UNHEARD_MS = 2_000
         const val PREFETCH_MS = 20_000
         const val CROSSFADE_PREFETCH_MS = 15_000
         const val MIN_CROSSFADE_MS = 150

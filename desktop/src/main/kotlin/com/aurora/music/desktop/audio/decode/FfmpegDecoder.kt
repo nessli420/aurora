@@ -142,6 +142,7 @@ class FfmpegDecoder private constructor(
         check(!closed) { "Decoder is closed" }
         if (interrupt.get()) throw DecoderInterruptedException()
         val target = frame.coerceAtLeast(0) + clipStart
+        if (!input.info.seekable) return readUpTo(target)
         var from = (target - preroll).coerceAtLeast(0)
         val timestamp = startPts + Math.floorDiv(from * timeBaseDen, rate * timeBaseNum)
         var result = input.io { av_seek_frame(input.format, input.streamIndex, timestamp, AVSEEK_FLAG_BACKWARD) }
@@ -159,6 +160,13 @@ class FfmpegDecoder private constructor(
         seekTarget = target
         cursor = target
         ended = false
+    }
+
+    // a stream that can't jump ahead gets there by reading, and never back
+    private fun readUpTo(target: Long) {
+        if (target < cursor) throw DecoderException("Could not go back in ${input.description}")
+        val dropped = DoubleArray(DROP_FRAMES * 2)
+        while (cursor < target && read(dropped, min(target - cursor, DROP_FRAMES.toLong()).toInt()) >= 0) Unit
     }
 
     fun interrupt() = interrupt.set(true)
@@ -306,6 +314,8 @@ class FfmpegDecoder private constructor(
     }
 
     companion object {
+        private const val DROP_FRAMES = 4096
+
         fun open(source: String, http: HttpOptions = HttpOptions(), interrupt: AtomicBoolean = AtomicBoolean()): FfmpegDecoder {
             FfmpegRuntime.init()
             val clip = CueClip.of(source)
