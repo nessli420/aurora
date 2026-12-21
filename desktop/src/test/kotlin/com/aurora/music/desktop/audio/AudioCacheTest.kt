@@ -210,9 +210,25 @@ class AudioCacheTest {
         runBlocking { cache.configure(AudioCachePrefs(enabled = false)) }
         val plain = song("p", "/s.mp3")
         assertEquals(plain.streamUrl, cache.resolve(plain, upstream(plain)).url)
+        cache.close()
+    }
+
+    @Test fun offlineModePlaysOnlyWhatIsHere() {
+        files["/s.mp3"] = ByteArray(1000)
+        val cache = cache()
+        val kept = song("kept", "/s.mp3")
+        fetch(cache.resolve(kept, upstream(kept)).url)
+        awaitCached(cache, 1)
         offline = true
-        runBlocking { cache.configure(AudioCachePrefs(enabled = true)) }
-        assertEquals(plain.streamUrl, cache.resolve(plain, upstream(plain)).url)
+        assertTrue(cache.resolve(kept) { error("network used") }.url.startsWith("file:"))
+        for (address in listOf("https://music.example/a.mp3", "aurora-yt://1", "aurora-sc://1")) {
+            val failure = runCatching { cache.resolve(kept.copy(id = address, streamUrl = address)) { error("network used") } }.exceptionOrNull()
+            assertTrue("$failure", failure is java.io.IOException && !LostConnection.isConnectionLoss(failure))
+        }
+        for (own in listOf(Song("l", "Local", "", "", "", 30, streamUrl = "C:/music/a.flac"), Song("f", "File", "", "", "", 30, streamUrl = "file:///C:/music/a.flac"),
+            Song("radio:1", "Radio", "", "", "", 0, streamUrl = "http://radio.example/live"))) {
+            assertEquals(own.streamUrl, cache.resolve(own, upstream(own)).url)
+        }
         cache.close()
     }
 

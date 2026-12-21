@@ -1,5 +1,6 @@
 package com.aurora.music.desktop.audio
 
+import com.aurora.music.R
 import com.aurora.music.data.remote.AudiobookshelfMediaAccess
 import com.aurora.music.data.remote.ServerLinks
 import com.aurora.music.data.PlaybackSourceIdentity
@@ -8,6 +9,7 @@ import com.aurora.music.data.cache.AudioCachePrefs
 import com.aurora.music.data.isRadio
 import com.aurora.music.data.rules.RuleSource
 import com.aurora.music.desktop.platform.desktopFileUri
+import com.aurora.music.localization.appString
 import com.aurora.music.model.Song
 import com.aurora.music.model.SpokenPart
 import com.aurora.music.playback.LostConnection
@@ -97,8 +99,12 @@ class AudioCache(
             touch(key)
             return ResolvedStream(desktopFileUri(file.path))
         }
+        // a queue from before the switch still holds songs that would have to be fetched
+        if (offline() && !song.isRadio() && song.streamUrl.trim().substringBefore(':', "").length > 1) {
+            throw IOException("${appString(R.string.text_offline_mode_66cf31)} · ${appString(R.string.playback_song_failed, song.title)}")
+        }
         val stream = upstream()
-        if (!prefs.enabled || offline() || song.durationSec <= 0 || song.isRadio() || !progressive(stream.url)) return checked(song, stream)
+        if (!prefs.enabled || song.durationSec <= 0 || song.isRadio() || !progressive(stream.url)) return checked(song, stream)
         if (root.usableSpace < FREE_SPACE_RESERVE) return checked(song, stream)
         val download = downloads.compute(key) { _, existing -> existing?.takeIf { !it.finished } ?: Download(key, stream, Record.of(song)) }!!
         byToken[download.token] = download
