@@ -86,6 +86,44 @@ class DesktopPlayerTest {
 
     private fun DesktopPlayer.queueIds() = on { state.value.queue.map { it.id } }
 
+    @Test fun movingOnToAHalfHeardBookGoesOnInTheFileItWasLeftIn() {
+        fun part(id: String, item: String, startMs: Long, resumeMs: Long?) = song(id).copy(spokenPart =
+            com.aurora.music.model.SpokenPart(item, startMs, 60_000, resumeMs = resumeMs, totalDurationMs = 120_000))
+        val engine = FakeEngine()
+        val player = player(engine)
+        val queue = listOf(part("episode", "show", 0, null), part("one", "book", 0, 72_500), part("two", "book", 60_000, 72_500))
+        on { player.playAll(queue, 0) }
+        settle()
+        on { engine.next() }
+        waitFor { engine.state.value.let { it.current?.song?.id == "two" && it.positionMs == 12_500L } }
+        // a queue started on a picked file plays that file
+        on { player.playAll(queue, 1) }
+        settle()
+        assertEquals("one", engine.state.value.current?.song?.id)
+        assertEquals(0L, engine.state.value.positionMs)
+    }
+
+    @Test fun anEpisodeThatPlayedToItsEndStartsOver() {
+        fun episode(id: String) = song(id).copy(spokenPart = com.aurora.music.model.SpokenPart(id, 0, 60_000, isPodcast = true, totalDurationMs = 60_000))
+        for (eventFirst in listOf(true, false)) {
+            val engine = FakeEngine()
+            val player = player(engine)
+            val queue = listOf(episode("one$eventFirst"), episode("two"))
+            on { player.playAll(queue, 0) }
+            on { engine.at(59_800) }
+            settle()
+            val (from, to) = engine.state.value.entries
+            val moved = EngineEvent.Transition(from, to, TransitionReason.AUTO, null)
+            if (eventFirst) { engine.events.tryEmit(moved); settle() }
+            on { engine.next() }
+            settle()
+            if (!eventFirst) { engine.events.tryEmit(moved); settle() }
+            on { player.playAll(queue, 0) }
+            settle()
+            assertEquals("event first: $eventFirst", 0L, engine.state.value.positionMs)
+        }
+    }
+
     @Test fun undoReplacementRestoresThePausedOccurrencePositionAndCollection() {
         val engine = FakeEngine()
         val player = player(engine)

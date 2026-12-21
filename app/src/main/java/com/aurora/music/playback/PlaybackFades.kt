@@ -22,6 +22,8 @@ internal class PlaybackFades(
     private val independentOutput: () -> Boolean,
     private val newDeck: () -> ExoPlayer,
     private val onNewDeck: () -> Unit,
+    // a long track that goes on from where it was left instead of from its start
+    private val resumes: (MediaItem) -> Boolean,
 ) {
     private val player get() = live()
     var fadePlayer: ExoPlayer? = null
@@ -94,9 +96,9 @@ internal class PlaybackFades(
         val repeatOne = player.repeatMode == Player.REPEAT_MODE_ONE
         val next = if (repeatOne) player.currentMediaItemIndex else player.nextMediaItemIndex
         if (next == C.INDEX_UNSET) { clearPrepared(); return }
-        // dj speech plays whole and alone, a fade would cut its end or bury its start
-        if (player.currentMediaItem?.mediaId.orEmpty().startsWith(com.aurora.music.ai.DJ_SPEECH_PREFIX) ||
-            player.getMediaItemAt(next).mediaId.startsWith(com.aurora.music.ai.DJ_SPEECH_PREFIX)) { clearPrepared(); return }
+        // the incoming deck starts an item at its beginning, so one with a saved place needs a plain transition
+        val coming = player.getMediaItemAt(next)
+        if (player.currentMediaItem?.let(::alone) == true || alone(coming) || !repeatOne && resumes(coming)) { clearPrepared(); return }
         // gapless albums play straight through, crossfade only bridges different albums
         if (gapless && sameAlbum(player.currentMediaItem, player.getMediaItemAt(next))) { clearPrepared(); return }
         val duration = player.duration
@@ -275,6 +277,8 @@ internal class PlaybackFades(
             val album = a?.mediaMetadata?.extras?.getString("aurora.albumId")
             return !album.isNullOrBlank() && album == b?.mediaMetadata?.extras?.getString("aurora.albumId")
         }
+
+        private fun alone(item: MediaItem) = com.aurora.music.data.SpokenPlayback.alone(item.mediaId, item.mediaMetadata.extras.isSpoken())
 
         fun nativeTailShape(curve: String): Int = when (curve) { "LINEAR" -> 1; "POWER" -> 2; else -> 0 }
 

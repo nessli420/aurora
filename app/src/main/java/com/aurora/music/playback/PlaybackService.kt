@@ -74,7 +74,8 @@ class PlaybackService : MediaLibraryService() {
     private val fades = PlaybackFades(scope, live = { player }, setLive = { player = it }, attach = { attach(it) },
         isLocal = { mediaSession?.player === player }, bitPerfect = { output.bitPerfect }, usbSink = { output.usbSink },
         independentOutput = { independentOutput }, newDeck = ::buildFadeDeck,
-        onNewDeck = { applyPreferredDevice(container.preferredAudioDeviceId.value) })
+        onNewDeck = { applyPreferredDevice(container.preferredAudioDeviceId.value) },
+        resumes = { resumeTracker.resumes(it) })
     private val sessionCallback = PlaybackSessionCallback({ libraryBrowser }, scope, ::resumeQueue,
         { p -> if (p === player) { shuffleQueue.originalOrder = null; player.shuffleModeEnabled = false } }, ::updateSignalPath, ::customCommand)
     private val foreground = PlaybackForeground(this, { mediaSession }, { player }, ::mediaNotification)

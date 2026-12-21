@@ -1,5 +1,6 @@
 package com.aurora.music.data
 
+import com.aurora.music.ai.DJ_SPEECH_PREFIX
 import com.aurora.music.model.Song
 import com.aurora.music.model.SpokenChapter
 import com.aurora.music.model.SpokenPart
@@ -32,6 +33,30 @@ object SpokenPlayback {
         return SpokenSeek(target.id, if (part.contains(saved)) saved - part.startMs else 0)
     }
 
+    /**
+     * Where to go on when the queue moves into another book or episode, or null to stay. Reaching a book's first file goes to
+     * the file it was left in; a later file was picked, so it stays. [left] is what played before.
+     */
+    fun entering(count: Int, index: Int, left: SpokenPart?, points: ResumePoints?, prefs: PlaybackPrefs, partAt: (Int) -> SpokenPart?): QueueStart? {
+        val part = partAt(index) ?: return null
+        if (part.itemId == left?.itemId || !resumeEnabled(part, prefs)) return null
+        val saved = (points?.spokenPositionMs(part) ?: part.resumeMs ?: 0).takeIf { it > 0 } ?: return null
+        if (part.contains(saved)) return QueueStart(index, saved - part.startMs)
+        if (part.startMs > 0) return null
+        for (i in 0 until count) partAt(i)?.let { if (it.itemId == part.itemId && it.contains(saved)) return QueueStart(i, saved - it.startMs) }
+        return null
+    }
+
+    /** How much of a book or episode has been heard, from 0 to 1. A finished one keeps its place at the start until it's played again. */
+    fun heard(part: SpokenPart, points: ResumePoints?): Double {
+        val at = points?.spokenPositionMs(part) ?: part.resumeMs ?: 0
+        return when {
+            at <= 0 -> if (part.finished) 1.0 else 0.0
+            part.totalDurationMs <= 0 -> 0.0
+            else -> (at.toDouble() / part.totalDurationMs).coerceIn(0.0, 1.0)
+        }
+    }
+
     fun chapters(queue: List<Song>, current: Song): List<QueuedChapter> {
         val id = current.spokenPart?.itemId ?: return emptyList()
         return queue.flatMap { song ->
@@ -41,6 +66,9 @@ object SpokenPlayback {
             }
         }.distinctBy { it.chapter.startMs }.sortedBy { it.chapter.startMs }
     }
+
+    /** Speech plays whole and alone, a crossfade would cut its last words or bury its first. */
+    fun alone(id: String, spoken: Boolean): Boolean = spoken || id.startsWith("podcast:") || id.startsWith(DJ_SPEECH_PREFIX)
 
     fun resumeEnabled(part: SpokenPart, prefs: PlaybackPrefs): Boolean =
         if (part.isPodcast) prefs.resumePodcasts else prefs.resumeLongTracks

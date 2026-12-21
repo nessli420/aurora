@@ -214,6 +214,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     private var playbackPrefs = com.aurora.music.data.PlaybackPrefs()
     private var resumeId = ""
     private var resumePart: SpokenPart? = null
+    private var resumeContext = -1L
     private var resumeFinished = false
     private var resumePositionMs = 0L
     private var resumeDurationSec = 0
@@ -443,11 +444,20 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         val duration = maxOf(song.durationSec, (s.durationMs.coerceAtLeast(0) / 1000).toInt())
         if (song.id != resumeId) {
             saveResume(points)
+            val left = resumePart
+            // a new queue already starts where it should, this is for moving on in one
+            val movedOn = resumeContext == smartContext
             resumeId = song.id
             resumePart = song.spokenPart
+            resumeContext = smartContext
             resumeSavedAt = uptime()
-            if (resumePart == null && s.positionMs <= RESUME_START_MS && com.aurora.music.data.LongForm.resumes(song.id, duration, playbackPrefs))
-                points.positionSec(song.id)?.let { engine.seekTo(it * 1000L); return }
+            if (s.positionMs <= RESUME_START_MS) {
+                if (resumePart == null) {
+                    if (com.aurora.music.data.LongForm.resumes(song.id, duration, playbackPrefs))
+                        points.positionSec(song.id)?.let { engine.seekTo(it * 1000L); return }
+                } else if (movedOn) SpokenPlayback.entering(s.entries.size, s.index, left, points, playbackPrefs) { s.entries[it].song.spokenPart }
+                    ?.let { engine.seekTo(it.index, it.positionMs); return }
+            }
         }
         resumePositionMs = s.positionMs
         resumeFinished = s.phase == EnginePhase.ENDED
@@ -456,6 +466,13 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
             resumeSavedAt = uptime()
             saveResume(points)
         }
+    }
+
+    // played to its end, so the position seen just before that isn't a place to go back to
+    private fun heardOut(song: Song) {
+        val part = song.spokenPart?.takeIf { it.durationMs > 0 } ?: return
+        if (song.id == resumeId) { resumePositionMs = part.durationMs; resumeFinished = true }
+        if (SpokenPlayback.resumeEnabled(part, playbackPrefs)) deps.resumePoints?.recordSpoken(part, part.durationMs, finished = true)
     }
 
     private fun saveResume(points: com.aurora.music.data.ResumePoints) {
@@ -524,6 +541,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         when (event) {
             is EngineEvent.Transition -> {
                 reporting.transition(event, engine.state.value, uptime())
+                if (event.reason == TransitionReason.AUTO) event.from?.song?.let(::heardOut)
                 if (_state.value.sleepEndOfTrack && (event.reason == TransitionReason.AUTO || event.reason == TransitionReason.REPEAT)) sleepNow()
             }
             is EngineEvent.Discontinuity -> reporting.discontinuity(event, engine.state.value, uptime())

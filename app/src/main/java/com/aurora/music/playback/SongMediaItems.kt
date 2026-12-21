@@ -32,6 +32,8 @@ private const val SPOKEN_PART = "aurora.spokenPart"
 
 internal fun Bundle.putSpokenPart(part: SpokenPart) = putString(SPOKEN_PART, spokenJson.toJson(part))
 
+internal fun Bundle?.isSpoken(): Boolean = this?.containsKey(SPOKEN_PART) == true
+
 internal fun Bundle?.spokenPart(): SpokenPart? = this?.getString(SPOKEN_PART)?.let {
     runCatching { spokenJson.fromJson(it, SpokenPart::class.java) }.getOrNull()
 }

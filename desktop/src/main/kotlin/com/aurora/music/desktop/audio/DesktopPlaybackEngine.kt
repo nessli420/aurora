@@ -1,7 +1,7 @@
 package com.aurora.music.desktop.audio
 
-import com.aurora.music.ai.isDjSpeech
 import com.aurora.music.R
+import com.aurora.music.data.SpokenPlayback
 import com.aurora.music.desktop.audio.decode.DecoderException
 import com.aurora.music.desktop.audio.decode.DecoderInterruptedException
 import com.aurora.music.desktop.audio.decode.FfmpegDecoder
@@ -1021,8 +1021,7 @@ class DesktopPlaybackEngine(
         val fade = minOf(framesFor(settings.crossfadeMs), lead.outputFrames(track.durationFrames) / 2)
         if (remaining > fade || remaining < framesFor(MIN_CROSSFADE_MS)) return
         val next = successorOf(track.entry) ?: return
-        // dj speech plays whole and alone, a fade would cut its end or bury its start
-        if (track.entry.song.isDjSpeech() || next.song.isDjSpeech()) return
+        if (listOf(track.entry.song, next.song).any { SpokenPlayback.alone(it.id, it.spokenPart != null) }) return
         // gapless albums play straight through, crossfade only bridges different albums
         if (settings.gapless && track.entry.song.albumId.isNotBlank() && track.entry.song.albumId == next.song.albumId) return
         val slot = prepared?.takeIf { it.entry.uid == next.uid } ?: return

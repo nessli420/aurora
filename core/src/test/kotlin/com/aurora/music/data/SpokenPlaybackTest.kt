@@ -48,6 +48,44 @@ class SpokenPlaybackTest {
         assertEquals(0L, reopened.spokenPositionMs(part))
     }
 
+    @Test fun movingOnGoesBackToWhereABookWasLeftAndAPickedLaterFileStays() {
+        val store = ResumePoints(folder.root)
+        val prefs = PlaybackPrefs()
+        val queue = listOf(other, first, second).map { it.spokenPart }
+        fun enter(index: Int, left: Int?, parts: List<SpokenPart?> = queue, with: PlaybackPrefs = prefs) =
+            SpokenPlayback.entering(parts.size, index, left?.let(parts::get), store, with) { parts[it] }
+        assertEquals("a book goes on in the file it was left in", SpokenPlayback.QueueStart(2, 12_500), enter(1, left = 0))
+        assertNull("the next file of the same book starts at its beginning", enter(2, left = 1))
+        assertEquals(SpokenPlayback.QueueStart(2, 12_500), enter(2, left = 0))
+        val earlier = queue.map { it?.copy(resumeMs = 20_000) }
+        assertNull("a later file was picked, so it isn't left for an earlier one", enter(2, left = 0, parts = earlier))
+        assertNull("nothing heard yet", enter(1, left = 0, parts = queue.map { it?.copy(resumeMs = null) }))
+        assertNull("the place is in a file that isn't queued", enter(1, left = 0, parts = queue.dropLast(1)))
+        assertNull(enter(1, left = 0, with = prefs.copy(resumeLongTracks = false)))
+        assertNull("music", enter(0, left = null, parts = listOf(null)))
+        store.recordSpoken(first.spokenPart!!, 30_000, now = 200)
+        assertEquals("a newer place on this device wins", SpokenPlayback.QueueStart(1, 30_000), enter(1, left = 0))
+    }
+
+    @Test fun onlySpeechIsKeptOutOfCrossfades() {
+        assertTrue(SpokenPlayback.alone("anything", spoken = true))
+        assertTrue(SpokenPlayback.alone("podcast:feed:1", spoken = false))
+        assertTrue(SpokenPlayback.alone("radio:aurora-dj:1", spoken = false))
+        assertFalse(SpokenPlayback.alone("local:1", spoken = false))
+    }
+
+    @Test fun heardPartCountsTheNewestPlaceAndAFinishedItemStartsOver() {
+        val store = ResumePoints(folder.root)
+        val part = first.spokenPart!!
+        assertEquals(72_500 / 120_000.0, SpokenPlayback.heard(part, store), 0.0001)
+        assertEquals(0.0, SpokenPlayback.heard(part.copy(resumeMs = null), null), 0.0)
+        assertEquals(1.0, SpokenPlayback.heard(part.copy(resumeMs = 0, finished = true), null), 0.0)
+        assertEquals(0.0, SpokenPlayback.heard(part.copy(totalDurationMs = 0), null), 0.0)
+        store.recordSpoken(part, 30_000, now = 200)
+        assertEquals("played again after it was finished", 0.25, SpokenPlayback.heard(part.copy(resumeMs = 0, finished = true), store), 0.0001)
+        assertEquals(1.0, SpokenPlayback.heard(part.copy(resumeMs = 500_000, resumeUpdatedAtMs = 300), store), 0.0)
+    }
+
     @Test fun spokenMetadataSurvivesQueueSerializationAndNeverSeedsMusicAutoplay() {
         assertEquals(second.spokenPart, second.toSavedTrack().toSong().spokenPart)
         assertFalse(Autoplay.follows(second))

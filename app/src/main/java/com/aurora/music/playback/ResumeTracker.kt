@@ -27,7 +27,7 @@ class ResumeTracker(private val points: ResumePoints, private val scope: Corouti
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             val p = player ?: return
             val item = mediaItem ?: return
-            if (item.mediaMetadata.extras.spokenPart() != null) return
+            if (item.mediaMetadata.extras.isSpoken()) return
             if (p.currentPosition > START_MS) return
             if (!LongForm.resumes(id(item), durationSec(item, p), settings)) return
             val at = points.positionSec(id(item)) ?: return
@@ -36,17 +36,12 @@ class ResumeTracker(private val points: ResumePoints, private val scope: Corouti
 
         override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
             val p = player ?: return
-            if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) oldPosition.mediaItem?.let { record(it, oldPosition.positionMs, null, finished = true) }
-            else if (oldPosition.mediaItem?.mediaId != newPosition.mediaItem?.mediaId) {
-                oldPosition.mediaItem?.let { record(it, oldPosition.positionMs, null) }
-                if (reason == Player.DISCONTINUITY_REASON_SEEK) newPosition.mediaItem?.let { item ->
-                    item.mediaMetadata.extras.spokenPart()?.let { part ->
-                        if (SpokenPlayback.resumeEnabled(part, settings))
-                            points.recordSpoken(part, newPosition.positionMs)
-                    }
-                }
-            }
+            val moved = oldPosition.mediaItem?.mediaId != newPosition.mediaItem?.mediaId
+            val auto = reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION
+            if (auto) oldPosition.mediaItem?.let { record(it, oldPosition.positionMs, null, finished = true) }
+            else if (moved) oldPosition.mediaItem?.let { record(it, oldPosition.positionMs, null) }
             else if (reason == Player.DISCONTINUITY_REASON_SEEK) newPosition.mediaItem?.let { record(it, newPosition.positionMs, p) }
+            if (moved && (auto || reason == Player.DISCONTINUITY_REASON_SEEK)) enter(p, oldPosition.mediaItem, newPosition)
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -61,6 +56,18 @@ class ResumeTracker(private val points: ResumePoints, private val scope: Corouti
             }
         }
     }
+
+    // a queue that was just set already starts where it should, this is for moving on in one
+    private fun enter(p: Player, from: MediaItem?, to: Player.PositionInfo) {
+        val part = to.mediaItem?.mediaMetadata?.extras.spokenPart() ?: return
+        if (!SpokenPlayback.resumeEnabled(part, settings)) return
+        val start = if (to.positionMs > START_MS) null else SpokenPlayback.entering(p.mediaItemCount, to.mediaItemIndex,
+            from?.mediaMetadata?.extras.spokenPart(), points, settings) { p.getMediaItemAt(it).mediaMetadata.extras.spokenPart() }
+        if (start == null) points.recordSpoken(part, to.positionMs) else p.seekTo(start.index, start.positionMs)
+    }
+
+    fun resumes(item: MediaItem): Boolean =
+        LongForm.resumes(id(item), durationSec(item, null), settings) && points.positionSec(id(item)) != null
 
     fun observe(active: Player?) {
         if (active === player) return
