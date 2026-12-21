@@ -600,7 +600,9 @@ class MusicRepository(
     suspend fun likedSongIds(ids: List<String>): Set<String> =
         if (offline) emptySet() else withContext(mapping) { backend?.likedSongIds(ids).orEmpty() }
 
-    suspend fun profileImageUrl(): String = if (offline) "" else backend?.profileImageUrl().orEmpty()
+    // right after a switch the previous account's library may still be the one that answers
+    suspend fun profileImageUrl(account: Session): String =
+        if (offline) "" else backend?.takeIf { it.session.accountKey() == account.accountKey() }?.profileImageUrl().orEmpty()
 
     suspend fun songFor(id: String): Song? = withContext(mapping) {
         if (isImportedSongId(id)) return@withContext null

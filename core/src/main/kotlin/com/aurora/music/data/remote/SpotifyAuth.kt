@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.FormBody
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -26,7 +27,6 @@ object SpotifyAuth {
         "user-top-read", "user-read-recently-played",
     ).joinToString(" ")
 
-    private val http get() = AuroraHttp.base
     private val gson = Gson()
     private val UNRESERVED = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"
 
@@ -59,19 +59,19 @@ object SpotifyAuth {
             .add("client_id", clientId)
             .add("code_verifier", verifier)
             .build()
-        post(form)
+        post(form, AuroraHttp.base)
     }
 
-    suspend fun refresh(clientId: String, refreshToken: String): TokenResp? = withContext(Dispatchers.IO) {
+    suspend fun refresh(clientId: String, refreshToken: String, http: OkHttpClient = AuroraHttp.base): TokenResp? = withContext(Dispatchers.IO) {
         val form = FormBody.Builder()
             .add("grant_type", "refresh_token")
             .add("refresh_token", refreshToken)
             .add("client_id", clientId)
             .build()
-        post(form)
+        post(form, http)
     }
 
-    private fun post(form: FormBody): TokenResp? = runCatching {
+    private fun post(form: FormBody, http: OkHttpClient): TokenResp? = runCatching {
         val req = Request.Builder().url("$AUTH_HOST/api/token").post(form).build()
         http.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) {

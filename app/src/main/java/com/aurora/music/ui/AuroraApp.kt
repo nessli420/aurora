@@ -643,11 +643,12 @@ fun AuroraApp() {
         }
     }
 
-    // backfill avatar for sessions created before we stored it
-    androidx.compose.runtime.LaunchedEffect(sessionReady, session?.imageUrl) {
-        if (sessionReady == true && session != null && session?.imageUrl.isNullOrBlank()) {
-            val url = runCatching { container.repository.profileImageUrl() }.getOrNull()
-            if (!url.isNullOrBlank()) container.settingsStore.updateUserImage(url)
+    // backfill avatar for sessions created before we stored it; the epoch moves once the new account's library answers
+    androidx.compose.runtime.LaunchedEffect(sessionReady, session?.imageUrl, accountEpoch) {
+        val account = session
+        if (sessionReady == true && account != null && account.imageUrl.isBlank()) {
+            val url = runCatching { container.repository.profileImageUrl(account) }.getOrNull()
+            if (!url.isNullOrBlank()) container.settingsStore.updateUserImage(account, url)
         }
     }
 

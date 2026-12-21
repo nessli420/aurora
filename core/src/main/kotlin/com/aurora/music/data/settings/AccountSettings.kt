@@ -1,6 +1,7 @@
 package com.aurora.music.data.settings
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -21,8 +22,8 @@ interface AccountSettings {
     suspend fun saveSession(session: Session)
     val extensionGrants: Flow<String?>
     suspend fun setExtensionGrants(json: String)
-    suspend fun updateToken(token: String): Preferences
-    suspend fun updateUserImage(url: String): Preferences
+    suspend fun updateToken(account: Session, token: String, refreshToken: String): Preferences
+    suspend fun updateUserImage(account: Session, url: String): Preferences
     suspend fun clearSession()
     val savedSessions: Flow<List<Session>>
     suspend fun addSavedSession(session: Session): Preferences
@@ -41,33 +42,34 @@ internal class AccountSettingsStore(private val dataStore: DataStore<Preferences
     override val soundcloudClientId: Flow<String> = dataStore.data.map { it[Keys.SOUNDCLOUD_CLIENT_ID] ?: "" }.distinctUntilChanged()
     override val appleMusicToken: Flow<String> = dataStore.data.map { it[Keys.APPLE_MUSIC_TOKEN] ?: "" }.distinctUntilChanged()
 
-    override val session: Flow<Session?> = dataStore.data.map { p ->
-        val s = Session(
-            server = p[Keys.SERVER].orEmpty(),
-            username = p[Keys.USERNAME].orEmpty(),
-            salt = p[Keys.SALT].orEmpty(),
-            token = p[Keys.TOKEN].orEmpty(),
-            type = runCatching { ServerType.valueOf(p[Keys.SERVER_TYPE] ?: "SUBSONIC") }.getOrDefault(ServerType.SUBSONIC),
-            userId = p[Keys.USER_ID].orEmpty(),
-            imageUrl = p[Keys.USER_IMAGE].orEmpty(),
-            clientToken = p[Keys.CLIENT_TOKEN].orEmpty(),
-            clientVersion = p[Keys.CLIENT_VERSION].orEmpty(),
-        )
-        if (s.isValid) s else null
-    }.distinctUntilChanged().flowOn(Dispatchers.Default)
+    override val session: Flow<Session?> = dataStore.data.map(::activeSession).distinctUntilChanged().flowOn(Dispatchers.Default)
+
+    private fun activeSession(p: Preferences): Session? = Session(
+        server = p[Keys.SERVER].orEmpty(),
+        username = p[Keys.USERNAME].orEmpty(),
+        salt = p[Keys.SALT].orEmpty(),
+        token = p[Keys.TOKEN].orEmpty(),
+        type = runCatching { ServerType.valueOf(p[Keys.SERVER_TYPE] ?: "SUBSONIC") }.getOrDefault(ServerType.SUBSONIC),
+        userId = p[Keys.USER_ID].orEmpty(),
+        imageUrl = p[Keys.USER_IMAGE].orEmpty(),
+        clientToken = p[Keys.CLIENT_TOKEN].orEmpty(),
+        clientVersion = p[Keys.CLIENT_VERSION].orEmpty(),
+    ).takeIf { it.isValid }
 
     override suspend fun saveSession(session: Session) {
-        dataStore.edit { p ->
-            p[Keys.SERVER] = session.server
-            p[Keys.USERNAME] = session.username
-            p[Keys.SALT] = session.salt
-            p[Keys.TOKEN] = session.token
-            p[Keys.SERVER_TYPE] = session.type.name
-            p[Keys.USER_ID] = session.userId
-            p[Keys.USER_IMAGE] = session.imageUrl
-            p[Keys.CLIENT_TOKEN] = session.clientToken
-            p[Keys.CLIENT_VERSION] = session.clientVersion
-        }
+        dataStore.edit { write(it, session) }
+    }
+
+    private fun write(p: MutablePreferences, session: Session) {
+        p[Keys.SERVER] = session.server
+        p[Keys.USERNAME] = session.username
+        p[Keys.SALT] = session.salt
+        p[Keys.TOKEN] = session.token
+        p[Keys.SERVER_TYPE] = session.type.name
+        p[Keys.USER_ID] = session.userId
+        p[Keys.USER_IMAGE] = session.imageUrl
+        p[Keys.CLIENT_TOKEN] = session.clientToken
+        p[Keys.CLIENT_VERSION] = session.clientVersion
     }
 
     override val extensionGrants: Flow<String?> = dataStore.data.map {
@@ -79,9 +81,18 @@ internal class AccountSettingsStore(private val dataStore: DataStore<Preferences
         dataStore.edit { it[stringPreferencesKey(com.aurora.music.extensions.ExtensionCodec.PREFERENCE_KEY)] = json }
     }
 
-    override suspend fun updateToken(token: String) = dataStore.edit { it[Keys.TOKEN] = token }
+    override suspend fun updateToken(account: Session, token: String, refreshToken: String) =
+        updateAccount(account) { it.copy(token = token, salt = refreshToken) }
 
-    override suspend fun updateUserImage(url: String) = dataStore.edit { it[Keys.USER_IMAGE] = url }
+    override suspend fun updateUserImage(account: Session, url: String) = updateAccount(account) { it.copy(imageUrl = url) }
+
+    // these arrive late, when another account may be the active one or this one was only merged in
+    private suspend fun updateAccount(account: Session, change: (Session) -> Session) = dataStore.edit { p ->
+        val key = account.accountKey()
+        activeSession(p)?.takeIf { it.accountKey() == key }?.let { write(p, change(it)) }
+        val saved = parseSessions(p[Keys.SAVED_SESSIONS])
+        if (saved.any { it.accountKey() == key }) p[Keys.SAVED_SESSIONS] = gson.toJson(saved.map { if (it.accountKey() == key) change(it) else it })
+    }
 
     override suspend fun clearSession() {
         dataStore.edit { p ->

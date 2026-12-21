@@ -629,10 +629,12 @@ private fun Shell(
         }
     }
 
-    LaunchedEffect(sessionReady, session?.imageUrl) {
-        if (sessionReady == true && session != null && session?.imageUrl.isNullOrBlank()) {
-            val url = runCatching { repository.profileImageUrl() }.getOrNull()
-            if (!url.isNullOrBlank()) store.updateUserImage(url)
+    // the epoch moves once the new account's library answers
+    LaunchedEffect(sessionReady, session?.imageUrl, accountEpoch) {
+        val account = session
+        if (sessionReady == true && account != null && account.imageUrl.isBlank()) {
+            val url = runCatching { repository.profileImageUrl(account) }.getOrNull()
+            if (!url.isNullOrBlank()) store.updateUserImage(account, url)
         }
     }
 

@@ -316,7 +316,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
 
     private fun platformBackend(session: Session, localize: (Song) -> Song): MediaBackend? = when (session.type) {
         ServerType.SPOTIFY -> SpotifyBackend(
-            SpotifyClient(session, spotifyClientIdValue, onTokenRefreshed = { tok -> scope.launch { settingsStore.updateToken(tok) } }),
+            SpotifyClient(session, spotifyClientIdValue) { token, refreshToken -> settingsStore.updateToken(session, token, refreshToken) },
             { maxBitrate }, localize,
         )
         ServerType.EXTENSION -> extensions.backend(session) { song ->
@@ -572,7 +572,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
             .groupingBy { com.aurora.music.foryou.mixTrackKey(it.track.artist, it.track.title) }.eachCount()
     }
 
-    // an oauth spotify login refreshes the active session's token, so only the web player one joins as a second account
+    // an oauth spotify login gets a new refresh token each time it renews, so a second copy of it would sign the first one out
     private val likeAccounts = LikeAccounts { s -> if (s.type == ServerType.SPOTIFY && s.salt != SpotifyWebBackend.WEB_PLAYER) null else backends.build(s) }
 
     private fun recomputeOffline() {

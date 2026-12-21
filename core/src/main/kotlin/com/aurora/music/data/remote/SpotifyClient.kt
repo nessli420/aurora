@@ -17,10 +17,11 @@ import java.util.concurrent.TimeUnit
 class SpotifyClient(
     val session: Session,
     private val clientId: String,
-    private val onTokenRefreshed: (String) -> Unit = {},
+    private val http: OkHttpClient = AuroraHttp.base,
+    private val onRenewed: suspend (accessToken: String, refreshToken: String) -> Unit = { _, _ -> },
 ) {
-    @Volatile private var accessToken: String = session.token
-    private val refreshToken: String = session.salt
+    private class Login(val accessToken: String, val refreshToken: String)
+    @Volatile private var login = Login(session.token, session.salt)
 
     // back off for the retry-after window so we dont extend the throttle
     @Volatile private var blockedUntilMs: Long = 0L
@@ -42,22 +43,30 @@ class SpotifyClient(
     }
 
     private val authInterceptor = Interceptor { chain ->
-        val first = chain.request().newBuilder().header("Authorization", "Bearer $accessToken").build()
-        var resp = chain.proceed(first)
-        if (resp.code == 401 && refreshToken.isNotBlank() && clientId.isNotBlank()) {
-            resp.close()
-            val newTok = runBlocking { SpotifyAuth.refresh(clientId, refreshToken) }?.accessToken
-            if (!newTok.isNullOrBlank()) {
-                accessToken = newTok
-                onTokenRefreshed(newTok)
-                val retry = chain.request().newBuilder().header("Authorization", "Bearer $newTok").build()
-                resp = chain.proceed(retry)
-            }
-        }
-        resp
+        fun send(token: String) = chain.proceed(chain.request().newBuilder().header("Authorization", "Bearer $token").build())
+        val sent = login.accessToken
+        val resp = send(sent)
+        val renewed = if (resp.code == 401) renew(sent) else null
+        if (renewed == null) resp else { resp.close(); send(renewed) }
     }
 
-    private val okhttp: OkHttpClient = AuroraHttp.base.newBuilder()
+    // spotify answers with a new refresh token and retires the old one, so requests refused together share one renewal
+    @Synchronized private fun renew(refused: String): String? {
+        val old = login
+        if (old.accessToken != refused) return old.accessToken
+        if (old.refreshToken.isBlank() || clientId.isBlank()) return null
+        return runBlocking {
+            val answer = SpotifyAuth.refresh(clientId, old.refreshToken, http)
+            val token = answer?.accessToken?.takeIf { it.isNotBlank() } ?: return@runBlocking null
+            val next = Login(token, answer.refreshToken?.takeIf { it.isNotBlank() } ?: old.refreshToken).also { login = it }
+            // saved before anything else goes on, a lost refresh token would mean signing in again
+            runCatching { onRenewed(next.accessToken, next.refreshToken) }
+                .onFailure { AppLog.w("SpotifyOAuth", "the renewed login could not be saved", it) }
+            token
+        }
+    }
+
+    private val okhttp: OkHttpClient = http.newBuilder()
         .addInterceptor(rateLimitInterceptor)
         .addInterceptor(authInterceptor)
         .connectTimeout(15, TimeUnit.SECONDS)
