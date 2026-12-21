@@ -123,6 +123,8 @@ interface MediaBackend {
 
     suspend fun addToPlaylist(playlistId: String, trackIds: List<String>): Boolean = false
     suspend fun addSongsToPlaylist(playlistId: String, songs: List<Song>): Boolean = addToPlaylist(playlistId, songs.map { it.id })
+    // false for a song this playlist could never hold, such as one from another account
+    fun playlistAccepts(playlistId: String, songId: String): Boolean = true
 
     // a merged library over several self-hosted ones lets the new playlist pick its home
     val playlistTargets: List<PlaylistTarget> get() = emptyList()
