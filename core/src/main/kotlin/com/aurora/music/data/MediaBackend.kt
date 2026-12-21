@@ -32,6 +32,10 @@ interface MediaBackend {
     val searchSources: List<SearchSourceChoice> get() = emptyList()
     suspend fun search(query: String, source: String): SearchResults =
         if (source == SOUNDCLOUD_LONG_FORM) SearchResults() else search(query)
+    // the streaming catalogue that answers a search on [source]; null when it is the library itself
+    fun catalogueSearched(source: String): ServerType? = session.type.takeIf { it.isCatalogue }
+    // one entry per song, album and artist that several merged sources share
+    fun distinct(results: SearchResults): SearchResults = results
     suspend fun home(feed: String): HomeData = home()
     suspend fun homePage(feed: String, continuation: String): HomeData = homePage(continuation)
     suspend fun playbackCandidates(song: Song): List<Song> = emptyList()

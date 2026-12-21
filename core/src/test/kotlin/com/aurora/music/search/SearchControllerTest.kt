@@ -1,0 +1,191 @@
+package com.aurora.music.search
+
+import com.aurora.music.data.SearchResults
+import com.aurora.music.data.SearchSourceChoice
+import com.aurora.music.data.ServerType
+import com.aurora.music.model.Album
+import com.aurora.music.model.Song
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SearchControllerTest {
+    private fun song(title: String, seconds: Int = 200, year: Int = 0, artist: String = "Artist") = Song(title, title, artist, "", "", seconds, year = year)
+
+    private inner class Fake : SearchBackend {
+        override var sources = listOf(SearchSourceChoice("library", "Library"), SearchSourceChoice("discovery", "YouTube Music"), SearchSourceChoice("spotify", "Spotify"), SearchSourceChoice("soundcloud", "SoundCloud"))
+        override var offline = false
+        val asked = ArrayList<String>()
+        var loaded: SearchIndex? = SearchIndex(listOf(song("Blue Monday", year = 1983), song("Blue"), song("Red", year = 1983)), emptyList())
+        val loading = CompletableDeferred<SearchIndex>()
+        var answer: suspend (String) -> SearchResults = { SearchResults(listOf(song("remote $it"))) }
+        var saved = emptyList<LyricMatch>()
+        var genius: suspend () -> List<LyricMatch> = { emptyList() }
+        override fun catalogue(source: String) = when (source) { "discovery" -> ServerType.YOUTUBE_MUSIC; "spotify" -> ServerType.SPOTIFY; "soundcloud", "soundcloud-long-form" -> ServerType.SOUNDCLOUD; else -> null }
+        override fun readyIndex() = loaded
+        override suspend fun index() = loaded ?: loading.await()
+        var warmed = 0
+        override fun warm() { warmed++ }
+        override suspend fun ask(text: String, source: String): SearchResults { asked += text; return answer(text) }
+        override suspend fun withDurations(results: SearchResults) = results.copy(songs = results.songs.map { if (it.durationSec > 0) it else it.copy(durationSec = 100) })
+        override fun savedLyrics(phrase: String) = saved
+        override suspend fun lyricsOnline(phrase: String): List<LyricMatch> { asked += "lyrics $phrase"; return genius() }
+    }
+
+    private val fake = Fake()
+    private fun TestScope.controller(source: String) = SearchController(this, fake, { "problem" }, StandardTestDispatcher(testScheduler)).apply { refreshSources(); selectSource(source); runCurrent() }
+    private val SearchController.titles get() = state.value.results.songs.map { it.title }
+
+    @Test fun theLibraryAnswersEachKeystrokeAndTheServerOnlyAPause() = runTest {
+        val search = controller("library")
+        for (typed in listOf("b", "bl", "blu", "blue")) { search.onQuery(typed); runCurrent(); assertEquals(listOf("Blue", "Blue Monday"), search.titles); advanceTimeBy(100) }
+        assertTrue(fake.asked.isEmpty())
+        assertTrue(search.state.value.loading)
+        advanceUntilIdle()
+        assertEquals(listOf("blue"), fake.asked)
+        assertEquals(listOf("Blue", "Blue Monday", "remote blue"), search.titles)
+        assertFalse(search.state.value.loading)
+    }
+
+    @Test fun anOlderAnswerNeverReplacesANewerOne() = runTest {
+        val search = controller("discovery")
+        // a source that ignores being cancelled and answers late
+        fake.answer = { text -> withContext(NonCancellable) { delay(if (text == "old") 5_000 else 10) }; SearchResults(listOf(song(text))) }
+        search.onQuery("old"); advanceTimeBy(400)
+        search.onQuery("new"); advanceTimeBy(400)
+        assertEquals(listOf("new"), search.titles)
+        advanceUntilIdle()
+        assertEquals(listOf("old", "new"), fake.asked)
+        assertEquals(listOf("new"), search.titles)
+    }
+
+    @Test fun aCatalogueNarrowsWhatIsThereWhileTypingAndRemembersAnswers() = runTest {
+        val search = controller("discovery")
+        fake.answer = { text -> if (text == "blu") SearchResults(listOf(song("Blue"), song("Blur"))) else SearchResults(listOf(song("Blue"), song("Blue Jeans"))) }
+        search.onQuery("blu"); advanceUntilIdle()
+        search.onQuery("blue"); runCurrent()
+        assertEquals(listOf("Blue"), search.titles)
+        advanceUntilIdle()
+        assertEquals(listOf("Blue", "Blue Jeans"), search.titles)
+        search.onQuery("blu"); runCurrent()
+        assertEquals(listOf("Blue", "Blur"), search.titles)
+        assertFalse(search.state.value.loading)
+        assertEquals(listOf("blu", "blue"), fake.asked)
+    }
+
+    @Test fun aServerThatFailsLeavesTheLibrarysAnswer() = runTest {
+        val search = controller("library")
+        fake.answer = { error("down") }
+        search.onQuery("blue"); advanceUntilIdle()
+        assertEquals(listOf("Blue", "Blue Monday"), search.titles)
+        assertNull(search.state.value.error)
+        search.selectSource("discovery"); advanceUntilIdle()
+        assertEquals("problem", search.state.value.error)
+    }
+
+    @Test fun theServerFillsInUntilTheLibraryIsLoaded() = runTest {
+        val index = fake.loaded!!
+        fake.loaded = null
+        val search = controller("library")
+        fake.answer = { SearchResults(listOf(song("Blue"))) }
+        search.onQuery("blue"); advanceTimeBy(400)
+        assertEquals(listOf("Blue"), search.titles)
+        fake.loading.complete(index); advanceUntilIdle()
+        assertEquals(listOf("Blue", "Blue Monday"), search.titles)
+    }
+
+    @Test fun aYearOnItsOwnListsTheLibraryWithoutAskingAnyone() = runTest {
+        val search = controller("library")
+        search.setFilters(SearchFilters(1980..1989)); advanceUntilIdle()
+        assertEquals(setOf("Blue Monday", "Red"), search.titles.toSet())
+        assertTrue(fake.asked.isEmpty())
+        assertTrue(search.state.value.searching)
+        assertEquals("year:1980-1989", search.typed)
+        search.selectSource("discovery"); advanceUntilIdle()
+        assertEquals(SearchNote.NEEDS_WORDS, search.state.value.note)
+        assertTrue(fake.asked.isEmpty())
+    }
+
+    @Test fun cataloguesSayWhatTheyCantDo() = runTest {
+        val search = controller("discovery")
+        fake.answer = { SearchResults(listOf(song("Song")), listOf(Album("a", "Old", "", "", 1980, 1), Album("b", "New", "", "", 2020, 1))) }
+        search.onQuery("x year:1980"); advanceUntilIdle()
+        assertEquals(SearchNote.ALBUM_YEARS_ONLY, search.state.value.note)
+        assertEquals(listOf("Old"), search.state.value.results.albums.map { it.title })
+        assertTrue(search.titles.isEmpty())
+        search.selectSource("soundcloud"); search.onQuery("lyrics:hello there"); advanceUntilIdle()
+        assertEquals(SearchNote.NO_LYRICS, search.state.value.note)
+        assertEquals(listOf("x"), fake.asked)
+        search.selectSource("spotify"); search.onQuery("x year:90s"); advanceUntilIdle()
+        assertEquals("x year:1990-1999", fake.asked.last())
+        assertEquals(listOf("Song"), search.titles)
+    }
+
+    @Test fun lyricsReadFromFilesLaterDoNotAskGeniusAgain() = runTest {
+        val search = controller("library")
+        search.setFilters(SearchFilters(lyrics = true)); search.onQuery("some words"); runCurrent()
+        search.lyricsAdded(); runCurrent()
+        advanceUntilIdle()
+        assertEquals(listOf("lyrics some words"), fake.asked)
+        search.lyricsAdded(); advanceUntilIdle()
+        assertEquals(listOf("lyrics some words"), fake.asked)
+        assertFalse(search.state.value.loading)
+    }
+
+    @Test fun lyricsComeFromWhatIsSavedAndThenFromGenius() = runTest {
+        val search = controller("library")
+        fake.saved = listOf(LyricMatch("Blue", "Artist", "saved line"))
+        fake.genius = { listOf(LyricMatch("Red", "Artist", "online line"), LyricMatch("Not mine", "Artist", "")) }
+        search.setFilters(SearchFilters(lyrics = true)); search.onQuery("some words"); runCurrent()
+        assertEquals(listOf("Blue"), search.titles)
+        assertEquals(SearchNote.LYRICS_GENIUS, search.state.value.note)
+        advanceUntilIdle()
+        assertEquals(listOf("Blue", "Red"), search.titles)
+        assertEquals("online line", search.state.value.results.lyricLines["Red"])
+        assertEquals(listOf("lyrics some words"), fake.asked)
+        fake.offline = true; fake.asked.clear()
+        search.onQuery("some words more"); advanceUntilIdle()
+        assertEquals(SearchNote.LYRICS_SAVED, search.state.value.note)
+        assertTrue(fake.asked.isEmpty())
+    }
+
+    @Test fun aRememberedLineFindsItsSongInAPlainSearch() = runTest {
+        val search = controller("library")
+        fake.saved = listOf(LyricMatch("Red", "Artist", "how does it feel"))
+        fake.answer = { SearchResults() }
+        search.onQuery("how does it"); advanceUntilIdle()
+        assertEquals(listOf("Red"), search.titles)
+        assertEquals("how does it feel", search.state.value.results.lyricLines["Red"])
+    }
+
+    @Test fun theLibraryIsOnlyReadAheadWhereItIsSearched() = runTest {
+        val search = controller("spotify")
+        search.open()
+        assertEquals(0, fake.warmed)
+        search.selectSource("library")
+        assertEquals(1, fake.warmed)
+    }
+
+    @Test fun clearingTheTextClearsTheResults() = runTest {
+        val search = controller("library")
+        search.onQuery("blue"); runCurrent()
+        search.onQuery(""); runCurrent()
+        assertTrue(search.titles.isEmpty())
+        assertFalse(search.state.value.loading)
+        assertNull(search.state.value.note)
+        advanceUntilIdle()
+        assertTrue(fake.asked.isEmpty())
+    }
+}
