@@ -6,6 +6,7 @@ import com.aurora.music.data.remote.ServerLinks
 import com.aurora.music.data.PlaybackSourceIdentity
 import com.aurora.music.data.SettingsStore
 import com.aurora.music.data.cache.AudioCachePrefs
+import com.aurora.music.data.isPodcast
 import com.aurora.music.data.isRadio
 import com.aurora.music.data.rules.RuleSource
 import com.aurora.music.desktop.platform.desktopFileUri
@@ -99,7 +100,7 @@ class AudioCache(
             return complete(key)?.let { ResolvedStream(desktopFileUri(it.path)) } ?: throw IOException("Cached audio is unavailable")
         }
         val key = keyFor(song) ?: return checked(song, upstream())
-        complete(key)?.let { file ->
+        complete(key, song)?.takeIf { offline() || record(key)?.goodEnoughFor(song) == true }?.let { file ->
             touch(key)
             return ResolvedStream(desktopFileUri(file.path))
         }
@@ -110,7 +111,9 @@ class AudioCache(
         val stream = upstream()
         if (!prefs.enabled || song.durationSec <= 0 || song.isRadio() || !progressive(stream.url)) return checked(song, stream)
         if (root.usableSpace < FREE_SPACE_RESERVE) return checked(song, stream)
-        val download = downloads.compute(key) { _, existing -> existing?.takeIf { !it.finished && !it.cancelled } ?: Download(key, stream, Record.of(song), existing) }!!
+        // what is still loading under this key may be the song that plays, so it can't be replaced yet
+        if (downloads[key]?.let { it.finished || it.cancelled || it.record.isFor(song) && it.record.goodEnoughFor(song) } == false) return checked(song, stream)
+        val download = downloads.compute(key) { _, existing -> existing?.takeIf { !it.finished && !it.cancelled } ?: Download(key, stream, song, existing) }!!
         byToken[download.token] = download
         download.start()
         stopSkipped(download)
@@ -125,7 +128,7 @@ class AudioCache(
     }
 
     // a song already on disk, for work like analysis that should neither stream nor fill the cache
-    fun local(song: Song): ResolvedStream? = keyFor(song)?.let(::complete)?.let { ResolvedStream(desktopFileUri(it.path)) }
+    fun local(song: Song): ResolvedStream? = keyFor(song)?.let { complete(it, song) }?.let { ResolvedStream(desktopFileUri(it.path)) }
 
     // a track whose youtube match changed must not keep playing the old video's audio. The change usually comes while
     // the wrong song is still streaming in, so its download is stopped before it can finish into the cache, and the
@@ -175,13 +178,13 @@ class AudioCache(
         scope.cancel()
     }
 
-    private fun complete(key: String): File? {
-        val audio = File(root, "$key.$AUDIO")
-        val record = File(root, "$key.$RECORD")
-        if (!audio.isFile || !record.isFile) return null
-        val length = runCatching { gson.fromJson(record.readText(), Record::class.java).length }.getOrNull() ?: return null
-        return audio.takeIf { it.length() == length && length > 0 }
+    private fun complete(key: String, song: Song? = null): File? {
+        val record = record(key)?.takeIf { it.length > 0 && (song == null || it.isFor(song)) } ?: return null
+        return File(root, "$key.$AUDIO").takeIf { it.isFile && it.length() == record.length }
     }
+
+    private fun record(key: String): Record? =
+        File(root, "$key.$RECORD").takeIf { it.isFile }?.let { runCatching { gson.fromJson(it.readText(), Record::class.java) }.getOrNull() }
 
     private fun touch(key: String) {
         File(root, "$key.$RECORD").setLastModified(System.currentTimeMillis())
@@ -189,7 +192,7 @@ class AudioCache(
 
     private fun records(): List<Pair<String, Record>> = root.listFiles { f -> f.extension == RECORD }.orEmpty().mapNotNull { file ->
         val key = file.nameWithoutExtension
-        val record = runCatching { gson.fromJson(file.readText(), Record::class.java) }.getOrNull() ?: return@mapNotNull null
+        val record = record(key) ?: return@mapNotNull null
         if (complete(key) == null) null else key to record
     }
 
@@ -260,9 +263,14 @@ class AudioCache(
             val end = range?.let { RANGE.find(it)?.groupValues?.get(2)?.takeIf(String::isNotEmpty)?.toLongOrNull() }
             download.readers(+1)
             try {
-                if (!download.awaitLength() || !download.covers(start)) return passthrough(exchange, download, range)
+                val ready = download.awaitLength()
+                val older = if (ready) null else download.older()
+                if (older == null && (!ready || !download.covers(start))) return passthrough(exchange, download, range)
                 readers.merge(download.key, 1, Int::plus)
-                try { fromFile(exchange, download, start, end, range != null) } finally { readers.computeIfPresent(download.key) { _, n -> (n - 1).takeIf { it > 0 } } }
+                try {
+                    if (older != null) fromFile(exchange, older, older.length(), null, start, end, range != null) { older.length() }
+                    else fromFile(exchange, download.file, download.length, download.contentType, start, end, range != null, download::awaitBeyond)
+                } finally { readers.computeIfPresent(download.key) { _, n -> (n - 1).takeIf { it > 0 } } }
             } catch (e: IOException) {
                 // the player hung up, usually to seek; the download carries on for a while, in case it comes back
                 broken(exchange, e)
@@ -277,22 +285,21 @@ class AudioCache(
         if (exchange.responseCode == -1 && !LostConnection.isConnectionLoss(cause)) exchange.sendResponseHeaders(403, -1)
     }
 
-    private fun fromFile(exchange: HttpExchange, download: Download, start: Long, requestedEnd: Long?, ranged: Boolean) {
-        val total = download.length
+    private fun fromFile(exchange: HttpExchange, source: File, total: Long, contentType: String?, start: Long, requestedEnd: Long?, ranged: Boolean, awaitBeyond: (Long) -> Long) {
         val last = (requestedEnd ?: (total - 1)).coerceAtMost(total - 1)
         if (start > last) {
             exchange.responseHeaders.add("Content-Range", "bytes */$total")
             return exchange.sendResponseHeaders(416, -1)
         }
         exchange.responseHeaders.add("Accept-Ranges", "bytes")
-        download.contentType?.let { exchange.responseHeaders.add("Content-Type", it) }
+        contentType?.let { exchange.responseHeaders.add("Content-Type", it) }
         if (ranged) exchange.responseHeaders.add("Content-Range", "bytes $start-$last/$total")
         exchange.sendResponseHeaders(if (ranged) 206 else 200, last - start + 1)
-        RandomAccessFile(download.file, "r").use { file ->
+        RandomAccessFile(source, "r").use { file ->
             var position = start
             val buffer = ByteArray(64 * 1024)
             while (position <= last) {
-                val available = download.awaitBeyond(position)
+                val available = awaitBeyond(position)
                 if (available <= position) throw IOException("Download stopped")
                 file.seek(position)
                 val count = file.read(buffer, 0, minOf(buffer.size.toLong(), available - position, last - position + 1).toInt())
@@ -329,8 +336,9 @@ class AudioCache(
         range?.let { header("Range", it) }
     }.build()
 
-    private inner class Download(val key: String, val stream: ResolvedStream, private val record: Record, private var before: Download?) {
+    private inner class Download(val key: String, val stream: ResolvedStream, private val song: Song, private var previous: Download?) {
         val token: String = UUID.randomUUID().toString()
+        val record = Record.of(song)
         val file = File(root, "$key.$AUDIO")
         val songId: String? get() = record.id
         private val lock = Object()
@@ -341,6 +349,7 @@ class AudioCache(
             private set
         @Volatile private var written = 0L
         @Volatile private var failed = false
+        @Volatile private var refused = false
         @Volatile var cancelled = false
             private set
         // between two tries of a dropped connection; whoever reads along should hear of it instead of waiting too
@@ -384,6 +393,9 @@ class AudioCache(
             length > 0 && !failed
         }
 
+        /** The copy that this one was to replace, once the source has turned out not to answer. */
+        fun older(): File? = if (refused) complete(key, song) else null
+
         fun covers(position: Long): Boolean = !failed && !cancelled && position < length && position <= written + LOOKAHEAD
 
         fun awaitBeyond(position: Long): Long = synchronized(lock) {
@@ -406,12 +418,17 @@ class AudioCache(
         }
 
         private fun run() {
+            // an older copy may be playing, so it is replaced and never written over, and only once the source has answered
+            val out = lazy {
+                if (!removeOlder()) throw IOException("The older copy is in use")
+                File(root, "$key.$RECORD").delete()
+                RandomAccessFile(file, "rw")
+            }
             try {
                 // a stopped download of the same song still has to let go of the file
-                before?.done?.await(20, TimeUnit.SECONDS)
-                before = null
-                RandomAccessFile(file, "rw").use { out ->
-                    out.setLength(0)
+                previous?.done?.await(20, TimeUnit.SECONDS)
+                previous = null
+                try {
                     var tries = 0
                     while (wanted() && (length < 0 || written < length)) {
                         val before = written
@@ -425,6 +442,8 @@ class AudioCache(
                         }
                     }
                     if (cancelled || written != length) throw IOException("Incomplete")
+                } finally {
+                    if (out.isInitialized()) out.value.close()
                 }
                 if (epoch != generation.get() || !prefs.enabled) throw IOException("Cache cleared")
                 File(root, "$key.$RECORD").writeText(gson.toJson(record.copy(length = length)))
@@ -433,17 +452,20 @@ class AudioCache(
                 evict()
                 refresh()
             } catch (e: Exception) {
+                refused = length < 0 && (e is HttpError || LostConnection.isConnectionLoss(e))
                 failed = true
                 signal()
                 if (!cancelled) AppLog.d(TAG, "Not caching $key: ${e.message}")
-                if (readers[key] == null) file.delete()
+                if (out.isInitialized() && readers[key] == null) file.delete()
             } finally {
                 downloads.remove(key, this)
                 done.countDown()
             }
         }
 
-        private fun fetch(out: RandomAccessFile) {
+        private fun removeOlder(): Boolean = (1..10).any { !file.exists() || file.delete() || run { Thread.sleep(50); false } }
+
+        private fun fetch(out: Lazy<RandomAccessFile>) {
             val next = http.newCall(stream.request("bytes=$written-${written + CHUNK - 1}")).also { call = it }
             if (cancelled) return
             next.execute().use { response ->
@@ -454,6 +476,7 @@ class AudioCache(
                     val total = if (response.code == 206) response.header("Content-Range")?.substringAfterLast('/')?.toLongOrNull()
                         else body.contentLength().takeIf { it > 0 }
                     if (total == null || total <= 0 || total > limitOf(prefs)) throw IOException("Not cacheable")
+                    out.value
                     length = total
                     signal()
                 } else if (response.code != 206) throw IOException("Range ignored mid download")
@@ -462,7 +485,7 @@ class AudioCache(
                     while (wanted()) {
                         val count = input.read(buffer)
                         if (count < 0) break
-                        out.write(buffer, 0, count)
+                        out.value.write(buffer, 0, count)
                         written += count
                         signal()
                     }
@@ -478,8 +501,14 @@ class AudioCache(
         val albumId: String? = null, val artistId: String? = null, val artwork: String? = null, val duration: Int? = null,
         val suffix: String? = null, val provider: String? = null, val providerLabel: String? = null, val sourceAlbum: String? = null,
         val trackGain: Float? = null, val albumGain: Float? = null, val length: Long = 0,
-        val spokenPart: SpokenPart? = null,
+        val spokenPart: SpokenPart? = null, val limitKbps: Int? = null,
     ) {
+        // two shows may number their episodes alike
+        fun isFor(song: Song): Boolean = !song.isPodcast() || album.orEmpty() == song.album
+
+        // a copy made while a lower quality was chosen gives way once more is asked for
+        fun goodEnoughFor(song: Song): Boolean = limitKbps == null || limitKbps >= (limitIn(song.streamUrl) ?: Int.MAX_VALUE)
+
         fun toSong(key: String): Song? {
             if (id.isNullOrBlank() || title.isNullOrBlank() || (duration ?: 0) <= 0) return null
             return Song(id, title, artist.orEmpty(), album.orEmpty(), artwork.orEmpty(), duration ?: 0,
@@ -491,7 +520,8 @@ class AudioCache(
         companion object {
             fun of(song: Song) = Record(song.id, song.title, song.artist, song.album, song.albumId, song.artistId, song.artworkUrl,
                 song.durationSec, song.suffix, song.playbackSource?.providerId, song.playbackSource?.providerLabel,
-                song.playbackSource?.albumId, song.replayGainTrack, song.replayGainAlbum, spokenPart = song.spokenPart)
+                song.playbackSource?.albumId, song.replayGainTrack, song.replayGainAlbum, spokenPart = song.spokenPart,
+                limitKbps = limitIn(song.streamUrl))
         }
     }
 
@@ -505,6 +535,13 @@ class AudioCache(
         private const val FREE_SPACE_RESERVE = 64 * 1024 * 1024L
         private const val MAX_DOWNLOADS = 2
         private val RANGE = Regex("bytes=(\\d+)-(\\d*)")
+        // subsonic and plex count in kilobits, jellyfin in bits
+        private val LIMIT = Regex("[?&](maxBitRate|musicBitrate|MaxStreamingBitrate)=(\\d+)")
+
+        /** The quality limit in a server's stream link, null when it asks for the original. */
+        private fun limitIn(url: String): Int? = LIMIT.find(url)?.destructured?.let { (name, value) ->
+            value.toIntOrNull()?.let { if (name == "MaxStreamingBitrate") it / 1000 else it }?.takeIf { it > 0 }
+        }
 
         private fun progressive(url: String): Boolean {
             val lower = url.lowercase()

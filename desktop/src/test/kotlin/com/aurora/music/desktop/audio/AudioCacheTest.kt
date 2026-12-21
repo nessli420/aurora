@@ -65,6 +65,9 @@ class AudioCacheTest {
     private fun fetch(url: String, range: String? = null): ByteArray =
         http.newCall(Request.Builder().url(url).apply { range?.let { header("Range", it) } }.build()).execute().use { it.body!!.bytes() }
 
+    private fun content(stream: ResolvedStream): ByteArray =
+        if (stream.url.startsWith("file:")) File(java.net.URI(stream.url)).readBytes() else fetch(stream.url)
+
     private fun awaitCached(cache: AudioCache, count: Int) {
         val deadline = System.currentTimeMillis() + 10_000
         while (cache.songs.value.size < count && System.currentTimeMillis() < deadline) Thread.sleep(25)
@@ -299,6 +302,71 @@ class AudioCacheTest {
         var upstreamAgain = false
         cache.resolve(song) { upstreamAgain = true; ResolvedStream(song.streamUrl) }
         assertTrue("the corrected song is looked up again", upstreamAgain)
+        cache.close()
+    }
+
+    @Test fun aCopyOfLowerQualityGivesWayOnceMoreIsAskedFor() {
+        val low = ByteArray(4_000) { 1 }
+        val full = ByteArray(9_000) { 2 }
+        val cache = cache()
+        for ((id, limited, higher) in listOf(Triple("subsonic", "maxBitRate=128", "maxBitRate=320"), Triple("jellyfin", "MaxStreamingBitrate=128000", "static=true"))) {
+            files["/$id"] = low
+            val before = song(id, "/$id?$limited")
+            fetch(cache.resolve(before, upstream(before)).url)
+            eventually(10_000) { cache.resolve(before, upstream(before)).url.startsWith("file:") }
+            val after = song(id, "/$id?$higher")
+            offline = true
+            assertTrue(cache.resolve(after) { error("offline") }.url.startsWith("file:"))
+            offline = false
+            files["/$id"] = full
+            assertArrayEquals(full, fetch(cache.resolve(after, upstream(after)).url))
+            eventually(10_000) { cache.local(after)?.let { content(it).contentEquals(full) } == true }
+            assertTrue(cache.resolve(before) { error("better than asked for") }.url.startsWith("file:"))
+        }
+        cache.close()
+    }
+
+    @Test fun theOlderCopyStaysWhenTheBetterOneCanNotBeHad() {
+        val low = ByteArray(4_000) { 1 }
+        val full = ByteArray(9_000) { 2 }
+        files["/s"] = low
+        val cache = cache()
+        val before = song("s", "/s?maxBitRate=128")
+        val after = song("s", "/s")
+        fetch(cache.resolve(before, upstream(before)).url)
+        awaitCached(cache, 1)
+        files.clear()
+        assertArrayEquals(low, fetch(cache.resolve(after, upstream(after)).url))
+        files["/s"] = full
+        // it may still be playing
+        File(java.net.URI(cache.local(after)!!.url)).inputStream().use { playing ->
+            playing.read()
+            assertArrayEquals(full, fetch(cache.resolve(after, upstream(after)).url))
+            assertArrayEquals(low.copyOf(low.size - 1), playing.readBytes())
+        }
+        eventually(10_000) {
+            assertArrayEquals(full, content(cache.resolve(after, upstream(after))))
+            cache.local(after)?.let { content(it).contentEquals(full) } == true
+        }
+        cache.close()
+    }
+
+    @Test fun showsThatNumberTheirEpisodesAlikeKeepTheirOwnSound() {
+        val cache = cache()
+        val shows = listOf("one", "two").map { song("podcast:1", "/$it").copy(album = "Show $it") }
+        shows.forEach { files["/${it.album.substringAfter(' ')}"] = it.album.toByteArray() }
+        for (episode in shows + shows) {
+            val stream = cache.resolve(episode, upstream(episode)).url
+            assertTrue(stream, stream.startsWith("http"))
+            assertEquals(episode.album, String(fetch(stream)))
+            eventually(10_000) { cache.songs.value.map { it.album } == listOf(episode.album) }
+            assertEquals(episode.album, String(content(cache.resolve(episode) { error("it is kept") })))
+        }
+        slowly()
+        files["/one"] = ByteArray(1024 * 1024)
+        open(cache.resolve(shows[0], upstream(shows[0])).url).use {
+            assertEquals("the other show's episode is still loading", shows[1].streamUrl, cache.resolve(shows[1], upstream(shows[1])).url)
+        }
         cache.close()
     }
 
