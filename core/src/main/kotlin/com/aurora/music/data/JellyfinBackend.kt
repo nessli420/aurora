@@ -45,6 +45,7 @@ class JellyfinBackend(
         val audioStream = source?.MediaStreams?.firstOrNull { it.Type == "Audio" }
         val base = Song(
             id = Id,
+            year = ProductionYear ?: 0,
             title = Name ?: "Unknown",
             artist = Artists?.firstOrNull() ?: AlbumArtist ?: "Unknown Artist",
             album = Album ?: "",

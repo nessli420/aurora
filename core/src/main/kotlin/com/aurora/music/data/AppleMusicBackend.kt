@@ -392,7 +392,8 @@ class AppleMusicBackend(
                 explicit = a.string("contentRating") == "explicit", accentArgb = accentArgbFor(id),
                 streamUrl = sentinel(id, title, artist, duration), albumId = albumId,
                 artistId = o.related("artists").firstOrNull()?.string("id") ?: artistId,
-                genre = a.array("genreNames").map { it.asString }.firstOrNull { it != "Music" }.orEmpty())
+                genre = a.array("genreNames").map { it.asString }.firstOrNull { it != "Music" }.orEmpty(),
+                year = a.string("releaseDate").take(4).toIntOrNull() ?: 0)
         }
 
         fun resourceType(kind: String, id: String): String {

@@ -393,7 +393,7 @@ class LocalLibrary(
                         replayGainAlbum = rg?.second ?: 0f,
                         genre = if (genreCol >= 0) c.getString(genreCol).orEmpty() else "",
                         dateAddedSec = added,
-                        trackNumber = track, discNumber = disc,
+                        trackNumber = track, discNumber = disc, year = maxOf(year, 0),
                     )
                 }
             }
@@ -431,6 +431,7 @@ class LocalLibrary(
                 bitDepth = 1,
                 bitrateKbps = tags.bitRate * tags.channels / 1000,
                 genre = tags.genre?.takeIf(String::isNotBlank) ?: song.genre,
+                year = tags.year ?: song.year,
             )
             tags.track?.let { order[song.id] = (tags.disc ?: 0) * 10_000 + it }
             albumDateAdded[albumId] = maxOf(albumDateAdded[albumId] ?: 0, song.dateAddedSec)

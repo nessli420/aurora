@@ -189,6 +189,7 @@ class SpotifyBackend internal constructor(
             artistId = artists?.firstOrNull()?.id ?: "",
             // spotify tracks carry no personal added-at timestamp; release date is the best proxy available
             dateAddedSec = com.aurora.music.util.parseReleaseDateEpochSec(album?.releaseDate),
+            year = album?.releaseDate?.take(4)?.toIntOrNull() ?: 0,
         )
         return localize(song)
     }

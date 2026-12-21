@@ -47,6 +47,7 @@ class PlexBackend(
         val albumId = parentRatingKey.orEmpty()
         return localize(Song(
             id = id,
+            year = year ?: 0,
             title = title?.takeIf { it.isNotBlank() } ?: "Unknown Track",
             artist = originalTitle?.takeIf { it.isNotBlank() }
                 ?: grandparentTitle?.takeIf { it.isNotBlank() } ?: "Unknown Artist",

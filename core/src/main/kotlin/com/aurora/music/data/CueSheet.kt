@@ -149,6 +149,7 @@ object CueSheets {
                 genre = sheet.genre.ifBlank { whole.genre },
                 replayGainTrack = track.gainDb ?: whole.replayGainTrack,
                 replayGainAlbum = sheet.albumGainDb ?: whole.replayGainAlbum,
+                year = sheet.year.takeIf { it > 0 } ?: whole.year,
             )
             CuePart(whole, song, sheet.disc * 10_000 + track.number, sheet.year)
         }
