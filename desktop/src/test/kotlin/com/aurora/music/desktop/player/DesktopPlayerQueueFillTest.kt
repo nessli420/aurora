@@ -28,6 +28,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.File
+import java.io.IOException
 import java.lang.reflect.Proxy
 import java.nio.file.Files
 import java.util.concurrent.CopyOnWriteArrayList
@@ -44,8 +45,11 @@ class DesktopPlayerQueueFillTest {
         override fun playbackSourceIdentity(song: Song): PlaybackSourceIdentity? = null
         override fun playbackReportTarget(song: Song): PlaybackReportTarget? = null
         @Volatile var pages = 0
-        override suspend fun detailPage(kind: String, id: String, offset: Int): List<Song> =
-            List((TOTAL - offset).coerceIn(0, PAGE)) { song("s${offset + it}") }.also { pages++ }
+        @Volatile var failsOnceAt = -1
+        override suspend fun detailPage(kind: String, id: String, offset: Int): List<Song> {
+            if (offset == failsOnceAt) { failsOnceAt = -1; throw IOException("timeout") }
+            return List((TOTAL - offset).coerceIn(0, PAGE)) { song("s${offset + it}") }.also { pages++ }
+        }
     }
 
     private val root: File = Files.createTempDirectory("aurora-fill").toFile()
@@ -91,6 +95,17 @@ class DesktopPlayerQueueFillTest {
             Thread.sleep(20)
         }
         assertEquals(listOf(PAGE, 500, 450), appended.toList())
+        assertEquals(List(TOTAL) { "s$it" }, on { fake.state.value.entries.map { it.song.id } })
+    }
+
+    @Test fun aPageThatFailsOnceDoesNotEndTheQueueThere() {
+        backend.failsOnceAt = 100 + 2 * PAGE
+        on { player.playCollection("album", "a1", List(100) { song("s$it") }, 0, TOTAL) }
+        val deadline = System.currentTimeMillis() + 10_000
+        while (on { fake.state.value.entries.size } < TOTAL) {
+            check(System.currentTimeMillis() < deadline) { "Timed out" }
+            Thread.sleep(20)
+        }
         assertEquals(List(TOTAL) { "s$it" }, on { fake.state.value.entries.map { it.song.id } })
     }
 

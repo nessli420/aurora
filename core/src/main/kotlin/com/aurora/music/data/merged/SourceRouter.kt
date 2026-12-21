@@ -148,12 +148,16 @@ internal class SourceRouter(
     }
 
     suspend fun <R> route(id: String, block: suspend (MediaBackend, Int, String) -> R): R? {
-        return try {
-            val (i, oid) = unwrap(id) ?: return if (SEP in id) null else primary?.let { p -> block(p, sources.indexOf(p), id) }
-            val src = sources.getOrNull(i) ?: return null
-            block(src, i, oid)
-        } catch (e: CancellationException) { throw e }
+        return try { routeOrThrow(id, block) }
+        catch (e: CancellationException) { throw e }
         catch (_: Exception) { null }
+    }
+
+    // for callers that have to tell a source that failed from one with nothing to say
+    suspend fun <R> routeOrThrow(id: String, block: suspend (MediaBackend, Int, String) -> R): R? {
+        val (i, oid) = unwrap(id) ?: return if (SEP in id) null else primary?.let { p -> block(p, sources.indexOf(p), id) }
+        val src = sources.getOrNull(i) ?: return null
+        return block(src, i, oid)
     }
 
     companion object {

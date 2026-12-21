@@ -21,6 +21,7 @@ import com.google.gson.JsonPrimitive
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -29,6 +30,7 @@ import java.net.URLEncoder
 import java.time.Instant
 import java.util.TimeZone
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ConcurrentSkipListMap
 
 data class SpotifyWebProfile(val userId: String, val name: String, val imageUrl: String)
 
@@ -175,20 +177,34 @@ class SpotifyWebBackend(
     }.getOrDefault(emptyList())
 
     override suspend fun starredSongs(): List<Song> {
-        val first = runCatching { likedPage(0, TRACK_PAGE) }.getOrNull() ?: return likedCache.orEmpty()
+        val started = System.nanoTime()
+        val first = attempt(null) { likedPage(0, TRACK_PAGE) } ?: return likedCache.orEmpty()
         // the newest page shows whether likes changed on another device since the whole list was loaded
         likedCache?.let { cached -> if (first.total == likedTotal && first.songs.map { it.id } == cached.take(first.songs.size).map { it.id }) return cached }
-        val all = runCatching { loadAllLiked(first) }.getOrDefault(emptyList())
-        if (all.isNotEmpty()) { likedCache = all; likedTotal = first.total }
+        val offsets = 0 until minOf(first.total, LIKED_CAP) step TRACK_PAGE
+        val pages = ConcurrentSkipListMap(mapOf(0 to first.songs))
+        // most callers give up after 90 s, and what came in by then is worth more than nothing
+        withTimeoutOrNull(LIKED_BUDGET_MS - (System.nanoTime() - started) / 1_000_000) {
+            repeat(LIKED_ROUNDS) { round ->
+                val missing = offsets.filterNot(pages::containsKey)
+                if (missing.isEmpty()) return@withTimeoutOrNull
+                if (round > 0) delay(pageRetryPause(round))
+                loadLiked(missing, pages)
+            }
+        }
+        val all = pages.values.flatten().distinctBy { it.id }
+        // a list with a gap is never kept, so the next look loads it again
+        if (!offsets.all(pages::containsKey)) return likedCache ?: all
+        likedCache = all
+        likedTotal = first.total
         return all
     }
 
-    private suspend fun loadAllLiked(first: Page): List<Song> = coroutineScope {
+    private suspend fun loadLiked(offsets: List<Int>, into: MutableMap<Int, List<Song>>) = coroutineScope {
         val gate = Semaphore(PARALLEL)
-        val rest = (TRACK_PAGE until minOf(first.total, LIKED_CAP) step TRACK_PAGE).map { offset ->
-            async { gate.withPermit { runCatching { likedPage(offset, TRACK_PAGE).songs }.getOrDefault(emptyList()) } }
-        }.awaitAll()
-        (first.songs + rest.flatten()).distinctBy { it.id }
+        offsets.forEach { offset ->
+            launch { gate.withPermit { attempt(null) { likedPage(offset, TRACK_PAGE) }?.let { into[offset] = it.songs } } }
+        }
     }
 
     override suspend fun starredCount(): Int = runCatching {
@@ -383,7 +399,8 @@ class SpotifyWebBackend(
         cursors[key] = serverOffset
     }
 
-    override suspend fun detailPage(kind: String, id: String, offset: Int): List<Song> = runCatching {
+    // throws when a page fails; an empty answer would read as the end of the list
+    override suspend fun detailPage(kind: String, id: String, offset: Int): List<Song> {
         val key = if (kind == "liked") "" else id
         var server = cursors[cursor(kind, key, offset)] ?: offset
         var handed = offset
@@ -396,8 +413,8 @@ class SpotifyWebBackend(
             mark(cursor(kind, key, handed), server)
             if (page.consumed == 0 || server >= page.total) break
         }
-        songs
-    }.getOrDefault(emptyList())
+        return songs
+    }
 
     override suspend fun collectionTracks(kind: String, id: String): List<Song> = when (kind) {
         "artist" -> coroutineScope {
@@ -639,7 +656,9 @@ class SpotifyWebBackend(
         private const val RELEASES_CAP = 400
         private const val SEARCH_PAGE = 20
         private const val RADIO_SIZE = 50
-        private const val LIKED_CAP = 10_000
+        private const val LIKED_CAP = 50_000
+        private const val LIKED_BUDGET_MS = 80_000L
+        private const val LIKED_ROUNDS = 4
         private const val PARALLEL = 4
         private const val COUNT_PARALLEL = 8
         private const val COUNT_BUDGET_MS = 3_000L

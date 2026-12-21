@@ -53,6 +53,7 @@ import com.aurora.music.data.isPodcast
 import com.aurora.music.ai.isDjSpeech
 import com.aurora.music.data.isRadio
 import com.aurora.music.data.playingQueue
+import com.aurora.music.data.patientPage
 import com.aurora.music.data.toSavedTrack
 import com.aurora.music.model.Song
 import com.aurora.music.playback.PlaybackService
@@ -1195,7 +1196,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
 
     // the in-memory backfill deliverQueue just started must finish first, or everything past the first batch is lost
     private fun fillQueue(kind: String, id: String, loaded: List<Song>, total: Int, shuffle: Boolean, collection: PlaybackCollectionIdentity?) {
-        if (loaded.size >= total || total <= 0) return
+        if (loaded.size >= total || total <= 0 || container.repository.isOffline) return
         val backfill = queueFillJob
         queueFillJob = viewModelScope.launch {
             try {
@@ -1211,7 +1212,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             val have = loaded.mapTo(HashSet()) { it.id }
             var offset = loaded.size
             while (offset < total) {
-                val page = runCatching { container.repository.detailPage(kind, id, offset) }.getOrDefault(emptyList())
+                val page = patientPage { container.repository.detailPage(kind, id, offset) }
                 ensureActive()
                 if (page.isEmpty()) break
                 val fresh = container.repository.playable(kind, id, page.filter { it.id.isNotEmpty() && have.add(it.id) })

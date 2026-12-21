@@ -26,6 +26,7 @@ import com.aurora.music.data.SettingsStore
 import com.aurora.music.data.SignalPath
 import com.aurora.music.data.isPodcast
 import com.aurora.music.data.isRadio
+import com.aurora.music.data.patientPage
 import com.aurora.music.data.toSavedTrack
 import com.aurora.music.desktop.DesktopContainer
 import com.aurora.music.desktop.audio.EngineEvent
@@ -1086,7 +1087,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
 
     private fun fillQueue(kind: String, id: String, loaded: List<Song>, total: Int, shuffle: Boolean, collection: PlaybackCollectionIdentity?) {
         cancelQueueFill()
-        if (loaded.isEmpty() || loaded.size >= total || total <= 0) return
+        if (loaded.isEmpty() || loaded.size >= total || total <= 0 || deps.repository.isOffline) return
         val generation = queueGeneration
         queueFillJob = scope.launch {
             val have = loaded.mapTo(HashSet()) { it.id }
@@ -1099,7 +1100,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
             flushFill = ::flush
             var offset = loaded.size
             while (offset < total) {
-                val page = runCatching { deps.repository.detailPage(kind, id, offset) }.getOrDefault(emptyList())
+                val page = patientPage { deps.repository.detailPage(kind, id, offset) }
                 ensureActive()
                 if (page.isEmpty() || generation != queueGeneration) break
                 pending += deps.repository.playable(kind, id, page.filter { it.id.isNotEmpty() && have.add(it.id) })

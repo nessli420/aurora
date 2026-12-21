@@ -8,11 +8,15 @@ import com.aurora.music.data.DetailData
 import com.aurora.music.data.PlaylistEdits
 import com.aurora.music.data.PlaylistWrite
 import com.aurora.music.data.SuggestionShelf
+import com.aurora.music.data.hasMore
+import com.aurora.music.data.pageRetryPause
 import com.aurora.music.data.remote.ArtistInfo
 import com.aurora.music.data.suggestionsFor
+import com.aurora.music.data.withPage
 import com.aurora.music.model.Song
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -38,6 +42,7 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
     private var curKind: String? = null
     private var curId: String? = null
     private var pageJob: Job? = null
+    private var failedPages = 0
     private var refreshJob: Job? = null
     private var edits = PlaylistEdits()
     private var shelf: Pair<String, SuggestionShelf>? = null
@@ -72,12 +77,13 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
     private fun fetch(kind: String, id: String) {
         curKind = kind; curId = id
         pageJob?.cancel(); refreshJob?.cancel()
+        failedPages = 0
         edits = PlaylistEdits()
         viewModelScope.launch {
             _state.update { it.copy(loading = true, data = null, loadingMore = false, canLoadMore = false, artistInfo = null) }
             // a collection that just went away (a deleted playlist reloading) shows the empty state instead of crashing
             val data = try { container.repository.detail(kind, id) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
-            val canMore = data != null && data.tracks.size < data.info.songCount
+            val canMore = data?.hasMore(container.repository.isOffline) == true
             _state.update { it.copy(loading = false, data = data, canLoadMore = canMore) }
             if (kind == "artist" && data != null) enrichArtist(data.info.title)
         }
@@ -104,7 +110,7 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
             _state.update {
                 if (fetched == null) it.copy(loadingMore = false, canLoadMore = more)
-                else it.copy(data = edits.over(fetched), loadingMore = false, canLoadMore = fetched.tracks.size < fetched.info.songCount)
+                else it.copy(data = edits.over(fetched), loadingMore = false, canLoadMore = fetched.hasMore(container.repository.isOffline))
             }
             // an edit made meanwhile has a refresh of its own coming
             if (fetched != null && edits == laid) edits = PlaylistEdits()
@@ -171,15 +177,12 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
         if (s.loadingMore || !s.canLoadMore) return
         _state.update { it.copy(loadingMore = true) }
         pageJob = viewModelScope.launch {
-            val more = try { container.repository.detailPage(kind, id, data.tracks.size) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { emptyList() }
+            val more = try { container.repository.detailPage(kind, id, data.tracks.size) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
+            // the page asks again as soon as this is over, so a source that fails gets a break first
+            if (more == null) delay(pageRetryPause(++failedPages)) else failedPages = 0
             _state.update { cur ->
-                val d = cur.data ?: return@update cur.copy(loadingMore = false)
-                val newTracks = d.tracks + more
-                cur.copy(
-                    data = d.copy(tracks = newTracks),
-                    loadingMore = false,
-                    canLoadMore = more.isNotEmpty() && newTracks.size < d.info.songCount,
-                )
+                val (longer, canMore) = cur.data?.withPage(more) ?: return@update cur.copy(loadingMore = false)
+                cur.copy(data = longer, loadingMore = false, canLoadMore = canMore)
             }
         }
     }

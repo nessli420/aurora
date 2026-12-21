@@ -394,7 +394,7 @@ class MergedBackend(
     }
 
     override suspend fun detailPage(kind: String, id: String, offset: Int): List<Song> =
-        router.route(id) { src, i, oid -> src.detailPage(kind, oid, offset).map { it.wrap(i) } } ?: emptyList()
+        router.routeOrThrow(id) { src, i, oid -> src.detailPage(kind, oid, offset).map { it.wrap(i) } } ?: emptyList()
 
     override suspend fun collectionTracks(kind: String, id: String): List<Song> =
         if (kind == "liked") likedScope(id).starredSongs()

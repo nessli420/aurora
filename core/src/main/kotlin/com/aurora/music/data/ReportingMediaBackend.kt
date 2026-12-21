@@ -28,7 +28,6 @@ class ReportingMediaBackend(private val source: MediaBackend, private val onErro
     override suspend fun search(query: String) = attempt(SearchResults()) { source.search(query) }
     override suspend fun radio(seedId: String) = attempt(emptyList()) { source.radio(seedId) }
     override suspend fun detail(kind: String, id: String) = attempt<DetailData?>(null) { source.detail(kind, id) }
-    override suspend fun detailPage(kind: String, id: String, offset: Int) = attempt(emptyList()) { source.detailPage(kind, id, offset) }
     override suspend fun setStarred(id: String, starred: Boolean, kind: String) = attempt(false) { source.setStarred(id, starred, kind) }
     override suspend fun createPlaylist(name: String) = attempt(false) { source.createPlaylist(name) }
     override suspend fun createPlaylistWithId(name: String) = attempt<String?>(null) { source.createPlaylistWithId(name) }
@@ -38,5 +37,5 @@ class ReportingMediaBackend(private val source: MediaBackend, private val onErro
     override suspend fun deletePlaylist(id: String) = attempt(false) { source.deletePlaylist(id) }
     override suspend fun addToPlaylist(playlistId: String, trackIds: List<String>) = attempt(false) { source.addToPlaylist(playlistId, trackIds) }
     override suspend fun removeFromPlaylist(playlistId: String, trackIds: List<String>) = attempt(false) { source.removeFromPlaylist(playlistId, trackIds) }
-    // Complete collection requests deliberately propagate failure rather than playing a partial list.
+    // Complete collections and further pages deliberately propagate failure rather than passing for a shorter list.
 }

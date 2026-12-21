@@ -1028,8 +1028,9 @@ class MusicRepository(
         if (downloadManager.reconcilePlaylistDownload(source, id, detail.info.title, detail.info.subtitle, detail.info.artUrl, tracks)) tracks else emptyList()
     }
 
+    // throws when the page can't be had right now; empty means the list ends here
     suspend fun detailPage(kind: String, id: String, offset: Int): List<Song> =
-        if (offline) emptyList() else sourceSongs { it.detailPage(kind, id, offset) }
+        if (offline) throw java.io.IOException("Offline") else sourceSongs { it.detailPage(kind, id, offset) }
 
     suspend fun collectionOffline(kind: String, id: String, detail: DetailData, account: String?): PlaylistOffline = withContext(mapping) {
         val source = backend?.takeIf { account == null || it.session.accountKey() == account }

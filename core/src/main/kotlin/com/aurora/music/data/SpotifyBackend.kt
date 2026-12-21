@@ -33,6 +33,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.Dispatchers
 import okhttp3.Request
 import retrofit2.HttpException
@@ -140,22 +141,29 @@ class SpotifyBackend internal constructor(
     }
 
     // sequential with delay + cap; bursting thousands of saved tracks trips spotify 429 and breaks the session
-    private suspend fun loadAllLiked(): List<Song> {
-        val out = ArrayList<Song>()
+    private suspend fun loadAllLiked(into: MutableList<Song>): Boolean {
         var offset = 0
+        var failures = 0
         while (offset < LIKED_CAP) {
-            val page = runCatching { api.savedTracks(limit = 50, offset = offset) }.getOrNull() ?: break
+            val page = attempt(null) { api.savedTracks(limit = PAGE, offset = offset) }
+            if (page == null) {
+                if (++failures > 3) return false
+                delay(pageRetryPause(failures))
+                continue
+            }
+            failures = 0
             val items = page.items.orEmpty()
-            out += items.mapNotNull { it.track?.toSong() }
+            into += items.mapNotNull { it.track?.toSong() }
             if (page.next == null || items.isEmpty()) break
-            offset += 50
+            offset += PAGE
             delay(150)
         }
-        return out
+        return true
     }
 
     private companion object {
         const val LIKED_CAP = 10000
+        const val LIKED_BUDGET_MS = 80_000L
         const val LIBRARY_CAP = 5000
         const val PAGE = 50
         const val CHANGE_LIMIT = 100
@@ -318,8 +326,10 @@ class SpotifyBackend internal constructor(
 
     override suspend fun starredSongs(): List<Song> {
         likedCache?.let { return it }
-        val all = loadAllLiked()
-        if (all.isNotEmpty()) likedCache = all
+        val all = ArrayList<Song>()
+        // most callers give up after 90 s, and what came in by then is worth more than nothing
+        val whole = withTimeoutOrNull(LIKED_BUDGET_MS) { loadAllLiked(all) } == true
+        if (whole && all.isNotEmpty()) likedCache = all
         return all
     }
 
@@ -453,17 +463,17 @@ class SpotifyBackend internal constructor(
         return (albums.flatMap { super.collectionTracks("album", it) } + detail("artist", id)?.tracks.orEmpty()).distinctBy { it.id }
     }
 
-    override suspend fun detailPage(kind: String, id: String, offset: Int): List<Song> = runCatching {
-        when (kind) {
-            "liked" -> api.savedTracks(limit = PAGE, offset = offset).items?.mapNotNull { it.track?.toSong() }.orEmpty()
-            "playlist" -> nextPlaylistSongs(id, offset)
-            "album" -> {
-                val meta = albumMeta[id]
-                api.albumTracks(id, offset, PAGE).items?.map { it.toSong(meta?.first ?: "", meta?.second ?: "", id) }.orEmpty()
-            }
-            else -> emptyList()
+    // throws when a page fails; an empty answer would read as the end of the list
+    override suspend fun detailPage(kind: String, id: String, offset: Int): List<Song> = when (kind) {
+        "liked" -> api.savedTracks(limit = PAGE, offset = offset).items?.mapNotNull { it.track?.toSong() }.orEmpty()
+        // a playlist the api keeps closed really does end where its public page did
+        "playlist" -> try { nextPlaylistSongs(id, offset) } catch (e: HttpException) { if (e.code() == 403) emptyList() else throw e }
+        "album" -> {
+            val meta = albumMeta[id]
+            api.albumTracks(id, offset, PAGE).items?.map { it.toSong(meta?.first ?: "", meta?.second ?: "", id) }.orEmpty()
         }
-    }.getOrDefault(emptyList())
+        else -> emptyList()
+    }
 
     override suspend fun followsOnServer(artistId: String) = true
     override suspend fun followedArtists(): List<Artist> = allArtists()
