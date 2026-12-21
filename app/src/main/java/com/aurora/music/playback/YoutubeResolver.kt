@@ -272,8 +272,9 @@ class YoutubeResolver(
         }.getOrElse { Log.w(TAG, "Stream extraction failed for $videoId: ${it.javaClass.simpleName}"); null }
     }
 
+    // links only open from the address that asked for them, so the fresh one isn't asked for over a connection left from another network
     private fun refresh(videoId: String, maxHeight: Int?, pick: (PlaybackStream) -> String?): () -> List<String>? =
-        { resolvePlayback(videoId, maxHeight, fresh = true)?.let(pick)?.let(failover::urls) }
+        { http.connectionPool.evictAll(); resolvePlayback(videoId, maxHeight, fresh = true)?.let(pick)?.let(failover::urls) }
 
     // the links carry their own expiry; ten minutes of slack covers a song started just before it
     private fun linkExpiry(url: String): Long? = param(url, "expire")?.toLongOrNull()?.times(1000)?.minus(10 * 60_000)

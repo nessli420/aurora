@@ -704,9 +704,15 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
             publishCapabilities(cm.getNetworkCapabilities(cm.activeNetwork))
         }
         runCatching {
+            val switch = com.aurora.music.data.remote.NetworkSwitch(http.connectionPool)
             cm.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
                 override fun onLost(network: Network) = publishConnectivity(false, onWifi)
-                override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) = publishCapabilities(caps)
+                override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+                    // under a vpn the network stays the same and only what carries it changes
+                    switch.on(network to listOf(NetworkCapabilities.TRANSPORT_WIFI, NetworkCapabilities.TRANSPORT_CELLULAR,
+                        NetworkCapabilities.TRANSPORT_ETHERNET).filter(caps::hasTransport))
+                    publishCapabilities(caps)
+                }
             })
         }
     }
