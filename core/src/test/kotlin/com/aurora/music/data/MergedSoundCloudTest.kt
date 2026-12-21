@@ -56,6 +56,19 @@ class MergedSoundCloudTest {
         assertFalse(scope.withSources(emptyList()).longForm)
     }
 
+    @Test fun aSearchKnowsWhichCatalogueAnswersIt() {
+        val own = source(local, listOf(localSong))
+        val merged = MergedBackend(listOf(own, source(yt, listOf(ytSong)), source(soundcloud, listOf(scSong))), local)
+        assertNull(merged.catalogueSearched("library"))
+        assertEquals(ServerType.YOUTUBE_MUSIC, merged.catalogueSearched("discovery"))
+        assertEquals(ServerType.SOUNDCLOUD, merged.catalogueSearched("soundcloud"))
+        assertEquals(ServerType.SOUNDCLOUD, merged.catalogueSearched(SOUNDCLOUD_LONG_FORM))
+        val servers = MergedBackend(listOf(own, source(server, listOf(localSong))), local)
+        assertNull(servers.catalogueSearched("discovery"))
+        val doubled = SearchResults(listOf(localSong.copy(id = "a"), localSong.copy(id = "b")))
+        assertEquals(1, servers.distinct(doubled).songs.size)
+    }
+
     @Test fun soundcloudJoinsTheMergeAsItsOwnCatalogue() = runBlocking {
         assertTrue(ServerType.SOUNDCLOUD.supportsMergedLibrary && ServerType.SOUNDCLOUD.isCatalogue)
         val searches = mutableListOf<String>()

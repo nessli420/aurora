@@ -164,6 +164,11 @@ class MergedBackend(
     override suspend fun starredIds(): Set<String> =
         sources.indices.zip(router.fanOut(router::likedTimeout, "likedIds") { it.starredIds().toList() }).flatMap { (i, ids) -> ids.map { router.wrapId(i, it) } }.toSet()
 
+    override fun catalogueSearched(source: String): ServerType? =
+        (if (source == SOUNDCLOUD_LONG_FORM) router.soundcloudIndex else router.searchIndex(source)).takeIf { it >= 0 }?.let { sources[it].session.type }
+    override fun distinct(results: SearchResults): SearchResults = if (sources.size < 2) results else results.copy(
+        songs = matcher.dedupSongs(results.songs), albums = matcher.dedupAlbums(results.albums), artists = matcher.dedupArtists(results.artists))
+
     override suspend fun search(query: String): SearchResults = search(query, "discovery")
 
     override suspend fun search(query: String, source: String): SearchResults {

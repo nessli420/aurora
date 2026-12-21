@@ -86,6 +86,8 @@ data class SearchResults(
     val albums: List<Album> = emptyList(),
     val artists: List<Artist> = emptyList(),
     val playlists: List<Playlist> = emptyList(),
+    // by song id, the line a lyrics search found
+    val lyricLines: Map<String, String> = emptyMap(),
 )
 
 data class DetailData(val info: DetailInfo, val tracks: List<Song>, val albums: List<Album> = emptyList())
@@ -638,6 +640,23 @@ class MusicRepository(
         results.copy(songs = results.songs.map { song ->
             durations[song.id]?.takeIf { it > 0 }?.let { song.copy(durationSec = it) } ?: song
         })
+    }
+
+    // the streaming catalogue a search source asks, or null when it looks through your own library
+    fun searchedCatalogue(sourceId: String): ServerType? = if (offline) null else backend?.catalogueSearched(sourceId)
+
+    // changes when what [searchLibrary] would read comes from somewhere else
+    val searchLibraryKey: Any get() = if (offline) downloadManager.downloads.value to downloadManager.collections.value else backend ?: Unit
+
+    // your own library, without the catalogues merged beside it, for searching in memory
+    suspend fun searchLibrary(cap: Int = 50_000): SearchResults = kotlinx.coroutines.coroutineScope {
+        val view = LOCAL_HOME_FEED.takeIf { !offline && backend is MergedBackend }
+        val albums = async { attempt(emptyList()) { allAlbums(view) } }
+        val artists = async { attempt(emptyList()) { allArtists(view) } }
+        val playlists = async { attempt(emptyList()) { allPlaylists(view) } }
+        val found = SearchResults(allLibrarySongs(cap, 500, view), albums.await(), artists.await(), playlists.await())
+        // pages are only merged one by one, so a song two sources share can be in there twice
+        if (offline) found else withContext(mapping) { viewOf(view)?.distinct(found) ?: found }
     }
 
     suspend fun search(query: String): SearchResults = search(query, "discovery")
