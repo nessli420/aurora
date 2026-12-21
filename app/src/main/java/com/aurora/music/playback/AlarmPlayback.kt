@@ -119,8 +119,11 @@ internal class AlarmPlayback(
 
     private suspend fun audible(): Boolean {
         return volumeUp() && withTimeoutOrNull(MUSIC_TIMEOUT_MS) {
-            // paused by the listener is awake enough
-            while (player.currentMediaItem.isAlarm() && player.playWhenReady && !player.isPlaying) delay(250)
+            while (player.currentMediaItem.isAlarm() && !player.isPlaying) {
+                // paused by the listener is awake enough; with an error it is Aurora that paused
+                if (!player.playWhenReady && player.playerError == null) break
+                delay(250)
+            }
             true
         } == true
     }

@@ -25,6 +25,14 @@ class YouTubeSearchMatchTest {
         assertEquals("studio", ranked.first().videoId)
     }
 
+    @Test fun aKaraokeVersionNamingBothArtistsLosesToTheSongThatNamesOne() {
+        val ranked = YouTubeSearchMatch.rank("Try 6o Second Singer", 200, listOf(
+            song("karaoke", "Try (Originally Performed by 6o & Second Singer) [Karaoke Version]", "Sing Along", 200),
+            song("song", "Try", "6o", 201),
+        ))
+        assertEquals("song", ranked.first().videoId)
+    }
+
     @Test fun aLoopOrAnExtendedCutComesAfterTheSong() {
         val ranked = YouTubeSearchMatch.rank("Try 6o", 0, listOf(
             song("hours", "Try (10 Hours)", "6o", 36_000),

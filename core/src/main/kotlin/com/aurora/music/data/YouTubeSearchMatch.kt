@@ -72,7 +72,7 @@ object YouTubeSearchMatch {
         }
         return scored
             .filter { source == Source.SONGS || it.cover >= 1.0 && (it.gap == null || it.gap <= maxOf(20, durationSec / 10)) }
-            .sortedWith(compareByDescending<Scored> { it.cover >= 1.0 && lengthAgrees(it.gap, durationSec) }
+            .sortedWith(compareByDescending<Scored> { !it.unwanted && it.cover >= 1.0 && lengthAgrees(it.gap, durationSec) }
                 .thenBy { it.unwanted }
                 .thenByDescending { (it.cover * 4).toInt() }
                 // a long title fills most of the query by itself, so the one naming the artist too comes first
