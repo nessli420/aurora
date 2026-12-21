@@ -30,7 +30,7 @@ javacpp = "1.5.14"
 ffmpeg = "8.1.2-1.5.14"
 dbusJava = "5.2.2"
 jna = "5.16.0"
-jcefmaven = "146.0.10"
+jcefmaven = "152.0.6"
 onnxruntime = "1.24.3"
 jmdns = "3.6.3"
 

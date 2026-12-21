@@ -1,6 +1,6 @@
 package com.aurora.music.desktop.web
 
-import com.aurora.music.desktop.platform.HostPlatform
+import com.aurora.music.desktop.platform.TestScreen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -15,18 +15,20 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 import javax.swing.JFrame
 
-// drives a real chromium page on macos: it must paint, take focus and accept typing without jogl.
-// it needs the downloaded runtime and the network, so it runs only when AURORA_CHROMIUM_SMOKE names the chromium folder
-class MacBrowserSmokeTest {
+// drives a real chromium page: it must paint, take focus and accept typing, on macos without jogl.
+// it needs the network and downloads the runtime when it is missing, so it runs only when AURORA_CHROMIUM_SMOKE names a chromium folder
+class BrowserSmokeTest {
     @Test fun aPageDrawsAndTakesTyping() = runBlocking<Unit> {
         val dir = System.getenv("AURORA_CHROMIUM_SMOKE")?.let(::File)
-        assumeTrue(HostPlatform.isMac && dir != null && dir.isDirectory)
+        assumeTrue(dir != null && dir.isDirectory)
         Chromium.configure(dir!!)
-        val page = withTimeout(120_000) { Chromium.open("https://example.com/", hidden = false, origins = setOf("https://example.com")) }
+        val page = withTimeout(600_000) { Chromium.open("https://example.com/", hidden = false, origins = setOf("https://example.com")) }
         val frame = JFrame("smoke")
         EventQueue.invokeAndWait {
             frame.contentPane.add(page.browser.uiComponent, BorderLayout.CENTER)
             frame.setSize(800, 600)
+            frame.location = TestScreen.location
+            frame.isAutoRequestFocus = false
             frame.isVisible = true
         }
         try {

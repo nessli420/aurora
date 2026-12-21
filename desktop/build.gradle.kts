@@ -168,6 +168,8 @@ tasks.test {
         environment("DBUS_SESSION_BUS_ADDRESS", "unix:path=/nonexistent/aurora-test-bus")
     }
     if (hostMac) systemProperty("aurora.keychain", "off")
+    // the browser test opens a real page, which needs the flags the app starts with
+    if (System.getenv("AURORA_CHROMIUM_SMOKE") != null) jvmArgs(compose.desktop.application.jvmArgs)
     if (hostMac) jvmArgs("--add-opens=java.desktop/sun.awt=ALL-UNNAMED", "--add-opens=java.desktop/java.awt.peer=ALL-UNNAMED",
         "--add-opens=java.desktop/sun.lwawt=ALL-UNNAMED", "--add-opens=java.desktop/sun.lwawt.macosx=ALL-UNNAMED")
 }
