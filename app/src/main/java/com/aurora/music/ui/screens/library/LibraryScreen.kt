@@ -1110,6 +1110,8 @@ private fun EmptyHint(icon: ImageVector, title: String, message: String) {
 }
 
 // tree is the view's playlist folders; an open folder lists only what is filed in it, the top level leaves those out
+internal fun playlistCountLabel(count: Int): String = appString(R.string.playlist_track_count, appPlural(R.plurals.track_count, count))
+
 internal fun buildRows(state: LibraryUiState, filter: LibraryFilter, sort: LibrarySort, pins: List<com.aurora.music.data.Pin>,
     tree: com.aurora.music.data.PlaylistFolder? = null, folder: com.aurora.music.data.PlaylistFolder? = null,
     artists: List<com.aurora.music.model.Artist>? = null): List<LibRow> {
@@ -1117,7 +1119,7 @@ internal fun buildRows(state: LibraryUiState, filter: LibraryFilter, sort: Libra
         val n = it.rules.orEmpty().size
         LibRow(it.name ?: appString(R.string.text_smart_playlist_f77ad7), appString(R.string.smart_rule_count, appPlural(R.plurals.rule_count, (n))), "", accentFor(it.id ?: "smart"), it.id ?: "", "smart", badge = appString(R.string.text_auto_50c3f1))
     }
-    fun playlistRow(it: Playlist) = LibRow(it.title, if (it.songCount < 0) appString(R.string.text_playlist_cd95b4) else appString(R.string.playlist_track_count, appPlural(R.plurals.track_count, (it.songCount))), it.coverUrl, it.accent, it.id, "playlist")
+    fun playlistRow(it: Playlist) = LibRow(it.title, if (it.songCount < 0) appString(R.string.text_playlist_cd95b4) else playlistCountLabel(it.songCount), it.coverUrl, it.accent, it.id, "playlist")
     fun folderRow(f: com.aurora.music.data.PlaylistFolder) = LibRow(f.name.ifBlank { appString(R.string.playlist_folder_untitled) },
         appPlural(R.plurals.playlist_count, f.playlistIds.size + f.nestedPlaylistIds().size), "", accentFor(f.id), f.id, "folder", icon = Icons.Filled.Folder)
     val byId = if (folder != null) state.playlists.associateBy { it.id } else emptyMap()

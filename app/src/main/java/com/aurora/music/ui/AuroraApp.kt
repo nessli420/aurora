@@ -150,6 +150,8 @@ import com.aurora.music.ui.whatsnew.WhatsNewTour
 import com.aurora.music.viewmodel.AuthViewModel
 import com.aurora.music.viewmodel.DetailViewModel
 import com.aurora.music.viewmodel.HomeViewModel
+import com.aurora.music.data.current
+import com.aurora.music.ui.screens.library.playlistCountLabel
 import com.aurora.music.viewmodel.LibraryViewModel
 import com.aurora.music.viewmodel.PlayerViewModel
 import com.aurora.music.viewmodel.SearchViewModel
@@ -1568,7 +1570,7 @@ fun AuroraApp() {
                                     else confirm(appString(R.string.playlist_delete_failed))
                                 } },
                                 canDownload = !localMode,
-                                pins = pins,
+                                pins = remember(pins, libraryState.playlists) { pins.current(libraryState.playlists, ::playlistCountLabel) },
                                 onEditTags = { song -> navController.navigate(Routes.tagEdit(song.id)) },
                                 serverTagEditing = serverTagEditing,
                                 onLoadMoreSongs = libraryVM::loadMoreSongs,

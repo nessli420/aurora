@@ -217,6 +217,8 @@ import com.aurora.music.viewmodel.DetailViewModel
 import com.aurora.music.viewmodel.DuplicatesViewModel
 import com.aurora.music.viewmodel.FolderViewModel
 import com.aurora.music.viewmodel.HomeViewModel
+import com.aurora.music.data.current
+import com.aurora.music.ui.screens.library.playlistCountLabel
 import com.aurora.music.viewmodel.LibraryViewModel
 import com.aurora.music.viewmodel.SearchViewModel
 import com.aurora.music.viewmodel.SmartPlaylistViewModel
@@ -532,6 +534,8 @@ private fun Shell(
     val sidebarPlaylists by produceState(emptyList<Playlist>(), sessionReady, session?.server, accountEpoch, libraryReload, offlineMode, playlistsVersion) {
         if (sessionReady == true && session != null) value = runCatching { repository.allPlaylists() }.getOrNull() ?: value
     }
+
+    val sidebarPins = remember(pins, sidebarPlaylists) { pins.current(sidebarPlaylists, ::playlistCountLabel) }
 
     var showSpeedSheet by rememberSaveable { mutableStateOf(false) }
     var showVisualizer by rememberSaveable { mutableStateOf(false) }
@@ -1158,7 +1162,7 @@ private fun Shell(
                     onProfile = { closeDrawerThen { navController.navigate(Routes.PROFILE) { launchSingleTop = true } } },
                     onSettings = { closeDrawerThen { navController.navigate(Routes.SETTINGS) { launchSingleTop = true } } },
                     playlists = if (drawerShown) sidebarPlaylists else emptyList(),
-                    pins = if (drawerShown) pins else emptyList(),
+                    pins = if (drawerShown) sidebarPins else emptyList(),
                     selectedId = detailId,
                     onOpenCollection = { kind, id -> closeDrawerThen { openDetail(kind, id) } },
                     inverse = bars == BarStyle.SPOTLIGHT,
@@ -1190,7 +1194,7 @@ private fun Shell(
                             onProfile = { navController.navigate(Routes.PROFILE) { launchSingleTop = true } },
                             onSettings = { navController.navigate(Routes.SETTINGS) { launchSingleTop = true } },
                             playlists = sidebarPlaylists,
-                            pins = pins,
+                            pins = sidebarPins,
                             selectedId = detailId,
                             onOpenCollection = { kind, id -> openDetail(kind, id) },
                             inverse = bars == BarStyle.SPOTLIGHT,
@@ -1531,7 +1535,7 @@ private fun Shell(
                                                     }
                                                 },
                                                 canDownload = !localMode,
-                                                pins = pins,
+                                                pins = remember(pins, libraryState.playlists) { pins.current(libraryState.playlists, ::playlistCountLabel) },
                                                 onLoadMoreSongs = libraryVM::loadMoreSongs,
                                                 onPlayAllSongs = { shuffle ->
                                                     scope.launch {

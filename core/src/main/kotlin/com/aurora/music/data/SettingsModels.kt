@@ -381,6 +381,16 @@ data class Pin(
     val serverId: String = "",
 )
 
+/** A pin stores how its playlist looked when it was pinned; this shows it as it is now, where [playlists] has it. */
+fun List<Pin>.current(playlists: List<com.aurora.music.model.Playlist>, count: (Int) -> String): List<Pin> {
+    val byId = playlists.associateBy { it.id }
+    return map { pin ->
+        val now = (if (pin.kind == "playlist") byId[pin.id] else null) ?: return@map pin
+        pin.copy(title = now.title.ifBlank { pin.title }, subtitle = if (now.songCount < 0) pin.subtitle else count(now.songCount),
+            coverUrl = now.coverUrl.ifBlank { pin.coverUrl })
+    }
+}
+
 data class EqBinding(
     val deviceKey: String = "",
     val deviceLabel: String = "",
