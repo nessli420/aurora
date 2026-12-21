@@ -516,6 +516,9 @@ class SpotifyBackend internal constructor(
 
     override val linksSongs: Boolean get() = true
     override suspend fun songLink(song: Song): String? = song.id.takeIf { it.matches(Regex("[A-Za-z0-9]{22}")) }?.let { "https://open.spotify.com/track/$it" }
+    override fun linksCollection(kind: String, id: String): Boolean = SpotifyWebBackend.collectionPage(kind, id) != null
+    override suspend fun collectionLink(kind: String, id: String): String? =
+        SpotifyWebBackend.collectionPage(kind, id)?.takeUnless { kind == "playlist" && api.playlist(id).public == false }
 
     override fun coverArtUrl(id: String, size: Int): String = ""
 }

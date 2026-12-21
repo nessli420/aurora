@@ -417,6 +417,27 @@ class AppleMusicBackend(
     override val linksSongs: Boolean get() = true
     // a library-only upload has no catalogue page
     override suspend fun songLink(song: Song): String? = song.id.takeIf { it.matches(CATALOG_ID) }?.let { "https://music.apple.com/${api.storefront()}/song/$it" }
+    override fun linksCollection(kind: String, id: String): Boolean = when (kind) {
+        "album" -> id.matches(CATALOG_ID) || id.startsWith("l.")
+        // the mixes apple makes for one listener open for nobody else
+        "playlist" -> id.startsWith("p.") || id.startsWith("pl.") && !id.startsWith("pl.pm-")
+        else -> false
+    }
+    override suspend fun collectionLink(kind: String, id: String): String? {
+        if (!linksCollection(kind, id)) return null
+        val page = when {
+            id.startsWith("l.") -> api.get("/v1/me/library/albums/$id?include=catalog").data().firstOrNull()?.related("catalog")?.firstOrNull()?.string("id")?.takeIf { it.matches(CATALOG_ID) }
+            id.startsWith("p.") -> api.get("/v1/me/library/playlists/$id").data().firstOrNull()?.let(::sharedPlaylist)
+            else -> id
+        } ?: return null
+        return "https://music.apple.com/${api.storefront()}/$kind/$page"
+    }
+    // the listener's own playlist has a page only once it is made public; a saved one keeps the page it came from
+    private fun sharedPlaylist(o: JsonObject): String? {
+        val a = o.obj("attributes")
+        if (isFavorites(o) || a.bool("canEdit") && !a.bool("isPublic")) return null
+        return a.obj("playParams").string("globalId").takeIf { linksCollection("playlist", it) && it.startsWith("pl.") }
+    }
     override fun coverArtUrl(id: String, size: Int): String = songs[id]?.artworkUrl.orEmpty()
 
     companion object {
