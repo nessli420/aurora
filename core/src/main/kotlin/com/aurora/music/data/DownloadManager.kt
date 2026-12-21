@@ -59,6 +59,7 @@ data class DownloadedSong(
     val trackNumber: Int? = 0,
     val discNumber: Int = 0,
     val spokenPart: SpokenPart? = null,
+    val year: Int = 0,
 ) {
     fun toSong(fileUri: (String) -> String): Song = Song(
         id = id,
@@ -80,6 +81,7 @@ data class DownloadedSong(
         trackNumber = trackNumber ?: 0,
         discNumber = discNumber,
         spokenPart = spokenPart,
+        year = year,
         playbackSource = (playbackSource ?: PlaybackSourceIdentity()).copy(source = com.aurora.music.data.rules.RuleSource.DOWNLOAD),
     )
 }
@@ -659,6 +661,7 @@ class DownloadManager(
                 trackNumber = song.trackNumber,
                 discNumber = song.discNumber,
                 spokenPart = song.spokenPart,
+                year = song.year,
             )
             synchronized(this) {
                 if (pendingSongs[song.id] !== pending) return

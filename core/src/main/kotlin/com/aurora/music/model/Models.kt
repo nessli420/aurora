@@ -28,6 +28,7 @@ data class Song(
     val trackNumber: Int = 0,
     val discNumber: Int = 0,
     val spokenPart: SpokenPart? = null,
+    val year: Int = 0,   // 0 where the source gives none for a song
 )
 
 /** Times are absolute in the complete book or episode, including when it spans multiple files. */

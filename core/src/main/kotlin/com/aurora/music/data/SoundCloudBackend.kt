@@ -539,6 +539,9 @@ class SoundCloudBackend(
         // sets without their own art show their first track's, as on soundcloud
         private fun cover(set: JsonObject) = art(set).ifBlank { set.items("tracks").firstNotNullOfOrNull(::song)?.artworkUrl.orEmpty() }
 
+        // the upload date stands in for a release date that was never filled in
+        private fun year(item: JsonObject) = item.string("release_date").ifBlank { item.string("published_at") }.ifBlank { item.string("created_at") }.take(4).toIntOrNull() ?: 0
+
         // bare id stubs carry no title and are skipped
         fun song(t: JsonObject): Song? {
             val id = t.string("id")
@@ -550,11 +553,11 @@ class SoundCloudBackend(
                 art(t.string("artwork_url").ifBlank { user.string("avatar_url") }),
                 (t.int("full_duration").takeIf { it > 0 } ?: t.int("duration")) / 1000,
                 explicit = meta.bool("explicit"), accentArgb = accentArgbFor(id), streamUrl = sentinel(id),
-                artistId = user.string("id"), genre = t.string("genre"))
+                artistId = user.string("id"), genre = t.string("genre"), year = year(t))
         }
 
         fun album(p: JsonObject) = Album(p.string("id"), p.string("title"), p.obj("user").string("username"), cover(p),
-            (p.string("release_date").ifBlank { p.string("published_at") }.ifBlank { p.string("created_at") }).take(4).toIntOrNull() ?: 0,
+            year(p),
             p.int("track_count"), p.int("duration") / 1000, p.string("set_type"))
 
         fun playlist(p: JsonObject): Playlist {

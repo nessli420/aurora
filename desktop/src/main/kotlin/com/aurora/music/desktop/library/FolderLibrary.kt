@@ -328,6 +328,7 @@ class FolderLibrary(
             path = track.path,
             genre = track.genre.clean().orEmpty(),
             dateAddedSec = track.addedSec,
+            year = track.year,
         )
     }
 

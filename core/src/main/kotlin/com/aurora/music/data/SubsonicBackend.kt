@@ -58,6 +58,7 @@ class SubsonicBackend(
         val base = Song(
             id = id,
             title = title,
+            year = year,
             artist = artist ?: "Unknown Artist",
             album = album ?: "",
             artworkUrl = ArtworkUrls.subsonicCover(coverArt?.takeIf { it.isNotBlank() }?.let { c.coverArtUrl(it) }.orEmpty(),
