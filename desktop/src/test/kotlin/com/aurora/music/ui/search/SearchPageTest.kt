@@ -123,6 +123,24 @@ class SearchPageTest {
         }
     }
 
+    @Test fun aTabStaysWhileTheSearchIsRefined() = layouts.forEach { layout ->
+        state = found("a", albums = 4, artists = 3)
+        page(layout) {
+            tab("Albums").performClick()
+            tab("Albums").assertIsSelected()
+            state = found("ab", albums = 2, artists = 3)
+            tab("Albums").assertIsSelected()
+            tab("All").assertIsNotSelected()
+            // nothing to show there, so all of it
+            state = found("abc", artists = 3)
+            tab("All").assertIsSelected()
+            state = SearchUiState()
+            waitForIdle()
+            state = found("d", albums = 4)
+            tab("All").assertIsSelected()
+        }
+    }
+
     @Test fun aRangeThatWasTypedShowsOnItsChip() {
         state = found("queen").copy(filters = SearchFilters(1994..1994, 180..270))
         page {

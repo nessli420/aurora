@@ -380,12 +380,8 @@ fun SearchScreen(
     val initialFilter = if (state.longForm) SearchFilter.SONGS else SearchFilter.ALL
     var refining by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var filter by androidx.compose.runtime.saveable.rememberSaveable(state.longForm) { mutableStateOf(initialFilter) }
-    val asked = state.filters.with(state.query)
-    var filterQuery by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(asked) }
-    // reset filter on new query so it can't strand on an empty section
-    androidx.compose.runtime.LaunchedEffect(asked) {
-        if (filterQuery != asked) { filterQuery = asked; filter = initialFilter }
-    }
+    // a tab stays while the search is refined; only an empty field starts over
+    androidx.compose.runtime.LaunchedEffect(state.searching) { if (!state.searching) filter = initialFilter }
     val tablet = com.aurora.music.ui.layout.LocalWindowLayout.current.useNavigationRail
     val glass = com.aurora.music.ui.theme.isGlassTheme()
 
@@ -557,7 +553,7 @@ private fun FilterChips(selected: SearchFilter, results: SearchResults, onSelect
                 fontWeight = FontWeight.SemiBold,
                 color = ink,
                 modifier = Modifier.then(if (com.aurora.music.ui.theme.isGlassTheme()) Modifier.glassChip(on) else Modifier.paperClip(RoundedCornerShape(50)).background(fill))
-                    .clickable { onSelect(f) }
+                    .selectable(selected = on, role = Role.Tab) { onSelect(f) }
                     .padding(horizontal = 16.dp, vertical = 8.dp),
             )
         }

@@ -426,7 +426,7 @@ fun SongRow(
         Spacer(Modifier.width(RowInset))
         if (canLike) RowAction(
             if (isLiked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-            appString(if (isLiked) R.string.text_remove_from_liked_9d1568 else R.string.text_add_to_liked_b99f26),
+            appString(if (picking) R.string.selection_start else if (isLiked) R.string.text_remove_from_liked_9d1568 else R.string.text_add_to_liked_b99f26),
             tint = if (isLiked) MaterialTheme.colorScheme.primary else muted,
             visible = if (picking) isLiked else hovered || isLiked,
             // while picking, a click anywhere on the row picks it

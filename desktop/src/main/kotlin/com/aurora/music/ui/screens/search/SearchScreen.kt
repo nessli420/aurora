@@ -282,12 +282,8 @@ fun SearchScreen(
     val initialFilter = if (state.longForm) SearchFilter.SONGS else SearchFilter.ALL
     var refining by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var filter by rememberSaveable(state.longForm) { mutableStateOf(initialFilter) }
-    val asked = state.filters.with(state.query)
-    var filterQuery by rememberSaveable { mutableStateOf(asked) }
-    // reset filter on new query so it can't strand on an empty section
-    LaunchedEffect(asked) {
-        if (filterQuery != asked) { filterQuery = asked; filter = initialFilter }
-    }
+    // a tab stays while the search is refined; only an empty field starts over
+    LaunchedEffect(state.searching) { if (!state.searching) filter = initialFilter }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     val commitAnd: (() -> Unit) -> Unit = { action -> onCommitSearch(); action() }
@@ -547,7 +543,7 @@ private fun FilterChips(selected: SearchFilter, results: SearchResults, onSelect
                 maxLines = 1,
                 modifier = Modifier.paperClip(RoundedCornerShape(50))
                     .background(fill)
-                    .clickable { onSelect(f) }
+                    .selectable(selected = on, role = Role.Tab) { onSelect(f) }
                     .pointerHoverIcon(PointerIcon.Hand)
                     .padding(horizontal = 16.dp, vertical = 8.dp),
             )

@@ -29,6 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -111,9 +113,12 @@ fun LyricLineFound(line: String, modifier: Modifier = Modifier) = Text("“$line
 
 // opens the row above; it stays lit while a filter is on. a ring shows that more is coming where results are already up
 @Composable
-fun RefineToggle(on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, busy: Boolean = false) =
-    Box(modifier.size(40.dp).paperClip(CircleShape).clickable(role = Role.Button, onClick = onClick).pointerHoverIcon(PointerIcon.Hand), contentAlignment = Alignment.Center) {
+fun RefineToggle(on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, busy: Boolean = false) {
+    val state = appString(if (on) R.string.text_on_e0049a else R.string.text_off_e3de5a)
+    Box(modifier.size(40.dp).paperClip(CircleShape).clickable(role = Role.Button, onClick = onClick).semantics { stateDescription = state }
+        .pointerHoverIcon(PointerIcon.Hand), contentAlignment = Alignment.Center) {
         Icon(Icons.Filled.Tune, appString(R.string.search_filters), Modifier.size(22.dp),
             tint = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
         if (busy) CircularProgressIndicator(Modifier.size(34.dp), strokeWidth = 2.dp)
     }
+}
