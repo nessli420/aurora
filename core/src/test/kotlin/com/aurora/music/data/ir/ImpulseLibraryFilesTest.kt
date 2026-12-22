@@ -221,6 +221,9 @@ class ImpulseLibraryFilesTest {
                     metadata = copy.prepared.metadata.copy(peak = peak)))
             }
             for (index in listOf(loudest, 100)) ImpulseLibraryFiles.validateAsset(changed(index, Math::nextUp), true).getOrThrow()
+            // filters with a very deep stop band end up this far apart
+            val apart = kotlin.math.abs(samples[loudest]).toFloat() * 3e-6f
+            ImpulseLibraryFiles.validateAsset(changed(100) { it + apart }, true).getOrThrow()
             assertEquals("The prepared copy does not match its source and trim.",
                 ImpulseLibraryFiles.validateAsset(changed(100) { it + .001f }, true).exceptionOrNull()?.message)
         }

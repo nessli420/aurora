@@ -80,7 +80,7 @@ object ImpulseLibraryFiles {
         if (variant != null) {
             val expected = preparedSamples(selected(entry, false), variant.preparation)
             // minimum phase goes through ln, exp, sin and cos, whose last bits differ between a phone and a computer
-            val tolerance = if (variant.preparation.minimumPhase) loaded.metadata.peak * 1e-6 else 0.0
+            val tolerance = if (variant.preparation.minimumPhase) loaded.metadata.peak * 1e-5 else 0.0
             require(abs(expected.metadata.peak - loaded.metadata.peak) <= tolerance && expected.metadata.copy(peak = loaded.metadata.peak) == loaded.metadata &&
                 expected.delayFrames == loaded.impulse.alignmentFrames && expected.channels.zip(loaded.impulse.matrixChannels()).all { (a, b) ->
                     a.size == b.size && a.indices.all { abs(a[it] - b[it]) <= tolerance }
