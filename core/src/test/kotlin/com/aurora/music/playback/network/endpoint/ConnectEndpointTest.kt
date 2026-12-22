@@ -530,6 +530,34 @@ class ConnectEndpointTest {
         } finally { scope.cancel(); rooms.forEach { it.close() } }
     }
 
+    @Test fun anAlbumPickedWhileTheDeviceIsStillConnectingStays() = runBlocking {
+        val scope = CoroutineScope(coroutineContext + SupervisorJob())
+        val here = ConnectCommand.Play(listOf(ConnectTrack("mine", "Left on this device")), 0, 9_000, false)
+        val album = ConnectCommand.Play(listOf(ConnectTrack("x", "New"), ConnectTrack("y", "Newer")), 1, 0, true)
+        val living = Room("Living room")
+        val kitchen = Room("Kitchen")
+        try {
+            kitchen.host.loadsMs = 700
+            for (behaviour in listOf(ConnectSwitch.PAUSE, ConnectSwitch.MOVE)) {
+                kitchen.host.state = kitchen.host.state.copy(queue = emptyList(), index = 0)
+                kitchen.host.executed.clear()
+                kitchen.host.answers = CountDownLatch(1)
+                val from = ConnectSession(living.paired, scope)
+                withTimeout(15_000) { from.status.first { it != null } }
+                ConnectSession(kitchen.paired, scope).use { session ->
+                    val moving = async(start = CoroutineStart.UNDISPATCHED) { session.handOff(behaviour, here, from) }
+                    val picked = async(start = CoroutineStart.UNDISPATCHED) { session.send(album) }
+                    delay(300)
+                    kitchen.host.answers.countDown()
+                    assertTrue(withTimeout(15_000) { picked.await() && moving.await() })
+                }
+                assertEquals(listOf<ConnectCommand>(album), kitchen.host.executed)
+            }
+            // moved on, so it is quiet where the music was before
+            assertEquals(listOf<ConnectCommand>(ConnectCommand.Playing(false)), living.host.executed)
+        } finally { kitchen.host.answers.countDown(); scope.cancel(); living.close(); kitchen.close() }
+    }
+
     @Test fun aLostDeviceDoesNotStartTheMusicHere() = runBlocking {
         val host = FakeHost()
         host.state = host.state.copy(playing = true)

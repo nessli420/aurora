@@ -45,6 +45,8 @@ class ConnectSession(
     private val adding = Mutex()
     // counts the new queues asked for, because songs still being added were meant for the one before
     @Volatile private var queues = 0
+    // this device has been given a queue
+    @Volatile private var filled = false
     // the device the music is still on, until this one has it
     @Volatile private var origin: ConnectSession? = null
     private val job: Job = scope.launch { poll() }
@@ -123,6 +125,7 @@ class ConnectSession(
     private suspend fun sendLocked(command: ConnectCommand): Boolean = try {
         val (status, next) = client.connectCommand(command)
         commands++
+        if (command is ConnectCommand.Play) filled = true
         apply(status, next)
         true
     } catch (e: CancellationException) { throw e }
@@ -140,7 +143,10 @@ class ConnectSession(
             val remote = withTimeoutOrNull(lostAfterMs) { status.filterNotNull().first() } ?: return true
             if (behaviour == ConnectSwitch.PAUSE && remote.queue.isNotEmpty()) return true
             // read this late, because that device plays on until this one has the queue; under the lock, so leaving again waits for it
-            sending.withLock { if (!sendLocked(source?.takeover() ?: play ?: return true)) return false }
+            sending.withLock {
+                // an album picked while the device was still connecting stays
+                if (!filled && !sendLocked(source?.takeover() ?: play ?: return true)) return false
+            }
             source?.send(ConnectCommand.Playing(false))
             return true
         } finally {
