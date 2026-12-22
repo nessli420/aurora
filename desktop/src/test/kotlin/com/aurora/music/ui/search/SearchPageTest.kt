@@ -74,7 +74,7 @@ class SearchPageTest {
         onPlayAll = { songs, index -> events += "play:${songs[index].id}" }, onAddToQueue = {}, onPlayNext = {}, onToggleLike = {},
         onOpenDetail = { kind, id -> events += "$kind:$id" }, downloadedIds = emptySet(), onDownload = {}, onRemoveDownload = {},
         recentSearches = recents, onRecentClick = { events += "recent:$it"; state = found(it) }, onRemoveRecent = { recents = recents - it },
-        onClearRecents = { recents = emptyList() }, onCommitSearch = { events += "commit" }, onFilters = { events += "filters:${it.with("")}" },
+        onClearRecents = { recents = emptyList() }, onCommitSearch = { events += "commit" }, onRetry = { events += "retry" }, onFilters = { events += "filters:${it.with("")}" },
     )
 
     private fun page(layout: Int = PageLayout.CLASSIC, width: Float = 1208f, height: Float = 820f, body: SkikoComposeUiTest.() -> Unit) = AccountEnvironment().use { environment ->
@@ -138,6 +138,33 @@ class SearchPageTest {
             waitForIdle()
             state = found("d", albums = 4)
             tab("All").assertIsSelected()
+        }
+    }
+
+    @Test fun aFailedSearchCanBeTriedAgain() = layouts.forEach { layout ->
+        state = SearchUiState(query = "queen", error = "Could not search this source.")
+        page(layout) {
+            onNodeWithText("Try Again").performClick()
+            assertEquals(listOf("retry"), drained())
+            field().performClick()
+            press(Key.Enter)
+            assertEquals(listOf("commit", "retry"), drained())
+            state = found("queen")
+            press(Key.Enter)
+            assertEquals(listOf("commit"), drained())
+        }
+    }
+
+    @Test fun anEmptyPageNamesTheFiltersAndClearsThem() = layouts.forEach { layout ->
+        state = SearchUiState(query = "queen", filters = SearchFilters(1970..1979, 180..300, lyrics = true))
+        page(layout) {
+            onNodeWithText("Filters: 1970–1979 · 3:00–5:00 · Lyrics", substring = true).assertIsDisplayed()
+            onNode(hasStateDescription("On")).assertIsDisplayed()
+            onNodeWithText("Clear Filters").performClick()
+            assertEquals(listOf("filters:"), drained())
+            state = SearchUiState(query = "queen")
+            onNodeWithText("Clear Filters").assertDoesNotExist()
+            onNode(hasStateDescription("Off")).assertIsDisplayed()
         }
     }
 

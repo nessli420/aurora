@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -40,6 +41,7 @@ import com.aurora.music.localization.appString
 import com.aurora.music.search.SearchFilters
 import com.aurora.music.search.SearchNote
 import com.aurora.music.search.SearchQuery
+import com.aurora.music.ui.components.EmptyState
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.viewmodel.SearchUiState
 import java.time.LocalDate
@@ -104,6 +106,17 @@ private fun Pick(label: String, options: List<Pair<String, IntRange>>, picked: B
             options.forEach { (name, range) -> DropdownMenuItem(text = { Text(name) }, onClick = { open = false; onPick(range) }) }
         }
     }
+}
+
+// an empty page names the filters that are on, since they are often the reason
+@Composable
+internal fun NothingFound(state: SearchUiState, onFilters: (SearchFilters) -> Unit, modifier: Modifier = Modifier) {
+    val filters = state.filters
+    val names = listOfNotNull(filters.years?.let(::yearName), filters.seconds?.let(::lengthName), if (filters.lyrics) appString(R.string.text_lyrics_8670cb) else null)
+    val lines = listOfNotNull(state.query.takeIf { it.isNotBlank() }?.let { appString(R.string.text_nothing_matched_f74d36, it) },
+        if (names.isEmpty()) null else appString(R.string.search_filters_on, names.joinToString(" · ")))
+    EmptyState(Icons.Outlined.SearchOff, appString(R.string.text_no_results_b993b0), modifier, lines.joinToString("\n").ifEmpty { null },
+        if (names.isEmpty()) null else appString(R.string.search_filters_clear)) { onFilters(SearchFilters()) }
 }
 
 // the line that was searched for, under its song

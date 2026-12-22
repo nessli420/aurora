@@ -276,7 +276,7 @@ private fun AccentPlay(onClick: () -> Unit, modifier: Modifier = Modifier) {
 @Composable
 private fun Recents(p: SearchParts, shown: SearchPane) {
     if (shown.recents.isEmpty()) {
-        if (p.jumpBackIn.isEmpty()) SearchNotice(shown, Modifier.fillMaxSize())
+        if (p.jumpBackIn.isEmpty()) SearchNotice(p, shown, Modifier.fillMaxSize())
         return
     }
     val colors = MaterialTheme.colorScheme

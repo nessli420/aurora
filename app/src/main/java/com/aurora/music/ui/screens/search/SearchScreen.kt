@@ -78,6 +78,7 @@ import com.aurora.music.search.SearchFilters
 import com.aurora.music.search.SearchQuery
 import com.aurora.music.search.SearchText
 import com.aurora.music.ui.searching.LyricLineFound
+import com.aurora.music.ui.searching.NothingFound
 import com.aurora.music.ui.searching.RefineToggle
 import com.aurora.music.ui.searching.SearchRefine
 import com.aurora.music.ui.searching.rememberFieldText
@@ -88,7 +89,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.SearchOff
 import com.aurora.music.ui.components.EmptyState
 import com.aurora.music.ui.components.LoadingState
 import com.aurora.music.ui.theme.Motion
@@ -167,6 +167,7 @@ internal class SearchParts(
     val canDownload: Boolean,
     val onQuery: (String) -> Unit,
     val onSubmit: () -> Unit,
+    val onRetry: () -> Unit,
     val onVoice: () -> Unit,
     val onSelectSource: (String) -> Unit,
     val onToggleLongForm: () -> Unit,
@@ -299,12 +300,12 @@ internal fun SearchProgress(p: SearchParts, modifier: Modifier = Modifier) {
 }
 
 @Composable
-internal fun SearchNotice(shown: SearchPane) {
+internal fun SearchNotice(p: SearchParts, shown: SearchPane) {
     when (shown.kind) {
-        Pane.ERROR -> EmptyState(Icons.Outlined.ErrorOutline, appString(R.string.text_search_unavailable_c32b9f), Modifier.fillMaxSize(), subtitle = shown.state.error)
+        Pane.ERROR -> EmptyState(Icons.Outlined.ErrorOutline, appString(R.string.text_search_unavailable_c32b9f), Modifier.fillMaxSize(), subtitle = shown.state.error,
+            action = appString(R.string.text_try_again_042c86), onAction = p.onRetry)
         Pane.LOADING -> LoadingState(Modifier.height(240.dp))
-        Pane.NONE -> EmptyState(Icons.Outlined.SearchOff, appString(R.string.text_no_results_b993b0), Modifier.fillMaxSize(),
-            subtitle = shown.state.query.takeIf { it.isNotBlank() }?.let { appString(R.string.text_nothing_matched_f74d36, it) })
+        Pane.NONE -> NothingFound(shown.state, p.onFilters, Modifier.fillMaxSize())
         else -> EmptyState(Icons.Filled.Search, appString(R.string.text_search_your_library_d9fa3f), Modifier.fillMaxSize(), subtitle = appString(R.string.text_find_any_artist_album_song_or_playlist_9fcb23))
     }
 }
@@ -320,8 +321,8 @@ internal fun SearchPanes(p: SearchParts, modifier: Modifier = Modifier, idle: @C
     ) { shown ->
         when (shown.kind) {
             Pane.RESULTS -> results(shown)
-            Pane.HINT, Pane.RECENTS -> if (shown.recents.isEmpty() && p.jumpBackIn.isEmpty()) SearchNotice(shown) else idle(shown)
-            else -> SearchNotice(shown)
+            Pane.HINT, Pane.RECENTS -> if (shown.recents.isEmpty() && p.jumpBackIn.isEmpty()) SearchNotice(p, shown) else idle(shown)
+            else -> SearchNotice(p, shown)
         }
     }
 }
@@ -370,6 +371,7 @@ fun SearchScreen(
     onRemoveRecent: (String) -> Unit = {},
     onClearRecents: () -> Unit = {},
     onCommitSearch: () -> Unit = {},
+    onRetry: () -> Unit = {},
     onSelectSource: (String) -> Unit = {},
     onToggleLongForm: () -> Unit = {},
     onFilters: (SearchFilters) -> Unit = {},
@@ -399,6 +401,7 @@ fun SearchScreen(
         runCatching { voiceLauncher.launch(intent) }
     }
     val commitAnd: (() -> Unit) -> Unit = { action -> onCommitSearch(); action() }
+    val submit = { onCommitSearch(); if (state.error != null) onRetry() }
 
     val empty = results.songs.isEmpty() && results.albums.isEmpty() && results.artists.isEmpty() && results.playlists.isEmpty()
     val kind = when {
@@ -412,7 +415,7 @@ fun SearchScreen(
     val parts = SearchParts(
         state, pane, filter, { filter = it }, jumpBackIn, contentPadding.calculateBottomPadding() + 24.dp,
         likedIds, currentSongId, isPlaying, downloadedIds, canDownload,
-        onQuery = onQuery, onSubmit = onCommitSearch, onVoice = ::launchVoice, onSelectSource = onSelectSource,
+        onQuery = onQuery, onSubmit = submit, onRetry = onRetry, onVoice = ::launchVoice, onSelectSource = onSelectSource,
         onToggleLongForm = onToggleLongForm,
         refining = refining, onRefine = { refining = !refining }, onFilters = onFilters,
         onRecent = onRecentClick, onRemoveRecent = onRemoveRecent, onClearRecents = onClearRecents,
@@ -487,7 +490,7 @@ fun SearchScreen(
             singleLine = true,
             shape = com.aurora.music.ui.theme.paperSquare(RoundedCornerShape(16.dp)),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { onCommitSearch(); keyboard?.hide() }),
+            keyboardActions = KeyboardActions(onSearch = { submit(); keyboard?.hide() }),
             colors = TextFieldDefaults.colors(
                 focusedContainerColor = if (glass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
                 unfocusedContainerColor = if (glass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -517,7 +520,7 @@ fun SearchScreen(
                 Spacer(Modifier.height(6.dp))
                 Results(effective, found, parts)
             }
-            else -> SearchNotice(shown)
+            else -> SearchNotice(parts, shown)
         }
         }
     }

@@ -98,6 +98,20 @@ class SearchControllerTest {
         assertEquals("problem", search.state.value.error)
     }
 
+    @Test fun aFailedSearchCanBeTriedAgain() = runTest {
+        val search = controller("discovery")
+        fake.answer = { error("down") }
+        search.onQuery("blue"); advanceUntilIdle()
+        assertEquals("problem", search.state.value.error)
+        fake.answer = { SearchResults(listOf(song("Blue"))) }
+        search.run(); runCurrent()
+        assertNull(search.state.value.error)
+        assertTrue(search.state.value.loading)
+        advanceUntilIdle()
+        assertEquals(listOf("Blue"), search.titles)
+        assertNull(search.state.value.error)
+    }
+
     @Test fun theServerFillsInUntilTheLibraryIsLoaded() = runTest {
         val index = fake.loaded!!
         fake.loaded = null

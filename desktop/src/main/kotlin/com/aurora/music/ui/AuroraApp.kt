@@ -1428,7 +1428,7 @@ private fun Shell(
                                     onRecentClick = searchVM::recall,
                                     onRemoveRecent = { searchVM.removeRecent(it) },
                                     onClearRecents = { searchVM.clearRecents() },
-                                    onCommitSearch = { searchVM.commit() },
+                                    onCommitSearch = { searchVM.commit() }, onRetry = searchVM::retry,
                                     jumpBackIn = if (com.aurora.music.data.HomeSection.RECENT in com.aurora.music.ui.theme.LocalUiPrefs.current.hiddenHomeSections) emptyList() else homeState.data.recentlyPlayed,
                                     onPlayCollection = { kind, id, shuffle -> playCollection(kind, id, shuffle) },
                                 )

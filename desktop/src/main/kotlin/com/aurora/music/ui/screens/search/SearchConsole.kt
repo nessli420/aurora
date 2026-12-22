@@ -122,7 +122,7 @@ internal fun SearchConsole(p: SearchParts) {
                         }
                     }
                     else -> ConsoleModule(Modifier.fillMaxSize(), lift = false) {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { SearchNotice(shown) }
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { SearchNotice(p, shown) }
                     }
                 }
             }

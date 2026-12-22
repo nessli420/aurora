@@ -276,7 +276,7 @@ private fun bandGap(): Dp = if (isPaperTheme()) 20.dp else 6.dp
 
 @Composable
 private fun Idle(p: SearchParts, shown: SearchPane) {
-    if (shown.recents.isEmpty() && p.jumpBackIn.isEmpty()) return SearchNotice(shown, Modifier.fillMaxSize())
+    if (shown.recents.isEmpty() && p.jumpBackIn.isEmpty()) return SearchNotice(p, shown, Modifier.fillMaxSize())
     val colors = MaterialTheme.colorScheme
     LazyColumn(Modifier.fillMaxSize(), contentPadding = pagePadding(p.contentPadding, top = bandGap()), verticalArrangement = Arrangement.spacedBy(28.dp)) {
         if (shown.recents.isNotEmpty()) item(key = "recent") {

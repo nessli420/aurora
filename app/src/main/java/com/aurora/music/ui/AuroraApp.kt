@@ -1477,7 +1477,7 @@ fun AuroraApp() {
                             onRecentClick = searchVM::recall,
                             onRemoveRecent = { searchVM.removeRecent(it) },
                             onClearRecents = { searchVM.clearRecents() },
-                            onCommitSearch = { searchVM.commit() },
+                            onCommitSearch = { searchVM.commit() }, onRetry = searchVM::retry,
                             jumpBackIn = if (com.aurora.music.data.HomeSection.RECENT in com.aurora.music.ui.theme.LocalUiPrefs.current.hiddenHomeSections) emptyList() else homeState.data.recentlyPlayed,
                             onPlayCollection = { kind, id -> scope.launch { container.repository.detail(kind, id)?.let { d ->
                                 if (d.tracks.isNotEmpty()) playerVM.playCollection(kind, id, d.tracks, null, d.info.songCount)
