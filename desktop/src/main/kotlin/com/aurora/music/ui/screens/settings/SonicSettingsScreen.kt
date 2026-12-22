@@ -53,7 +53,7 @@ fun SonicSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
 
     Column(Modifier.fillMaxWidth()) {
         SettingsTopBar(SettingsDestinations.analysis.label, onBack)
-        Column(Modifier.fillMaxWidth().padding(bottom = contentPadding.calculateBottomPadding() + 24.dp)) {
+        SettingsScroll(contentPadding) {
 
             Box(Modifier.padding(vertical = 16.dp)) {
                 SettingsGroup {
