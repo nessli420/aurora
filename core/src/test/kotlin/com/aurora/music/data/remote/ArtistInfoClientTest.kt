@@ -115,4 +115,11 @@ class ArtistInfoClientTest {
         val small = lookup { if (it.host == "en.wikipedia.org") """{"extract":"Text","thumbnail":{"source":"https://upload.wikimedia.org/small.jpg"}}""" else answer(it) }
         assertEquals("https://upload.wikimedia.org/small.jpg", small.imageUrl)
     }
+
+    @Test fun aDrawingIsAskedForByItsOwnName() {
+        // wikipedia answers with a finished picture of it, and that name is no upload
+        val drawn = "https://upload.wikimedia.org/wikipedia/en/thumb/a/ab/Night_Harbor_logo.svg/1200px-Night_Harbor_logo.svg.png"
+        val image = lookup { if (it.host == "en.wikipedia.org") """{"extract":"Text","originalimage":{"source":"$drawn"}}""" else answer(it) }.imageUrl
+        assertEquals("https://en.wikipedia.org/wiki/Special:FilePath/Night_Harbor_logo.svg?width=960", image)
+    }
 }

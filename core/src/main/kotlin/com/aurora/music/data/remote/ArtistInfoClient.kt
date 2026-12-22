@@ -172,7 +172,9 @@ class ArtistInfoClient(base: OkHttpClient = OkHttpClient(), private val beforeSe
         val summary = getJson("https://$lang.wikipedia.org/api/rest_v1/page/summary/$seg", WikiSummary::class.java) ?: return null
         // the original is the whole upload, often many megabytes, so the wiki is asked for a smaller one
         val original = summary.originalimage?.source?.takeIf { it.isNotBlank() }
-        val file = original?.toHttpUrlOrNull()?.encodedPathSegments?.last()?.takeIf { it.isNotEmpty() }
+        val path = original?.toHttpUrlOrNull()?.encodedPathSegments.orEmpty()
+        // of a drawing it is a finished picture, thumb/../Logo.svg/1200px-Logo.svg.png, so the name comes one part earlier
+        val file = path.getOrNull(path.size - if ("thumb" in path) 2 else 1)?.takeIf { it.isNotEmpty() }
         val image = if (file != null) "https://$lang.wikipedia.org/wiki/Special:FilePath/$file?width=960" else original ?: summary.thumbnail?.source.orEmpty()
         return Page(summary.extract.orEmpty(), image, summary.contentUrls?.desktop?.page)
     }
