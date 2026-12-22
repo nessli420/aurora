@@ -54,6 +54,7 @@ object RecapStories {
         val start = window.start.atStartOfDay(zone).toInstant().toEpochMilli()
         val end = window.end.atStartOfDay(zone).toInstant().toEpochMilli()
         val counted = history.filter { it.timestamp in start until end && it.qualifiesAsPlay }
+        val keys = RecapKeys(counted)
         fun day(e: PlayEvent) = Instant.ofEpochMilli(e.timestamp).atZone(zone).toLocalDate()
         val songs = recap.songs.filter { it.plays > 0 }
         val artists = recap.artists.filter { it.plays > 0 }
@@ -61,7 +62,7 @@ object RecapStories {
         val previous = ListeningRecaps.build(history, window.move(-1), zone).minutes.takeIf { it > 0 }
 
         val first = counted.minByOrNull { it.timestamp }?.let { FunFact.FirstPlay(it.title, it.artist, it.artworkUrl, day(it)) }
-        val repeat = counted.groupBy { day(it) to ListeningRecaps.norm(it.artist) + "|" + ListeningRecaps.norm(it.title) }
+        val repeat = counted.groupBy { day(it) to keys.song(it) }
             .maxByOrNull { it.value.size }?.takeIf { it.value.size >= 3 }
             ?.let { (key, plays) -> plays.first().let { FunFact.OnRepeat(it.title, it.artist, it.artworkUrl, plays.size, key.first) } }
         val busiest = recap.busiestDay?.takeIf { recap.activeDays >= 2 }
@@ -105,32 +106,33 @@ object RecapStories {
                    zone: ZoneId = ZoneId.systemDefault()): List<List<PlayEvent>> {
         val start = window.start.atStartOfDay(zone).toInstant().toEpochMilli()
         val end = window.end.atStartOfDay(zone).toInstant().toEpochMilli()
-        val heard = history.filter { it.timestamp in start until end && it.qualifiesAsPlay && it.songId.isNotBlank() && it.artist.isNotBlank() }
-        fun artist(name: String) = ListeningRecaps.norm(name)
-        fun song(artist: String, title: String) = artist(artist) + "|" + ListeningRecaps.norm(title)
+        val played = history.filter { it.timestamp in start until end }
+        val heard = played.filter { it.qualifiesAsPlay && it.songId.isNotBlank() && it.artist.isNotBlank() }
+        // the same keys as in the recap the slides were made from
+        val keys = RecapKeys(played)
         // the copy played most, preferring one with a real id over an import
         fun pick(group: List<PlayEvent>) = group.filterNot { isImportedSongId(it.songId) }.ifEmpty { group }.groupBy { it.songId }.maxBy { it.value.size }.value.first()
-        fun ranked(plays: List<PlayEvent>) = plays.groupBy { song(it.artist, it.title) }.values.sortedByDescending { it.size }.take(2).map(::pick)
+        fun ranked(plays: List<PlayEvent>) = plays.groupBy { keys.song(it) }.values.sortedByDescending { it.size }.take(2).map(::pick)
         fun top(test: (PlayEvent) -> Boolean) = ranked(heard.filter(test))
         val overall = ranked(heard)
         return slides.map { slide ->
             val own = when (slide) {
-                is StorySlide.TopSong -> top { song(it.artist, it.title) == song(slide.song.artist, slide.song.name) }
-                is StorySlide.TopArtist -> top { artist(it.artist) == artist(slide.artist.name) }
+                is StorySlide.TopSong -> top { keys.song(it) == keys.song(slide.song.artist, slide.song.name) }
+                is StorySlide.TopArtist -> top { keys.name(it.artist) == keys.name(slide.artist.name) }
                 is StorySlide.Top -> slide.items.first().let { lead ->
                     when (slide.kind) {
-                        StoryTop.SONGS -> top { song(it.artist, it.title) == song(lead.artist, lead.name) }
-                        StoryTop.ARTISTS -> top { artist(it.artist) == artist(lead.name) }
-                        StoryTop.ALBUMS -> top { artist(it.artist) == artist(lead.artist) && ListeningRecaps.norm(it.album) == ListeningRecaps.norm(lead.name) }
+                        StoryTop.SONGS -> top { keys.song(it) == keys.song(lead.artist, lead.name) }
+                        StoryTop.ARTISTS -> top { keys.name(it.artist) == keys.name(lead.name) }
+                        StoryTop.ALBUMS -> top { keys.album(it) == keys.album(lead.artist, lead.name) }
                     }
                 }
-                is StorySlide.Discoveries -> slide.top.firstOrNull()?.let { lead -> top { artist(it.artist) == artist(lead.name) } }.orEmpty()
+                is StorySlide.Discoveries -> slide.top.firstOrNull()?.let { lead -> top { keys.name(it.artist) == keys.name(lead.name) } }.orEmpty()
                 is StorySlide.Genres -> ranked(detailed.filter { it.startedAt in start until end && Insights.counts(it) && it.track.artist.isNotBlank() &&
                     it.track.songId.isNotBlank() && Insights.genreOf(it).equals(slide.genres.first().label, ignoreCase = true) }
                     .map { PlayEvent(it.track.songId, it.track.title, it.track.artist, it.track.album, it.track.albumId, it.track.artistId, "", it.track.durationSec, it.startedAt, it.listenedMs) })
                 else -> emptyList()
             }
-            (own + overall).distinctBy { song(it.artist, it.title) }
+            (own + overall).distinctBy { keys.song(it) }
         }
     }
 
@@ -166,17 +168,13 @@ object RecapStories {
 
     // with no history before the period every artist would look new, so the slide waits for an earlier play
     private fun discoveries(history: List<PlayEvent>, start: Long, artists: List<RecapRank>, songs: List<RecapRank>): StorySlide.Discoveries? {
-        if (history.none { it.timestamp < start }) return null
-        val earlierArtists = HashSet<String>()
-        val earlierSongs = HashSet<String>()
-        history.forEach { e ->
-            if (e.timestamp < start) {
-                earlierArtists += ListeningRecaps.norm(e.artist)
-                earlierSongs += ListeningRecaps.norm(e.artist) + "|" + ListeningRecaps.norm(e.title)
-            }
-        }
-        val newArtists = artists.filter { ListeningRecaps.norm(it.name) !in earlierArtists }
-        val newSongs = songs.count { ListeningRecaps.norm(it.artist) + "|" + ListeningRecaps.norm(it.name) !in earlierSongs }
+        val earlier = history.filter { it.timestamp < start }
+        if (earlier.isEmpty()) return null
+        val keys = RecapKeys(history)
+        val earlierArtists = earlier.mapTo(HashSet()) { keys.name(it.artist) }
+        val earlierSongs = earlier.mapTo(HashSet()) { keys.song(it) }
+        val newArtists = artists.filter { keys.name(it.name) !in earlierArtists }
+        val newSongs = songs.count { keys.song(it.artist, it.name) !in earlierSongs }
         if (newArtists.isEmpty() && newSongs == 0) return null
         return StorySlide.Discoveries(newArtists.size, newSongs, newArtists.take(3))
     }

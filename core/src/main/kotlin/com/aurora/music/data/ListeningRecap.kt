@@ -44,16 +44,57 @@ data class ListeningRecap(val window: RecapWindow, val plays: Int, val millis: L
     val minutes: Long get() = millis / 60_000
 }
 
+/**
+ * What makes plays the same song or album: the artist and the name. Texts that were played under one id count as one, because
+ * an import names only the first artist of a song and the tracks of an album have guests.
+ */
+internal class RecapKeys(plays: List<PlayEvent>) {
+    private val names = HashMap<String, String>()
+    private val songs = joined(plays, { if (isImportedSongId(it.songId)) "" else it.songId }, { it.title })
+    private val albums = joined(plays, { it.albumId }, { it.album })
+
+    fun name(text: String): String = names.getOrPut(text) { ListeningRecaps.norm(text) }
+    fun song(artist: String, title: String): String = shared(songs, text(artist, title))
+    fun song(play: PlayEvent): String = song(play.artist, play.title)
+    fun album(artist: String, album: String): String = shared(albums, text(artist, album))
+    fun album(play: PlayEvent): String = album(play.artist, play.album)
+
+    private fun text(artist: String, name: String) = name(artist) + "|" + name(name)
+
+    private fun shared(joined: Map<String, String>, text: String): String {
+        var key = text
+        while (true) key = joined[key] ?: return key
+    }
+
+    // numeric ids of a phone or a server are given out again, so the name has to be the same too
+    private fun joined(plays: List<PlayEvent>, id: (PlayEvent) -> String, name: (PlayEvent) -> String): Map<String, String> {
+        val joined = HashMap<String, String>()
+        val first = HashMap<String, String>()
+        plays.forEach { play ->
+            val known = id(play)
+            if (known.isBlank()) return@forEach
+            val key = shared(joined, text(play.artist, name(play)))
+            val other = shared(joined, first.getOrPut(known + "|" + name(name(play))) { key })
+            if (key != other) joined[key] = other
+        }
+        return joined
+    }
+}
+
 object ListeningRecaps {
-    internal fun norm(s: String) = s.trim().lowercase(Locale.ROOT).replace(Regex("\\s+"), " ")
+    private val SPACES = Regex("\\s+")
+    internal fun norm(s: String) = s.trim().lowercase(Locale.ROOT).replace(SPACES, " ")
     fun build(history: List<PlayEvent>, window: RecapWindow, zone: ZoneId = ZoneId.systemDefault()): ListeningRecap {
         val start = window.start.atStartOfDay(zone).toInstant().toEpochMilli()
         val end = window.end.atStartOfDay(zone).toInstant().toEpochMilli()
         val events = history.filter { it.timestamp >= start && it.timestamp < end }
+        val keys = RecapKeys(events)
         fun rank(kind: Int): List<RecapRank> = events.filter { (kind != 2 || it.album.isNotBlank()) && (kind != 0 || it.artist.isNotBlank()) }.groupBy {
-            when (kind) { 0 -> norm(it.artist); 1 -> norm(it.artist) + "|" + norm(it.title); else -> norm(it.artist) + "|" + norm(it.album) }
+            when (kind) { 0 -> keys.name(it.artist); 1 -> keys.song(it); else -> keys.album(it) }
         }.values.map { list ->
-            val e = list.firstOrNull { !isImportedSongId(it.songId) } ?: list.first()
+            val known = list.filterNot { isImportedSongId(it.songId) }.ifEmpty { list }
+            // an album goes by the artist most of its plays name, not by the guest of the last one
+            val e = if (kind != 2) known.first() else known.groupBy { keys.name(it.artist) }.values.maxBy { it.size }.first()
             RecapRank(when (kind) { 0 -> e.artistId; 1 -> e.songId.takeUnless(::isImportedSongId).orEmpty(); else -> e.albumId },
                 when (kind) { 0 -> e.artist; 1 -> e.title; else -> e.album }, e.artist, e.artworkUrl,
                 list.count { it.qualifiesAsPlay }, list.sumOf { it.listeningMillis })

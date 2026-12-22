@@ -33,9 +33,31 @@ class ListeningRecapTest {
     }
     @Test fun sourceCopiesCombineButSameNamedAlbumsFromDifferentArtistsDoNot() {
         val e = event("2026-09-20T10:00:00+02:00")
-        val recap = ListeningRecaps.build(listOf(e, e.copy(songId = "local-copy", artistId = "local-artist"), e.copy(songId = "other", artist = "Someone else")), RecapWindow.containing(RecapPeriod.MONTH, LocalDate.of(2026, 9, 1)), zone)
+        val recap = ListeningRecaps.build(listOf(e, e.copy(songId = "local-copy", artistId = "local-artist"), e.copy(songId = "other", artist = "Someone else", albumId = "other-album")), RecapWindow.containing(RecapPeriod.MONTH, LocalDate.of(2026, 9, 1)), zone)
         assertEquals(2, recap.songs.size); assertEquals(2, recap.albums.size)
         assertEquals(2, recap.artists.first().plays); assertEquals(120_000L, recap.songs.first().millis)
+    }
+    @Test fun oneSongOrAlbumCountsOnceWhateverItsArtistsAreCalled() {
+        val day = RecapWindow.containing(RecapPeriod.DAY, LocalDate.of(2026, 9, 20))
+        val e = event("2026-09-20T10:00:00+02:00", id = "track", title = "Knife Talk", album = "Record")
+        // an import names only the first artist
+        val song = ListeningRecaps.build(listOf(e.copy(artist = "Drake"), e.copy(artist = "Drake, 21 Savage"), e.copy(artist = "Drake",
+            songId = "${IMPORTED_SONG_PREFIX}drake|knife talk", albumId = "")), day, zone).songs.single()
+        assertEquals(3, song.plays); assertEquals("track", song.id)
+
+        val tracks = listOf("Drake feat. Rihanna", "Drake", "Drake").mapIndexed { i, artist -> e.copy(songId = "t$i", title = "Track $i", artist = artist) }
+        val recap = ListeningRecaps.build(tracks, day, zone)
+        assertEquals(3, recap.songs.size)
+        assertEquals(3, recap.albums.single().plays); assertEquals("Drake", recap.albums.single().artist)
+    }
+    @Test fun anIdThatWasGivenOutAgainKeepsSongsAndAlbumsApart() {
+        val e = event("2026-09-20T10:00:00+02:00", id = "7")
+        val recap = ListeningRecaps.build(listOf(e, e.copy(title = "Another", artist = "Somebody", album = "Elsewhere")),
+            RecapWindow.containing(RecapPeriod.DAY, LocalDate.of(2026, 9, 20)), zone)
+        assertEquals(2, recap.songs.size); assertEquals(2, recap.albums.size)
+    }
+    @Test fun namesAreComparedWithoutCaseAndSpacing() {
+        assertEquals("a b c", ListeningRecaps.norm(" A\t b\n\nC "))
     }
     @Test fun briefSkipsContributeTimeWithoutCountingAsAPlay() {
         val e = event("2026-09-20T10:00:00+02:00", ms = 2000)

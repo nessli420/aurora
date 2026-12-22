@@ -143,6 +143,22 @@ class RecapStoryTest {
         assertEquals(1, found.artists); assertEquals(1, found.songs); assertEquals("Fresh", found.top.single().name)
     }
 
+    @Test fun aSongKnownUnderAnotherArtistTextIsNoDiscovery() {
+        val before = play(3, 1, "A", "Known, Guest").copy(timestamp = LocalDateTime.of(2025, 4, 1, 12, 0).toInstant(utc).toEpochMilli())
+        val history = listOf(before, play(3, 1, "A", "Known"), play(3, 2, "B", "Known"))
+        assertEquals(1, RecapStories.build(history, year, today = today, zone = utc).one<StorySlide.Discoveries>().songs)
+    }
+
+    @Test fun anAlbumWithGuestsPlaysAllItsSongs() {
+        fun PlayEvent.onRecord() = copy(album = "Record", albumId = "record")
+        val history = (1..2).map { play(3, it, "One", "Star").onRecord() } + (1..3).map { play(4, it, "Two", "Star, Guest").onRecord() } +
+            (1..4).map { play(5, it, "Solo", "Other") }
+        val slides = RecapStories.build(history, year, today = today, zone = utc)
+        val albums = slides.indexOfFirst { it is StorySlide.Top && it.kind == StoryTop.ALBUMS }
+        assertEquals("Record", (slides[albums] as StorySlide.Top).items.first().name)
+        assertEquals(listOf("Two", "One", "Solo"), RecapStories.soundtrack(history, year, slides, emptyList(), utc)[albums].map { it.title })
+    }
+
     @Test fun yearlyFactsComeOnlyFromRecordedPlays() {
         val history = (1..10).map { play(1, it, "Day $it", ms = 3 * 3_600_000) }
         val facts = RecapStories.build(history, year, today = today, zone = utc).one<StorySlide.Facts>().facts
