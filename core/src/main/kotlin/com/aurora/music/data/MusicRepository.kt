@@ -1029,9 +1029,9 @@ class MusicRepository(
         return id
     }
 
-    /** All of a collection as an M3U file. Throws when some of it can't be loaded. */
+    /** All of a collection as an M3U file, or null for an empty one. Throws when some of it can't be loaded. */
     suspend fun exportPlaylist(kind: String, id: String): String? {
-        val page = detail(kind, id) ?: return null
+        val page = detail(kind, id) ?: throw java.io.IOException()
         val tracks = if (everyDownload || page.tracks.size >= page.info.songCount) page.tracks else sourceSongs { it.collectionTracks(kind, id) }
         return tracks.takeIf { it.isNotEmpty() }?.let { M3u.write(it) }
     }

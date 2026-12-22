@@ -4,10 +4,12 @@ import com.aurora.music.model.Playlist
 import com.aurora.music.model.Song
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.IOException
 import java.lang.reflect.Proxy
 
 class MixedLocalPlaylistTest {
@@ -36,6 +38,14 @@ class MixedLocalPlaylistTest {
             else -> error("Unexpected ${method.name}")
         }
     } as MediaBackend
+
+    @Test fun aPlaylistThatCannotBeLoadedIsNotTakenForAnEmptyOne() = runBlocking {
+        val store = LocalStore(temp.root)
+        val local = LocalBackend(catalog, store, Session("local", "Me", "", "local", ServerType.LOCAL))
+        val repository = MusicRepository({ local }, DownloadManager(temp.newFolder(), { it }, { null }))
+        assertNull(repository.exportPlaylist("playlist", store.createPlaylist("Empty")))
+        assertTrue(runCatching { repository.exportPlaylist("playlist", "gone") }.exceptionOrNull() is IOException)
+    }
 
     @Test fun aLocalPlaylistHoldsServerSongsOnlyWhileMerged() = runBlocking {
         val store = LocalStore(temp.root)
