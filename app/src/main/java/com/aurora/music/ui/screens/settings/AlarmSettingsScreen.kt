@@ -3,9 +3,13 @@ package com.aurora.music.ui.screens.settings
 import com.aurora.music.localization.appString
 import com.aurora.music.R
 
+import android.Manifest
 import android.app.TimePickerDialog
 import android.content.Context
+import android.os.Build
 import android.text.format.DateFormat
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -49,6 +53,7 @@ fun AlarmSettingsScreen(
     val alarm by store.alarmPrefs.collectAsStateWithLifecycle(initialValue = AlarmPrefs())
     val schedule by AlarmScheduler.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
+    val askForNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     val owner = LocalLifecycleOwner.current
     var timeFormatRevision by remember { mutableIntStateOf(0) }
     DisposableEffect(owner, context) {
@@ -80,7 +85,11 @@ fun AlarmSettingsScreen(
                     SettingsSwitchRow(
                         Icons.Filled.Alarm, appString(R.string.text_wake_to_music_alarm_40ab13),
                         appString(R.string.text_fade_in_music_from_your_library_every_day_51b4c6), alarm.enabled,
-                    ) { enabled -> scope.launch { store.setAlarm(enabled, alarm.hour, alarm.minute) } }
+                    ) { enabled ->
+                        // Dismiss is in one, and so is the way to the wake-up screen
+                        if (enabled && Build.VERSION.SDK_INT >= 33) askForNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        scope.launch { store.setAlarm(enabled, alarm.hour, alarm.minute) }
+                    }
                     SettingsRowDivider()
                     SettingsNavRow(Icons.Filled.Alarm, appString(R.string.text_alarm_time_d2dd88), value = alarmTime) {
                         TimePickerDialog(
