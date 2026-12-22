@@ -37,6 +37,31 @@ class AutoMixTest {
         assertTrue(on.clips[1].bassSwap)
         assertEquals(1f, AutoMixPlanner.plan("No matching", songs, data, false).clips[1].speed, 0f)
     }
+    /** How far, in beats of the outgoing song, the two are apart where the transition starts. */
+    private fun apart(project: MixProject, data: Map<String, MixAnalysis>): Float {
+        val (out, next) = project.clips
+        val a = data.getValue(out.song.id)
+        val b = data.getValue(next.song.id)
+        val outgoing = (out.cueInSec + (next.startSec - out.startSec) * out.speed - a.lastBeat) * a.bpm / 60
+        val incoming = (next.cueInSec - b.beatOffset) * b.bpm / 60
+        return max(abs(outgoing - round(outgoing)), abs(incoming - round(incoming)))
+    }
+    @Test fun aTransitionCutShortStillStartsOnTheBeat() {
+        val short = listOf(song("a"), song("b")).map { it.copy(durationSec = 20) }
+        val data = short.associate { it.id to analysis(100f).copy(seconds = 20f, audibleEnd = 20f, lastBeat = 19.77f) }
+        val plan = AutoMixPlanner.plan("Short", short, data)
+        // sixteen beats would be 9.6 of the 20 seconds, and a third of them is eleven beats and a bit
+        assertEquals("11 beats", plan.clips[1].transitionNote.substringBefore(" ·"))
+        assertEquals(11 * .6f, plan.clips[1].fadeInSec, .001f)
+        assertTrue("${apart(plan, data)}", apart(plan, data) < .01f)
+    }
+    @Test fun aDrummerWhoDriftsIsMetWhereTheSongEnds() {
+        val songs = listOf(song("a"), song("b"))
+        val data = songs.associate { it.id to analysis(120f).copy(lastBeat = 179.45f) }
+        val plan = AutoMixPlanner.plan("Live", songs, data)
+        assertEquals(179.45f, plan.clips[0].cueOutSec, .001f)
+        assertTrue("${apart(plan, data)}", apart(plan, data) < .01f)
+    }
     @Test fun arbitraryFftRoundTripsModelSizeWithoutChangingPhase() {
         val n = 7680
         val re = FloatArray(n) { (sin(2 * PI * 131 * it / n) * .3 + cos(2 * PI * 977 * it / n) * .2).toFloat() }

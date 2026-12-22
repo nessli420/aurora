@@ -28,14 +28,16 @@ object AutoMixPlanner {
             }
             val harmony = if (a != null && b != null) harmonicSimilarity(a, b) else 0f
             val beat = if (compatibleTempo) 60f / (b!!.bpm * previous!!.speed) else 0f
-            val beats = if (harmony > .7f) 16 else 8
-            var overlap = if (beat > 0) beat * beats else if (a == null || b == null) 5f else 3f
+            var overlap = if (beat > 0) beat * (if (harmony > .7f) 16 else 8) else if (a == null || b == null) 5f else 3f
             overlap = min(overlap, min(previous?.durationSec?.div(3) ?: 0f, (out - cue) / speed / 3)).coerceAtLeast(0f)
+            // both are on a beat where the outgoing song ends, and so where the next one starts only whole beats before that
+            val beats = if (beat > 0) (overlap / beat + .001f).toInt() else 0
+            if (beats > 0) overlap = beats * beat
             // Anchor the outgoing boundary to its measured beat phase without discarding musical phrases.
             var prev = previous
             if (prev != null && compatibleTempo) {
                 val sourceBeat = 60 / b!!.bpm
-                val aligned = b.beatOffset + floor((prev.cueOutSec - b.beatOffset) / sourceBeat) * sourceBeat
+                val aligned = b.lastBeat + floor((prev.cueOutSec - b.lastBeat) / sourceBeat) * sourceBeat
                 if (aligned > prev.cueInSec + overlap * prev.speed + 1 && prev.cueOutSec - aligned < sourceBeat)
                     prev = prev.copy(cueOutSec = aligned)
             }
@@ -43,7 +45,7 @@ object AutoMixPlanner {
             val note = when {
                 previous == null -> "Opening track"
                 a == null || b == null -> "Gentle fade · analysis unavailable; retry Auto mix to refine"
-                compatibleTempo -> "$beats beats · ${if (abs(speed - 1) > .001f) "tempo matched" else "steady tempo"} · bass exchange"
+                beats > 0 -> "$beats beats · ${if (abs(speed - 1) > .001f) "tempo matched" else "steady tempo"} · bass exchange"
                 else -> "Short smooth fade · different tempos"
             }
             clips += MixClip(song = song, startSec = if (prev == null) 0f else prev.endSec - overlap,
