@@ -48,8 +48,6 @@ import com.aurora.music.data.Place
 import com.aurora.music.data.Places
 import android.Manifest
 import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Place
@@ -223,9 +221,9 @@ private fun PlacesSettings(enabled: Boolean) {
     }
     val background = remember(refresh) { placesStore.permittedInBackground() }
     val requestBackground = rememberPermissionRequest(Manifest.permission.ACCESS_BACKGROUND_LOCATION) { refresh++ }
-    val requestLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+    val requestLocation = rememberPermissionRequest(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION) { granted ->
         refresh++
-        if (result.values.any { it }) scope.launch { container.settingsStore.setInsightsPlaces(true) }
+        if (granted) scope.launch { container.settingsStore.setInsightsPlaces(true) }
         else status = appString(R.string.insights_location_denied)
     }
     var picked by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -246,7 +244,7 @@ private fun PlacesSettings(enabled: Boolean) {
             when {
                 !on -> scope.launch { container.settingsStore.setInsightsPlaces(false) }
                 placesStore.permitted() -> scope.launch { container.settingsStore.setInsightsPlaces(true) }
-                else -> requestLocation.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+                else -> requestLocation()
             }
         }
         Note(appString(R.string.insights_places_guide))
@@ -291,9 +289,9 @@ private fun LocationHistorySettings(enabled: Boolean, onOpenMap: () -> Unit) {
     LaunchedEffect(refresh, enabled) { count = container.listeningDetails.locationCount() }
     val background = remember(refresh) { placesStore.permittedInBackground() }
     val requestBackground = rememberPermissionRequest(Manifest.permission.ACCESS_BACKGROUND_LOCATION) { refresh++ }
-    val requestLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+    val requestLocation = rememberPermissionRequest(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION) { granted ->
         refresh++
-        if (result.values.any { it }) scope.launch { container.settingsStore.setInsightsLocationHistory(true) }
+        if (granted) scope.launch { container.settingsStore.setInsightsLocationHistory(true) }
         else status = appString(R.string.insights_location_denied)
     }
     SettingsGroup {
@@ -302,7 +300,7 @@ private fun LocationHistorySettings(enabled: Boolean, onOpenMap: () -> Unit) {
             when {
                 !on -> scope.launch { container.settingsStore.setInsightsLocationHistory(false) }
                 placesStore.permitted() -> scope.launch { container.settingsStore.setInsightsLocationHistory(true) }
-                else -> requestLocation.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+                else -> requestLocation()
             }
         }
         Note(appString(R.string.insights_location_history_guide))
