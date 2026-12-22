@@ -75,7 +75,7 @@ class ArtworkRepository(
                 return@withLock saveAndOpen(image, original, version, read)
             }
             synchronized(storage) {
-                val freshUntil = runCatching { File(root, "$key.fresh").readText().toLong() }.getOrDefault(0L)
+                val freshUntil = note(key).first
                 if (File(root, "$key.placeholder").isFile && match.isFile) {
                     return@withLock saveAndOpen(image, match.readBytes(), version, read)
                 }
@@ -156,8 +156,31 @@ class ArtworkRepository(
             catch (_: SecurityException) { null }
         }
         if (local != null) return@withContext contentStamp(local)
+        savedStamp(request)?.let { return@withContext it }
         try { open(request) { contentStamp(it.readBytes()) } }
-        catch (_: IOException) { null }
+        catch (_: FileNotFoundException) { null }
+        // the server can't be asked, and the small copy of its last cover is better than none
+        catch (_: IOException) { savedStamp(request, anyAge = true) }
+    }
+
+    // outlives the picture itself, so a small copy is found without fetching the whole cover again
+    private fun savedStamp(request: ArtworkRequest, anyAge: Boolean = false): String? = synchronized(storage) {
+        val key = request.key
+        val (freshUntil, stamp) = note(key)
+        val now = System.currentTimeMillis()
+        val serverArt = request.original?.let(ArtworkUrls::isServerArt) == true
+        if (stamp == null || serverArt && !anyAge && !offline() && freshUntil <= now) return null
+        // [open] is about to swap this one for a cover found since
+        if (File(root, "$key.placeholder").isFile && File(root, "match-${request.matchKey}.img").isFile) return null
+        // writing on every row shown would be a lot, once a day keeps the trim order close enough
+        File(root, "$key.fresh").let { if (now - it.lastModified() > DAY) it.setLastModified(now) }
+        stamp
+    }
+
+    // until when a saved cover counts as current, and the stamp of its bytes; notes of older versions have no stamp
+    private fun note(key: String): Pair<Long, String?> {
+        val lines = runCatching { File(root, "$key.fresh").readLines() }.getOrDefault(emptyList())
+        return (lines.getOrNull(0)?.toLongOrNull() ?: 0L) to lines.getOrNull(1)
     }
 
     private fun fetchImage(url: String): ByteArray? =
@@ -192,7 +215,7 @@ class ArtworkRepository(
         } finally { temporary.delete() }
         _bytes.value += data.size - replaced
         File(root, file.nameWithoutExtension + ".miss").delete()
-        File(root, file.nameWithoutExtension + ".fresh").writeText((System.currentTimeMillis() + ttl).toString())
+        File(root, file.nameWithoutExtension + ".fresh").writeText("${System.currentTimeMillis() + ttl}\n${contentStamp(data)}")
         File(root, file.nameWithoutExtension + ".placeholder").let { if (placeholder) it.writeText("") else it.delete() }
         val opened = read(file)
         // a full trim stats the whole folder under this lock, so not on every save
@@ -212,7 +235,10 @@ class ArtworkRepository(
     }
 
     private fun trim(keep: File? = null) {
-        val files = root.listFiles()?.filter { it.isFile }?.map { it to it.lastModified() }?.sortedBy { it.second }?.map { it.first }.orEmpty()
+        val (notes, pictures) = root.listFiles().orEmpty().partition { it.extension in NOTES }
+        // a few bytes each, so they stay long after their pictures and don't take their places
+        if (notes.size > NOTES_LIMIT) notes.map { it to it.lastModified() }.sortedBy { it.second }.take(notes.size - NOTES_LIMIT / 8 * 7).forEach { it.first.delete() }
+        val files = pictures.filter { it.isFile }.map { it to it.lastModified() }.sortedBy { it.second }.map { it.first }
         var bytes = files.sumOf { it.length() }
         var count = files.size
         // going below the limit keeps a full cache from trimming again on the very next save
@@ -229,9 +255,13 @@ class ArtworkRepository(
     companion object {
         const val LIMIT_BYTES = 64L * 1024 * 1024
         private const val MAX_IMAGE_BYTES = 8 * 1024 * 1024
-        private const val MISS_TTL = 24L * 60 * 60 * 1000
+        private const val DAY = 24L * 60 * 60 * 1000
+        private const val MISS_TTL = DAY
         private const val RETRY_TTL = 60L * 1000
-        private const val SERVER_ART_TTL = 30L * 24 * 60 * 60 * 1000
+        private const val SERVER_ART_TTL = 30 * DAY
+        private val NOTES = setOf("fresh", "miss", "placeholder")
+        // as many as there are small copies
+        private const val NOTES_LIMIT = CoverThumbnails.LIMIT_FILES
         private const val SAVES_PER_TRIM = 32
     }
 }

@@ -3,6 +3,8 @@ package com.aurora.music.data.artwork
 import com.aurora.music.data.ArtistSeparators
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -28,6 +30,20 @@ class ArtworkCacheTrimTest {
         assertTrue(totals.all { it <= ArtworkRepository.LIMIT_BYTES })
         assertTrue(totals.zipWithNext().any { (before, after) -> after < before && after <= ArtworkRepository.LIMIT_BYTES / 8 * 7 })
         assertTrue(File(dir, "${request(8).key}.img").isFile)
+        assertFalse(File(dir, "${request(0).key}.img").exists())
+        assertTrue("what is known about a dropped cover stays", File(dir, "${request(0).key}.fresh").isFile)
+    }
+
+    @Test fun notesTakeNoPlaceFromCovers() = runBlocking {
+        val dir = temp.newFolder("notes")
+        repeat(1300) { i ->
+            File(dir, "old$i.img").writeBytes(byteArrayOf(1))
+            File(dir, "old$i.fresh").writeText("1")
+        }
+        val repo = ArtworkRepository(dir, { ByteArrayInputStream(byteArrayOf(2)) }, Images, offline = { true }, enabled = { false }, separators = { ArtistSeparators() })
+        // the look at a full folder happens on every thirty-second save
+        repeat(32) { repo.open(request(it)) { } }
+        assertEquals(1332, dir.list()!!.count { it.endsWith(".img") })
     }
 
     @Test fun anUnchangedCoverIsNotWrittenAgain() = runBlocking {

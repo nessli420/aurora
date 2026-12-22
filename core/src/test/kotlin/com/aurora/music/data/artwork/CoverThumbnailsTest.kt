@@ -2,6 +2,10 @@ package com.aurora.music.data.artwork
 
 import com.aurora.music.data.ArtistSeparators
 import kotlinx.coroutines.runBlocking
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -13,6 +17,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.ByteArrayInputStream
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
 
 class CoverThumbnailsTest {
@@ -86,6 +91,70 @@ class CoverThumbnailsTest {
         assertNotEquals(first, thumbs.stamp(uri))
         // checking an embedded cover saves nothing and takes no shared lock
         assertTrue(art.list().orEmpty().isEmpty())
+    }
+
+    @Test fun aServerCoverIsNotFetchedAgainToFindItsSmallCopy() = runBlocking {
+        var payload = byteArrayOf(1, 2, 3)
+        var down = false
+        var offline = false
+        val requests = AtomicInteger()
+        val http = OkHttpClient.Builder().addInterceptor { chain ->
+            requests.incrementAndGet()
+            if (down) throw IOException("no route")
+            Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200).message("OK").body(payload.toResponseBody()).build()
+        }.build()
+        val art = temp.newFolder("art")
+        val repo = ArtworkRepository(art, { null }, Images, offline = { offline }, enabled = { false }, separators = { ArtistSeparators() }, http = http)
+        val thumbs = CoverThumbnails(temp.newFolder("thumbs"), repo)
+        val uri = ArtworkUrls.subsonicCover("https://server/rest/getCoverArt.view?id=one", "Artist", "Album")
+        val key = ArtworkUrls.decode(uri)!!.key
+        val image = File(art, "$key.img")
+        val note = File(art, "$key.fresh")
+        val first = thumbs.stamp(uri)
+        assertNotNull(first)
+
+        assertTrue(image.delete())
+        assertEquals(first, thumbs.stamp(uri))
+        assertEquals("the full cover stays where it is", 1, requests.get())
+
+        // a month later the server is asked again, and what it had last still shows while it can't answer
+        val old = "1\n" + note.readLines()[1]
+        note.writeText(old)
+        down = true
+        assertEquals(first, thumbs.stamp(uri))
+        assertEquals(2, requests.get())
+        offline = true
+        assertEquals(first, thumbs.stamp(uri))
+        assertEquals(2, requests.get())
+        down = false; offline = false
+        payload = byteArrayOf(4)
+        assertNotEquals(first, thumbs.stamp(uri))
+        assertEquals(3, requests.get())
+
+        // notes from before they held a stamp
+        note.writeText(note.readLines()[0])
+        assertEquals(contentStamp(payload), thumbs.stamp(uri))
+        assertEquals("the picture is still here and current", 3, requests.get())
+        assertTrue(image.delete())
+        assertEquals(contentStamp(payload), thumbs.stamp(uri))
+        assertEquals(4, requests.get())
+    }
+
+    @Test fun aCoverFoundLaterReplacesThePlaceholdersStamp() = runBlocking {
+        val art = temp.newFolder("art")
+        val placeholders = object : ArtworkImages {
+            override fun size(bytes: ByteArray): Pair<Int, Int> = 1 to 1
+            override fun isPlaceholder(bytes: ByteArray) = bytes.size == 1
+        }
+        val http = OkHttpClient.Builder().addInterceptor { chain ->
+            Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200).message("OK").body(byteArrayOf(0).toResponseBody()).build()
+        }.build()
+        val repo = ArtworkRepository(art, { null }, placeholders, offline = { false }, enabled = { false }, separators = { ArtistSeparators() }, http = http)
+        val request = ArtworkRequest("Artist", "Album", original = "https://server/rest/getCoverArt.view?id=one")
+        assertEquals(contentStamp(byteArrayOf(0)), repo.stamp(request))
+        val found = byteArrayOf(5, 6)
+        File(art, "match-${request.matchKey}.img").writeBytes(found)
+        assertEquals(contentStamp(found), repo.stamp(request))
     }
 
     @Test fun savedCopiesAreFoundAgain() {
