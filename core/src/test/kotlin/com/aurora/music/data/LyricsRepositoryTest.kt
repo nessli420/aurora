@@ -27,9 +27,9 @@ import java.util.concurrent.TimeUnit
 
 class LyricsRepositoryTest {
     private val song = Song("song", "FRIDAY", "First, Second & Third", "Album", "", 180)
-    private fun result(artist: String, title: String = "friday", synced: Boolean = true) = Gson().toJson(mapOf(
-        "trackName" to title, "artistName" to artist, "duration" to 180,
-        "syncedLyrics" to if (synced) "[00:01.00]Found lyrics" else null,
+    private fun result(artist: String, title: String = "friday", synced: Boolean = true, seconds: Int = 180, timed: String = "[00:01.00]Found lyrics") = Gson().toJson(mapOf(
+        "trackName" to title, "artistName" to artist, "duration" to seconds,
+        "syncedLyrics" to if (synced) timed else null,
         "plainLyrics" to "Plain lyrics",
     ))
 
@@ -150,6 +150,13 @@ class LyricsRepositoryTest {
             }.lyricsFor(song)
             assertEquals(withSynced, lyrics!!.synced)
         }
+    }
+
+    @Test fun anEntryThatCannotBeReadDoesNotHideTheNextOne() = runBlocking {
+        val lyrics = repository(mutableListOf()) { url ->
+            if (url.encodedPath.endsWith("search")) "[${result(song.artist, timed = "[00:01.00]".repeat(5_000))},${result(song.artist, seconds = 182)}]" else null
+        }.lyricsFor(song)
+        assertEquals("Found lyrics", lyrics!!.lines.single().text)
     }
 
     @Test fun cleanedTitleIsRetriedForSecondaryArtist() = runBlocking {

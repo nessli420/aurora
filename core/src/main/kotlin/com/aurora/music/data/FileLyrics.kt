@@ -32,7 +32,7 @@ object FileLyrics {
     fun read(file: File): Lyrics? {
         val sidecar = sidecar(file)?.let { runCatching { fromText(decode(it.readBytes()), "LRC file") }.getOrNull() }
         if (sidecar?.synced == true) return sidecar
-        val tagged = runCatching { AudioFileIO.read(file).tag }.getOrNull()?.let(::fromTag)
+        val tagged = runCatching { AudioFileIO.read(file).tag?.let(::fromTag) }.getOrNull()
         return if (tagged?.synced == true) tagged else sidecar ?: tagged
     }
 

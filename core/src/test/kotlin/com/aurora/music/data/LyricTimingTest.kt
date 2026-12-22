@@ -22,6 +22,15 @@ class LyricTimingTest {
     }
 
     @Test
+    fun aLineWithThousandsOfTimesNeitherOverflowsNorFillsTheMemory() {
+        assertEquals(listOf("x"), LyricsRepository.parseLrc("[00:01.00]".repeat(5_000) + "x").map { it.text }.distinct())
+        val words = (0 until 20_000).joinToString("") { "<00:01.00>la " }
+        val lines = LyricsRepository.parseLrc("[00:01.00]".repeat(500) + words + "\n[00:09.00]Next")
+        assertTrue(lines.sumOf { it.words.size } <= 100_000)
+        assertEquals("Next", lines.last().text)
+    }
+
+    @Test
     fun theOffsetMovesLinesAndWords() {
         assertEquals(9500L, LyricsRepository.parseLrc("[offset:+500]\n[00:10.00]Hi").single().startMs)
         assertEquals(10250L, LyricsRepository.parseLrc("[00:10.00]Hi\n[OFFSET: -250]").single().startMs)

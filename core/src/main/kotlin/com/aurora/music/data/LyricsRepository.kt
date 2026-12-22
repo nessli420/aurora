@@ -192,8 +192,9 @@ class LyricsRepository(
         return s
     }
 
+    // anybody can upload there, so an entry that breaks the parser is only skipped
     private fun syncedFrom(dto: LrcLibDto): Lyrics? =
-        dto.syncedLyrics?.takeIf { it.isNotBlank() }?.let { parseLrc(it).takeIf { lines -> lines.any { line -> line.text.isNotBlank() } } }
+        dto.syncedLyrics?.takeIf { it.isNotBlank() }?.let { runCatching { parseLrc(it) }.getOrNull() }?.takeIf { lines -> lines.any { it.text.isNotBlank() } }
             ?.let { Lyrics(it, true, "LRCLIB") }
 
     private fun lyricsFrom(dto: LrcLibDto): Lyrics? {
@@ -250,13 +251,17 @@ class LyricsRepository(
 
     companion object {
         private const val MISS_TTL_MS = 10 * 60_000L
+        // a chorus line can carry a time for every repeat, but not thousands of them
+        private const val MOST_STARTS = 200
+        private const val MOST_COPIES = 50_000
         private val MARKS = Regex("""\p{M}+""")
         private val NON_WORD = Regex("""[^\p{L}\p{N}]+""")
 
         private fun enc(s: String): String = URLEncoder.encode(s, "UTF-8")
 
         private val TAG = Regex("""\[(\d+):(\d{1,2})(?:[.:](\d{1,3}))?]""")
-        private val LEADING_TAGS = Regex("""^(?:\s*\[\d+:\d{1,2}(?:[.:]\d{1,3})?])+""")
+        // possessive, because backtracking through a long row of tags overflows the stack
+        private val LEADING_TAGS = Regex("""^(?:\s*+\[\d++:\d{1,2}+(?:[.:]\d{1,3}+)?])++""")
         // positive means sooner
         private val OFFSET_TAG = Regex("""^\s*\[offset:\s*([+-]?\d{1,6})\s*]""", RegexOption.IGNORE_CASE)
         private val WORD_TAG = Regex("""[<\[](\d+):(\d{1,2})(?:[.:](\d{1,3}))?[>\]]""")
@@ -272,16 +277,18 @@ class LyricsRepository(
         fun parseLrc(lrc: String): List<LyricLine> {
             val out = mutableListOf<LyricLine>()
             var offset = 0L
+            var copies = 0
             lrc.lineSequence().forEach { raw ->
                 OFFSET_TAG.find(raw)?.let { offset = it.groupValues[1].toLong(); return@forEach }
                 val lead = LEADING_TAGS.find(raw) ?: return@forEach
                 val body = raw.substring(lead.range.last + 1)
-                val starts = TAG.findAll(lead.value).map(::tagMs).toList()
+                val starts = TAG.findAll(lead.value).map(::tagMs).take(MOST_STARTS).toList()
                 val first = timedLine(starts.first(), body)
-                starts.forEach { ms ->
-                    val shift = ms - first.startMs
-                    out += first.copy(timeSec = (ms / 1000).toInt(), startMs = ms,
-                        words = first.words.map { it.copy(startMs = it.startMs + shift, endMs = if (it.endMs < 0) -1 else it.endMs + shift) })
+                out += first
+                for (ms in starts.drop(1)) {
+                    copies += first.words.size + 1
+                    if (copies > MOST_COPIES) break
+                    out += first.sooner(first.startMs - ms)
                 }
             }
             return (if (offset == 0L) out else out.map { it.sooner(offset) }).sortedBy { it.startMs }
