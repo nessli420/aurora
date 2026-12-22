@@ -81,8 +81,8 @@ class DesktopSettings(private val dataStore: DataStore<Preferences>) {
     suspend fun setMusicFolders(folders: List<String>) = dataStore.edit { it[MUSIC_FOLDERS] = gson.toJson(normalize(folders)) }
     suspend fun addMusicFolder(folder: String) = dataStore.edit { it[MUSIC_FOLDERS] = gson.toJson(normalize(parseFolders(it[MUSIC_FOLDERS]) + folder)) }
     suspend fun removeMusicFolder(folder: String) = dataStore.edit { p ->
-        val removed = normalize(listOf(folder)).firstOrNull()
-        p[MUSIC_FOLDERS] = gson.toJson(parseFolders(p[MUSIC_FOLDERS]).filterNot { it.equals(removed, ignoreCase = true) })
+        val removed = normalize(listOf(folder)).firstOrNull()?.let(::pathKey)
+        p[MUSIC_FOLDERS] = gson.toJson(parseFolders(p[MUSIC_FOLDERS]).filterNot { pathKey(it) == removed })
     }
 
     suspend fun setWindow(placement: WindowPlacement) = dataStore.edit {
@@ -107,7 +107,7 @@ class DesktopSettings(private val dataStore: DataStore<Preferences>) {
     }.getOrDefault(emptyList())
 
     private fun normalize(folders: List<String>): List<String> = folders.map(String::trim).filter(String::isNotEmpty)
-        .map { File(it).absoluteFile.normalize().path }.distinctBy { it.lowercase() }
+        .map { File(it).absoluteFile.normalize().path }.distinctBy(::pathKey)
 
     companion object {
         const val DEFAULT_BUFFER_MS = 400

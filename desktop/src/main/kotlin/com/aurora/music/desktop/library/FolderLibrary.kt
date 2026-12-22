@@ -8,6 +8,7 @@ import com.aurora.music.data.LocalCatalogIndex
 import com.aurora.music.desktop.audio.decode.FfmpegDecoder
 import com.aurora.music.desktop.audio.decode.ProbeResult
 import com.aurora.music.desktop.audio.decode.SampleKind
+import com.aurora.music.desktop.platform.pathKey
 import com.aurora.music.model.Album
 import com.aurora.music.model.Artist
 import com.aurora.music.model.Song
@@ -141,12 +142,12 @@ class FolderLibrary(
         songsByArtistId(artistId).map { it.albumId }.distinct().mapNotNull { id -> albums.firstOrNull { it.id == id } }
 
     private suspend fun configured(): List<String> =
-        folders().map { File(it).absoluteFile.normalize().path }.distinctBy { it.lowercase(Locale.ROOT) }
+        folders().map { File(it).absoluteFile.normalize().path }.distinctBy(::pathKey)
 
     private suspend fun scan(previous: List<IndexedTrack>, previousCues: List<IndexedCue>, separators: ArtistSeparators,
         indexedFolders: List<String>? = null, quiet: Boolean = false) = withContext(Dispatchers.IO) {
         val roots = configured()
-        val known = previous.associateBy { key(it.path) }
+        val known = previous.associateBy { pathKey(it.path) }
         if (!quiet) _scan.value = LibraryScan(running = true)
         try {
             val (available, missing) = roots.partition { isThere(it, previous) }
@@ -157,15 +158,15 @@ class FolderLibrary(
             val found = coroutineScope {
                 files.songs.map { (file, attributes) ->
                     async(prober) {
-                        entry(file, attributes, known[key(file.path)], present).also { if (!quiet) _scan.update { it.copy(scanned = it.scanned + 1) } }
+                        entry(file, attributes, known[pathKey(file.path)], present).also { if (!quiet) _scan.update { it.copy(scanned = it.scanned + 1) } }
                     }
                 }.awaitAll()
             }.filterNotNull()
             scannedAt = System.nanoTime()
             // keep what is on unplugged drives and in folders that can't be read right now until they return
-            val away = (missing + files.unread).mapTo(HashSet(), ::key)
-            val read = (found.map { it.path } + foundCues.map { it.path }).mapTo(HashSet(), ::key)
-            fun kept(path: String) = away.isNotEmpty() && key(path) !in read && upwards(path).any(away::contains)
+            val away = (missing + files.unread).mapTo(HashSet(), ::pathKey)
+            val read = (found.map { it.path } + foundCues.map { it.path }).mapTo(HashSet(), ::pathKey)
+            fun kept(path: String) = away.isNotEmpty() && pathKey(path) !in read && upwards(path).any(away::contains)
             val next = found + previous.filter { kept(it.path) }
             val nextCues = foundCues + previousCues.filter { kept(it.path) }
             val changed = next.toSet() != tracks.toSet() || nextCues.toSet() != cues.toSet()
@@ -188,7 +189,7 @@ class FolderLibrary(
     // the folder a drive is mounted on is still there without the drive, but empty
     private fun isThere(root: String, previous: List<IndexedTrack>): Boolean {
         val folder = File(root).takeIf(File::isDirectory) ?: return false
-        return folder.list()?.isEmpty() != true || previous.none { key(root) in upwards(it.path) }
+        return folder.list()?.isEmpty() != true || previous.none { pathKey(root) in upwards(it.path) }
     }
 
     private class AudioFiles {
@@ -321,7 +322,8 @@ class FolderLibrary(
 
     private fun publish(entries: List<IndexedTrack>, sheets: List<IndexedCue>, separators: ArtistSeparators) {
         val folderArt = HashMap<String, String>()
-        val whole = entries.map { it to song(it, folderArt) }
+        val ids = songIds(entries.map { it.path })
+        val whole = entries.map { it to song(it, ids.getValue(it.path), folderArt) }
         val parts = CueSheets.split(whole.map { it.second }, sheets.groupBy({ CueSheets.dirKey(File(it.path).parent.orEmpty()) }) { CueSheets.parse(it.text) })
         val split = parts.mapTo(HashSet()) { it.whole.id }
         val trackOf = whole.filter { it.second.id in split }.associate { it.second.id to it.first }
@@ -357,10 +359,15 @@ class FolderLibrary(
         )
     }
 
-    private fun song(track: IndexedTrack, folderArt: MutableMap<String, String>): Song {
+    // likes, playlists and history know a song by its path in lower case. where that is the same for two, the second adds how it is written
+    internal fun songIds(paths: List<String>): Map<String, String> {
+        val taken = HashSet<String>()
+        return paths.toSortedSet().associateWith { path -> "local-" + sha1(key(path).let { if (taken.add(it)) it else "$it\u0000$path" }.toByteArray()) }
+    }
+
+    private fun song(track: IndexedTrack, id: String, folderArt: MutableMap<String, String>): Song {
         val file = File(track.path)
         val folder = file.parent.orEmpty()
-        val id = "local-" + sha1(key(track.path).toByteArray())
         val album = track.album.clean() ?: file.parentFile?.name.clean() ?: UNKNOWN_ALBUM
         val owner = track.albumArtist.clean()?.lowercase(Locale.ROOT) ?: key(albumFolder(file))
         val dsd = track.codec.startsWith("dsd_")
@@ -435,7 +442,7 @@ class FolderLibrary(
         fun dirKey(dir: String): String = "$ROOT/" + dir.replace('\\', '/').trim('/')
 
         // itself and every folder it is in
-        fun upwards(path: String): Sequence<String> = generateSequence(File(path)) { it.parentFile }.map { key(it.path) }
+        fun upwards(path: String): Sequence<String> = generateSequence(File(path)) { it.parentFile }.map { pathKey(it.path) }
 
         fun sha1(bytes: ByteArray): String = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-1").digest(bytes))
 

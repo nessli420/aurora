@@ -397,6 +397,16 @@ class FolderLibraryTest {
         assertTrue(asked.toString(), asked.isNotEmpty() && asked.none { it.startsWith("window") })
     }
 
+    @Test fun songsKeepTheirIdsAndOnesThatDifferOnlyInCapitalsGetTheirOwn() {
+        val library = library(music)
+        val alone = library.songIds(listOf("/music/live/intro.flac")).values.single()
+        val both = library.songIds(listOf("/music/live/intro.flac", "/music/Live/Intro.flac"))
+        assertEquals(alone, library.songIds(listOf("/music/Live/Intro.flac")).values.single())
+        assertEquals(alone, both["/music/Live/Intro.flac"])
+        assertEquals(2, both.values.toSet().size)
+        assertEquals(both, library.songIds(both.keys.reversed()))
+    }
+
     @Test fun closeInterruptsProbesInFlightWithoutWritingAPartialIndex() = runBlocking {
         val started = CountDownLatch(1)
         val active = AtomicInteger()
