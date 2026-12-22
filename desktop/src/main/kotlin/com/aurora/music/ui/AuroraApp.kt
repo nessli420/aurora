@@ -662,6 +662,12 @@ private fun Shell(
     // a tap jumps, a held key scrubs at a steady rate; repeats arrive faster than the engine reports the new position,
     // so they step on from the last target, and the engine gets at most one seek per interval with the latest target
     val keySeek = remember { object { var target = 0f; var at = 0L; var sentAt = 0L; var song = ""; var pending: kotlinx.coroutines.Job? = null } }
+    // these lie over the pages, so a page opened by its shortcut would stay out of sight
+    fun uncoverPages() {
+        showMix = false
+        showShortcuts = false
+        if (whatsNew != null && !whatsNewTrying) closeWhatsNew()
+    }
     val onShortcut by rememberUpdatedState<(Shortcut) -> Unit> { shortcut ->
         val hasTrack = playerState.hasTrack
         val seekBy = { direction: Int ->
@@ -692,6 +698,7 @@ private fun Shell(
             Shortcut.SHUFFLE -> player.toggleShuffle()
             Shortcut.REPEAT -> player.cycleRepeat()
             Shortcut.SETTINGS -> if (showChrome) {
+                uncoverPages()
                 player.setExpanded(false)
                 showVisualizer = false
                 navController.navigate(Routes.SETTINGS) { launchSingleTop = true }
@@ -699,6 +706,7 @@ private fun Shell(
             Shortcut.SHORTCUTS -> showShortcuts = !showShortcuts
             Shortcut.LIKE -> if (hasTrack) player.toggleLikeCurrent()
             Shortcut.SEARCH -> if (showChrome) {
+                uncoverPages()
                 player.setExpanded(false)
                 showVisualizer = false
                 searchCalls++

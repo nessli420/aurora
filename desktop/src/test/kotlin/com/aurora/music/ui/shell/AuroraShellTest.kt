@@ -99,6 +99,34 @@ class AuroraShellTest {
         }
     }
 
+    @Test fun aPageOpenedByItsShortcutIsNotHiddenBehindTheMixStudioOrTheTour() {
+        localScene("covered").use { scene ->
+            scene.awaitRoute(Routes.HOME)
+            scene.navigate(Routes.LIBRARY)
+            val studio = appString(R.string.text_make_room_for_your_own_mix_7600ed)
+            scene.click(appString(R.string.text_mix_studio_668363))
+            assertTrue(scene.shows(studio))
+            scene.press(Shortcut.SETTINGS)
+            assertEquals(Routes.SETTINGS, scene.route)
+            assertFalse(scene.shows(studio))
+
+            val tour = appString(R.string.whats_new_start)
+            WhatsNewLauncher.open(WhatsNewCatalog.releases.first().version)
+            scene.settle()
+            assertTrue(scene.shows(tour))
+            scene.press(Shortcut.SEARCH)
+            assertEquals(Routes.SEARCH, scene.route)
+            assertFalse(scene.shows(tour))
+
+            val keys = appString(R.string.shortcuts_title)
+            scene.press(Shortcut.SHORTCUTS)
+            assertTrue(scene.shows(keys))
+            scene.press(Shortcut.SETTINGS)
+            assertEquals(Routes.SETTINGS, scene.route)
+            assertFalse(scene.shows(keys))
+        }
+    }
+
     // the shell's own state carries no position, so a key seek must start from the live one
     @Test fun seekShortcutStepsFromTheLivePosition() {
         localScene("seek").use { scene ->
