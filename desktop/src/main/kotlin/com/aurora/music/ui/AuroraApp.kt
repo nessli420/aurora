@@ -319,6 +319,7 @@ private fun Shell(
     val savedSessions by store.savedSessions.collectAsStateWithLifecycle(initialValue = emptyList())
     val downloadsMap by container.downloadManager.downloads.collectAsStateWithLifecycle()
     val localMode = session?.type == ServerType.LOCAL
+    val onlyDevice by container.onlyDevice.collectAsStateWithLifecycle()
     // equal appearances keep one instance, so the nav graph builder that captures it stays the same
     val profileAppearance = rememberProfileAppearance(session).let { remember(it) { it } }
     val currentServer = session?.server ?: ""
@@ -782,7 +783,7 @@ private fun Shell(
             LaunchedEffect(kind, id) { detailVM.load(kind, id) }
             val detailState by detailVM.state.collectAsStateWithLifecycle()
             val account = remember(session) { session?.accountKey() }
-            val playlist = if (kind == "playlist" && account != null && !localMode && sessionReady == true &&
+            val playlist = if (kind == "playlist" && account != null && !onlyDevice && sessionReady == true &&
                 (!offlineMode || repository.isActivePlaylistDownload(id))) AutoDownloadPlaylist(account, id) else null
             val autoDownloadEnabled = if (playlist != null) {
                 val subscriptions by store.autoDownloadPlaylists.collectAsStateWithLifecycle(initialValue = null)
@@ -871,7 +872,7 @@ private fun Shell(
                     }
                 },
                 onLoadMore = { detailVM.loadMore() },
-                canDownload = !localMode,
+                canDownload = !onlyDevice,
                 isPinned = pins.any { it.id == id && it.kind == kind },
                 onTogglePin = {
                     val info = detailState.data?.info
@@ -1421,7 +1422,7 @@ private fun Shell(
                                     downloadedIds = downloadedIds,
                                     onDownload = onDownload,
                                     onRemoveDownload = onRemoveDownload,
-                                    canDownload = !localMode,
+                                    canDownload = !onlyDevice,
                                     recentSearches = recentSearches,
                                     onRecentClick = searchVM::recall,
                                     onRemoveRecent = { searchVM.removeRecent(it) },
@@ -1530,7 +1531,7 @@ private fun Shell(
                                                         } else confirm(appString(R.string.playlist_delete_failed))
                                                     }
                                                 },
-                                                canDownload = !localMode,
+                                                canDownload = !onlyDevice,
                                                 pins = remember(pins, libraryState.playlists) { pins.current(libraryState.playlists, ::playlistCountLabel) },
                                                 onLoadMoreSongs = libraryVM::loadMoreSongs,
                                                 onAllSongs = libraryVM::allSongs,
@@ -1603,7 +1604,7 @@ private fun Shell(
                                     downloadedIds = downloadedIds,
                                     onDownload = onDownload,
                                     onRemoveDownload = onRemoveDownload,
-                                    canDownload = !localMode,
+                                    canDownload = !onlyDevice,
                                 )
                             }
                             composable(Routes.SMART_EDIT, arguments = listOf(navArgument("id") { defaultValue = "" })) { entry ->

@@ -1,5 +1,6 @@
 package com.aurora.music.data.container
 
+import com.aurora.music.data.MERGE_NONE
 import com.aurora.music.data.MediaBackend
 import com.aurora.music.data.ServerType
 import com.aurora.music.data.Session
@@ -7,6 +8,7 @@ import com.aurora.music.data.accountKey
 import com.aurora.music.data.settings.AccountSettings
 import com.aurora.music.data.settings.LibrarySettings
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,6 +16,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 
 class SessionCoordinator(
@@ -30,10 +34,12 @@ class SessionCoordinator(
     private val beforeRebuild: suspend (Session?) -> Unit = {},
     // null means every account builds a backend, so ready follows the session alone
     private val supports: ((Session) -> Boolean)? = null,
+    private val offlineMode: Flow<Boolean> = flowOf(false),
 ) {
     @Volatile private var unifiedLibrary: Boolean = false
     @Volatile private var mergeSourceKeys: Set<String> = emptySet()
     @Volatile private var mergeLocal: Boolean = true
+    @Volatile private var offline: Boolean = false
     @Volatile var lastSession: Session? = null
         private set
     @Volatile private var lastAccountKey: String? = null
@@ -52,6 +58,14 @@ class SessionCoordinator(
     private val _libraryReload = MutableStateFlow(0)
     val libraryReload: StateFlow<Int> = _libraryReload.asStateFlow()
 
+    // the device's own account with no server merged into it, so there is nothing to stream or download
+    private val _onlyDevice = MutableStateFlow(false)
+    val onlyDevice: StateFlow<Boolean> = _onlyDevice.asStateFlow()
+
+    // offline mode keeps the device's own files when its account leads, so it leaves out the servers merged into it instead
+    val serversLeftOut: Boolean get() = leavesServersOut(lastSession) && !_onlyDevice.value
+    private fun leavesServersOut(session: Session?) = offline && unifiedLibrary && session?.type == ServerType.LOCAL
+
     fun reloadLibrary() { _libraryReload.value++ }
 
     fun isActive(session: Session): Boolean = lastSession?.accountKey() == session.accountKey() ||
@@ -63,8 +77,11 @@ class SessionCoordinator(
             var previous: MergeState? = null
             // one collector, so launch builds once with the merge settings already known
             combine(accounts.session.distinctUntilChanged(), library.unifiedLibrary.distinctUntilChanged(),
-                library.mergeSources.distinctUntilChanged(), library.mergeLocal.distinctUntilChanged(), ::MergeState)
-                .distinctUntilChanged().collect { current ->
+                library.mergeSources.distinctUntilChanged(), library.mergeLocal.distinctUntilChanged(),
+                offlineMode.distinctUntilChanged().onEach { offline = it }) { session, unified, merge, withLocal, offline ->
+                // every other account keeps its sources and lists its downloads instead
+                MergeState(session, unified, merge, withLocal, offline && unified && session?.type == ServerType.LOCAL)
+            }.distinctUntilChanged().collect { current ->
                     val (session, unified, merge, withLocal) = current
                     val last = previous
                     previous = current
@@ -103,10 +120,11 @@ class SessionCoordinator(
 
     suspend fun rebuildBackend() {
         val session = lastSession
-        setBackend(session?.let {
-            val saved = runCatching { accounts.savedSessions.first() }.getOrDefault(emptyList())
-            buildActive(it, unifiedLibrary, mergeSourceKeys, saved, mergeLocal)
-        })
+        val saved = if (session == null) emptyList() else runCatching { accounts.savedSessions.first() }.getOrDefault(emptyList())
+        _onlyDevice.value = session?.type == ServerType.LOCAL && saved.none {
+            it.type != ServerType.LOCAL && it.type.supportsMergedLibrary && isActive(it) && supports?.invoke(it) != false
+        }
+        setBackend(session?.let { buildActive(it, unifiedLibrary, if (leavesServersOut(it)) setOf(MERGE_NONE) else mergeSourceKeys, saved, mergeLocal) })
     }
 
     suspend fun applySession(session: Session) {
@@ -130,4 +148,4 @@ class SessionCoordinator(
     }
 }
 
-private data class MergeState(val session: Session?, val unified: Boolean, val merge: Set<String>, val withLocal: Boolean)
+private data class MergeState(val session: Session?, val unified: Boolean, val merge: Set<String>, val withLocal: Boolean, val withoutServers: Boolean)

@@ -140,9 +140,12 @@ class MusicRepository(
     private val onPlaylistDeleted: suspend (account: String, id: String) -> Unit = { _, _ -> },
     private val localPlaybackCopy: (Song) -> Song? = { null },
     private val unsentPlaces: UnsentPlaces? = null,
+    // offline mode while the device's own library leads: its files stay, and of the servers merged into it only what was downloaded
+    private val serversLeftOut: () -> Boolean = { false },
 ) {
     private val backend: MediaBackend? get() = backendProvider()
     private val offline: Boolean get() = offlineProvider() && backend?.supportsOfflineBrowsing != true
+    private val everyDownload: Boolean get() = offline || serversLeftOut()
     val isOffline: Boolean get() = offline
     private data class CollectionKey(val source: MediaBackend, val kind: String, val id: String)
     private val collectionIdentities = LinkedHashMap<CollectionKey, PlaybackCollectionIdentity>()
@@ -240,11 +243,11 @@ class MusicRepository(
         return DownloadOwner(source.playbackSourceIdentity(Song(id, "", "", "", "", 0))?.providerId, source.session.server)
     }
 
-    private fun ownsDownload(download: DownloadedSong): Boolean = offline ||
+    private fun ownsDownload(download: DownloadedSong): Boolean = everyDownload ||
         sourceOwner(download.id)?.matches(
             DownloadOwner(download.playbackSource?.providerId, download.serverId.orEmpty())) == true
 
-    private fun ownsCollection(collection: DownloadedCollection): Boolean = offline || belongsToActiveSource(collection)
+    private fun ownsCollection(collection: DownloadedCollection): Boolean = everyDownload || belongsToActiveSource(collection)
 
     fun isActivePlaylistDownload(id: String): Boolean =
         downloadManager.collections.value.any { it.id == id && it.kind == "playlist" && belongsToActiveSource(it) }
@@ -653,7 +656,7 @@ class MusicRepository(
             val requestedProvider = source?.playbackSourceIdentity(song.copy(playbackSource = null, streamUrl = ""))?.providerId
             val sameSource = if (storedProvider != null) storedProvider == requestedProvider
                 else !download.serverId.isNullOrBlank() && download.serverId == source?.session?.server
-            if (offline || sameSource) return@withContext artwork(song)
+            if (everyDownload || sameSource) return@withContext artwork(song)
         }
         if (offline) return@withContext (offlineSongs() + cachedSongs()).firstOrNull { it.id == id }
         if (source == null) return@withContext null
@@ -1024,7 +1027,8 @@ class MusicRepository(
                 tracks,
             )
         }
-        if (offline) {
+        if (!offline) backend?.let { onlineDetail(it, kind, id) }?.let { return it }
+        if (everyDownload) {
             return when (kind) {
                 "liked" -> offlineLiked(id).let { tracks ->
                     DetailData(DetailInfo("Liked Songs", "${tracks.size} downloaded songs you love", "",
@@ -1056,7 +1060,7 @@ class MusicRepository(
                 else -> null
             }
         }
-        return backend?.let { onlineDetail(it, kind, id) }
+        return null
     }
 
     private suspend fun onlineDetail(source: MediaBackend, kind: String, id: String): DetailData? {
@@ -1094,7 +1098,7 @@ class MusicRepository(
 
     suspend fun collectionOffline(kind: String, id: String, detail: DetailData, account: String?): PlaylistOffline = withContext(mapping) {
         val source = backend?.takeIf { account == null || it.session.accountKey() == account }
-        val offlineView = offline
+        val offlineView = everyDownload
         var listingFailed = false
         val tracks = if (source == null || offlineView || detail.tracks.size >= detail.info.songCount || savedMix(kind, id) != null)
             detail.tracks
@@ -1119,7 +1123,7 @@ class MusicRepository(
         } else tracks
         val batch = OfflineBatchKey(account ?: source?.session?.accountKey().orEmpty(), kind, id)
         PlaylistOffline(songs, detail.info.songCount, listingFailed, downloadManager, source.takeUnless { offlineView }, localPlaybackCopy, batchKey = batch, info = detail.info) {
-            source != null && backend === source && !offline
+            source != null && backend === source && !everyDownload
         }
     }
 
@@ -1127,7 +1131,7 @@ class MusicRepository(
 
     // everything the page of a collection lists once all of it is loaded, with the songs hidden there
     suspend fun allTracks(kind: String, id: String): List<Song> = withContext(mapping) {
-        if (offline || kind == "smart" || kind == com.aurora.music.foryou.MIX_KIND || savedMix(kind, id) != null) detail(kind, id)?.tracks.orEmpty()
+        if (everyDownload || kind == "smart" || kind == com.aurora.music.foryou.MIX_KIND || savedMix(kind, id) != null) detail(kind, id)?.tracks.orEmpty()
         else sourceSongs { it.collectionTracks(kind, id) }
     }
 

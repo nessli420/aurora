@@ -4,6 +4,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.aurora.music.data.LocalBackend
 import com.aurora.music.data.LocalCatalog
 import com.aurora.music.data.LocalStore
+import com.aurora.music.data.MERGE_NONE
 import com.aurora.music.data.MediaBackend
 import com.aurora.music.data.ServerType
 import com.aurora.music.data.Session
@@ -47,6 +48,7 @@ class SessionCoordinatorTest {
     private val a = Session("http://127.0.0.1:9", "alice", "salt", "token")
     private val b = Session("http://127.0.0.1:10", "bob", "salt", "token")
     private val c = Session("http://127.0.0.1:11", "carol", "salt", "token")
+    private val device = Session("On this device", "Local Library", "", "local", ServerType.LOCAL)
 
     private class Build(val session: Session, val unified: Boolean, val mergeKeys: Set<String>, val withLocal: Boolean = true)
     private val builds = CopyOnWriteArrayList<Build>()
@@ -60,7 +62,7 @@ class SessionCoordinatorTest {
         build: (Session) -> MediaBackend? = { LocalBackend(catalog, localStore, it) },
     ) = SessionCoordinator(store, store, scope, { session, unified, mergeKeys, _, withLocal -> builds += Build(session, unified, mergeKeys, withLocal); build(session) },
         backend = { backend }, setBackend = { backend = it }, rememberRestored = { restored += it }, rememberApplied = {},
-        onAccountChanged = { accountChanges += it }, forgetLibrary = { forgotten.incrementAndGet() }, supports = supports)
+        onAccountChanged = { accountChanges += it }, forgetLibrary = { forgotten.incrementAndGet() }, supports = supports, offlineMode = store.offlineMode)
 
     @After fun tearDown() {
         scope.cancel()
@@ -123,14 +125,72 @@ class SessionCoordinatorTest {
         val sessions = coordinator().also { it.start() }
         until { accountChanges.size == 1 }
         assertTrue(builds.single().withLocal)
-        val local = Session("On this device", "Local Library", "", "local", ServerType.LOCAL)
-        assertTrue(sessions.isActive(local))
+        assertTrue(sessions.isActive(device))
         store.setMergeLocal(false)
         until { forgotten.get() == 1 }
         assertFalse(builds.last().withLocal)
         assertEquals(1, sessions.libraryReload.value)
-        assertFalse(sessions.isActive(local))
+        assertFalse(sessions.isActive(device))
         assertEquals(0, sessions.accountEpoch.value)
+    }
+
+    @Test fun offlineModeLeavesTheServersOutWhileTheDeviceLeads() = runBlocking {
+        store.addSavedSession(a)
+        store.saveSession(device)
+        store.setUnifiedLibrary(true)
+        val sessions = coordinator().also { it.start() }
+        until { accountChanges.size == 1 }
+        assertEquals(emptySet<String>(), builds.single().mergeKeys)
+        assertFalse(sessions.serversLeftOut)
+        store.setOfflineMode(true)
+        until { forgotten.get() == 1 }
+        assertEquals(setOf(MERGE_NONE), builds.last().mergeKeys)
+        assertTrue(sessions.serversLeftOut)
+        // its downloads and quality settings stay, so they can be prepared for the next time online
+        assertFalse(sessions.onlyDevice.value)
+        store.setOfflineMode(false)
+        until { forgotten.get() == 2 }
+        assertEquals(emptySet<String>(), builds.last().mergeKeys)
+        assertFalse(sessions.serversLeftOut)
+        assertEquals(3, builds.size)
+        assertEquals(2, sessions.libraryReload.value)
+        assertEquals(0, sessions.accountEpoch.value)
+    }
+
+    @Test fun offlineModeDoesNotRebuildAServersLibrary() = runBlocking {
+        store.saveSession(a)
+        store.setUnifiedLibrary(true)
+        val sessions = coordinator().also { it.start() }
+        until { accountChanges.size == 1 }
+        store.setOfflineMode(true)
+        // only this one may rebuild
+        store.setMergeSources(setOf("k"))
+        until { forgotten.get() == 1 }
+        assertEquals(listOf(emptySet<String>(), setOf("k")), builds.map { it.mergeKeys })
+        assertFalse(sessions.serversLeftOut)
+    }
+
+    @Test fun theDeviceIsAloneOnlyWithoutAMergedServer() = runBlocking {
+        store.addSavedSession(a)
+        store.saveSession(device)
+        val sessions = coordinator().also { it.start() }
+        until { accountChanges.size == 1 }
+        assertTrue(sessions.onlyDevice.value)
+        store.setUnifiedLibrary(true)
+        until { forgotten.get() == 1 }
+        assertFalse(sessions.onlyDevice.value)
+        store.setMergeSources(setOf(MERGE_NONE))
+        until { forgotten.get() == 2 }
+        assertTrue(sessions.onlyDevice.value)
+        store.setMergeSources(setOf(b.accountKey()))
+        until { forgotten.get() == 3 }
+        assertTrue(sessions.onlyDevice.value)
+        store.addSavedSession(b)
+        until { forgotten.get() == 4 }
+        assertFalse(sessions.onlyDevice.value)
+        store.saveSession(a)
+        until { accountChanges.size == 2 }
+        assertFalse(sessions.onlyDevice.value)
     }
 
     @Test fun savedSessionsRebuildOnlyAMergedLibrary() = runBlocking {

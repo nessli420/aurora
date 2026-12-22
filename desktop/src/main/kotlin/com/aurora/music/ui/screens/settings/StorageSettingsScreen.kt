@@ -74,7 +74,7 @@ fun StorageSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onO
     val offline by store.offlineMode.collectAsStateWithLifecycle(initialValue = false)
     val prefs by store.playbackPrefs.collectAsStateWithLifecycle(initialValue = com.aurora.music.data.PlaybackPrefs())
     val sessions by store.savedSessions.collectAsStateWithLifecycle(initialValue = emptyList())
-    val isLocal = container.isLocal
+    val onlyDevice by container.onlyDevice.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var working by remember { mutableStateOf(emptySet<String>()) }
     var confirm by remember { mutableStateOf<StorageConfirm?>(null) }
@@ -139,7 +139,7 @@ fun StorageSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onO
                     }
                 }
             }
-            if (!isLocal) {
+            if (!onlyDevice) {
                 SettingsSectionTitle(appString(R.string.text_download_quality_9d14a9))
                 SegmentedRow(appString(R.string.text_bitrate_d153e7), rateLabels, rates.indexOf(prefs.downloadBitrate).coerceAtLeast(0)) { i ->
                     scope.launch { store.setDownloadBitrate(rates[i]) }

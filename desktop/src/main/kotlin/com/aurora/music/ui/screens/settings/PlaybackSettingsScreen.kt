@@ -43,7 +43,7 @@ fun PlaybackSettingsScreen(
 ) {
     val container = LocalDesktopContainer.current
     val store = container.settingsStore
-    val isLocal = container.isLocal
+    val onlyDevice by container.onlyDevice.collectAsStateWithLifecycle()
     val prefs by store.playbackPrefs.collectAsStateWithLifecycle(initialValue = PlaybackPrefs())
     val scope = rememberCoroutineScope()
 
@@ -52,7 +52,7 @@ fun PlaybackSettingsScreen(
         SettingsList(contentPadding) {
 
             // streaming quality only applies to server backends
-            if (!isLocal) {
+            if (!onlyDevice) {
                 item { SettingsSectionTitle(appString(R.string.text_streaming_quality_7a2799)) }
                 item {
                     val sel = BITRATES.indexOf(prefs.streamWifi).coerceAtLeast(0)

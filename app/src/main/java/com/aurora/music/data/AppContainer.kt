@@ -79,7 +79,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
         _sourceErrors.tryEmit(com.aurora.music.localization.appString(com.aurora.music.R.string.playback_history_sync_failed))
     }
 
-    val audioCache = com.aurora.music.data.cache.AudioCache(appContext, settingsStore, offline = { offlineFlag }, signed = serverMedia::signed)
+    val audioCache = com.aurora.music.data.cache.AudioCache(appContext, settingsStore, offline = { offlineFlag || sessions.serversLeftOut }, signed = serverMedia::signed)
     val appUpdater = com.aurora.music.data.updates.AppUpdater(appContext, http)
     val extensions = com.aurora.music.extensions.ExtensionManager(appContext, settingsStore, scope)
     val listeningLevels = com.aurora.music.data.listening.ListeningLevelStore(
@@ -477,11 +477,13 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
         rememberRestored = { if (runCatching { settingsStore.savedSessions.first().lastOrNull() }.getOrNull() != it) settingsStore.addSavedSession(it) },
         rememberApplied = { settingsStore.addSavedSession(it) }, onAccountChanged = ::onAccountChanged, forgetLibrary = ::forgetAiDjLibrary,
         // single build so read the stored spotify client id instead of racing its collector; the account may also be merged in
-        beforeRebuild = { spotifyClientIdValue = settingsStore.spotifyClientId.first() })
+        beforeRebuild = { spotifyClientIdValue = settingsStore.spotifyClientId.first() },
+        offlineMode = settingsStore.offlineMode)
 
     val sessionReady: StateFlow<Boolean?> = sessions.sessionReady
     val accountEpoch: StateFlow<Int> = sessions.accountEpoch
     val libraryReload: StateFlow<Int> = sessions.libraryReload
+    val onlyDevice: StateFlow<Boolean> = sessions.onlyDevice
 
     private val mediaStoreChanges = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(
         extraBufferCapacity = 1, onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST)
@@ -572,6 +574,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
         onPlaylistDeleted = { account, id -> settingsStore.setPlaylistAutoDownload(account, id, false) },
         localPlaybackCopy = ::localCopy,
         unsentPlaces = unsentPlaces,
+        serversLeftOut = { sessions.serversLeftOut },
     )
 
     private val scheduledPlaylistJob = java.util.concurrent.atomic.AtomicReference<Job?>(null)
@@ -657,10 +660,10 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
         }
         scope.launch {
             kotlinx.coroutines.flow.combine(settingsStore.session, settingsStore.autoDownloadPlaylists,
-                settingsStore.offlineMode, settingsStore.mobileDataDownloads) { session, playlists, offline, mobile ->
+                settingsStore.offlineMode, settingsStore.mobileDataDownloads, onlyDevice) { session, playlists, offline, mobile, onlyDevice ->
                 val account = session?.accountKey()
                 when {
-                    offline || session == null || session.type == ServerType.LOCAL || playlists.none { it.account == account } -> null
+                    offline || session == null || onlyDevice || playlists.none { it.account == account } -> null
                     mobile -> JobInfo.NETWORK_TYPE_ANY
                     else -> JobInfo.NETWORK_TYPE_UNMETERED
                 }

@@ -261,6 +261,7 @@ fun AuroraApp() {
     val savedSessions by container.savedSessions.collectAsStateWithLifecycle()
     val downloadsMap by container.downloadManager.downloads.collectAsStateWithLifecycle()
     val localMode = session?.type == com.aurora.music.data.ServerType.LOCAL
+    val onlyDevice by container.onlyDevice.collectAsStateWithLifecycle()
     val localAppearance by container.localProfileAppearance.collectAsStateWithLifecycle()
     val profileAppearance = remember(session, localAppearance) { com.aurora.music.data.profileAppearance(session, localAppearance) }
     val serverTagEditing = session?.let { container.repository.supportsServerTagEdit } ?: false
@@ -773,7 +774,7 @@ fun AuroraApp() {
             androidx.compose.runtime.LaunchedEffect(kind, id) { detailVM.load(kind, id) }
             val detailState by detailVM.state.collectAsStateWithLifecycle()
             val account = remember(session) { session?.accountKey() }
-            val autoDownloadKey = if (kind == "playlist" && account != null && !localMode && sessionReady == true &&
+            val autoDownloadKey = if (kind == "playlist" && account != null && !onlyDevice && sessionReady == true &&
                 (!offlineMode || container.repository.isActivePlaylistDownload(id))) {
                 AutoDownloadPlaylist(account, id)
             } else null
@@ -872,7 +873,7 @@ fun AuroraApp() {
                 },
                 onLoadMore = { detailVM.loadMore() },
                 onVisibleSongs = playerVM::checkVisibleLiked,
-                canDownload = !localMode,
+                canDownload = !onlyDevice,
                 isPinned = pins.any { it.id == id && it.kind == kind },
                 onTogglePin = {
                     val d = detailState.data
@@ -1471,7 +1472,7 @@ fun AuroraApp() {
                             downloadedIds = downloadedIds,
                             onDownload = onDownload,
                             onRemoveDownload = onRemoveDownload,
-                            canDownload = !localMode,
+                            canDownload = !onlyDevice,
                             recentSearches = recentSearches,
                             onRecentClick = searchVM::recall,
                             onRemoveRecent = { searchVM.removeRecent(it) },
@@ -1574,7 +1575,7 @@ fun AuroraApp() {
                                     if (playlistMutation { container.repository.deletePlaylist(id) }) libraryVM.load()
                                     else confirm(appString(R.string.playlist_delete_failed))
                                 } },
-                                canDownload = !localMode,
+                                canDownload = !onlyDevice,
                                 pins = remember(pins, libraryState.playlists) { pins.current(libraryState.playlists, ::playlistCountLabel) },
                                 onEditTags = { song -> navController.navigate(Routes.tagEdit(song.id)) },
                                 serverTagEditing = serverTagEditing,
@@ -1649,7 +1650,7 @@ fun AuroraApp() {
                             downloadedIds = downloadedIds,
                             onDownload = onDownload,
                             onRemoveDownload = onRemoveDownload,
-                            canDownload = !localMode,
+                            canDownload = !onlyDevice,
                             onEditTags = { song -> navController.navigate(Routes.tagEdit(song.id)) },
                             serverTagEditing = serverTagEditing,
                         )

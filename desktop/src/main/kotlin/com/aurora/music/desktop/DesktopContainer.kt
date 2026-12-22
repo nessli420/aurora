@@ -207,7 +207,7 @@ class DesktopContainer(
         com.aurora.music.data.SoundCloudStandIn(::soundcloudSource, relaxed = { catalogueMatch.value.relaxed }, preferred = { preferSoundCloud.value })
     }
 
-    private val audioCacheDelegate = lazy { com.aurora.music.desktop.audio.AudioCache(java.io.File(paths.cache, "audio-streams"), http, settingsStore, offline = { offlineFlag }) }
+    private val audioCacheDelegate = lazy { com.aurora.music.desktop.audio.AudioCache(java.io.File(paths.cache, "audio-streams"), http, settingsStore, offline = { offlineFlag || sessions.serversLeftOut }) }
     val audioCache by audioCacheDelegate
 
     val pinnedPlayback: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
@@ -405,6 +405,7 @@ class DesktopContainer(
         onPlaylistDeleted = { account, id -> settingsStore.setPlaylistAutoDownload(account, id, false) },
         localPlaybackCopy = ::localCopy,
         unsentPlaces = unsentPlaces,
+        serversLeftOut = { sessions.serversLeftOut },
     )
 
     val madeForYou by lazy {
@@ -427,7 +428,7 @@ class DesktopContainer(
     private val likeAccounts = com.aurora.music.data.LikeAccounts { if (AccountAuthenticator.supports(it)) backends.build(it) else null }
 
     // wait for the saved offline preference before starting downloads on launch
-    private fun playlistDownloadsAllowed() = offlineToggle == false && !isLocal
+    private fun playlistDownloadsAllowed() = offlineToggle == false && !sessions.onlyDevice.value
 
     private val playlistAutoDownloads = PlaylistAutoDownloads(scope, settingsStore, repository, { backend }, ::playlistDownloadsAllowed)
 
@@ -437,12 +438,14 @@ class DesktopContainer(
             playlistAutoDownloads.refresh()
         },
         rememberRestored = ::rememberSession, rememberApplied = ::rememberSession,
-        onAccountChanged = ::onAccountChanged, forgetLibrary = ::forgetAiDjLibrary, supports = AccountAuthenticator::supports)
+        onAccountChanged = ::onAccountChanged, forgetLibrary = ::forgetAiDjLibrary, supports = AccountAuthenticator::supports,
+        offlineMode = settingsStore.offlineMode)
 
     val sessionReady: StateFlow<Boolean?> = sessions.sessionReady
     val unsupportedAccount: StateFlow<Session?> = sessions.unsupportedAccount
     val accountEpoch: StateFlow<Int> = sessions.accountEpoch
     val libraryReload: StateFlow<Int> = sessions.libraryReload
+    val onlyDevice: StateFlow<Boolean> = sessions.onlyDevice
 
     private val _offline = MutableStateFlow(false)
     val offline: StateFlow<Boolean> = _offline.asStateFlow()

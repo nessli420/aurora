@@ -97,7 +97,8 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val view = _state.map { it.view }.distinctUntilChanged()
             var shownAccount = container.accountEpoch.value
-            combine(container.downloadManager.downloads, container.downloadManager.collections, container.offline,
+            // which downloads belong here also changes with the sources that are merged
+            combine(container.downloadManager.downloads, container.downloadManager.collections, combine(container.offline, container.libraryReload, ::Pair),
                 container.accountEpoch, view) { _, _, _, epoch, selected -> epoch to selected }.collectLatest { (epoch, selected) ->
                 if (shownAccount != epoch) {
                     _state.update { it.copy(downloads = DownloadedLibrary()) }

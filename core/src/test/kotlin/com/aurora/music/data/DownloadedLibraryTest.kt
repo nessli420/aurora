@@ -16,6 +16,7 @@ import org.jaudiotagger.audio.AudioFileIO
 import org.jaudiotagger.tag.FieldKey
 import org.jaudiotagger.tag.id3.ID3v24Tag
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -205,5 +206,36 @@ class DownloadedLibraryTest {
         val album = repository.detail(DOWNLOADED_ALBUM, "album-1")!!
         assertEquals("Album album-1", album.info.title)
         assertEquals(listOf("Song a", "Song b"), album.tracks.map { it.title }.sorted())
+    }
+
+    // offline mode with the device's own library in the lead: the server merged into it is left out
+    @Test fun downloadsOfAServerThatWasLeftOutStillOpenNextToTheDevicesOwnMusic() = runBlocking {
+        val dir = folder.newFolder()
+        val server = Session("https://navidrome.example", "listener", "salt", "token")
+        val device = Session("On this device", "Local Library", "", "local", ServerType.LOCAL)
+        val merged = mergeNamespace(server) + MERGE_NAMESPACE_SEP
+        // saved from the merged library, and before that from the server's own
+        val tracks = listOf(
+            entry("s1", "record", dir, device.server).copy(id = "${merged}s1", albumId = "${merged}record", playbackSource = PlaybackSourceIdentity.fromSession(server, "record")),
+            entry("s2", "single", dir, server.server).copy(playbackSource = PlaybackSourceIdentity.fromSession(server, "single")))
+        File(dir, "index.json").writeText(Gson().toJson(tracks))
+        File(dir, "collections.json").writeText(Gson().toJson(listOf(DownloadedCollection("${merged}mix", "playlist", "Road trip", "", "", listOf("${merged}s1"), device.server,
+            sourceProviderId = tracks[0].playbackSource?.providerId))))
+        val store = LocalStore(folder.newFolder())
+        val own = "${mergeNamespace(device)}$MERGE_NAMESPACE_SEP${store.createPlaylist("Mine")}"
+        val library = MergedBackend(listOf(LocalBackend(object : LocalCatalog by NoDeviceFiles {}, store, device)), device)
+        var leftOut = false
+        val repository = MusicRepository({ library }, DownloadManager(dir, { "file://$it" }, { null }), offlineProvider = { false }, serversLeftOut = { leftOut })
+        assertTrue(repository.downloadedLibrary().songs.isEmpty())
+        assertNull(repository.detail("album", "${merged}record"))
+
+        leftOut = true
+        assertEquals(setOf("${merged}s1", "s2"), repository.downloadedLibrary().songs.mapTo(HashSet()) { it.id })
+        assertEquals(listOf("${merged}s1"), repository.detail("album", "${merged}record")!!.tracks.map { it.id })
+        assertEquals(listOf("s2"), repository.collectionTracks("album", "single").map { it.id })
+        assertEquals("Road trip", repository.detail("playlist", "${merged}mix")!!.info.title)
+        assertEquals(listOf("${merged}s1"), repository.collectionTracks("playlist", "${merged}mix").map { it.id })
+        assertTrue(repository.songFor("${merged}s1")!!.streamUrl.startsWith("file:"))
+        assertEquals("Mine", repository.detail("playlist", own)!!.info.title)
     }
 }
