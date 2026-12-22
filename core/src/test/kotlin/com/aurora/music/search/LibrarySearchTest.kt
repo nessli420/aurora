@@ -1,5 +1,6 @@
 package com.aurora.music.search
 
+import com.aurora.music.data.AudioTags
 import com.aurora.music.data.DownloadManager
 import com.aurora.music.data.MediaBackend
 import com.aurora.music.data.MergedBackend
@@ -60,6 +61,7 @@ class LibrarySearchTest {
         override suspend fun allArtists() = listOf(Artist("artist", "Artist", "", 0))
         override suspend fun allPlaylists(): List<Playlist> { beforePlaylists(); return playlists }
         override suspend fun createPlaylistWithId(name: String): String { playlists = playlists + playlist(name); return name }
+        override suspend fun updateMetadata(songId: String, tags: AudioTags): Boolean { songs = songs.map { if (it.id == songId) it.copy(title = tags.title) else it }; return true }
         override fun playbackSourceIdentity(song: Song) = PlaybackSourceIdentity.fromSession(session, song.albumId)
         override fun streamUrl(songId: String, maxBitrate: Int, lossless: Boolean) =
             if (songId.startsWith("catalogue")) "aurora-yt:$songId" else "${session.server}/$songId?" + if (lossless) "raw" else "limit=$maxBitrate"
@@ -123,6 +125,18 @@ class LibrarySearchTest {
         val pages = server.pages
         withTimeout(20_000) { while (search.readyIndex()!!.playlists.size < 3) delay(5) }
         assertEquals(pages, server.pages)
+    }
+
+    @Test fun editedTagsArriveAfterMinutesWithoutAReadForEachSong() = runBlocking {
+        search.index(); settled()
+        val pages = server.pages
+        for (id in listOf("5", "6")) assertTrue(repository.updateMetadata(id, AudioTags(title = "Corrected $id")))
+        later(5 * MINUTE)
+        assertEquals(pages, server.pages)
+        assertEquals(listOf("Corrected 5", "Corrected 6"), later(6 * MINUTE).search(SearchQuery.parse("corrected")).songs.map { it.title })
+        val again = server.pages
+        later(HOUR)
+        assertEquals(again, server.pages)
     }
 
     @Test fun aReadThatWasCutDoesNotReplaceTheLibrary() = runBlocking {

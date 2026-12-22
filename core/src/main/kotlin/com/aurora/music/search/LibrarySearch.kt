@@ -50,7 +50,7 @@ class LibrarySearch(
     private val clock: () -> Long = System::currentTimeMillis,
 ) : SearchBackend {
     // [doubted] is how much the last read brought, where that was too little to go by before a second one agrees
-    private class Loaded(val key: Any, val index: SearchIndex, val at: Long, val lasts: Long, val doubted: List<Int>? = null)
+    private class Loaded(val key: Any, val index: SearchIndex, val at: Long, val lasts: Long, val tagEdits: Int, val doubted: List<Int>? = null)
     private class Slot { @Volatile var held: Loaded? = null; @Volatile var playlistsChanged = false; var loading: Pair<Any, Deferred<SearchIndex>>? = null }
 
     private val online = Slot()
@@ -72,7 +72,9 @@ class LibrarySearch(
     override fun readyIndex(): SearchIndex? {
         val slot = slot
         val held = slot.held?.takeIf { it.key == key() } ?: return null
-        if (clock() - held.at > held.lasts) load() else if (slot.playlistsChanged) loadPlaylists(slot, held)
+        // tags edited here show up within minutes, without a read for every song of an album
+        val lasts = if (held.tagEdits == repository.tagEdits) held.lasts else minOf(held.lasts, PARTLY_MS)
+        if (clock() - held.at > lasts) load() else if (slot.playlistsChanged) loadPlaylists(slot, held)
         return held.index
     }
 
@@ -85,6 +87,7 @@ class LibrarySearch(
         val key = key()
         slot.loading?.takeIf { it.first == key && !it.second.isCompleted }?.let { return it.second }
         slot.playlistsChanged = false
+        val tagEdits = repository.tagEdits
         return scope.async(Dispatchers.Default) {
             val read = repository.searchLibrary(MOST_SONGS)
             val index = SearchIndex(read.songs, read.albums, read.artists, read.playlists)
@@ -101,7 +104,7 @@ class LibrarySearch(
                 else -> FRESH_MS
             }
             val kept = old?.index?.takeIf { shrunk && doubted } ?: index
-            slot.held = Loaded(key, kept, clock(), lasts, sizes.takeIf { doubted })
+            slot.held = Loaded(key, kept, clock(), lasts, tagEdits, sizes.takeIf { doubted })
             if (kept === index) readLyrics(index)
             kept
         }.also { slot.loading = key to it }
@@ -129,8 +132,8 @@ class LibrarySearch(
             // the connection went in the meantime, so they are asked for again once it is back
             if (held.key != key()) return@async old.also { slot.playlistsChanged = true }
             // none where there were several is a request that failed, so all of it is read again soon
-            slot.held = if (playlists.isEmpty() && old.playlists.size > 1) Loaded(held.key, old, clock(), DOUBT_MS, held.doubted)
-                else Loaded(held.key, SearchIndex(old.songs, old.albums, old.artists, playlists), held.at, held.lasts, held.doubted)
+            slot.held = if (playlists.isEmpty() && old.playlists.size > 1) Loaded(held.key, old, clock(), DOUBT_MS, held.tagEdits, held.doubted)
+                else Loaded(held.key, SearchIndex(old.songs, old.albums, old.artists, playlists), held.at, held.lasts, held.tagEdits, held.doubted)
             old
         }
     }

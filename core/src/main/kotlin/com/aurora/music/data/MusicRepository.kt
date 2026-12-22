@@ -1281,8 +1281,12 @@ class MusicRepository(
     suspend fun readMetadata(songId: String): AudioTags? =
         if (offline) null else backend?.readMetadata(songId)
 
+    // moves on when the tags of a song on a server were edited here
+    @Volatile var tagEdits = 0
+        private set
+
     suspend fun updateMetadata(songId: String, tags: AudioTags): Boolean =
-        if (offline) false else backend?.updateMetadata(songId, tags) ?: false
+        (!offline && backend?.updateMetadata(songId, tags) == true).also { if (it) tagEdits++ }
 
     suspend fun browseFolder(folderId: String): FolderContent? = withContext(mapping) {
         val source = (if (offline) deviceIn(null) else backend) ?: return@withContext null
