@@ -216,7 +216,12 @@ class ExtensionManager(private val context: Context, private val settings: Setti
                     }
                     tracks.toList()
                 }
-            } catch (timeout: TimeoutCancellationException) { if (cached.isNotEmpty() && !force) cached else throw timeout }
+            } catch (timeout: TimeoutCancellationException) {
+                if (cached.isNotEmpty() && !force) return@withLock cached
+                // passed on as it is, it would silently end whatever asked, as if that had been cancelled
+                currentCoroutineContext().ensureActive()
+                throw IOException("Extension did not respond in time.", timeout)
+            }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (failure: Exception) { if (cached.isNotEmpty() && !force) cached else throw failure }
         }

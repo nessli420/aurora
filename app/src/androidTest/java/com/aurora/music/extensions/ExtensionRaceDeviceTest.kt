@@ -19,6 +19,7 @@ import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Test
 import java.io.File
+import java.io.IOException
 import java.util.IdentityHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -111,6 +112,17 @@ class ExtensionRaceDeviceTest {
             assertEquals(2, gate.bindings.get())
             assertEquals(2, gate.unbindings.get())
         } finally { gate.release(); result.cancelAndJoin() }
+    }
+
+    // a cancellation would silently end whatever asked for the songs
+    @Test fun anExtensionThatDoesNotAnswerIsAFailureAndNoCancellation() = runBlocking {
+        val gate = DelayedConnectionContext(context)
+        val isolated = newManager(gate)
+        awaitEnabled(isolated)
+        try {
+            val failure = runCatching { isolated.loadTracks(component, force = true) }.exceptionOrNull()
+            assertTrue("$failure", failure is IOException)
+        } finally { gate.release() }
     }
 
     private fun newManager(managerContext: Context): ExtensionManager {
