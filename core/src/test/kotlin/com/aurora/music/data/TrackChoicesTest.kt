@@ -8,8 +8,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import java.nio.file.Files
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 
 class TrackChoicesTest {
     private val root: File = Files.createTempDirectory("aurora-choices").toFile()
@@ -43,12 +41,10 @@ class TrackChoicesTest {
     }
 
     @Test fun choicesSurviveARestart() {
-        val written = CountDownLatch(2)
-        val choices = TrackChoices(root) { file, bytes -> file.writeBytes(bytes); written.countDown() }
+        val choices = TrackChoices(root)
         choices.setMatch("4uLU6hMCjMI75M1A2tKUQC", MatchChoice("dQw4w9WgXcQ", "Never Gonna Give You Up", "Rick Astley", 213))
         choices.setHidden("playlist", "mix", "b", true)
-        assertTrue(written.await(5, TimeUnit.SECONDS))
-        Thread.sleep(100)
+        assertTrue(choices.flushNow())
 
         val reopened = TrackChoices(root)
         assertEquals("dQw4w9WgXcQ", reopened.matchFor("4uLU6hMCjMI75M1A2tKUQC")?.videoId)

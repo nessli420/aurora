@@ -4,11 +4,7 @@ import com.aurora.music.data.remote.ServerLinks
 import com.google.gson.reflect.TypeToken
 import java.io.File
 import java.util.UUID
-import java.util.concurrent.atomic.AtomicBoolean
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 // fields nullable-safe for gson forward compat
@@ -30,13 +26,12 @@ private data class LocalState(
     val likedIds: List<String>? = emptyList(),
 )
 
-class LocalStore(filesDir: File) {
+class LocalStore(filesDir: File, persist: (File, ByteArray) -> Unit = ::persistBackupFileAtomically) {
     private val file = File(filesDir, "local_store.json")
+    private val writer = StoreWriter(file, persist) { json(state) }
     private val gson = ServerLinks.gson
     private val lock = Any()
     private var revision = 0L
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val writeQueued = AtomicBoolean(false)
 
     class BackupRollback internal constructor(internal val previous: String, internal val revision: Long)
 
@@ -45,17 +40,14 @@ class LocalStore(filesDir: File) {
     private fun load(): LocalState =
         readStoreFile(file) { gson.fromJson<LocalState>(it.readText(), object : TypeToken<LocalState>() {}.type) } ?: LocalState()
 
+    private fun json(state: LocalState) = gson.toJson(state).toByteArray(Charsets.UTF_8)
+
     private fun persist() {
         revision++
-        if (!writeQueued.compareAndSet(false, true)) return
-        scope.launch {
-            // reads state under the lock when it runs, so a queued write can't undo a backup restore
-            synchronized(lock) {
-                writeQueued.set(false)
-                runCatching { persistBackupFileAtomically(file, gson.toJson(state).toByteArray(Charsets.UTF_8)) }
-            }
-        }
+        writer.changed()
     }
+
+    fun flushNow(): Boolean = writer.flushNow()
 
     fun playlists(): List<LocalPlaylist> = state.playlists.orEmpty()
     fun playlist(id: String): LocalPlaylist? = state.playlists.orEmpty().firstOrNull { it.id == id }
@@ -132,7 +124,7 @@ class LocalStore(filesDir: File) {
 
     fun exportJson(): String = gson.toJson(state)
     fun importJson(json: String) = synchronized(lock) {
-        runCatching { gson.fromJson(json, object : TypeToken<LocalState>() {}.type) as? LocalState }.getOrNull()?.let {
+        runCatching { gson.fromJson(json, LocalState::class.java) }.getOrNull()?.let {
             state = it; persist()
         }
     }
@@ -143,12 +135,10 @@ class LocalStore(filesDir: File) {
 
     suspend fun replaceBackupJson(json: String): BackupRollback = withContext(Dispatchers.IO) {
         val restored = requireNotNull(gson.fromJson(json, LocalState::class.java)) { "Local library is missing." }
-        val bytes = gson.toJson(restored).toByteArray(Charsets.UTF_8)
         synchronized(lock) {
             val previous = gson.toJson(state)
-            persistBackupFileAtomically(file, bytes)
-            state = restored
-            BackupRollback(previous, ++revision)
+            replace(restored)
+            BackupRollback(previous, revision)
         }
     }
 
@@ -156,15 +146,19 @@ class LocalStore(filesDir: File) {
         val previous = requireNotNull(gson.fromJson(token.previous, LocalState::class.java))
         synchronized(lock) {
             if (revision != token.revision) {
-                persistBackupFileAtomically(file, gson.toJson(state).toByteArray(Charsets.UTF_8))
+                writer.replace(json(state))
                 false
             } else {
-                persistBackupFileAtomically(file, token.previous.toByteArray(Charsets.UTF_8))
-                state = previous
-                revision++
+                replace(previous)
                 true
             }
         }
+    }
+
+    private fun replace(next: LocalState) {
+        writer.replace(json(next))
+        state = next
+        revision++
     }
 
     fun likedIds(): Set<String> = state.likedIds.orEmpty().toSet()

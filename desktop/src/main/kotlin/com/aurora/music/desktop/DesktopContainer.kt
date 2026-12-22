@@ -593,6 +593,8 @@ class DesktopContainer(
         downloadManager.flushNow()
         queueStore.flushNow()
         resumePoints.flushNow()
+        localStore.flushNow()
+        trackChoices.flushNow()
         playHistory.flushNow()
         if (imageLoaderDelegate.isInitialized()) imageLoader.shutdown()
         if (audioCacheDelegate.isInitialized()) audioCache.close()

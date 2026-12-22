@@ -13,7 +13,8 @@ data class PendingLike(val liked: Boolean = true, val sentAt: Long = 0L)
 enum class SoundCloudSyncStatus { IDLE, QUEUED, SYNCING, VERIFICATION_REQUIRED, SIGN_IN_REQUIRED }
 
 // likes soundcloud hasn't taken yet; liked songs shows them until soundcloud's own list agrees
-class SoundCloudPendingLikes(filesDir: File? = null, internal val retryDelayMs: Long = 15_000) {
+class SoundCloudPendingLikes(filesDir: File? = null, internal val retryDelayMs: Long = 15_000,
+    private val write: (File, ByteArray) -> Unit = ::persistBackupFileAtomically) {
     private val file = filesDir?.let { File(it, "soundcloud_pending_likes.json") }
     private val gson = Gson()
     private val lock = Any()
@@ -29,13 +30,12 @@ class SoundCloudPendingLikes(filesDir: File? = null, internal val retryDelayMs: 
         .mapValues { SoundCloudSyncStatus.QUEUED })
     val syncStatuses = statuses.asStateFlow()
 
-    private fun load(): Map<String, Map<String, PendingLike>> = runCatching {
-        if (file == null || !file.exists()) emptyMap()
-        else gson.fromJson<Map<String, LinkedHashMap<String, PendingLike>>>(file.readText(),
-            object : TypeToken<Map<String, LinkedHashMap<String, PendingLike>>>() {}.type) ?: emptyMap()
-    }.getOrDefault(emptyMap())
+    private fun load(): Map<String, Map<String, PendingLike>> = file?.let { saved ->
+        readStoreFile(saved) { gson.fromJson<Map<String, LinkedHashMap<String, PendingLike>>>(it.readText(),
+            object : TypeToken<Map<String, LinkedHashMap<String, PendingLike>>>() {}.type) }
+    }.orEmpty()
 
-    private fun persist() = runCatching { file?.writeText(gson.toJson(map)) }
+    private fun persist() = runCatching { file?.let { write(it, gson.toJson(map).toByteArray(Charsets.UTF_8)) } }
 
     fun of(user: String): Map<String, PendingLike> = map[user].orEmpty()
 

@@ -98,4 +98,22 @@ class GuestLikesTest {
         assertEquals(0, likes.moveTo(asGuest, pauseMs = 0))
         assertEquals(1, likes.count(ServerType.SOUNDCLOUD))
     }
+
+    @Test fun aSaveThatFailsHalfwayKeepsTheLikesFromBefore() {
+        val song = com.aurora.music.model.Song("1", "One", "A", "", "", 100)
+        GuestLikes(dir).add(ServerType.SOUNDCLOUD, song)
+        GuestLikes(dir).setCollectionLiked(ServerType.APPLE_MUSIC, "artist", "9", true)
+        SoundCloudPendingLikes(dir).set("42", "track:1", PendingLike(true))
+        val full = { file: java.io.File, bytes: ByteArray ->
+            java.io.File(file.parentFile, ".half.tmp").writeBytes(bytes.copyOf(bytes.size / 2))
+            throw java.io.IOException("disk full")
+        }
+        val likes = GuestLikes(dir, full)
+        likes.add(ServerType.SOUNDCLOUD, song.copy(id = "2"))
+        likes.setCollectionLiked(ServerType.APPLE_MUSIC, "artist", "8", true)
+        SoundCloudPendingLikes(dir, write = full).set("42", "track:2", PendingLike(true))
+        assertEquals(listOf("1"), GuestLikes(dir).of(ServerType.SOUNDCLOUD).map { it.id })
+        assertEquals(listOf("artist:9"), GuestLikes(dir).likedCollections(ServerType.APPLE_MUSIC))
+        assertEquals(setOf("track:1"), SoundCloudPendingLikes(dir).of("42").keys)
+    }
 }

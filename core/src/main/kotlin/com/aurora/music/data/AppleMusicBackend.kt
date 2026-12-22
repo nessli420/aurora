@@ -313,7 +313,7 @@ class AppleMusicBackend(
         device()?.let { d ->
             if (kind == "song") return d.setStarred(session.type, id, starred, kind, ::songFor)
             // the app keeps playlist likes itself, and a playlist on this device has nothing to favourite
-            if (!onDevice(id)) d.setCollectionLiked(session.type, kind, id, starred)
+            if (!onDevice(id)) d.saving { d.setCollectionLiked(session.type, kind, id, starred) }
             return true
         }
         if (!subscribed()) return false
@@ -337,7 +337,10 @@ class AppleMusicBackend(
     override suspend fun createPlaylistWithId(name: String): String? = createPlaylistWithId(name, emptyList())
     override suspend fun createPlaylistWithId(name: String, trackIds: List<String>): String? {
         if (name.isBlank()) return null
-        device()?.let { return it.createPlaylist(session.type, name, trackIds.mapNotNull { id -> songFor(id) }) }
+        device()?.let { d ->
+            val songs = trackIds.mapNotNull { id -> songFor(id) }
+            return d.saving { d.createPlaylist(session.type, name, songs) }
+        }
         if (!subscribed()) return null
         val body = JsonObject().apply {
             add("attributes", JsonObject().apply { addProperty("name", name.trim()); addProperty("description", "") })
@@ -350,9 +353,9 @@ class AppleMusicBackend(
 
     override suspend fun updatePlaylist(id: String, name: String?, comment: String?): Boolean {
         if (name == null && comment == null) return true
-        if (onDevice(id)) return guestLikes?.changePlaylist(session.type, id) { p ->
+        if (onDevice(id)) return guestLikes?.run { saving { changePlaylist(session.type, id) { p ->
             p.copy(name = name?.trim()?.ifBlank { null } ?: p.name, description = comment ?: p.description)
-        } == true
+        } } } == true
         if (!id.startsWith("p.") || !subscribed()) return false
         val attributes = JsonObject().apply {
             name?.trim()?.takeIf { it.isNotBlank() }?.let { addProperty("name", it) }
@@ -363,7 +366,7 @@ class AppleMusicBackend(
     }
 
     override suspend fun deletePlaylist(id: String): Boolean {
-        if (onDevice(id)) return guestLikes?.changePlaylist(session.type, id) { null } == true
+        if (onDevice(id)) return guestLikes?.run { saving { changePlaylist(session.type, id) { null } } } == true
         if (!id.startsWith("p.") || !subscribed()) return false
         change("DELETE", "/v1/me/library/playlists/$id")
         createdPlaylists.remove(id)
@@ -374,7 +377,10 @@ class AppleMusicBackend(
     override suspend fun addToPlaylist(playlistId: String, trackIds: List<String>): Boolean {
         if (trackIds.isEmpty()) return true
         // songs are looked up here rather than taken from the caller, whose copies a merge has namespaced
-        if (onDevice(playlistId)) return guestLikes?.addToPlaylist(session.type, playlistId, trackIds.mapNotNull { songFor(it) }) == true
+        if (onDevice(playlistId)) {
+            val songs = trackIds.mapNotNull { songFor(it) }
+            return guestLikes?.run { saving { addToPlaylist(session.type, playlistId, songs) } } == true
+        }
         if (!playlistId.startsWith("p.") || !subscribed()) return false
         change("POST", "/v1/me/library/playlists/$playlistId/tracks?representation=resources", JsonObject().apply { add("data", songRefs(trackIds)) })
         return true
@@ -384,7 +390,7 @@ class AppleMusicBackend(
     override suspend fun removeFromPlaylist(playlistId: String, trackIds: List<String>): Boolean {
         if (onDevice(playlistId)) {
             val gone = trackIds.toSet()
-            return guestLikes?.changePlaylist(session.type, playlistId) { p -> p.copy(songs = p.songs.orEmpty().filterNot { it.id in gone }) } == true
+            return guestLikes?.run { saving { changePlaylist(session.type, playlistId) { p -> p.copy(songs = p.songs.orEmpty().filterNot { it.id in gone }) } } } == true
         }
         if (!playlistId.startsWith("p.") || !subscribed()) return false
         val path = "/v1/me/library/playlists/$playlistId/tracks?limit=100&include=catalog"

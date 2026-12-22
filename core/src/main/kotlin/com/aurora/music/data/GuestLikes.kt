@@ -2,12 +2,16 @@ package com.aurora.music.data
 
 import com.aurora.music.model.Song
 import com.google.gson.Gson
+import com.google.gson.GsonBuilder
+import com.google.gson.JsonDeserializer
 import com.google.gson.reflect.TypeToken
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
 
@@ -17,27 +21,30 @@ data class DevicePlaylist(val id: String = "", val name: String? = "", val descr
 private data class DeviceShelf(val liked: List<String>? = emptyList(), val playlists: List<DevicePlaylist>? = emptyList())
 
 // songs liked while signed out of a catalogue, plus what an account its service keeps no library for saves; they stay on this device until an account that can hold them takes them
-class GuestLikes(filesDir: File? = null) {
+class GuestLikes(filesDir: File? = null, private val persist: (File, ByteArray) -> Unit = ::persistBackupFileAtomically) {
     private val file = filesDir?.let { File(it, "guest_likes.json") }
     private val shelfFile = filesDir?.let { File(it, "guest_library.json") }
-    private val gson = Gson()
+    // a field another version of aurora didn't write gets its default, where gson would leave a null
+    private val gson = Gson().let { plain ->
+        val blank = plain.toJsonTree(Song("", "", "", "", "", 0)).asJsonObject
+        GsonBuilder().registerTypeAdapter(Song::class.java, JsonDeserializer { json, _, _ ->
+            plain.fromJson(blank.deepCopy().apply { json.asJsonObject.entrySet().forEach { add(it.key, it.value) } }, Song::class.java)
+        }).create()
+    }
     private val lock = Any()
     private val _revision = MutableStateFlow(0)
     val revision: StateFlow<Int> = _revision.asStateFlow()
 
     // newest first, keyed by the catalogue's ServerType name
-    @Volatile private var map: Map<String, List<Song>> = load()
+    @Volatile private var map: Map<String, List<Song>> = file?.let { saved ->
+        readStoreFile(saved) { gson.fromJson<Map<String, List<Song>>>(it.readText(), object : TypeToken<Map<String, List<Song>>>() {}.type)?.named() }
+    }.orEmpty()
 
-    private fun load(): Map<String, List<Song>> = runCatching {
-        if (file == null || !file.exists()) emptyMap()
-        else gson.fromJson<Map<String, List<Song>>>(file.readText(), object : TypeToken<Map<String, List<Song>>>() {}.type)
-            ?.mapValues { (_, songs) -> songs.filter { it.id.isNotBlank() } } ?: emptyMap()
-    }.getOrDefault(emptyMap())
+    @Volatile private var shelves: Map<String, DeviceShelf> = shelfFile?.let { saved ->
+        readStoreFile(saved) { gson.fromJson<Map<String, DeviceShelf>>(it.readText(), object : TypeToken<Map<String, DeviceShelf>>() {}.type) }
+    }.orEmpty()
 
-    @Volatile private var shelves: Map<String, DeviceShelf> = runCatching {
-        if (shelfFile == null || !shelfFile.exists()) emptyMap()
-        else gson.fromJson<Map<String, DeviceShelf>>(shelfFile.readText(), object : TypeToken<Map<String, DeviceShelf>>() {}.type) ?: emptyMap()
-    }.getOrDefault(emptyMap())
+    private fun Map<String, List<Song>>.named() = mapValues { (_, songs) -> songs.filter { it.id.isNotBlank() } }
 
     fun of(type: ServerType): List<Song> = map[type.name].orEmpty()
     fun count(type: ServerType): Int = of(type).size
@@ -62,11 +69,14 @@ class GuestLikes(filesDir: File? = null) {
     // a guest source's own like: songs only, since albums, artists and playlists need the account
     suspend fun setStarred(type: ServerType, id: String, starred: Boolean, kind: String, lookup: suspend (String) -> Song?): Boolean {
         if (kind != "song") return false
-        if (!starred) { remove(type, listOf(id)); return true }
+        if (!starred) { saving { remove(type, listOf(id)) }; return true }
         val song = attempt(null) { lookup(id) } ?: return false
-        add(type, song.copy(id = id))
+        saving { add(type, song.copy(id = id)) }
         return true
     }
+
+    /** For changes made by a tap: they are on disk when this returns, and the screen doesn't wait for it. */
+    suspend fun <T> saving(change: () -> T): T = withContext(Dispatchers.IO) { change() }
 
     fun setCollectionLiked(type: ServerType, kind: String, id: String, liked: Boolean) = shelf(type) { s ->
         val key = "$kind:$id"
@@ -101,7 +111,7 @@ class GuestLikes(filesDir: File? = null) {
         val type = target.session.type
         var moved = 0
         suspend fun step(landed: Boolean, done: () -> Unit) {
-            if (landed) { done(); moved++ }
+            if (landed) { saving(done); moved++ }
             if (pauseMs > 0) delay(pauseMs)
         }
         for (song in of(type).reversed()) step(attempt(false) { target.setStarred(song.id, true, "song") }) { remove(type, listOf(song.id)) }
@@ -128,7 +138,7 @@ class GuestLikes(filesDir: File? = null) {
         synchronized(lock) {
             val next = change(shelves[type.name] ?: DeviceShelf())
             shelves = if (next.liked.isNullOrEmpty() && next.playlists.isNullOrEmpty()) shelves - type.name else shelves + (type.name to next)
-            runCatching { shelfFile?.writeText(gson.toJson(shelves)) }
+            runCatching { save(shelfFile, shelves) }
         }
         _revision.update { it + 1 }
     }
@@ -137,10 +147,12 @@ class GuestLikes(filesDir: File? = null) {
         synchronized(lock) {
             val next = change(of(type))
             map = if (next.isEmpty()) map - type.name else map + (type.name to next)
-            runCatching { file?.writeText(gson.toJson(map)) }
+            runCatching { save(file, map) }
         }
         _revision.update { it + 1 }
     }
+
+    private fun save(to: File?, value: Any) { if (to != null) persist(to, gson.toJson(value).toByteArray(Charsets.UTF_8)) }
 
     companion object {
         // spaces account writes out so a long list doesn't trip the service's request limit

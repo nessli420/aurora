@@ -18,6 +18,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.withLock
 import java.io.IOException
@@ -370,7 +371,7 @@ class SoundCloudBackend(
         guest?.let { return it.setStarred(session.type, id, starred, kind, ::songFor) }
         if (!signedIn) return false
         val key = "${when (kind) { "artist" -> FOLLOW; "album", "playlist" -> PLAYLIST_LIKE; else -> TRACK_LIKE }}:$id"
-        pending.set(user, key, PendingLike(starred))
+        withContext(Dispatchers.IO) { pending.set(user, key, PendingLike(starred)) }
         startLikeSync()
         return true
     }
