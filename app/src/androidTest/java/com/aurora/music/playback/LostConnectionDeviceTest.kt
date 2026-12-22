@@ -102,6 +102,23 @@ class LostConnectionDeviceTest {
         fixture.main { assertEquals("next", player.currentMediaItem?.mediaId); assertTrue(player.isPlaying) }
     }
 
+    // it ends the same way every time, so waiting for the connection would keep the music from going on
+    @Test fun aSongCutShortOnTheServerIsSkipped() {
+        val cut = playableFromTheStart("gapless/part1.m4a").let { it.copyOf(it.size * 2 / 3) }
+        serving({ MockResponse().setHeader("Content-Type", "audio/mp4").setBody(Buffer().write(cut)) }) { player, url, _ ->
+            val same = url.replace("/song", "/next")
+            fixture.main {
+                player.setMediaItems(listOf(item("cut", url, 1), item("next", same, 1), MediaItem.Builder().setMediaId("last")
+                    .setUri(fixture.tone(44_100, 6).toURI().toString()).build()))
+                player.prepare()
+                player.play()
+            }
+            val until = SystemClock.elapsedRealtime() + 30_000
+            while (SystemClock.elapsedRealtime() < until && !fixture.main { player.isPlaying && player.currentMediaItem?.mediaId == "last" }) SystemClock.sleep(50)
+            fixture.main { assertEquals("last", player.currentMediaItem?.mediaId); assertTrue(player.isPlaying) }
+        }
+    }
+
     // each file moved on to used to be saved as the place in the book
     @Test fun aBookWhoseFilesAreRefusedStaysWhereItWasLeft() = serving({ MockResponse().setResponseCode(404) }) { player, url, requests ->
         val points = (InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as AuroraApplication).container.resumePoints
@@ -148,6 +165,21 @@ class LostConnectionDeviceTest {
 
     private fun item(id: String, url: String, seconds: Int) = MediaItem.Builder().setMediaId("$id-${System.nanoTime()}").setUri(url)
         .setMediaMetadata(MediaMetadata.Builder().setTitle(id).setExtras(Bundle().apply { putInt("aurora.durationSec", seconds) }).build()).build()
+
+    /** An mp4 file with its index in front of the audio, as servers keep them; the asset has it at the end. */
+    private fun playableFromTheStart(asset: String): ByteArray {
+        val file = InstrumentationRegistry.getInstrumentation().context.assets.open(asset).use { it.readBytes() }
+        val data = ByteBuffer.wrap(file)
+        val boxes = generateSequence(0) { at -> (at + data.getInt(at)).takeIf { it < file.size } }
+            .associate { String(file, it + 4, 4, Charsets.US_ASCII) to file.copyOfRange(it, it + data.getInt(it)) }
+        val index = boxes.getValue("moov")
+        val header = boxes.getValue("ftyp")
+        val moved = header.size + index.size - generateSequence(0) { it + data.getInt(it) }.first { String(file, it + 4, 4, Charsets.US_ASCII) == "mdat" }
+        val offsets = String(index, Charsets.ISO_8859_1).indexOf("stco") + 8
+        val entries = ByteBuffer.wrap(index)
+        repeat(entries.getInt(offsets)) { val at = offsets + 4 + it * 4; entries.putInt(at, entries.getInt(at) + moved) }
+        return header + index + boxes.getValue("mdat")
+    }
 
     private fun converted() = MockResponse().setHeader("Content-Type", "audio/aac").setChunkedBody(Buffer().write(audio), 4_096)
 

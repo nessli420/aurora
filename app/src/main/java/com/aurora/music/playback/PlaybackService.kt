@@ -383,7 +383,8 @@ class PlaybackService : MediaLibraryService() {
         if (player.currentMediaItem?.let(::isLocalItem) != false) return false
         val status = generateSequence<Throwable>(error) { it.cause }.take(8)
             .firstNotNullOfOrNull { (it as? androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException)?.responseCode }
-        return if (status != null) LostConnection.isTemporary(status) else !container.networkUp || LostConnection.isConnectionLoss(error)
+        // the player wraps what the load ran into, and a song cut short on the server is only told by the bare error
+        return if (status != null) LostConnection.isTemporary(status) else !container.networkUp || LostConnection.isConnectionLoss(error.cause ?: error)
     }
 
     /** The song that may play instead of the current one. While the connection is [lost], one that comes without it. */
