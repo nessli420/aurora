@@ -119,10 +119,11 @@ fun main() {
 
     application {
         remember { AppLog.d(TAG, "Composing${since()}") }
+        val reopened = remember { savedWindow?.takeIf(::onScreen) }
         val windowState = rememberWindowState(
             placement = if (savedWindow?.maximized == true) WindowPlacement.Maximized else WindowPlacement.Floating,
-            position = savedWindow?.takeIf(::onScreen)?.let { WindowPosition(it.x.dp, it.y.dp) } ?: WindowPosition(Alignment.Center),
-            size = savedWindow?.let { DpSize(it.width.dp, it.height.dp) } ?: defaultWindowSize(),
+            position = reopened?.let { WindowPosition(it.x.dp, it.y.dp) } ?: WindowPosition(Alignment.Center),
+            size = (reopened ?: savedWindow?.let(::fitted))?.let { DpSize(it.width.dp, it.height.dp) } ?: defaultWindowSize(),
         )
         var bounds by remember { mutableStateOf(savedWindow) }
         var restorePlacement by remember { mutableStateOf(windowState.placement) }
@@ -335,12 +336,23 @@ fun main() {
 }
 
 private fun onScreen(window: SavedWindow): Boolean = runCatching {
-    val area = Rectangle(window.x, window.y, window.width, window.height)
-    GraphicsEnvironment.getLocalGraphicsEnvironment().screenDevices.any { it.defaultConfiguration.bounds.intersects(area) }
+    reachable(window, GraphicsEnvironment.getLocalGraphicsEnvironment().screenDevices.map { it.defaultConfiguration.bounds })
 }.getOrDefault(false)
 
+// enough of the title bar to grab has to be on one screen
+internal fun reachable(window: SavedWindow, screens: List<Rectangle>): Boolean {
+    val titleBar = Rectangle(window.x, window.y, window.width, 40)
+    return screens.map(titleBar::intersection).any { it.width >= 120 && it.height >= 20 }
+}
+
+private fun mainScreen(): Rectangle? = runCatching { GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds }.getOrNull()
+
+// a window that has to be centred on another screen may have been made for a larger one
+private fun fitted(window: SavedWindow): SavedWindow = mainScreen()
+    ?.let { window.copy(width = minOf(window.width, it.width), height = minOf(window.height, it.height)) } ?: window
+
 private fun defaultWindowSize(): DpSize {
-    val screen = runCatching { GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds }.getOrNull()
+    val screen = mainScreen()
     val width = screen?.let { minOf(1440, it.width - 48) } ?: 1440
     val height = screen?.let { minOf(900, it.height - 48) } ?: 900
     return DpSize(width.coerceAtLeast(960).dp, height.coerceAtLeast(600).dp)
