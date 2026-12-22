@@ -2,6 +2,7 @@ package com.aurora.music.playback.network.endpoint
 
 import com.aurora.music.data.MusicRepository
 import com.aurora.music.model.Song
+import com.aurora.music.playback.network.endpoint.RendererJson.MAX_POSITION_MS
 import com.aurora.music.playback.network.endpoint.RendererJson.bool
 import com.aurora.music.playback.network.endpoint.RendererJson.int
 import com.aurora.music.playback.network.endpoint.RendererJson.long
@@ -179,8 +180,9 @@ object ConnectJson {
         val offset = value.int("offset").coerceAtLeast(0)
         return ConnectStatus(
             deviceId = value.text("deviceId", 64), name = value.text("name", 64), platform = value.text("platform", 16),
-            playing = value.bool("playing"), positionMs = value.long("positionMs").coerceAtLeast(0),
-            durationMs = value.long("durationMs").coerceAtLeast(0), index = value.int("index").coerceAtLeast(0),
+            playing = value.bool("playing"), positionMs = value.long("positionMs").coerceIn(0, MAX_POSITION_MS),
+            durationMs = value.long("durationMs").coerceIn(0, MAX_POSITION_MS),
+            index = value.int("index").coerceIn(offset, offset + (parsed.size - 1).coerceAtLeast(0)),
             offset = offset, total = value.int("total").coerceAtLeast(offset + parsed.size), queue = parsed,
             shuffle = value.bool("shuffle"), repeat = value.int("repeat").coerceIn(0, 2),
             volume = number(value, "volume")?.coerceIn(-1f, 1f) ?: -1f,
@@ -226,7 +228,6 @@ object ConnectJson {
         number(value, "value")?.takeIf { it in min..max } ?: invalid()
 
     private fun invalid(): Nothing = throw RendererException("invalid_request", "Invalid remote control request.")
-    private const val MAX_POSITION_MS = 7 * 24 * 60 * 60 * 1000L
 }
 
 // the host plays from its own sources, so a track only plays where that device can find it

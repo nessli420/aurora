@@ -1,5 +1,6 @@
 package com.aurora.music.playback.network.endpoint
 
+import com.aurora.music.playback.network.endpoint.RendererJson.MAX_POSITION_MS
 import com.aurora.music.playback.network.endpoint.RendererJson.bool
 import com.aurora.music.playback.network.endpoint.RendererJson.int
 import com.aurora.music.playback.network.endpoint.RendererJson.long
@@ -182,7 +183,7 @@ class RendererClient private constructor(
             rendererId = value.text("rendererId", 64), name = value.text("name", 64),
             role = value.text("role", 16).also { require(it == "renderer") },
             playing = value.bool("playing"), playWhenReady = value.bool("playWhenReady"),
-            positionMs = value.long("positionMs").coerceAtLeast(0), durationMs = value.long("durationMs").coerceAtLeast(0),
+            positionMs = value.long("positionMs").coerceIn(0, MAX_POSITION_MS), durationMs = value.long("durationMs").coerceIn(0, MAX_POSITION_MS),
             volume = value.get("volume").asFloat.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 1f,
             volumeSteps = value.get("volumeSteps")?.takeUnless { it.isJsonNull }?.let {
                 value.int("volumeSteps").also { steps -> require(steps in 0..1000) }
@@ -190,7 +191,7 @@ class RendererClient private constructor(
             queueIndex = value.int("queueIndex").coerceAtLeast(0),
             repeatMode = value.get("repeatMode")?.takeUnless { it.isJsonNull }?.asInt?.takeIf { it in 0..2 } ?: 0,
             queue = queue.map { item -> item.asJsonObject.let {
-                EndpointQueueItem(it.text("id", 128), it.text("title", 512), it.text("artist", 512), it.long("durationMs").coerceAtLeast(0))
+                EndpointQueueItem(it.text("id", 128), it.text("title", 512), it.text("artist", 512), it.long("durationMs").coerceIn(0, MAX_POSITION_MS))
             } },
             route = EndpointRoute(route.text("id", 64), route.text("name", 128), route.text("state", 32),
                 route.int("sampleRateHz").coerceAtLeast(0), route.int("bitDepth").coerceIn(0, 64), route.bool("processed")),

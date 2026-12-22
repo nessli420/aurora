@@ -141,5 +141,5 @@ object RendererJson {
     private fun JsonObject.repeatMode(): Int = get("repeatMode")?.takeUnless { it.isJsonNull }?.let { int("repeatMode") }
         ?.also { if (it !in 0..2) invalid() } ?: 0
     private fun invalid(): Nothing = throw RendererException("invalid_request", "Invalid renderer request.")
-    private const val MAX_POSITION_MS = 7 * 24 * 60 * 60 * 1000L
+    internal const val MAX_POSITION_MS = 7 * 24 * 60 * 60 * 1000L
 }

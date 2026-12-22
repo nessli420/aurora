@@ -130,6 +130,26 @@ class ConnectEndpointTest {
         } finally { server.stop() }
     }
 
+    @Test fun absurdNumbersFromADeviceStayInBounds() {
+        val week = 7 * 24 * 60 * 60 * 1000L
+        val tracks = listOf(ConnectTrack("a", "One"), ConnectTrack("b", "Two"))
+        val status = ConnectJson.status(ConnectJson.encode(ConnectStatus(queue = tracks, offset = 40, index = Int.MAX_VALUE,
+            positionMs = Long.MAX_VALUE, durationMs = Long.MAX_VALUE)))
+        assertEquals(listOf(week, week), listOf(status.positionMs, status.durationMs))
+        assertEquals("b", status.current?.id)
+        val receiver = object : RendererPlayback {
+            override fun status() = RendererStatus(positionMs = Long.MAX_VALUE, durationMs = Long.MAX_VALUE,
+                queue = listOf(EndpointQueueItem("a", "One", durationMs = Long.MAX_VALUE)))
+            override fun execute(command: RendererCommand) = status()
+        }
+        val server = EndpointServer("Desk", { identity }, emptyList(), {}, noAds, { "127.0.0.1" }, "android", receiver)
+        try {
+            val paired = RendererClient(server.start(port = 0)).use { it.pair("Phone", server.beginPairing().code) }
+            val seen = RendererClient(paired).use { it.status() }
+            assertEquals(listOf(week, week, week), listOf(seen.positionMs, seen.durationMs, seen.queue.single().durationMs))
+        } finally { server.stop() }
+    }
+
     @Test fun sessionFollowsTheHostAndSerializesCommands() = runBlocking {
         val host = FakeHost()
         val server = EndpointServer("Desk", { identity }, emptyList(), {}, noAds, { "127.0.0.1" }, "linux", connect = host)
