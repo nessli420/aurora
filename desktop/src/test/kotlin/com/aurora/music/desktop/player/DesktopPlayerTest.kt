@@ -333,6 +333,62 @@ class DesktopPlayerTest {
         assertEquals("s3", on { player.state.value.current.id })
     }
 
+    @Test fun shuffleAskedForOnOrOffFromOutsideNeverStopsAtSmartShuffle() {
+        val engine = FakeEngine()
+        val player = player(engine)
+        val songs = songs(8)
+        on { player.shufflePlay(songs) }
+        settle()
+        on { player.setShuffle(true) }
+        settle()
+        assertTrue(engine.state.value.shuffle)
+        assertFalse(on { player.state.value.smartShuffle })
+        on { player.setShuffle(false) }
+        settle()
+        assertFalse(on { player.state.value.let { it.shuffle || it.smartShuffle } })
+        assertEquals(songs.map { it.id }, engine.ids())
+        on { player.setShuffle(true) }
+        settle()
+        val order = engine.ids()
+        assertTrue(on { player.state.value.shuffle })
+        // smart shuffle counts as on, and goes with its picks
+        on { player.toggleShuffle() }
+        settle()
+        assertTrue(on { player.state.value.smartShuffle })
+        on { player.setShuffle(true) }
+        settle()
+        assertTrue(on { player.state.value.smartShuffle })
+        assertEquals(order, engine.ids())
+        on { player.setShuffle(false) }
+        settle()
+        assertFalse(on { player.state.value.let { it.shuffle || it.smartShuffle } })
+        assertEquals(songs.map { it.id }, engine.ids())
+    }
+
+    @Test fun shuffleTurnedOffRightAfterAShuffledQueueStartedIsShown() {
+        val engine = FakeEngine()
+        val commands = ArrayDeque<() -> Unit>()
+        val delayed = object : PlaybackEngine by engine {
+            override fun setQueue(songs: List<com.aurora.music.model.Song>, startIndex: Int, startPositionMs: Long, play: Boolean) {
+                commands.addLast { engine.setQueue(songs, startIndex, startPositionMs, play) }
+            }
+            override fun setShuffle(target: ShuffleTarget, originalOrder: List<String>?) {
+                commands.addLast { engine.setShuffle(target, originalOrder) }
+            }
+        }
+        val player = player(delayed)
+        val songs = songs(8)
+        on {
+            player.shufflePlay(songs)
+            player.setShuffle(false)
+            while (commands.isNotEmpty()) commands.removeFirst()()
+            engine.at(5_000)
+        }
+        settle()
+        assertEquals(songs.map { it.id }, player.queueIds())
+        on { assertFalse(player.state.value.shuffle); assertEquals(5f, player.state.value.positionSec, 0f) }
+    }
+
     @Test fun playAllTurnsShuffleOffWithoutReorderingTheNewQueue() {
         val engine = FakeEngine()
         val player = player(engine)

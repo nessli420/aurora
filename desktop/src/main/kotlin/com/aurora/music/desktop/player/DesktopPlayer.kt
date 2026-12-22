@@ -1321,6 +1321,15 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         if (s.entries !== retiredEntries) drainShuffleTaps(s)
     }
 
+    // on or off, as the system's controls and other devices ask for it, without the step in between
+    override fun setShuffle(enabled: Boolean) {
+        if (djActive) return
+        shuffleTaps.clear()
+        // a queue just delivered shuffled may never be seen that way now
+        if (!enabled) pendingShuffleOrder = null
+        engine.setShuffle(if (enabled) ShuffleTarget.ON else ShuffleTarget.OFF)
+    }
+
     private fun drainShuffleTaps(s: EngineState) {
         while (true) when (shuffleTaps.next(s.shuffle, smartShuffle, !_state.value.isMix) ?: return) {
             CollectionShuffle.SHUFFLE -> return engine.setShuffle(ShuffleTarget.ON)

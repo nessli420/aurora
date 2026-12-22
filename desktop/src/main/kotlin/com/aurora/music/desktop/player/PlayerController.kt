@@ -146,6 +146,7 @@ interface PlayerController {
     fun seekTo(fraction: Float)
     fun next()
     fun previous()
+    fun setShuffle(enabled: Boolean) { if (state.value.shuffle != enabled) toggleShuffle() }
     fun toggleShuffle()
     fun cycleRepeat()
     fun setRepeat(mode: RepeatMode) {}

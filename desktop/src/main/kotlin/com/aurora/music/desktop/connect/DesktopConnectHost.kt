@@ -59,7 +59,7 @@ internal class DesktopConnectHost(private val player: DesktopPlayer, private val
                 is ConnectCommand.Jump -> { requireIndex(command.index); player.jumpTo(command.index) }
                 ConnectCommand.Next -> player.next()
                 ConnectCommand.Previous -> player.previous()
-                is ConnectCommand.Shuffle -> if (state.shuffle != command.value) player.toggleShuffle()
+                is ConnectCommand.Shuffle -> player.setShuffle(command.value)
                 is ConnectCommand.Repeat -> repeat(3) { if (player.state.value.repeat.wire() != command.mode) player.cycleRepeat() }
                 is ConnectCommand.Volume -> player.setVolume(command.value)
                 is ConnectCommand.Speed -> player.setSpeed(command.value)

@@ -154,7 +154,7 @@ class MediaControls internal constructor(
         }
 
         override fun onShuffle(enabled: Boolean) {
-            scope.launch { if (player.state.value.shuffle != enabled) player.toggleShuffle() }
+            scope.launch { player.setShuffle(enabled) }
         }
 
         override fun onRepeat(mode: SmtcRepeat) {
