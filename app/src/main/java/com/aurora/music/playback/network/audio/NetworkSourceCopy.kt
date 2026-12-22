@@ -7,6 +7,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.HttpDataSource
+import com.aurora.music.data.rules.RuleSource
 import com.aurora.music.playback.LostConnection
 import java.io.File
 
@@ -15,7 +16,8 @@ internal object NetworkSourceCopy {
     fun validate(item: MediaItem) {
         val configuration = item.localConfiguration ?: throw NetworkRenderingException("The source is unavailable.")
         if (configuration.drmConfiguration != null) throw NetworkRenderingException("Protected tracks cannot be shared.")
-        if (configuration.mimeType in setOf("application/x-mpegURL", "application/vnd.apple.mpegurl", "application/dash+xml")) {
+        if (item.mediaMetadata.extras?.getString("aurora.rules.source") == RuleSource.RADIO.name ||
+            configuration.mimeType in setOf("application/x-mpegURL", "application/vnd.apple.mpegurl", "application/dash+xml")) {
             throw NetworkRenderingException("Live and segmented sources cannot be shared.")
         }
     }

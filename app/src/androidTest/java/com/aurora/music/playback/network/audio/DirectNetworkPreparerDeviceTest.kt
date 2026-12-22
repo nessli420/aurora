@@ -1,14 +1,17 @@
 package com.aurora.music.playback.network.audio
 
 import android.net.Uri
+import android.os.Bundle
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.ByteArrayDataSource
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.HttpDataSource
 import androidx.test.platform.app.InstrumentationRegistry
+import com.aurora.music.data.rules.RuleSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
@@ -69,6 +72,19 @@ class DirectNetworkPreparerDeviceTest {
                 DataSource.Factory { ByteArrayDataSource(source) }, directory)
             assertEquals("audio/ogg", result.mimeType)
             assertArrayEquals(source, result.file.readBytes())
+        }
+    }
+
+    @Test fun aRadioStationIsRefusedBeforeAnythingIsDownloaded() = runBlocking {
+        temporary { directory ->
+            var opened = 0
+            val station = MediaItem.Builder().setUri("https://station.invalid/live").setMediaMetadata(MediaMetadata.Builder()
+                .setExtras(Bundle().apply { putString("aurora.rules.source", RuleSource.RADIO.name) }).build()).build()
+            val failure = runCatching {
+                DirectNetworkPreparer.prepare(context, station, DataSource.Factory { opened++; ByteArrayDataSource(wave(96, 3)) }, directory)
+            }.exceptionOrNull()
+            assertEquals("Live and segmented sources cannot be shared.", failure?.message)
+            assertEquals(0, opened)
         }
     }
 
