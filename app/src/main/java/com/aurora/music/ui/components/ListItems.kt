@@ -145,6 +145,9 @@ fun SongRow(
     val itemKey = remember(song.id, song.playbackSource?.providerId) { song.id to song.playbackSource?.providerId }
     val pick = rememberRowPick(song, LocalSelectableSongs.current.takeUnless { hiddenEverywhere })
     val picking = pick?.active == true
+    // a list can change under a finger that is down; the press ends there instead of reaching the song that took the place
+    val first = remember { itemKey }
+    androidx.compose.runtime.key(itemKey.takeIf { it != first }) {
     TrackSwipeActions(modifier, shape, isLiked, enabled = !menuOpen && !showPlaylists && !hiddenEverywhere && !picking, itemKey = itemKey,
         onPlayNext = onPlayNext, onQueue = onAddToQueue, onLike = onToggleLike.takeIf { canLike },
         onPlaylists = { showPlaylists = true }) {
@@ -360,6 +363,7 @@ fun SongRow(
     if (tablet && showAlbum && song.album.isNotBlank()) {
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) { wide(maxWidth >= 680.dp) }
     } else wide(false)
+    }
     }
     if (showPlaylists) TrackPlaylistsSheet(song, onDismiss = { showPlaylists = false })
 }
