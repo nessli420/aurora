@@ -94,8 +94,8 @@ class AuroraNetworkReceiver(private val peer: PairedRenderer) : NetworkReceiver 
             val media = entry.media
             fun replayGain(key: String): Float = item.mediaMetadata.extras?.getFloat(key, 0f)
                 ?.takeIf { it.isFinite() }?.coerceIn(-60f, 30f) ?: 0f
-            EndpointTrack(entry.uid, item.mediaMetadata.title?.toString().orEmpty(),
-                item.mediaMetadata.artist?.toString().orEmpty(), item.mediaMetadata.albumTitle?.toString().orEmpty(),
+            fun name(value: CharSequence?) = RendererJson.cleanName(value?.toString().orEmpty())
+            EndpointTrack(entry.uid, name(item.mediaMetadata.title), name(item.mediaMetadata.artist), name(item.mediaMetadata.albumTitle),
                 media.durationMs, media.mimeType, media.url, rgTrack = replayGain("rgTrack"), rgAlbum = replayGain("rgAlbum"))
         }
         val status = client.commandCancellable(RendererCommand.Queue(tracks, startIndex = index,

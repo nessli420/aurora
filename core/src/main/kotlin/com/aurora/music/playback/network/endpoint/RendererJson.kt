@@ -47,8 +47,8 @@ object RendererJson {
                     val track = item.asJsonObject
                     val url = track.text("sourceUrl", 2048)
                     validateSource(url)
-                    EndpointTrack(track.text("id", 128).also { if (it.isEmpty()) invalid() }, track.text("title", 512), track.text("artist", 512),
-                        track.text("album", 512), track.long("durationMs").also { if (it !in 0..MAX_POSITION_MS) invalid() },
+                    EndpointTrack(track.text("id", 128).also { if (it.isEmpty()) invalid() }, track.name("title"), track.name("artist"),
+                        track.name("album"), track.long("durationMs").also { if (it !in 0..MAX_POSITION_MS) invalid() },
                         track.text("mimeType", 128).also { if (!it.startsWith("audio/")) invalid() }, url,
                         track.replayGain("rgTrack"), track.replayGain("rgAlbum"))
                 }
@@ -125,6 +125,10 @@ object RendererJson {
         if (value.length > max || value.any(Char::isISOControl)) invalid()
         return value
     }
+    // names come from tags and feeds, where a line break or a very long one is no reason to refuse the queue
+    fun cleanName(value: String): String = value.filterNot(Char::isISOControl).take(512)
+    private fun JsonObject.name(key: String): String =
+        cleanName(get(key)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString ?: invalid())
     fun JsonObject.int(key: String): Int = try { number(key).intValueExact() } catch (_: ArithmeticException) { invalid() }
     fun JsonObject.long(key: String): Long = try { number(key).longValueExact() } catch (_: ArithmeticException) { invalid() }
     private fun JsonObject.number(key: String): java.math.BigDecimal {

@@ -63,6 +63,15 @@ class RendererProtocolTest {
         }
     }
 
+    @Test fun untidyNamesAreCleanedInsteadOfRefusingTheQueue() {
+        val track = EndpointTrack("one", "Line\nbreak", "Tab\tbed", "x".repeat(600), sourceUrl = "http://localhost/media/$token")
+        val read = (RendererJson.command(RendererJson.encode(RendererCommand.Queue(listOf(track)))) as RendererCommand.Queue).tracks.single()
+        assertEquals(listOf("Linebreak", "Tabbed", "x".repeat(512)), listOf(read.title, read.artist, read.album))
+        assertThrows(RendererException::class.java) {
+            RendererJson.command(RendererJson.encode(RendererCommand.Queue(listOf(track.copy(id = "line\nbreak")))))
+        }
+    }
+
     @Test fun queueOccurrencesMustBeUniqueAndRepeatRemainsCompatibleWithOlderControllers() {
         val track = EndpointTrack("one", "Track", sourceUrl = "http://localhost/media/$token")
         val encoded = RendererJson.encode(RendererCommand.Queue(listOf(track), repeatMode = 2))
