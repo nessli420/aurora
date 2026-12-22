@@ -226,8 +226,7 @@ class SearchController(private val scope: CoroutineScope, private val backend: S
         val answer = known ?: run {
             // until the answer is in, what is already here is cut down to what still matches
             answers.lastOrNull { it.source == source }?.takeIf { query.lyrics == null && !longForm }?.let { last ->
-                val kept = withContext(work) { shown(matching(query, last.results)) }
-                if (kept.songs.size + kept.albums.size + kept.artists.size + kept.playlists.size > 0) show(kept, loading = true)
+                show(withContext(work) { shown(matching(query, last.results)) }, loading = true)
             }
             delay(PAUSE_MS)
             Answer(source, text, backend.ask(text, source)).also { currentCoroutineContext().ensureActive(); remember(it) }
@@ -243,6 +242,8 @@ class SearchController(private val scope: CoroutineScope, private val backend: S
     }
 
     private fun remember(answer: Answer) {
+        // some catalogues answer a failed request with nothing, so nothing is asked for again
+        if (answer.results.let { it.songs.size + it.albums.size + it.artists.size + it.playlists.size } == 0) return
         answers.addLast(answer)
         while (answers.size > KEPT_ANSWERS) answers.removeFirst()
     }

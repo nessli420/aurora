@@ -185,6 +185,18 @@ class SearchControllerTest {
         assertTrue(fake.scatteredToo.last())
     }
 
+    @Test fun anEmptyAnswerIsAskedForAgain() = runTest {
+        val search = controller("spotify")
+        // what a request that failed looks like
+        fake.answer = { SearchResults() }
+        search.onQuery("blue"); advanceUntilIdle()
+        search.onQuery("blu")
+        fake.answer = { SearchResults(listOf(song("Blue"))) }
+        search.onQuery("blue"); advanceUntilIdle()
+        assertEquals(listOf("Blue"), search.titles)
+        assertEquals(listOf("blue", "blue"), fake.asked)
+    }
+
     @Test fun anotherSourcesCopyIsNotListedBesideYours() = runTest {
         val search = controller("library")
         fake.loaded = SearchIndex(listOf(song("Blue").copy(id = "flac", bitrateKbps = 900), song("Blue Monday")), emptyList())
@@ -204,6 +216,17 @@ class SearchControllerTest {
         advanceUntilIdle()
         assertEquals(listOf("Blue Monday", "True Blue", "Blue"), search.titles)
         assertEquals(listOf("Blue Lines", "Blue"), search.state.value.results.albums.map { it.title })
+    }
+
+    @Test fun oldResultsAreNotShownUnderWordsTheyDontHave() = runTest {
+        val search = controller("discovery")
+        search.onQuery("queen"); advanceUntilIdle()
+        assertEquals(listOf("remote queen"), search.titles)
+        search.onQuery("abba"); runCurrent()
+        assertTrue(search.titles.isEmpty())
+        assertTrue(search.state.value.loading)
+        advanceUntilIdle()
+        assertEquals(listOf("remote abba"), search.titles)
     }
 
     @Test fun aRecentSearchComesBackTheWayItWasMade() = runTest {
