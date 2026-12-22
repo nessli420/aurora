@@ -316,4 +316,18 @@ class VisualizerRenderTest {
             }
         }
     }
+
+    @Test fun theHintGoesOnceSomethingPlays() = withContainer { container, controller ->
+        controller.monoSource = null
+        runSkikoComposeUiTest(size = Size(840f, 600f)) {
+            mainClock.autoAdvance = false
+            setContent { Providers(container) { VisualizerSettingsScreen(PaddingValues(0.dp), onBack = {}) } }
+            val hint = appString(R.string.text_play_something_to_see_it_react_a6b517)
+            until("no hint while nothing plays") { shows(hint) }
+            synthetic(controller)
+            until("the hint covers the moving picture") { !shows(hint) }
+            controller.monoSource = null
+            until("the hint does not come back") { shows(hint) }
+        }
+    }
 }

@@ -23,7 +23,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,17 +37,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.aurora.music.data.VisualizerPrefs
 import com.aurora.music.data.VisualizerStyle
 import com.aurora.music.data.VizColor
 import com.aurora.music.desktop.ui.LocalDesktopContainer
+import com.aurora.music.playback.SilenceWatch
 import com.aurora.music.playback.VisualizerController
 import com.aurora.music.ui.components.wheelScrollsHorizontally
 import com.aurora.music.ui.screens.visualizer.VisualizerCanvas
 import com.aurora.music.ui.screens.visualizer.VizColors
 import com.aurora.music.ui.screens.visualizer.label
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.animation.animateColorAsState
 import com.aurora.music.ui.theme.Motion
@@ -195,12 +203,24 @@ private fun VisualizerPreview(prefs: VisualizerPrefs, controller: VisualizerCont
         VizColor.GRADIENT -> VizColors(Color(prefs.primaryColor), Color(prefs.secondaryColor))
         else -> VizColors(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary)
     }
+    // the picture moves without composing this again, so the hint has to look for itself
+    var silent by remember { mutableStateOf(false) }
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(controller, owner) {
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            val watch = SilenceWatch()
+            while (true) {
+                delay(250)
+                silent = watch.silent(controller.frame.level, System.nanoTime() / 1_000_000)
+            }
+        }
+    }
     Box(
         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).height(160.dp)
             .paperClip(RoundedCornerShape(themedCorner(18.dp))).background(Color.Black),
     ) {
         VisualizerCanvas(controller, prefs, colors, Modifier.fillMaxWidth().height(160.dp).padding(8.dp))
-        if (controller.frame.level <= 0.001f) {
+        if (silent) {
             Text(
                 appString(R.string.text_play_something_to_see_it_react_a6b517),
                 color = Color.White.copy(alpha = 0.5f),
