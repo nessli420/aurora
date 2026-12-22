@@ -10,9 +10,26 @@ class SettingsSearchIndexTest {
     private val english: Map<String, String> = File(root, "app/src/main/res/values").listFiles { f -> f.extension == "xml" }.orEmpty()
         .flatMap { STRING.findAll(it.readText()).map { m -> m.groupValues[1] to m.groupValues[2] }.toList() }.toMap()
 
-    @Test fun androidIndexCoversEverySettingsRow() = check("app/src/main/java/com/aurora/music/ui/screens/settings")
+    @Test fun androidIndexCoversEverySettingsRow() = check(ANDROID)
 
-    @Test fun desktopIndexCoversEverySettingsRow() = check("desktop/src/main/kotlin/com/aurora/music/ui/screens/settings")
+    @Test fun desktopIndexCoversEverySettingsRow() = check(DESKTOP)
+
+    @Test fun everyEntryStillHasItsRow() = listOf(ANDROID, DESKTOP).forEach { path ->
+        val pages = pages(path).joinToString("\n") { it.readText() }
+        val gone = ENTRY.findAll(File(root, "$path/SettingsSearchIndex.kt").readText()).map { it.groupValues[1] }.filter { !Regex("""R\.string\.$it\b""").containsMatchIn(pages) }.toList()
+        assertTrue("the search leads to rows that are gone in $path: $gone", gone.isEmpty())
+    }
+
+    // a switch that only sets a variable of its own page has to be read somewhere else on that page
+    @Test fun everySwitchChangesSomething() {
+        val idle = listOf(ANDROID, DESKTOP).flatMap(::pages).flatMap { file ->
+            val source = file.readText()
+            PAGE_SWITCH.findAll(source).map { it.groupValues[1] }.filter { Regex("""\b$it\b""").findAll(source).count() <= 3 }.map { "${file.name}: $it" }
+        }
+        assertTrue("these switches do nothing: $idle", idle.isEmpty())
+    }
+
+    private fun pages(path: String) = File(root, path).listFiles { f -> f.extension == "kt" && f.name != "SettingsSearchIndex.kt" }.orEmpty().toList()
 
     private fun check(path: String) {
         val dir = File(root, path)
@@ -39,6 +56,10 @@ class SettingsSearchIndexTest {
     }.toList()
 
     private companion object {
+        const val ANDROID = "app/src/main/java/com/aurora/music/ui/screens/settings"
+        const val DESKTOP = "desktop/src/main/kotlin/com/aurora/music/ui/screens/settings"
+        val ENTRY = Regex("""\be\(R\.string\.(\w+),""")
+        val PAGE_SWITCH = Regex("""SettingsSwitchRow\(.*, (\w+)\) \{ \1 = it \}""")
         val SKIPPED = setOf("SettingsComponents.kt", "SettingsDestinations.kt", "SettingsSearchIndex.kt")
         val ROW = Regex("""Settings(Switch|Nav|Slider)Row\(""")
         val TITLE = Regex("""(?:appString|stringResource)\(\s*(?:com\.aurora\.music\.)?R\.string\.(\w+)""")

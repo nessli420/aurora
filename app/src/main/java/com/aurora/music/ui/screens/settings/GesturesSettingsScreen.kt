@@ -11,7 +11,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Swipe
 import androidx.compose.material.icons.filled.SwipeDown
 import androidx.compose.material.icons.filled.TouchApp
@@ -22,10 +21,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -50,7 +47,6 @@ fun GesturesSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
     val support = remember { MusicHaptics.support(context) }
     val privateSession by store.privateSession.collectAsStateWithLifecycle(initialValue = false)
     val playback by store.playbackPrefs.collectAsStateWithLifecycle(initialValue = PlaybackPrefs())
-    var notifications by remember { mutableStateOf(true) }
     val scope = rememberCoroutineScope()
 
     Column(Modifier.fillMaxWidth()) {
@@ -110,8 +106,6 @@ fun GesturesSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
             item { SettingsSectionTitle(appString(R.string.text_behaviour_171ca0)) }
             item {
                 SettingsGroup {
-                    SettingsSwitchRow(Icons.Filled.Notifications, appString(R.string.text_push_notifications_03be2f), appString(R.string.text_new_releases_recommendations_02976f), notifications) { notifications = it }
-                    SettingsRowDivider()
                     SettingsSwitchRow(Icons.Filled.History, appString(R.string.text_scrobble_3d49e2), appString(R.string.text_report_plays_to_your_server_262da5), playback.scrobble) { v -> scope.launch { store.setScrobble(v) } }
                     SettingsRowDivider()
                     SettingsSwitchRow(Icons.Filled.Lock, appString(R.string.text_private_session_ec7cef), appString(R.string.text_don_t_report_plays_to_your_server_or_last_fm_074883), privateSession) { v -> scope.launch { store.setPrivateSession(v) } }

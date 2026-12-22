@@ -68,7 +68,6 @@ internal object SettingsSearchIndex {
         e(R.string.autoplay_title, R.string.autoplay_detail, Routes.SETTINGS_PLAYBACK),
         e(R.string.music_haptics_texture, R.string.music_haptics_texture_summary, Routes.SETTINGS_GESTURES),
         e(R.string.music_haptics_timing, null, Routes.SETTINGS_GESTURES),
-        e(R.string.text_push_notifications_03be2f, R.string.text_new_releases_recommendations_02976f, Routes.SETTINGS_GESTURES),
         e(R.string.insights_device, R.string.insights_device_desc, Routes.SETTINGS_INSIGHTS),
         e(R.string.insights_audio_path, R.string.insights_audio_path_desc, Routes.SETTINGS_INSIGHTS),
         e(R.string.insights_import, R.string.insights_import_desc, Routes.SETTINGS_INSIGHTS),
