@@ -84,6 +84,11 @@ class AutoMixBeatsTest {
         assertTrue("${far.map { it.toInt() }} ms apart", far.max() < 20)
     }
 
+    @Test fun aSongThatBeginsWithItsFirstBeatMeetsTheBeat() {
+        val far = apart(clicks("out", 124.0, 0.37, 0), clicks("at once", 124.0, 0.035, 1))
+        assertTrue("${far.map { it.toInt() }} ms apart", far.max() < 20)
+    }
+
     @Test fun theTempoIsMeasuredToAFractionOfABeat() {
         for (bpm in listOf(70.0, 87.5, 100.0, 118.0, 124.0, 128.0, 140.0, 150.0)) {
             val song = clicks("t$bpm", bpm, 0.4, 0)

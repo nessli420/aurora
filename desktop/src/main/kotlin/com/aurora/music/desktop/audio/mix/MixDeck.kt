@@ -148,7 +148,7 @@ internal class MixDeck private constructor(clip: MixClip, private val decoder: F
     init {
         val start = clip.cueInSec + startOffsetSec * clip.speed
         sourceFrames = (start * rate).roundToLong()
-        if (start > 0.05) decoder.seekToFrame(sourceFrames)
+        if (sourceFrames > 0) decoder.seekToFrame(sourceFrames)
         configure()
     }
 
