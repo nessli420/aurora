@@ -52,6 +52,8 @@ class GaplessAudioSink(
     private var block = DoubleArray(0)
     private var staging: ByteBuffer = ByteBuffer.allocateDirect(0)
     private var stagingTimeUs = 0L
+    // PrecisionAudioSink can say no after it has read all of [staging], and takes what follows for the same buffer until it is asked again
+    private var refused = false
     private var source = 0L
     private var streamDelay = 0
     private val anchors = ArrayDeque<LongArray>()
@@ -81,7 +83,7 @@ class GaplessAudioSink(
         }
         nextStream = null
         pending = Pending(stripped, specifiedBufferSize, outputChannels?.copyOf(), delay, padding, timelineLead)
-        if (t?.holding != true && !staging.hasRemaining()) applyPending()
+        if (t?.holding != true && !staging.hasRemaining() && !refused) applyPending()
     }
 
     private fun applyPending() {
@@ -172,7 +174,10 @@ class GaplessAudioSink(
 
     private fun drain(): Boolean {
         while (true) {
-            if (staging.hasRemaining() && !super.handleBuffer(staging, stagingTimeUs, 1)) return false
+            if (staging.hasRemaining() || refused) {
+                refused = !super.handleBuffer(staging, stagingTimeUs, 1)
+                if (refused) return false
+            }
             val t = trimmer ?: return true
             val frames = t.read(block, 0, BLOCK_FRAMES)
             if (frames == 0) return true
@@ -272,6 +277,7 @@ class GaplessAudioSink(
     private fun clearTimeline() {
         discardPadding = 0
         staging.limit(0)
+        refused = false
         source = 0
         anchors.clear()
         anchorPending = true
