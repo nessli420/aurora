@@ -88,7 +88,8 @@ private val LightColors = lightColorScheme(
 
 val LocalUiPrefs = compositionLocalOf { UiPrefs() }
 
-internal fun onAccent(seed: Color): Color = if (seed.luminance() > 0.5f) Color(0xFF1A1016) else Color.White
+// white as long as it keeps a contrast of 3:1
+internal fun onAccent(seed: Color): Color = if (seed.luminance() > 0.3f) Color(0xFF1A1016) else Color.White
 
 private fun ColorScheme.withAccent(seed: Color, dark: Boolean): ColorScheme {
     val on = onAccent(seed)

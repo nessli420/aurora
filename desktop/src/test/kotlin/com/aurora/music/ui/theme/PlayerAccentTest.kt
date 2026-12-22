@@ -46,4 +46,10 @@ class PlayerAccentTest {
             assertTrue("dark=$dark $cover", contrast(colors.onPrimary, colors.primary) >= 4.5f)
         }
     }
+
+    @Test fun accentButtonsHaveReadableText() {
+        for (preset in AccentPresets) assertTrue(preset.name, contrast(onAccent(preset.seed), preset.seed) >= 3f)
+        // white stays wherever it can be read
+        assertEquals(Color.White, onAccent(AccentPresets[0].seed))
+    }
 }
