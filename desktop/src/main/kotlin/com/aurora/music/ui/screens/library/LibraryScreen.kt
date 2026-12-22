@@ -180,6 +180,7 @@ import com.aurora.music.ui.theme.screenEnter
 import com.aurora.music.ui.theme.PressScaleIndication
 import com.aurora.music.ui.theme.auroraPanel
 import com.aurora.music.util.accentFor
+import com.aurora.music.util.letterIndex
 import com.aurora.music.viewmodel.LibraryUiState
 import kotlinx.coroutines.launch
 import kotlin.math.ceil
@@ -1140,7 +1141,7 @@ private fun SongsTab(
             AlphabetRail(
                 modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(end = 4.dp, bottom = bottom),
                 onJump = { c ->
-                    jumpIndex(songs.map { it.title }, c)?.let { idx -> scope.launch { listState.scrollToItem(idx) } }
+                    letterIndex(songs.map { it.title }, c)?.let { idx -> scope.launch { listState.scrollToItem(idx) } }
                 },
             )
         }
@@ -1184,7 +1185,7 @@ private fun RowsContent(
                         AlphabetRail(
                             modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(end = 4.dp, bottom = bottom),
                             onJump = { c ->
-                                jumpIndex(rows.map { it.title }, c)?.let { idx -> scope.launch { listState.scrollToItem(idx) } }
+                                letterIndex(rows.map { it.title }, c, fixed = if (rows.firstOrNull()?.kind == "liked") 1 else 0)?.let { idx -> scope.launch { listState.scrollToItem(idx) } }
                             },
                         )
                     }
@@ -1286,15 +1287,6 @@ internal fun AlphabetRail(onJump: (Char) -> Unit, modifier: Modifier = Modifier)
             }
         }
     }
-}
-
-private fun jumpIndex(titles: List<String>, c: Char): Int? {
-    if (titles.isEmpty()) return null
-    if (c == '#') return titles.indexOfFirst { it.trimStart().firstOrNull()?.isLetter() != true }.takeIf { it >= 0 }
-    val exact = titles.indexOfFirst { it.trimStart().firstOrNull()?.uppercaseChar() == c }
-    if (exact >= 0) return exact
-    // no entries for that letter land on the next one that exists
-    return titles.indexOfFirst { (it.trimStart().firstOrNull()?.uppercaseChar() ?: ' ') > c }.takeIf { it >= 0 }
 }
 
 private fun sortedSongs(songs: List<Song>, sort: LibrarySort, localPlayCounts: Map<String, Int>): List<Song> =

@@ -181,6 +181,17 @@ class LibraryRowsTest {
         }
     }
 
+    @Test fun theAlphabetStripPassesOverLikedSongs() = library {
+        val lists = List(60) { Playlist("b$it", "Bach ${it + 100}", "", "", 3) } + Playlist("l", "Lounge", "", "", 3) + List(60) { Playlist("z$it", "Zen ${it + 100}", "", "", 3) }
+        runOnIdle { state = Samples.library(LibraryFilter.PLAYLISTS, LibraryLayout.LIST, LibrarySort.ALPHABETICAL).copy(playlists = lists) }
+        waitForIdle()
+        onNodeWithText("Lounge").assertDoesNotExist()
+        onNodeWithText("L").performClick()
+        waitForIdle()
+        onNodeWithText("Lounge").assertIsDisplayed()
+        onNodeWithText("Bach 159").assertDoesNotExist()
+    }
+
     @Test fun theSongsAreWhereTheyWereAfterAnotherTab() = library {
         val songs = List(400) { Samples.songs[0].copy(id = "n$it", title = "Song ${it + 100}", dateAddedSec = 1_000L - it) }
         runOnIdle { state = Samples.library(LibraryFilter.SONGS).copy(songs = songs) }
