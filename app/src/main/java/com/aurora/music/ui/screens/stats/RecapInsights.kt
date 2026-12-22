@@ -61,8 +61,8 @@ fun RecapInsights(recap: ListeningRecap, previous: ListeningRecap) {
                 values.forEach { ms -> Box(Modifier.weight(1f).fillMaxHeight((ms.toFloat() / max).coerceIn(.025f, 1f)).paperClip(RoundedCornerShape(3.dp)).background(if (ms > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant)) }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(if (monthly) appString(R.string.text_jan_efed36) else dates.first().toString(), style = MaterialTheme.typography.labelSmall)
-                Text(if (monthly) appString(R.string.text_dec_997f59) else dates.last().toString(), style = MaterialTheme.typography.labelSmall)
+                Text(if (monthly) monthText(dates.first()) else dayText(dates.first()), style = MaterialTheme.typography.labelSmall)
+                Text(if (monthly) monthText(dates.last()) else dayText(dates.last()), style = MaterialTheme.typography.labelSmall)
             }
         }
     }

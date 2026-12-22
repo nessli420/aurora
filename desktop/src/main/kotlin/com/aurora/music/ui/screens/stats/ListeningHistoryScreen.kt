@@ -49,10 +49,9 @@ import com.aurora.music.ui.layout.LocalPageGutter
 import com.aurora.music.ui.layout.PageMetrics
 import com.aurora.music.ui.layout.pagePadding
 import com.aurora.music.util.accentFor
-import java.text.SimpleDateFormat
+import java.text.DateFormat
 import java.time.LocalDate
 import java.util.Date
-import java.util.Locale
 import com.aurora.music.ui.theme.themedCorner
 
 @Composable
@@ -69,7 +68,7 @@ fun ListeningHistoryScreen(contentPadding: PaddingValues, onBack: () -> Unit, on
     val days by androidx.compose.runtime.produceState<List<ListeningDay>?>(null, history.size, history.firstOrNull()?.timestamp) {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { listeningDays(history) }
     }
-    val timeFmt = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
+    val timeFmt = remember { DateFormat.getTimeInstance(DateFormat.SHORT) }
 
     Column(Modifier.fillMaxWidth()) {
         PageHeader(appString(R.string.text_listening_history_bd9991), Modifier.padding(horizontal = LocalPageGutter.current), onBack = onBack)

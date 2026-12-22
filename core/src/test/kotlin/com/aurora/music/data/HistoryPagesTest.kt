@@ -7,6 +7,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 import java.time.ZoneId
@@ -28,6 +29,17 @@ class HistoryPagesTest {
         assertEquals("Friday, Mar 14", dayHeading(days.first().date, today, Locale.US))
         assertEquals("Friday, March 14, 2014", dayHeading(days.last().date, today, Locale.US))
         assertEquals("Freitag, 14. März 2014", dayHeading(days.last().date, today, Locale.GERMANY))
+    }
+
+    @Test fun datesAndHoursFollowTheLanguage() {
+        fun clock(hour: Int, minute: Int, locale: Locale) = clockText(hour, minute, locale).replace('\u202f', ' ').replace('\u00a0', ' ')
+        assertEquals(listOf("00:00", "18:00", "23:59"), listOf(clock(0, 0, Locale.GERMANY), clock(18, 0, Locale.GERMANY), clock(23, 59, Locale.GERMANY)))
+        assertEquals(listOf("12 AM", "6 PM", "11:59 PM"), listOf(clock(0, 0, Locale.US), clock(18, 0, Locale.US), clock(23, 59, Locale.US)))
+        val december = LocalDate.of(2025, 12, 1)
+        assertEquals("Dec 1, 2025", dayText(december, Locale.US))
+        assertEquals("01.12.2025", dayText(december, Locale.GERMANY))
+        assertEquals("Dec", monthText(december, Locale.US))
+        assertTrue(monthText(december, Locale.GERMANY).startsWith("Dez"))
     }
 
     @Test fun theRunningSongIsCountedOnceAMinuteAndANewOneAtOnce() = runTest {

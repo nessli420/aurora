@@ -70,6 +70,7 @@ import com.aurora.music.data.PlaceZones
 import com.aurora.music.data.RecapPeriod
 import com.aurora.music.data.RecapWindow
 import com.aurora.music.data.Share
+import com.aurora.music.data.clockText
 import com.aurora.music.data.label
 import com.aurora.music.localization.appString
 import kotlinx.coroutines.Dispatchers
@@ -338,13 +339,13 @@ private fun Hint(text: String) = Text(text, Modifier.padding(top = 8.dp), style 
     color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 private fun pct(value: Float) = "${(value * 100).roundToInt()}%"
-private fun hour(h: Int) = "%02d:00".format(h)
+private fun hour(h: Int) = clockText(h)
 private fun duration(minutes: Long) = if (minutes >= 120) appString(R.string.insights_hours, minutes / 60) else appString(R.string.insights_minutes, minutes)
 
 private fun selectionLabel(s: HeatSelection): String {
     val names = DayOfWeek.entries.map { it.getDisplayName(TextStyle.SHORT, Locale.getDefault()) }
     val days = if (s.days.first == s.days.last) names[s.days.first] else "${names[s.days.first]}–${names[s.days.last]}"
-    return "$days · ${hour(s.hours.first)}–${"%02d:59".format(s.hours.last)}"
+    return "$days · ${hour(s.hours.first)}–${clockText(s.hours.last, 59)}"
 }
 
 internal fun zoneName(zone: String) = when (zone) {

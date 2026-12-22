@@ -72,6 +72,8 @@ import com.aurora.music.ui.layout.LocalPageGutter
 import com.aurora.music.ui.layout.PageMetrics
 import com.aurora.music.ui.layout.pagePadding
 import com.aurora.music.util.accentFor
+import com.aurora.music.data.clockText
+import com.aurora.music.data.dayText
 import com.aurora.music.data.label
 import com.aurora.music.data.paced
 import java.time.Instant
@@ -179,7 +181,7 @@ fun ListeningStatsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onPl
                             StatCard("${recap.activeDays}", appString(R.string.text_active_days_340f3c), Modifier.weight(1f))
                         }
                         if (window.period != RecapPeriod.DAY) {
-                            Text(appString(R.string.text_busiest_day_min_per_active_day_8cd6fd, (recap.busiestDay), (recap.minutes / recap.activeDays.coerceAtLeast(1))),
+                            Text(appString(R.string.text_busiest_day_min_per_active_day_8cd6fd, recap.busiestDay?.let { dayText(it) }.orEmpty(), (recap.minutes / recap.activeDays.coerceAtLeast(1))),
                                 Modifier.padding(top = if (wide) 8.dp else 0.dp), style = MaterialTheme.typography.bodyMedium)
                         }
                         val hourly = recap.hourly.map { (it / 1000).coerceAtMost(Int.MAX_VALUE.toLong()).toInt() }.toIntArray()
@@ -303,8 +305,8 @@ private fun ListeningClock(byHour: IntArray, modifier: Modifier) {
         }
         Spacer(Modifier.height(6.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            listOf("12a", "6a", "12p", "6p", "11p").forEach {
-                Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            listOf(0, 6, 12, 18, 23).forEach {
+                Text(clockText(it), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

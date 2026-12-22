@@ -47,17 +47,16 @@ import com.aurora.music.data.dayHeading
 import com.aurora.music.data.listeningDays
 import com.aurora.music.ui.components.Artwork
 import com.aurora.music.util.accentFor
-import java.text.SimpleDateFormat
+import java.text.DateFormat
 import java.time.LocalDate
 import java.util.Date
-import java.util.Locale
 
 @Composable
 fun ListeningHistoryScreen(contentPadding: PaddingValues, onBack: () -> Unit, onPlay: (String) -> Unit, onShowOnMap: ((String, Long) -> Unit)? = null) {
     val container = (LocalContext.current.applicationContext as AuroraApplication).container
     val history by container.playHistory.history.collectAsStateWithLifecycle()
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val timeFmt = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
+    val timeFmt = remember { DateFormat.getTimeInstance(DateFormat.SHORT) }
     val insights by container.settingsStore.insightsPrefs.collectAsStateWithLifecycle(initialValue = com.aurora.music.data.InsightsPrefs())
     // an entry gets a map button when it falls inside a located play of the same song
     val located by androidx.compose.runtime.produceState(emptyMap<String, List<LongRange>>(), history.size, insights.enabled) {
