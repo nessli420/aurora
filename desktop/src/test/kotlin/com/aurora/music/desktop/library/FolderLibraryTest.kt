@@ -340,6 +340,16 @@ class FolderLibraryTest {
     private fun link(at: File, to: File) =
         assumeTrue("this computer doesn't allow links", runCatching { Files.createSymbolicLink(at.toPath(), to.toPath()) }.isSuccess)
 
+    @Test fun anIndexThatCannotBeSavedDoesNotCostTheSongs() = runBlocking {
+        File(index, "index.json/taken").mkdirs()
+        val library = library(music)
+        library.ensureLoaded()
+        assertEquals(4, library.songs.size)
+        assertEquals(1, library.revision.value)
+        library.ensureLoaded()
+        assertEquals(4, probes.get())
+    }
+
     // a network drive that is switched off can take very long to answer
     @Test fun theCallersThreadNeverWaitsForAFolder() = runBlocking {
         val asked = CopyOnWriteArraySet<String>()

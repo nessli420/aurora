@@ -161,11 +161,16 @@ class FolderLibrary(
             val nextCues = foundCues + previousCues.filter { kept(it.path) }
             val changed = next.toSet() != tracks.toSet() || nextCues.toSet() != cues.toSet()
             if (!changed && roots == indexedFolders) return@withContext
-            index.write(roots, next, nextCues)
-            val used = next.mapTo(HashSet()) { it.cover }
-            covers.listFiles()?.filter { it.isFile && it.name !in used }?.forEach(File::delete)
             publish(next, nextCues, separators)
             if (changed) _revision.value++
+            // the index only spares the next start from reading every file again, so the songs stay when it can't be saved
+            try {
+                index.write(roots, next, nextCues)
+                val used = next.mapTo(HashSet()) { it.cover }
+                covers.listFiles()?.filter { it.isFile && it.name !in used }?.forEach(File::delete)
+            } catch (e: Exception) {
+                AppLog.e(TAG, "Library index not saved", e)
+            }
         } finally {
             _scan.value = LibraryScan()
         }
