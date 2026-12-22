@@ -16,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import retrofit2.HttpException
 import java.net.ConnectException
+import java.net.MalformedURLException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 
@@ -58,7 +59,7 @@ class AccountAuthenticator(private val clientInfo: ClientInfo) {
     fun errorMessage(error: Throwable, type: ServerType? = null): String = when (error) {
         is SignInException -> error.message.orEmpty()
         is QuickConnectException -> appString(if (error.expired) R.string.jellyfin_quick_connect_expired else R.string.jellyfin_quick_connect_disabled)
-        is UnknownHostException -> appString(R.string.text_server_not_found_check_the_address_24bc0a)
+        is UnknownHostException, is MalformedURLException -> appString(R.string.text_server_not_found_check_the_address_24bc0a)
         is ConnectException -> appString(R.string.text_can_t_reach_the_server_1371a9)
         is SocketTimeoutException -> appString(R.string.text_connection_timed_out_647bf9)
         is PlexException -> if (error.statusCode in listOf(401, 403)) appString(R.string.plex_token_rejected)

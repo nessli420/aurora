@@ -129,6 +129,11 @@ class AccountAuthenticatorTest {
         }
     }
 
+    @Test fun anAudiobookshelfAddressWithMoreThanTheServerSaysToCheckIt() {
+        assertEquals(appString(R.string.text_server_not_found_check_the_address_24bc0a),
+            failure { authenticator.signIn(ServerType.AUDIOBOOKSHELF, "https://books.example/?library=1", "", "key") })
+    }
+
     @Test fun plexRejectedTokensUseThePlexMessage() {
         server.enqueue(MockResponse().setResponseCode(401))
         assertEquals(appString(R.string.plex_token_rejected), failure { authenticator.plex(base, " plex-token ") })

@@ -334,7 +334,7 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun friendlyError(e: Throwable, type: ServerType? = null): String = when (e) {
         is QuickConnectException -> appString(if (e.expired) R.string.jellyfin_quick_connect_expired else R.string.jellyfin_quick_connect_disabled)
-        is java.net.UnknownHostException -> appString(R.string.text_server_not_found_check_the_address_24bc0a)
+        is java.net.UnknownHostException, is java.net.MalformedURLException -> appString(R.string.text_server_not_found_check_the_address_24bc0a)
         is java.net.ConnectException -> appString(R.string.text_can_t_reach_the_server_1371a9)
         is java.net.SocketTimeoutException -> appString(R.string.text_connection_timed_out_647bf9)
         is PlexException -> if (e.statusCode in listOf(401, 403)) appString(R.string.plex_token_rejected)
