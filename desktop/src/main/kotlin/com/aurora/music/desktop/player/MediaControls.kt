@@ -29,6 +29,7 @@ import okhttp3.Request
 import java.net.URI
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 
 class MediaControls internal constructor(
@@ -175,13 +176,21 @@ class MediaControls internal constructor(
     }
 }
 
+private const val MAX_ARTWORK_BYTES = 8L * 1024 * 1024
+
 internal suspend fun artworkBytes(url: String, http: OkHttpClient, repository: ArtworkRepository): ByteArray? = withContext(Dispatchers.IO) {
     runCatching {
         when {
             ArtworkUrls.isArtwork(url) -> ArtworkUrls.decode(url)?.let { request -> repository.open(request) { it.readBytes() } }
             url.startsWith("file:") -> Files.readAllBytes(Path.of(URI(url)))
-            url.startsWith("http://") || url.startsWith("https://") ->
-                http.newCall(Request.Builder().url(url).build()).execute().use { if (it.isSuccessful) it.body?.bytes() else null }
+            url.startsWith("http://") || url.startsWith("https://") -> {
+                val call = http.newCall(Request.Builder().url(url).build()).apply { timeout().timeout(30, TimeUnit.SECONDS) }
+                call.execute().use { response ->
+                    val body = response.takeIf { it.isSuccessful }?.body?.source() ?: return@use null
+                    // the address can come from a feed, or a list of stations anybody may add to
+                    if (body.request(MAX_ARTWORK_BYTES + 1)) null else body.readByteArray()
+                }
+            }
             else -> null
         }
     }.getOrNull()
