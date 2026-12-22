@@ -72,7 +72,8 @@ internal fun SeekSlider(
     colors: SliderColors = SliderDefaults.colors(),
     onDragging: (Boolean) -> Unit = {},
 ) {
-    // the next song ends the drag, so letting go doesn't move that one
+    // the next song ends a drag, and neither that nor letting go seeks in it
+    val now by rememberUpdatedState(thumb)
     key(thumb) {
         val report by rememberUpdatedState(onDragging)
         LaunchedEffect(thumb.dragging) { report(thumb.dragging) }
@@ -82,7 +83,7 @@ internal fun SeekSlider(
             onValueChange = thumb::drag,
             modifier = modifier.semantics { contentDescription = label },
             enabled = enabled,
-            onValueChangeFinished = { thumb.drop(progress)?.let(onSeek) },
+            onValueChangeFinished = { if (now === thumb) thumb.drop(progress)?.let(onSeek) },
             colors = colors,
         )
     }
