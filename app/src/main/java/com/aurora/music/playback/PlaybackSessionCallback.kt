@@ -1,6 +1,7 @@
 package com.aurora.music.playback
 
 import android.os.Bundle
+import android.os.Process
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -33,12 +34,13 @@ import kotlinx.coroutines.launch
 
 @UnstableApi
 internal class PlaybackSessionCallback(
+    private val access: ControllerAccess,
     private val browser: () -> PlaybackLibraryBrowser,
     private val scope: CoroutineScope,
     private val resumeQueue: suspend () -> MediaSession.MediaItemsWithStartPosition,
     private val queueReplaced: (Player) -> Unit,
     private val disconnected: () -> Unit,
-    private val command: (MediaSession, SessionCommand, Bundle) -> ListenableFuture<SessionResult>,
+    private val command: (MediaSession, SessionCommand, Bundle, Boolean) -> ListenableFuture<SessionResult>,
 ) : MediaLibrarySession.Callback {
     private val libraryBrowser get() = browser()
     private var platformQueueShown = true
@@ -49,13 +51,19 @@ internal class PlaybackSessionCallback(
     private val sessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
         .add(SessionCommand(CMD_SHUFFLE, Bundle.EMPTY))
         .add(SessionCommand(CMD_REPEAT, Bundle.EMPTY))
-        .add(SessionCommand(CMD_SLEEP_FADE, Bundle.EMPTY))
-        .add(SessionCommand(CMD_EXIT_MIX, Bundle.EMPTY))
-        .add(SessionCommand(CMD_QUEUE_APPEND, Bundle.EMPTY))
         .add(SessionCommand(CMD_SKIP_BACK, Bundle.EMPTY))
         .add(SessionCommand(CMD_SKIP_FORWARD, Bundle.EMPTY))
         .add(SessionCommand(CMD_FINISH_SPOKEN, Bundle.EMPTY))
         .build()
+    private val screenCommands = sessionCommands.buildUpon()
+        .add(SessionCommand(CMD_SLEEP_FADE, Bundle.EMPTY))
+        .add(SessionCommand(CMD_EXIT_MIX, Bundle.EMPTY))
+        .add(SessionCommand(CMD_QUEUE_APPEND, Bundle.EMPTY))
+        .build()
+
+    // other apps reach the notification's controller too, through the buttons it answers for
+    private fun isScreen(session: MediaSession, controller: MediaSession.ControllerInfo) =
+        access.own(controller.uid) && !session.isMediaNotificationController(controller)
 
     private fun platformPlayerCommands(): Player.Commands = MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS.buildUpon()
         .apply { if (!platformQueueShown) remove(Player.COMMAND_GET_TIMELINE) }.build()
@@ -72,12 +80,26 @@ internal class PlaybackSessionCallback(
 
     fun clearControllers() = androidAutoControllers.clear()
 
+    /** The cover of what plays opens for a car like those of the rows it browsed. */
+    fun shareArtwork(item: MediaItem?) {
+        val cars = androidAutoControllers.flatMap { access.packages(it.uid) }.distinct()
+        if (item != null && cars.isNotEmpty()) scope.launch { libraryBrowser.grantArtwork(cars, listOf(item)) }
+    }
+
     override fun onConnect(
         session: MediaSession,
         controller: MediaSession.ControllerInfo,
     ): MediaSession.ConnectionResult {
-        if (controller.packageName == ANDROID_AUTO) androidAutoControllers += controller
-        val result = MediaSession.ConnectionResult.AcceptedResultBuilder(session).setAvailableSessionCommands(sessionCommands)
+        if (!access.allows(controller.uid)) {
+            android.util.Log.i("AuroraPlayback", "${controller.packageName} may not control playback without access to notifications")
+            return MediaSession.ConnectionResult.reject()
+        }
+        if (access.isAndroidAuto(controller.uid)) {
+            androidAutoControllers += controller
+            shareArtwork(session.player.currentMediaItem)
+        }
+        val result = MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+            .setAvailableSessionCommands(if (isScreen(session, controller)) screenCommands else sessionCommands)
         if (session.isMediaNotificationController(controller)) {
             platformQueueShown = session.player.mediaItemCount <= PLATFORM_QUEUE_MAX
             result.setAvailablePlayerCommands(platformPlayerCommands())
@@ -95,7 +117,7 @@ internal class PlaybackSessionCallback(
         controller: MediaSession.ControllerInfo,
         customCommand: SessionCommand,
         args: Bundle,
-    ): ListenableFuture<SessionResult> = command(session, customCommand, args)
+    ): ListenableFuture<SessionResult> = command(session, customCommand, args, isScreen(session, controller))
 
     override fun onGetLibraryRoot(
         session: MediaLibrarySession,
@@ -104,7 +126,7 @@ internal class PlaybackSessionCallback(
     ): ListenableFuture<LibraryResult<MediaItem>> {
         // the only time a car says how many tabs it has room for
         val room = params?.extras?.getInt(MediaConstants.EXTRAS_KEY_ROOT_CHILDREN_LIMIT, 0) ?: 0
-        val limit = if (room <= 0 && browser.packageName == ANDROID_AUTO) CarSections.DEFAULT_TABS else room.coerceAtLeast(0)
+        val limit = if (room <= 0 && access.isAndroidAuto(browser.uid)) CarSections.DEFAULT_TABS else room.coerceAtLeast(0)
         return Futures.immediateFuture(LibraryResult.ofItem(libraryBrowser.root(limit), params))
     }
 
@@ -116,7 +138,7 @@ internal class PlaybackSessionCallback(
         pageSize: Int,
         params: LibraryParams?,
     ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = serviceFuture {
-        LibraryResult.ofItemList(libraryBrowser.children(parentId, page, pageSize).also { libraryBrowser.grantArtwork(browser, it) }, params)
+        LibraryResult.ofItemList(libraryBrowser.children(parentId, page, pageSize).also { libraryBrowser.grantArtwork(access.packages(browser.uid), it) }, params)
     }
 
     override fun onGetItem(
@@ -125,7 +147,7 @@ internal class PlaybackSessionCallback(
         mediaId: String,
     ): ListenableFuture<LibraryResult<MediaItem>> = serviceFuture {
         val item = libraryBrowser.resolvePlayable(mediaId)
-        if (item != null) LibraryResult.ofItem(item.also { libraryBrowser.grantArtwork(browser, listOf(it)) }, null)
+        if (item != null) LibraryResult.ofItem(item.also { libraryBrowser.grantArtwork(access.packages(browser.uid), listOf(it)) }, null)
         else LibraryResult.ofError(androidx.media3.session.SessionError.ERROR_BAD_VALUE)
     }
 
@@ -134,15 +156,18 @@ internal class PlaybackSessionCallback(
         controller: MediaSession.ControllerInfo,
         mediaItems: MutableList<MediaItem>,
     ): ListenableFuture<MutableList<MediaItem>> {
-        if (mediaItems.all { it.localConfiguration != null }) return Futures.immediateFuture(mediaItems)
+        if (mediaItems.all { it.keptFrom(controller) }) return Futures.immediateFuture(mediaItems)
         return serviceFuture {
             mediaItems.map { item ->
-                if (item.localConfiguration != null) item else
+                if (item.keptFrom(controller)) item else
                     libraryBrowser.resolvePlayable(item.mediaId)?.takeIf { it.localConfiguration != null }
                         ?: throw NoSuchElementException("No playable item for this media ID")
             }.toMutableList()
         }
     }
+
+    private fun MediaItem.keptFrom(controller: MediaSession.ControllerInfo) =
+        ControllerAccess.keepsAddress(controller.uid, Process.myUid(), localConfiguration != null)
 
     override fun onPlaybackResumption(mediaSession: MediaSession, controller: MediaSession.ControllerInfo) =
         serviceFuture { resumeQueue() }
@@ -155,7 +180,7 @@ internal class PlaybackSessionCallback(
         startIndex: Int,
         startPositionMs: Long,
     ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
-        val request = mediaItems.singleOrNull()?.takeIf { it.localConfiguration == null }
+        val request = mediaItems.singleOrNull()?.takeIf { !it.keptFrom(controller) }
             ?: return super.onSetMediaItems(mediaSession, controller, mediaItems, startIndex, startPositionMs)
         val query = request.requestMetadata.searchQuery
         val voice = query?.let { PlaybackLibraryBrowser.voiceRequest(it, request.requestMetadata.extras) }
@@ -193,7 +218,7 @@ internal class PlaybackSessionCallback(
         params: LibraryParams?,
     ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = serviceFuture {
         val items = libraryBrowser.searchResult(query, page, pageSize)
-        LibraryResult.ofItemList(items.also { libraryBrowser.grantArtwork(browser, it) }, params)
+        LibraryResult.ofItemList(items.also { libraryBrowser.grantArtwork(access.packages(browser.uid), it) }, params)
     }
 
     private fun <T> serviceFuture(block: suspend () -> T): ListenableFuture<T> {
@@ -204,7 +229,6 @@ internal class PlaybackSessionCallback(
 
     companion object {
         private const val PLATFORM_QUEUE_MAX = 500
-        private const val ANDROID_AUTO = "com.google.android.projection.gearhead"
 
         /** The buttons beside play. Podcasts and books [skips] a few seconds where music has shuffle and repeat, as in the player. */
         fun customLayout(active: Player, skips: Boolean, finishes: Boolean): List<CommandButton> = buildList {

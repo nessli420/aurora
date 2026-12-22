@@ -206,11 +206,9 @@ internal class PlaybackLibraryBrowser(private val context: Context, private val 
         return ImmutableList.copyOf((searchCache[query] ?: search(query)).browsePage(page, pageSize))
     }
 
-    suspend fun grantArtwork(browser: MediaSession.ControllerInfo, items: List<MediaItem>) = withContext(Dispatchers.IO) {
-        items.mapNotNull { it.mediaMetadata.artworkUri }.distinct().forEach { uri ->
-            if (ArtworkUrls.isArtwork(uri.toString())) runCatching {
-                context.grantUriPermission(browser.packageName, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
+    suspend fun grantArtwork(readers: List<String>, items: List<MediaItem>) = withContext(Dispatchers.IO) {
+        items.mapNotNull { it.mediaMetadata.artworkUri }.distinct().filter { ArtworkUrls.isArtwork(it.toString()) }.forEach { uri ->
+            readers.forEach { runCatching { context.grantUriPermission(it, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
         }
     }
 

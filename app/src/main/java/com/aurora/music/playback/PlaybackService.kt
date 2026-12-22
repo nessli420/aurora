@@ -79,7 +79,7 @@ class PlaybackService : MediaLibraryService() {
         independentOutput = { independentOutput }, newDeck = ::buildFadeDeck,
         onNewDeck = { applyPreferredDevice(container.preferredAudioDeviceId.value) },
         resumes = { resumeTracker.resumes(it) })
-    private val sessionCallback = PlaybackSessionCallback({ libraryBrowser }, scope, ::resumeQueue,
+    private val sessionCallback = PlaybackSessionCallback(ControllerAccess(this), { libraryBrowser }, scope, ::resumeQueue,
         { p -> if (p === player) { shuffleQueue.originalOrder = null; player.shuffleModeEnabled = false } }, ::updateSignalPath, ::customCommand)
     private val foreground = PlaybackForeground(this, { mediaSession }, { player }, ::mediaNotification)
     private lateinit var output: PlaybackAudioOutput
@@ -628,49 +628,56 @@ class PlaybackService : MediaLibraryService() {
         connectHost?.follow()
     }
 
-    private fun customCommand(session: MediaSession, customCommand: SessionCommand, args: Bundle): ListenableFuture<SessionResult> {
+    // a bundle can hold anything, so all of it is read before any of it counts
+    private class QueueBatch(args: Bundle) {
+        val token: String? = args.getString("token")
+        val count = args.getInt("count", -1)
+        val prepend = args.getBoolean("prepend")
+        val items: List<MediaItem> = args.getParcelableArrayList<Bundle>("items").orEmpty().map(MediaItem::fromBundle)
+        val whole = items.all { it.mediaMetadata.extras?.getString(QUEUE_TOKEN) == token }
+    }
+
+    /** [screen] says whether the command comes from Aurora's own screens. Others only press buttons, what they send along is not read. */
+    private fun customCommand(session: MediaSession, customCommand: SessionCommand, args: Bundle, screen: Boolean): ListenableFuture<SessionResult> {
+        val extras = if (screen) customCommand.customExtras else Bundle.EMPTY
         when (customCommand.customAction) {
             CMD_QUEUE_APPEND -> {
                 val active = session.player
-                val token = args.getString("token")
-                val count = args.getInt("count", -1)
-                val bundles = args.getParcelableArrayList<Bundle>("items")
-                val items = runCatching { bundles?.map(MediaItem::fromBundle) }.getOrNull()
+                fun refuse(reason: String) = Futures.immediateFuture(SessionResult(androidx.media3.session.SessionError.ERROR_BAD_VALUE,
+                    Bundle().apply { putString("reason", reason); putInt("count", active.mediaItemCount) }))
+                val batch = (if (screen) runCatching { QueueBatch(args) }.getOrNull() else null) ?: return refuse("unreadable request")
+                val token = batch.token
+                val count = batch.count
                 val reason = when {
                     mixPlayer != null -> "mix is active"
                     remotePlayer != null -> "controlling another device"
                     token.isNullOrBlank() || count <= 0 -> "invalid queue identity"
-                    items.isNullOrEmpty() || items.size > 120 -> "invalid batch size"
-                    items.any { it.localConfiguration == null } -> "missing playback URI"
-                    items.any { it.mediaMetadata.extras?.getString(QUEUE_TOKEN) != token } -> "invalid batch identity"
+                    batch.items.isEmpty() || batch.items.size > 120 -> "invalid batch size"
+                    batch.items.any { it.localConfiguration == null } -> "missing playback URI"
+                    !batch.whole -> "invalid batch identity"
                     active.mediaItemCount != count || (0 until count).any {
                         active.getMediaItemAt(it).mediaMetadata.extras?.getString(QUEUE_TOKEN) != token
                     } -> "queue changed"
                     else -> null
                 }
-                if (reason != null) return Futures.immediateFuture(SessionResult(androidx.media3.session.SessionError.ERROR_BAD_VALUE,
-                    Bundle().apply { putString("reason", reason); putInt("count", active.mediaItemCount) }))
-                active.addMediaItems(if (args.getBoolean("prepend")) 0 else count, requireNotNull(items))
+                if (reason != null) return refuse(reason)
+                active.addMediaItems(if (batch.prepend) 0 else count, batch.items)
                 return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
             }
             CMD_EXIT_MIX -> stopMix()
             // target 1=on 0=off -1=toggle order = pre-shuffle order when caller already shuffled
-            CMD_SHUFFLE -> if (container.aiDjMode.state.value.active && customCommand.customExtras.getInt("target", -1) != 0) Unit
-            else if (remotePlayer != null) remotePlayer!!.setShuffle(customCommand.customExtras.getInt("target", -1))
+            CMD_SHUFFLE -> if (container.aiDjMode.state.value.active && extras.getInt("target", -1) != 0) Unit
+            else if (remotePlayer != null) remotePlayer!!.setShuffle(extras.getInt("target", -1))
             else if (networkPlayer != null) {
-                val extras = customCommand.customExtras
                 if (extras.getBoolean("delivered")) networkPlayer!!.adoptShuffle(extras.getStringArrayList("order"))
                 else networkPlayer!!.shuffle(extras.getInt("target", -1), extras.getStringArrayList("order"))
             } else if (mixPlayer != null) {
                 return Futures.immediateFuture(SessionResult(androidx.media3.session.SessionError.ERROR_NOT_SUPPORTED))
             } else {
                 // shuffle with autoplay's picks leave with it, before the queue goes back in order
-                if (customCommand.customExtras.getBoolean("delivered")) shuffleQueue.originalOrder = null
-                customCommand.customExtras.getStringArrayList("drop")?.let(shuffleQueue::dropAhead)
-                shuffleQueue.setShuffle(
-                    customCommand.customExtras.getInt("target", -1),
-                    customCommand.customExtras.getStringArrayList("order"),
-                )
+                if (extras.getBoolean("delivered")) shuffleQueue.originalOrder = null
+                extras.getStringArrayList("drop")?.let(shuffleQueue::dropAhead)
+                shuffleQueue.setShuffle(extras.getInt("target", -1), extras.getStringArrayList("order"))
             }
             CMD_REPEAT -> if (container.aiDjMode.state.value.active) Unit else remotePlayer?.cycleRepeat() ?: networkPlayer?.let { remote ->
                 remote.repeatMode = PlaybackSessionCallback.nextRepeatMode(remote.repeatMode)
@@ -682,7 +689,7 @@ class PlaybackService : MediaLibraryService() {
             CMD_FINISH_SPOKEN -> finishSpoken(session)
             CMD_SLEEP_FADE -> {
                 if (networkPlayer != null || remotePlayer != null) return Futures.immediateFuture(SessionResult(androidx.media3.session.SessionError.ERROR_NOT_SUPPORTED))
-                val ms = customCommand.customExtras.getInt("fadeMs", 0)
+                val ms = extras.getInt("fadeMs", 0)
                 mixPlayer?.let { it.sleepFade(ms); return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS)) }
                 fades.sleepFade(ms)
                 refreshEngaged()
@@ -969,6 +976,7 @@ class PlaybackService : MediaLibraryService() {
             hasTrack = item != null,
         )
         if (np == lastNowPlaying) return
+        if (np.artUri != lastNowPlaying?.artUri) sessionCallback.shareArtwork(item)
         lastNowPlaying = np
         nowPlaying.save(np)
         WidgetBridge.refresh(this)

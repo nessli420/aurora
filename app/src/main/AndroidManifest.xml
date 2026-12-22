@@ -4,6 +4,8 @@
     <queries>
         <intent><action android:name="com.aurora.extension.SERVICE" /></intent>
         <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+        <!-- they may control playback, see ControllerAccess -->
+        <intent><action android:name="android.service.notification.NotificationListenerService" /></intent>
     </queries>
 
     <uses-permission android:name="android.permission.INTERNET" />

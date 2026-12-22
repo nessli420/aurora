@@ -2,10 +2,13 @@ package com.aurora.music.playback
 
 import android.os.SystemClock
 import android.os.Bundle
+import android.os.Parcel
+import android.os.Parcelable
 import androidx.lifecycle.ViewModelProvider
 import androidx.media3.common.MediaItem
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionError
 import androidx.test.platform.app.InstrumentationRegistry
 import com.aurora.music.AuroraApplication
 import com.aurora.music.data.CollectionShuffle
@@ -250,6 +253,26 @@ class QueueReplacementDeviceTest {
         fixture.main { vm.toggleShuffle() }
         fixture.await("small queue unshuffles", controller) { fixture.main { !controller.shuffleModeEnabled } }
         awaitQueue(controller, small.map { it.id })
+    }
+
+    @Test fun aQueueCommandThatCannotBeReadIsRefused() = withQueue(songCount = 2) { _, controller, _ ->
+        // the way it comes from another process, with a class that only exists there
+        val parcel = Parcel.obtain()
+        val args = try {
+            parcel.writeBundle(Bundle().apply { putInt("count", 1); putParcelableArrayList("items", arrayListOf(Unknown())) })
+            parcel.setDataPosition(0)
+            requireNotNull(parcel.readBundle(null))
+        } finally { parcel.recycle() }
+        repeat(2) {
+            val command = SessionCommand(PlaybackService.CMD_QUEUE_APPEND, Bundle.EMPTY)
+            assertEquals(SessionError.ERROR_BAD_VALUE, fixture.main { controller.sendCustomCommand(command, args) }.get(10, TimeUnit.SECONDS).resultCode)
+        }
+    }
+
+    @android.annotation.SuppressLint("ParcelCreator")
+    private class Unknown : Parcelable {
+        override fun describeContents() = 0
+        override fun writeToParcel(dest: Parcel, flags: Int) = Unit
     }
 
     private fun shuffle(controller: MediaController, target: Int) {
