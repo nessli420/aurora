@@ -1343,13 +1343,10 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     override fun saveQueueAsPlaylist(name: String, onResult: (String) -> Unit) {
         val title = name.trim()
         if (title.isEmpty()) return
-        val ids = _state.value.queue
-            .filterNot { it.isRadio() || it.isPodcast() }
-            .map { it.id }
-            .filter { it.isNotEmpty() }
-        if (ids.isEmpty()) { onResult(appString(R.string.text_nothing_to_save_a5dbc6)); return }
+        val songs = _state.value.queue.filterNot { it.isRadio() || it.isPodcast() || it.id.isEmpty() }
+        if (songs.isEmpty()) { onResult(appString(R.string.text_nothing_to_save_a5dbc6)); return }
         scope.launch {
-            val ok = try { deps.repository.createPlaylistFromSongs(title, ids) }
+            val ok = try { deps.repository.createPlaylistFromSongs(title, songs) }
                 catch (e: CancellationException) { throw e }
                 catch (_: Exception) { false }
             onResult(if (ok) appString(R.string.text_saved_bac2cc, title) else appString(R.string.text_couldn_t_save_playlist_d7a0f6))

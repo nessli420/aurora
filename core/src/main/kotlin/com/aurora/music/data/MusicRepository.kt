@@ -938,11 +938,16 @@ class MusicRepository(
         return added
     }
 
-    suspend fun createPlaylistFromSongs(name: String, trackIds: List<String>): Boolean {
-        val b = backend ?: return false
-        val id = b.createPlaylistWithId(name, trackIds) ?: return false
+    /** A new playlist with all of [songs], kept on this device when they come from more than one source. */
+    suspend fun createPlaylistFromSongs(name: String, songs: List<Song>): Boolean {
+        val source = backend ?: return false
+        val own = songs.mapNotNull { song -> backendSongId(song.id)?.let { song.copy(id = it) } }.ifEmpty { return false }
+        val first = own.take(WRITE_BATCH)
+        val rest = own.drop(WRITE_BATCH)
+        val id = source.createPlaylistWithId(name, first.map { it.id }) ?: source.createMixedPlaylist(name, first) ?: return false
+        val added = writeInBatches(rest) { source.addSongsToPlaylist(id, it) }
         playlistChangeEvents.tryEmit(id)
-        return true
+        return added == rest.size && own.size == songs.size
     }
 
     // a frozen copy of a mix: always one of aurora's own playlists, never a playlist on the account

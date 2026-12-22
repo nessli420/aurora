@@ -73,10 +73,10 @@ class AiPlaylistViewModel(private val container: DesktopContainer) : ViewModel()
 
     fun save(name: String, onResult: (String) -> Unit) {
         val title = name.trim()
-        val ids = _state.value.songs.map { it.id }
-        if (title.isEmpty() || ids.isEmpty()) return
+        val songs = _state.value.songs
+        if (title.isEmpty() || songs.isEmpty()) return
         viewModelScope.launch {
-            val ok = try { container.repository.createPlaylistFromSongs(title, ids) }
+            val ok = try { container.repository.createPlaylistFromSongs(title, songs) }
                 catch (e: CancellationException) { throw e } catch (_: Exception) { false }
             onResult(if (ok) appString(R.string.text_saved_bac2cc, title) else appString(R.string.text_couldn_t_save_playlist_d7a0f6))
         }
