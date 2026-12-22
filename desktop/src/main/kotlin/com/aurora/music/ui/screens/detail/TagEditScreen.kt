@@ -48,8 +48,10 @@ import com.aurora.music.data.saveTags
 import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.screens.settings.SettingsTopBar
 import com.aurora.music.viewmodel.TagEditState
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.LocalContentColor
@@ -84,9 +86,10 @@ fun TagEditScreen(
         scope.launch {
             if (!state.localFile) {
                 // server item updates via backend metadata api no file write
-                val ok = container.repository.updateMetadata(state.songId, state.tags)
+                val ok = withContext(NonCancellable) { container.repository.updateMetadata(state.songId, state.tags) }
                 saving = false
-                if (ok) { confirm(appString(R.string.text_metadata_updated_38fc70)); onBack() } else confirm(appString(R.string.text_update_failed_needs_edit_permission_449ec8))
+                confirm(appString(if (ok) R.string.text_metadata_updated_38fc70 else R.string.text_update_failed_needs_edit_permission_449ec8))
+                if (ok && isActive) onBack()
             } else {
                 val saved = saveTags(container.scope, write = {
                     val art = if (state.pickedCoverUrl.isNotBlank()) container.musicBrainz.fetchImage(state.pickedCoverUrl) else null

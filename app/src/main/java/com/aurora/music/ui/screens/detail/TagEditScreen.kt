@@ -58,8 +58,10 @@ import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.components.rememberPermissionRequest
 import com.aurora.music.ui.screens.settings.SettingsTopBar
 import com.aurora.music.viewmodel.TagEditState
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import com.aurora.music.ui.components.EmptyState
@@ -109,9 +111,10 @@ fun TagEditScreen(
         if (!state.localFile) {
             // server item updates via backend metadata api no file write or consent
             scope.launch {
-                val ok = container.repository.updateMetadata(state.songId, state.tags)
+                val ok = withContext(NonCancellable) { container.repository.updateMetadata(state.songId, state.tags) }
                 saving = false
-                if (ok) { confirm(appString(R.string.text_metadata_updated_38fc70)); onBack() } else confirm(appString(R.string.text_update_failed_needs_edit_permission_449ec8))
+                confirm(appString(if (ok) R.string.text_metadata_updated_38fc70 else R.string.text_update_failed_needs_edit_permission_449ec8))
+                if (ok && isActive) onBack()
             }
         } else if (Build.VERSION.SDK_INT >= 30) {
             runCatching { consentLauncher.launch(IntentSenderRequest.Builder(container.tagEditor.writeConsent(listOf(state.uri))).build()) }

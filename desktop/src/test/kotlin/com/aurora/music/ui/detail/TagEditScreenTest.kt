@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.aurora.music.data.AudioTags
+import com.aurora.music.data.ServerType
 import com.aurora.music.data.Session
 import com.aurora.music.desktop.audio.decode.TestAssets
 import com.aurora.music.desktop.audio.decode.taggedFlac
@@ -20,6 +21,11 @@ import com.aurora.music.viewmodel.TagEditState
 import com.aurora.music.viewmodel.TagEditViewModel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import okhttp3.mockwebserver.Dispatcher
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -62,14 +68,18 @@ class TagEditScreenTest {
         }.use { scene ->
             scene.await(read = { folderLibrary.songs.map { it.title } }) { it == listOf("Old") }
             scene.shot()
-            // the save button is the lowest thing on the page that reacts
-            for (y in scene.height - 20 downTo 300 step 20) if (!writing.isCompleted) scene.click(scene.width / 2f, y.toFloat())
-            assertTrue("The page saves", writing.isCompleted)
+            save(scene)
             meanwhile(scene)
             written.complete(Unit)
             scene.await(read = { folderLibrary.songs.map { it.title } }) { it == listOf("New") }
             scene.settle(200)
         }
+    }
+
+    // the save button is the lowest thing on the page that reacts
+    private fun save(scene: GeneralSettingsScene) {
+        for (y in scene.height - 20 downTo 300 step 20) if (!writing.isCompleted) scene.click(scene.width / 2f, y.toFloat())
+        assertTrue("The page saves", writing.isCompleted)
     }
 
     @Test fun aTrackOfACueSheetIsNotTheWholeAlbumFile() {
@@ -103,5 +113,37 @@ class TagEditScreenTest {
         }
         assertEquals(0, left)
         assertEquals("The listener still hears how it went", 1, messages.size)
+    }
+
+    @Test fun leavingThePageWhileAServerSavesKeepsTheEdit() {
+        val sent = CompletableDeferred<String>()
+        MockWebServer().use { server ->
+            server.dispatcher = object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest): MockResponse = when ("${request.method} ${request.path}") {
+                    "GET /Users/u1/Items/s1" -> {
+                        writing.complete(Unit)
+                        runBlocking { written.await() }
+                        MockResponse().setBody("""{"Id":"s1","Name":"Old"}""")
+                    }
+                    "POST /Items/s1" -> MockResponse().setResponseCode(204).also { sent.complete(request.body.readUtf8()) }
+                    else -> MockResponse().setResponseCode(404)
+                }
+            }
+            val jellyfin = Session(server.url("/").toString().trimEnd('/'), "mara", "", "token", ServerType.JELLYFIN, userId = "u1")
+            val state = TagEditState(loading = false, songId = "s1", tags = AudioTags(title = "New", artist = "Aurora"))
+            GeneralSettingsScene("tag-edit-server", height = 1100, seed = { sessionReady.first { it != null }; applySession(jellyfin) }) {
+                if (shown) TagEditScreen(PaddingValues(), state, onEdit = {}, onMatch = {}, onApplyMatch = {}, onIdentify = null,
+                    onBack = { left++ }, confirm = { messages += it })
+            }.use { scene ->
+                scene.shot()
+                save(scene)
+                edt { shown = false }
+                scene.settle(200)
+                written.complete(Unit)
+                scene.await(read = { messages.size }) { it == 1 }
+                assertTrue("The server gets the edit", sent.isCompleted)
+            }
+        }
+        assertEquals(0, left)
     }
 }
