@@ -150,6 +150,8 @@ class SignalSpectrumPlaybackDeviceTest {
             runBlocking {
                 container.settingsStore.setOutputRatePolicy(OutputRatePolicy(mode = OutputRateMode.FIXED, fixedRate = 48_000)).getOrThrow()
             }
+            // the player reads the policy when a stream starts, so it has to have arrived there
+            SystemClock.sleep(1_000)
             val changedAt = System.nanoTime()
             helper.main { controller.seekTo(1, 2_000) }
             helper.await("fixed-rate decision reaches the active output", controller) {
