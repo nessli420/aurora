@@ -7,6 +7,9 @@ import com.aurora.music.data.ListeningAccumulator
 import com.aurora.music.data.PlayHistoryStore
 import com.aurora.music.model.Song
 
+/** What plays in a private session stays off the Discord profile too. */
+internal fun showsPresence(playing: Boolean, allowed: Boolean, id: String): Boolean = playing && allowed && id.isNotBlank()
+
 internal class PlaybackListeningHistory(
     playHistory: PlayHistoryStore,
     private val discord: DiscordRpc,
@@ -34,7 +37,7 @@ internal class PlaybackListeningHistory(
             albumId = metadata?.extras?.getString("aurora.albumId").orEmpty(),
             artistId = metadata?.extras?.getString("aurora.artistId").orEmpty())
         accumulator.track(currentSong, playing, currentPosition, now)
-        discord.update(currentSong, playing && id.isNotBlank(), currentPosition / 1000f)
+        discord.update(currentSong, showsPresence(playing, allowed, id), currentPosition / 1000f)
     }
 
     fun finish() {
