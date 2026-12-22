@@ -860,12 +860,7 @@ private fun Shell(
                     }
                 },
                 onEditPlaylist = { name, desc ->
-                    playlistMutation { repository.updatePlaylist(id, name, desc) }.also { updated ->
-                        if (updated) {
-                            detailVM.reload(kind, id)
-                            playlistsVersion++
-                        }
-                    }
+                    playlistMutation { repository.updatePlaylist(id, name, desc) }.also { updated -> if (updated) playlistsVersion++ }
                 },
                 onDeletePlaylist = {
                     scope.launch {

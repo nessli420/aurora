@@ -40,6 +40,7 @@ class DetailViewModel(private val container: DesktopContainer) : ViewModel() {
     private var loadedKey: String? = null
     private var curKind: String? = null
     private var curId: String? = null
+    private var fetchJob: Job? = null
     private var pageJob: Job? = null
     private var failedPages = 0
     private var refreshJob: Job? = null
@@ -71,14 +72,14 @@ class DetailViewModel(private val container: DesktopContainer) : ViewModel() {
         fetch(kind, id)
     }
 
-    fun reload(kind: String, id: String) = fetch(kind, id)
-
     private fun fetch(kind: String, id: String) {
+        // a late answer for the page before must not land on this one
+        fetchJob?.cancel()
         curKind = kind; curId = id
         pageJob?.cancel(); refreshJob?.cancel()
         failedPages = 0
         edits = PlaylistEdits()
-        viewModelScope.launch {
+        fetchJob = viewModelScope.launch {
             _state.update { it.copy(loading = true, data = null, loadingMore = false, canLoadMore = false, artistInfo = null) }
             // a collection that just went away (a deleted playlist reloading) shows the empty state instead of crashing
             val data = try { container.repository.detail(kind, id) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }

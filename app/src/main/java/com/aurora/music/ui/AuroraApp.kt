@@ -862,9 +862,7 @@ fun AuroraApp() {
                     }
                 },
                 onEditPlaylist = { name, desc ->
-                    playlistMutation { container.repository.updatePlaylist(id, name, desc) }.also { updated ->
-                        if (updated) detailVM.reload(kind, id)
-                    }
+                    playlistMutation { container.repository.updatePlaylist(id, name, desc) }
                 },
                 onDeletePlaylist = {
                     scope.launch {
