@@ -21,6 +21,7 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -473,11 +474,18 @@ class SpotifyWebBridge(context: Context) {
         withContext(Dispatchers.Main) { page?.takeIf { pageCookie == cookie }?.also { it.view.onResume() } }?.let { return@withLock it }
         if (SystemClock.elapsedRealtime() - failedAt < RETRY_MS) throw SpotifyGraphqlException("web player unavailable")
         val startedAt = SystemClock.elapsedRealtime()
-        val fresh = withContext(Dispatchers.Main) {
-            page?.let(::close)
-            start(cookie)
+        val (fresh, ready) = try {
+            val started = withContext(Dispatchers.Main) {
+                page?.let(::close)
+                start(cookie)
+            }
+            started to started.awaitReady(BOOT_TIMEOUT_MS)
+        } catch (e: Throwable) {
+            // whoever asked gave up meanwhile, and the next request must not get a page that never started
+            withContext(NonCancellable + Dispatchers.Main) { page?.let(::close) }
+            throw e
         }
-        if (!fresh.awaitReady(BOOT_TIMEOUT_MS)) {
+        if (!ready) {
             failedAt = SystemClock.elapsedRealtime()
             withContext(Dispatchers.Main) { close(fresh) }
             AppLog.d(TAG, "hidden web player did not start")
