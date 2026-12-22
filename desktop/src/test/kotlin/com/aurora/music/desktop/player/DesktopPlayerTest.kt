@@ -461,6 +461,22 @@ class DesktopPlayerTest {
         assertEquals("s0", on { player.state.value.current.id })
     }
 
+    @Test fun everySeekTakesTheMusicVideoAlong() {
+        val seeks = CopyOnWriteArrayList<Long>()
+        val video = object : com.aurora.music.desktop.video.CompanionVideo({ error("resolver") }, { null }, { error("source") }, { error("http") }, root) {
+            override fun sync(audioMs: Long, playing: Boolean, speed: Float, forceSeek: Boolean) { if (forceSeek) seeks += audioMs }
+        }
+        val engine = FakeEngine()
+        val player = player(engine, deps().copy(companion = video))
+        on { player.play(song("a")) }
+        settle()
+        val entry = requireNotNull(engine.state.value.current)
+        engine.events.tryEmit(EngineEvent.Discontinuity(entry, 1_000, 60_000))
+        engine.events.tryEmit(EngineEvent.Discontinuity(entry, 60_000, 60_900))
+        settle()
+        assertEquals(listOf(60_000L, 60_900L), seeks.toList())
+    }
+
     @Test fun aPreviewPausesThePlayerAndBorrowsAnExclusiveDevice() {
         runBlocking { container.desktopSettings.setExclusiveMode(true) }
         val engine = FakeEngine()

@@ -42,7 +42,7 @@ private fun largestScreen(): Dimension = runCatching {
 }.getOrDefault(Dimension(1920, 1080))
 
 /** A song's canvas, or its music video kept in step with the audio; the video is always muted. */
-class CompanionVideo(
+open class CompanionVideo(
     private val resolver: () -> YoutubeResolver,
     private val canvasFor: suspend (Song) -> String?,
     private val sourceFor: (Song) -> ResolvedStream,
@@ -152,7 +152,7 @@ class CompanionVideo(
     }
 
     // the video follows the audio clock: a seek, a new alignment segment or a long drift re-seeks it
-    fun sync(audioMs: Long, playing: Boolean, speed: Float, forceSeek: Boolean = false) {
+    open fun sync(audioMs: Long, playing: Boolean, speed: Float, forceSeek: Boolean = false) {
         lastAudio = Triple(audioMs, playing, speed)
         val current = mutable.value
         val player = current.player ?: return

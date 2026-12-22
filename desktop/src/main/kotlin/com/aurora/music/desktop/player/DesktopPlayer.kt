@@ -582,8 +582,10 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
                 if (_state.value.sleepEndOfTrack && (event.reason == TransitionReason.AUTO || event.reason == TransitionReason.REPEAT)) sleepNow()
             }
             is EngineEvent.Discontinuity -> {
-                catchUp?.moved(engine.state.value.playWhenReady)
-                reporting.discontinuity(event, engine.state.value, uptime())
+                val now = engine.state.value
+                catchUp?.moved(now.playWhenReady)
+                reporting.discontinuity(event, now, uptime())
+                deps.companion?.sync(event.toMs, now.effectivelyPlaying, now.speed, forceSeek = true)
             }
             EngineEvent.Ended -> if (_state.value.sleepEndOfTrack) sleepNow() else maybeAutoplay(engine.state.value)
             is EngineEvent.Failed -> _messages.tryEmit(event.failure.message)
