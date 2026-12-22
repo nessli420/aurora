@@ -249,7 +249,9 @@ class DownloadedLibraryTest {
             entry("s2", "single", dir, server.server).copy(playbackSource = PlaybackSourceIdentity.fromSession(server, "single")))
         File(dir, "index.json").writeText(Gson().toJson(tracks))
         File(dir, "collections.json").writeText(Gson().toJson(listOf(DownloadedCollection("${merged}mix", "playlist", "Road trip", "", "", listOf("${merged}s1"), device.server,
-            sourceProviderId = tracks[0].playbackSource?.providerId))))
+            sourceProviderId = tracks[0].playbackSource?.providerId),
+            DownloadedCollection("${merged}half", "playlist", "Half", "", "", listOf("${merged}s1", "${merged}s9"), device.server,
+                sourceProviderId = tracks[0].playbackSource?.providerId))))
         val store = LocalStore(folder.newFolder())
         val own = "${mergeNamespace(device)}$MERGE_NAMESPACE_SEP${store.createPlaylist("Mine")}"
         val library = MergedBackend(listOf(LocalBackend(object : LocalCatalog by NoDeviceFiles {}, store, device)), device)
@@ -264,6 +266,7 @@ class DownloadedLibraryTest {
         assertEquals(listOf("s2"), repository.collectionTracks("album", "single").map { it.id })
         assertEquals("Road trip", repository.detail("playlist", "${merged}mix")!!.info.title)
         assertEquals(listOf("${merged}s1"), repository.collectionTracks("playlist", "${merged}mix").map { it.id })
+        assertEquals(listOf("${merged}s1"), repository.queueTracks("playlist", "${merged}half").map { it.id })
         assertTrue(repository.songFor("${merged}s1")!!.streamUrl.startsWith("file:"))
         assertEquals("Mine", repository.detail("playlist", own)!!.info.title)
     }

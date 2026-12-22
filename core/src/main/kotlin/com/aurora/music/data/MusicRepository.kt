@@ -1187,7 +1187,7 @@ class MusicRepository(
     suspend fun queueTracks(kind: String, id: String, loaded: DetailData? = null): List<Song> = withContext(mapping) {
         val page = loaded ?: loadDetail(kind, id) ?: error("Could not load this collection. Reconnect and retry.")
         // an artist queues what their page plays, not every album
-        val whole = offline || kind == "artist" || page.tracks.size >= page.info.songCount
+        val whole = everyDownload || kind == "artist" || page.tracks.size >= page.info.songCount
         playable(kind, id, if (whole) page.tracks else sourceSongs { it.collectionTracks(kind, id) })
     }
 
