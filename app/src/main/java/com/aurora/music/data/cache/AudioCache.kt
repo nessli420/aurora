@@ -139,7 +139,7 @@ class AudioCache(context: Context, private val settings: SettingsStore?,
                 } else {
                     val online = !cacheOnly && !offline()
                     val record = pending[key!!]
-                    var entry = key
+                    var entry: String = key
                     val cache = try {
                         storage.also {
                             it.checkInitialization()
