@@ -24,6 +24,7 @@ import com.aurora.music.playback.spokenPart
 import com.aurora.music.playback.DELIVERY_INDEX
 import com.aurora.music.playback.asAutoplayPick
 import com.aurora.music.playback.autoplayPicks
+import com.aurora.music.playback.goOnFromEnd
 import com.aurora.music.playback.isBorrowed
 import com.aurora.music.playback.newRestoredToken
 import com.aurora.music.playback.queueToken
@@ -317,18 +318,20 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     // A removed Smart Shuffle pick stays out of later fills of this queue.
     private suspend fun autoplayPicks(
         seeds: List<Song>, queue: List<Song>, limit: Int = Autoplay.BATCH, transitionsFrom: List<Song> = emptyList(),
-    ): List<Song> = container.autoplayPicks(seeds, queue, limit, transitionsFrom, skip = smartIds, likedIds = likes.likedIds.value)
+        libraryFallback: suspend (List<Song>, (Song) -> Boolean) -> List<Song> = { _, _ -> emptyList() },
+    ): List<Song> = container.autoplayPicks(seeds, queue, limit, transitionsFrom, skip = smartIds, likedIds = likes.likedIds.value,
+        libraryFallback = libraryFallback)
 
     // once the last song in the queue starts, more like what has been playing follows it, so the music never stops;
     // shuffle reorders the queue itself, so the last item is the last to play
     private fun maybeAutoplay() {
         val c = controller ?: return
+        val atEnd = c.playbackState == Player.STATE_ENDED
         val index = c.currentMediaItemIndex
         val count = c.mediaItemCount
         if (!autoplayEnabled || c.repeatMode != Player.REPEAT_MODE_OFF || index < 0 || index != count - 1 || c.isCurrentMediaItemLive || isAlarms(c)) return
         val last = c.getMediaItemAt(index).mediaId
         val tried = "$last#$count"
-        val atEnd = c.playbackState == Player.STATE_ENDED
         if (!autoplayTries.due(tried, atEnd, android.os.SystemClock.elapsedRealtime()) ||
             autoplayJob?.isActive == true || queueFillJob?.isActive == true || restoreFill?.isActive == true) return
         if (loadingRadio || remoteSession != null || aiDj.state.value.active || _state.value.isMix) return
@@ -337,7 +340,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         autoplayTries.begin(tried, atEnd)
         val seeds = Autoplay.seeds(songs, generatedIds = autoplayIds + smartIds).ifEmpty { return }
         autoplayJob = viewModelScope.launch {
-            val more = autoplayPicks(seeds, songs, minOf(Autoplay.BATCH, queueRoom(count)))
+            val more = autoplayPicks(seeds, songs, minOf(Autoplay.BATCH, queueRoom(count)),
+                libraryFallback = container.repository::autoplayAlternatives)
             // a new queue or an edit meanwhile means these were picked for a queue that is gone
             val now = controller ?: return@launch
             if (more.isEmpty() || now.mediaItemCount != count || now.getMediaItemAt(count - 1).mediaId != last) {
@@ -448,6 +452,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     // a new queue keeps shuffle with autoplay on and gets picks of its own
     private fun newSmartContext() {
         shuffleTaps.clear()
+        autoplayTries.reset()
         smartJob?.cancel()
         smartContext++
         smartIds = emptySet()
@@ -458,6 +463,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     // takes autoplay's upcoming songs back out, last first so the indices ahead stay put
     private fun dropAutoplay() {
         autoplayJob?.cancel()
+        autoplayTries.reset()
         val ids = autoplayIds
         autoplayIds = emptySet()
         val c = controller ?: return

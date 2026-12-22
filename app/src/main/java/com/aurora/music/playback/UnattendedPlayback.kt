@@ -1,9 +1,12 @@
 package com.aurora.music.playback
 
+import android.os.SystemClock
+import androidx.media3.common.DeviceInfo
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import com.aurora.music.data.AppContainer
 import com.aurora.music.data.Autoplay
+import com.aurora.music.data.AutoplayTries
 import com.aurora.music.data.QueueSaver
 import com.aurora.music.data.SavedQueue
 import com.aurora.music.data.SavedTrack
@@ -23,6 +26,7 @@ import kotlinx.coroutines.withContext
 internal suspend fun AppContainer.autoplayPicks(
     seeds: List<Song>, queue: List<Song>, limit: Int = Autoplay.BATCH, transitionsFrom: List<Song> = emptyList(),
     skip: Set<String> = emptySet(), likedIds: Set<String> = emptySet(),
+    libraryFallback: suspend (List<Song>, (Song) -> Boolean) -> List<Song> = { _, _ -> emptyList() },
 ): List<Song> {
     val useHistory = !settingsStore.privateSession.first()
     val useInsights = useHistory && settingsStore.insightsPrefs.first().enabled
@@ -36,7 +40,14 @@ internal suspend fun AppContainer.autoplayPicks(
         localSkips = if (useInsights) listeningDetails.recentLocalSkips() else emptyList(),
         sonic = { id -> sonicStore.get(id) },
         transitionsFrom = transitionsFrom,
+        libraryFallback = libraryFallback,
     )
+}
+
+/** Goes on with a song that came after the last one had ended. A speaker also has to be started again, this device plays on unless it was paused. */
+internal fun goOnFromEnd(player: Player, index: Int) {
+    player.seekTo(index, 0)
+    if (player.deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE) player.play()
 }
 
 /**
@@ -55,7 +66,7 @@ internal class UnattendedPlayback(private val container: AppContainer, private v
     private var token: String? = null
     private var autoplay = false
     private var topUpJob: Job? = null
-    private var toppedUpFor: String? = null
+    private val tries = AutoplayTries()
 
     private val listener = object : Player.Listener {
         override fun onTimelineChanged(timeline: Timeline, reason: Int) {
@@ -86,6 +97,7 @@ internal class UnattendedPlayback(private val container: AppContainer, private v
         val p = player ?: return
         if (!onDuty()) {
             topUpJob?.cancel()
+            tries.reset()
             tracks = null
             marks = null
             token = null
@@ -143,20 +155,22 @@ internal class UnattendedPlayback(private val container: AppContainer, private v
         if (!autoplay || p.repeatMode != Player.REPEAT_MODE_OFF || p.isCurrentMediaItemLive || container.aiDjMode.state.value.active) return
         val last = p.getMediaItemAt(count - 1).mediaId
         val key = "$last#$count"
-        if (key == toppedUpFor || topUpJob?.isActive == true) return
+        val atEnd = p.playbackState == Player.STATE_ENDED
+        if (!tries.due(key, atEnd, SystemClock.elapsedRealtime()) || topUpJob?.isActive == true) return
         val queue = songs.map { it.toSong() }
         if (!Autoplay.follows(queue.last())) return
-        toppedUpFor = key
+        tries.begin(key, atEnd)
         val smart = marks?.smartPicks.orEmpty().toSet()
         val seeds = Autoplay.seeds(queue, generatedIds = picks + smart).ifEmpty { return }
         topUpJob = scope.launch {
-            val more = container.autoplayPicks(seeds, queue, skip = smart)
+            val more = container.autoplayPicks(seeds, queue, skip = smart, libraryFallback = container.repository::autoplayAlternatives)
             // the app was opened meanwhile, or these were picked for a queue that is gone
             val now = player?.takeIf { onDuty() } ?: return@launch
-            if (more.isEmpty() || now.mediaItemCount != count || now.getMediaItemAt(count - 1).mediaId != last) return@launch
+            if (more.isEmpty() || now.mediaItemCount != count || now.getMediaItemAt(count - 1).mediaId != last)
+                return@launch tries.foundNothing(SystemClock.elapsedRealtime())
             val ended = now.playbackState == Player.STATE_ENDED
             now.addMediaItems(more.map { songMediaItem(it, container.repository).asAutoplayPick() })
-            if (ended) { now.seekTo(count, 0); now.play() }
+            if (ended) goOnFromEnd(now, count)
         }
     }
 }
