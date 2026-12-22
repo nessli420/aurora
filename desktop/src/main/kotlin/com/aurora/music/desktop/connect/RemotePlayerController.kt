@@ -145,6 +145,7 @@ internal class RemotePlayerController(
     override fun cycleRepeat() = send(ConnectCommand.Repeat(when (mutableState.value.repeat) {
         RepeatMode.OFF -> 2; RepeatMode.ALL -> 1; RepeatMode.ONE -> 0
     }))
+    override fun setRepeat(mode: RepeatMode) = send(ConnectCommand.Repeat(mode.wire()))
     override fun toggleLikeCurrent() = send(ConnectCommand.Like(!mutableState.value.isCurrentLiked))
     override fun refreshLikes(restart: Boolean) = Unit
     override fun checkLiked(songs: List<com.aurora.music.model.Song>) = Unit

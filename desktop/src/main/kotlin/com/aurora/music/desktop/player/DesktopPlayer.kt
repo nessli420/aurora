@@ -1281,9 +1281,9 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         }
     }
 
-    fun play() = engine.play()
+    override fun play() = engine.play()
 
-    fun pause() = engine.pause()
+    override fun pause() = engine.pause()
 
     override fun togglePlay() {
         if (_state.value.isPlaying) engine.pause() else engine.play()
@@ -1334,7 +1334,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         })
     }
 
-    fun setRepeat(mode: RepeatMode) {
+    override fun setRepeat(mode: RepeatMode) {
         engine.setRepeat(EngineRepeat.valueOf(mode.name))
         _state.update { it.copy(repeat = mode) }
     }

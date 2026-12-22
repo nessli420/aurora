@@ -248,7 +248,8 @@ fun main() {
         }
 
         if (trayAvailable && !quitting && (!HostPlatform.isWindows || frameReady || !visible)) {
-            AppTray(icon, player, onShow = ::show, onQuit = ::quit)
+            val controlled by connect.active.collectAsState()
+            AppTray(icon, controlled, onShow = ::show, onQuit = ::quit)
         }
 
         Window(
@@ -280,7 +281,7 @@ fun main() {
                 val handle = window.windowHandle
                 windowHandle = handle
                 // creating the system media session waits on winrt, so it stays off the reveal
-                launch(Dispatchers.IO) { player.mediaControls.attach(handle) { raises.tryEmit(Unit) } }
+                launch(Dispatchers.IO) { player.mediaControls.attach(handle, connect.active) { raises.tryEmit(Unit) } }
                 AppLog.d(TAG, "Window shown${since()}")
                 withFrameNanos { }
                 AppLog.d(TAG, "First frame${since()}")

@@ -141,11 +141,14 @@ interface PlayerController {
     fun moveQueueItem(from: Int, to: Int)
     fun saveQueueAsPlaylist(name: String, onResult: (String) -> Unit = {})
     fun togglePlay()
+    fun play() { if (!state.value.isPlaying) togglePlay() }
+    fun pause() { if (state.value.isPlaying) togglePlay() }
     fun seekTo(fraction: Float)
     fun next()
     fun previous()
     fun toggleShuffle()
     fun cycleRepeat()
+    fun setRepeat(mode: RepeatMode) {}
     fun toggleLikeCurrent()
     fun refreshLikes(restart: Boolean = false)
     fun checkLiked(songs: List<Song>)

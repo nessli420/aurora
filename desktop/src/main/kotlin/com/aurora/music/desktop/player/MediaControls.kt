@@ -12,10 +12,14 @@ import com.aurora.music.desktop.platform.HostPlatform
 import com.aurora.music.util.AppLog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -28,26 +32,34 @@ import java.nio.file.Path
 import kotlin.math.abs
 
 class MediaControls internal constructor(
-    private val player: DesktopPlayer,
+    local: PlayerController,
     private val scope: CoroutineScope,
     private val artwork: suspend (String) -> ByteArray?,
 ) : AutoCloseable {
+    // the player in control: this computer's own, or another device's while aurora controls that one
+    @Volatile private var players: StateFlow<PlayerController> = MutableStateFlow(local)
+    private val player: PlayerController get() = players.value
     @Volatile private var session: MediaSession? = null
     private val metadataLock = Any()
     @Volatile private var job: Job? = null
     @Volatile private var raise: () -> Unit = {}
 
-    fun attach(hwnd: Long, onRaise: () -> Unit = {}) {
-        if (session != null) return
-        raise = onRaise
-        val created = runCatching {
+    fun attach(hwnd: Long, players: StateFlow<PlayerController> = this.players, onRaise: () -> Unit = {}) {
+        attach(players, onRaise) { callbacks ->
             when {
-                HostPlatform.isWindows -> SmtcSession.create(hwnd, Callbacks())
-                HostPlatform.isLinux -> MprisSession.create(Callbacks())
-                HostPlatform.isMac -> com.aurora.music.desktop.mac.MacNowPlaying.create(Callbacks())
+                HostPlatform.isWindows -> SmtcSession.create(hwnd, callbacks)
+                HostPlatform.isLinux -> MprisSession.create(callbacks)
+                HostPlatform.isMac -> com.aurora.music.desktop.mac.MacNowPlaying.create(callbacks)
                 else -> null
             }
         }
+    }
+
+    internal fun attach(players: StateFlow<PlayerController>, onRaise: () -> Unit, open: (MediaSession.Callbacks) -> MediaSession?) {
+        if (session != null) return
+        this.players = players
+        raise = onRaise
+        val created = runCatching { open(Callbacks()) }
             .onFailure { AppLog.w(TAG, "System media controls are unavailable", it) }
             .getOrNull() ?: return
         session = created
@@ -96,9 +108,10 @@ class MediaControls internal constructor(
     }
 
     // a stalled artwork fetch is abandoned rather than joined so the next title shows at once
+    @OptIn(ExperimentalCoroutinesApi::class)
     private suspend fun publishMetadata(target: MediaSession) = coroutineScope {
         var thumbnail: Job? = null
-        player.state.map { it.shown }.distinctUntilChanged().collect { song ->
+        players.flatMapLatest { it.state }.map { it.shown }.distinctUntilChanged().collect { song ->
             thumbnail?.cancel()
             synchronized(metadataLock) {
                 if (song.id.isEmpty()) target.metadata(null, null) else target.metadata(song.title, song.artist, song.album)
