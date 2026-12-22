@@ -27,8 +27,9 @@ private const val VERSIONS =
     "remaster(ed)?|deluxe|expanded|edition|version|mono|stereo|anniversary|bonus|" +
     "explicit|clean|radio edit|single version|album version|re-?recorded|re-?master|" +
     "remix|instrumental|acoustic|demo|live|mix|take \\d+"
-// parenthetical/bracket version tags  e.g. "(Remastered 2011)" "[Deluxe Edition]"
-private val PAREN_NOISE = Regex("""[(\[][^)\]]*\b($VERSIONS)\b[^)\]]*[)\]]""", RegexOption.IGNORE_CASE)
+private const val UPLOADS = "official|lyrics?|music video|visuali[sz]er|audio|hd|hq|4k"
+// parenthetical/bracket version tags  e.g. "(Remastered 2011)" "[Deluxe Edition]" "(Official Video)"
+private val PAREN_NOISE = Regex("""[(\[][^)\]]*\b($VERSIONS|$UPLOADS)\b[^)\]]*[)\]]""", RegexOption.IGNORE_CASE)
 // trailing dash suffix  e.g. "Song - 2011 Remaster"
 private val DASH_NOISE = Regex("""\s[-\u2013]\s[^-\u2013]*\b($VERSIONS)\b.*$""", RegexOption.IGNORE_CASE)
 // trailing un-bracketed feature credit  e.g. "Song feat. X"

@@ -105,7 +105,17 @@ class LyricsRepository(
         return result
     }
 
-    private suspend fun fetchLrcLib(song: Song, onError: (Exception) -> Unit): Lyrics? = withContext(Dispatchers.IO) {
+    // an upload often names the artist in its title, but every reading costs more requests, so they wait until the plain one finds nothing
+    private suspend fun fetchLrcLib(song: Song, onError: (Exception) -> Unit): Lyrics? {
+        var dead = false
+        for (reading in listOf(song) + recordingVariants(song.copy(title = plainTitle(song.title))).drop(1)) {
+            askLrcLib(reading) { dead = dead || it is IOException; onError(it) }?.let { return it }
+            if (dead) break
+        }
+        return null
+    }
+
+    private suspend fun askLrcLib(song: Song, onError: (Exception) -> Unit): Lyrics? = withContext(Dispatchers.IO) {
         val cTitle = plainTitle(song.title)
         val separators = separatorsProvider()
         val artists = artistNames(song.artist, separators)

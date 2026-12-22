@@ -173,6 +173,34 @@ class LyricsRepositoryTest {
         assertEquals("Found lyrics", lyrics!!.lines.single().text)
     }
 
+    @Test fun anUploadIsFoundByTheArtistAndTitleItsNameCarries() = runBlocking {
+        val upload = song.copy(title = "KAYTRANADA - GLOWED UP (feat. Anderson .Paak)", artist = "SomeChannel")
+        val calls = mutableListOf<HttpUrl>()
+        val found = repository(calls) { url ->
+            if (url.encodedPath.endsWith("get") && url.queryParameter("artist_name") == "KAYTRANADA" && url.queryParameter("track_name") == "GLOWED UP") result("KAYTRANADA", "GLOWED UP") else null
+        }.lyricsFor(upload)
+        assertTrue(found!!.synced)
+        assertEquals("the plain reading comes first", "SomeChannel", calls.getArtists().first())
+
+        calls.clear()
+        assertNotNull(repository(calls) { result("SomeChannel", upload.title) }.lyricsFor(upload))
+        assertEquals("and is enough when it finds something", listOf("SomeChannel"), calls.getArtists())
+
+        calls.clear()
+        repository(calls) { throw UnknownHostException("lrclib.net") }.lyricsFor(upload)
+        assertEquals("a dead host is asked once", 1, calls.size)
+    }
+
+    @Test fun wordsVideoSitesPutInBracketsAreNoPartOfTheTitle() = runBlocking {
+        for (noise in listOf("(Official Video)", "[Official Audio]", "(Lyrics)", "[Lyric Video]", "(Music Video)", "(Visualizer)")) {
+            val lyrics = repository(mutableListOf()) { url -> if (url.queryParameter("track_name") == "FRIDAY") result("First") else null }.lyricsFor(song.copy(title = "FRIDAY $noise"))
+            assertNotNull(noise, lyrics)
+        }
+        val calls = mutableListOf<HttpUrl>()
+        repository(calls).lyricsFor(song.copy(title = "Video Killed the Radio Star", artist = "First"))
+        assertEquals(setOf("Video Killed the Radio Star"), calls.mapNotNull { it.queryParameter("track_name") }.toSet())
+    }
+
     @Test fun cleanedTitleIsRetriedForSecondaryArtist() = runBlocking {
         val calls = mutableListOf<HttpUrl>()
         val lyrics = repository(calls) { url ->
