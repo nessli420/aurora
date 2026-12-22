@@ -83,6 +83,24 @@ class YouTubeSearchMatchTest {
         assertEquals(listOf("video"), ranked.map { it.videoId })
     }
 
+    @Test fun aPlainVideoMayLeaveOutTheRemasterNoteAndFurtherArtists() {
+        fun kept(query: String, seconds: Int, vararg videos: Candidate) = YouTubeSearchMatch.rank(query, seconds, videos.toList(), Source.VIDEOS).map { it.videoId }
+        assertEquals(listOf("video", "vevo"), kept("Under Pressure - Remastered 2011 Queen, David Bowie", 248,
+            song("video", "Queen - Under Pressure (Official Video)", "Queen Official", 250),
+            song("vevo", "Queen - Under Pressure (Lyric Video)", "QueenVEVO", 252),
+            song("namesake", "Under Pressure", "Someone Else", 248),
+            song("cover", "Someone Else - Under Pressure (Official Video)", "Someone Else", 248)))
+        assertEquals(listOf("right"), kept("Stay Zedd, Alessia Cara", 210,
+            song("other song", "Zedd - Stay The Night (Official Video)", "Zedd", 211),
+            song("half named", "Zedd & Alessia - Stay", "Zedd", 211),
+            song("too long", "Zedd - Stay", "Zedd", 300),
+            song("right", "Zedd - Stay (Official Music Video)", "Zedd", 212)))
+        // a comma in the title is not one between artists
+        assertEquals(listOf("right"), kept("Hello, Goodbye The Beatles", 208,
+            song("namesake", "Hello", "Adele", 208),
+            song("right", "The Beatles - Hello, Goodbye", "The Beatles", 209)))
+    }
+
     @Test fun aVideoOfAnotherSongWithTheSameTitleIsNotPlayed() {
         val match = YouTubeSearchMatch.find("Try 6o", 180, { source ->
             if (source == Source.VIDEOS) listOf(song("namesake", "Try", "Someone Else", 180)) else emptyList()

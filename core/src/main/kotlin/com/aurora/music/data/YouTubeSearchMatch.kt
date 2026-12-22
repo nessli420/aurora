@@ -20,6 +20,7 @@ object YouTubeSearchMatch {
     private val UNWANTED = listOf("cover", "karaoke", "instrumental", "live", "remix", "sped up", "speed up", "slowed", "nightcore", "reaction", "8d",
         "loop", "looped", "hour", "hours", "extended", "bass boosted", "mashup", "parody", "tribute", "tutorial",
         "in the style of", "made famous by", "originally performed by")
+    private val VIDEO_WORDS = setOf("official", "music", "video", "audio", "lyric", "lyrics", "hd", "hq", "4k", "mv")
 
     fun <T : Any> find(
         query: String,
@@ -50,13 +51,23 @@ object YouTubeSearchMatch {
      * Results naming every word of the query at the right length first, then by how much of the query they name,
      * then by length. A result whose length YouTube doesn't tell, such as a day-long live stream, never counts as the
      * right length. Song results are all kept, as a romanised query can name nothing of a song filed in its own
-     * script. Plain videos must name every word of the query at a length near the song's: a different song that only
-     * shares the title would otherwise play, where returning nothing lets the SoundCloud stand-in try.
+     * script. Plain videos must name the song at a length near its own: a different song that only shares the title
+     * would otherwise play, where returning nothing lets the SoundCloud stand-in try.
      */
     fun rank(query: String, durationSec: Int, candidates: List<Candidate>, source: Source = Source.SONGS): List<Candidate> {
         val queryWords = words(query).toSet()
         val queryText = " ${words(query).joinToString(" ")} "
-        class Scored(val candidate: Candidate, val cover: Double, val gap: Int?, val unwanted: Boolean)
+        // the services list further artists after a comma
+        val credits = PlaylistMatcher.stripTags(query).split(',').map(::words).filter { it.isNotEmpty() }
+        val run = words(query).joinToString("")
+        fun known(word: String) = word in queryWords || word in VIDEO_WORDS || word.endsWith("vevo") && word.removeSuffix("vevo") in run
+        // a video may leave out a remaster note, and artists after the first as long as it brings in no other words
+        fun namesSong(text: List<String>): Boolean {
+            val missing = credits.filterNot(text::containsAll)
+            return credits.isNotEmpty() && (missing.isEmpty() ||
+                credits.first() !in missing && missing.none { it.any(text::contains) } && text.all(::known))
+        }
+        class Scored(val candidate: Candidate, val cover: Double, val gap: Int?, val unwanted: Boolean, val named: Boolean)
         val scored = candidates.distinctBy { it.videoId }.map { candidate ->
             val text = words("${candidate.title} ${candidate.uploader}")
             val have = text.toSet()
@@ -68,10 +79,10 @@ object YouTubeSearchMatch {
             }
             val joined = " ${text.joinToString(" ")} "
             val unwanted = UNWANTED.any { " $it " in joined && " $it " !in queryText }
-            Scored(candidate, cover, gap, unwanted)
+            Scored(candidate, cover, gap, unwanted, source == Source.SONGS || namesSong(text))
         }
         return scored
-            .filter { source == Source.SONGS || it.cover >= 1.0 && (it.gap == null || it.gap <= maxOf(20, durationSec / 10)) }
+            .filter { source == Source.SONGS || it.named && (it.gap == null || it.gap <= maxOf(20, durationSec / 10)) }
             .sortedWith(compareByDescending<Scored> { !it.unwanted && it.cover >= 1.0 && lengthAgrees(it.gap, durationSec) }
                 .thenBy { it.unwanted }
                 .thenByDescending { (it.cover * 4).toInt() }

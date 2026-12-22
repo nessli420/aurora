@@ -141,7 +141,7 @@ object PlaylistMatcher {
 
     // remasters and edition notes are the same recording; live, acoustic and remixes are not and stay in the title
     private val TAGS = Regex("(?i)\\s*(?:[-–]\\s*|[(\\[]\\s*)(?:\\d{4}\\s+)?(?:remaster(?:ed)?|digital(?:ly)? remaster(?:ed)?|single version|album version|radio edit|mono|stereo|explicit|clean|bonus track|deluxe(?: edition)?|original mix)(?:\\s+\\d{4})?(?:\\s+version)?\\s*[)\\]]?")
-    private fun stripTags(title: String) = title.replace(TAGS, "").trim()
+    internal fun stripTags(title: String) = title.replace(TAGS, " ").trim()
     private fun core(title: String) = TrackMatch.norm(recordingTitle(stripTags(title)))
 
     private val CREDIT_SPLIT = Regex("\\s*(?:,|;|&|\\bx\\b|\\band\\b|\\bfeat\\.?|\\bft\\.?|\\bwith\\b)\\s*", RegexOption.IGNORE_CASE)
