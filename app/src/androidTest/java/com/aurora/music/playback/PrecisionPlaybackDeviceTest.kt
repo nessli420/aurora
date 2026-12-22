@@ -491,6 +491,8 @@ class PrecisionPlaybackDeviceTest {
                 store.setMono(false)
                 store.setSkipSilence(false)
                 store.setCrossfade(crossfadeSeconds)
+                // an open library would add songs behind the fixture's queue
+                store.setAutoplayRadio(false)
                 store.setProcessingRack(if (rackOutput) fixtureRack() else original.rack.copy(enabled = false)).getOrThrow()
             }
             main { controller.setPlaybackSpeed(1f); controller.repeatMode = Player.REPEAT_MODE_OFF }
@@ -509,6 +511,7 @@ class PrecisionPlaybackDeviceTest {
                 store.setMono(original.playback.monoAudio)
                 store.setSkipSilence(original.playback.skipSilence)
                 store.setCrossfade(original.playback.crossfadeSec)
+                store.setAutoplayRadio(original.playback.autoplayRadio)
                 store.setAutoEqAutoSwitch(originalAutoEq)
                 container.playHistory.restoreBackup(originalHistory)
             }
