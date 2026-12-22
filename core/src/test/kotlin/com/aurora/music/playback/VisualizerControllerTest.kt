@@ -131,6 +131,17 @@ class VisualizerControllerTest {
         }
     }
 
+    @Test fun aSteadyToneStandsStill() = visualizer(VisualizerPrefs(smoothing = 0f, fpsCap = 120)) { visualizer ->
+        // a note that doesn't fit the window wavers by a hair, which used to drop its bar to the floor every other time
+        visualizer.monoSource = Source { tone(it, 1_000.0) }
+        visualizer.start()
+        eventually("nothing heard") { visualizer.frame.bands.max() > 0.3f }
+        val bar = visualizer.frame.bands.let { bands -> bands.indices.maxBy { bands[it] } }
+        Thread.sleep(200)
+        val heights = List(150) { Thread.sleep(3); visualizer.frame.bands[bar] }
+        assertTrue("the bar moves between ${heights.min()} and ${heights.max()}", heights.min() > heights.max() * 0.9f)
+    }
+
     @Test fun barsFallAtTheSamePaceAtEveryFrameRate() {
         fun fallMillis(fps: Int): Double {
             var took = 0.0

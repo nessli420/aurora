@@ -278,7 +278,7 @@ class VisualizerController(private val scope: CoroutineScope) {
                 smoothed[b] = if (target > smoothed[b]) {
                     smoothed[b] + (target - smoothed[b]) * attack
                 } else {
-                    smoothed[b] * release
+                    max(target, smoothed[b] * release) // never below what is playing
                 }
                 if (peakHold) peaks[b] = max(smoothed[b], peaks[b] * fall)
             }
