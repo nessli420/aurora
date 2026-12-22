@@ -43,9 +43,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.aurora.music.data.AudioTags
 import com.aurora.music.data.remote.MetadataMatch
+import com.aurora.music.data.saveTags
 import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.screens.settings.SettingsTopBar
 import com.aurora.music.viewmodel.TagEditState
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -83,14 +85,14 @@ fun TagEditScreen(
                 saving = false
                 if (ok) { confirm(appString(R.string.text_metadata_updated_38fc70)); onBack() } else confirm(appString(R.string.text_update_failed_needs_edit_permission_449ec8))
             } else {
-                val art = if (state.pickedCoverUrl.isNotBlank()) container.musicBrainz.fetchImage(state.pickedCoverUrl) else null
-                val ok = state.path.isNotBlank() && player.releasingFile(state.path) { container.tagEditor.write(state.path, state.tags, art) }
+                val saved = saveTags(container.scope, write = {
+                    val art = if (state.pickedCoverUrl.isNotBlank()) container.musicBrainz.fetchImage(state.pickedCoverUrl) else null
+                    state.path.isNotBlank() && player.releasingFile(state.path) { container.tagEditor.write(state.path, state.tags, art) }
+                }, refresh = { container.folderLibrary.refresh() })
                 saving = false
-                if (ok) {
-                    confirm(appString(R.string.text_tags_saved_521155))
-                    runCatching { container.folderLibrary.refresh() }
-                    onBack()
-                } else confirm(appString(R.string.text_save_failed_0a4444))
+                confirm(appString(if (saved) R.string.text_tags_saved_521155 else R.string.text_save_failed_0a4444))
+                // the page may have been left meanwhile
+                if (saved && isActive) onBack()
             }
         }
     }

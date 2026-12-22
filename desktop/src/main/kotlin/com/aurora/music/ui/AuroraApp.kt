@@ -1352,7 +1352,9 @@ private fun Shell(
                                 val tagState by tagVM.state.collectAsStateWithLifecycle()
                                 com.aurora.music.ui.screens.detail.TagEditScreen(contentPadding = inner, state = tagState, onEdit = tagVM::edit, onMatch = tagVM::matchOnline,
                                     onApplyMatch = tagVM::applyMatch, onIdentify = if (container.acoustId.available && tagState.localFile) ({ tagVM.identify() }) else null,
-                                    identifying = tagState.identifying, onBack = { navController.popBackStack() }, confirm = { confirm(it) })
+                                    // a save can end while the page is already sliding out
+                                    identifying = tagState.identifying, onBack = { if (navController.currentBackStackEntry?.id == entry.id) navController.popBackStack() },
+                                    confirm = { confirm(it) })
                             }
                             composable(Routes.AI_PLAYLIST) {
                                 com.aurora.music.ui.screens.aidj.AiPlaylistScreen(
