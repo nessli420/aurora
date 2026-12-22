@@ -200,7 +200,7 @@ class PlaybackService : MediaLibraryService() {
             container.settingsStore.processingSettings, { processing.currentImpulse }, { processing.rackImpulses },
             { container.networkUp }, { networkDisposed })
         val mediaSourceFactory = YoutubeMediaSourceFactory(
-            KnownLengthSources(dataSourceFactory, DsdExtractorsFactory(LocalMp3ExtractorsFactory(), rawOutput = output.dsdWire != null))
+            KnownLengthSources(dataSourceFactory, DsdExtractorsFactory(LocalMp3ExtractorsFactory(), rawOutput = output::rawDsd))
                 .setLoadErrorHandlingPolicy(PatientLoadErrors { container.networkUp }), resolver,
             preferred = { PreferredPlayback.resolve(this, container.repository, it, container::localCopy, container.serverMedia::signed) }, prepare = { container.audioCache.prepare(cueClipped(it)) },
             soundcloud = container::resolveSoundCloud, standIn = container::playOrStandIn, online = { container.networkUp })
@@ -282,7 +282,7 @@ class PlaybackService : MediaLibraryService() {
                 if (owner !== player) return
                 if (!output.bitPerfect || error.errorCode in SONG_ERRORS) { recover(error); return }
                 val resume = player.playWhenReady
-                if (output.processedUsbSink?.useAndroidAfterFailure() == true) {
+                if (output.processedUsbSink?.useAndroidAfterFailure() == true || output.convertDsd()) {
                     val position = player.currentPosition
                     player.seekTo(position)
                     player.prepare()

@@ -69,6 +69,14 @@ class PlaybackAudioOutputTest {
         assertFalse(plays(exclusive = true, UsbFallbackPolicy.PAUSE, dac = true))
     }
 
+    @Test fun dsdGoesOutRawOnlyWhereADacTakesIt() {
+        assertTrue(PlaybackAudioOutput.sendsRawDsd(fallsBack = true, dac = 7, failedOn = null))
+        assertFalse("nothing plugged in", PlaybackAudioOutput.sendsRawDsd(fallsBack = true, dac = null, failedOn = null))
+        assertFalse("refused by this one", PlaybackAudioOutput.sendsRawDsd(fallsBack = true, dac = 7, failedOn = 7))
+        assertTrue("another one gets its chance", PlaybackAudioOutput.sendsRawDsd(fallsBack = true, dac = 8, failedOn = 7))
+        assertTrue("strict stays strict", PlaybackAudioOutput.sendsRawDsd(fallsBack = false, dac = null, failedOn = 7))
+    }
+
     @Test fun onlyUsbDeviceTypesCountAsUsb() {
         assertTrue(PlaybackAudioOutput.isUsb(AudioDeviceInfo.TYPE_USB_HEADSET))
         assertTrue(PlaybackAudioOutput.isUsb(AudioDeviceInfo.TYPE_USB_DEVICE))

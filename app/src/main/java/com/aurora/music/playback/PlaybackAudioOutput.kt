@@ -79,6 +79,8 @@ internal class PlaybackAudioOutput(
     private val nativeRoutes = mutableMapOf<String, com.aurora.music.data.routes.ProcessingRoute>()
     private var rawDsdSink: com.aurora.music.playback.dsd.RawDsdAudioSink? = null
     @Volatile private var rawDsdFailure: String? = null
+    // got pcm instead since it refused raw dsd, until it is plugged in again and has another id
+    @Volatile private var dsdFailedOn: Int? = null
     @Volatile private var usbFailure: String? = null
     @Volatile private var grantedBitPerfect: Boolean = false
     @Volatile private var deviceSupportsBitPerfect: Boolean = false
@@ -265,6 +267,21 @@ internal class PlaybackAudioOutput(
     private fun openDac(device: android.hardware.usb.UsbDevice?) {
         val usb = com.decent.usbaudio.UsbAudioDevice.getInstance(context)
         if (device != null && usb.isAudioOutput(device)) usb.requestPermission(device) { granted -> if (granted) processedUsbSink?.retryUsb() }
+    }
+
+    private fun permittedDac(): Int? = com.decent.usbaudio.UsbAudioDevice.getInstance(context).let { usb ->
+        usb.findUsbAudioDevice()?.takeIf(usb::hasPermission)?.deviceId
+    }
+
+    /** Whether the next dsd file goes to the dac as it is. */
+    fun rawDsd(): Boolean = dsdWire != null && sendsRawDsd(usbFallback == UsbFallbackPolicy.ANDROID, permittedDac(), dsdFailedOn)
+
+    /** After an error: true when the dac didn't take raw dsd, which is converted from now on, so the song can be tried again. */
+    fun convertDsd(): Boolean {
+        if (usbFallback != UsbFallbackPolicy.ANDROID || rawDsdFailure == null) return false
+        rawDsdFailure = null
+        dsdFailedOn = permittedDac()
+        return true
     }
 
     fun newFadeDeck(build: (DefaultRenderersFactory) -> ExoPlayer): ExoPlayer {
@@ -761,6 +778,9 @@ internal class PlaybackAudioOutput(
 
         fun isUsb(t: Int) = t == android.media.AudioDeviceInfo.TYPE_USB_HEADSET ||
             t == android.media.AudioDeviceInfo.TYPE_USB_DEVICE || t == android.media.AudioDeviceInfo.TYPE_USB_ACCESSORY
+
+        // without a dac it always fails, so with a fallback allowed only one that is there and hasn't refused it is tried
+        fun sendsRawDsd(fallsBack: Boolean, dac: Int?, failedOn: Int?): Boolean = !fallsBack || dac != null && dac != failedOn
 
         fun routeCategory(type: Int): String = when (type) {
             android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, android.media.AudioDeviceInfo.TYPE_BLE_HEADSET,

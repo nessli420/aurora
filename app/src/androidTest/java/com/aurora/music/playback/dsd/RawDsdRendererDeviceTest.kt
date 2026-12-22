@@ -41,7 +41,7 @@ class RawDsdRendererDeviceTest {
                     arrayOf<Renderer>(RawDsdAudioRenderer(handler, audio, sink))
                 }
                 player = ExoPlayer.Builder(context, factory).setMediaSourceFactory(DefaultMediaSourceFactory(
-                    DefaultDataSource.Factory(context), DsdExtractorsFactory(rawOutput = true))).build()
+                    DefaultDataSource.Factory(context), DsdExtractorsFactory(rawOutput = { true }))).build()
                 created = true
                 player.addListener(object : Player.Listener { override fun onPlayerError(failure: PlaybackException) { error.set(failure) } })
                 player.setMediaItems(listOf(dsf, dff).map { MediaItem.fromUri(it.toURI().toString()) })
