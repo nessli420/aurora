@@ -163,6 +163,8 @@ if (hostWindows) {
 
 tasks.test {
     systemProperty("compose.application.resources.dir", appResources.get().dir(resourcesTarget).asFile.path)
+    // drawn pages pile up past javacpp's limit of four times the heap, and its count of the memory then hangs while more are drawn
+    systemProperty("org.bytedeco.javacpp.maxPhysicalBytes", "0")
     if (hostLinux) {
         environment("LC_ALL", "C.UTF-8")
         environment("DBUS_SESSION_BUS_ADDRESS", "unix:path=/nonexistent/aurora-test-bus")
