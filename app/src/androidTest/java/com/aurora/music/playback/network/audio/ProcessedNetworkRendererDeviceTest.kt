@@ -12,6 +12,7 @@ import androidx.media3.datasource.ByteArrayDataSource
 import androidx.media3.datasource.DataSource
 import androidx.test.platform.app.InstrumentationRegistry
 import com.aurora.music.data.AudioPrefs
+import com.aurora.music.data.CueClip
 import com.aurora.music.data.DspMode
 import com.aurora.music.data.ProcessingPlaybackPrefs
 import com.aurora.music.data.ProcessingRack
@@ -95,6 +96,26 @@ class ProcessedNetworkRendererDeviceTest {
                 assertEquals("frame=$frame channel=$channel", expected, samples[frame * 2 + channel].toInt())
             }
             assertTrue(samples.any { it.toInt() != 0 })
+        }
+    }
+
+    @Test fun aCueSheetTrackIsCutOutOfItsAlbumToTheFrame() = runBlocking {
+        temporary { directory ->
+            val album = wave24(48_000, 96_000) { frame, channel -> (frame % 51 - 25) * (if (channel == 0) 8192 else -4096) }
+            val track = ProcessedNetworkRenderer.render(context, item, DataSource.Factory { ByteArrayDataSource(album) },
+                ProcessedNetworkRenderer.drySnapshot, outputDirectory = directory, clip = CueClip("album.wav", 500, 1_250))
+            assertEquals(36_000L, track.sourceFrames)
+            assertEquals(750L, track.durationMs)
+            val samples = pcm(track.file)
+            for (frame in 0 until 36_000) for (channel in 0..1) {
+                val expected = floor(((frame + 24_000) % 51 - 25) * (if (channel == 0) 8192 else -4096) / 8388608.0 * 32768 + .5).toInt()
+                assertEquals("frame=$frame channel=$channel", expected, samples[frame * 2 + channel].toInt())
+            }
+            val flac = InstrumentationRegistry.getInstrumentation().context.assets.open("network/lowbits-24.flac").use { it.readBytes() }
+            val last = ProcessedNetworkRenderer.render(context, item, DataSource.Factory { ByteArrayDataSource(flac) },
+                snapshot(24f), outputDirectory = directory, clip = CueClip("album.flac", 20, null))
+            assertEquals("the last track ends with the album", 4_096L - 960, last.sourceFrames)
+            assertEquals(floor((960 % 17 - 8) * 8 / 8388608.0 * 10.0.pow(24.0 / 20) * 32768 + .5).toInt(), pcm(last.file)[0].toInt())
         }
     }
 

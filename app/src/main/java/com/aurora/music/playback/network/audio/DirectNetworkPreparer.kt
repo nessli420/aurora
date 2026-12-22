@@ -18,10 +18,12 @@ import java.io.RandomAccessFile
 import java.util.UUID
 
 data class DirectNetworkAudio(val file: File, val mimeType: String, val durationMs: Long,
-    val summary: String = "Original file. Aurora DSP is bypassed.")
+    val summary: String = DirectNetworkPreparer.SUMMARY)
 
 @OptIn(UnstableApi::class)
 object DirectNetworkPreparer {
+    const val SUMMARY = "Original file. Aurora DSP is bypassed."
+
     suspend fun prepare(
         context: Context,
         mediaItem: MediaItem,

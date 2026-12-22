@@ -26,7 +26,8 @@ import java.nio.ByteBuffer
 
 @OptIn(UnstableApi::class)
 internal object NetworkCompressedDecoder {
-    fun decode(file: File, checkCancelled: () -> Unit, onFormat: (Format) -> Unit, onPcm: (ByteBuffer) -> Unit) {
+    /** Stops early once [finished], when the rest of the file isn't needed. */
+    fun decode(file: File, checkCancelled: () -> Unit, onFormat: (Format) -> Unit, onPcm: (ByteBuffer) -> Unit, finished: () -> Boolean = { false }) {
         var extractor: Extractor? = null
         var candidates = emptyArray<Extractor>()
         val source = FileDataSource()
@@ -142,6 +143,7 @@ internal object NetworkCompressedDecoder {
             val seek = PositionHolder()
             while (true) {
                 checkProgress()
+                if (finished()) return
                 val result = extractor.read(reader, seek)
                 if (result == Extractor.RESULT_END_OF_INPUT) break
                 if (result == Extractor.RESULT_SEEK) {

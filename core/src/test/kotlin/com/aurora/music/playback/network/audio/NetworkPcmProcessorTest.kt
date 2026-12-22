@@ -46,6 +46,39 @@ class NetworkPcmProcessorTest {
         }
     }
 
+    @Test fun aTrackInsideALongerFileKeepsOnlyItsOwnFrames() {
+        val source = DoubleArray(5_000) { ((it % 997) - 498) / 1024.0 }
+        fun expected(range: IntRange) = range.map { floor(source[it] * 32768 + .5).toInt() }
+        fun left(pcm: ShortArray) = pcm.filterIndexed { index, _ -> index % 2 == 0 }.map { it.toInt() }
+        // the encoder's delay comes off before the clip is counted
+        val (frames, middle) = render(source, 48_000, channels = 1, delay = 73, padding = 97, clip = 1_000L..2_499L)
+        assertEquals(1_500L, frames)
+        assertEquals(expected(1_073..2_572), left(middle))
+        // two neighbours share no frame and miss none
+        val whole = left(render(source, 48_000, channels = 1).second)
+        assertEquals(whole, left(render(source, 48_000, channels = 1, clip = 0L..2_222L).second) +
+            left(render(source, 48_000, channels = 1, clip = 2_223L..Long.MAX_VALUE).second))
+        // the last track ends where the file's padding begins, also when its end is given
+        assertEquals(expected(3_000..4_902), left(render(source, 48_000, channels = 1, padding = 97, clip = 3_000L..Long.MAX_VALUE).second))
+        assertEquals(expected(3_000..4_902), left(render(source, 48_000, channels = 1, padding = 97, clip = 3_000L..4_949L).second))
+    }
+
+    @Test fun decodingCanStopOnceAClippedTrackIsComplete() {
+        val file = File.createTempFile("aurora-network-clip-", ".wav")
+        try {
+            NetworkWaveWriter(file).use { writer ->
+                val graph = ProductionSerialRack.compile(ProcessingRack(enabled = true), 48_000, null)
+                val processor = NetworkPcmProcessor(graph, writer, encoderPadding = 40, clip = 100L..199L)
+                val block = AudioBlock(graph.format, 60).apply { begin(60) }
+                repeat(3) { processor.append(block); assertFalse(processor.complete) }
+                processor.append(block)
+                assertTrue("the clip and as many frames as the padding could be", processor.complete)
+                processor.finish()
+                assertEquals(100L, processor.sourceFrames)
+            }
+        } finally { file.delete() }
+    }
+
     @Test fun fullFirTailIsFinalizedInTheWaveLength() {
         val ir = FloatArray(65).apply { this[0] = .5f; this[lastIndex] = .25f }
         val rack = ProcessingRack(enabled = true, nodes = listOf(node(RackNodeKind.CONVOLUTION)))
@@ -108,13 +141,14 @@ class NetworkPcmProcessorTest {
     private fun render(
         samples: DoubleArray, rate: Int, rack: ProcessingRack = ProcessingRack(enabled = true),
         channels: Int = 2, impulse: ImpulseResponse? = null, delay: Int = 0, padding: Int = 0, gain: Double = 1.0,
+        clip: LongRange = 0L..Long.MAX_VALUE,
     ): Pair<Long, ShortArray> {
         val file = File.createTempFile("aurora-network-test-", ".wav")
         try {
             var sourceFrames = 0L
             NetworkWaveWriter(file).use { writer ->
                 val graph = ProductionSerialRack.compile(rack, rate, impulse)
-                val processor = NetworkPcmProcessor(graph, writer, gain, delay, padding)
+                val processor = NetworkPcmProcessor(graph, writer, gain, delay, padding, clip = clip)
                 val block = AudioBlock(AudioStreamFormat(rate, if (channels == 1) ChannelLayout.MONO else ChannelLayout.STEREO), 193)
                 var frame = 0
                 while (frame < samples.size / channels) {

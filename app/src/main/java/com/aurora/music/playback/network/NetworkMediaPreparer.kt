@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.SystemClock
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
+import com.aurora.music.data.CueClip
 import com.aurora.music.data.HlsAudioDownload
 import com.aurora.music.data.ProcessingPlaybackPrefs
 import com.aurora.music.data.ProcessingSettings
@@ -101,24 +102,30 @@ internal class NetworkMediaPreparer(
     private suspend fun convert(item: MediaItem, receiver: NetworkReceiver, processed: Boolean): Prepared {
         val extras = item.mediaMetadata.extras
         val original = !processed || receiver.kind == "Aurora"
-        if (original) {
+        val clip = CueClip.of(item.localConfiguration?.uri.toString())
+        val summary = when {
+            receiver.kind == "Aurora" -> (if (clip == null) "Original audio file" else "Part of an album file as WAV") +
+                "; the Aurora receiver applies its own settings"
+            clip == null -> DirectNetworkPreparer.SUMMARY
+            else -> "Part of an album file as WAV. Aurora DSP is bypassed."
+        }
+        if (original && clip == null) {
             val direct = DirectNetworkPreparer.prepare(context, item, dataSource)
-            return Prepared(direct.file, direct.mimeType, direct.durationMs,
-                if (receiver.kind == "Aurora") "Original audio file; the Aurora receiver applies its own settings" else direct.summary)
+            return Prepared(direct.file, direct.mimeType, direct.durationMs, summary)
         }
         val settings = processingSettings.first()
-        val snapshot = snapshotOf(settings)
+        val snapshot = if (original) ProcessedNetworkRenderer.drySnapshot else snapshotOf(settings)
         val ir = impulse()
         val impulses = rackImpulses().toMap()
         val db = if (settings.audio.replayGain == 2) extras?.getFloat("rgAlbum", 0f) ?: 0f else extras?.getFloat("rgTrack", 0f) ?: 0f
-        val gain = if (settings.audio.replayGain == 0) 1.0 else Math.pow(10.0, db.coerceAtMost(0f) / 20.0)
-        val relativeVolume = try { receiver.status().volume?.toDouble() ?: 1.0 }
+        val gain = if (original || settings.audio.replayGain == 0) 1.0 else Math.pow(10.0, db.coerceAtMost(0f) / 20.0)
+        val relativeVolume = if (original) 1.0 else try { receiver.status().volume?.toDouble() ?: 1.0 }
         catch (e: CancellationException) { throw e }
         catch (_: Exception) { 1.0 }
         val rendered = ProcessedNetworkRenderer.render(context, item, dataSource, snapshot,
-            impulses = impulses, legacyImpulse = ir, outputGain = gain, relativeVolume = relativeVolume)
-        return Prepared(rendered.file, rendered.mimeType, rendered.durationMs, rendered.processingSummary) {
-            snapshotOf(processingSettings.first()) == snapshot && impulse() === ir && rackImpulses() == impulses
+            impulses = impulses, legacyImpulse = ir, outputGain = gain, relativeVolume = relativeVolume, clip = clip)
+        return Prepared(rendered.file, rendered.mimeType, rendered.durationMs, if (original) summary else rendered.processingSummary) {
+            original || snapshotOf(processingSettings.first()) == snapshot && impulse() === ir && rackImpulses() == impulses
         }
     }
 

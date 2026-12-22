@@ -13,6 +13,8 @@ class NetworkPcmProcessor(
     encoderDelay: Int = 0,
     private val encoderPadding: Int = 0,
     private val checkCancelled: () -> Unit = {},
+    // the source frames to keep, for a track that is one part of a longer file
+    private val clip: LongRange = 0L..Long.MAX_VALUE,
 ) {
     private val input = AudioBlock(graph.format, ProductionSerialRack.INPUT_FRAMES)
     private val converted = AudioBlock(AudioStreamFormat(writer.sampleRate, ChannelLayout.STEREO), 4096)
@@ -22,8 +24,13 @@ class NetworkPcmProcessor(
     private var head = encoderDelay
     private var heldRead = 0
     private var heldFrames = 0
+    // padding only follows the last frame of the file, so what is seen behind the clip makes room for held frames
+    private var padding = encoderPadding
+    private var passed = 0L
     private var ended = false
     var sourceFrames: Long = 0; private set
+    /** The rest of the source can't change the result any more. */
+    val complete: Boolean get() = passed > clip.last && padding == 0
     val graphLatencyFrames: Int get() = graph.latencyFrames
     val graphTailFrames: Int get() = graph.tailFrames
     val resamplerLatencyFrames: Int get() = resampler?.lookaheadFrames ?: 0
@@ -42,6 +49,9 @@ class NetworkPcmProcessor(
         val capacity = held.size / 2
         for (frame in 0 until block.frameCount) {
             if (head > 0) { head--; continue }
+            val position = passed++
+            if (position < clip.first) continue
+            if (position > clip.last) { if (padding > 0) padding--; continue }
             val index = (heldRead + heldFrames) % capacity
             val left = block.samples[frame * channels]
             val right = block.samples[frame * channels + channels - 1]
@@ -54,7 +64,7 @@ class NetworkPcmProcessor(
     }
 
     private fun submitHeld() {
-        val count = minOf(input.capacityFrames, heldFrames - encoderPadding)
+        val count = minOf(input.capacityFrames, heldFrames - padding)
         if (count <= 0) return
         checkCancelled()
         input.begin(count, sourceFrames * 1_000_000L / graph.format.sampleRate, sourceFrames)
@@ -109,7 +119,7 @@ class NetworkPcmProcessor(
     fun finish() {
         check(!ended)
         checkCancelled()
-        while (heldFrames > encoderPadding) submitHeld()
+        while (heldFrames > padding) submitHeld()
         heldFrames = 0
         graph.queueEndOfStream()
         while (!graph.isEnded) check(drainGraph() || graph.isEnded) { "Network processing did not finish." }

@@ -7,6 +7,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import com.aurora.music.data.AudioPrefs
+import com.aurora.music.data.CueClip
 import com.aurora.music.data.DspMode
 import com.aurora.music.data.ProcessingPlaybackPrefs
 import com.aurora.music.data.ProcessingRack
@@ -65,6 +66,8 @@ object ProcessedNetworkRenderer {
         relativeVolume: Double = 1.0,
         outputGain: Double = 1.0,
         outputDirectory: File = File(context.cacheDir, "network-audio"),
+        // the part of the file to keep, for a cue sheet's track
+        clip: CueClip? = null,
         onProgress: (Long) -> Unit = {},
     ): RenderedNetworkAudio {
         var published: File? = null
@@ -92,7 +95,7 @@ object ProcessedNetworkRenderer {
                 try {
                     NetworkSourceCopy.copy(mediaItem, dataSourceFactory, source, checkCancelled)
                     checkCancelled()
-                    val result = decode(source, partial, snapshot, impulses, legacyImpulse, relativeVolume, outputGain, checkCancelled, onProgress)
+                    val result = decode(source, partial, snapshot, impulses, legacyImpulse, relativeVolume, outputGain, clip, checkCancelled, onProgress)
                     checkCancelled()
                     if (!partial.renameTo(destination)) throw NetworkRenderingException("Processed audio could not be saved.")
                     published = destination
@@ -121,7 +124,7 @@ object ProcessedNetworkRenderer {
     private fun decode(
         source: File, destination: File, snapshot: ProcessingSnapshot,
         impulses: Map<String, ImpulseResponse>, legacyImpulse: ImpulseResponse?,
-        relativeVolume: Double, outputGain: Double, checkCancelled: () -> Unit, onProgress: (Long) -> Unit,
+        relativeVolume: Double, outputGain: Double, clip: CueClip?, checkCancelled: () -> Unit, onProgress: (Long) -> Unit,
     ): RenderedNetworkAudio {
         var writer: NetworkWaveWriter? = null
         try {
@@ -149,7 +152,9 @@ object ProcessedNetworkRenderer {
                 val outputWriter = NetworkWaveWriter(destination, dither = snapshot.playback.outputRatePolicy.tpdfDither,
                     noiseShaping = snapshot.playback.outputRatePolicy.noiseShaping == true)
                 writer = outputWriter
-                processor = NetworkPcmProcessor(prepared, outputWriter, outputGain, delay, padding, checkCancelled)
+                val frames = if (clip == null) 0L..Long.MAX_VALUE
+                    else clip.startMs * rate / 1000 until (clip.endMs?.let { it * rate / 1000 } ?: Long.MAX_VALUE)
+                processor = NetworkPcmProcessor(prepared, outputWriter, outputGain, delay, padding, checkCancelled, frames)
                 decoded = AudioBlock(AudioStreamFormat(rate, if (channels == 1) ChannelLayout.MONO else ChannelLayout.STEREO), 256)
             }
             fun accept(buffer: ByteBuffer) {
@@ -180,7 +185,7 @@ object ProcessedNetworkRenderer {
                     input.seek(wave.dataOffset)
                     val bytes = ByteArray(4096 * wave.frameBytes)
                     var remaining = wave.dataBytes
-                    while (remaining > 0) {
+                    while (remaining > 0 && processor?.complete != true) {
                         checkCancelled()
                         val count = minOf(remaining, bytes.size.toLong()).toInt()
                         input.readFully(bytes, 0, count)
@@ -192,7 +197,7 @@ object ProcessedNetworkRenderer {
                 NetworkCompressedDecoder.decode(source, checkCancelled, { format ->
                     configure(format.sampleRate, format.channelCount, format.pcmEncoding,
                         format.encoderDelay.coerceAtLeast(0), format.encoderPadding.coerceAtLeast(0))
-                }, ::accept)
+                }, ::accept) { processor?.complete == true }
             }
             val rendered = processor ?: throw NetworkRenderingException("The track contains no audio.")
             if (rendered.sourceFrames == 0L) throw NetworkRenderingException("The track contains no audio.")
