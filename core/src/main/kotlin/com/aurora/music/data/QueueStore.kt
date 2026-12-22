@@ -108,6 +108,7 @@ class QueueStore(filesDir: File, private val persist: (File, ByteArray) -> Unit 
     }
 
     private fun load(): MutableMap<String, SavedQueue> = read(file).also { loaded ->
+        loaded.entries.forEach { it.setValue(it.value.withoutBrowsePrefix()) }
         read(positionsFile).forEach { (key, at) ->
             loaded[key]?.takeIf { at.revision != null && it.revision == at.revision }
                 ?.let { loaded[key] = it.copy(currentIndex = at.currentIndex, positionSec = at.positionSec); positions[key] = at }
@@ -150,6 +151,14 @@ class QueueStore(filesDir: File, private val persist: (File, ByteArray) -> Unit 
         )
     }
 
+    // the car, voice search and the alarm used to queue songs under the "song_" id of their row
+    private fun SavedQueue.withoutBrowsePrefix(): SavedQueue {
+        if (tracks.orEmpty().none { it.id.orEmpty().startsWith(BROWSE_PREFIX) }) return this
+        fun List<String>?.plain() = this?.map { it.removePrefix(BROWSE_PREFIX) }
+        return copy(tracks = tracks.orEmpty().map { it.copy(id = it.id?.removePrefix(BROWSE_PREFIX)) }, shuffleOrder = shuffleOrder.plain(),
+            autoplay = autoplay.plain(), smartPicks = smartPicks.plain())
+    }
+
     fun clear(accountKey: String) {
         if (accountKey.isBlank()) return
         synchronized(lock) { if (map.remove(accountKey) != null) { positions.remove(accountKey); dirty = true; scheduleFlush() } }
@@ -163,7 +172,7 @@ class QueueStore(filesDir: File, private val persist: (File, ByteArray) -> Unit 
         synchronized(writeLock) {
             synchronized(lock) {
                 val restored = HashMap(map)
-                if (queue == null) restored.remove(accountKey) else restored[accountKey] = queue
+                if (queue == null) restored.remove(accountKey) else restored[accountKey] = queue.withoutBrowsePrefix()
                 val stamped = stamped(restored)
                 persist(file, gson.toJson(stamped).toByteArray(Charsets.UTF_8))
                 positionsFile.delete()
@@ -193,5 +202,9 @@ class QueueStore(filesDir: File, private val persist: (File, ByteArray) -> Unit 
                 if (full) positionsFile.delete()
             }.onFailure { synchronized(lock) { if (full) dirty = true else positionDirty = true; scheduleFlush() } }
         }
+    }
+
+    private companion object {
+        const val BROWSE_PREFIX = "song_"
     }
 }

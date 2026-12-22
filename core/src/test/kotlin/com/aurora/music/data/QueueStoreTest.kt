@@ -90,6 +90,21 @@ class QueueStoreTest {
         assertEquals(queue("a", "b", position = 7), QueueStore(root).get("alice"))
     }
 
+    @Test fun songsQueuedUnderARowIdByOlderVersionsGetTheirOwnBack() = kotlinx.coroutines.runBlocking {
+        val old = queue("song_a", "b", "song_c", position = 8).copy(shuffle = true, shuffleOrder = listOf("song_c", "song_a", "b"),
+            autoplay = listOf("song_c"), smartPicks = listOf("b"))
+        val own = queue("a", "b", "c", position = 8).copy(shuffle = true, shuffleOrder = listOf("c", "a", "b"), autoplay = listOf("c"), smartPicks = listOf("b"))
+            .let { q -> q.copy(tracks = q.tracks!!.zip(old.tracks!!) { track, before -> track.copy(streamUrl = before.streamUrl) }) }
+        file.writeText(com.google.gson.Gson().toJson(mapOf("alice" to old, "bob" to queue("x"))))
+        val store = QueueStore(root)
+        assertEquals(own, store.get("alice"))
+        assertEquals(queue("x"), store.get("bob"))
+        // a backup made back then too
+        store.restoreAccount("carol", old)
+        assertEquals(own, store.get("carol"))
+        assertEquals(own, QueueStore(root).get("carol"))
+    }
+
     @Test fun aShuffledQueueKeepsTheOrderItHadBefore() {
         val tracks = queue("b", "a", "c").tracks!!
         fun saved(shuffle: Boolean): SavedQueue? {
