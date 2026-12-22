@@ -156,9 +156,12 @@ FLAC__StreamDecoderWriteStatus FLACParser::writeCallback(
     const FLAC__Frame* frame, const FLAC__int32* const buffer[]) {
   if (mWriteRequested) {
     mWriteRequested = false;
-    // FLAC parser doesn't free or realloc buffer until next frame or finish
+    // FLAC parser doesn't free or realloc the samples until next frame or
+    // finish, but after a seek the array that points to them is a temporary
     mWriteHeader = frame->header;
-    mWriteBuffer = buffer;
+    for (unsigned c = 0; c < frame->header.channels; ++c) {
+      mWriteBuffer[c] = buffer[c];
+    }
     mWriteCompleted = true;
     return FLAC__STREAM_DECODER_WRITE_STATUS_CONTINUE;
   } else {
@@ -233,10 +236,13 @@ bool FLACParser::seekAbsolute(FLAC__uint64 sample) {
   mEOF = false;
   // Allow writeCallback to accept frames during seek's internal decode.
   // Without this, writeCallback returns ABORT (it requires mWriteRequested).
+  // libFLAC writes only the block with the sample, cut to begin there. It
+  // would be missing from the music if readBuffer went on with the next one.
   mWriteRequested = true;
+  mWriteCompleted = false;
   bool result = FLAC__stream_decoder_seek_absolute(mDecoder, sample);
   mWriteRequested = false;
-  mWriteCompleted = false;
+  mSeekBlockReady = result && mWriteCompleted;
   return result;
 }
 
@@ -294,7 +300,8 @@ FLACParser::FLACParser(DataSource* source)
       mPicturesValid(false),
       mWriteRequested(false),
       mWriteCompleted(false),
-      mWriteBuffer(NULL),
+      mWriteBuffer(),
+      mSeekBlockReady(false),
       mErrorStatus((FLAC__StreamDecoderErrorStatus)-1) {
   ALOGV("FLACParser::FLACParser");
   memset(&mStreamInfo, 0, sizeof(mStreamInfo));
@@ -383,21 +390,25 @@ bool FLACParser::decodeMetadata() {
 }
 
 size_t FLACParser::readBuffer(void* output, size_t output_size) {
-  mWriteRequested = true;
-  mWriteCompleted = false;
+  if (mSeekBlockReady) {
+    mSeekBlockReady = false;
+  } else {
+    mWriteRequested = true;
+    mWriteCompleted = false;
 
-  if (!FLAC__stream_decoder_process_single(mDecoder)) {
-    ALOGE("FLACParser::readBuffer process_single failed. Status: %s",
-          getDecoderStateString());
-    return -1;
-  }
-  if (!mWriteCompleted) {
-    if (FLAC__stream_decoder_get_state(mDecoder) !=
-        FLAC__STREAM_DECODER_END_OF_STREAM) {
-      ALOGE("FLACParser::readBuffer write did not complete. Status: %s",
+    if (!FLAC__stream_decoder_process_single(mDecoder)) {
+      ALOGE("FLACParser::readBuffer process_single failed. Status: %s",
             getDecoderStateString());
+      return -1;
     }
-    return -1;
+    if (!mWriteCompleted) {
+      if (FLAC__stream_decoder_get_state(mDecoder) !=
+          FLAC__STREAM_DECODER_END_OF_STREAM) {
+        ALOGE("FLACParser::readBuffer write did not complete. Status: %s",
+              getDecoderStateString());
+      }
+      return -1;
+    }
   }
 
   // verify that block header keeps the promises made by STREAMINFO

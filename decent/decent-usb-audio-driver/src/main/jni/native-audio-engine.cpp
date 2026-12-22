@@ -25,6 +25,7 @@
 #include <cstring>
 #include <cstdlib>
 #include <cmath>
+#include <memory>
 #include <new>
 #include <algorithm>
 #include <thread>
@@ -1107,6 +1108,21 @@ JNIEXPORT jint JNICALL Java_com_aurora_music_playback_UsbDriverTestSupport_readS
     AsyncBufferedDataSource source(dup(fd), true);
     uint8_t bytes[1024];
     return source.readAt(offset, bytes, size);
+}
+
+// the first pcm after a seek to the sample, a negative one stands for the beginning without a seek
+JNIEXPORT jbyteArray JNICALL Java_com_aurora_music_playback_UsbDriverTestSupport_decodeFrom(
+        JNIEnv *env, jobject, jint fd, jlong sample) {
+    AsyncBufferedDataSource source(dup(fd), true);
+    FLACParser parser(&source);
+    if (!parser.init() || !parser.decodeMetadata() || (sample >= 0 && !parser.seekAbsolute(sample))) return nullptr;
+    const size_t size = parser.getMaxBlockSize() * parser.getChannels() * parser.getBitsPerSample() / 8;
+    std::unique_ptr<jbyte[]> pcm(new jbyte[size]);
+    const size_t count = parser.readBuffer(pcm.get(), size);
+    if (count == size_t(-1)) return nullptr;
+    auto result = env->NewByteArray(count);
+    if (result) env->SetByteArrayRegion(result, 0, count, pcm.get());
+    return result;
 }
 
 } // extern "C"

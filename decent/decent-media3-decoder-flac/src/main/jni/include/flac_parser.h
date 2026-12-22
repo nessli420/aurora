@@ -98,6 +98,7 @@ class FLACParser {
   void reset(int64_t newPosition) {
     if (mDecoder != NULL) {
       mCurrentPos = newPosition;
+      mSeekBlockReady = false;
       mEOF = false;
       if (newPosition == 0) {
         mStreamInfoValid = false;
@@ -162,7 +163,11 @@ class FLACParser {
   bool mWriteRequested;
   bool mWriteCompleted;
   FLAC__FrameHeader mWriteHeader;
-  const FLAC__int32 *const *mWriteBuffer;
+  const FLAC__int32 *mWriteBuffer[FLAC__MAX_CHANNELS];
+
+  // seekAbsolute has already decoded the block with its sample, readBuffer
+  // still has to hand it out
+  bool mSeekBlockReady;
 
   // most recent error reported by libFLAC parser
   FLAC__StreamDecoderErrorStatus mErrorStatus;

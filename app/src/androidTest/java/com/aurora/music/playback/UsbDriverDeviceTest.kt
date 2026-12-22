@@ -20,6 +20,7 @@ private object UsbDriverTestSupport {
     external fun convertFloat(samples: FloatArray, validBits: Int, containerBits: Int): ByteArray?
     external fun seekPublication(): Boolean
     external fun readSource(fd: Int, offset: Long, size: Int): Int
+    external fun decodeFrom(fd: Int, sample: Long): ByteArray?
 }
 
 class UsbDriverDeviceTest {
@@ -103,6 +104,23 @@ class UsbDriverDeviceTest {
                 assertEquals(17, UsbDriverTestSupport.readSource(source.fd, 0, 64))
                 assertEquals(0, UsbDriverTestSupport.readSource(source.fd, 17, 64))
                 assertEquals(-1, UsbDriverTestSupport.readSource(source.fd, -1, 16))
+            }
+        } finally { file.delete() }
+    }
+
+    @Test fun nativeSeekGoesOnWithExactlyTheRequestedSample() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val file = File.createTempFile("usb-seek-", ".flac", instrumentation.targetContext.cacheDir)
+        try {
+            instrumentation.context.assets.open("network/lowbits-24.flac").use { input -> file.outputStream().use { input.copyTo(it) } }
+            ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { source ->
+                val frame = 2 * 3
+                val whole = requireNotNull(UsbDriverTestSupport.decodeFrom(source.fd, -1))
+                assertEquals(4096 * frame, whole.size)
+                for (sample in listOf(0, 1, 1000, 4095)) {
+                    assertArrayEquals("from sample $sample", whole.copyOfRange(sample * frame, whole.size),
+                        UsbDriverTestSupport.decodeFrom(source.fd, sample.toLong()))
+                }
             }
         } finally { file.delete() }
     }
