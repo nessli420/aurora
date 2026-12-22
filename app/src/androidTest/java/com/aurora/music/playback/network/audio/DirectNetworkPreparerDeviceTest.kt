@@ -1,5 +1,8 @@
 package com.aurora.music.playback.network.audio
 
+import android.media.MediaCodec
+import android.media.MediaExtractor
+import android.media.MediaMuxer
 import android.net.Uri
 import android.os.Bundle
 import androidx.annotation.OptIn
@@ -20,6 +23,7 @@ import java.io.File
 import java.io.IOException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
+import java.nio.ByteBuffer
 import java.util.UUID
 
 @OptIn(UnstableApi::class)
@@ -71,6 +75,41 @@ class DirectNetworkPreparerDeviceTest {
             val result = DirectNetworkPreparer.prepare(context, MediaItem.fromUri("memory://opus"),
                 DataSource.Factory { ByteArrayDataSource(source) }, directory)
             assertEquals("audio/ogg", result.mimeType)
+            assertArrayEquals(source, result.file.readBytes())
+        }
+    }
+
+    @Test fun directWebmOpusAsYoutubeSendsItKeepsItsContainer() = runBlocking {
+        temporary { directory ->
+            val opus = File(directory, "source.opus")
+            InstrumentationRegistry.getInstrumentation().context.assets.open("network/gapless.opus").use { input ->
+                opus.outputStream().use(input::copyTo)
+            }
+            val webm = File(directory, "source.webm")
+            val extractor = MediaExtractor()
+            val muxer = MediaMuxer(webm.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_WEBM)
+            try {
+                extractor.setDataSource(opus.absolutePath)
+                extractor.selectTrack(0)
+                val track = muxer.addTrack(extractor.getTrackFormat(0))
+                muxer.start()
+                val packet = ByteBuffer.allocate(64 * 1024)
+                val info = MediaCodec.BufferInfo()
+                while (true) {
+                    val size = extractor.readSampleData(packet, 0)
+                    if (size < 0) break
+                    info.set(0, size, extractor.sampleTime, MediaCodec.BUFFER_FLAG_KEY_FRAME)
+                    muxer.writeSampleData(track, packet, info)
+                    extractor.advance()
+                }
+                muxer.stop()
+            } finally { muxer.release(); extractor.release() }
+            val source = webm.readBytes()
+            opus.delete(); webm.delete()
+            val result = DirectNetworkPreparer.prepare(context, MediaItem.fromUri("memory://webm"),
+                DataSource.Factory { ByteArrayDataSource(source) }, directory)
+            assertEquals("audio/webm", result.mimeType)
+            assertEquals("webm", result.file.extension)
             assertArrayEquals(source, result.file.readBytes())
         }
     }

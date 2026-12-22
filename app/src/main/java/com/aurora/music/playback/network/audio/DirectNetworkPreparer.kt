@@ -91,6 +91,7 @@ object DirectNetworkPreparer {
         val flac = starts("fLaC")
         if (flac) return inspectFlac(file)
         val ogg = starts("OggS")
+        val webm = prefix.size >= 4 && prefix.take(4) == listOf(0x1a, 0x45, 0xdf, 0xa3).map(Int::toByte)
         val mpegHeader = starts("ID3") || prefix.size >= 2 && prefix[0] == 0xff.toByte() && (prefix[1].toInt() and 0xe0) == 0xe0
         val adtsHeader = prefix.size >= 2 && prefix[0] == 0xff.toByte() && (prefix[1].toInt() and 0xf6) == 0xf0
         val extractor = MediaExtractor()
@@ -107,6 +108,7 @@ object DirectNetworkPreparer {
             val mime = when {
                 mp4 && codec in setOf("audio/mp4a-latm", "audio/mpeg") -> "audio/mp4"
                 ogg && codec in setOf("audio/vorbis", "audio/opus") -> "audio/ogg"
+                webm && codec in setOf("audio/vorbis", "audio/opus") -> "audio/webm"
                 mpegHeader && codec == "audio/mpeg" -> "audio/mpeg"
                 adtsHeader && codec == "audio/mp4a-latm" -> "audio/aac"
                 else -> throw NetworkRenderingException("This source format cannot be shared directly.")
@@ -143,6 +145,7 @@ object DirectNetworkPreparer {
         "audio/mpeg" -> "mp3"
         "audio/flac" -> "flac"
         "audio/ogg" -> "ogg"
+        "audio/webm" -> "webm"
         "audio/mp4" -> "m4a"
         else -> "aac"
     }

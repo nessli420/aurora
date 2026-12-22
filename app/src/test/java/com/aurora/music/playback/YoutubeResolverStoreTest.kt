@@ -44,4 +44,13 @@ class YoutubeResolverStoreTest {
         val opened = failover.open(url, { true }, resumed = true) { if ("expire=1" in it) throw java.io.IOException(it) else it }
         assertEquals("https://g/v?itag=251&clen=9&expire=2", opened)
     }
+
+    @Test fun aSpeakerGetsTheAacStreamOfASongAndTheOpusOneOnlyWithoutIt() {
+        fun shared(vararg urls: String) = YoutubeResolver().run { shareable(failover.offer(urls.toList())) }
+        val opus = "https://g/v?itag=251&mime=audio%2Fwebm&clen=9"
+        assertEquals("https://g/v?itag=140&clen=7", shared(opus, "https://g/v?itag=140&clen=7"))
+        assertEquals("https://g/v?mime=audio%2Fmp4&clen=8", shared(opus, "https://g/v?mime=audio%2Fmp4&clen=8"))
+        assertEquals(opus, shared(opus, "https://g/v?itag=250&mime=audio%2Fwebm&clen=5"))
+        assertEquals(opus, shared(opus))
+    }
 }

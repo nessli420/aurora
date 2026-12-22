@@ -155,7 +155,7 @@ class PlaybackService : MediaLibraryService() {
     override fun onCreate() {
         super.onCreate()
         setMediaNotificationProvider(foreground.notifications())
-        val networkFiles = Regex("[0-9a-f-]{36}\\.(source|partial|wav|mp3|flac|ogg|m4a|aac)")
+        val networkFiles = Regex("[0-9a-f-]{36}\\.(source|partial|wav|mp3|flac|ogg|webm|m4a|aac)")
         java.io.File(cacheDir, "network-audio").listFiles()?.filter { it.isFile && networkFiles.matches(it.name) }
             ?.forEach { it.delete() }
 
@@ -191,8 +191,9 @@ class PlaybackService : MediaLibraryService() {
                 androidx.media3.datasource.okhttp.OkHttpDataSource.Factory(container.http)), ytResolver,
         )
         val dataSourceFactory = com.aurora.music.playback.sacd.SacdDataSource.Factory(this, container.audioCache.factory(resolvedDataSourceFactory, resolver.failover))
-        networkMedia = NetworkMediaPreparer(this, dataSourceFactory, container.settingsStore.processingSettings,
-            { processing.currentImpulse }, { processing.rackImpulses }, { container.networkUp }, { networkDisposed })
+        networkMedia = NetworkMediaPreparer(this, dataSourceFactory, { musicSourceFactory.located(it) }, container.http,
+            container.settingsStore.processingSettings, { processing.currentImpulse }, { processing.rackImpulses },
+            { container.networkUp }, { networkDisposed })
         val mediaSourceFactory = YoutubeMediaSourceFactory(
             KnownLengthSources(dataSourceFactory, DsdExtractorsFactory(LocalMp3ExtractorsFactory(), rawOutput = output.dsdWire != null))
                 .setLoadErrorHandlingPolicy(PatientLoadErrors { container.networkUp }), resolver,

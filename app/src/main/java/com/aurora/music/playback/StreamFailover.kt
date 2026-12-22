@@ -37,6 +37,15 @@ class StreamFailover(private val sameFile: (String, String) -> Boolean = { a, b 
         return urls.first()
     }
 
+    /** The same song with its [preferred] streams first, for a player that can't read all of them. */
+    fun reordered(url: String, preferred: (String) -> Boolean): String {
+        val entry = synchronized(entries) { entries[url] } ?: return url
+        fun sorted(urls: List<String>) = urls.sortedByDescending(preferred)
+        val urls = sorted(entry.urls)
+        if (urls.first() == url) return url
+        return offer(urls, entry.refresh?.let { refresh -> { refresh()?.let(::sorted) } })
+    }
+
     fun urls(url: String): List<String> = synchronized(entries) { entries[url] }?.urls ?: listOf(url)
 
     // goes on with the stream that is the file a cached part came from, or says that the song has none now

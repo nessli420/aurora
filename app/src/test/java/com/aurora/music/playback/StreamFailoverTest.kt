@@ -31,6 +31,34 @@ class StreamFailoverTest {
         assertEquals("x", failover.open("x", refused) { it })
     }
 
+    @Test fun aPlayerThatReadsFewerFormatsGetsThoseFirstAndTheOthersAfterThem() {
+        val failover = StreamFailover()
+        val url = failover.offer(listOf("opus160", "aac128", "opus70", "aac48"))
+        val aac = failover.reordered(url) { it.startsWith("aac") }
+        assertEquals("aac128", aac)
+        assertEquals(listOf("aac128", "aac48", "opus160", "opus70"), failover.urls(aac))
+        assertEquals("opus160", failover.open(aac, refused) { if (it.startsWith("aac")) throw Refused(it) else it })
+        assertEquals("this phone's own player keeps its order", listOf("opus160", "aac128", "opus70", "aac48"), failover.urls(url))
+        assertEquals("opus160", failover.open(url, refused) { it })
+    }
+
+    @Test fun freshLinksOfAReorderedSongComeInTheSameOrder() {
+        val failover = StreamFailover()
+        val url = failover.offer(listOf("opus1", "aac1")) { listOf("opus2", "aac2") }
+        val tried = mutableListOf<String>()
+        val opened = failover.open(failover.reordered(url) { it.startsWith("aac") }, refused) { tried += it; if (it.endsWith("1")) throw Refused(it) else it }
+        assertEquals("aac2", opened)
+        assertEquals(listOf("aac1", "opus1", "aac2"), tried)
+    }
+
+    @Test fun aSongWithoutThePreferredFormatOrWithoutAnEntryStaysAsItIs() {
+        val failover = StreamFailover()
+        val url = failover.offer(listOf("opus160", "opus70"))
+        assertEquals(url, failover.reordered(url) { it.startsWith("aac") })
+        assertEquals(listOf("opus160", "opus70"), failover.urls(url))
+        assertEquals("https://server/song.mp3", failover.reordered("https://server/song.mp3") { true })
+    }
+
     @Test fun aServerThatDoesNotAnswerIsTriedOnceAndTheSongIsLookedUpAgain() {
         val failover = StreamFailover()
         var refreshes = 0

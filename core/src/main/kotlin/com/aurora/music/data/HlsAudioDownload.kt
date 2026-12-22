@@ -44,10 +44,10 @@ object HlsAudioDownload {
         temp.delete()
     }
 
-    class Sidx(val referenceId: Int, val timescale: Long, val earliest: Long, val references: List<LongArray>)
+    internal class Sidx(val referenceId: Int, val timescale: Long, val earliest: Long, val references: List<LongArray>)
 
     // each segment's styp and sidx go; its own index is collected so one index can cover the whole file
-    fun strip(segment: ByteArray, media: OutputStream, index: MutableList<Sidx>) {
+    internal fun strip(segment: ByteArray, media: OutputStream, index: MutableList<Sidx>) {
         val buffer = ByteBuffer.wrap(segment)
         while (buffer.remaining() >= 8) {
             val start = buffer.position()
@@ -80,7 +80,7 @@ object HlsAudioDownload {
     }
 
     // the references must cover the media exactly, or seeking would land mid-fragment
-    fun writeSidx(index: List<Sidx>, mediaBytes: Long, out: OutputStream) {
+    internal fun writeSidx(index: List<Sidx>, mediaBytes: Long, out: OutputStream) {
         val references = index.flatMap { it.references }
         val first = index.first()
         if (references.size > 0xFFFF || index.any { it.timescale != first.timescale } ||

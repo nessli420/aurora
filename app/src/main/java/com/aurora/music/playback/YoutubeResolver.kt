@@ -285,6 +285,11 @@ class YoutubeResolver(
     // the links carry their own expiry; ten minutes of slack covers a song started just before it
     private fun linkExpiry(url: String): Long? = param(url, "expire")?.toLongOrNull()?.times(1000)?.minus(10 * 60_000)
 
+    /** The same song in the format most speakers read, and the one Aurora can still process for them: aac instead of opus. */
+    fun shareable(url: String): String = failover.reordered(url) {
+        param(it, "itag") in setOf("140", "141") || param(it, "mime")?.startsWith("audio%2Fmp4") == true
+    }
+
     private fun param(url: String, name: String): String? = runCatching {
         java.net.URI(url).rawQuery.orEmpty().split('&').firstOrNull { it.startsWith("$name=") }?.substringAfter('=')
     }.getOrNull()

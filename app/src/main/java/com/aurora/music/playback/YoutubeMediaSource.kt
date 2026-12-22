@@ -28,6 +28,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
@@ -83,6 +84,14 @@ class YoutubeMediaSourceFactory(
             if (prefetched.remove(oldest.key, oldest.value)) oldest.value.result.cancel()
         }
         prefetched.computeIfAbsent(key(prepared)) { Prefetch(prefetchScope.async { resolve(prepared) }, now) }
+    }
+
+    /** The item with the address it plays from right now, for a speaker that gets its songs from this device. */
+    suspend fun located(item: MediaItem): MediaItem {
+        if (!item.isYoutube()) return item
+        val found = withContext(Dispatchers.IO) { resolution(prepare(item)) }
+        val stream = found.stream ?: throw YoutubeStreamException("This YouTube stream is unavailable. Please try again.", found.error)
+        return found.item.buildUpon().setUri(resolver.shareable(stream.url)).setMimeType(stream.mimeType).build()
     }
 
     private suspend fun resolution(item: MediaItem): YoutubeResolution {
