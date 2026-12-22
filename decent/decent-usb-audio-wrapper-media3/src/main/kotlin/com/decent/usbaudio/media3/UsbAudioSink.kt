@@ -240,7 +240,7 @@ class UsbAudioSink(
      * DefaultAudioSink calls this startMediaTimeUs internally.
      */
     private var usbStartMediaTimeUs: Long = 0L
-    private var usbStartMediaTimeNeedsInit: Boolean = true
+    @Volatile private var usbStartMediaTimeNeedsInit: Boolean = true
     /** framesWritten value at the last startMediaTime capture. The USB stream's framesWritten is
      *  cumulative since the stream was created (not reset per track), so the ExoPlayer-pipeline
      *  position must measure frames *since this track started* as a delta from here — otherwise the
@@ -250,7 +250,7 @@ class UsbAudioSink(
 
     /** ExoPlayer's window offset, captured once per track. Never reset by flush.
      *  Used to convert between ExoPlayer timeline and FLAC absolute position. */
-    private var windowOffsetUs: Long = -1L
+    @Volatile private var windowOffsetUs: Long = -1L
 
     /** where the song that is arriving begins on exoplayer's clock */
     private var streamOffsetUs: Long = C.TIME_UNSET
@@ -283,16 +283,18 @@ class UsbAudioSink(
         Log.w(TAG, reason)
         isNativeEngineActive = false
         val token = generation
-        val recoveryPositionUs = nativeEngine?.getPositionUs() ?: lastKnownPositionUs.takeIf { it >= 0 }?.let {
-            (it - windowOffsetUs.coerceAtLeast(0)).coerceAtLeast(0)
+        val brokeOffUs = UsbSinkRules.brokeOffUs(!usbStartMediaTimeNeedsInit, nativeEngine?.getPositionUs(), lastKnownPositionUs, windowOffsetUs)
+        // the place stays when it fails again before anything is heard: play was pressed in vain, or the next song came right after
+        if (brokeOffUs != null) {
+            failedMediaPositionUs = brokeOffUs
+            failedMediaId = currentMediaId
+            failedWindowOffsetUs = windowOffsetUs
         }
-        failedMediaPositionUs = recoveryPositionUs
-        failedMediaId = currentMediaId
-        failedWindowOffsetUs = windowOffsetUs
+        val recoveryPositionUs = failedMediaPositionUs?.takeIf { failedMediaId == currentMediaId }
         Handler(Looper.getMainLooper()).post {
             if (!released && token == generation && usbFailure == reason) {
                 if (!config.allowAndroidFallback) attachedPlayer?.pause()
-                else if (recoveryPositionUs != null) attachedPlayer?.seekTo(recoveryPositionUs / 1000)
+                else if (recoveryPositionUs != null) attachedPlayer?.let { UsbSinkRules.goBack(it, recoveryPositionUs) }
                 config.onUsbFailure(reason)
             }
         }
@@ -357,10 +359,11 @@ class UsbAudioSink(
         generation++
         usbFailure = null
         if (config.bitPerfectEnabled) {
-            configureUsbBitPerfect(inputFormat.sampleRate, inputFormat.channelCount, enc)
-            if (!settleUsbFailure()) return
+            // first of all: a dac that can't be opened must not send the player to a place in the song before
             windowOffsetUs = -1L
             usbStartMediaTimeNeedsInit = true
+            configureUsbBitPerfect(inputFormat.sampleRate, inputFormat.channelCount, enc)
+            if (!settleUsbFailure()) return
         } else if (!releaseUsbStream()) return
         super.configure(inputFormat, specifiedBufferSize, outputChannels)
         if (usbAudioStream != null || config.bitPerfectEnabled && !config.allowAndroidFallback) {
@@ -402,6 +405,7 @@ class UsbAudioSink(
 
             // Capture media timeline offset from first buffer (needed for position tracking)
             if (usbStartMediaTimeNeedsInit) {
+                failedMediaId = null
                 usbStartMediaTimeUs = maxOf(0L, presentationTimeUs)
                 // Anchor the cumulative USB frame counter to this track/seek so the pipeline
                 // position below counts only frames played since this point.
@@ -511,6 +515,7 @@ class UsbAudioSink(
         windowOffsetUs = UsbSinkRules.SENT_TO_OFFSET_US
         engine.seek(pendingNativeRecoveryUs ?: Long.MAX_VALUE)
         pendingNativeRecoveryUs = null
+        failedMediaId = null
         usbStartMediaTimeNeedsInit = false
         engineNeedsInitialSeek = false
         if (isPlaying) engine.resume()
@@ -609,20 +614,22 @@ class UsbAudioSink(
     override fun play() {
         if (!isPlaying && config.bitPerfectEnabled && !config.allowAndroidFallback && usbFailure != null) {
             if (!settleUsbFailure()) return
-            val position = failedMediaPositionUs?.takeIf { failedMediaId == currentMediaId }
+            val sameSong = failedMediaId == currentMediaId
+            val position = failedMediaPositionUs?.takeIf { sameSong }
             val retry = pendingConfiguration ?: currentConfiguration
             if (retry != null) {
                 pendingConfiguration = null
                 configure(retry.format, retry.bufferSize, retry.channels)
                 val player = attachedPlayer
+                // the song still begins where it did on the player's clock. the buffer that waits can be from anywhere in it
+                if (sameSong) windowOffsetUs = failedWindowOffsetUs
                 if (usbFailure == null && position != null && nativeEngine != null) {
-                    windowOffsetUs = failedWindowOffsetUs
                     pendingNativeRecoveryUs = position
                 } else if (usbFailure == null && position != null && player != null) {
                     val token = generation
                     Handler(Looper.getMainLooper()).post {
                         if (!released && generation == token && attachedPlayer === player) {
-                            runCatching { player.seekTo(position / 1000) }.onFailure {
+                            runCatching { UsbSinkRules.goBack(player, position) }.onFailure {
                                 signalUsbFailure("USB playback could not restore its position.")
                             }
                         }
@@ -659,6 +666,8 @@ class UsbAudioSink(
     override fun flush() {
         super.flush()
         pendingNativeRecoveryUs = null
+        failedMediaPositionUs = null
+        lastKnownPositionUs = AudioSink.CURRENT_POSITION_NOT_SET
         // a song that was played to its end has closed the stream behind it
         if (nativeEngine != null && usbAudioStream?.isAlive != true) {
             if (!releaseUsbStream()) return
@@ -697,7 +706,8 @@ class UsbAudioSink(
         failedMediaId = null
         pendingNativeRecoveryUs = null
         isPlaying = false
-        releaseUsbStream()
+        // nothing is left that play could try again, and exoplayer waits for the end of an output that has failed
+        if (releaseUsbStream()) usbFailure = null
         super.reset()
         delegateMuted = false
         usbStartMediaTimeNeedsInit = true
@@ -944,8 +954,8 @@ class UsbAudioSink(
         integrationListener = null
     }
 
-    /** Player position (us) captured in onMediaItemTransition. Used to calculate
-     *  the correct window offset on restore (first handleBuffer pts is at the
+    /** Player position (us) captured in onMediaItemTransition and on every seek. Used to
+     *  calculate the correct window offset on restore (first handleBuffer pts is at the
      *  restored position, not at 0). */
     @Volatile
     private var initialPlayerPositionUs: Long = 0L
@@ -959,6 +969,8 @@ class UsbAudioSink(
 
         override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
             stoppedAtEnd = false
+            if (reason == Player.DISCONTINUITY_REASON_SEEK || reason == Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT)
+                initialPlayerPositionUs = newPosition.positionMs * 1000L
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -968,13 +980,12 @@ class UsbAudioSink(
             currentMediaId = mediaItem.mediaId
 
             // The new track's start position, used to compute windowOffset. Only a genuine queue
-            // restore (PLAYLIST_CHANGED, e.g. resuming at 158s) carries a real mid-track position.
-            // Every other transition (auto-advance, skip, repeat) starts the next track at 0, and
-            // reading currentPosition mid-advance is unreliable — it can still report the finished
-            // track's end, which corrupts windowOffset and freezes the position at the end.
-            initialPlayerPositionUs = if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) {
-                (attachedPlayer?.currentPosition ?: 0L) * 1000L
-            } else 0L
+            // restore (PLAYLIST_CHANGED, e.g. resuming at 158s) carries a real mid-track position,
+            // and a seek, which has just been told above. Every other transition (auto-advance,
+            // repeat) starts the next track at 0, and reading currentPosition mid-advance is
+            // unreliable — it can still report the finished track's end, which corrupts
+            // windowOffset and freezes the position at the end.
+            initialPlayerPositionUs = UsbSinkRules.beginsAtUs(reason, initialPlayerPositionUs, (attachedPlayer?.currentPosition ?: 0L) * 1000L)
             Log.i(TAG, "onMediaItemTransition: reason=$reason initialPlayerPos=${initialPlayerPositionUs / 1000}ms")
 
             val uri = mediaItem.localConfiguration?.uri

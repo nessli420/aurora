@@ -49,6 +49,29 @@ object UsbSinkRules {
         else -> firstBufferUs
     }
 
+    /** where in a song playback begins. a new queue and a seek can begin anywhere. every other song starts at 0, and the player
+     *  may still tell the end of the one before it */
+    fun beginsAtUs(reason: Int, soughtUs: Long, playerUs: Long): Long = when (reason) {
+        Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED -> playerUs
+        Player.MEDIA_ITEM_TRANSITION_REASON_SEEK -> soughtUs
+        else -> 0
+    }
+
+    /** where in its song the music broke off when the dac was lost. null when nothing was heard since the output was opened or
+     *  the player was sent somewhere: the player knows that place itself, and the clock still tells an older one */
+    fun brokeOffUs(heard: Boolean, engineUs: Long?, clockUs: Long, songStartUs: Long): Long? = when {
+        !heard -> null
+        engineUs != null -> engineUs
+        clockUs < 0 -> null
+        else -> (clockUs - songStartUs).coerceAtLeast(0)
+    }
+
+    /** back to where the music broke off, the buffers that are left come from further on. a millisecond later, because exoplayer
+     *  ignores a seek to the one it is at. radio would only connect again */
+    fun goBack(player: Player, placeUs: Long) {
+        if (player.isCurrentMediaItemSeekable) player.seekTo(placeUs / 1000 + 1)
+    }
+
     /** a player that hears the start of the song that waits goes on to it by itself, and that one could not have the engine */
     fun heardUs(engineUs: Long, waitingSongUs: Long): Long =
         if (waitingSongUs == C.TIME_UNSET) engineUs else minOf(engineUs, waitingSongUs - 1_000)

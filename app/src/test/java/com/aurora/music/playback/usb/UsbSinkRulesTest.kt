@@ -2,6 +2,7 @@ package com.aurora.music.playback.usb
 
 import androidx.media3.common.C
 import androidx.media3.common.Player
+import androidx.media3.exoplayer.audio.AudioSink
 import com.aurora.music.data.CueClip
 import com.decent.usbaudio.media3.UsbSinkRules
 import com.decent.usbaudio.media3.UsbSinkRules.SongEnd
@@ -12,16 +13,16 @@ import java.lang.reflect.Proxy
 class UsbSinkRulesTest {
     private val sentTo = UsbSinkRules.SENT_TO_OFFSET_US
 
+    private fun player(calls: MutableList<String>, vararg state: Pair<String, Any>): Player {
+        val answers = state.toMap()
+        return Proxy.newProxyInstance(Player::class.java.classLoader, arrayOf(Player::class.java)) { _, method, arguments ->
+            answers[method.name] ?: run { calls += method.name + arguments.orEmpty().toList(); null }
+        } as Player
+    }
+
     private fun goOn(repeat: Int, hasNext: Boolean, again: Boolean = false): Pair<SongEnd, List<String>> {
         val calls = mutableListOf<String>()
-        val player = Proxy.newProxyInstance(Player::class.java.classLoader, arrayOf(Player::class.java)) { _, method, arguments ->
-            when (method.name) {
-                "getRepeatMode" -> repeat
-                "hasNextMediaItem" -> hasNext
-                "getCurrentMediaItemIndex" -> 3
-                else -> { calls += method.name + arguments.orEmpty().toList(); null }
-            }
-        } as Player
+        val player = player(calls, "getRepeatMode" to repeat, "hasNextMediaItem" to hasNext, "getCurrentMediaItemIndex" to 3)
         return UsbSinkRules.goOn(player, again) to calls
     }
 
@@ -70,6 +71,42 @@ class UsbSinkRulesTest {
         // the next song begins at its start, not where the one before it was resumed
         val next = sentTo + 240_000_000
         assertEquals(next, UsbSinkRules.songStartUs(false, next, next, 158_000_000))
+    }
+
+    @Test fun aSongEnteredByASeekStillBeginsAtItsStart() {
+        // the player goes to minute 40 of an episode, or comes back into a song while the next one is being read
+        val place = 2_400_000_000L
+        val entered = UsbSinkRules.beginsAtUs(Player.MEDIA_ITEM_TRANSITION_REASON_SEEK, place, 0)
+        assertEquals(sentTo, UsbSinkRules.songStartUs(false, sentTo, sentTo + place, entered))
+        val resumed = UsbSinkRules.beginsAtUs(Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED, 5_000_000, place)
+        assertEquals(sentTo, UsbSinkRules.songStartUs(false, sentTo, sentTo + place, resumed))
+        // the player may still tell the end of the song before
+        for (reason in listOf(Player.MEDIA_ITEM_TRANSITION_REASON_AUTO, Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT)) {
+            assertEquals(0L, UsbSinkRules.beginsAtUs(reason, place, 240_000_000))
+        }
+    }
+
+    @Test fun aSongGoesOnWhereTheDacWasLost() {
+        val second = sentTo + 240_000_000
+        assertEquals(120_000_000L, UsbSinkRules.brokeOffUs(true, null, second + 120_000_000, second))
+        // the engine knows its own place, the clock may be behind
+        assertEquals(120_000_000L, UsbSinkRules.brokeOffUs(true, 120_000_000, sentTo + 119_000_000, sentTo))
+        assertEquals(0L, UsbSinkRules.brokeOffUs(true, null, second - 20_000, second))
+    }
+
+    @Test fun thePlayerIsSentBackEvenWhenItAlreadyShowsThatPlace() {
+        fun goBack(seekable: Boolean) = mutableListOf<String>().also { UsbSinkRules.goBack(player(it, "isCurrentMediaItemSeekable" to seekable), 120_000_999) }
+        // exoplayer does nothing for a seek to the millisecond it is at
+        assertEquals(listOf("seekTo[120001]"), goBack(seekable = true))
+        assertEquals(emptyList<String>(), goBack(seekable = false))
+    }
+
+    @Test fun aDacThatIsStillAwayInventsNoPlace() {
+        // play was pressed once more, or the next song was set up: the clock still tells where the music broke off
+        assertNull(UsbSinkRules.brokeOffUs(false, null, sentTo + 120_000_000, -1))
+        assertNull(UsbSinkRules.brokeOffUs(false, 0, sentTo + 120_000_000, sentTo))
+        // the player was just sent somewhere
+        assertNull(UsbSinkRules.brokeOffUs(true, null, AudioSink.CURRENT_POSITION_NOT_SET, sentTo))
     }
 
     @Test fun theEngineNeverReachesTheStartOfTheSongThatWaits() {
