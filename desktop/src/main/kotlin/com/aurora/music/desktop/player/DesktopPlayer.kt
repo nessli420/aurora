@@ -312,7 +312,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         // the playing song's heart counts likes on every account, found by recording
         scope.launch {
             _state.map { it.current }.distinctUntilChanged { a, b -> a.id == b.id && a.title == b.title && a.artist == b.artist }
-                .collect { if (it.id.isNotEmpty()) likes.check(listOf(it)) }
+                .collect { if (it.id.isNotEmpty()) likes.checkPlaying(it, _state.value.queue, _state.value.currentIndex) }
         }
         scope.launch {
             deps.settingsStore.privateSession.collect {

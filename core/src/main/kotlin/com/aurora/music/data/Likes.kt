@@ -149,6 +149,12 @@ class Likes(
         checkList(songs)
     }
 
+    /** The playing song and those around it in the queue, one question for all of them instead of one with each song. */
+    fun checkPlaying(song: Song, queue: List<Song>, index: Int) {
+        checkVisible(listOf(song))
+        checkList(listOf(song) + likeWindow(queue, index / LIKE_BUCKET))
+    }
+
     // the rows near the scroll position; keying them is what lets another account's like show
     fun checkVisible(songs: List<Song>) {
         val fresh = songs.filter { s -> s.id.isNotEmpty() && seen[s.id]?.first?.let { it.title != s.title || it.artist != s.artist } ?: true }.distinctBy { it.id }

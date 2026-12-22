@@ -555,7 +555,11 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         // the playing song's heart counts likes on every account, found by recording
         viewModelScope.launch {
             _state.map { it.current }.distinctUntilChanged { a, b -> a.id == b.id && a.title == b.title && a.artist == b.artist }
-                .collect { if (it.id.isNotEmpty()) likes.check(listOf(it)) }
+                .collect {
+                    // the queue of a device controlled from here may come from sources this one doesn't have
+                    val queue = if (remoteSession == null) _state.value.queue else emptyList()
+                    if (it.id.isNotEmpty()) likes.checkPlaying(it, queue, _state.value.currentIndex)
+                }
         }
         // merge options apply to the song on screen right away
         viewModelScope.launch {

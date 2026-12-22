@@ -86,6 +86,18 @@ class LikesCheckTest {
         until { "b" in likes.likedIds.value }
     }
 
+    @Test fun theSongsOfAStationAskTogether() = runBlocking(dispatcher) {
+        val songs = (0..50).map { song("s$it") } + song("b")
+        suspend fun plays(index: Int, queue: List<Song>) { likes.checkPlaying(queue[index], queue, index); delay(5) }
+        plays(0, songs.take(1))
+        until { source.asked == 1 }
+        plays(1, songs)
+        until { "b" in likes.likedIds.value }
+        for (index in 2 until songs.size) plays(index, songs)
+        delay(50)
+        assertEquals(2, source.asked)
+    }
+
     @Test fun anAnswerFromBeforeAnAccountChangeIsDropped() = runBlocking(dispatcher) {
         val gate = CompletableDeferred<Unit>()
         source.gate = gate
