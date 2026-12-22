@@ -477,7 +477,7 @@ fun LibraryScreen(
         if (filter == LibraryFilter.DOWNLOADED) LaunchedEffect(state.downloads.songs) { onVisibleSongs(state.downloads.songs) }
 
         // every tab, folder and order keeps its place in the list while another one shows
-        val place = "${state.view}/$filter"
+        val place = "${state.view}/$filter/$pageLayout"
         places.SaveableStateProvider(place) {
         when (filter) {
             LibraryFilter.ALL -> when (pageLayout) {
