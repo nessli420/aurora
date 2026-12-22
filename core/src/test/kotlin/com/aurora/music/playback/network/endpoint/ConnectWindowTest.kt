@@ -1,6 +1,7 @@
 package com.aurora.music.playback.network.endpoint
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ConnectWindowTest {
@@ -13,6 +14,16 @@ class ConnectWindowTest {
             assertEquals(expected, status)
             assertEquals(expected.hashCode(), status.hashCode())
             assertEquals(expected.queue.size, built)
+        }
+    }
+
+    @Test fun aQueueIsRecognisedWhenOnlyOneOfTheLibrariesIsMerged() {
+        val single = List(5) { "$it" }
+        val merged = single.map { "s${"ab".repeat(32)}\u0001$it" }
+        for (there in listOf(single, merged)) for (here in listOf(single, merged)) {
+            val status = ConnectStatus(index = 3).windowed(there.map { ConnectTrack(it, "T$it") })
+            assertEquals(3, status.indexIn(here))
+            assertNull(status.indexIn(here.reversed()))
         }
     }
 }

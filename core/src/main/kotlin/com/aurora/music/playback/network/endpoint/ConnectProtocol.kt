@@ -1,6 +1,7 @@
 package com.aurora.music.playback.network.endpoint
 
 import com.aurora.music.data.MusicRepository
+import com.aurora.music.data.stripMergeNamespace
 import com.aurora.music.model.Song
 import com.aurora.music.playback.network.endpoint.RendererJson.MAX_POSITION_MS
 import com.aurora.music.playback.network.endpoint.RendererJson.bool
@@ -9,11 +10,6 @@ import com.aurora.music.playback.network.endpoint.RendererJson.long
 import com.aurora.music.playback.network.endpoint.RendererJson.text
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 
 const val CONNECT_PORT = 47801
 const val CONNECT_QUEUE_WINDOW = 300
@@ -83,8 +79,10 @@ data class ConnectStatus(
     fun indexIn(here: List<String>): Int? {
         // no more than this many songs are handed over
         if (queue.isEmpty() || total != minOf(here.size, 500)) return null
-        val ids = queue.map { it.id }
-        val at = (0..here.size - ids.size).firstOrNull { here.subList(it, it + ids.size) == ids } ?: return null
+        // a merged library over there names the source of each song
+        val ids = queue.map { stripMergeNamespace(it.id) }
+        val own = here.map(::stripMergeNamespace)
+        val at = (0..own.size - ids.size).firstOrNull { own.subList(it, it + ids.size) == ids } ?: return null
         return (at + index - offset).takeIf { it in here.indices }
     }
 
@@ -254,9 +252,11 @@ object ConnectJson {
     private fun invalid(): Nothing = throw RendererException("invalid_request", "Invalid remote control request.")
 }
 
+/** What this device has of a queue from another one, and where in there the song that plays is, null when that one is missing. */
+class ConnectSongs(val songs: List<Song> = emptyList(), val start: Int? = null)
+
 // the host plays from its own sources, so a track only plays where that device can find it
-suspend fun MusicRepository.resolveConnectTracks(tracks: List<ConnectTrack>): List<Song> = coroutineScope {
-    val gate = Semaphore(8)
-    tracks.map { track -> async { gate.withPermit { runCatching { songFor(track.id) }.getOrNull()?.takeIf { it.streamUrl.isNotBlank() } } } }
-        .awaitAll().filterNotNull()
+suspend fun MusicRepository.resolveConnectTracks(tracks: List<ConnectTrack>, index: Int = 0): ConnectSongs {
+    val found = songsFrom(tracks.map { it.toSong() }).map { song -> song?.takeIf { it.streamUrl.isNotBlank() } }
+    return ConnectSongs(found.filterNotNull(), found.getOrNull(index)?.let { found.take(index).count { it != null } })
 }

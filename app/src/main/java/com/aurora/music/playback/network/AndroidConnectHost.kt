@@ -75,10 +75,10 @@ class AndroidConnectHost(
     }
 
     override fun execute(command: ConnectCommand) {
-        val songs = when (command) {
-            is ConnectCommand.Play -> runBlocking(Dispatchers.IO) { container.repository.resolveConnectTracks(command.tracks) }
+        val found = when (command) {
+            is ConnectCommand.Play -> runBlocking(Dispatchers.IO) { container.repository.resolveConnectTracks(command.tracks, command.index) }
             is ConnectCommand.Add -> runBlocking(Dispatchers.IO) { container.repository.resolveConnectTracks(command.tracks) }
-            else -> emptyList()
+            else -> ConnectSongs()
         }
         when (command) {
             is ConnectCommand.Preset -> runBlocking(Dispatchers.IO) { container.settingsStore.applyProcessingPreset(command.id) }
@@ -88,11 +88,12 @@ class AndroidConnectHost(
                 liked = id to command.value
                 scope.launch(Dispatchers.IO) { runCatching { container.repository.setStarred(id, command.value) } }
             }
-            else -> onMain { apply(command, songs) }
+            else -> onMain { apply(command, found) }
         }
     }
 
-    private fun apply(command: ConnectCommand, songs: List<com.aurora.music.model.Song>) {
+    private fun apply(command: ConnectCommand, found: ConnectSongs) {
+        val songs = found.songs
         when (command) {
             is ConnectCommand.Playing -> {
                 if (command.value && player.playbackState == Player.STATE_IDLE) player.prepare()
@@ -114,8 +115,7 @@ class AndroidConnectHost(
             is ConnectCommand.Output -> container.preferredAudioDeviceId.value = command.id.toIntOrNull()
                 ?: throw RendererException("unsupported_route", "Select an available output on the renderer.", 409)
             is ConnectCommand.Play -> {
-                val start = songs.indexOfFirst { it.id == command.tracks[command.index].id }
-                if (start < 0) throw RendererException("not_available", "Those songs aren't available on that device.", 409)
+                val start = found.start ?: throw RendererException("not_available", "Those songs aren't available on that device.", 409)
                 replaceQueue(songs.map { songMediaItem(it, container.repository) }, start, command.positionMs)
                 player.prepare()
                 player.playWhenReady = command.playing

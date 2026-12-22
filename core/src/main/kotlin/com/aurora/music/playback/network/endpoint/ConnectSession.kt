@@ -1,5 +1,6 @@
 package com.aurora.music.playback.network.endpoint
 
+import com.aurora.music.data.stripMergeNamespace
 import com.aurora.music.model.Song
 import com.aurora.music.playback.network.endpoint.RendererJson.MAX_POSITION_MS
 import kotlinx.coroutines.CancellationException
@@ -188,17 +189,19 @@ class ConnectSession(
         scope.launch {
             // mixed from the first song on, the others can take minutes to follow
             if (!sending.withLock { sendLocked(command).also { if (it && shuffle) sendLocked(ConnectCommand.Shuffle(true)) } }) return@launch
-            val ids = window.mapTo(HashSet()) { it.id }
+            // a merged library over there names the source of each song, a single one doesn't
+            val ids = window.mapTo(HashSet()) { stripMergeNamespace(it.id) }
+            fun ConnectStatus?.playsOurs() = this?.current?.let { stripMergeNamespace(it.id) in ids } == true
             // the answer may still show what played before
-            withTimeoutOrNull(lostAfterMs) { status.first { it?.current?.id in ids } } ?: return@launch
+            withTimeoutOrNull(lostAfterMs) { status.first { it.playsOurs() } } ?: return@launch
             var reached = true
             var added = false
             // something else may play by now, picked here or over there
-            fun stillPlays() = queue == queues && mutableStatus.value?.current?.id in ids
+            fun stillPlays() = queue == queues && mutableStatus.value.playsOurs()
             suspend fun follow(more: List<Song>) {
                 for (page in more.chunked(500)) {
                     if (!reached || !stillPlays()) return
-                    page.mapTo(ids) { it.id }
+                    page.mapTo(ids) { stripMergeNamespace(it.id) }
                     val taken = send(ConnectCommand.Add(page.map(ConnectTrack::of), -1))
                     added = added || taken
                     // a page whose songs are all missing over there is skipped

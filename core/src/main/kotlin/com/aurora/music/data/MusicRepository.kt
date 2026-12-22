@@ -3,10 +3,13 @@ package com.aurora.music.data
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.CoroutineContext
@@ -776,6 +779,32 @@ class MusicRepository(
         source.songFor(id)?.let { tag(it, source) }
     }
 
+    /**
+     * Songs as another device knows them, looked up here; null for one that isn't. One library can be merged and the other a single source,
+     * and the same server can have another address there, so ids that name no source of this one are tried with each.
+     */
+    suspend fun songsFrom(elsewhere: List<Song>): List<Song?> = coroutineScope {
+        val gate = Semaphore(8)
+        suspend fun find(songs: List<Song>, id: (Song) -> String) =
+            songs.map { song -> async { gate.withPermit { tryLoad { songFor(id(song)) }.getOrNull() } } }.awaitAll()
+        // another server can have a different song under the same id
+        suspend fun findIn(source: String, songs: List<Song>) = find(songs) { source + stripMergeNamespace(it.id) }
+            .mapIndexed { i, song -> song?.takeIf { it.title.equals(songs[i].title, true) || sameRecording(songs[i], it) } }
+        val merged = backend as? MergedBackend
+        // what came from one source over there comes from one source here
+        val found = elsewhere.distinctBy { it.id }.groupBy { it.id.substringBefore(MERGE_NAMESPACE_SEP, "") }.values.flatMap { songs ->
+            val id = songs[0].id
+            songs.map { it.id }.zip(when {
+                merged?.holds(id) ?: (MERGE_NAMESPACE_SEP !in id) -> find(songs) { it.id }
+                merged == null -> findIn("", songs)
+                else -> merged.sourceViews.map { "$it$MERGE_NAMESPACE_SEP" }
+                    .firstOrNull { source -> withTimeoutOrNull(PROBE_MS) { findIn(source, songs.take(3)) }.orEmpty().any { it != null } }
+                    ?.let { findIn(it, songs) }.orEmpty()
+            })
+        }.toMap()
+        elsewhere.map { found[it.id] }
+    }
+
     // the same recording on the active source, for a song known only by name or from a source that isn't active now
     suspend fun findOnActive(song: Song): Song? = withContext(mapping) {
         val source = backend?.takeUnless { offline } ?: return@withContext null
@@ -1303,6 +1332,7 @@ class MusicRepository(
     }
 
     private companion object {
+        const val PROBE_MS = 5_000L
         const val PING_MS = 8_000L
         const val PAGE_TRIES = 3
         const val PAGE_RETRY_MS = 1_000L

@@ -9,6 +9,7 @@ import com.aurora.music.localization.appString
 import com.aurora.music.playback.network.endpoint.ConnectCommand
 import com.aurora.music.playback.network.endpoint.ConnectHost
 import com.aurora.music.playback.network.endpoint.ConnectOption
+import com.aurora.music.playback.network.endpoint.ConnectSongs
 import com.aurora.music.playback.network.endpoint.ConnectStatus
 import com.aurora.music.playback.network.endpoint.ConnectTrack
 import com.aurora.music.playback.network.endpoint.RendererException
@@ -38,11 +39,12 @@ internal class DesktopConnectHost(private val player: DesktopPlayer, private val
     }
 
     override fun execute(command: ConnectCommand) {
-        val songs = when (command) {
-            is ConnectCommand.Play -> runBlocking(Dispatchers.IO) { container.repository.resolveConnectTracks(command.tracks) }
+        val found = when (command) {
+            is ConnectCommand.Play -> runBlocking(Dispatchers.IO) { container.repository.resolveConnectTracks(command.tracks, command.index) }
             is ConnectCommand.Add -> runBlocking(Dispatchers.IO) { container.repository.resolveConnectTracks(command.tracks) }
-            else -> emptyList()
+            else -> ConnectSongs()
         }
+        val songs = found.songs
         if (command is ConnectCommand.Preset) {
             runBlocking(Dispatchers.IO) { container.settingsStore.applyProcessingPreset(command.id) }
                 .getOrElse { throw RendererException("preset_failed", it.message ?: "That preset could not be applied.", 409) }
@@ -67,8 +69,7 @@ internal class DesktopConnectHost(private val player: DesktopPlayer, private val
                 is ConnectCommand.Sleep -> if (command.endOfTrack) player.setSleepEndOfTrack() else player.setSleepTimer(command.minutes)
                 is ConnectCommand.Output -> player.setPreferredDevice(command.id.ifBlank { null })
                 is ConnectCommand.Play -> {
-                    val start = songs.indexOfFirst { it.id == command.tracks[command.index].id }
-                    if (start < 0) throw RendererException("not_available", "Those songs aren't available on that device.", 409)
+                    val start = found.start ?: throw RendererException("not_available", "Those songs aren't available on that device.", 409)
                     player.playFromConnect(songs, start, command.positionMs, command.playing)
                 }
                 is ConnectCommand.Add -> {

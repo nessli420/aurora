@@ -27,6 +27,7 @@ import com.aurora.music.data.PlaybackPathKind
 import com.aurora.music.data.buildSignalPath
 import com.aurora.music.data.isRadioList
 import com.aurora.music.data.radioStream
+import com.aurora.music.playback.network.endpoint.ConnectSongs
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.CoroutineScope
@@ -995,12 +996,11 @@ class PlaybackService : MediaLibraryService() {
             if (moveBack && remote != null && remote.queue.isNotEmpty()) {
                 // only the songs around the playing one are reported, but the queue they were taken from is still loaded
                 val here = remote.indexIn((0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId })
-                val songs = if (here == null) container.repository.resolveConnectTracks(remote.queue) else emptyList()
-                val start = songs.indexOfFirst { it.id == remote.current?.id }.coerceAtLeast(0)
+                val found = if (here == null) container.repository.resolveConnectTracks(remote.queue, remote.index - remote.offset) else ConnectSongs()
+                val songs = found.songs
                 if ((here != null || songs.isNotEmpty()) && remotePlayer == null) {
                     if (here != null) player.seekTo(here, position)
-                    else shuffleQueue.replace(songs.map { songMediaItem(it, container.repository) }, start,
-                        if (songs[start].id == remote.current?.id) position else 0)
+                    else shuffleQueue.replace(songs.map { songMediaItem(it, container.repository) }, found.start ?: 0, if (found.start != null) position else 0)
                     player.prepare()
                     player.playWhenReady = old.session.resumesHere
                     if (!old.session.lost.value) old.session.send(ConnectCommand.Playing(false))

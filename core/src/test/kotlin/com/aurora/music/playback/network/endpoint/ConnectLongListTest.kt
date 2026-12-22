@@ -28,6 +28,8 @@ class ConnectLongListTest {
     private class Host : ConnectHost {
         @Volatile private var state = ConnectStatus()
         @Volatile var queue = emptyList<ConnectTrack>()
+        // what a merged library over there puts before the ids of a source
+        @Volatile var source = ""
         val executed = java.util.concurrent.CopyOnWriteArrayList<ConnectCommand>()
         val ids get() = queue.map { it.id }
         // the desktop app takes a moment to show a queue it was sent
@@ -38,12 +40,12 @@ class ConnectLongListTest {
             when (command) {
                 is ConnectCommand.Play -> {
                     before = System.nanoTime() + 300_000_000 to status()
-                    queue = command.tracks
+                    queue = command.tracks.map { it.copy(id = source + it.id) }
                     state = state.copy(index = command.index, positionMs = command.positionMs, playing = true)
                 }
                 is ConnectCommand.Add -> {
                     if (command.tracks.all { it.title == MISSING }) throw RendererException("not_available", "Those songs aren't available on that device.", 409)
-                    queue = queue + command.tracks
+                    queue = queue + command.tracks.map { it.copy(id = source + it.id) }
                 }
                 is ConnectCommand.Shuffle -> state = state.copy(shuffle = command.value)
                 else -> Unit
@@ -109,6 +111,12 @@ class ConnectLongListTest {
         assertEquals(100, play.index)
         assertEquals(61_000, play.positionMs)
         assertEquals(ids(200..999), host.ids)
+    }
+
+    @Test fun aMergedLibraryOverThereGetsTheWholeListToo() = connected { session ->
+        host.source = "s${"ab".repeat(32)}\u0001"
+        session.playCollection(songs(0..999), 0, shuffle = false, rest = flowOf(songs(1_000..1_099)))
+        await("the whole list") { host.queue.size == 1_100 }
     }
 
     @Test fun shuffleStartsAtOnceAndTakesInEverySong() = connected { session ->
