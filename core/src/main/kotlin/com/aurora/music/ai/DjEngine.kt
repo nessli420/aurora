@@ -2,6 +2,7 @@ package com.aurora.music.ai
 
 import com.aurora.music.data.MusicRepository
 import com.aurora.music.data.PlayHistoryStore
+import com.aurora.music.data.isImportedSongId
 import com.aurora.music.model.Song
 import com.aurora.music.util.AppLog
 import kotlinx.coroutines.CancellationException
@@ -195,7 +196,8 @@ class DjEngine(
         val want = count * 3
         val heard = taste.keys.values.toHashSet()
         fun candidate(s: Song) = signals[s.id].let { DjCandidate(s, taste.plays[s.id] ?: 0, s.liked || s.id in likedIds, 0, it?.energy, it?.bpm ?: 0, it?.vector) }
-        fun open(weights: Map<String, Int>) = weights.filterKeys { it !in skip && !memory.resting(taste.keys[it].orEmpty()) }
+        // an imported play that matched nothing here has no song behind it
+        fun open(weights: Map<String, Int>) = weights.filterKeys { it !in skip && !isImportedSongId(it) && !memory.resting(taste.keys[it].orEmpty()) }
         fun artistsToTry(top: Int) = taste.artists.take(top).withIndex()
             .filter { (_, name) -> name !in session.artists && !memory.artistResting(name) }.associate { (i, name) -> name to top - i }
         fun unheard(s: Song) = s.id !in taste.plays && djTrackKey(s.artist, s.title) !in heard
@@ -243,7 +245,7 @@ class DjEngine(
                             (taste.plays[s.id] ?: 0) <= 1 && " ${DjKeywords.norm(s.artist)} ".let { artist -> wanted.any { artist.contains(" $it ") } }
                         }.shuffled(random))
                     }
-                    DjSegment.NEW -> build(segment, null, related(hydrate(DjTaste.sample(taste.plays, 3, random), known), 20)
+                    DjSegment.NEW -> build(segment, null, related(hydrate(DjTaste.sample(taste.plays.filterKeys { !isImportedSongId(it) }, 3, random), known), 20)
                         .filter { unheard(it) && !it.liked && it.id !in likedIds }.shuffled(random))
                     DjSegment.MIX -> null
                 }

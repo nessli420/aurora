@@ -33,7 +33,10 @@ class DjEngineTest {
     private val library = (1..30).map { song("lib$it", "Artist ${it % 10}", if (it % 3 == 0) "Ambient" else if (it % 3 == 1) "Rock" else "Pop") }
     private val catalogue = (1..10).map { song("cat$it", "Portishead", "Trip Hop") }
 
-    private inner class Source(val songs: List<Song> = library) : MediaBackend {
+    private inner class Source(
+        val songs: List<Song> = library,
+        val related: (String) -> List<Song> = { emptyList() },
+    ) : MediaBackend {
         override val session = Session("https://dj.invalid", "dj", "salt", "token", ServerType.SUBSONIC, "user")
         override suspend fun ping() = true
         override suspend fun home() = HomeData()
@@ -47,7 +50,7 @@ class DjEngineTest {
         override suspend fun songFor(id: String) = (library + catalogue).firstOrNull { it.id == id }
         override suspend fun search(query: String) = SearchResults(songs = catalogue.filter { query.contains("portishead", ignoreCase = true) })
         override suspend fun scrobble(id: String) = Unit
-        override suspend fun radio(seedId: String) = emptyList<Song>()
+        override suspend fun radio(seedId: String) = related(seedId)
         override suspend fun createPlaylist(name: String) = false
         override suspend fun updatePlaylist(id: String, name: String?, comment: String?) = false
         override suspend fun deletePlaylist(id: String) = false
@@ -85,7 +88,9 @@ class DjEngineTest {
     }
 
     private val history = PlayHistoryStore(dir)
-    private val auto = DjEngine(MusicRepository({ source }, DownloadManager(dir, { "file://$it" }, { null })), history, null, { false })
+    private val auto = engineFor { source }
+
+    private fun engineFor(backend: () -> MediaBackend) = DjEngine(MusicRepository(backend, DownloadManager(dir, { "file://$it" }, { null })), history, null, { false })
 
     private class FakeQueue : DjMode.Queue {
         val items = mutableListOf<Song>()
@@ -113,6 +118,22 @@ class DjEngineTest {
         val mix = auto.nextSet(session, null)!!
         assertEquals(DjSegment.MIX, mix.segment)
         assertTrue(mix.songs.none { it.id in set.songs.map { s -> s.id } })
+    }
+
+    @Test fun importedPlaysTakeNoPlaceFromSongsThatCanPlay() = runBlocking {
+        val day = 86_400_000L
+        val now = System.currentTimeMillis()
+        val imported = (1..200).map { song("imported:$it", "Elsewhere $it", "Pop") }
+        (2 downTo 1).forEach { n -> (imported + library.take(6)).forEachIndexed { i, s -> history.record(s, now - n * day + i * 60_000) } }
+        val set = auto.nextSet(DjSession(listOf(DjSegment.REPEAT)), null, random = Random(1))!!
+        assertEquals(DjSegment.REPEAT, set.segment)
+        assertEquals(library.take(6).map { it.id }.toSet(), set.songs.map { it.id }.toSet())
+
+        val seeds = java.util.Collections.synchronizedList(ArrayList<String>())
+        val fresh = engineFor { Source(related = { seeds += it; catalogue }) }.nextSet(DjSession(listOf(DjSegment.NEW)), null, random = Random(1))!!
+        assertEquals(DjSegment.NEW, fresh.segment)
+        assertTrue(fresh.songs.all { s -> catalogue.any { it.id == s.id } })
+        assertEquals(3, seeds.size)
     }
 
     @Test fun djModeStartsRefillsSwitchesAndSteers() = runBlocking {
