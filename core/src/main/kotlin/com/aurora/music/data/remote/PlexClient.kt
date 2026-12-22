@@ -111,6 +111,13 @@ class PlexClient(
         if (e.statusCode == 404) null else throw e
     }
 
+    // several items in one request; ones the server doesn't have are missing from the answer
+    suspend fun metadata(ids: Collection<String>): List<PlexMetadata> = try {
+        get("/library/metadata/${ids.joinToString(",") { validId(it) }}").metadata.orEmpty()
+    } catch (e: PlexException) {
+        if (e.statusCode == 404) emptyList() else throw e
+    }
+
     // short pages can still have more results
     suspend fun allMetadata(
         path: String,
@@ -309,8 +316,10 @@ class PlexClient(
         private const val SECTIONS_TTL_NS = 60_000_000_000L
         private val ID = Regex("[A-Za-z0-9_-]+")
 
+        fun isId(id: String): Boolean = ID.matches(id)
+
         fun validId(id: String): String = id.also {
-            require(ID.matches(it)) { "Invalid Plex item identifier." }
+            require(isId(it)) { "Invalid Plex item identifier." }
         }
 
         private fun defaultHttpClient(): OkHttpClient = AuroraHttp.base.newBuilder()

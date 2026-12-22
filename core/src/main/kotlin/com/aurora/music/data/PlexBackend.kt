@@ -209,10 +209,12 @@ class PlexBackend(
     override suspend fun followsOnServer(artistId: String) = true
     override suspend fun followedArtists(): List<Artist> = library(ARTIST, LIKED).filter { it.liked }.map { it.toArtist() }
 
+    // a few songs are looked up themselves: this runs for every song that starts, and the liked ones can be thousands
     override suspend fun likedSongIds(ids: List<String>): Set<String> {
-        if (ids.isEmpty()) return emptySet()
-        val wanted = ids.toHashSet()
-        return library(TRACK, LIKED).filter { it.id in wanted && it.liked }.map { it.id }.toSet()
+        val wanted = ids.filterTo(LinkedHashSet(), PlexClient::isId)
+        if (wanted.isEmpty()) return emptySet()
+        val tracks = if (wanted.size <= WRITE_BATCH) client.metadata(wanted).ofType("track") else library(TRACK, LIKED)
+        return tracks.filter { it.id in wanted && it.liked }.map { it.id }.toSet()
     }
 
     override suspend fun songFor(id: String): Song? = client.metadata(id)?.takeIf { it.type == "track" }?.toSong()

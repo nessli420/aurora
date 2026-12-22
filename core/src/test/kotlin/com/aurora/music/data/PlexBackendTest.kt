@@ -601,6 +601,24 @@ class PlexBackendTest {
         }
     }
 
+    // every song that starts is asked about, so this must not read the whole liked list each time
+    @Test fun theLikeStateOfAFewSongsTakesOneSmallRequest() = runBlocking {
+        Fixture().use { fixture ->
+            fixture.respond = { request -> when (request.requestUrl!!.encodedPath) {
+                "/library/metadata/101" -> page(listOf(track("101")))
+                "/library/metadata/102,103" -> page(listOf(track("102", extra = ",\"userRating\":10"), track("103", extra = ",\"userRating\":4")))
+                else -> MockResponse().setResponseCode(404)
+            } }
+            val source = backend(fixture)
+            assertTrue(source.likedSongIds(listOf("101")).isEmpty())
+            assertEquals(setOf("102"), source.likedSongIds(listOf("102", "radio:elsewhere", "103")))
+            assertTrue("gone from the server", source.likedSongIds(listOf("104")).isEmpty())
+            assertEquals(3, fixture.requests.size)
+            assertTrue(source.likedSongIds(listOf("radio:elsewhere")).isEmpty())
+            assertEquals(3, fixture.requests.size)
+        }
+    }
+
     @Test fun ratingWritesAndScrobblesUseNativeKeysAndReportHttpFailure() = runBlocking {
         Fixture().use { fixture ->
             fixture.respond = { MockResponse().setResponseCode(200) }
