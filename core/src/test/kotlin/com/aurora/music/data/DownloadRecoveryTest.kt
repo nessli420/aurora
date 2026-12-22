@@ -1,6 +1,7 @@
 package com.aurora.music.data
 
 import com.aurora.music.model.Song
+import com.google.gson.Gson
 import com.google.gson.JsonParser
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -53,6 +54,20 @@ class DownloadRecoveryTest {
         val until = System.currentTimeMillis() + 10_000
         while (!check() && System.currentTimeMillis() < until) Thread.sleep(10)
         assertTrue(check())
+    }
+
+    @Test fun aRestartOnlyRemovesWhatWasLeftHalfDone() = runBlocking {
+        val dir = folder.newFolder()
+        val kept = DownloadedSong("kept", "Kept", "Artist", "", "", "", 100,
+            File(dir, "server/kept.audio").apply { parentFile.mkdirs(); writeText("audio") }.absolutePath, "")
+        File(dir, "index.json").writeText(Gson().toJson(listOf(kept)))
+        val half = File(dir, "server/transfer_123/audio").apply { parentFile.mkdirs(); writeText("half a song") }
+        val older = File(dir, "transfer_9/audio").apply { parentFile.mkdirs(); writeText("half a song") }
+        val cover = File(dir, "server/cover_1.part").apply { writeText("half a cover") }
+        val downloads = manager(dir, server { _, _ -> Answer(audio) })
+        waitFor { listOf(half.parentFile, older.parentFile, cover).none { it.exists() } }
+        assertEquals(setOf("kept"), downloads.downloads.value.keys)
+        assertEquals("audio", File(downloads.get("kept")!!.audioPath).readText())
     }
 
     @Test fun anErrorPageIsNeverSavedAsASong() = runBlocking {

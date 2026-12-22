@@ -179,6 +179,14 @@ class DownloadManager(
     private val indexWriter = ConflatedWrite(indexFile) { _downloads.value.values.toList() }
     private val collectionsWriter = ConflatedWrite(collectionsFile) { _collections.value }
 
+    // left by an app that was closed in the middle of a transfer; every transfer waits until they are gone
+    private val leftoversGone = scope.launch {
+        (listOf(dir) + DownloadSource.entries.map { File(dir, it.folder) }).forEach { folder ->
+            folder.listFiles { _, name -> name.startsWith(TRANSFER) || name.startsWith(COVER) && name.endsWith(COVER_PART) }
+                ?.forEach { it.deleteRecursively() }
+        }
+    }
+
     private class OriginalIndex(val source: Map<String, DownloadedSong>, val byOriginal: Map<String, List<DownloadedSong>>)
     @Volatile private var originalIndex: OriginalIndex? = null
 
@@ -259,10 +267,11 @@ class DownloadManager(
         val id = pending.collection.id
         pendingCollections[id] = pending
         scope.launch {
+            leftoversGone.join()
             var temporary: File? = null
             try {
                 val fetched = runCatching {
-                    File.createTempFile("cover_", ".part", coverFile.parentFile).also { file ->
+                    File.createTempFile(COVER, COVER_PART, coverFile.parentFile).also { file ->
                         temporary = file
                         downloadTo(coverUrl, file) {}
                     }
@@ -562,7 +571,10 @@ class DownloadManager(
         val pending = PendingSong(owner, request, source).apply { claim(collectionId, batch, song.liked) }
         pendingSongs[song.id] = pending
         setState(song.id, DownloadState.Queued)
-        pending.job = scope.launch { downloadGate.withPermit { doDownload(song.copy(playbackSource = identity), pending) } }
+        pending.job = scope.launch {
+            leftoversGone.join()
+            downloadGate.withPermit { doDownload(song.copy(playbackSource = identity), pending) }
+        }
         return true
     }
 
@@ -662,7 +674,7 @@ class DownloadManager(
         var staging: File? = null
         try {
             // A provider may finish writing after cancellation. Only this attempt can touch its staging directory.
-            val work = Files.createTempDirectory(folder.toPath(), "transfer_").toFile()
+            val work = Files.createTempDirectory(folder.toPath(), TRANSFER).toFile()
             staging = work
             val audioFile = File(folder, "$stem.audio")
             val audio = File(work, "audio")
@@ -847,6 +859,9 @@ class DownloadManager(
     private companion object {
         const val PARALLEL_DOWNLOADS = 3
         const val PROGRESS_INTERVAL_NS = 250_000_000L
+        const val TRANSFER = "transfer_"
+        const val COVER = "cover_"
+        const val COVER_PART = ".part"
         const val INDEX_DELAY_MS = 10_000L
     }
 }
