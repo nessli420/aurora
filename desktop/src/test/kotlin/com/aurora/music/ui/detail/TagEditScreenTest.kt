@@ -6,8 +6,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.aurora.music.data.AudioTags
+import com.aurora.music.data.Session
 import com.aurora.music.desktop.audio.decode.TestAssets
 import com.aurora.music.desktop.audio.decode.taggedFlac
+import com.aurora.music.desktop.audio.decode.wavBytes
 import com.aurora.music.desktop.player.PlayerController
 import com.aurora.music.desktop.ui.LocalPlayer
 import com.aurora.music.ui.screens.detail.TagEditScreen
@@ -15,8 +17,11 @@ import com.aurora.music.ui.settings.general.FakePlayer
 import com.aurora.music.ui.settings.general.GeneralSettingsScene
 import com.aurora.music.ui.testing.edt
 import com.aurora.music.viewmodel.TagEditState
+import com.aurora.music.viewmodel.TagEditViewModel
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -64,6 +69,24 @@ class TagEditScreenTest {
             written.complete(Unit)
             scene.await(read = { folderLibrary.songs.map { it.title } }) { it == listOf("New") }
             scene.settle(200)
+        }
+    }
+
+    @Test fun aTrackOfACueSheetIsNotTheWholeAlbumFile() {
+        val music = temp.newFolder("Music")
+        File(music, "Concerto.wav").writeBytes(wavBytes(44_100, 2, 16, 44_100 * 30) { frame, _ -> frame % 64 })
+        File(music, "Concerto.cue").writeText("FILE \"Concerto.wav\" WAVE\n  TRACK 01 AUDIO\n    TITLE \"Moderato\"\n    INDEX 01 00:00:00\n" +
+            "  TRACK 02 AUDIO\n    TITLE \"Andante\"\n    INDEX 01 00:12:00\n")
+        GeneralSettingsScene("tag-edit-cue", seed = {
+            sessionReady.first { it != null }
+            applySession(Session.local())
+            desktopSettings.addMusicFolder(music.path)
+            folderLibrary.refresh()
+        }) {}.use { scene ->
+            val track = scene.await(read = { folderLibrary.songs }) { it.size == 2 }.single { it.title == "Andante" }
+            val editor = edt { TagEditViewModel(scene.container).also { it.load(track.id) } }
+            val state = scene.await(read = { editor.state.value }) { !it.loading }
+            assertFalse(state.localFile)
         }
     }
 
