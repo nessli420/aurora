@@ -68,12 +68,20 @@ class TagEditViewModel(app: Application) : AndroidViewModel(app) {
         val t = _state.value.tags
         _state.update { it.copy(matching = true, matchError = null, matches = emptyList()) }
         viewModelScope.launch {
-            val results = kotlinx.coroutines.coroutineScope {
+            val (known, more) = kotlinx.coroutines.coroutineScope {
                 val extensions = async { container.extensions.metadata(t.title, t.artist, t.album) }
-                runCatching { container.musicBrainz.search(t.title, t.artist, t.album) }.getOrDefault(emptyList()) + extensions.await()
+                val known = try { container.musicBrainz.search(t.title, t.artist, t.album) }
+                    catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                    catch (_: Exception) { null }
+                known to extensions.await()
             }
+            val results = known.orEmpty() + more
             _state.update {
-                it.copy(matching = false, matches = results, matchError = if (results.isEmpty()) appString(R.string.text_no_matches_found_a68d28) else null)
+                it.copy(matching = false, matches = results, matchError = when {
+                    results.isNotEmpty() -> null
+                    known == null -> appString(R.string.text_could_not_search_this_source_try_again_a811fe)
+                    else -> appString(R.string.text_no_matches_found_a68d28)
+                })
             }
         }
     }

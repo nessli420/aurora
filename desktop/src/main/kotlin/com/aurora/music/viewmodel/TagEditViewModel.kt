@@ -65,9 +65,15 @@ class TagEditViewModel(private val container: DesktopContainer) : ViewModel() {
         val t = _state.value.tags
         _state.update { it.copy(matching = true, matchError = null, matches = emptyList()) }
         viewModelScope.launch {
-            val results = runCatching { container.musicBrainz.search(t.title, t.artist, t.album) }.getOrDefault(emptyList())
+            val results = try { container.musicBrainz.search(t.title, t.artist, t.album) }
+                catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                catch (_: Exception) { null }
             _state.update {
-                it.copy(matching = false, matches = results, matchError = if (results.isEmpty()) appString(R.string.text_no_matches_found_a68d28) else null)
+                it.copy(matching = false, matches = results.orEmpty(), matchError = when {
+                    results == null -> appString(R.string.text_could_not_search_this_source_try_again_a811fe)
+                    results.isEmpty() -> appString(R.string.text_no_matches_found_a68d28)
+                    else -> null
+                })
             }
         }
     }

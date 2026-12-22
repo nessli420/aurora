@@ -1,5 +1,7 @@
 package com.aurora.music.data.remote
 
+import com.aurora.music.data.artwork.CoverArtClient
+import com.aurora.music.data.artwork.CoverSearchRateLimit
 import com.google.gson.annotations.SerializedName
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -83,6 +85,7 @@ class MusicBrainzClient(base: OkHttpClient = OkHttpClient()) {
 
     private fun esc(s: String) = s.replace("\\", "\\\\").replace("\"", "\\\"")
 
+    // throws when musicbrainz can't be reached or is too busy, which is not the same as not knowing the song
     suspend fun search(title: String, artist: String, album: String = ""): List<MetadataMatch> {
         if (title.isBlank() && artist.isBlank()) return emptyList()
         val terms = buildList {
@@ -91,8 +94,9 @@ class MusicBrainzClient(base: OkHttpClient = OkHttpClient()) {
             if (album.isNotBlank()) add("release:\"${esc(album)}\"")
         }
         val query = terms.joinToString(" AND ")
-        val result = runCatching { api.searchRecording(query) }.getOrNull() ?: return emptyList()
-        return result.recordings.orEmpty().mapNotNull { it.toMatch() }
+        // shared with the cover search, as musicbrainz turns away whoever asks more than once a second
+        CoverSearchRateLimit.awaitTurn()
+        return api.searchRecording(query).recordings.orEmpty().mapNotNull { it.toMatch() }
     }
 
     suspend fun fetchImage(url: String): ByteArray? = withContext(Dispatchers.IO) {
@@ -125,6 +129,7 @@ class MusicBrainzClient(base: OkHttpClient = OkHttpClient()) {
     }
 
     private companion object {
-        const val USER_AGENT = "Aurora/1.0 ( https://github.com/aurora-music/aurora )"
+        // musicbrainz asks for a page that exists
+        const val USER_AGENT = CoverArtClient.USER_AGENT
     }
 }
