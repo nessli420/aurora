@@ -336,7 +336,7 @@ class UsbAudioSink(
     override fun configure(inputFormat: Format, specifiedBufferSize: Int, outputChannels: IntArray?) {
         if (nativeEngine != null && !engineLeft && usbFailure == null) {
             // the engine reads its song by itself. the next one waits until the player has moved on
-            if (windowOffsetUs >= 0 && streamOffsetUs != windowOffsetUs)
+            if (!UsbSinkRules.knowsFile(streamOffsetUs))
                 pendingConfiguration = PendingConfiguration(inputFormat, specifiedBufferSize, outputChannels?.copyOf())
             return
         }
@@ -380,6 +380,7 @@ class UsbAudioSink(
         pendingConfiguration?.let { next ->
             if (nativeEngine != null && !engineLeft) {
                 next.startUs = presentationTimeUs
+                startEngineWithoutBuffer()
                 return false
             }
             if (usbStreamingThread != null && usbStreamingThread?.isDrained() != true) return false
@@ -502,6 +503,19 @@ class UsbAudioSink(
         return super.handleBuffer(buffer, presentationTimeUs, encodedAccessUnitCount)
     }
 
+    /** the engine waits to be told where to begin, but its song has no buffer left that could: the player was sent to the very
+     *  end of it, or the dac came back after all of it had been read */
+    private fun startEngineWithoutBuffer() {
+        val engine = nativeEngine
+        if (engine == null || !usbStartMediaTimeNeedsInit) return
+        windowOffsetUs = UsbSinkRules.SENT_TO_OFFSET_US
+        engine.seek(pendingNativeRecoveryUs ?: Long.MAX_VALUE)
+        pendingNativeRecoveryUs = null
+        usbStartMediaTimeNeedsInit = false
+        engineNeedsInitialSeek = false
+        if (isPlaying) engine.resume()
+    }
+
     // ── Position tracking via USB framesWritten ────────────────────────
 
     private var posLogCount = 0L
@@ -586,6 +600,7 @@ class UsbAudioSink(
     @Synchronized
     override fun playToEndOfStream() {
         handledEndOfStream = true
+        startEngineWithoutBuffer()
         if (usbAudioStream != null) usbStreamingThread?.endOfStream()
         else if (!config.bitPerfectEnabled || config.allowAndroidFallback) super.playToEndOfStream()
     }
