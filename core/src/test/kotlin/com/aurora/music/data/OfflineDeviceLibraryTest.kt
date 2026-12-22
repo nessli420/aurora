@@ -23,6 +23,8 @@ class OfflineDeviceLibraryTest {
     private val device = Session("On this device", "Local Library", "", "local", ServerType.LOCAL)
     private val onDevice = "${mergeNamespace(device)}$MERGE_NAMESPACE_SEP"
     private val onServer = "${mergeNamespace(server)}$MERGE_NAMESPACE_SEP"
+    private val second = Session("https://jellyfin.example", "listener", "salt", "token", ServerType.JELLYFIN)
+    private val onSecond = "${mergeNamespace(second)}$MERGE_NAMESPACE_SEP"
 
     private fun file(id: String, title: String) = Song(id, title, "Me", "Own Record", "", 200, streamUrl = "content://media/$id", albumId = "a1", artistId = "m1")
     private class Files(override var songs: List<Song>) : LocalCatalog by NoDeviceFiles {
@@ -57,12 +59,13 @@ class OfflineDeviceLibraryTest {
     private val library by lazy { MergedBackend(listOf(unreachable, LocalBackend(files, store, device)), server) }
 
     private fun repository(songs: List<Pair<String, String>> = listOf("${onServer}s1" to "Saved", "${onServer}s2" to "Loved"), liked: Set<String> = setOf("${onServer}s2"),
-        lossless: String = ""): MusicRepository {
+        lossless: String = "", library: MediaBackend = this.library): MusicRepository {
         val dir = folder.newFolder()
         val saved = songs.mapIndexed { i, (id, title) ->
+            val from = if (id.startsWith(onSecond)) second else server
             DownloadedSong(id, title, "Somebody", "Server Record", "${onServer}record", "${onServer}artist", 120,
-                File(dir, "server/s${i + 1}.audio").apply { parentFile.mkdirs(); writeText("audio $i") }.absolutePath, "", serverId = server.server,
-                playbackSource = PlaybackSourceIdentity.fromSession(server, "record"), liked = id in liked, suffix = if (id == lossless) "flac" else "mp3")
+                File(dir, "server/s${i + 1}.audio").apply { parentFile.mkdirs(); writeText("audio $i") }.absolutePath, "", serverId = from.server,
+                playbackSource = PlaybackSourceIdentity.fromSession(from, "record"), liked = id in liked, suffix = if (id == lossless) "flac" else "mp3")
         }
         File(dir, "index.json").writeText(Gson().toJson(saved))
         return MusicRepository({ library }, DownloadManager(dir, { "file://$it" }, { null }), offlineProvider = { true })
@@ -122,6 +125,16 @@ class OfflineDeviceLibraryTest {
         for (better in downloads) {
             val repository = repository(downloads.map { it to "Loved" }, liked = downloads.toSet(), lossless = better)
             assertEquals(listOf(better), repository.detail("liked", "liked")!!.tracks.map { it.id })
+            assertEquals(1, repository.starredCount())
+        }
+    }
+
+    @Test fun aSongDownloadedFromTwoAccountsIsListedOnceWithoutTheDevicesFilesAsWell() = runBlocking {
+        val downloads = listOf("${onServer}s1", "${onSecond}j1")
+        val withoutFiles = MergedBackend(listOf(unreachable, LocalBackend(NoDeviceFiles, store, device)), server)
+        for (merged in listOf(library, withoutFiles)) {
+            val repository = repository(downloads.map { it to "Loved" }, liked = downloads.toSet(), library = merged)
+            assertEquals(downloads.take(1), repository.detail("liked", "liked")!!.tracks.map { it.id })
             assertEquals(1, repository.starredCount())
         }
     }

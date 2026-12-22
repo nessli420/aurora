@@ -402,8 +402,8 @@ class MusicRepository(
             song.liked && (selected == null || song.id.substringBefore(MERGE_NAMESPACE_SEP) in selected ||
                 song.playbackSource?.providerId?.let(::providerNamespace) in selected)
         }
-        val own = deviceIn(view)?.takeIf { selected == null || it.sources.any { source -> mergeNamespace(source.session) in selected } } ?: return saved
-        val likes = own.starredSongs().map { tag(it, own) } + saved
+        val own = deviceIn(view)?.takeIf { selected == null || it.sources.any { source -> mergeNamespace(source.session) in selected } }
+        val likes = own?.let { device -> device.starredSongs().map { tag(it, device) } }.orEmpty() + saved
         return (backend as? MergedBackend)?.mergeLikedSongs(likes) ?: likes
     }
 
