@@ -4,8 +4,11 @@ import com.aurora.music.data.AudioPrefs
 import com.aurora.music.data.ParamBand
 import com.aurora.music.data.ProcessingRack
 import com.aurora.music.data.ProcessingRackNode
+import com.aurora.music.data.RackDynamicEq
+import com.aurora.music.data.RackMultiband
 import com.aurora.music.data.RackNodeKind
 import com.aurora.music.data.RackEqChannel
+import com.aurora.music.data.RackSpace
 import com.aurora.music.playback.ConvolutionPreparationState
 import com.aurora.music.playback.DspParams
 import com.aurora.music.playback.ImpulseResponse
@@ -133,6 +136,81 @@ class ProductionSerialRackTest {
         assertNotNull(processor.convolutionUnavailableReason)
         assertNull(processor.preparationFailure)
         processor.reset()
+    }
+
+    @Test fun stagesAboveHalfTheSampleRateArePassedOverAndTheRestStays() {
+        val gain = node("gain", RackNodeKind.GAIN, AudioPrefs(dspPreampDb = -6f))
+        val dynamic = node("dynamic", RackNodeKind.DYNAMIC_EQ).copy(dynamic = RackDynamicEq(frequencyHz = 12_500.0))
+        val bands = node("bands", RackNodeKind.MULTIBAND).copy(multiband = RackMultiband(highHz = 12_000.0))
+        val source = DoubleArray(3_000 * 2) { .4 * sin(it * .02) }
+        val podcast = ProductionSerialRack.compile(rack(gain, dynamic, bands), 22_050, null)
+        assertArrayEquals(DoubleArray(source.size) { source[it] * 10.0.pow(-6.0 / 20) }, stream(podcast, source), 1e-12)
+        assertEquals("GAIN → DYNAMIC EQ (unavailable: above half the sample rate) → MULTIBAND (unavailable: above half the sample rate)", podcast.description)
+        val processor = ProductionRackProcessor()
+        processor.update(rack(gain, dynamic, bands), DspParams(), false, false, 0f, null); processor.configure(22_050)
+        await { processor.preparationState == ConvolutionPreparationState.READY }
+        assertNull(processor.preparationFailure)
+        assertEquals("GAIN → DYNAMIC EQ → MULTIBAND", ProductionSerialRack.compile(rack(gain, dynamic, bands), 48_000, null).description)
+    }
+
+    @Test fun oversamplingGoesDownBeforeAStageIsLeftOut() {
+        val saturation = node("saturation", RackNodeKind.SATURATION, AudioPrefs(dspSaturation = .5f)).copy(oversampling = 8)
+        val tape = node("tape", RackNodeKind.TONE)
+        assertEquals("Routed graph · SATURATION", ProductionSerialRack.compile(rack(saturation), 192_000, null).description)
+        val hires = ProductionSerialRack.compile(rack(saturation), 352_800, null)
+        assertEquals("Routed graph · SATURATION (4× oversampling at this sample rate)", hires.description)
+        assertTrue(hires.processingChangesSamples)
+        assertEquals("Routed graph · SATURATION (4× oversampling at this sample rate) · TONE",
+            ProductionSerialRack.compile(rack(saturation, tape), 192_000, null).description)
+    }
+
+    @Test fun echoesInARowRingForMinutesButPlayAnyway() {
+        val echo = node("echo", RackNodeKind.SPACE).copy(space = RackSpace(timeMs = 750.0, feedback = .65))
+        val pair = rack(echo, echo.copy(id = UUID.randomUUID().toString()))
+        for (rate in listOf(48_000, 192_000)) {
+            val graph = ProductionSerialRack.compile(pair, rate, null)
+            assertFalse(graph.description.contains("unavailable"))
+            assertTrue(graph.tailFrames in rate * 20..rate * 32)
+        }
+    }
+
+    @Test fun anImpulseTooLongForTheRateLeavesTheOthersPlaying() {
+        val hall = UUID.randomUUID().toString(); val small = UUID.randomUUID().toString()
+        val long = FloatArray(150_000).also { it[0] = 1f; it[it.lastIndex] = .5f }
+        val impulses = mapOf(hall to ImpulseResponse(long, long, 48_000), small to ImpulseResponse(floatArrayOf(.5f), floatArrayOf(.5f), 96_000))
+        val stages = rack(node("hall", RackNodeKind.CONVOLUTION).copy(impulseId = hall), node("small", RackNodeKind.CONVOLUTION).copy(impulseId = small))
+        val source = DoubleArray(4_000 * 2) { .4 * sin(it * .02) }
+        val graph = ProductionSerialRack.compile(stages, 96_000, null, impulses)
+        assertTrue(graph.convolutionActive)
+        assertArrayEquals(DoubleArray(source.size) { source[it] * .5 }, stream(graph, source), 1e-12)
+        assertTrue(graph.description, graph.description.contains("CONVOLUTION (unavailable: impulse response too long at this sample rate)"))
+        assertEquals("An impulse response is too long at this sample rate; its stage is bypassed", graph.convolutionUnavailableReason)
+        assertNull(ProductionSerialRack.compile(stages, 48_000, null, impulses).convolutionUnavailableReason)
+    }
+
+    @Test fun aMissingLibraryImpulseIsNotReplacedByTheSharedOne() {
+        val stage = node("library", RackNodeKind.CONVOLUTION).copy(impulseId = UUID.randomUUID().toString())
+        val source = DoubleArray(2_000 * 2) { .4 * sin(it * .02) }
+        val graph = ProductionSerialRack.compile(rack(stage), 48_000, ImpulseResponse(floatArrayOf(.5f), floatArrayOf(.5f), 48_000))
+        assertArrayEquals(source, stream(graph, source), 0.0)
+        assertFalse(graph.convolutionActive)
+        assertEquals("An impulse response is unavailable; its stage is bypassed", graph.convolutionUnavailableReason)
+    }
+
+    @Test fun aBrokenSharedImpulseLeavesTheLibraryOnesPlaying() {
+        val library = UUID.randomUUID().toString()
+        val broken = ImpulseResponse(floatArrayOf(Float.NaN), floatArrayOf(Float.NaN), 48_000)
+        val good = ImpulseResponse(floatArrayOf(.5f), floatArrayOf(.5f), 48_000)
+        val shared = node("shared", RackNodeKind.CONVOLUTION); val own = node("own", RackNodeKind.CONVOLUTION).copy(impulseId = library)
+        fun level(impulse: ImpulseResponse, impulses: Map<String, ImpulseResponse>): Double {
+            val processor = ProductionRackProcessor()
+            processor.update(rack(shared, own), DspParams(), false, false, 0f, impulse, impulses); processor.configure(48_000)
+            await { processor.preparationState == ConvolutionPreparationState.FAILED }
+            return process(processor, DoubleArray(4_096 * 2) { .4 }, 0).last()
+        }
+        assertEquals(.2, level(broken, mapOf(library to good)), 1e-12)
+        assertEquals(.2, level(good, mapOf(library to broken)), 1e-12)
+        assertEquals(.4, level(broken, mapOf(library to broken)), 1e-12)
     }
 
     @Test fun stableNodeHistorySurvivesAnEditAndSeekRemovesIt() {
@@ -282,7 +360,7 @@ class ProductionSerialRackTest {
         fun drain() { while (true) { val b = graph.getOutput() ?: break; repeat(b.sampleCount) { result += b.samples[it] } } }
         while (offset < input.size / 2) {
             val count = minOf(chunk, input.size / 2 - offset)
-            val b = block(input.copyOfRange(offset * 2, (offset + count) * 2), offset.toLong())
+            val b = block(input.copyOfRange(offset * 2, (offset + count) * 2), offset.toLong(), graph.format)
             var attempts = 0
             while (!graph.queueInput(b)) { drain(); check(attempts++ < 20) }
             drain(); offset += count
@@ -304,7 +382,7 @@ class ProductionSerialRackTest {
         return result.toDoubleArray()
     }
 
-    private fun block(samples: DoubleArray, first: Long) = AudioBlock(format, 256).apply {
+    private fun block(samples: DoubleArray, first: Long, format: AudioStreamFormat = this.format) = AudioBlock(format, 256).apply {
         begin(samples.size / 2, first * 1_000_000L / format.sampleRate, first)
         samples.copyInto(this.samples)
     }

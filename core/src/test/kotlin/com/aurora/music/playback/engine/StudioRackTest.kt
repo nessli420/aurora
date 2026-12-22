@@ -203,11 +203,15 @@ class StudioRackTest {
             }
         }
     }
-    @Test fun preparationRejectsUnboundedCpuMemoryAndTailRequests() {
-        val tones = ProcessingRack(nodes = List(16) { node(RackNodeKind.TONE) })
-        assertTrue(runCatching { ProductionSerialRack.compile(tones, 96000, null) }.isFailure)
+    @Test fun preparationBoundsCpuMemoryAndTailAndLeavesOutOnlyWhatDoesNotFit() {
+        fun skipped(graph: ProductionSerialRack) = graph.description.split(" · ", " → ").count { it.contains("(unavailable: too much") }
+        val tones = ProductionSerialRack.compile(ProcessingRack(nodes = List(16) { node(RackNodeKind.TONE) }), 96000, null)
+        assertEquals(8, skipped(tones))
+        assertEquals(0, skipped(ProductionSerialRack.compile(ProcessingRack(nodes = List(16) { node(RackNodeKind.TONE) }), 48000, null)))
         val delays = ProcessingRack(nodes = List(4) { node(RackNodeKind.SPACE).copy(space = RackSpace(timeMs = 750.0, feedback = .65)) })
-        assertTrue(runCatching { ProductionSerialRack.compile(delays, 768000, null) }.isFailure)
+        val echoes = ProductionSerialRack.compile(delays, 768000, null)
+        assertEquals(2, skipped(echoes))
+        assertTrue(echoes.tailFrames <= PrecisionConvolver.MAX_IR_FRAMES * 16)
         val stage = node(RackNodeKind.SPACE).copy(space = RackSpace(feedback = .5))
         assertTrue(RackHeadroomAnalyzer.analyze(ProcessingRack(nodes = listOf(stage)), rate, null).estimatedBoostDb >= 6.02)
     }

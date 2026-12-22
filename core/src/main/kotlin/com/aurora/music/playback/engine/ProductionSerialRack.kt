@@ -179,38 +179,10 @@ class ProductionSerialRack private constructor(
         fun compile(rack: ProcessingRack, sampleRate: Int, impulse: ImpulseResponse?,
             impulseMap: Map<String, ImpulseResponse> = emptyMap(), relativeVolume: Double = 1.0): ProductionSerialRack {
             ProcessingRackCodec.validate(rack)
-            val oversamplingLoad = rack.nodes.filter { it.kind == RackNodeKind.SATURATION && !it.bypass && it.wet > 0f && (it.oversampling ?: 1) > 1 }
-                .sumOf { (it.oversampling ?: 1).toLong() * sampleRate } +
-                rack.nodes.count { it.kind == RackNodeKind.TONE && !it.bypass && it.wet > 0 &&
-                    (it.tone ?: RackTone()).let { tone -> tone.mode != RackToneMode.BASS && tone.amount > 0 && tone.driveDb > 0 } } * 2L * sampleRate
-            require(oversamplingLoad <= 16L * 96000) { "Oversampling exceeds the processing budget at this sample rate." }
-            val delayStorage = rack.nodes.sumOf { node -> when (node.kind) {
-                RackNodeKind.SPACE -> ((node.space ?: RackSpace()).timeMs / 1000 * sampleRate * 2 + sampleRate * .35).toLong() +
-                    if ((node.space ?: RackSpace()).mode == RackSpaceMode.REVERB) ReverbKernel.storageSamples(sampleRate) else 0L
-                RackNodeKind.MODULATION -> (sampleRate * .12).toLong()
-                else -> 0L
-            } }
-            require(delayStorage <= 4_000_000) { "Delay stages exceed the rack memory budget at this sample rate." }
-            rack.nodes.filter { !it.bypass && it.wet > 0f }.forEach { node ->
-                if (node.kind == RackNodeKind.DYNAMIC_EQ) (node.dynamic ?: RackDynamicEq()).let {
-                    require(it.frequencyHz < sampleRate * .5 && it.detectorHz < sampleRate * .5) { "Dynamic EQ frequencies must be below Nyquist at this sample rate." }
-                }
-                if (node.kind == RackNodeKind.MULTIBAND) require((node.multiband ?: RackMultiband()).highHz < sampleRate * .5) {
-                    "The upper crossover must be below Nyquist at this sample rate."
-                }
-            }
-            val routed = rack.usesGraph() || rack.nodes.any { !it.bypass && it.wet > 0f &&
-                (it.kind == RackNodeKind.CONVOLUTION && (impulseMap[it.impulseId] != null || it.impulseId == null && impulse != null) ||
-                    it.kind in listOf(RackNodeKind.DELAY, RackNodeKind.LEGACY_DSP) && (it.audio.dspDelayLeftMs > 0f || it.audio.dspDelayRightMs > 0f)) }
-            val impulseFrames = rack.nodes.filter { it.kind == RackNodeKind.CONVOLUTION && !it.bypass && it.wet > 0f }.sumOf { node ->
-                val ir = impulseMap[node.impulseId] ?: if (node.impulseId == null) impulse else null
-                if (ir == null) 0L else {
-                    val count = kotlin.math.ceil(ir.frameCount * sampleRate.toDouble() / ir.sampleRate).toLong() +
-                        BandlimitedResampler.impulseDelayFrames(ir.sampleRate, sampleRate) * 2L
-                    count * if (ir.trueStereo) 4 else 2
-                }
-            }
-            require(impulseFrames <= PrecisionConvolver.MAX_IR_FRAMES * 2L) { "The combined impulse responses exceed the rack memory budget at this sample rate." }
+            val playable = RackAtRate(rack, sampleRate, impulse, impulseMap)
+            val stages = playable.rack.nodes
+            val routed = rack.usesGraph() || stages.any { it.runs && (it.kind == RackNodeKind.CONVOLUTION && playable.impulseOf(it) != null ||
+                it.kind in listOf(RackNodeKind.DELAY, RackNodeKind.LEGACY_DSP) && (it.audio.dspDelayLeftMs > 0f || it.audio.dspDelayRightMs > 0f)) }
             require(rack.nodes.size <= 16 && rack.nodes.map { it.id }.distinct().size == rack.nodes.size)
             require(rack.nodes.count { it.kind == RackNodeKind.CONVOLUTION } <= 4)
             require(rack.nodes.filter { it.kind == RackNodeKind.EQ || it.kind == RackNodeKind.LEGACY_DSP }
@@ -221,34 +193,34 @@ class ProductionSerialRack private constructor(
             require(rack.nodes.none { it.kind == RackNodeKind.LEGACY_DSP && it.audio.dspParametric.size > ProcessingRackCodec.MAX_LEGACY_PARAMETRIC_BANDS })
             require(rack.nodes.all { it.kind == RackNodeKind.EQ || it.eqChannel == RackEqChannel.BOTH })
             val format = AudioStreamFormat(sampleRate, ChannelLayout.STEREO)
-            val nodes = rack.nodes.map { spec -> when (spec.kind) {
+            val nodes = stages.map { spec -> when (spec.kind) {
                 RackNodeKind.EQ -> EqNode(spec, sampleRate)
                 RackNodeKind.CONVOLUTION -> {
-                    val ir = impulseMap[spec.impulseId] ?: if (spec.impulseId == null) impulse else null
-                    if (routed && ir != null && !spec.bypass && spec.wet > 0f) SyncConvolutionNode(spec, ir, sampleRate) else ConvolutionNode(spec)
+                    val ir = playable.impulseOf(spec)
+                    if (routed && ir != null && spec.runs) SyncConvolutionNode(spec, ir, sampleRate) else PassiveNode(spec)
                 }
-                RackNodeKind.UTILITY, RackNodeKind.DYNAMIC_EQ, RackNodeKind.MULTIBAND, RackNodeKind.LOUDNESS, RackNodeKind.DYNAMICS, RackNodeKind.TONE, RackNodeKind.SPACE, RackNodeKind.MODULATION -> AdvancedNode(spec, sampleRate)
+                // a stage that is off needs no delay memory
+                RackNodeKind.SPACE, RackNodeKind.MODULATION -> if (spec.runs) AdvancedNode(spec, sampleRate) else PassiveNode(spec)
+                RackNodeKind.UTILITY, RackNodeKind.DYNAMIC_EQ, RackNodeKind.MULTIBAND, RackNodeKind.LOUDNESS, RackNodeKind.DYNAMICS, RackNodeKind.TONE -> AdvancedNode(spec, sampleRate)
                 RackNodeKind.ALIGNMENT_DELAY -> AlignmentNode(spec, sampleRate)
                 RackNodeKind.SATURATION -> if ((spec.oversampling ?: 1) > 1) OversampledNode(spec) else EffectsNode(spec.id, spec.kind, spec.bypass, spec.wet.toDouble(), format, params(spec.kind, spec.audio))
                 else -> EffectsNode(spec.id, spec.kind, spec.bypass, spec.wet.toDouble(), format, params(spec.kind, spec.audio))
             } }.toTypedArray()
-            val index = rack.nodes.indexOfFirst { it.kind == RackNodeKind.CONVOLUTION && !it.bypass && it.wet > 0f }
-            val spec = rack.nodes.getOrNull(index)
-            val convolver = if (!routed && spec != null && impulse != null) convolver(impulse, sampleRate) else null
-            val headroom = if (rack.autoHeadroom) RackHeadroomAnalyzer.analyze(rack, sampleRate, impulse, impulseMap) else null
+            val index = stages.indexOfFirst { it.kind == RackNodeKind.CONVOLUTION && it.runs }
+            val spec = stages.getOrNull(index)
+            val convolver = if (!routed && spec != null && spec.impulseId == null && impulse != null) convolver(impulse, sampleRate) else null
+            val headroom = if (rack.autoHeadroom) RackHeadroomAnalyzer.analyze(playable.rack, sampleRate, impulse, impulseMap) else null
             return ProductionSerialRack(format, (headroom?.description()?.plus(" → ") ?: "") +
-                (if (rack.usesGraph()) "Routed graph · " else "") + rack.nodes.joinToString(if (rack.usesGraph()) " · " else " → ") {
-                it.kind.name.replace('_', ' ') + (if (it.eqChannel == RackEqChannel.BOTH) "" else " [${it.eqChannel.name.lowercase().replaceFirstChar { c -> c.uppercase() }}]") + when {
-                    it.bypass || it.wet == 0f -> " (bypassed)"
-                    it.kind == RackNodeKind.CONVOLUTION && impulseMap[it.impulseId] == null && (it.impulseId != null || impulse == null) -> " (unavailable: no impulse response)"
-                    it.wet < 1f -> " (${(it.wet * 100).toInt()}% wet)"
-                    else -> ""
-                }
+                (if (rack.usesGraph()) "Routed graph · " else "") + stages.joinToString(if (rack.usesGraph()) " · " else " → ") {
+                it.kind.name.replace('_', ' ') + (if (it.eqChannel == RackEqChannel.BOTH) "" else " [${it.eqChannel.name.lowercase().replaceFirstChar { c -> c.uppercase() }}]") + playable.note(it)
             }, true, nodes, index, convolver, spec?.wet?.toDouble() ?: 1.0,
                 10.0.pow((spec?.audio?.dspConvMakeupDb ?: 0f).toDouble() / 20.0),
-                if (rack.nodes.any { it.kind == RackNodeKind.CONVOLUTION && !it.bypass && it.wet > 0f && impulseMap[it.impulseId] == null && (it.impulseId != null || impulse == null) })
-                    "An impulse response is unavailable; its stage is bypassed" else null, headroom,
-                if (routed) ParallelSchedule(rack, format, nodes, headroom?.gain ?: 1.0) else null).also { it.relativeVolume = relativeVolume }
+                when {
+                    stages.any { it.kind == RackNodeKind.CONVOLUTION && it.runs && playable.impulseOf(it) == null } -> "An impulse response is unavailable; its stage is bypassed"
+                    playable.impulseSkipped -> "An impulse response is too long at this sample rate; its stage is bypassed"
+                    else -> null
+                }, headroom,
+                if (routed) ParallelSchedule(playable.rack, format, nodes, headroom?.gain ?: 1.0) else null).also { it.relativeVolume = relativeVolume }
         }
 
         fun compileLegacy(sampleRate: Int, params: DspParams, enabled: Boolean,

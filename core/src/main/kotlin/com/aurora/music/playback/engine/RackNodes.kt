@@ -74,7 +74,7 @@ internal class EqNode(spec: ProcessingRackNode, rate: Int) : Node(spec.id, spec.
     }
 }
 
-internal class ConvolutionNode(spec: ProcessingRackNode) : Node(spec.id, spec.kind, true, 0.0) {
+internal class PassiveNode(spec: ProcessingRackNode) : Node(spec.id, spec.kind, true, 0.0) {
     override fun process(block: AudioBlock) = Unit
     override fun reset() = Unit
 }

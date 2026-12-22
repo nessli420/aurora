@@ -354,10 +354,12 @@ class ProductionRackProcessor {
                     else ProductionSerialRack.compileLegacy(request.rate, request.legacy, request.effects, request.convolution,
                         request.makeupDb, request.impulse), null)
             } catch (failure: Exception) {
-                // - use dry convolution when impulse preparation fails
+                // - use dry convolution for the impulse whose preparation fails
                 val fallback = runCatching {
-                    if (request.rack != null) ProductionSerialRack.compile(request.rack, request.rate, null)
-                    else ProductionSerialRack.compileLegacy(request.rate, request.legacy, request.effects, false, 0f, null)
+                    if (request.rack == null) ProductionSerialRack.compileLegacy(request.rate, request.legacy, request.effects, false, 0f, null)
+                    else runCatching { ProductionSerialRack.compile(request.rack, request.rate, null, request.impulseMap) }
+                        .recoverCatching { ProductionSerialRack.compile(request.rack, request.rate, request.impulse) }
+                        .recoverCatching { ProductionSerialRack.compile(request.rack, request.rate, null) }.getOrThrow()
                 }.getOrElse { ProductionSerialRack.compileLegacy(request.rate, DspParams(limiterEnabled = false), false, false, 0f, null) }
                 Prepared(request, fallback, failure.message ?: "Processing rack could not be prepared")
             }

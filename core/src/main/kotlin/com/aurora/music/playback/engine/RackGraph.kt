@@ -57,8 +57,9 @@ internal class ParallelSchedule(rack: ProcessingRack, private val format: AudioS
         }
         val outputSpec = rack.output ?: listOf(RackInput(nodes.lastOrNull()?.id ?: RackInput.INPUT))
         latencyFrames = outputSpec.maxOf { sourceIndex(it.source).let { source -> if (source < 0) 0 else latencies[source] } }
-        tailFrames = outputSpec.maxOf { sourceIndex(it.source).let { source -> if (source < 0) latencyFrames else tails[source] + latencyFrames - latencies[source] } }
-        require(tailFrames <= minOf(format.sampleRate * 32, PrecisionConvolver.MAX_IR_FRAMES * 16)) { "The graph tail exceeds its processing budget." }
+        // echoes in a row can ring for minutes, the end of the stream doesn't wait that long
+        tailFrames = minOf(format.sampleRate * 32, PrecisionConvolver.MAX_IR_FRAMES * 16,
+            outputSpec.maxOf { sourceIndex(it.source).let { source -> if (source < 0) latencyFrames else tails[source] + latencyFrames - latencies[source] } })
         outputs = edges(outputSpec, latencyFrames)
         val reachable = BooleanArray(nodes.size)
         fun visit(source: Int) {
