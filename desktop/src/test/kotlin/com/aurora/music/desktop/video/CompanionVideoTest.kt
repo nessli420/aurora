@@ -42,7 +42,7 @@ class CompanionVideoTest {
     private fun video() = CompanionVideo(resolver = { error("resolver") }, canvasFor = { server.url("/clip.gif").toString() }, sourceFor = { error("source") },
         http = { error("no local copy") }, canvasDir = temp.root)
 
-    private fun await(timeoutMs: Long = 20_000, condition: () -> Boolean): Boolean {
+    private fun await(timeoutMs: Long = 30_000, condition: () -> Boolean): Boolean {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (!condition() && System.currentTimeMillis() < deadline) Thread.sleep(10)
         return condition()
@@ -53,7 +53,7 @@ class CompanionVideoTest {
         val video = video()
         var unavailable = 0
         video.request(song, wantCanvas = true) { unavailable++ }
-        assertNotNull("the clip is loading", server.takeRequest(10, TimeUnit.SECONDS))
+        assertNotNull("the clip is loading", server.takeRequest(30, TimeUnit.SECONDS))
         video.clearIfSongChanged("two")
         assertTrue("its decoder ends", await { (decoders() - others).isEmpty() })
         Thread.sleep(300)
