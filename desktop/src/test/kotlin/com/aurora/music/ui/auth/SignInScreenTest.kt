@@ -30,6 +30,7 @@ import com.aurora.music.data.Session
 import com.aurora.music.data.accountKey
 import com.aurora.music.desktop.ui.LocalDesktopContainer
 import com.aurora.music.localization.appString
+import com.aurora.music.ui.screens.auth.LoginAttempts
 import com.aurora.music.ui.screens.auth.SignInScreen
 import com.aurora.music.ui.testing.differsFrom
 import com.aurora.music.ui.testing.saveTo
@@ -229,6 +230,19 @@ class SignInScreenTest {
                 onNodeWithText("Navidrome").assertExists()
             }
         }
+    }
+
+    // a login that failed was never tried again, and opening the window anew starts the whole sign-in over
+    @Test fun aLoginIsTriedOnceAndOnceMoreAfterAReload() {
+        val attempts = LoginAttempts()
+        assertTrue(attempts.isNew("token"))
+        attempts.made("token")
+        assertFalse(attempts.isNew("token"))
+        assertTrue(attempts.isNew("another account"))
+        attempts.again()
+        assertTrue(attempts.isNew("token"))
+        attempts.made("token")
+        assertFalse(attempts.isNew("token"))
     }
 
     @Test fun savedAccountsExpandAndSwitch() {

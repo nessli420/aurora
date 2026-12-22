@@ -418,6 +418,14 @@ private fun GuestOption(enabled: Boolean, onClick: () -> Unit) {
     }
 }
 
+// an open page shows the same login on every read. it is tried once, so a failing one isn't sent forever, and once more after a reload
+internal class LoginAttempts {
+    private var last = ""
+    fun isNew(token: String) = token != last
+    fun made(token: String) { last = token }
+    fun again() { last = "" }
+}
+
 @Composable
 private fun SoundCloudBrowserWindow(state: AuthUiState, onClose: () -> Unit, onConnect: (String) -> Unit) {
     val page = rememberPage(SoundCloudWebSession.ORIGINS.toSet(), signIn = cookieSites(ServerType.SOUNDCLOUD), start = SoundCloudWebSession.LOGIN_URL)
@@ -425,9 +433,9 @@ private fun SoundCloudBrowserWindow(state: AuthUiState, onClose: () -> Unit, onC
     val failed by (page?.failed ?: remember { kotlinx.coroutines.flow.MutableStateFlow(false) }).collectAsState()
     val connect by rememberUpdatedState(onConnect)
     val connecting by rememberUpdatedState(state.loading)
+    val attempts = remember { LoginAttempts() }
     LaunchedEffect(page) {
         val view = page ?: return@LaunchedEffect
-        var sent = ""
         // the mobile site keeps its login in its own host cookies, so read whichever site signed in
         suspend fun signedIn(agent: String) = SoundCloudWebSession.ORIGINS.map { SoundCloudWebSession(Chromium.cookieHeader(it), agent, it) }
             .firstOrNull { it.token.isNotBlank() }
@@ -435,18 +443,18 @@ private fun SoundCloudBrowserWindow(state: AuthUiState, onClose: () -> Unit, onC
             delay(750)
             val agent = runCatching { JsonParser.parseString(view.eval("navigator.userAgent") ?: "null").asString }.getOrNull().orEmpty()
             val token = signedIn(agent)?.token
-            if (token == null || token == sent || connecting) continue
+            if (token == null || !attempts.isNew(token) || connecting) continue
             // the refresh cookie lands with the token; give it a moment before reading the jar
             delay(1_000)
             val session = signedIn(agent) ?: continue
-            sent = session.token
+            attempts.made(session.token)
             connect(session.encode())
         }
     }
     BrowserWindow(
         title = "SoundCloud", page = page, loading = pageLoading || state.loading,
         error = state.error ?: if (failed) appString(R.string.soundcloud_page_failed) else null,
-        onClose = onClose, closeEnabled = !state.loading, onReload = { page?.reload() },
+        onClose = onClose, closeEnabled = !state.loading, onReload = { attempts.again(); page?.reload() },
     ) {
         Text(appString(R.string.soundcloud_waiting), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
     }
@@ -480,24 +488,24 @@ private fun AppleMusicBrowserWindow(state: AuthUiState, onClose: () -> Unit, onC
     val failed by (page?.failed ?: remember { kotlinx.coroutines.flow.MutableStateFlow(false) }).collectAsState()
     val connect by rememberUpdatedState(onConnect)
     val connecting by rememberUpdatedState(state.loading)
+    val attempts = remember { LoginAttempts() }
     LaunchedEffect(page) {
         page ?: return@LaunchedEffect
-        var sent = ""
         while (true) {
             delay(750)
             val token = AppleMusicWebSession.fromCookies(Chromium.cookieHeader(AppleMusicClient.WEB))?.userToken
-            if (token == null || token == sent || connecting) continue
+            if (token == null || !attempts.isNew(token) || connecting) continue
             // the storefront cookie lands with the login; give it a moment before reading the jar
             delay(1_000)
             val login = AppleMusicWebSession.fromCookies(Chromium.cookieHeader(AppleMusicClient.WEB)) ?: continue
-            sent = login.userToken
+            attempts.made(login.userToken)
             connect(login.encode())
         }
     }
     BrowserWindow(
         title = "Apple Music", page = page, loading = pageLoading || state.loading,
         error = state.error ?: if (failed) appString(R.string.soundcloud_page_failed) else null,
-        onClose = onClose, closeEnabled = !state.loading, onReload = { page?.reload() },
+        onClose = onClose, closeEnabled = !state.loading, onReload = { attempts.again(); page?.reload() },
     ) {
         Text(appString(R.string.apple_music_waiting), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
     }
