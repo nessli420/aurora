@@ -3,6 +3,7 @@ package com.aurora.music.ui.components
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -17,6 +18,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asComposeImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -24,6 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aurora.music.data.AnimatedCover
 import com.aurora.music.desktop.ui.LocalWindowShown
 import com.aurora.music.desktop.video.VideoPlayer
+import com.aurora.music.ui.screens.player.drawFrame
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -69,7 +72,8 @@ private fun CoverVideo(cover: AnimatedCover, modifier: Modifier) {
     val shown = LocalWindowShown.current
     LaunchedEffect(player, shown) { if (shown) player.playWhileDrawn() }
     val frame by player.frame.collectAsStateWithLifecycle()
-    Faded(frame, modifier)
+    val alpha by animateFloatAsState(if (frame != null) 1f else 0f, tween(400), label = "coverFade")
+    Box(modifier.alpha(alpha).drawBehind { if (frame != null) drawFrame(player, crop = true) })
 }
 
 // a window in the tray draws nothing and often misses even the change of LocalWindowShown, so the decoder also rests when no frame comes

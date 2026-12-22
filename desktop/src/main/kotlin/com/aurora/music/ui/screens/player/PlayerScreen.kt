@@ -133,7 +133,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.runtime.State
 import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.IntOffset
@@ -1083,11 +1082,11 @@ private fun CanvasAmbient(player: com.aurora.music.desktop.video.VideoPlayer, st
         drawRect(dimmed(Color(player.tone), 0.06f))
     }) {
         Box(Modifier.fillMaxSize().blur(64.dp, BlurredEdgeTreatment.Rectangle).drawBehind {
-            val image = frame.value ?: return@drawBehind
+            if (frame.value == null) return@drawBehind
             val card = stage.value.translate(-origin)
             val glow = if (card.isEmpty) size.toRect()
                 else Rect(card.center - Offset(card.width * .75f, card.height * .75f), card.center + Offset(card.width * .75f, card.height * .75f))
-            drawFrame(image, crop = true, area = glow, alpha = .9f)
+            drawFrame(player, crop = true, area = glow, alpha = .9f)
         })
         Box(Modifier.fillMaxSize().drawBehind {
             frame.value
@@ -1104,7 +1103,7 @@ private fun dimmed(color: Color, target: Float): Color {
     return Color(color.red * keep, color.green * keep, color.blue * keep)
 }
 
-private fun DrawScope.drawFrame(image: ImageBitmap, crop: Boolean, area: Rect = size.toRect(), alpha: Float = 1f) {
+internal fun DrawScope.drawFrame(player: com.aurora.music.desktop.video.VideoPlayer, crop: Boolean, area: Rect = size.toRect(), alpha: Float = 1f) = player.withFrame { image ->
     val scale = if (crop) maxOf(area.width / image.width, area.height / image.height) else minOf(area.width / image.width, area.height / image.height)
     val shown = Size(minOf(area.width / scale, image.width.toFloat()), minOf(area.height / scale, image.height.toFloat()))
     val target = Size(shown.width * scale, shown.height * scale)
@@ -1202,7 +1201,7 @@ internal fun SeekTimecodes(
 @Composable
 fun VideoSurface(player: com.aurora.music.desktop.video.VideoPlayer, modifier: Modifier = Modifier, corner: Dp = 0.dp, fill: Boolean = false) {
     val frame = player.frame.collectAsState()
-    Box(modifier.paperClip(RoundedCornerShape(corner)).background(Color.Black).drawBehind { frame.value?.let { drawFrame(it, crop = fill) } })
+    Box(modifier.paperClip(RoundedCornerShape(corner)).background(Color.Black).drawBehind { if (frame.value != null) drawFrame(player, crop = fill) })
 }
 
 @Composable

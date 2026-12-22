@@ -52,7 +52,9 @@ import org.bytedeco.javacpp.PointerPointer
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.ColorType
+import org.jetbrains.skia.IRect
 import org.jetbrains.skia.ImageInfo
+import java.nio.ByteBuffer
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** A muted video drawn into compose: frames decode on their own thread and show when the clock reaches them. */
@@ -73,6 +75,7 @@ class VideoPlayer(private val url: String, private val http: HttpOptions = HttpO
         private set
     private val interrupt = AtomicBoolean()
     private val lock = Object()
+    private val drawing = Any()
     @Volatile private var playing = false
     @Volatile private var speed = 1.0
     @Volatile private var anchorMedia = 0L
@@ -92,6 +95,9 @@ class VideoPlayer(private val url: String, private val http: HttpOptions = HttpO
         pendingSeek = anchorMedia
         lock.notifyAll()
     }
+
+    /** The only safe way to draw: hands out the newest picture and keeps the decoder from painting over it meanwhile. */
+    fun withFrame(draw: (ImageBitmap) -> Unit) { synchronized(drawing) { mutableFrame.value?.let(draw) } }
 
     private fun run() {
         val format: AVFormatContext = avformat_alloc_context() ?: return fail()
@@ -123,14 +129,9 @@ class VideoPlayer(private val url: String, private val http: HttpOptions = HttpO
             val dstW = minOf(srcW, maxWidth) / 2 * 2
             val dstH = (srcH.toLong() * dstW / srcW).toInt() / 2 * 2
             width = dstW; height = dstH
-            val pixels = BytePointer(dstW.toLong() * dstH * 4)
-            val planes = PointerPointer<BytePointer>(1).put(pixels)
-            val strides = IntPointer(1).put(dstW * 4)
-            val bytes = ByteArray(dstW * dstH * 4)
-            val info = ImageInfo(dstW, dstH, ColorType.RGBA_8888, ColorAlphaType.UNPREMUL)
-            // frames cycle through a few bitmaps; a fresh native image per frame piled up gigabytes between collections
-            val ring = Array(3) { Bitmap() }
-            var slot = 0
+            // two pictures take turns; a fresh native image per frame piled up gigabytes between collections
+            val pictures = Array(2) { Picture(dstW, dstH) }
+            var next = 0
             val context = codec
             var seekTarget = 0L
             var preview = true
@@ -153,14 +154,12 @@ class VideoPlayer(private val url: String, private val http: HttpOptions = HttpO
                     if (!preview && wait < -120 && playing) continue
                     if (wait > 0 && !preview) synchronized(lock) { if (pendingSeek == null) lock.wait(minOf(wait, 500)) }
                     if (pendingSeek != null) return
+                    val picture = pictures[next]
+                    next = 1 - next
                     sws = sws_getCachedContext(sws, srcW, srcH, frame.format(), dstW, dstH, AV_PIX_FMT_RGBA, SWS_BILINEAR, null, null, null as DoublePointer?)
-                    sws_scale(sws, frame.data(), frame.linesize(), 0, srcH, planes, strides)
-                    pixels.get(bytes)
-                    sampleTone(bytes, ease = !preview)
-                    val bitmap = ring[slot]
-                    slot = (slot + 1) % ring.size
-                    bitmap.installPixels(info, bytes, dstW * 4)
-                    mutableFrame.value = bitmap.asComposeImageBitmap()
+                    sws_scale(sws, frame.data(), frame.linesize(), 0, srcH, picture.planes, picture.strides)
+                    sampleTone(picture, ease = !preview)
+                    synchronized(drawing) { mutableFrame.value = picture.bitmap.asComposeImageBitmap() }
                     mutableReady.value = true
                     preview = false
                     seekTarget = 0L
@@ -209,13 +208,12 @@ class VideoPlayer(private val url: String, private val http: HttpOptions = HttpO
         }
     }
 
-    private fun sampleTone(bytes: ByteArray, ease: Boolean) {
+    private fun sampleTone(picture: Picture, ease: Boolean) {
         var r = 0L; var g = 0L; var b = 0L; var n = 0L
-        var i = 0
-        while (i + 2 < bytes.size) {
-            r += bytes[i].toInt() and 255; g += bytes[i + 1].toInt() and 255; b += bytes[i + 2].toInt() and 255
+        for (i in 0 until picture.width * picture.height step 61) {
+            val at = i / picture.width * picture.stride + i % picture.width * 4
+            r += picture.pixels.get(at).toInt() and 255; g += picture.pixels.get(at + 1).toInt() and 255; b += picture.pixels.get(at + 2).toInt() and 255
             n++
-            i += 4 * 61
         }
         if (n == 0L) return
         val weight = if (ease) 0.15f else 1f
@@ -230,5 +228,17 @@ class VideoPlayer(private val url: String, private val http: HttpOptions = HttpO
         closed = true
         interrupt.set(true)
         synchronized(lock) { lock.notifyAll() }
+    }
+
+    // a bitmap ffmpeg paints straight into. it paints in blocks: without room behind a row it leaves out the end or writes over what comes next,
+    // so the picture is cut out of a wider one
+    private class Picture(val width: Int, val height: Int) {
+        private val whole = Bitmap().also { check(it.allocPixels(ImageInfo((width + 15) / 16 * 16, height, ColorType.RGBA_8888, ColorAlphaType.UNPREMUL))) }
+        val bitmap = Bitmap().also { check(whole.extractSubset(it, IRect.makeWH(width, height))) }
+        val stride = whole.rowBytes
+        private val memory = BytePointer(object : Pointer() { init { address = checkNotNull(whole.peekPixels()).addr } }).capacity(stride.toLong() * height)
+        val pixels: ByteBuffer = memory.asByteBuffer()
+        val planes = PointerPointer<BytePointer>(memory, null, null, null)
+        val strides = IntPointer(stride, 0, 0, 0)
     }
 }

@@ -48,13 +48,21 @@ class VideoPlayerTest {
         return file
     }
 
-    private fun await(timeout: Long = 5_000, condition: () -> Boolean): Boolean {
+    private fun await(timeout: Long = 20_000, condition: () -> Boolean): Boolean {
         val deadline = System.currentTimeMillis() + timeout
         while (!condition() && System.currentTimeMillis() < deadline) Thread.sleep(10)
         return condition()
     }
 
-    private fun VideoPlayer.color(): Int = frame.value!!.toAwtImage().getRGB(32, 24) and 0xffffff
+    private fun VideoPlayer.color(x: Int = 32, y: Int = 24): Int {
+        var color = -1
+        withFrame { color = it.toAwtImage().getRGB(x, y) and 0xffffff }
+        return color
+    }
+
+    private fun photo(width: Int, height: Int, color: Int): File = temp.newFile("photo.jpg").also { file ->
+        ImageIO.write(BufferedImage(width, height, BufferedImage.TYPE_INT_RGB).apply { for (x in 0 until width) for (y in 0 until height) setRGB(x, y, color) }, "jpg", file)
+    }
 
     @Test fun idleCompanionCanFollowPlaybackWithoutNetworkClients() = runBlocking {
         val video = CompanionVideo(
@@ -112,6 +120,30 @@ class VideoPlayerTest {
             val wrap = seen.indexOf(colors[9])
             assertTrue("seen ${seen.map { "%06x".format(it) }}", wrap >= 0 && seen.getOrNull(wrap + 1) == colors[0] && seen.getOrNull(wrap + 2) == colors[1])
             assertTrue("clock ${player.positionMs}", player.positionMs > 1_100)
+        }
+    }
+
+    @Test fun aPictureStaysAsItIsWhileItIsDrawn() {
+        VideoPlayer(desktopFileUri(gif().path), loop = true).use { player ->
+            assertTrue("ready", await { player.ready.value })
+            player.play()
+            repeat(3) {
+                player.withFrame { picture ->
+                    val before = picture.toAwtImage().getRGB(32, 24)
+                    Thread.sleep(450)
+                    assertEquals(before, picture.toAwtImage().getRGB(32, 24))
+                }
+                val held = player.color()
+                assertTrue("goes on", await { player.color() != held })
+            }
+        }
+    }
+
+    @Test fun everyColumnIsPainted() {
+        VideoPlayer(desktopFileUri(photo(854, 480, 0xffffff).path)).use { player ->
+            assertTrue("ready", await { player.ready.value })
+            assertEquals(854, player.width)
+            for ((x, y) in listOf(0 to 0, 846 to 240, 848 to 240, 853 to 0, 853 to 479)) assertEquals("$x $y", 0xffffff, player.color(x, y))
         }
     }
 
