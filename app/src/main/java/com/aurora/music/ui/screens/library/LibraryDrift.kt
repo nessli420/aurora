@@ -38,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -237,7 +238,9 @@ internal fun LibraryDriftAll(
                         crates.chunked(if (wide) 2 else 1).forEach { pair ->
                             Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                                 pair.forEach { row ->
-                                    Crate(row, actions, clock, Modifier.weight(1f)) { if (row.kind == "folder") onOpenFolder?.invoke(row.id) else onOpenDetail(row.kind, row.id) }
+                                    key(row.kind, row.id) {
+                                        Crate(row, actions, clock, Modifier.weight(1f)) { if (row.kind == "folder") onOpenFolder?.invoke(row.id) else onOpenDetail(row.kind, row.id) }
+                                    }
                                 }
                                 if (wide && pair.size == 1) Spacer(Modifier.weight(1f))
                             }
@@ -330,7 +333,7 @@ private fun Crate(row: LibRow, actions: LibActions, clock: Animatable<Float, Ani
 @Composable
 private fun AlbumWall(albums: List<Album>, columns: Int, actions: LibActions, modifier: Modifier, onOpen: (Album) -> Unit) {
     val label = appString(R.string.text_album_dfb4c9)
-    Layout(content = { albums.forEachIndexed { i, album -> WallCover(album, i == 0, label, actions) { onOpen(album) } } }, modifier = modifier) { measurables, constraints ->
+    Layout(content = { albums.forEachIndexed { i, album -> key(album.id) { WallCover(album, i == 0, label, actions) { onOpen(album) } } } }, modifier = modifier) { measurables, constraints ->
         val gap = 8.dp.roundToPx()
         val cell = (constraints.maxWidth - gap * (columns - 1)) / columns
         val step = cell + gap

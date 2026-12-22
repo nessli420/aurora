@@ -178,6 +178,9 @@ internal data class LibRow(
     val icon: ImageVector? = null,
 )
 
+// what a row's place in a list goes by, so an open menu never passes to the row that takes its place
+internal fun rowKey(kind: String, id: String, index: Int): String = if (id.isBlank()) "$kind[$index]" else "$kind:$id"
+
 internal class LibActions(
     val onOpenAllLiked: (() -> Unit)?,
     val likedPicker: @Composable () -> Unit,

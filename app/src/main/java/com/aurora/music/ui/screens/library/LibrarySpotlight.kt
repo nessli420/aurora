@@ -158,7 +158,10 @@ internal fun LibrarySpotlightAll(
     val playlists = remember(state.playlists, state.smartPlaylists, folders) {
         buildRows(state, LibraryFilter.PLAYLISTS, LibrarySort.RECENT, emptyList(), folders).filterNot { it.kind == "liked" }
     }
-    val order = remember(playlists.size, state.albums.size, state.artists.size) { interleave(playlists.size, state.albums.size, state.artists.size) }
+    // a service can list an entry twice, and the grid crashes on a repeated key
+    val albums = remember(state.albums) { state.albums.distinctBy { it.id.ifBlank { it } } }
+    val artists = remember(state.artists) { state.artists.distinctBy { it.id.ifBlank { it } } }
+    val order = remember(playlists.size, albums.size, artists.size) { interleave(playlists.size, albums.size, artists.size) }
     val albumLabel = appString(R.string.text_album_dfb4c9)
     val artistLabel = appString(R.string.text_artist_6c3f3d)
     val strip = tiles + QuickTile(appString(R.string.text_mix_studio_668363), appString(R.string.text_edit_mix_transitions_76ee01), Icons.Filled.Apps, onClick = onOpenMix)
@@ -201,12 +204,19 @@ internal fun LibrarySpotlightAll(
                     action = appString(if (guest) R.string.guest_sign_in else R.string.home_add_source), onAction = onSignIn)
             }
         }
-        items(order.size, contentType = { "card" }) { i ->
+        items(order.size, key = { i ->
+            val slot = order[i]
+            when (slot % 3) {
+                0 -> playlists[slot / 3].let { rowKey(it.kind, it.id, i) }
+                1 -> rowKey("album", albums[slot / 3].id, i)
+                else -> rowKey("artist", artists[slot / 3].id, i)
+            }
+        }, contentType = { "card" }) { i ->
             val slot = order[i]
             val row = when (slot % 3) {
                 0 -> playlists[slot / 3]
-                1 -> state.albums[slot / 3].let { remember(it) { albumRow(it, albumLabel) } }
-                else -> state.artists[slot / 3].let { remember(it) { artistRow(it, artistLabel) } }
+                1 -> albums[slot / 3].let { remember(it) { albumRow(it, albumLabel) } }
+                else -> artists[slot / 3].let { remember(it) { artistRow(it, artistLabel) } }
             }
             LibGridItem(row, actions) { if (row.kind == "folder") onOpenFolder?.invoke(row.id) else onOpenDetail(row.kind, row.id) }
         }
