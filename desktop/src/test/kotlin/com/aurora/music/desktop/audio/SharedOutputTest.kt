@@ -1,7 +1,9 @@
 package com.aurora.music.desktop.audio
 
+import com.aurora.music.desktop.natives.AudioDevice
 import com.aurora.music.desktop.natives.OutputEncoding
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.io.IOException
@@ -18,6 +20,16 @@ class SharedOutputTest {
         awake.hold("mix", false)
         awake.hold("mix", false)
         assertEquals(listOf(true, false), asked)
+    }
+
+    @Test fun aChosenDeviceThatWasUnpluggedLeavesTheChoiceToTheSystem() {
+        val fake = FakeBackend()
+        assertEquals("speakers", fake.availableDevice("speakers"))
+        assertNull(fake.availableDevice("dac"))
+        assertNull(fake.availableDevice(null))
+        // one that can't be looked up may still be there
+        val silent = object : OutputBackend by fake { override fun devices(): List<AudioDevice> = throw IOException("no answer") }
+        assertEquals("dac", silent.availableDevice("dac"))
     }
 
     @Test fun aDeviceStillInUseIsWaitedForWhileItIsWanted() {

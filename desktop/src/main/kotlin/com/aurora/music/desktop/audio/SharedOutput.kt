@@ -20,6 +20,10 @@ internal fun OutputBackend.openShared(deviceId: String?, sampleRate: Int, buffer
 
 private const val RELEASE_WAIT_NANOS = 2_000_000_000L
 
+/** [chosen] while it is plugged in, otherwise null for the system's own device: opening one that is gone only fails. */
+internal fun OutputBackend.availableDevice(chosen: String?): String? =
+    chosen?.takeIf { id -> runCatching { devices().any { it.id == id } }.getOrDefault(true) }
+
 /** Keeps the computer awake while anybody asks for it: a mix can start before the player it paused has let go. */
 internal class AwakeHolds(private val set: (Boolean) -> Unit) {
     private val holders = mutableSetOf<Any>()

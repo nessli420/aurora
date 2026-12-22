@@ -5,6 +5,7 @@ import com.aurora.music.desktop.audio.AudioOutput
 import com.aurora.music.desktop.audio.MasterGain
 import com.aurora.music.desktop.audio.OutputBackend
 import com.aurora.music.desktop.audio.ResolvedStream
+import com.aurora.music.desktop.audio.availableDevice
 import com.aurora.music.desktop.audio.openShared
 import com.aurora.music.desktop.natives.DeviceEvent
 import com.aurora.music.localization.appString
@@ -447,7 +448,7 @@ class DesktopMixPlayer internal constructor(
     // the device the listener chose while it is there, otherwise the one the system plays on
     private fun retarget() {
         val chosen = device()
-        val present = chosen?.takeIf { id -> runCatching { backend.devices().any { it.id == id } }.getOrDefault(true) }
+        val present = backend.availableDevice(chosen)
         // headphones that were pulled out don't send the mix to the speakers
         if (chosen != null && present == null && target == chosen) wanted = false
         if (present != target) closeOutput()
