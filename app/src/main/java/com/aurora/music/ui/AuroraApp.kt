@@ -844,9 +844,7 @@ fun AuroraApp() {
                         }
                     }
                 },
-                onRemoveSongs = if (ownPlaylist) ({ songs ->
-                    detailVM.removeSongs(id, songs) { confirm(com.aurora.music.ui.playlist.removedMessage(it, songs.size)) }
-                }) else null,
+                onRemoveSongs = if (ownPlaylist) ({ songs, done -> detailVM.removeSongs(id, songs, done) }) else null,
                 onAllTracks = remember(kind, id) { { container.repository.allTracks(kind, id) } },
                 suggestions = if (ownPlaylist) remember(detailVM, id) {
                     com.aurora.music.ui.playlist.SuggestionsUi(detailVM.suggestions(id, SUGGESTIONS), SUGGESTIONS, playerVM.previews) { song, added ->

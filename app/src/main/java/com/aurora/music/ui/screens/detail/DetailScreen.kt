@@ -82,6 +82,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.aurora.music.model.Song
 import com.aurora.music.data.CollectionShuffle
+import com.aurora.music.data.PlaylistWrite
 import com.aurora.music.ui.playing.DetailPlaybackMenuItems
 import com.aurora.music.ui.playing.rememberDetailPlayback
 import com.aurora.music.ui.artwork.LikedSongsArtwork
@@ -166,7 +167,7 @@ fun DetailScreen(
     onToggleFollow: () -> Unit = {},
     onOpenOffline: (() -> Unit)? = null,
     // set where the playlist's songs can be taken out again
-    onRemoveSongs: ((List<Song>) -> Unit)? = null,
+    onRemoveSongs: ((List<Song>, (PlaylistWrite) -> Unit) -> Unit)? = null,
     // reads the whole list, for selecting all of one that loads as it scrolls
     onAllTracks: (suspend () -> List<Song>)? = null,
     suggestions: com.aurora.music.ui.playlist.SuggestionsUi? = null,
@@ -380,7 +381,7 @@ fun DetailScreen(
     val compactHeader = tablet && maxWidth >= 480.dp
     val headerArt = if (maxWidth >= 800.dp) 220.dp else 176.dp
     val gutter = if (tablet) 24.dp else 20.dp
-    com.aurora.music.ui.playlist.SongPicking(shown, collectionKey.orEmpty(), onRemoveSongs,
+    com.aurora.music.ui.playlist.SongPicking(shown, collectionKey.orEmpty(), onRemoveSongs, all = tracks,
         fetchAll = onAllTracks.takeIf { (state.canLoadMore || state.loadingMore) && !info.isArtist && shown === tracks }) {
     LazyColumn(
         Modifier.fillMaxWidth(),

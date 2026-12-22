@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -82,15 +83,15 @@ internal class SelectionActions(
 internal class SelectionOffer(val icon: ImageVector, val label: Int, val takes: (Song) -> Boolean, val asks: Boolean = false,
                               val run: (songs: List<Song>, picked: Int) -> Unit)
 
-/** What to say once songs were taken out of a playlist. */
-internal fun removedMessage(done: PlaylistWrite, asked: Int): String = when {
-    done.complete -> appString(R.string.selection_removed, appPlural(R.plurals.track_count, done.changed))
+/** What to say once songs were taken out of a playlist, which held them as [entries]. */
+internal fun removedMessage(done: PlaylistWrite, asked: Int, entries: Int = done.changed): String = when {
+    done.complete -> appString(R.string.selection_removed, appPlural(R.plurals.track_count, entries))
     done.changed == 0 -> appString(R.string.selection_remove_failed)
     else -> appString(R.string.selection_removed_partly, done.changed, asked)
 }
 
 /** Songs to take out of the playlist, or with [offer] their downloads, once that was confirmed. */
-internal class Removal(val songs: List<Song>, val offer: SelectionOffer? = null, val run: () -> Unit)
+internal class Removal(val songs: List<Song>, val entries: Int = songs.size, val offer: SelectionOffer? = null, val run: () -> Unit)
 
 private class SelectionAction(val icon: ImageVector, val label: Int, val run: () -> Unit)
 
@@ -106,9 +107,17 @@ internal class SelectionController(val selecting: SongSelecting, private val act
     fun playNext() = finish(actions.playNext)
     fun addToQueue() = finish(actions.addToQueue)
     fun remove() {
-        val run = selecting.list?.remove ?: return
+        val from = selecting.list ?: return
+        val run = from.remove ?: return
         val songs = selecting.songs
-        removing = Removal(songs) { run(songs) }
+        val entries = selecting.entries
+        removing = Removal(songs, entries) {
+            run(songs) { done ->
+                // they go in order, so what is left to try again are the last ones
+                if (!done.complete) selecting.pickAgain(from, songs.drop(done.changed))
+                actions.message(removedMessage(done, songs.size, entries))
+            }
+        }
     }
     fun confirmRemove() {
         val wanted = removing ?: return
@@ -213,9 +222,14 @@ internal fun SelectionDialogs(controller: SelectionController) {
             titleContentColor = colors.onSurface,
             textContentColor = colors.onSurface,
             title = {
-                Text(removal.offer?.let { appString(it.label) } ?: appString(R.string.selection_remove_title, appPlural(R.plurals.track_count, removal.songs.size)))
+                Text(removal.offer?.let { appString(it.label) } ?: appString(R.string.selection_remove_title, appPlural(R.plurals.track_count, removal.entries)))
             },
-            text = { Text(if (removal.offer != null) appPlural(R.plurals.track_count, removal.songs.size) else appString(R.string.selection_remove_body)) },
+            text = {
+                Column {
+                    if (removal.entries > removal.songs.size) Text(appString(R.string.selection_remove_copies))
+                    Text(if (removal.offer != null) appPlural(R.plurals.track_count, removal.songs.size) else appString(R.string.selection_remove_body))
+                }
+            },
             confirmButton = {
                 TextButton(onClick = controller::confirmRemove) { Text(appString(R.string.text_remove_e96390), color = colors.error) }
             },

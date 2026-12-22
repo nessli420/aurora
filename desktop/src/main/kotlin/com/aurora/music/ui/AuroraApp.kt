@@ -830,12 +830,7 @@ private fun Shell(
                 onRemoveDownload = onRemoveDownload,
                 autoDownloadEnabled = autoDownloadEnabled,
                 onOpenOffline = if (kind == "playlist" || kind == "liked") ({ showOffline = true }) else null,
-                onRemoveSongs = if (ownPlaylist) ({ songs ->
-                    detailVM.removeSongs(id, songs) {
-                        playlistsVersion++
-                        confirm(com.aurora.music.ui.playlist.removedMessage(it, songs.size))
-                    }
-                }) else null,
+                onRemoveSongs = if (ownPlaylist) ({ songs, done -> detailVM.removeSongs(id, songs, done) }) else null,
                 onAllTracks = remember(kind, id) { { repository.allTracks(kind, id) } },
                 suggestions = if (ownPlaylist) remember(detailVM, id, previews) {
                     com.aurora.music.ui.playlist.SuggestionsUi(detailVM.suggestions(id, SUGGESTIONS), SUGGESTIONS, previews) { song, added ->

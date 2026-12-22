@@ -59,6 +59,8 @@ class SongSelectingTest {
     private val songs = Samples.songs.take(8)
     private val played = mutableListOf<String>()
     private val removed = mutableListOf<List<String>>()
+    // how the removal asked for last went
+    private var answer: (PlaylistWrite) -> Unit = {}
     private val queued = mutableListOf<List<String>>()
     private var shown by mutableStateOf(songs)
     private var open by mutableStateOf(true)
@@ -101,7 +103,7 @@ class SongSelectingTest {
     private fun page(width: Int = 1100, body: (Harness) -> Unit) = Harness(width, 640) {
         CompositionLocalProvider(LocalSongSelecting provides controller.selecting, LocalSelectionController provides controller) {
             Box(Modifier.fillMaxSize()) {
-                if (open) SongPicking(shown, "list", { removed += it.ids() }, fetchAll = rest) {
+                if (open) SongPicking(shown, "list", { songs, done -> removed += songs.ids(); answer = done }, fetchAll = rest) {
                     Column { shown.forEach { song -> SongRow(song, false, false, onClick = { played += song.id }, onToggleLike = {}) } }
                 }
                 SelectionBar(controller, Modifier.align(Alignment.BottomCenter).padding(12.dp))
@@ -154,12 +156,39 @@ class SongSelectingTest {
         assertTrue(controller.removable)
         controller.remove()
         scene.settle(500).save(label, "confirm").close()
-        assertEquals(emptyList<List<String>>(), removed)
+        assertTrue(removed.isEmpty())
         assertTrue("still picked while asking", controller.selecting.active)
         controller.confirmRemove()
         scene.settle(150).close()
         assertEquals(listOf(listOf("s2", "s3")), removed)
         assertFalse(controller.selecting.active)
+        answer(PlaylistWrite(2))
+        assertEquals(listOf("Removed 2 tracks"), said)
+        assertFalse(controller.selecting.active)
+    }
+
+    @Test fun whatCouldntBeRemovedIsPickedAgain() = page { scene ->
+        for (i in 1..4) scene.row(i, ctrl)
+        fun remove(done: PlaylistWrite, meanwhile: () -> Unit = {}) {
+            controller.remove()
+            controller.confirmRemove()
+            meanwhile()
+            answer(done)
+            scene.settle(150).close()
+        }
+        remove(PlaylistWrite(3, complete = false))
+        assertEquals("Removed 3 of 4 tracks. Try the rest again.", said.last())
+        assertEquals(listOf("s4"), picked())
+        remove(PlaylistWrite(0, complete = false))
+        assertEquals(listOf(listOf("s1", "s2", "s3", "s4"), listOf("s4")), removed)
+        assertEquals("nothing went, so all of them are tried again", listOf("s4"), picked())
+        // somebody who went on to other songs keeps those
+        remove(PlaylistWrite(0, complete = false)) { scene.row(0, ctrl) }
+        assertEquals(listOf("s0"), picked())
+        // and there is nothing to pick in on a page that was left
+        remove(PlaylistWrite(0, complete = false)) { open = false; scene.settle(150).close() }
+        assertFalse(controller.selecting.active)
+        assertEquals("it still says so", 4, said.size)
     }
 
     @Test fun aRangeEndsAtTheRowThatWasClicked() {
@@ -176,6 +205,24 @@ class SongSelectingTest {
             scene.row(2, ctrl)
             scene.row(4, shift)
             assertEquals(listOf("s1", "s2", "s3"), picked())
+        }
+    }
+
+    @Test fun aSongThatIsInThePlaylistTwiceIsAskedAboutTwice() {
+        shown = listOf(songs[0], songs[1], songs[0])
+        page { scene ->
+            scene.row(0, ctrl)
+            assertEquals("one song", listOf("s0"), picked())
+            controller.remove()
+            assertEquals(2, controller.removing?.entries)
+            scene.settle(500).save(label, "confirm-copies").close()
+            controller.confirmRemove()
+            assertEquals(listOf(listOf("s0")), removed)
+            answer(PlaylistWrite(1))
+            assertEquals(listOf("Removed 2 tracks"), said)
+            controller.selecting.toggle(SelectableSongs().apply { songs = shown; all = shown; remove = { _, _ -> } }, songs[1])
+            controller.remove()
+            assertEquals(1, controller.removing?.entries)
         }
     }
 
@@ -323,5 +370,6 @@ class SongSelectingTest {
         assertEquals("Removed 3 tracks", removedMessage(PlaylistWrite(3), 3))
         assertEquals("Removed 100 of 130 tracks. Try the rest again.", removedMessage(PlaylistWrite(100, complete = false), 130))
         assertTrue(removedMessage(PlaylistWrite(0, complete = false), 2).startsWith("Couldn’t remove"))
+        assertEquals("every copy of it", "Removed 2 tracks", removedMessage(PlaylistWrite(1), 1, entries = 2))
     }
 }

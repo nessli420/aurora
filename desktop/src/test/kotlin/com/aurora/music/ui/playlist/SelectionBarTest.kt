@@ -40,7 +40,8 @@ class SelectionBarTest {
     private val songs = Samples.songs.take(3)
     private val list = SelectableSongs().apply {
         songs = this@SelectionBarTest.songs
-        remove = { done += "remove ${it.ids()}" }
+        all = songs + songs[0]
+        remove = { songs, _ -> done += "remove ${songs.ids()}" }
     }
     private val controller = SelectionController(SongSelecting(), SelectionActions({ done += "next ${it.ids()}" }, { done += "queue ${it.ids()}" }, { null }, {}, listOf(
         SelectionOffer(Icons.Filled.Download, R.string.text_download_a479c9, { it.id == "s1" || it.id == "s2" }) { songs, _ -> done += "download ${songs.ids()}" },
@@ -107,6 +108,21 @@ class SelectionBarTest {
         controller.selecting.toggle(list, songs[0].copy(id = "other"))
         waitForIdle()
         onNodeWithContentDescription("More").assertDoesNotExist()
+    }
+
+    @Test fun removingNamesTheCopiesToo() = bar(924f) {
+        onNodeWithText("Remove From Playlist").performClick()
+        onNodeWithText("Remove 4 tracks?").assertIsDisplayed()
+        onNodeWithText("This includes every copy of a song that is in the playlist more than once.").assertIsDisplayed()
+        onNodeWithText("Cancel").performClick()
+        assertTrue(done.isEmpty())
+        controller.selecting.toggle(list, songs[0])
+        waitForIdle()
+        onNodeWithText("Remove From Playlist").performClick()
+        onNodeWithText("Remove 2 tracks?").assertIsDisplayed()
+        onNodeWithText("This includes every copy of a song that is in the playlist more than once.").assertDoesNotExist()
+        onNode(hasClickAction() and hasText("Remove")).performClick()
+        assertEquals(listOf("remove s1s2"), done)
     }
 
     @Test fun halfAListIsNotPlayed() = bar(924f) {

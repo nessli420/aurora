@@ -110,6 +110,7 @@ import com.aurora.music.localization.localizedMediaType
 import com.aurora.music.model.Album
 import com.aurora.music.model.Song
 import com.aurora.music.data.CollectionShuffle
+import com.aurora.music.data.PlaylistWrite
 import com.aurora.music.ui.playing.DetailPlaybackMenuItems
 import com.aurora.music.ui.playing.rememberDetailPlayback
 import com.aurora.music.model.accent
@@ -203,7 +204,7 @@ fun DetailScreen(
     onAutoDownloadChange: (Boolean) -> Unit = {},
     onOpenOffline: (() -> Unit)? = null,
     // set where the playlist's songs can be taken out again
-    onRemoveSongs: ((List<Song>) -> Unit)? = null,
+    onRemoveSongs: ((List<Song>, (PlaylistWrite) -> Unit) -> Unit)? = null,
     // reads the whole list, for selecting all of one that loads as it scrolls
     onAllTracks: (suspend () -> List<Song>)? = null,
     suggestions: com.aurora.music.ui.playlist.SuggestionsUi? = null,
@@ -465,7 +466,7 @@ fun DetailScreen(
     fun numberOf(i: Int) = if (shown === tracks) i + 1 else positions[shown[i].id]
 
     com.aurora.music.ui.playlist.SongPicking(if (info.isArtist && !popularExpanded && !filtering) shown.take(PopularPreview) else shown,
-        collectionKey.orEmpty(), onRemoveSongs,
+        collectionKey.orEmpty(), onRemoveSongs, all = tracks,
         fetchAll = onAllTracks.takeIf { (state.canLoadMore || state.loadingMore) && !info.isArtist && shown === tracks }) {
     LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = padding) {
         item(key = "header") {

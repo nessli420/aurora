@@ -33,6 +33,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import com.aurora.music.R
+import com.aurora.music.data.PlaylistWrite
 import com.aurora.music.data.SongSelection
 import com.aurora.music.localization.appString
 import com.aurora.music.model.Song
@@ -43,9 +44,11 @@ import kotlinx.coroutines.CancellationException
 @Stable
 internal class SelectableSongs {
     var songs by mutableStateOf<List<Song>>(emptyList())
+    /** Everything the page has, also what a search in it hides. */
+    var all by mutableStateOf<List<Song>>(emptyList())
     /** Reads the whole list; set while the page only has the first part of a long one. */
     var fetchAll by mutableStateOf<(suspend () -> List<Song>)?>(null)
-    var remove by mutableStateOf<((List<Song>) -> Unit)?>(null)
+    var remove by mutableStateOf<((songs: List<Song>, done: (PlaylistWrite) -> Unit) -> Unit)?>(null)
 }
 
 /** The songs being picked. One list at a time: a pick in another one starts over there. */
@@ -69,12 +72,19 @@ internal class SongSelecting {
         picks.coversAll(from.songs) && (from.fetchAll == null || whole?.let(picks::coversAll) == true)
     } == true
     val songs: List<Song> get() = picks.inOrder(list?.songs.orEmpty())
+    /** How many entries of the list these are; a playlist can have a song more than once. */
+    val entries: Int get() = maxOf(picks.size, (whole ?: list?.all.orEmpty()).count { it.id in picks })
 
     fun picked(from: SelectableSongs, id: String) = list === from && id in picks
 
     fun toggle(from: SelectableSongs, song: Song) = update(from) { it.toggle(song) }
 
     fun stretchTo(from: SelectableSongs, song: Song) = update(from) { it.stretchTo(song, from.songs) }
+
+    /** Picks songs of [from] again that couldn't be taken out, unless its page is gone or others are being picked by now. */
+    fun pickAgain(from: SelectableSongs, songs: List<Song>) {
+        if (!active && from in lists) update(from) { it.withAll(songs) }
+    }
 
     fun toggleAll() {
         when {
@@ -130,15 +140,16 @@ internal val LocalSongSelecting = staticCompositionLocalOf<SongSelecting?> { nul
 internal val LocalSelectableSongs = compositionLocalOf<SelectableSongs?> { null }
 
 @Composable
-internal fun rememberSelectableSongs(songs: List<Song>, listKey: String = "", remove: ((List<Song>) -> Unit)? = null,
-                                     fetchAll: (suspend () -> List<Song>)? = null): SelectableSongs? {
+internal fun rememberSelectableSongs(songs: List<Song>, listKey: String = "", remove: ((songs: List<Song>, done: (PlaylistWrite) -> Unit) -> Unit)? = null,
+                                     all: List<Song> = songs, fetchAll: (suspend () -> List<Song>)? = null): SelectableSongs? {
     val selecting = LocalSongSelecting.current ?: return null
     val hidden = LocalHiddenSongs.current
     val list = remember(selecting, listKey) { SelectableSongs() }
     // hidden songs can't be tapped, so selecting everything leaves them alone too
     val visible = remember(songs, hidden) { hidden.visible(songs) }
+    val everything = if (all === songs) visible else remember(all, hidden) { hidden.visible(all) }
     val read = remember(fetchAll, hidden) { fetchAll?.let { read -> suspend { hidden.visible(read()) } } }
-    SideEffect { list.songs = visible; list.fetchAll = read; list.remove = remove }
+    SideEffect { list.songs = visible; list.all = everything; list.fetchAll = read; list.remove = remove }
     DisposableEffect(list) {
         selecting.show(list)
         onDispose { selecting.leave(list) }
@@ -148,9 +159,9 @@ internal fun rememberSelectableSongs(songs: List<Song>, listKey: String = "", re
 }
 
 @Composable
-internal fun SongPicking(songs: List<Song>, listKey: String = "", remove: ((List<Song>) -> Unit)? = null,
-                         fetchAll: (suspend () -> List<Song>)? = null, content: @Composable () -> Unit) =
-    CompositionLocalProvider(LocalSelectableSongs provides rememberSelectableSongs(songs, listKey, remove, fetchAll), content = content)
+internal fun SongPicking(songs: List<Song>, listKey: String = "", remove: ((songs: List<Song>, done: (PlaylistWrite) -> Unit) -> Unit)? = null,
+                         all: List<Song> = songs, fetchAll: (suspend () -> List<Song>)? = null, content: @Composable () -> Unit) =
+    CompositionLocalProvider(LocalSelectableSongs provides rememberSelectableSongs(songs, listKey, remove, all, fetchAll), content = content)
 
 /** What a row needs to take part; it changes only with its own state, so the rest of the list stays put. */
 @Stable
