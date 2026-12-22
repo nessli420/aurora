@@ -14,6 +14,7 @@ import com.aurora.music.playback.ImpulseResponse
 import com.aurora.music.playback.LostConnection
 import com.aurora.music.playback.YoutubeStreamException
 import com.aurora.music.playback.network.audio.DirectNetworkPreparer
+import com.aurora.music.playback.network.audio.NetworkAudioSizeException
 import com.aurora.music.playback.network.audio.NetworkRenderingException
 import com.aurora.music.playback.network.audio.NetworkSourceCopy
 import com.aurora.music.playback.network.audio.NetworkWaveWriter
@@ -125,8 +126,14 @@ internal class NetworkMediaPreparer(
         val relativeVolume = if (original) 1.0 else try { receiver.status().volume?.toDouble() ?: 1.0 }
         catch (e: CancellationException) { throw e }
         catch (_: Exception) { 1.0 }
-        val rendered = ProcessedNetworkRenderer.render(context, item, dataSource, snapshot,
-            impulses = impulses, legacyImpulse = ir, outputGain = gain, relativeVolume = relativeVolume, clip = clip)
+        val rendered = try {
+            ProcessedNetworkRenderer.render(context, item, dataSource, snapshot,
+                impulses = impulses, legacyImpulse = ir, outputGain = gain, relativeVolume = relativeVolume, clip = clip)
+        } catch (e: NetworkAudioSizeException) {
+            // feeds often leave out how long an episode is, or say it wrong
+            if (clip == null) return convert(item, receiver, processed = false)
+            throw NetworkRenderingException(e.message.orEmpty())
+        }
         return Prepared(rendered.file, rendered.mimeType, rendered.durationMs, if (original) summary else rendered.processingSummary) {
             original || snapshotOf(processingSettings.first()) == snapshot && impulse() === ir && rackImpulses() == impulses
         }

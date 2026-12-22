@@ -56,6 +56,7 @@ object ProcessedNetworkRenderer {
         rack = ProcessingRack(),
     )
 
+    /** Throws [NetworkAudioSizeException] for a song that turns out too long. */
     suspend fun render(
         context: Context,
         mediaItem: MediaItem,
@@ -105,8 +106,8 @@ object ProcessedNetworkRenderer {
                     throw cancelled
                 } catch (failure: NetworkRenderingException) {
                     throw failure
-                } catch (_: NetworkAudioSizeException) {
-                    throw NetworkRenderingException("Processed audio exceeds the 512 MB limit.")
+                } catch (failure: NetworkAudioSizeException) {
+                    throw failure
                 } catch (failure: Exception) {
                     throw NetworkSourceCopy.failed(failure, "The track could not be decoded or processed.")
                 } finally {
