@@ -982,9 +982,11 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             val found = runCatching { container.repository.songFor(song.id) }.getOrNull()
                 ?.takeIf { it.album.isNotBlank() } ?: return@launch
             fun fill(s: Song) = s.copy(album = found.album, albumId = s.albumId.ifBlank { found.albumId })
-            songById = songById.mapValues { (id, s) -> if (id == song.id) fill(s) else s }
-            _state.update { st -> st.copy(current = if (st.current.id == song.id) fill(st.current) else st.current,
-                queue = st.queue.map { if (it.id == song.id) fill(it) else it }) }
+            withContext(Dispatchers.Main.immediate) {
+                songById = songById.mapValues { (id, s) -> if (id == song.id) fill(s) else s }
+                _state.update { st -> st.copy(current = if (st.current.id == song.id) fill(st.current) else st.current,
+                    queue = st.queue.map { if (it.id == song.id) fill(it) else it }) }
+            }
         }
     }
 
@@ -1022,8 +1024,10 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                 bitDepth = if (bd > 0) bd else s.bitDepth,
                 bitrateKbps = if (s.bitrateKbps > 0) s.bitrateKbps else br,
             )
-            songById = songById.mapValues { (id, s) -> if (id == song.id) enrich(s) else s }
-            _state.update { st -> if (st.current.id == song.id) st.copy(current = enrich(st.current)) else st }
+            withContext(Dispatchers.Main.immediate) {
+                songById = songById.mapValues { (id, s) -> if (id == song.id) enrich(s) else s }
+                _state.update { st -> if (st.current.id == song.id) st.copy(current = enrich(st.current)) else st }
+            }
         }
     }
 
