@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="network_queue_full">El receptor admite hasta 100 canciones y 512 MB a la vez</string>
+    <string name="network_queue_long">La cola es demasiado larga para este receptor</string>
+</resources>

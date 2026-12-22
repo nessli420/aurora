@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="network_queue_full">The receiver takes up to 100 songs and 512 MB at a time</string>
+    <string name="network_queue_long">The queue is too long for this receiver</string>
+</resources>

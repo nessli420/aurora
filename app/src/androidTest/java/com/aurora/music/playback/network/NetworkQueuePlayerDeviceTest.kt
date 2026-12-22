@@ -7,10 +7,12 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.test.platform.app.InstrumentationRegistry
+import com.aurora.music.R
 import kotlinx.coroutines.*
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.InetAddress
 import java.net.URL
@@ -370,6 +372,265 @@ class NetworkQueuePlayerDeviceTest {
         }
     }
 
+    @Test fun aMissedAnswerOrARefusedCommandDoesNotEndTheSession() = runBlocking {
+        fixture { server, file ->
+            val receiver = FakeReceiver()
+            val errors = mutableListOf<String?>()
+            val player = onMain { NetworkQueuePlayer(receiver, { shared(server, file) }) { _, _, error -> errors += error } }
+            try {
+                onMain { player.setMediaItem(item("first")); player.play() }
+                awaitMain { player.playbackState == Player.STATE_READY && receiver.playing }
+                var misses = 2
+                onMain { receiver.position = 7_000; receiver.statusAction = { if (misses-- > 0) throw IOException("Test timeout.") } }
+                awaitMain("asked again") { player.near(7_000) }
+                assertNull(onMain { player.playerError })
+                onMain { receiver.commandAction = { throw IOException("Test refusal.") }; player.seekTo(9_000) }
+                awaitMain("the refusal is told") { errors.last() == "Test refusal." }
+                awaitMain("and the real position comes back") { player.near(7_000) }
+                assertNull(onMain { player.playerError })
+                assertTrue(onMain { player.playWhenReady } && receiver.playing)
+                onMain { receiver.commandAction = null; player.seekTo(8_000) }
+                awaitMain("forgotten once a command works") { receiver.position == 8_000L && errors.last() == null }
+                onMain { receiver.commandAction = { receiver.commandAction = null; throw IOException("Test refusal.") }; player.pause() }
+                awaitMain("a pause refused while the speaker starts is asked again") { !receiver.playing }
+                assertFalse(onMain { player.playWhenReady })
+            } finally { player.shutdown(); onMain { player.release() } }
+        }
+    }
+
+    @Test fun aSongThatCannotBeSentOrPlayedIsSkipped() = runBlocking {
+        fixture { server, file ->
+            val receiver = FakeReceiver()
+            val skipped = mutableListOf<String>()
+            val player = onMain { NetworkQueuePlayer(receiver, { track ->
+                if (track.mediaId.startsWith("broken")) throw UnplayableSongException("Test format.")
+                shared(server, file)
+            }, skipped = { skipped += it.mediaId }) { _, _, _ -> } }
+            try {
+                onMain { player.setMediaItems(listOf("broken-1", "second", "broken-2", "refused", "last").map { item(it) }); player.play() }
+                awaitMain("first song that works") { receiver.loaded == listOf("second") && receiver.playing }
+                assertEquals(listOf("broken-1"), onMain { skipped.toList() })
+                onMain { receiver.finished = true }
+                awaitMain("the next one that works") { receiver.loaded == listOf("second", "refused") && player.playbackState == Player.STATE_READY }
+                onMain { receiver.failed = true }
+                awaitMain("after the receiver gave up on one") { receiver.loaded.last() == "last" && player.playbackState == Player.STATE_READY }
+                assertEquals(listOf("broken-1", "broken-2", "refused"), onMain { skipped.toList() })
+                assertNull(onMain { player.playerError })
+                onMain { player.setMediaItem(item("broken-3")) }
+                awaitMain("nothing left to play") { player.playerError?.message == "Test format." }
+            } finally { player.shutdown(); onMain { player.release() } }
+            assertEquals(0, server.stats.activeGrants)
+        }
+    }
+
+    @Test fun theNextSongIsMadeReadyWhileThisOnePlays() = runBlocking {
+        fixture { server, file ->
+            val receiver = FakeReceiver()
+            val rendered = mutableListOf<String>()
+            val player = onMain { NetworkQueuePlayer(receiver, { rendered += it.mediaId; shared(server, file) }) { _, _, _ -> } }
+            try {
+                onMain { player.setMediaItems(listOf(item("first"), item("second"), item("third"))); player.play() }
+                awaitMain { player.playbackState == Player.STATE_READY && receiver.playing }
+                delay(1_600)
+                assertEquals("not for a song that may only be skipped through", listOf("first"), onMain { rendered.toList() })
+                onMain { receiver.position = 6_000 }
+                awaitMain("next song") { rendered == listOf("first", "second") && server.stats.activeGrants == 2 }
+                onMain { player.moveMediaItem(2, 1) }
+                awaitMain("another one took its place") { rendered == listOf("first", "second", "third") && server.stats.activeGrants == 2 }
+                onMain { receiver.finished = true }
+                awaitMain { receiver.loaded == listOf("first", "third") && player.playbackState == Player.STATE_READY }
+                assertEquals(3, onMain { rendered.size })
+                assertEquals(1, server.stats.activeGrants)
+            } finally { player.shutdown(); onMain { player.release() } }
+            assertEquals(0, server.stats.activeGrants)
+        }
+    }
+
+    @Test fun aSongThatEndsMovesOnByItselfAndATapDoesNot() = runBlocking {
+        fixture { server, file ->
+            val receiver = FakeReceiver()
+            val reasons = mutableListOf<Int>()
+            val player = onMain { NetworkQueuePlayer(receiver, { shared(server, file) }) { _, _, _ -> } }
+            try {
+                onMain { player.setMediaItems(listOf(item("first"), item("second"), item("third"))); player.play() }
+                awaitMain { player.playbackState == Player.STATE_READY && receiver.playing }
+                onMain {
+                    player.addListener(object : Player.Listener {
+                        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) { reasons += reason }
+                    })
+                    receiver.position = 19_600
+                }
+                awaitMain("past the end between two answers") { player.currentPosition > 20_000 }
+                onMain { receiver.position = 18_000 }
+                awaitMain("an answer that lags behind") { player.near(18_000) }
+                assertEquals("it doesn't start again", emptyList<Int>(), onMain { reasons.toList() })
+                onMain { receiver.finished = true }
+                awaitMain { receiver.loaded.size == 2 && player.playbackState == Player.STATE_READY }
+                assertEquals(listOf(Player.MEDIA_ITEM_TRANSITION_REASON_AUTO), onMain { reasons.toList() })
+                onMain { player.seekToNextMediaItem() }
+                awaitMain { receiver.loaded.size == 3 && player.playbackState == Player.STATE_READY }
+                assertEquals(Player.MEDIA_ITEM_TRANSITION_REASON_SEEK, onMain { reasons.last() })
+                onMain { player.repeatMode = Player.REPEAT_MODE_ONE; receiver.position = 12_000 }
+                awaitMain { player.near(12_000) }
+                onMain { receiver.finished = true }
+                awaitMain { receiver.loaded == listOf("first", "second", "third", "third") && player.playbackState == Player.STATE_READY }
+                assertEquals(listOf(Player.MEDIA_ITEM_TRANSITION_REASON_AUTO, Player.MEDIA_ITEM_TRANSITION_REASON_SEEK,
+                    Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT), onMain { reasons.toList() })
+            } finally { player.shutdown(); onMain { player.release() } }
+        }
+    }
+
+    @Test fun aReceiverStoppedOverThereIsPausedHereAndPlaysOnWhereItWas() = runBlocking {
+        fixture { server, file ->
+            val receiver = FakeReceiver()
+            val player = onMain { NetworkQueuePlayer(receiver, { shared(server, file) }) { _, _, _ -> } }
+            try {
+                onMain { player.setMediaItems(listOf(item("first"), item("second"))); player.play() }
+                awaitMain { player.playbackState == Player.STATE_READY && receiver.playing }
+                onMain { receiver.position = 7_000 }
+                awaitMain { player.near(7_000) }
+                onMain { receiver.stopped = true }
+                awaitMain("paused here too") { !player.playWhenReady }
+                assertEquals(0, onMain { player.currentMediaItemIndex })
+                onMain { player.play() }
+                awaitMain("sent again") { receiver.loaded == listOf("first", "first") && receiver.playing }
+                assertEquals(7_000L, receiver.position)
+            } finally { player.shutdown(); onMain { player.release() } }
+        }
+    }
+
+    @Test fun removingThePlayingSongStartsTheNextOneAtItsBeginningEvenWhenStopIsRefused() = runBlocking {
+        fixture { server, file ->
+            val receiver = FakeReceiver().apply { stopAction = { throw IOException("Test stop refused.") } }
+            val player = onMain { NetworkQueuePlayer(receiver, { shared(server, file) }) { _, _, _ -> } }
+            try {
+                onMain { player.setMediaItems(listOf(item("first"), item("second")), 0, 6_000); player.play() }
+                awaitMain { player.playbackState == Player.STATE_READY && receiver.position == 6_000L }
+                onMain { player.removeMediaItem(0) }
+                awaitMain { receiver.loaded == listOf("first", "second") && player.playbackState == Player.STATE_READY }
+                assertEquals(0L, receiver.position)
+                assertTrue(receiver.playing)
+            } finally { receiver.stopAction = null; player.shutdown(); onMain { player.release() } }
+        }
+    }
+
+    @Test fun aQueueLongerThanAReceiverTakesIsCutAroundTheSongThatPlays() = runBlocking {
+        fixture { server, file ->
+            val receiver = FakeReceiver()
+            val notices = mutableListOf<Int>()
+            val player = onMain { NetworkQueuePlayer(receiver, { shared(server, file) }, notice = { notices += it }) { _, _, _ -> } }
+            try {
+                onMain { player.setMediaItems((0 until 10_050).map { item("$it") }, 10_020, 0); player.play() }
+                awaitMain { player.playbackState == Player.STATE_READY && receiver.loaded == listOf("10020") }
+                onMain {
+                    assertEquals(10_000, player.mediaItemCount)
+                    assertEquals("10049", player.getMediaItemAt(9_999).mediaId)
+                    assertEquals(listOf(R.string.network_queue_long), notices)
+                    player.addMediaItem(item("one more"))
+                }
+                delay(500)
+                assertEquals(10_000, onMain { player.mediaItemCount })
+                assertEquals(2, onMain { notices.size })
+                assertTrue(receiver.playing)
+            } finally { player.shutdown(); onMain { player.release() } }
+        }
+    }
+
+    @Test fun songsAddedToAReceiversOwnQueueAreSentAloneWhileItPlays() = runBlocking {
+        fixture { server, file ->
+            val receiver = FakeQueueReceiver()
+            val rendered = mutableListOf<String>()
+            val player = onMain { NetworkQueuePlayer(receiver, { rendered += it.mediaId; shared(server, file) }) { _, _, _ -> } }
+            fun titles() = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId }
+            try {
+                onMain { player.setMediaItems(listOf(item("first"), item("second"))); player.play() }
+                awaitMain { player.playbackState == Player.STATE_READY && receiver.playing }
+                val sent = receiver.ids
+                onMain { player.addMediaItems(1, listOf(item("next"), item("after"))) }
+                awaitMain("sorted in") { receiver.ids.size == 4 }
+                assertEquals(listOf("first", "second", "next", "after"), onMain { rendered.toList() })
+                assertEquals(listOf("first", "next", "after", "second"), onMain { titles() })
+                assertEquals(sent, listOf(receiver.ids.first(), receiver.ids.last()))
+                assertEquals(1, receiver.loads)
+                assertEquals("the music never stopped", 0, receiver.pauses)
+                assertEquals(0, server.stats.activeGrants)
+                onMain { player.addMediaItem(item("tapped")); player.seekTo(4, 0) }
+                awaitMain("plays as soon as it is there") {
+                    receiver.ids.size == 5 && receiver.index == 4 && receiver.playing && player.playbackState == Player.STATE_READY
+                }
+                assertEquals("tapped", onMain { player.currentMediaItem?.mediaId })
+                assertEquals(1, receiver.loads)
+            } finally { player.shutdown(); onMain { player.release() } }
+        }
+    }
+
+    @Test fun aRequestThatGotLostIsMadeAgainButNotForAnotherQueue() = runBlocking {
+        fixture { server, file ->
+            var lost = true
+            val receiver = FakeQueueReceiver().apply { loadAction = { if (lost) { lost = false; throw IOException("Test loss.") } } }
+            val player = onMain { NetworkQueuePlayer(receiver, { shared(server, file) }) { _, _, _ -> } }
+            try {
+                onMain { player.setMediaItems(listOf(item("first"), item("second"))); player.play() }
+                awaitMain("sent again") { player.playbackState == Player.STATE_READY && receiver.playing }
+                assertNull(onMain { player.playerError })
+                onMain { receiver.reorderAction = { receiver.reorderAction = null; throw IOException("Test loss.") }; player.moveMediaItem(1, 0) }
+                awaitMain("lost on the way") { receiver.reorderAction == null }
+                onMain { player.setMediaItems(listOf(item("new"), item("other"))) }
+                awaitMain("the new queue plays") {
+                    receiver.loadedTitles == listOf("new", "other") && receiver.playing && player.playbackState == Player.STATE_READY
+                }
+                assertEquals(0, receiver.index)
+                assertEquals(0, server.stats.activeGrants)
+            } finally { player.shutdown(); onMain { player.release() } }
+        }
+    }
+
+    @Test fun anOlderReceiverGetsTheAddedSongsWhenTheyAreUp() = runBlocking {
+        fixture { server, file ->
+            val receiver = FakeQueueReceiver().apply { appendable = false }
+            val player = onMain { NetworkQueuePlayer(receiver, { shared(server, file) }) { _, _, _ -> } }
+            try {
+                onMain { player.setMediaItems(listOf(item("first"))); player.play() }
+                awaitMain { player.playbackState == Player.STATE_READY && receiver.playing }
+                onMain { player.addMediaItem(item("added")) }
+                delay(1_600)
+                assertEquals(1, receiver.loads)
+                assertEquals(0, receiver.pauses)
+                assertEquals(2, onMain { player.mediaItemCount })
+                onMain { receiver.finished = true }
+                awaitMain("the longer queue") { receiver.loads == 2 && receiver.playing && player.playbackState == Player.STATE_READY }
+                assertEquals(2, receiver.ids.size)
+                assertEquals(1, receiver.index)
+                assertEquals("added", onMain { player.currentMediaItem?.mediaId })
+            } finally { player.shutdown(); onMain { player.release() } }
+        }
+    }
+
+    @Test fun moreSongsThanAReceiverKeepsLeaveItsQueueAlone() = runBlocking {
+        fixture { server, file ->
+            val receiver = FakeQueueReceiver()
+            val notices = mutableListOf<Int>()
+            val player = onMain { NetworkQueuePlayer(receiver, { shared(server, file) }, notice = { notices += it }) { _, _, _ -> } }
+            try {
+                onMain { player.setMediaItems((1..99).map { item("song-$it") }); player.play() }
+                awaitMain { player.playbackState == Player.STATE_READY && receiver.playing }
+                onMain { player.addMediaItems(listOf(item("one"), item("two"))) }
+                delay(600)
+                assertEquals(99, onMain { player.mediaItemCount })
+                assertEquals(listOf(R.string.network_queue_full), onMain { notices.toList() })
+                onMain { player.setMediaItems((0..100).map { item("other-$it") }) }
+                delay(600)
+                assertEquals("song-1", onMain { player.getMediaItemAt(0).mediaId })
+                assertFalse(onMain { player.queueRejected })
+                onMain { player.addMediaItem(item("last")) }
+                awaitMain("the last one that fits") { receiver.ids.size == 100 }
+                assertNull(onMain { player.playerError })
+                assertEquals(1, receiver.loads)
+                assertEquals(0, receiver.pauses)
+            } finally { player.shutdown(); onMain { player.release() } }
+        }
+    }
+
     private class FakeQueueReceiver : NetworkReceiver {
         override val name = "Queue receiver"
         override val kind = "Aurora"
@@ -383,29 +644,41 @@ class NetworkQueuePlayerDeviceTest {
         var finished = false
         var loads = 0
         var loadedTitles = emptyList<String>()
+        var loadAction: (suspend () -> Unit)? = null
         var statusAction: (suspend () -> Unit)? = null
         var reorderAction: (suspend () -> Unit)? = null
+        var appendable = true
+        var pauses = 0
         val captured = mutableListOf<ByteArray>()
-        override suspend fun load(item: MediaItem, media: NetworkMedia, positionMs: Long) = error("Expected whole queue")
-        override suspend fun loadQueue(items: List<ReceiverQueueItem>, index: Int, positionMs: Long, repeatMode: Int) {
-            for (entry in items) captured += withContext(Dispatchers.IO) {
+        private val stock = mutableSetOf<String>()
+        private suspend fun download(entry: ReceiverQueueItem) {
+            captured += withContext(Dispatchers.IO) {
                 val connection = URL(entry.media.url).openConnection() as HttpURLConnection
                 connection.connectTimeout = 2_000; connection.readTimeout = 2_000
                 try { connection.inputStream.use { it.readBytes() } } finally { connection.disconnect() }
             }
+        }
+        override suspend fun load(item: MediaItem, media: NetworkMedia, positionMs: Long) = error("Expected whole queue")
+        override suspend fun loadQueue(items: List<ReceiverQueueItem>, index: Int, positionMs: Long, repeatMode: Int) {
+            loadAction?.invoke()
+            for (entry in items) download(entry)
+            stock.clear()
             ids = items.map { it.uid }
             loadedTitles = items.map { it.item.mediaMetadata.title.toString() }
             this.index = index; position = positionMs; this.repeatMode = repeatMode
             playing = false; finished = false; loads++
         }
-        override suspend fun playing(value: Boolean) { playing = value }
+        override suspend fun canAppend() = appendable
+        override suspend fun append(item: ReceiverQueueItem) { check(appendable); download(item); stock += item.uid }
+        override suspend fun playing(value: Boolean) { if (playing && !value) pauses++; playing = value }
         override suspend fun seek(positionMs: Long) { position = positionMs; finished = false }
         override suspend fun seekTo(positionMs: Long, index: Int?) {
             if (index != null) { check(index in ids.indices); this.index = index }
             seek(positionMs)
         }
         override suspend fun reorder(ids: List<String>) {
-            check(ids.distinct().size == ids.size && ids.all { it in this.ids })
+            check(ids.distinct().size == ids.size && ids.all { it in this.ids || it in stock })
+            stock.removeAll(ids.toSet())
             val current = this.ids.getOrNull(index)
             this.ids = ids
             index = ids.indexOf(current).takeIf { it >= 0 } ?: index.coerceAtMost((ids.size - 1).coerceAtLeast(0))
@@ -435,11 +708,15 @@ class NetworkQueuePlayerDeviceTest {
         var playing = false
         var position = 0L
         var finished = false
+        var failed = false
+        var stopped = false
         var buffering = false
         var closed = false
         var level = .27f
         var loadAction: (suspend () -> Unit)? = null
         var statusAction: (suspend () -> Unit)? = null
+        var commandAction: (suspend () -> Unit)? = null
+        var stopAction: (suspend () -> Unit)? = null
         val loaded = mutableListOf<String>()
         val captured = mutableListOf<ByteArray>()
         val volumeWrites = mutableListOf<Float>()
@@ -456,18 +733,18 @@ class NetworkQueuePlayerDeviceTest {
             }
             loadAction?.invoke()
             captured.add(bytes); loaded.add(item.mediaId); events.add("load")
-            position = positionMs; finished = false
+            position = positionMs; finished = false; failed = false; stopped = false
         }
-        override suspend fun playing(value: Boolean) { playing = value; events.add(if (value) "play" else "pause") }
-        override suspend fun seek(positionMs: Long) { position = positionMs; seeks.add(positionMs) }
+        override suspend fun playing(value: Boolean) { commandAction?.invoke(); playing = value; events.add(if (value) "play" else "pause") }
+        override suspend fun seek(positionMs: Long) { commandAction?.invoke(); position = positionMs; seeks.add(positionMs) }
         override suspend fun volume(value: Float) { check(volumeSupported); level = value; volumeWrites.add(value) }
         override suspend fun status(): NetworkReceiverState {
             val snapshot = NetworkReceiverState(playing && !buffering, position, 20_000, finished,
-                level.takeIf { volumeSupported }, playing, buffering)
+                level.takeIf { volumeSupported }, playing, buffering, failed = failed, stopped = stopped)
             statusAction?.invoke()
             return snapshot
         }
-        override suspend fun stop() { playing = false; events.add("stop") }
+        override suspend fun stop() { stopAction?.invoke(); playing = false; events.add("stop") }
         override fun close() { closed = true }
     }
 
@@ -486,6 +763,9 @@ class NetworkQueuePlayerDeviceTest {
         try { ScopedMediaServer().use { server -> server.start(InetAddress.getByName("127.0.0.1")); block(server, file) } }
         finally { file.delete() }
     }
+
+    // the position runs on between two answers while it plays
+    private fun Player.near(positionMs: Long) = currentPosition in positionMs..positionMs + 1_500
 
     private suspend fun <T> onMain(block: () -> T): T = withContext(Dispatchers.Main.immediate) { block() }
     private suspend fun awaitMain(stage: String = "condition", condition: () -> Boolean) {

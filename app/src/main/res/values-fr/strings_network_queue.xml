@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="network_queue_full">Le récepteur accepte jusqu’à 100 titres et 512 Mo à la fois</string>
+    <string name="network_queue_long">La file d’attente est trop longue pour ce récepteur</string>
+</resources>

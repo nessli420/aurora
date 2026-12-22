@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="network_queue_full">Der Empfänger nimmt höchstens 100 Titel und 512 MB auf einmal an</string>
+    <string name="network_queue_long">Die Warteschlange ist zu lang für diesen Empfänger</string>
+</resources>

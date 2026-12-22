@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="network_queue_full">Il ricevitore accetta fino a 100 brani e 512 MB alla volta</string>
+    <string name="network_queue_long">La coda è troppo lunga per questo ricevitore</string>
+</resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="network_queue_full">接收器一次最多接收 100 首歌曲和 512 MB</string>
+    <string name="network_queue_long">队列太长，此接收器无法容纳</string>
+</resources>

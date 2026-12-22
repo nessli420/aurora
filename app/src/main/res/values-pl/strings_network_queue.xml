@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="network_queue_full">Odbiornik przyjmuje naraz do 100 utworów i 512 MB</string>
+    <string name="network_queue_long">Kolejka jest za długa dla tego odbiornika</string>
+</resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="network_queue_full">रिसीवर एक बार में अधिकतम 100 गाने और 512 MB लेता है</string>
+    <string name="network_queue_long">कतार इस रिसीवर के लिए बहुत लंबी है</string>
+</resources>

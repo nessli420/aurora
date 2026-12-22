@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="network_queue_full">Alıcı aynı anda en fazla 100 şarkı ve 512 MB alır</string>
+    <string name="network_queue_long">Sıra bu alıcı için çok uzun</string>
+</resources>

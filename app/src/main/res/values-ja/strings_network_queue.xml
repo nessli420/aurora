@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="network_queue_full">レシーバーが一度に受け取れるのは最大 100 曲、512 MB までです</string>
+    <string name="network_queue_long">キューが長すぎて、このレシーバーでは扱えません</string>
+</resources>

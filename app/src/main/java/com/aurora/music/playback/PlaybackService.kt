@@ -989,20 +989,23 @@ class PlaybackService : MediaLibraryService() {
             is NetworkTarget.Dlna -> DlnaNetworkReceiver(target.renderer)
             is NetworkTarget.Aurora -> AuroraNetworkReceiver(target.renderer)
             NetworkTarget.Cast -> {
-                val cp = castPlayer ?: return
+                if (castPlayer == null) return
                 val castSession = runCatching { com.google.android.gms.cast.framework.CastContext.getSharedInstance(this)
                     .sessionManager.currentCastSession }.getOrNull()
                 val host = castSession?.castDevice?.inetAddress?.hostAddress
                 if (host.isNullOrBlank()) {
                     container.networkOutput.update { it.copy(error = "The Cast receiver address is unavailable.") }; return
                 }
-                CastNetworkReceiver(cp, host, castSession)
+                CastNetworkReceiver(host, castSession)
             }
         }
         player.stop()
         val processed = target != NetworkTarget.Cast || container.networkOutput.state.value.processedCast
         networkOriginalStream = !processed || receiver.kind == "Aurora"
-        val remote = NetworkQueuePlayer(receiver, render = { item -> networkMedia.prepare(item, receiver, processed) }) { preparing, detail, error ->
+        val remote = NetworkQueuePlayer(receiver, render = { item -> networkMedia.prepare(item, receiver, processed) },
+            skipped = { item -> container.report(com.aurora.music.localization.appString(com.aurora.music.R.string.playback_song_skipped,
+                item.mediaMetadata.title?.toString().orEmpty())) },
+            notice = { container.report(com.aurora.music.localization.appString(it)) }) { preparing, detail, error ->
             if (networkPlayer?.receiver === receiver) container.networkOutput.update {
                 it.copy(preparing = preparing, detail = detail, error = error)
             }

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="network_queue_full">De ontvanger neemt maximaal 100 nummers en 512 MB tegelijk aan</string>
+    <string name="network_queue_long">De wachtrij is te lang voor deze ontvanger</string>
+</resources>
