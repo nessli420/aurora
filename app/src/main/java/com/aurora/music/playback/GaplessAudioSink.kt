@@ -112,7 +112,18 @@ class GaplessAudioSink(
         staging = ByteBuffer.allocateDirect(BLOCK_FRAMES * channels * bytes).order(ByteOrder.LITTLE_ENDIAN).apply { limit(0) }
     }
 
-    override fun handleBuffer(buffer: ByteBuffer, presentationTimeUs: Long, encodedAccessUnitCount: Int): Boolean {
+    // the sinks below open the next format, or a dac after a seek, while they play. renderers expect a
+    // ConfigurationException only from configure: from anywhere else it ends the app instead of the song
+    private inline fun <T> orWriteFailure(block: () -> T): T = try { block() } catch (failure: AudioSink.ConfigurationException) {
+        throw AudioSink.WriteException(-1, failure.format, false).apply { initCause(failure) }
+    }
+
+    override fun handleBuffer(buffer: ByteBuffer, presentationTimeUs: Long, encodedAccessUnitCount: Int): Boolean =
+        orWriteFailure { feed(buffer, presentationTimeUs, encodedAccessUnitCount) }
+
+    override fun playToEndOfStream() = orWriteFailure { finish() }
+
+    private fun feed(buffer: ByteBuffer, presentationTimeUs: Long, encodedAccessUnitCount: Int): Boolean {
         if (inert) return super.handleBuffer(buffer, presentationTimeUs, encodedAccessUnitCount)
         if (pending != null) {
             finishBoundary(presentationTimeUs)
@@ -201,7 +212,7 @@ class GaplessAudioSink(
         anchorPending = true
     }
 
-    override fun playToEndOfStream() {
+    private fun finish() {
         if (inert) return super.playToEndOfStream()
         finishBoundary(C.TIME_UNSET)
         if (pending != null) {

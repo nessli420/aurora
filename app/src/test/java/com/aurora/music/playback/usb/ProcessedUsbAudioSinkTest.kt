@@ -5,6 +5,7 @@ import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.exoplayer.audio.AudioSink
+import com.aurora.music.playback.GaplessAudioSink
 import com.aurora.music.playback.PrecisionBlockProcessor
 import com.aurora.music.playback.engine.OutputRatePolicy
 import org.junit.Assert.*
@@ -66,11 +67,40 @@ class ProcessedUsbAudioSinkTest {
         } finally { sink.reset() }
     }
 
+    @Test fun aDacThatIsGoneAfterASeekFailsTheSongAndNotTheApp() {
+        for (inert in listOf(false, true)) {
+            var opened = 0
+            val sink = GaplessAudioSink(sink(Android(), allowed = false) { if (opened++ > 0) error("The USB DAC is gone.") else Dac() }, { 0 }, inert)
+            try {
+                sink.configure(format(), 0, null); sink.play()
+                feed(sink, pcm(9_600, 1), 0)
+                sink.flush()
+                val failure = assertThrows(AudioSink.WriteException::class.java) { feed(sink, pcm(9_600, 2), 0) }
+                assertEquals("The USB DAC is gone.", failure.cause?.message)
+                sink.reset()
+                // renderers know what to do with this one while they configure
+                assertThrows(AudioSink.ConfigurationException::class.java) { sink.configure(format(), 0, null) }
+            } finally { sink.reset() }
+        }
+    }
+
+    @Test fun anOutputThatRefusesTheNextFormatFailsTheSongAndNotTheApp() {
+        for (atEnd in listOf(false, true)) {
+            val sink = GaplessAudioSink(Android(refused = 96_000).delegate, { 0 })
+            sink.configure(format(), 0, null); sink.play()
+            feed(sink, pcm(9_600, 1), 0)
+            sink.configure(format(96_000), 0, null)
+            assertThrows(AudioSink.WriteException::class.java) {
+                if (atEnd) sink.playToEndOfStream() else feed(sink, pcm(9_600, 2), 200_000)
+            }
+        }
+    }
+
     private fun sink(android: Android, allowed: Boolean, factory: () -> UsbPcmTransport) =
         ProcessedUsbAudioSink(android.delegate, UsbGraphProcessor(PrecisionBlockProcessor(), { OutputRatePolicy() }), factory, allowed)
 
-    private fun format() = Format.Builder().setSampleMimeType(MimeTypes.AUDIO_RAW)
-        .setPcmEncoding(C.ENCODING_PCM_24BIT).setChannelCount(2).setSampleRate(48_000).build()
+    private fun format(rate: Int = 48_000) = Format.Builder().setSampleMimeType(MimeTypes.AUDIO_RAW)
+        .setPcmEncoding(C.ENCODING_PCM_24BIT).setChannelCount(2).setSampleRate(rate).build()
 
     private fun pcm(frames: Int, seed: Int): ByteBuffer = ByteBuffer.allocate(frames * 6).apply {
         repeat(frames * 2) { i -> val value = seed * 100_000 + i; repeat(3) { put((value shr (8 * it)).toByte()) } }
@@ -96,14 +126,15 @@ class ProcessedUsbAudioSinkTest {
         override fun close() = Unit
     }
 
-    /** android's own output */
-    private class Android {
+    /** android's own output; refuses one sample rate if asked to */
+    private class Android(private val refused: Int = 0) {
         val samples = ByteArrayOutputStream()
         var playing = false
         private var ended = false
         val delegate = Proxy.newProxyInstance(AudioSink::class.java.classLoader, arrayOf(AudioSink::class.java)) { _, method, arguments ->
             when (method.name) {
-                "configure" -> { ended = false; null }
+                "configure" -> { val format = arguments[0] as Format; ended = false
+                    if (format.sampleRate == refused) throw AudioSink.ConfigurationException("refused", format) else null }
                 "handleBuffer" -> { val input = arguments[0] as ByteBuffer; samples.write(ByteArray(input.remaining()).also(input::get)); true }
                 "play" -> { playing = true; null }
                 "pause" -> { playing = false; null }
