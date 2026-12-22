@@ -16,6 +16,8 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertSame
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -50,10 +52,13 @@ class AccountSwitchTest {
                     try {
                         model.load("playlist", "7")
                         assertEquals("mara", shown())
+                        val suggestions = model.suggestions("7", 5)
+                        assertSame(suggestions, model.suggestions("7", 5))
                         container.switchSession(account("alex"))
                         withTimeout(10_000) { container.accountEpoch.first { it > epoch } }
                         model.load("playlist", "7")
                         assertEquals("alex", withTimeout(10_000) { model.state.first { it.data?.info?.title == "alex" } }.data?.info?.title)
+                        assertNotSame(suggestions, model.suggestions("7", 5))
                     } finally { model.viewModelScope.cancel() }
                 }
             }

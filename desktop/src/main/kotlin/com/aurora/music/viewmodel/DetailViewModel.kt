@@ -70,6 +70,7 @@ class DetailViewModel(private val container: DesktopContainer) : ViewModel() {
         val key = "${container.accountEpoch.value}/$kind/$id"
         if (key == loadedKey) return
         loadedKey = key
+        shelf = null
         fetch(kind, id)
     }
 
