@@ -3,6 +3,7 @@ package com.aurora.music.playback
 import com.aurora.music.localization.appString
 import com.aurora.music.R
 
+import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -33,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.util.UnstableApi
 import com.aurora.music.AuroraApplication
 import com.aurora.music.ui.theme.AuroraTheme
@@ -56,6 +58,12 @@ class AlarmActivity : ComponentActivity() {
                     android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON or
                     android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON,
             )
+        }
+        volumeControlStream = AudioManager.STREAM_ALARM
+        lifecycleScope.launch {
+            // ended with some other control, or only its notification was left
+            AlarmState.on.first { !it }
+            dismiss(disableDaily = false)
         }
         val container = (application as AuroraApplication).container
         setContent {

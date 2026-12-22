@@ -297,6 +297,23 @@ class AlarmPlaybackDeviceTest {
         await("Undo leads back to the evening") { queue(controller) == evening && main { controller.currentMediaItemIndex == 1 && !controller.playWhenReady } }
     }
 
+    @Test fun theWakeUpScreenOpensOverAuroraWhileThePhoneRings() {
+        val lifecycle = PrecisionPlaybackDeviceTest()
+        lifecycle.keepTargetForegroundForAudioFocus()
+        val screens = instrumentation.addMonitor(AlarmActivity::class.java.name, null, false)
+        try {
+            withFixture(empty = true) { _, _ ->
+                startPhonesSound()
+                val screen = requireNotNull(instrumentation.waitForMonitorWithTimeout(screens, 8_000)) { "No way to end it on the screen" }
+                pressHeadsetButton()
+                await("it closes with the alarm") { screen.isFinishing || screen.isDestroyed }
+            }
+        } finally {
+            instrumentation.removeMonitor(screens)
+            lifecycle.removeFixturesAndFinishActivity()
+        }
+    }
+
     private fun savedIds() = container.queueStore.get(container.currentAccountKey())?.tracks.orEmpty().map { it.id }
 
     // Android gives music of one's own the audio focus only while the app is visible

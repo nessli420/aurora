@@ -18,11 +18,17 @@ import androidx.compose.ui.Modifier
 import com.aurora.music.ui.layout.LocalWindowLayout
 import com.aurora.music.ui.layout.WindowLayout
 import com.aurora.music.ui.layout.isLargeDisplay
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.aurora.music.ui.AuroraApp
 import com.aurora.music.ui.theme.AuroraTheme
+import com.aurora.music.playback.AlarmActivity
+import com.aurora.music.playback.AlarmState
 import com.aurora.music.playback.MediaSearchRequest
 import com.aurora.music.viewmodel.PlayerViewModel
+import kotlinx.coroutines.launch
 
 typealias MainActivity = AuroraActivity
 
@@ -46,6 +52,12 @@ class AuroraActivity : AppCompatActivity() {
         com.aurora.music.localization.AppStrings.useConfiguration(resources.configuration)
         handleAuthRedirect(intent)
         if (savedInstanceState == null) { handleMediaSearch(intent); handleOpenPlayer(intent) }
+        // the phone's alarm sound has no song to pause here, and its notification may not be allowed
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                AlarmState.rings.collect { if (it) startActivity(Intent(this@AuroraActivity, AlarmActivity::class.java)) }
+            }
+        }
         setContent {
             // first read is here, at first composition, so the container builds while the window comes up
             val uiPrefs by (application as AuroraApplication).container.uiPrefs.collectAsStateWithLifecycle()
