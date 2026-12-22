@@ -20,6 +20,7 @@ import com.aurora.music.ui.components.EmptyState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aurora.music.AuroraApplication
 import com.aurora.music.data.ProcessingRack
+import com.aurora.music.util.parseDecimal
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -83,7 +84,7 @@ fun ExtensionsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onRack: 
                                 OutlinedTextField(value, { value = it }, label = { Text(field.label) }, singleLine = true,
                                     modifier = Modifier.fillMaxWidth(), enabled = !busy)
                                 TextButton(onClick = { run {
-                                    manager.updateSetting(entry.component, field.id, value.toDoubleOrNull() ?: error(appString(R.string.text_enter_a_number_12f340))).getOrThrow()
+                                    manager.updateSetting(entry.component, field.id, parseDecimal(value) ?: error(appString(R.string.text_enter_a_number_12f340))).getOrThrow()
                                     message = appString(R.string.text_setting_saved_ac1563)
                                 } }, enabled = !busy) { Text(appString(R.string.text_save_e7ced9, field.label)) }
                             }

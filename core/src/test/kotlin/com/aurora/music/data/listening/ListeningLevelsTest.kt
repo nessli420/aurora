@@ -105,6 +105,14 @@ class ListeningLevelsTest {
         assertTrue(runCatching { ListeningMath.parseVolumeCurve("10:50%") }.isFailure)
     }
 
+    @Test fun volumeCurveParserReadsDecimalCommasWithoutLosingCommaSeparatedPoints() {
+        val decimals = listOf(VolumeCalibration(1, -40.5), VolumeCalibration(3, -20.0))
+        for (text in listOf("1=-40,5\n3=-20", "1=-40,5; 3=-20,", "1=-40.5,3=-20", "1=-40,5, 3 = -20,0", "1=-40,5,\n3=-20", "١=-٤٠٫٥\n٣=-٢٠"))
+            assertEquals(text, decimals, ListeningMath.parseVolumeCurve(text))
+        assertEquals(listOf(VolumeCalibration(1, -40.0), VolumeCalibration(3, -20.0)), ListeningMath.parseVolumeCurve("1=-40,3=-20"))
+        for (text in listOf("1=-40,5,5", "1=-40,x", "1=", "=-40", "1,5=-40")) assertTrue(text, runCatching { ListeningMath.parseVolumeCurve(text) }.isFailure)
+    }
+
     private fun available(profile: ListeningProfile, observation: ListeningObservation) =
         ListeningMath.estimate(profile, observation, 1L) as ListeningEstimate.Available
     private fun assertUnavailable(profile: ListeningProfile, observation: ListeningObservation) =

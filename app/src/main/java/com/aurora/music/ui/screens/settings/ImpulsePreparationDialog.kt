@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.aurora.music.data.ir.*
+import com.aurora.music.util.parseDecimal
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -48,7 +49,7 @@ internal fun ImpulsePreparationDialog(entry: ImpulseLibraryEntry, onDismiss: () 
     val frames = entry.sourceMetadata.frames
     val startFrame = start.toIntOrNull()
     val endFrame = end.toIntOrNull()
-    val delayMs = delay.toDoubleOrNull()?.takeIf { it.isFinite() && it in 0.0..1000.0 }
+    val delayMs = parseDecimal(delay)?.takeIf { it in 0.0..1000.0 }
     val options = if (startFrame != null && endFrame != null && delayMs != null && startFrame in 0 until frames && endFrame in startFrame + 1..frames) {
         ImpulsePreparation(startFrame, endFrame, if (normalize) ImpulseNormalization.PEAK_MINUS_1_DB else ImpulseNormalization.NONE,
             minimumPhase, (delayMs * entry.sourceMetadata.sampleRate / 1000.0).roundToInt())

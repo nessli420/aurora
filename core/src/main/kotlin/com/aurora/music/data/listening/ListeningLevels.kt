@@ -4,6 +4,7 @@ import com.aurora.music.data.PcmLevels
 import com.aurora.music.data.routes.OutputDeviceCategory
 import com.aurora.music.data.routes.ProcessingRouteKind
 import com.aurora.music.data.routes.RouteObservation
+import com.aurora.music.util.parseDecimal
 import kotlin.math.log10
 import kotlin.math.sqrt
 
@@ -136,10 +137,13 @@ object ListeningMath {
             profile.uncertaintyDb, observation.timestampMillis)
     }
 
-    fun parseVolumeCurve(text: String): List<VolumeCalibration> = text.split(',', ';', '\n').filter { it.isNotBlank() }.map { token ->
+    fun parseVolumeCurve(text: String): List<VolumeCalibration> = text.split(pointSeparator).filter { it.isNotBlank() }.map { token ->
         val pair = token.trim().split('=')
         require(pair.size == 2) { "Use index=dB for each volume point." }
         VolumeCalibration(pair[0].trim().toIntOrNull() ?: error("Invalid volume index."),
-            pair[1].trim().toDoubleOrNull() ?: error("Invalid volume attenuation."))
+            parseDecimal(pair[1]) ?: error("Invalid volume attenuation."))
     }
+
+    // a comma starts a new point only when another index follows it, otherwise it is the decimal mark
+    private val pointSeparator = Regex(";|\n|,(?=\\s*\\p{Nd}+\\s*=)")
 }

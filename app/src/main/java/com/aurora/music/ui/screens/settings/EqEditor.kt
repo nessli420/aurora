@@ -84,6 +84,7 @@ import com.aurora.music.playback.DspBand
 import com.aurora.music.playback.DspCoeffBuilder
 import com.aurora.music.playback.GraphicLayout
 import com.aurora.music.playback.engine.PrecisionDspCoeffBuilder
+import com.aurora.music.util.parseDecimal
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -446,27 +447,29 @@ private fun ParamControl(label: String, value: Float, allowed: ClosedFloatingPoi
         return if (log) ln(c / slider.start) / ln(slider.endInclusive / slider.start) else (c - slider.start) / (slider.endInclusive - slider.start)
     }
     fun valueAt(p: Float) = if (log) slider.start * (slider.endInclusive / slider.start).pow(p) else slider.start + p * (slider.endInclusive - slider.start)
+    var text by remember { mutableStateOf(format(value)) }
+    // the field keeps what is typed while it has the focus, so the slider and the buttons fill it in themselves
+    fun set(next: Float) { text = format(next); onChange(next) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-            NumberField(value, allowed, format) { onChange(round(it)) }
+            NumberField(text, { text = it }, value, allowed, format) { onChange(round(it)) }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Slider(position(value), { onChange(round(valueAt(it))) }, Modifier.weight(1f))
-            IconButton(onClick = { onChange(round(step(value, -1)).coerceIn(allowed)) }) { Icon(Icons.Filled.Remove, appString(R.string.eq_decrease, label)) }
-            IconButton(onClick = { onChange(round(step(value, 1)).coerceIn(allowed)) }) { Icon(Icons.Filled.Add, appString(R.string.eq_increase, label)) }
+            Slider(position(value), { set(round(valueAt(it))) }, Modifier.weight(1f))
+            IconButton(onClick = { set(round(step(value, -1)).coerceIn(allowed)) }) { Icon(Icons.Filled.Remove, appString(R.string.eq_decrease, label)) }
+            IconButton(onClick = { set(round(step(value, 1)).coerceIn(allowed)) }) { Icon(Icons.Filled.Add, appString(R.string.eq_increase, label)) }
         }
     }
 }
 
 @Composable
-private fun NumberField(value: Float, allowed: ClosedFloatingPointRange<Float>, format: (Float) -> String, onChange: (Float) -> Unit) {
-    var text by remember { mutableStateOf(format(value)) }
+private fun NumberField(text: String, onText: (String) -> Unit, value: Float, allowed: ClosedFloatingPointRange<Float>, format: (Float) -> String, onChange: (Float) -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val focus = LocalFocusManager.current
-    LaunchedEffect(value, focused) { if (!focused) text = format(value) }
-    fun parse(input: String) = input.trim().replace(',', '.').toFloatOrNull()?.takeIf { it.isFinite() && it in allowed }
-    OutlinedTextField(text, { input -> text = input; parse(input)?.let(onChange) },
+    LaunchedEffect(value, focused) { if (!focused) onText(format(value)) }
+    fun parse(input: String) = parseDecimal(input)?.toFloat()?.takeIf { it in allowed }
+    OutlinedTextField(text, { input -> onText(input); parse(input)?.let(onChange) },
         modifier = Modifier.width(128.dp).onFocusChanged { focused = it.isFocused },
         singleLine = true, isError = parse(text) == null,
         textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center),

@@ -19,6 +19,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.aurora.music.data.tuning.*
+import com.aurora.music.util.parseDecimal
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -117,8 +118,7 @@ internal fun TuningFitSettingsDialog(project: TuningProject, onDismiss: () -> Un
         scope.launch {
           try {
            val next = withContext(Dispatchers.Default) {
-            fun number(key: String): Double = submitted.getValue(key).replace(',', '.').toDoubleOrNull()
-                ?.takeIf { it.isFinite() } ?: throw IllegalArgumentException(appString(R.string.text_enter_a_finite_number_for_every_setting_49042c))
+            fun number(key: String): Double = parseDecimal(submitted.getValue(key)) ?: throw IllegalArgumentException(appString(R.string.text_enter_a_finite_number_for_every_setting_49042c))
             fun integer(key: String): Int = submitted.getValue(key).toIntOrNull() ?: throw IllegalArgumentException(appString(R.string.text_use_whole_numbers_for_sample_rate_and_band_budget_c979ce))
             val next = TuningFitConfig(integer("rate"), integer("bands"), number("low"), number("high"),
                 number("boost"), number("cut"), number("minQ"), number("maxQ"), mode, norm, number("smooth"),

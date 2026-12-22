@@ -34,6 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aurora.music.AuroraApplication
 import com.aurora.music.data.*
 import com.aurora.music.playback.DspCoeffBuilder
+import com.aurora.music.util.parseDecimal
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -522,11 +523,11 @@ internal fun RackBandDialog(band: ParamBand, title: String, onDismiss: () -> Uni
     val filterType = FilterType.fromLegacy(type)
     val custom = filterType == FilterType.CUSTOM_BIQUAD
     var coefficientText by remember { mutableStateOf((band.coefficients ?: listOf(1.0, 0.0, 0.0, 0.0, 0.0)).map(Double::toString)) }
-    val coefficients = coefficientText.map { it.toDoubleOrNull() }
+    val coefficients = coefficientText.map(::parseDecimal)
     val coefficientError = if (custom) runCatching {
         ParamBandCodec.validateCoefficients(coefficients.map { requireNotNull(it) { appString(R.string.text_enter_five_valid_numbers_17625b) } })
     }.exceptionOrNull()?.message else null
-    fun parsed(value: String) = value.replace(',', '.').toFloatOrNull()?.takeIf { it.isFinite() }
+    fun parsed(value: String) = parseDecimal(value)?.toFloat()?.takeIf { it.isFinite() }
     fun valid(value: Float?, original: Float, range: ClosedFloatingPointRange<Float>) = value != null && (value == original || value in range)
     val f = parsed(frequency); val g = parsed(gain); val quality = parsed(q)
     val frequencyValid = valid(f, band.freqHz, 10f..24_000f)

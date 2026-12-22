@@ -25,6 +25,7 @@ import com.aurora.music.data.listening.*
 import com.aurora.music.data.routes.OutputDeviceCategory
 import com.aurora.music.data.routes.ProcessingRouteKind
 import com.aurora.music.data.routes.RouteObservation
+import com.aurora.music.util.parseDecimal
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
@@ -214,7 +215,7 @@ private fun CalibrationEditor(profile: ListeningProfile?, expected: RouteObserva
                     item {
                         Button(onClick = {
                             runCatching {
-                                fun number(value: String, label: String) = value.trim().toDoubleOrNull() ?: error(appString(R.string.text_enter_3ffccb, (label)))
+                                fun number(value: String, label: String) = parseDecimal(value) ?: error(appString(R.string.text_enter_3ffccb, (label)))
                                 ListeningMath.validate(ListeningProfile(profile?.id ?: UUID.randomUUID().toString(), name,
                                     expected.route.key, expected.route.label, number(sensitivity, "sensitivity"), unit,
                                     number(impedance, "impedance"), number(voltage, appString(R.string.text_dac_voltage_e5b76c)), gainName, number(gain, "gain"),
