@@ -201,6 +201,8 @@ compose.desktop {
             modules("java.instrument", "java.management", "java.naming", "java.net.http", "java.sql", "jdk.crypto.ec", "jdk.dynalink", "jdk.httpserver", "jdk.localedata", "jdk.unsupported")
             if (hostWindows) modules("jdk.accessibility")
             if (hostLinux) modules("jdk.security.auth")
+            // reads the certificates installed in windows, see SystemCertificates
+            if (hostWindows) modules("jdk.crypto.mscapi")
             windows {
                 // Tag builds use the public version so Windows can order upgrades across patch releases.
                 // Local rebuilds keep a distinct installer version so they can replace one another.

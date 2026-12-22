@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="server_certificate_untrusted">此设备不信任服务器的证书。请检查地址，或在此设备上安装证书。</string>
+</resources>

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="server_certificate_untrusted">Perangkat ini tidak memercayai sertifikat server. Periksa alamatnya atau pasang sertifikat di perangkat ini.</string>
+</resources>

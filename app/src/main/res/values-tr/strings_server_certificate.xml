@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="server_certificate_untrusted">Bu cihaz sunucunun sertifikasına güvenmiyor. Adresi denetleyin veya sertifikayı bu cihaza yükleyin.</string>
+</resources>

@@ -10,6 +10,8 @@ import com.aurora.music.localization.appString
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.tls.HandshakeCertificates
+import okhttp3.tls.HeldCertificate
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -111,6 +113,20 @@ class AccountAuthenticatorTest {
         assertEquals(appString(R.string.text_can_t_reach_the_server_1371a9), failure { authenticator.subsonic(base, "alice", "pw") })
         assertEquals(appString(R.string.text_server_not_found_check_the_address_24bc0a),
             failure { authenticator.jellyfin("http://aurora-sign-in-test.invalid", "alice", "pw") })
+    }
+
+    @Test fun aCertificateTheSystemDoesNotKnowIsExplained() {
+        MockWebServer().use { secure ->
+            val held = HeldCertificate.Builder().addSubjectAlternativeName(java.net.InetAddress.getByName("localhost").canonicalHostName).build()
+            secure.useHttps(HandshakeCertificates.Builder().heldCertificate(held).build().sslSocketFactory(), false)
+            secure.start()
+            val message = appString(R.string.server_certificate_untrusted)
+            val address = secure.url("/").toString()
+            assertEquals(message, failure { authenticator.subsonic(address, "alice", "pw") })
+            assertEquals(message, failure { authenticator.jellyfin(address, "alice", "pw") })
+            assertEquals(message, failure { authenticator.plex(address, "plex-token") })
+            assertEquals(message, failure { authenticator.signIn(ServerType.AUDIOBOOKSHELF, address, "", "key") })
+        }
     }
 
     @Test fun plexRejectedTokensUseThePlexMessage() {

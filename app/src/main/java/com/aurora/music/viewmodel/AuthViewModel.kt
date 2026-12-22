@@ -20,6 +20,7 @@ import com.aurora.music.data.remote.SpotifyAuth
 import com.aurora.music.data.remote.SpotifyClient
 import com.aurora.music.data.remote.SubsonicClient
 import com.aurora.music.data.remote.appClientInfo
+import com.aurora.music.data.remote.isUntrustedCertificate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -336,6 +337,7 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
             e.code() == 401 -> appString(R.string.text_wrong_username_or_password_85b465)
             else -> appString(R.string.text_server_error_c28ed6, e.code())
         }
-        else -> e.message ?: appString(R.string.text_sign_in_failed_49b78c)
+        else -> if (e.isUntrustedCertificate()) appString(R.string.server_certificate_untrusted)
+            else e.message ?: appString(R.string.text_sign_in_failed_49b78c)
     }
 }

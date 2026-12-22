@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="server_certificate_untrusted">このデバイスはサーバーの証明書を信頼していません。アドレスを確認するか、このデバイスに証明書をインストールしてください。</string>
+</resources>

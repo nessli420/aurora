@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="server_certificate_untrusted">\u2067یہ آلہ سرور کے سرٹیفکیٹ پر بھروسا نہیں کرتا۔ پتہ چیک کریں یا سرٹیفکیٹ اس آلے پر انسٹال کریں۔\u2069</string>
+</resources>

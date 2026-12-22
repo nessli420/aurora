@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="server_certificate_untrusted">यह डिवाइस सर्वर के प्रमाणपत्र पर भरोसा नहीं करता। पता जाँचें या प्रमाणपत्र इस डिवाइस पर इंस्टॉल करें।</string>
+</resources>

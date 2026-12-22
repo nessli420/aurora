@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="server_certificate_untrusted">이 기기가 서버의 인증서를 신뢰하지 않습니다. 주소를 확인하거나 이 기기에 인증서를 설치하세요.</string>
+</resources>

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="server_certificate_untrusted">Dieses Gerät vertraut dem Zertifikat des Servers nicht. Prüfe die Adresse oder installiere das Zertifikat auf diesem Gerät.</string>
+</resources>

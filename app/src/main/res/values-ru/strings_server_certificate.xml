@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="server_certificate_untrusted">Это устройство не доверяет сертификату сервера. Проверьте адрес или установите сертификат на этом устройстве.</string>
+</resources>

@@ -9,6 +9,7 @@ import com.aurora.music.data.remote.PlexClient
 import com.aurora.music.data.remote.PlexException
 import com.aurora.music.data.remote.QuickConnectException
 import com.aurora.music.data.remote.SubsonicClient
+import com.aurora.music.data.remote.isUntrustedCertificate
 import com.aurora.music.localization.appString
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -68,7 +69,8 @@ class AccountAuthenticator(private val clientInfo: ClientInfo) {
             error.code() == 401 -> appString(R.string.text_wrong_username_or_password_85b465)
             else -> appString(R.string.text_server_error_c28ed6, error.code())
         }
-        else -> error.message ?: appString(R.string.text_sign_in_failed_49b78c)
+        else -> if (error.isUntrustedCertificate()) appString(R.string.server_certificate_untrusted)
+            else error.message ?: appString(R.string.text_sign_in_failed_49b78c)
     }
 
     private suspend fun subsonicSession(server: String, username: String, password: String): Session {

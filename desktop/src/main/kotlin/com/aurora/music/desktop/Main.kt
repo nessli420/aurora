@@ -31,6 +31,7 @@ import com.aurora.music.desktop.platform.DesktopRuntime
 import com.aurora.music.desktop.platform.HostPlatform
 import com.aurora.music.desktop.platform.QuitRequests
 import com.aurora.music.desktop.platform.SystemAccent
+import com.aurora.music.desktop.platform.SystemCertificates
 import com.aurora.music.desktop.platform.WindowBackdrop
 import com.aurora.music.desktop.player.DesktopPlayer
 import com.aurora.music.desktop.player.playerDependencies
@@ -95,6 +96,7 @@ fun main() {
     AppLog.d(TAG, "Starting Aurora ${BuildInfo.VERSION_NAME} on Java ${Runtime.version()}${since()}")
     val shown = CompletableDeferred<Unit>()
     com.aurora.music.desktop.web.Chromium.holdUntil(shown)
+    com.aurora.music.data.remote.AuroraHttp.prepare = { SystemCertificates.trustIn(it) }
     val container = DesktopContainer(paths)
     AppLog.d(TAG, "Container built${since()}")
     SingletonImageLoader.setSafe { container.imageLoader }

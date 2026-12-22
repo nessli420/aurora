@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="server_certificate_untrusted">Questo dispositivo non considera attendibile il certificato del server. Controlla l\'indirizzo o installa il certificato su questo dispositivo.</string>
+</resources>

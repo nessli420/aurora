@@ -261,9 +261,9 @@ class PlexClient(
             continuation.invokeOnCancellation { call.cancel() }
             call.enqueue(object : Callback {
                 override fun onFailure(call: Call, e: IOException) {
-                    if (continuation.isActive) continuation.resumeWithException(
-                        PlexException(null, "Could not connect to Plex. Check the server address and your connection."),
-                    )
+                    // the sign-in explains a certificate itself
+                    if (continuation.isActive) continuation.resumeWithException(if (e.isUntrustedCertificate()) e
+                        else PlexException(null, "Could not connect to Plex. Check the server address and your connection."))
                 }
 
                 override fun onResponse(call: Call, response: Response) {
