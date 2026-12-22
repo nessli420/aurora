@@ -53,7 +53,7 @@ fun AuroraRoot(
     LaunchedEffect(hover) { snapshotFlow { hover.value }.collectLatest { delay(if (it == null) 250 else 120); hovered = it } }
     val playing = cover?.takeIf { followPlaying && it.artworkUrl.isNotBlank() }
     val seed = uiPrefs.accentSeed(systemAccent)
-    val target = (hovered ?: playing?.artworkUrl).takeIf { uiPrefs.themeStyle == ThemeStyle.AURORA }
+    val target = (hovered ?: playing?.artworkUrl).takeIf { uiPrefs.themeStyle == ThemeStyle.AURORA || uiPrefs.themeStyle == ThemeStyle.GLASS }
     val tint by rememberDominantColor(target.orEmpty(), if (hovered == null && playing != null) playing.accent else seed)
     // a cover without a palette falls back to the seed, which must stay exact rather than pass through readableAccent
     val playingAccent = tint.takeIf { it != seed }

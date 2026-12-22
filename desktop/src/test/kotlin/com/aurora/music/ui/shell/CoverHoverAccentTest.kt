@@ -12,8 +12,10 @@ import androidx.compose.ui.unit.dp
 import coil3.SingletonImageLoader
 import com.aurora.music.data.AccentMode
 import com.aurora.music.data.ThemeMode
+import com.aurora.music.data.ThemeStyle
 import com.aurora.music.desktop.DesktopContainer
 import com.aurora.music.desktop.platform.DesktopPaths
+import com.aurora.music.desktop.player.PlayerUiState
 import com.aurora.music.desktop.ui.AuroraRoot
 import com.aurora.music.ui.components.coverHover
 import com.aurora.music.ui.testing.EdtScene
@@ -65,5 +67,28 @@ class CoverHoverAccentTest {
             settle(1500)
             assertEquals("a cover with no artwork leaves the accent alone", accent, primary)
         }
+    }
+
+    @Test fun glassTakesItsColourFromThePlayingCoverToo() {
+        val root = Files.createTempDirectory("aurora-glass").toFile()
+        val container = DesktopContainer(DesktopPaths(File(root, "Roaming"), File(root, "Local")))
+        SingletonImageLoader.setUnsafe(container.imageLoader)
+        runBlocking {
+            container.settingsStore.setThemeMode(ThemeMode.DARK)
+            container.settingsStore.setThemeStyle(ThemeStyle.GLASS)
+            container.desktopSettings.setAccentFollowsPlaying(true)
+        }
+        // a song's own accent is made from its id and says nothing about its cover
+        fun primaryWhilePlaying(idAccent: Long): Color {
+            val song = ShellFixtures.queue[2].copy(accentArgb = idAccent)
+            var primary = Color.Unspecified
+            EdtScene(400, 300) {
+                AuroraRoot(container, ShellPlayer(PlayerUiState(current = song, queue = listOf(song)))) { primary = MaterialTheme.colorScheme.primary }
+            }.use { scene ->
+                repeat(100) { Thread.sleep(15); scene.frame(32) }
+            }
+            return primary
+        }
+        assertEquals(primaryWhilePlaying(0xFF22C55E), primaryWhilePlaying(0xFFEF4444))
     }
 }
