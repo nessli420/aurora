@@ -645,6 +645,8 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     // an oauth spotify login gets a new refresh token each time it renews, so a second copy of it would sign the first one out
     private val likeAccounts = LikeAccounts { s -> if (s.type == ServerType.SPOTIFY && s.salt != SpotifyWebBackend.WEB_PLAYER) null else backends.build(s) }
 
+    // the system's network thread asks for this too
+    @Synchronized
     private fun recomputeOffline() {
         // local-files mode never needs the network so it's never offline
         val local = backend?.session?.type == ServerType.LOCAL
