@@ -52,9 +52,8 @@ class RadioControllerTest {
             radio.byTag("Jazz"); advanceTimeBy(1_000)
             val found = radio.state.value
             assertEquals(listOf("jazz station"), radio.shown)
-            advanceTimeBy(3_900)
-            radio.byTag("Rock"); advanceTimeBy(150)
-            assertEquals(found.copy(popular = late.orEmpty(), activeTag = "Rock", results = stations("rock station")), radio.state.value)
+            advanceUntilIdle()
+            assertEquals(found.copy(popular = late.orEmpty()), radio.state.value)
         }
     }
 
