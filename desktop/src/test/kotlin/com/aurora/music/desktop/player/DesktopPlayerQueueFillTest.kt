@@ -1,11 +1,14 @@
 package com.aurora.music.desktop.player
 
+import com.aurora.music.data.Autoplay
 import com.aurora.music.data.DetailData
 import com.aurora.music.data.MediaBackend
 import com.aurora.music.data.MusicRepository
 import com.aurora.music.data.PlaybackReportTarget
 import com.aurora.music.data.PlaybackSourceIdentity
 import com.aurora.music.data.Session
+import com.aurora.music.desktop.audio.EngineEvent
+import com.aurora.music.desktop.audio.EnginePhase
 import com.aurora.music.desktop.audio.PlaybackEngine
 import com.aurora.music.desktop.closeAndJoin
 import com.aurora.music.desktop.DesktopContainer
@@ -16,6 +19,7 @@ import com.aurora.music.foryou.MixKind
 import com.aurora.music.foryou.queueMix
 import com.aurora.music.model.DetailInfo
 import com.aurora.music.model.Song
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -46,7 +50,13 @@ class DesktopPlayerQueueFillTest {
         override fun playbackReportTarget(song: Song): PlaybackReportTarget? = null
         @Volatile var pages = 0
         @Volatile var failsOnceAt = -1
+        // a page that takes until then and has nothing
+        @Volatile var emptyAfter: CompletableDeferred<Unit>? = null
+        override suspend fun radio(seedId: String) = List(12) {
+            Song("r$seedId-$it", "Radio $it", "Artist $it", "", "", 200, streamUrl = "https://music.example/r$it.flac")
+        }
         override suspend fun detailPage(kind: String, id: String, offset: Int): List<Song> {
+            emptyAfter?.let { it.await(); return emptyList() }
             if (offset == failsOnceAt) { failsOnceAt = -1; throw IOException("timeout") }
             return List((TOTAL - offset).coerceIn(0, PAGE)) { song("s${offset + it}") }.also { pages++ }
         }
@@ -107,6 +117,25 @@ class DesktopPlayerQueueFillTest {
             Thread.sleep(20)
         }
         assertEquals(List(TOTAL) { "s$it" }, on { fake.state.value.entries.map { it.song.id } })
+    }
+
+    @Test fun autoplayTakesOverWhenTheMusicEndsBeforeAPageThatNeverComes() {
+        fun await(what: String, check: () -> Boolean) {
+            val deadline = System.currentTimeMillis() + 10_000
+            while (!on(check)) {
+                check(System.currentTimeMillis() < deadline) { "Timed out waiting for $what" }
+                Thread.sleep(20)
+            }
+        }
+        on { player.play(song("first")) }
+        await("autoplay to be on") { fake.state.value.entries.size > 1 }
+        val page = CompletableDeferred<Unit>().also { backend.emptyAfter = it }
+        on { player.playCollection("album", "a1", List(100) { song("s$it") }, 99, TOTAL) }
+        on { fake.phase = EnginePhase.ENDED; fake.publish(); fake.events.tryEmit(EngineEvent.Ended) }
+        Thread.sleep(200)
+        assertEquals("the rest of the album may still come", 100, on { fake.state.value.entries.size })
+        page.complete(Unit)
+        await("autoplay's picks") { fake.state.value.entries.size == 100 + Autoplay.BATCH }
     }
 
     @Test fun aQueueEditStopsTheFillButKeepsWhatItHadFetched() {

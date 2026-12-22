@@ -35,6 +35,7 @@ import com.aurora.music.playback.withExtras
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.C
+import androidx.media3.common.DeviceInfo
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
@@ -280,6 +281,9 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                 // last track has no transition to honour the end-of-track sleep so do it here
                 if (_state.value.sleepEndOfTrack) { controller?.pause(); _state.update { it.copy(sleepEndOfTrack = false) } }
             }
+            // the next page of the list came in after its last song had ended
+            if (events.contains(Player.EVENT_TIMELINE_CHANGED) && player.playbackState == Player.STATE_ENDED && remoteSession == null &&
+                queueFillJob?.isActive == true && player.hasNextMediaItem()) goOnFromEnd(player, player.nextMediaItemIndex)
         }
 
         override fun onMediaItemTransition(item: MediaItem?, reason: Int) {
@@ -328,9 +332,15 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             autoplayIds = autoplayIds + more.map { it.id }
             now.addMediaItems(more.map { toMediaItem(it).asAutoplayPick() })
             // the last song finished before the picks arrived, so carry on into them
-            if (ended) { now.seekTo(count, 0); now.play() }
+            if (ended) goOnFromEnd(now, count)
             syncFromController()
         }
+    }
+
+    // a player at its end has to be moved on. a speaker also needs starting again, this device plays on unless somebody paused it, such as the sleep timer
+    private fun goOnFromEnd(player: Player, index: Int) {
+        player.seekTo(index, 0)
+        if (player.deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE) player.play()
     }
 
     // shuffle with autoplay: picks like the queue's songs go in after every few of yours, ahead of time
@@ -1232,10 +1242,10 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         checkSmartAfterQueueFill()
     }
 
-    // The last timeline update arrives while the backfill job is still active.
+    // The last timeline update arrives while the backfill job is still active, and so can the end of the last song.
     private fun checkSmartAfterQueueFill() {
         queueFillJob?.invokeOnCompletion { error ->
-            if (error == null) viewModelScope.launch { maybeSmart() }
+            if (error == null) viewModelScope.launch { maybeSmart(); maybeAutoplay() }
         }
     }
 

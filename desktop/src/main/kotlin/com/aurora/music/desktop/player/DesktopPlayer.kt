@@ -1112,6 +1112,8 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
             }
             flush()
         }
+        // the last song may have ended while a page was still being asked for
+        queueFillJob?.invokeOnCompletion { error -> if (error == null) scope.launch { maybeAutoplay(engine.state.value) } }
     }
 
     // the server's radio when it knows the song better, otherwise tracks that sound alike from sonic analysis
