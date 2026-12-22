@@ -221,9 +221,11 @@ class LibraryLoader(
         walkJob?.takeIf { it.isActive }?.let { return it }
         val view = view
         return scope.launch {
+            val offline = repository.isOffline
             val walk = tryLoad { repository.walkLibrary(view = view) }.getOrNull() ?: return@launch
             if (walk.failed) incomplete = true
             _lists.update { it.withWalk(walk) }
+            if (_lists.value.songs === walk.songs) songsOffline = offline
         }.also { walkJob = it }
     }
 

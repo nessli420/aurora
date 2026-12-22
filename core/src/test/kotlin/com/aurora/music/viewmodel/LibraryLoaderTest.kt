@@ -23,6 +23,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -410,6 +411,25 @@ class LibraryLoaderTest {
     private fun download(count: Int) = File(dir, "index.json").writeText(Gson().toJson(List(count) {
         DownloadedSong("saved$it", "Saved $it", "Artist", "", "", "", 200, File(dir, "$it.audio").apply { writeText("x") }.path, "", serverId = library.session.server)
     }))
+
+    @Test fun aLibraryThatPlayHasReadIsNotReadAgainPageByPage() {
+        download(150)
+        offline = true
+        loading { loader ->
+            loader.load()
+            advanceUntilIdle()
+            library.fail(IOException("not yet"))
+            offline = false
+            loader.offlineChanged()
+            advanceUntilIdle()
+            library.fail(null)
+            assertEquals(450, loader.songQueue { it }.songs.size)
+            library.page = { offset -> if (offset >= 200) awaitCancellation() }
+            loader.loadIfStale()
+            runCurrent()
+            assertEquals("the first page doesn't take its place", 450, loader.now.songs.size)
+        }
+    }
 
     @Test fun aSongInTheQueueUnderAnotherIdDoesNotFollowOnceMore() = runTest {
         val other = Library("two", 0)
