@@ -124,7 +124,8 @@ private val BadgeWidth = 104.dp
 private val CardPanelPadding = 8.dp
 private const val TitleWeight = 0.42f
 private const val AlbumWeight = 0.33f
-private val addedFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+// not kept: the format belongs to the language at the time it was made
+private val addedFormat get() = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
 
 // Use the live width for both the heading and every visible row, including rows scrolled into view mid-drag.
 private fun songColumnReveal(width: Dp, tableMinWidth: Dp): Float {

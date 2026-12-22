@@ -4,17 +4,20 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.aurora.music.localization.AppStrings
 import com.aurora.music.ui.library.Harness
 import com.aurora.music.ui.library.Samples
 import com.aurora.music.ui.testing.region
 import org.jetbrains.skia.Bitmap
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.abs
@@ -67,6 +70,28 @@ class SongTableResizeTest {
             assertTrue("Column jumped from $before to $after", abs(after - before) <= 12)
             assertTrue("Column should make room for the title as the pane narrows", before > albumPosition(790) + 20)
             assertEquals(before, albumPosition(759))
+        }
+    }
+
+    @Test fun theDateAddedColumnFollowsALanguageChange() {
+        val song = Samples.songs.first().copy(dateAddedSec = 1_772_668_800)
+        var language by mutableStateOf("en")
+        try {
+            Harness(900, 60) {
+                // the app rebuilds its screens like this, and the harness's own container sets the language back
+                key(language) {
+                    AppStrings.setLocale(language)
+                    SongRow(song, false, false, {}, {}, showArt = false, showDateAdded = true)
+                }
+            }.use { scene ->
+                fun date(tag: String): IntArray {
+                    language = tag
+                    return scene.settle(200).use { it.region(600, 0, 900, 60) }
+                }
+                assertFalse("The date still reads as in English", date("en").contentEquals(date("de")))
+            }
+        } finally {
+            AppStrings.setLocale("")
         }
     }
 }

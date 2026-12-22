@@ -198,7 +198,8 @@ compose.desktop {
             description = "Aurora"
             vendor = "Aurora"
             appResourcesRootDir.set(appResources)
-            modules("java.instrument", "java.management", "java.naming", "java.net.http", "java.sql", "jdk.crypto.ec", "jdk.dynalink", "jdk.httpserver", "jdk.unsupported")
+            modules("java.instrument", "java.management", "java.naming", "java.net.http", "java.sql", "jdk.crypto.ec", "jdk.dynalink", "jdk.httpserver", "jdk.localedata", "jdk.unsupported")
+            if (hostWindows) modules("jdk.accessibility")
             if (hostLinux) modules("jdk.security.auth")
             windows {
                 // Tag builds use the public version so Windows can order upgrades across patch releases.
@@ -246,6 +247,11 @@ afterEvaluate {
     // the jlinked runtime has no cds base archive and no launcher to dump one with, so the jdk's launcher dumps it
     tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractJLinkTask>().configureEach {
         doLast {
+            // nothing else notices when these are missing, because tests run on a full jdk: dates and numbers turn english
+            // in every language, and awt fails to start for anybody who has the java access bridge on for a screen reader
+            val packaged = destinationDir.get().file("release").asFile.readLines().first { it.startsWith("MODULES=") }.substringAfter('"').substringBefore('"').split(' ')
+            val needed = listOfNotNull("jdk.localedata", "jdk.accessibility".takeIf { hostWindows })
+            check(packaged.containsAll(needed)) { "The packaged runtime needs $needed but has only $packaged" }
             val launcher = if (hostWindows) "bin/java.exe" else "bin/java"
             val dumper = destinationDir.get().file(launcher).asFile
             File(javaHome.get(), launcher).copyTo(dumper, overwrite = true).setExecutable(true)
