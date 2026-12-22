@@ -175,7 +175,7 @@ class MergedBackend(
     override suspend fun songsPage(offset: Int, count: Int): List<Song> =
         matcher.dedupSongs(wrapAll(router.fanOut(router::libraryTimeout, "songs") { it.songsPage(offset, count) }) { s, i -> s.wrap(i) }).sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
     override suspend fun starredSongs(): List<Song> =
-        matcher.dedupSongs(wrapAll(router.fanOut(router::likedTimeout, "likes") { it.starredSongs() }) { s, i -> s.wrap(i) })
+        matcher.dedupSongs(wrapAll(router.fanOut(router::libraryTimeout, "likes") { it.starredSongs() }) { s, i -> s.wrap(i) })
     /** The liked songs that have arrived after [limitMs], or else the first that do, so a slow source holds back only its own. */
     suspend fun starredSongs(limitMs: Long): List<Song> {
         val landed = MutableStateFlow(emptyMap<Int, List<Song>>())
@@ -184,7 +184,7 @@ class MergedBackend(
         try {
             sources.forEachIndexed { i, source ->
                 asking.launch {
-                    val liked = router.reach(i, "likes") { withTimeoutOrNull(router.likedTimeout(source)) { source.starredSongs() } }.orEmpty()
+                    val liked = router.reach(i, "likes") { withTimeoutOrNull(router.libraryTimeout(source)) { source.starredSongs() } }.orEmpty()
                     landed.update { it + (i to liked) }
                 }
             }
@@ -205,7 +205,7 @@ class MergedBackend(
     // null for a source that failed, so it doesn't pass for an account without likes. it isn't put aside as dead either:
     // a server can lack this one request and answer all the others
     private suspend fun <T : Any> askEach(section: String? = null, ask: suspend (MediaBackend) -> T): List<T?> =
-        router.fanOut(router::likedTimeout, section) { source -> listOfNotNull(attempt(null) { ask(source) }) }.map { it.firstOrNull() }
+        router.fanOut(router::libraryTimeout, section) { source -> listOfNotNull(attempt(null) { ask(source) }) }.map { it.firstOrNull() }
     private fun silent(answers: List<Any?>): Set<String> = answers.indices.filter { answers[it] == null }.mapTo(HashSet()) { router.namespaces[it] }
 
     override fun catalogueSearched(source: String): ServerType? =

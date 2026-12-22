@@ -170,15 +170,18 @@ class MergedSpotifyTest {
         assertEquals(setOf(localSong.id, spotifySong.id), all.songsPage(0, 100).ids())
     }
 
-    @Test fun allWaitsForSpotifyToStartWhileUnreachableServersKeepTheirShortTimeout() = runTest {
+    @Test fun allWaitsForStreamingServicesWhileUnreachableServersKeepTheirShortTimeout() = runTest {
         fun delayed(session: Session, song: Song) = object : MediaBackend by source(session, listOf(song)) {
             override suspend fun songsPage(offset: Int, count: Int): List<Song> {
                 delay(30_000)
                 return listOf(song)
             }
         }
-        val all = MergedBackend(listOf(source(local, listOf(localSong)), delayed(spotify, spotifySong), delayed(server, serverSong)), spotify)
-        assertEquals(setOf(localSong.id, spotifySong.id), all.songsPage(0, 100).map { stripMergeNamespace(it.id) }.toSet())
+        for (type in ServerType.entries.filter { it.isCatalogue }) {
+            val service = spotify.copy(type = type)
+            val all = MergedBackend(listOf(source(local, listOf(localSong)), delayed(service, spotifySong), delayed(server, serverSong)), service)
+            assertEquals("$type", setOf(localSong.id, spotifySong.id), all.songsPage(0, 100).map { stripMergeNamespace(it.id) }.toSet())
+        }
     }
 
     @Test fun aTimedOutAlbumListingDoesNotHideTheSameCataloguesWorkingSongLibrary() = runTest {

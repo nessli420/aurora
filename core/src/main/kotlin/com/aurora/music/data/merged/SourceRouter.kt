@@ -110,16 +110,13 @@ internal class SourceRouter(
         if (ServerLinks.needsLogin(song.streamUrl)) sources[i].refreshed(song.copy(id = id)).copy(id = song.id) else song
     }
 
-    // A Spotify library request can include starting the web player before fetching its first page.
-    fun libraryTimeout(source: MediaBackend) = if (source.session.type == ServerType.SPOTIFY || nested && isCatalogue(source)) LIKED_TIMEOUT_MS else SOURCE_TIMEOUT_MS
+    // a whole streaming library takes a while to page in, and spotify may have to start its web player first; servers keep the usual limit
+    fun libraryTimeout(source: MediaBackend) = if (isCatalogue(source)) CATALOGUE_TIMEOUT_MS else SOURCE_TIMEOUT_MS
 
-    suspend fun <T> fanOut(timeoutMs: (MediaBackend) -> Long = { if (nested && isCatalogue(it)) LIKED_TIMEOUT_MS else SOURCE_TIMEOUT_MS }, section: String? = null, block: suspend (MediaBackend) -> List<T>): List<List<T>> = coroutineScope {
+    suspend fun <T> fanOut(timeoutMs: (MediaBackend) -> Long = { if (nested && isCatalogue(it)) CATALOGUE_TIMEOUT_MS else SOURCE_TIMEOUT_MS }, section: String? = null, block: suspend (MediaBackend) -> List<T>): List<List<T>> = coroutineScope {
         sources.mapIndexed { i, src -> async { reach(i, section) { withTimeoutOrNull(timeoutMs(src)) { block(src) } } ?: emptyList() } }
             .awaitAll()
     }
-
-    // a whole streaming library of likes takes a while to page in; servers keep the usual limit
-    fun likedTimeout(source: MediaBackend) = if (isCatalogue(source)) LIKED_TIMEOUT_MS else SOURCE_TIMEOUT_MS
 
     // a source that just failed, timed out or answered empty only after a connect timeout is skipped for a while
     // instead of stalling every call; servers swallow connection errors into empty lists, hence the slow-empty rule
@@ -163,7 +160,7 @@ internal class SourceRouter(
     companion object {
         const val SEP = '\u0001'   // control char that never appears in a real backend id
         const val SOURCE_TIMEOUT_MS = 20_000L
-        private const val LIKED_TIMEOUT_MS = 90_000L
+        private const val CATALOGUE_TIMEOUT_MS = 90_000L
         const val DOWN_MS = 60_000L
         private const val SLOW_EMPTY_MS = 8_000L
     }
