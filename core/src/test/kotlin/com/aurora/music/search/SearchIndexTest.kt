@@ -165,6 +165,14 @@ class SearchIndexTest {
         assertTrue(index.titles("방턴소년단").isEmpty())
     }
 
+    @Test fun genreFindsSongsAfterTheirNames() {
+        val index = index(song("Blue in Green").copy(genre = "Jazz"), song("Jazz Me Blues"), song("One", "Two").copy(genre = "Hip-Hop\u0000Rock"), song("Broken").copy(genre = "ÿþJ\u0000a"))
+        assertEquals(listOf("Jazz Me Blues", "Blue in Green"), index.titles("jazz"))
+        assertEquals(listOf("Blue in Green"), index.titles("green jazz"))
+        assertEquals(listOf("One"), index.titles("hiphop two"))
+        assertEquals(listOf("One"), index.titles("rock"))
+    }
+
     @Test fun unknownYearsAndLengthsPassNoFilter() {
         val index = SearchIndex(listOf(song("Undated"), song("Old", year = 1948), song("Unmeasured", seconds = 0), song("Short", seconds = 90)),
             listOf(album("Undated Album"), album("Old Album", year = 1948)))

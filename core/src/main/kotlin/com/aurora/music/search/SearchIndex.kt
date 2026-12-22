@@ -1,5 +1,6 @@
 package com.aurora.music.search
 
+import com.aurora.music.data.GenreText
 import com.aurora.music.data.SearchResults
 import com.aurora.music.data.recordingKey
 import com.aurora.music.model.Album
@@ -20,9 +21,12 @@ internal class WordIndex(private val size: Int, private val weights: FloatArray,
     init {
         val ids = HashMap<String, Int>(size * 2)
         val lists = ArrayList<IntList>(size * 2)
+        // artists, albums and genres come back many times over
+        val read = HashMap<String, List<List<String>>>()
         for (item in 0 until size) for (field in 0 until fields) {
-            val chunks = SearchText.chunks(text(item, field))
-            names[item * fields + field] = chunks.joinToString(" ") { it.joinToString(" ") }
+            val chunks = text(item, field).let { if (field == 0) SearchText.chunks(it) else read.getOrPut(it) { SearchText.chunks(it) } }
+            // an exact name only counts in the first two
+            if (field < 2) names[item * fields + field] = chunks.joinToString(" ") { it.joinToString(" ") }
             if (field == 0) lengths[item] = chunks.sumOf { it.size }
             fun add(word: String) = lists[ids.getOrPut(word) { lists += IntList(); lists.size - 1 }].add(item * fields + field)
             for (parts in chunks) {
@@ -176,6 +180,11 @@ internal class WordIndex(private val size: Int, private val weights: FloatArray,
     }
 }
 
+// what a song is found by, the closest first
+internal fun indexSongs(songs: List<Song>) = WordIndex(songs.size, floatArrayOf(1f, 0.95f, 0.8f, 0.5f)) { i, field ->
+    songs[i].let { when (field) { 0 -> it.title; 1 -> it.artist; 2 -> it.album; else -> GenreText.split(it.genre).joinToString(" ") } }
+}
+
 // everything one library holds, searched in memory; both apps match and rank through here
 class SearchIndex(val songs: List<Song>, val albums: List<Album>, val artists: List<Artist> = emptyList(), val playlists: List<Playlist> = emptyList(),
                   albumYears: Map<String, Int> = emptyMap()) {
@@ -184,7 +193,7 @@ class SearchIndex(val songs: List<Song>, val albums: List<Album>, val artists: L
         // servers that give a song no year of its own still give its album one
         IntArray(songs.size) { i -> songs[i].year.takeIf { it > 0 } ?: known[songs[i].albumId] ?: albumYears[songs[i].albumId] ?: 0 }
     }
-    private val songWords = WordIndex(songs.size, floatArrayOf(1f, 0.95f, 0.8f)) { i, f -> songs[i].let { if (f == 0) it.title else if (f == 1) it.artist else it.album } }
+    private val songWords = indexSongs(songs)
     private val albumWords = WordIndex(albums.size, floatArrayOf(1f, 0.9f)) { i, f -> albums[i].let { if (f == 0) it.title else it.artist } }
     private val artistWords = WordIndex(artists.size, floatArrayOf(1f)) { i, _ -> artists[i].name }
     private val playlistWords = WordIndex(playlists.size, floatArrayOf(1f)) { i, _ -> playlists[i].title }
