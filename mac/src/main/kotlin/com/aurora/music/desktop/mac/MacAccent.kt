@@ -1,5 +1,7 @@
 package com.aurora.music.desktop.mac
 
+import java.awt.KeyboardFocusManager
+import java.beans.PropertyChangeListener
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
@@ -24,17 +26,27 @@ object MacAccent {
         return colors[choice ?: 4]
     }
 
-    // there is no public change notification without cocoa, so a slow poll stands in
-    fun listen(onChange: (Int) -> Unit): AutoCloseable {
-        val timer = Executors.newSingleThreadScheduledExecutor { Thread(it, "mac-accent").apply { isDaemon = true } }
-        var last = runCatching { read() }.getOrNull()
-        timer.scheduleWithFixedDelay({
-            val now = runCatching { read() }.getOrNull()
+    // it's only ever changed in system settings, so it's read again whenever a window of aurora comes back to the front
+    fun listen(onChange: (Int) -> Unit): AutoCloseable = listen(KeyboardFocusManager.getCurrentKeyboardFocusManager(), ::read, onChange)
+
+    internal fun listen(windows: KeyboardFocusManager, read: () -> Int?, onChange: (Int) -> Unit): AutoCloseable {
+        val reader = Executors.newSingleThreadExecutor { Thread(it, "mac-accent").apply { isDaemon = true } }
+        var last: Int? = null
+        fun check() = reader.execute {
+            val now = runCatching(read).getOrNull()
             if (now != null && now != last) {
                 last = now
                 onChange(now)
             }
-        }, 5, 5, TimeUnit.SECONDS)
-        return AutoCloseable { timer.shutdownNow() }
+        }
+        val listener = PropertyChangeListener { if (it.newValue != null) check() }
+        windows.addPropertyChangeListener(ACTIVE_WINDOW, listener)
+        check()
+        return AutoCloseable {
+            windows.removePropertyChangeListener(ACTIVE_WINDOW, listener)
+            reader.shutdown()
+        }
     }
+
+    private const val ACTIVE_WINDOW = "activeWindow"
 }
