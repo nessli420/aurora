@@ -1,6 +1,7 @@
 package com.aurora.music.data
 
 import com.aurora.music.data.remote.PresenceThrottle
+import com.aurora.music.data.remote.playedOn
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -26,5 +27,10 @@ class PresenceThrottleTest {
         }
         assertTrue(times.all { start -> times.count { it >= start && it < start + 20_000 } <= 5 })
         assertEquals("19", throttle.latest)
+    }
+    @Test fun aSongAtAnotherSpeedIsWhereItIsExpected() {
+        // two hours of a book at one and a half times the speed never look like a jump
+        for (second in 0..4800) assertEquals(60f + second * 1.5f, playedOn(60f, second * 1000L, 1.5f), 0.01f)
+        assertEquals(60f, playedOn(60f, -5_000, 2f), 0f)
     }
 }

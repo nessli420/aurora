@@ -94,7 +94,7 @@ data class PlayerDependencies(
     val listeningDetails: com.aurora.music.data.DetailedPlaySink = com.aurora.music.data.DetailedPlaySink { },
     val platform: String = "desktop",
     val uptimeMs: () -> Long = { System.nanoTime() / 1_000_000 },
-    val nowPlaying: (Song, Boolean, Float) -> Unit = { _, _, _ -> },
+    val nowPlaying: (Song, Boolean, Float, Float) -> Unit = { _, _, _, _ -> },
     val location: (Boolean, Boolean) -> Pair<String?, com.aurora.music.desktop.platform.LocationFix?> = { _, _ -> null to null },
     val sonic: com.aurora.music.data.SonicEngine? = null,
     val listeningLevels: com.aurora.music.data.listening.ListeningLevelStore? = null,
@@ -136,7 +136,7 @@ fun DesktopContainer.playerDependencies(): PlayerDependencies = PlayerDependenci
     followingMix = madeForYou::following,
     follows = follows,
     platform = com.aurora.music.desktop.platform.HostPlatform.name.lowercase(java.util.Locale.ROOT),
-    nowPlaying = { song, playing, position -> discord.update(song, playing, position) },
+    nowPlaying = { song, playing, position, speed -> discord.update(song, playing, position, speed) },
     location = placesStore::sample,
     sonic = sonicEngine,
     sonicVector = { id -> sonicStore.get(id) },
@@ -463,7 +463,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
             maybeSmart(s)
             maybeAutoplay(s)
         }
-        deps.nowPlaying(cur, s.effectivelyPlaying && cur.id.isNotBlank() && !privateSession, _state.value.positionSec)
+        deps.nowPlaying(cur, s.effectivelyPlaying && cur.id.isNotBlank() && !privateSession, _state.value.positionSec, s.speed)
         trackScrobbles(s)
         maybePersist(s)
         trackResume(s)

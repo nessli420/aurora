@@ -3,6 +3,7 @@ package com.aurora.music.data
 import com.aurora.music.util.AppLog
 import com.aurora.music.data.remote.DiscordGateway
 import com.aurora.music.data.remote.ImgurUploader
+import com.aurora.music.data.remote.playedOn
 import com.aurora.music.model.Song
 import com.google.gson.JsonObject
 import kotlinx.coroutines.CoroutineScope
@@ -51,6 +52,7 @@ class DiscordRpc(
     @Volatile private var lastSong: Song? = null
     @Volatile private var lastPlaying = false
     @Volatile private var lastPositionSec = 0f
+    @Volatile private var lastSpeed = 1f
     // the gateway stays up only while playing plus a grace period after pause or stop
     @Volatile private var active = false
     private var idleJob: Job? = null
@@ -92,11 +94,11 @@ class DiscordRpc(
         }
     }
 
-    @Synchronized fun update(song: Song, isPlaying: Boolean, positionSec: Float) {
+    @Synchronized fun update(song: Song, isPlaying: Boolean, positionSec: Float, speed: Float = 1f) {
         val previous = lastSong
-        val changed = previous?.id != song.id || previous?.artworkUrl != song.artworkUrl || previous?.title != song.title || previous?.album != song.album || previous?.artist != song.artist || previous?.durationSec != song.durationSec || lastPlaying != isPlaying || kotlin.math.abs(currentPosition() - positionSec) > 2f
+        val changed = previous?.id != song.id || previous?.artworkUrl != song.artworkUrl || previous?.title != song.title || previous?.album != song.album || previous?.artist != song.artist || previous?.durationSec != song.durationSec || lastPlaying != isPlaying || lastSpeed != speed || kotlin.math.abs(currentPosition() - positionSec) > 2f
         if (!changed) return
-        lastSong = song; lastPlaying = isPlaying; lastPositionSec = positionSec
+        lastSong = song; lastPlaying = isPlaying; lastPositionSec = positionSec; lastSpeed = speed
         positionAt = (System.nanoTime() / 1_000_000L)
         if (isPlaying) {
             idleJob?.cancel(); idleJob = null
@@ -125,13 +127,13 @@ class DiscordRpc(
         }
     }
 
-    private fun currentPosition() = lastPositionSec + if (lastPlaying) ((System.nanoTime() / 1_000_000L) - positionAt).coerceAtLeast(0) / 1000f else 0f
+    private fun currentPosition() = if (lastPlaying) playedOn(lastPositionSec, System.nanoTime() / 1_000_000L - positionAt, lastSpeed) else lastPositionSec
     private fun imageKey(url: String) = "$appId|$imgurClientId|$url"
 
     // the local client fetches https art itself, so only private covers need imgur
     private fun ipcActivity(song: Song, positionSec: Float): JsonObject? {
         if (song.title.isBlank()) return null
-        val a = discordActivity(song, showAlbum, activityName, positionSec)
+        val a = discordActivity(song, showAlbum, activityName, positionSec, speed = lastSpeed)
         val art = song.artworkUrl
         val image = when {
             art.isBlank() -> null
@@ -176,7 +178,7 @@ class DiscordRpc(
 
     private fun buildActivity(song: Song, isPlaying: Boolean, positionSec: Float): JsonObject? {
         if (song.title.isBlank()) return null
-        val a = discordActivity(song, showAlbum, activityName, positionSec)
+        val a = discordActivity(song, showAlbum, activityName, positionSec, speed = lastSpeed)
         val canHost = imgurId().isNotBlank() || isPublicArt(song.artworkUrl)
         if (imagesPossible && song.artworkUrl.isNotBlank() && canHost) {
             val mp = imageCache[imageKey(song.artworkUrl)]
@@ -244,7 +246,7 @@ internal fun isPublicArt(url: String): Boolean {
     return uri.scheme == "https" && uri.userInfo == null && url.length <= 256 && PUBLIC_ART_HOSTS.any { host == it || host.endsWith(".$it") }
 }
 
-internal fun discordActivity(song: Song, showAlbum: Boolean, activityName: String, positionSec: Float, now: Long = System.currentTimeMillis()): JsonObject {
+internal fun discordActivity(song: Song, showAlbum: Boolean, activityName: String, positionSec: Float, now: Long = System.currentTimeMillis(), speed: Float = 1f): JsonObject {
     val album = if (showAlbum && song.album.isNotBlank()) " · ${song.album}" else ""
     val artist = song.artist.ifBlank { "Unknown Artist" }
     val activity = JsonObject().apply {
@@ -255,10 +257,11 @@ internal fun discordActivity(song: Song, showAlbum: Boolean, activityName: Strin
         addProperty("state", (artist + if (activityName == "artist") "" else album).take(128))
     }
     if (song.durationSec > 0) {
-        val start = now - (positionSec.coerceIn(0f, song.durationSec.toFloat()) * 1000).toLong()
+        // the bar on discord moves in real time, so at another speed the song is shorter or longer there
+        val start = now - (positionSec.coerceIn(0f, song.durationSec.toFloat()) * 1000.0 / speed).toLong()
         activity.add("timestamps", JsonObject().apply {
             addProperty("start", start)
-            addProperty("end", start + song.durationSec * 1000L)
+            addProperty("end", start + (song.durationSec * 1000.0 / speed).toLong())
         })
     }
     return activity

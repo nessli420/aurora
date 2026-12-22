@@ -37,7 +37,7 @@ internal class PlaybackListeningHistory(
             albumId = metadata?.extras?.getString("aurora.albumId").orEmpty(),
             artistId = metadata?.extras?.getString("aurora.artistId").orEmpty())
         accumulator.track(currentSong, playing, currentPosition, now)
-        discord.update(currentSong, showsPresence(playing, allowed, id), currentPosition / 1000f)
+        discord.update(currentSong, showsPresence(playing, allowed, id), currentPosition / 1000f, active.playbackParameters.speed)
     }
 
     fun finish() {
