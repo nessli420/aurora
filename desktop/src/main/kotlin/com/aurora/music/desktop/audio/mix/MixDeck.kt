@@ -13,6 +13,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 import kotlin.math.sqrt
 
 // waveform-similarity overlap-add: segments are taken from the input at the tempo's pace, each nudged within a small
@@ -118,21 +119,22 @@ private class Biquad(var c: BiquadCoefficients) {
     }
 }
 
-/** One clip's audio from its source to the mix bus, at the output rate. */
-internal class MixDeck(clip: MixClip, private val source: ResolvedStream, private val outputRate: Int, startOffsetSec: Float) : AutoCloseable {
+/** One clip's audio from its source to the mix bus, at the output rate. The thread that renders it is the one that closes it. */
+internal class MixDeck private constructor(clip: MixClip, private val decoder: FfmpegDecoder, private val outputRate: Int, startOffsetSec: Double) : AutoCloseable {
     var clip: MixClip = clip
         set(value) { field = value; configure() }
-    private val interrupt = AtomicBoolean()
-    private val decoder = FfmpegDecoder.open(source.url, HttpOptions(source.headers, source.userAgent), interrupt)
     private val rate = decoder.info.sampleRate
-    private val stretcher = TimeStretcher(rate)
+    // resampled before it is stretched: the search in a hi-res file costs more than a core can give
+    private val resampler = if (rate == outputRate) null else BandlimitedResampler(rate, outputRate)
+    private val stretcher = TimeStretcher(outputRate)
     private val cubic = CubicResampler()
-    private var bandlimited: BandlimitedResampler? = null
-    private val block = DoubleArray(4096 * 2)
-    private val stretched = DoubleArray(8192 * 2)
+    private val block = DoubleArray(BLOCK * 2)
+    private val source = DoubleArray(BLOCK * 2)
+    private val stretched = DoubleArray(stretcher.hopFrames * 2)
+    private var decoded = 0
+    private var queued = 0
     private var sourceFrames = 0L
-    private val endFrame: Long
-    private var finished = false
+    private val endFrame: Long get() = (clip.cueOutSec * rate).toLong()
     private val bass = Biquad(BiquadCoefficients.IDENTITY)
     private val mid = Biquad(BiquadCoefficients.IDENTITY)
     private val treble = Biquad(BiquadCoefficients.IDENTITY)
@@ -142,15 +144,11 @@ internal class MixDeck(clip: MixClip, private val source: ResolvedStream, privat
     var bassCutDb = 0f
         set(value) { if (field != value) { field = value; configure() } }
     private var modeKey = Pair(1.0, 1.0)
-    private var pendingCount = 0
-    private var pendingOffset = 0
-    private var endQueued = false
 
     init {
         val start = clip.cueInSec + startOffsetSec * clip.speed
-        if (start > 0.05f) decoder.seek((start * 1000).toLong())
-        sourceFrames = (start * rate).toLong()
-        endFrame = (clip.cueOutSec * rate).toLong()
+        sourceFrames = (start * rate).roundToLong()
+        if (start > 0.05) decoder.seekToFrame(sourceFrames)
         configure()
     }
 
@@ -166,65 +164,52 @@ internal class MixDeck(clip: MixClip, private val source: ResolvedStream, privat
         val speed = c.speed.toDouble()
         modeKey = speed to pitch
         stretcher.tempo = speed / pitch
-        cubic.step = pitch * rate / outputRate
+        cubic.step = pitch
     }
 
     private val plain: Boolean get() = abs(modeKey.first - 1.0) < 1e-6 && abs(modeKey.second - 1.0) < 1e-6
 
-    // decoded frames up to the clip's cue-out; -1 once the source has nothing more
-    private fun decode(): Int {
-        if (finished) return -1
-        val allowed = (endFrame - sourceFrames).coerceAtMost(4096L).toInt()
-        if (allowed <= 0) { finished = true; return -1 }
-        val read = decoder.read(block, allowed)
-        if (read < 0) { finished = true; return -1 }
-        sourceFrames += read
-        return read
+    // frames of the file up to the clip's cue-out, or -1 once there is nothing more
+    private fun decode(frames: Int): Int {
+        val allowed = minOf(endFrame - sourceFrames, frames.toLong(), BLOCK.toLong()).toInt()
+        val count = if (allowed > 0) decoder.read(block, allowed) else -1
+        if (count > 0) sourceFrames += count
+        return count
     }
 
-    /** Fills out with the next frames of the clip, already equalised and panned; returns false once the clip has ended. */
-    fun render(out: DoubleArray, frames: Int): Boolean {
+    // the same at the output rate
+    private fun read(out: DoubleArray, offset: Int, frames: Int): Int {
+        val resampler = resampler ?: return decode(frames).also { if (it > 0) block.copyInto(out, offset * 2, 0, it * 2) }
+        while (true) {
+            val count = resampler.readOutput(out, offset, frames)
+            if (count > 0) return count
+            if (resampler.isEnded) return -1
+            if (queued == decoded) {
+                queued = 0
+                decoded = decode(BLOCK).coerceAtLeast(0)
+                if (decoded == 0) { resampler.queueEndOfInput(); continue }
+            }
+            queued += resampler.queueInput(block, queued, decoded - queued)
+        }
+    }
+
+    /** Fills out with the next frames of the clip, already equalised and panned, and with silence once it has ended. */
+    fun render(out: DoubleArray, frames: Int) {
         var produced = 0
-        if (plain) {
-            if (rate == outputRate) {
-                while (produced < frames) {
-                    val want = min(frames - produced, 4096)
-                    if (finished) break
-                    val allowed = (endFrame - sourceFrames).coerceAtMost(want.toLong()).toInt()
-                    if (allowed <= 0) { finished = true; break }
-                    val read = decoder.read(block, allowed)
-                    if (read < 0) { finished = true; break }
-                    block.copyInto(out, produced * 2, 0, read * 2)
-                    sourceFrames += read
-                    produced += read
-                }
-            } else {
-                val resampler = bandlimited ?: BandlimitedResampler(rate, outputRate).also { bandlimited = it }
-                while (produced < frames) {
-                    produced += resampler.readOutput(out, produced, frames - produced)
-                    if (produced >= frames || resampler.isEnded) break
-                    if (pendingOffset < pendingCount) {
-                        val queued = resampler.queueInput(block, pendingOffset, pendingCount - pendingOffset)
-                        pendingOffset += queued
-                        if (queued > 0) continue
-                        if (resampler.readOutput(out, produced, 0) == 0 && queued == 0) break
-                    }
-                    if (endQueued) break
-                    val decoded = decode()
-                    if (decoded < 0) { resampler.queueEndOfInput(); endQueued = true } else { pendingCount = decoded; pendingOffset = 0 }
-                }
+        while (produced < frames) {
+            if (plain) {
+                val count = read(out, produced, frames - produced)
+                if (count < 0) break
+                produced += count
+                continue
             }
-        } else {
-            while (produced < frames) {
-                val read = cubic.read(out, produced, frames - produced)
-                produced += read
-                if (produced >= frames) break
-                val made = stretcher.step(stretched, 0)
-                if (made > 0) { cubic.push(stretched, made); continue }
-                val decoded = decode()
-                if (decoded < 0) break
-                stretcher.push(block, decoded)
-            }
+            produced += cubic.read(out, produced, frames - produced)
+            if (produced >= frames) break
+            val made = stretcher.step(stretched, 0)
+            if (made > 0) { cubic.push(stretched, made); continue }
+            val count = read(source, 0, BLOCK)
+            if (count < 0) break
+            stretcher.push(source, count)
         }
         for (i in produced until frames) { out[i * 2] = 0.0; out[i * 2 + 1] = 0.0 }
         for (i in 0 until produced) {
@@ -235,15 +220,20 @@ internal class MixDeck(clip: MixClip, private val source: ResolvedStream, privat
             out[i * 2] = left.coerceIn(-CEILING, CEILING)
             out[i * 2 + 1] = right.coerceIn(-CEILING, CEILING)
         }
-        return produced == frames || !finished
     }
 
     override fun close() {
-        interrupt.set(true)
         runCatching { decoder.close() }
     }
 
-    private companion object {
-        val CEILING = 10.0.pow(-0.5 / 20.0)
+    companion object {
+        private const val BLOCK = 4096
+        private val CEILING = 10.0.pow(-0.5 / 20.0)
+
+        /** Blocks while a stream connects and while the deck reads from it, until [interrupt] is set. */
+        fun open(clip: MixClip, stream: ResolvedStream, outputRate: Int, startOffsetSec: Double, interrupt: AtomicBoolean = AtomicBoolean()): MixDeck {
+            val decoder = FfmpegDecoder.open(stream.url, HttpOptions(stream.headers, stream.userAgent), interrupt)
+            return try { MixDeck(clip, decoder, outputRate, startOffsetSec) } catch (e: Throwable) { decoder.close(); throw e }
+        }
     }
 }

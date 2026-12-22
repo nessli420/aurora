@@ -1,5 +1,6 @@
 package com.aurora.music.desktop.audio
 
+import com.aurora.music.data.ProcessingSettings
 import com.aurora.music.data.SettingsStore
 import com.aurora.music.data.ir.ImpulseLibraryFiles
 import com.aurora.music.playback.ImpulseResponse
@@ -18,10 +19,16 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
+/** The listener's sound settings, without what only matters to a queue of songs. */
+fun SoundTarget.bindSound(store: SettingsStore, scope: CoroutineScope): Job = scope.launch {
+    launch { store.processingSettings.collect { applyDsp(it.chainSettings()) } }
+    bindRooms(this@bindSound, store)
+}
+
 fun PlaybackEngine.bindSettings(store: SettingsStore, scope: CoroutineScope): Job = scope.launch {
     launch {
         combine(store.processingSettings, store.outputRatePolicy) { settings, policy -> settings to policy }.collect { (settings, policy) ->
-            applyDsp(DspChainSettings(settings.audio, settings.playback.monoAudio, settings.rack))
+            applyDsp(settings.chainSettings())
             val playback = settings.playback
             configure(config.copy(
                 crossfadeMs = playback.crossfadeSec * 1000,
@@ -34,17 +41,23 @@ fun PlaybackEngine.bindSettings(store: SettingsStore, scope: CoroutineScope): Jo
             ))
         }
     }
+    bindRooms(this@bindSettings, store)
+}
+
+private fun ProcessingSettings.chainSettings() = DspChainSettings(audio, playback.monoAudio, rack)
+
+private fun CoroutineScope.bindRooms(target: SoundTarget, store: SettingsStore) {
     launch {
         store.audioPrefs.map { it.dspConvIrPath }.distinctUntilChanged().flowOn(Dispatchers.Default).collectLatest { path ->
             val loaded = withContext(Dispatchers.IO) {
                 if (path.isBlank()) Result.success<ImpulseResponse?>(null) else ImpulseResponse.loadWavResult(File(path))
             }
             loaded.exceptionOrNull()?.let { AppLog.w(TAG, "The selected impulse response could not be loaded", it) }
-            setLegacyImpulse(loaded.getOrNull(), store.audioPrefs.first().dspConvMakeupDb)
+            target.setLegacyImpulse(loaded.getOrNull(), store.audioPrefs.first().dspConvMakeupDb)
         }
     }
     launch {
-        store.reverbPrefs.collect { setReverb(it) }
+        store.reverbPrefs.collect { target.setReverb(it) }
     }
     launch {
         store.engineImpulseAssets.collectLatest { entries ->
@@ -54,7 +67,7 @@ fun PlaybackEngine.bindSettings(store: SettingsStore, scope: CoroutineScope): Jo
                         ?.let { ImpulseResponse.loadWavResult(it).getOrNull() }?.let { entry.id to it }
                 }.toMap()
             }
-            setRackImpulses(loaded)
+            target.setRackImpulses(loaded)
         }
     }
 }

@@ -11,7 +11,15 @@ import com.aurora.music.playback.engine.RackNodeMeter
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 
-interface PlaybackEngine : AutoCloseable {
+/** Something that plays with the listener's equaliser, effects and room. */
+interface SoundTarget {
+    fun applyDsp(settings: DspChainSettings)
+    fun setLegacyImpulse(impulse: ImpulseResponse?, makeupDb: Float)
+    fun setRackImpulses(impulses: Map<String, ImpulseResponse>)
+    fun setReverb(prefs: com.aurora.music.data.ReverbPrefs) {}
+}
+
+interface PlaybackEngine : SoundTarget, AutoCloseable {
     val state: StateFlow<EngineState>
     val events: SharedFlow<EngineEvent>
     val outputs: StateFlow<List<AudioDevice>>
@@ -47,10 +55,6 @@ interface PlaybackEngine : AutoCloseable {
     fun wakeFade(fadeMs: Int)
     fun configure(config: EngineConfig)
     fun setOutput(deviceId: String?, exclusive: Boolean)
-    fun applyDsp(settings: DspChainSettings)
-    fun setLegacyImpulse(impulse: ImpulseResponse?, makeupDb: Float)
-    fun setRackImpulses(impulses: Map<String, ImpulseResponse>)
-    fun setReverb(prefs: com.aurora.music.data.ReverbPrefs) {}
     fun dspReport(): DspChainReport?
     fun rackMeters(): List<RackNodeMeter>
 }

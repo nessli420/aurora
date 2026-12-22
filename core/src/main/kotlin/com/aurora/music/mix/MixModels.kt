@@ -98,10 +98,4 @@ object MixMath {
         val b = if (clip.fadeOutSec > 0) rise((clip.durationSec - t) / clip.fadeOutSec, clip.curve.name).pow(clip.fadeOutBend) else 1f
         return min(a, b) * amplitude(clip.gainDb)
     }
-    fun gains(project: MixProject, positionSec: Float): List<Float> {
-        val solo = project.clips.any { it.solo }
-        val raw = project.clips.map { if (solo && !it.solo) 0f else envelope(it, positionSec) }
-        val divisor = if (project.protectPeaks) max(1f, raw.sum()) else 1f
-        return raw.map { it / divisor * amplitude(project.masterDb) }
-    }
 }

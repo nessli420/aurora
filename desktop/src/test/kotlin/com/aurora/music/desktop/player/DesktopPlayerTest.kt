@@ -421,6 +421,22 @@ class DesktopPlayerTest {
         assertTrue(on { player.state.value.isPlaying })
     }
 
+    @Test fun anExclusiveDeviceStaysSharedUntilNobodyElseNeedsIt() {
+        runBlocking { container.desktopSettings.setExclusiveMode(true) }
+        val engine = FakeEngine()
+        val player = player(engine)
+        waitFor { "setOutput(null, true)" in engine.calls }
+        engine.calls.clear()
+        on { player.shareOutput(true) }
+        // a preview comes and goes while a mix plays, and the listener picks another device
+        on { player.shareOutput(true); player.shareOutput(false) }
+        on { player.setPreferredDevice("dac") }
+        waitFor { "setOutput(dac, false)" in engine.calls }
+        assertEquals(listOf("setOutput(null, false)", "setOutput(dac, false)"), engine.calls.toList())
+        on { player.shareOutput(false) }
+        assertEquals("setOutput(dac, true)", engine.calls.last())
+    }
+
     @Test fun queuePersistsAndRestoresWithTheShuffleOrder() {
         ready.value = true
         val engine = FakeEngine()
@@ -576,7 +592,8 @@ class DesktopPlayerTest {
 
     @Test fun endOfTrackSleepPausesOnTheNextAutomaticTransition() {
         val engine = FakeEngine()
-        val player = player(engine)
+        val mixFades = CopyOnWriteArrayList<Int>()
+        val player = player(engine, deps().copy(mixSleepFade = { mixFades += it }))
         on { player.playAll(songs(3)) }
         on { player.setSleepEndOfTrack() }
         settle()
@@ -592,6 +609,7 @@ class DesktopPlayerTest {
         on { player.setSleepTimer(30) }
         on { player.setSleepTimer(0) }
         assertEquals(listOf("sleepFade(0)", "sleepFade(0)", "sleepFade(0)"), engine.calls.filter { it.startsWith("sleepFade") })
+        assertEquals(listOf(0, 0, 0), mixFades.toList())
     }
 
     @Test fun outputAndVolumeGoToTheEngineAndPersist() {

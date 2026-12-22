@@ -30,15 +30,15 @@ class MixMathTest {
     @Test fun eightOverlappingTracksRespectHeadroomAndMuteSolo() {
         val clips = (0..7).map { MixClip(song = song, startSec = it.toFloat(), fadeInSec = 3f, fadeOutSec = 5f, curve = FadeCurve.POWER) }
         val project = MixProject(clips = clips)
+        val timeline = MixTimeline(project)
         for (t in 0..3000) {
-            val gains = MixMath.gains(project, t / 100f)
-            assertTrue(gains.all { it.isFinite() && it >= 0f })
-            assertTrue(gains.sum() <= MixMath.amplitude(-1f) + 0.000001f)
+            val levels = timeline.levels(t / 100f).values
+            assertTrue(levels.all { it.isFinite() && it >= 0f })
+            assertTrue(levels.sum() <= MixMath.amplitude(-1f) + 0.000001f)
         }
-        val solo = project.copy(clips = clips.mapIndexed { i, c -> c.copy(solo = i == 3) })
-        val levels = MixMath.gains(solo, 10f)
-        assertTrue(levels[3] > 0f)
-        levels.forEachIndexed { i, v -> if (i != 3) assertEquals(0f, v, 0f) }
+        val solo = MixTimeline(project.copy(clips = clips.mapIndexed { i, c -> c.copy(solo = i == 3) })).levels(10f)
+        assertEquals(8, solo.size)
+        solo.forEach { (id, level) -> if (id == clips[3].id) assertTrue(level > 0f) else assertEquals(0f, level, 0f) }
         assertEquals(0f, MixMath.envelope(clips.first().copy(muted = true), 4f), 0f)
     }
     @Test fun cuesAndTempoHaveOneConsistentTimeline() {

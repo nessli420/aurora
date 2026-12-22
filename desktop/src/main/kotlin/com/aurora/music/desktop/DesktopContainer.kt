@@ -323,7 +323,7 @@ class DesktopContainer(
         { http }, java.io.File(paths.cache, "canvas")) }
     val mixStore = com.aurora.music.mix.MixStore(paths.local)
     val stemSeparator by lazy { com.aurora.music.mix.StemSeparator(paths.local, paths.cache, ::sourceFor) }
-    val mixService by lazy { com.aurora.music.desktop.audio.mix.MixService(mixController, settingsStore, { song -> if (song.streamUrl.startsWith("file:")) com.aurora.music.desktop.audio.ResolvedStream(song.streamUrl) else streamResolver.resolve(song) }, scope) }
+    val mixService by lazy { com.aurora.music.desktop.audio.mix.MixService(mixController, settingsStore, { song -> if (song.streamUrl.startsWith("file:")) com.aurora.music.desktop.audio.ResolvedStream(song.streamUrl) else streamResolver.resolve(song) }, scope, { _sourceErrors.tryEmit(it) }) }
     val sonicEngine by lazy {
         com.aurora.music.data.SonicEngine(sonicStore, { repository.allLibrarySongs(cap = Int.MAX_VALUE) },
             { settingsStore.session.first()?.accountKey().orEmpty() }, mixAnalyzer, libraryKey = { offline.value to libraryReload.value })

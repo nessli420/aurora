@@ -109,6 +109,8 @@ class LinuxOutputBackend(
 
     override fun keepAwake(enabled: Boolean) = shared.keepAwake(enabled)
 
+    override fun keepAwake(enabled: Boolean, holder: Any) = shared.keepAwake(enabled, holder)
+
     override fun hardwareVolume(deviceId: String): HardwareVolume? =
         if (isHardware(deviceId)) hardware?.hardwareVolume(deviceId) else null
 

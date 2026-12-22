@@ -108,6 +108,8 @@ data class PlayerDependencies(
     val follows: com.aurora.music.data.Follows? = null,
     val sonicVector: (String) -> FloatArray? = { null },
     val recentLocalSkips: () -> List<PlayEvent> = { emptyList() },
+    // the sleep timer also ends a mix, which has an output of its own
+    val mixSleepFade: (Int) -> Unit = {},
 )
 
 fun DesktopContainer.playerDependencies(): PlayerDependencies = PlayerDependencies(
@@ -144,6 +146,7 @@ fun DesktopContainer.playerDependencies(): PlayerDependencies = PlayerDependenci
     aiDjVoice = aiDjVoice,
     aiDjEars = aiDjEars,
     pin = pinnedPlayback::add,
+    mixSleepFade = { mixService.sleepFade(it) },
 )
 
 class DesktopPlayer(private val engine: PlaybackEngine, private val deps: PlayerDependencies) : PlayerController, AutoCloseable {
@@ -156,6 +159,8 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     override val preferredOutput: StateFlow<String?> = _preferredOutput.asStateFlow()
     private val _exclusiveOutput = MutableStateFlow(false)
     override val exclusiveOutput: StateFlow<Boolean> = _exclusiveOutput.asStateFlow()
+    // how many others need the device just now: a mix can go on while a preview comes and goes
+    @Volatile private var sharing = 0
     override val exclusiveAvailable: Boolean get() = engine.exclusiveAvailable
     private val _volume = MutableStateFlow(1f)
     override val volume: StateFlow<Float> = _volume.asStateFlow()
@@ -260,7 +265,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
                 val exclusive = prefs.exclusive && engine.exclusiveAvailable
                 _exclusiveOutput.value = exclusive
                 val target = prefs.deviceId to exclusive
-                if (target != applied) engine.setOutput(prefs.deviceId, exclusive)
+                if (target != applied) engine.setOutput(prefs.deviceId, exclusive && sharing == 0)
                 applied = target
                 if (engine.config.bufferMs != prefs.bufferMs) engine.configure(engine.config.copy(bufferMs = prefs.bufferMs))
             }
@@ -912,20 +917,25 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
 
     override fun setSleepTimer(minutes: Int) {
         sleepJob?.cancel()
-        engine.sleepFade(0)
+        sleepFade(0)
         _state.update { it.copy(sleepTimerMinutes = minutes, sleepEndOfTrack = false) }
         if (minutes <= 0) return
         sleepJob = scope.launch {
             delay((minutes * 60_000L - SLEEP_FADE_MS).coerceAtLeast(0L))
-            engine.sleepFade(SLEEP_FADE_MS)
+            sleepFade(SLEEP_FADE_MS)
             _state.update { it.copy(sleepTimerMinutes = 0) }
         }
     }
 
     override fun setSleepEndOfTrack() {
         sleepJob?.cancel()
-        engine.sleepFade(0)
+        sleepFade(0)
         _state.update { it.copy(sleepTimerMinutes = 0, sleepEndOfTrack = true) }
+    }
+
+    private fun sleepFade(ms: Int) {
+        engine.sleepFade(ms)
+        deps.mixSleepFade(ms)
     }
 
     override fun setPreferredDevice(deviceId: String?) {
@@ -933,8 +943,11 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         scope.launch { deps.desktopSettings.setOutputDevice(deviceId) }
     }
 
+    @Synchronized
     override fun shareOutput(share: Boolean) {
-        if (_exclusiveOutput.value) engine.setOutput(_preferredOutput.value, exclusive = !share)
+        val before = sharing
+        sharing = (if (share) before + 1 else before - 1).coerceAtLeast(0)
+        if (_exclusiveOutput.value && (before == 0) != (sharing == 0)) engine.setOutput(_preferredOutput.value, exclusive = sharing == 0)
     }
 
     override fun setExclusiveOutput(enabled: Boolean) {

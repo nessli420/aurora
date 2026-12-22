@@ -143,6 +143,7 @@ object JavaSoundBackend : OutputBackend {
     private val inhibitor: (Boolean) -> Unit by lazy {
         if (HostPlatform.isMac) MacSleepInhibitor()::set else SleepInhibitor()::set
     }
+    private val awake = AwakeHolds { inhibitor(it) }
 
     override fun devices(): List<AudioDevice> {
         val mixers = playbackMixers()
@@ -170,7 +171,9 @@ object JavaSoundBackend : OutputBackend {
 
     override fun listen(listener: (DeviceEvent) -> Unit): AutoCloseable = watcher.listen(listener)
 
-    override fun keepAwake(enabled: Boolean) = inhibitor(enabled)
+    override fun keepAwake(enabled: Boolean) = keepAwake(enabled, this)
+
+    override fun keepAwake(enabled: Boolean, holder: Any) = awake.hold(holder, enabled)
 
     private fun formats(sampleRate: Int): List<AudioFormat> =
         listOf(AudioFormat(AudioFormat.Encoding.PCM_FLOAT, sampleRate.toFloat(), 32, CHANNELS, CHANNELS * 4, sampleRate.toFloat(), false)) +

@@ -4,7 +4,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 
 data class MixPlaybackState(val projectId: String = "", val playing: Boolean = false, val buffering: Boolean = false,
-    val positionSec: Float = 0f, val error: String? = null, val levels: List<Float> = emptyList())
+    val positionSec: Float = 0f, val error: String? = null)
 
 sealed interface MixCommand {
     data object Toggle : MixCommand

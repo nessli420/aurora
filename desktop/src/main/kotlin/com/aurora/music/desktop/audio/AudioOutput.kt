@@ -32,6 +32,8 @@ interface OutputBackend {
     fun open(deviceId: String?, exclusive: Boolean, sampleRate: Int, encoding: OutputEncoding, bufferMs: Int): AudioOutput
     fun listen(listener: (DeviceEvent) -> Unit): AutoCloseable
     fun keepAwake(enabled: Boolean)
+    /** The player and a mix each have their own hold, as one may start before the other has let go. */
+    fun keepAwake(enabled: Boolean, holder: Any) = keepAwake(enabled)
     fun hardwareVolume(deviceId: String): HardwareVolume? = null
 }
 
@@ -68,6 +70,8 @@ fun outputApi(exclusive: Boolean): String = when {
 }
 
 object WasapiBackend : OutputBackend {
+    private val awake = AwakeHolds { SystemNative.keepAwake(it) }
+
     override fun devices() = AudioDevices.list()
     override fun mixRate(deviceId: String?) = AudioDevices.mixFormat(deviceId)?.sampleRate
     override fun supportsExclusive(deviceId: String?, sampleRate: Int, encoding: OutputEncoding) =
@@ -75,7 +79,8 @@ object WasapiBackend : OutputBackend {
     override fun open(deviceId: String?, exclusive: Boolean, sampleRate: Int, encoding: OutputEncoding, bufferMs: Int): AudioOutput =
         WasapiAudioOutput(WasapiOutput.open(deviceId, exclusive, sampleRate = sampleRate, encoding = encoding, bufferMs = bufferMs))
     override fun listen(listener: (DeviceEvent) -> Unit) = AudioDevices.addListener(listener)
-    override fun keepAwake(enabled: Boolean) { SystemNative.keepAwake(enabled) }
+    override fun keepAwake(enabled: Boolean) = keepAwake(enabled, this)
+    override fun keepAwake(enabled: Boolean, holder: Any) = awake.hold(holder, enabled)
     override fun hardwareVolume(deviceId: String): HardwareVolume = WasapiHardwareVolume(deviceId)
 }
 
