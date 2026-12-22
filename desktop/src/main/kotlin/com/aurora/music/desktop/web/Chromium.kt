@@ -5,6 +5,7 @@ import com.aurora.music.util.AppLog
 import com.google.gson.Gson
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -85,7 +86,7 @@ object Chromium {
     private suspend fun start(): CefClient = lock.withLock {
         client?.let { return it }
         val dir = checkNotNull(root) { "Chromium is not configured" }
-        try {
+        reporting(mutableStatus) {
             mutableStatus.value = Status.Preparing(downloading = !installed, fraction = -1f)
             val app = withContext(Dispatchers.IO) {
                 CefAppBuilder().apply {
@@ -105,17 +106,26 @@ object Chromium {
                     cefSettings.log_severity = CefSettings.LogSeverity.LOGSEVERITY_DISABLE
                 }.build()
             }
-            val created = withContext(Dispatchers.Swing) {
-                (if (HostPlatform.isLinux) org.cef.FocusSafeClient.create(app) else app.createClient()).also(::install)
+            withContext(Dispatchers.Swing) {
+                val created = if (HostPlatform.isLinux) org.cef.FocusSafeClient.create(app) else app.createClient()
+                install(created)
+                // kept right here, because cef starts only once and a window closed meanwhile never sees the result
+                client = created
+                created
             }
-            client = created
-            mutableStatus.value = Status.Ready
-            created
-        } catch (e: Exception) {
-            AppLog.w(TAG, "Chromium could not start", e)
-            mutableStatus.value = Status.Failed(e.message ?: e.javaClass.simpleName)
-            throw e
         }
+    }
+
+    // a missing system library surfaces as an Error, which none of the callers expect
+    internal suspend fun <T> reporting(status: MutableStateFlow<Status>, start: suspend () -> T): T = try {
+        start().also { status.value = Status.Ready }
+    } catch (e: CancellationException) {
+        status.value = if (client == null) Status.Idle else Status.Ready
+        throw e
+    } catch (e: Throwable) {
+        AppLog.w(TAG, "Chromium could not start", e)
+        status.value = Status.Failed(e.message ?: e.javaClass.simpleName)
+        throw if (e is Exception) e else IllegalStateException(e.message, e)
     }
 
     private fun install(client: CefClient) {
