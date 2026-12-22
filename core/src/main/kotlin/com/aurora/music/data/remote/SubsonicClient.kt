@@ -12,7 +12,7 @@ import java.util.concurrent.TimeUnit
 
 class SubsonicClient(val session: Session) {
 
-    private val baseUrl: String = session.server.trimEnd('/')
+    private val baseUrl: String = ServerLinks.base(session.server)
 
     // an older server is spoken to in its own version, see signIn; gson can leave the field null
     private val version: String = session.clientVersion.orEmpty().ifBlank { API_VERSION }

@@ -25,18 +25,20 @@ class JellyfinClient(val session: Session, clientInfo: ClientInfo) {
 
     val api: JellyfinApi = buildApi(baseUrl, token, deviceId, clientInfo)
     private val account by lazy { ServerLinks.account(session) }
+    // baseUrl names the device as well, so that one stays as it was typed
+    private val linkBase = ServerLinks.base(session.server)
 
     fun coverArtUrl(itemId: String?, size: Int = 600): String {
         if (itemId.isNullOrBlank()) return ""
-        return "$baseUrl/Items/${enc(itemId)}/Images/Primary?fillHeight=$size&fillWidth=$size&quality=90&$account"
+        return "$linkBase/Items/${enc(itemId)}/Images/Primary?fillHeight=$size&fillWidth=$size&quality=90&$account"
     }
 
     // lossless or no bitrate cap streams the original file untouched
     fun streamUrl(songId: String, maxBitrate: Int, lossless: Boolean): String =
         if (lossless || maxBitrate <= 0) {
-            "$baseUrl/Audio/${enc(songId)}/stream?static=true&DeviceId=${enc(deviceId)}&$account"
+            "$linkBase/Audio/${enc(songId)}/stream?static=true&DeviceId=${enc(deviceId)}&$account"
         } else {
-            "$baseUrl/Audio/${enc(songId)}/universal?UserId=${enc(userId)}&DeviceId=${enc(deviceId)}" +
+            "$linkBase/Audio/${enc(songId)}/universal?UserId=${enc(userId)}&DeviceId=${enc(deviceId)}" +
                 "&MaxStreamingBitrate=${maxBitrate * 1000}&Container=mp3&AudioCodec=mp3&$account"
         }
 

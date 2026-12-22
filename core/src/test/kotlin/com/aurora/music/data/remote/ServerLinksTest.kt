@@ -65,8 +65,26 @@ class ServerLinksTest {
         }
     }
 
+    // no request ever carried them, so such an address worked, and older versions saved it with both logins
+    @Test fun aNameAndPasswordTypedIntoTheServersAddressStayOutOfItsLinks() {
+        for (session in listOf(subsonic, jellyfin)) {
+            fun typed(address: String) = address.replace("://", "://reader:TYPED@")
+            val account = session.copy(server = typed(session.server))
+            assertEquals(links(session), links(account))
+            for (link in links(account)) {
+                val opened = ServerLinks.withLogin(link, listOf(account))
+                assertEquals(ServerLinks.withLogin(link, accounts), opened)
+                assertTrue(opened, "SECRET" in opened)
+                val saved = typed(opened)
+                assertTrue(saved, ServerLinks.needsLogin(saved))
+                assertFalse(saved, Regex("SECRET|TYPED").containsMatchIn(ServerLinks.withoutLogin(saved)))
+                assertEquals(opened, ServerLinks.withLogin(saved, listOf(account)))
+            }
+        }
+    }
+
     @Test fun otherAddressesKeepTheirOwnKeys() {
-        for (link in listOf("", "https://radio.example/live?api_key=station&t=1", "https://feeds.example/rest/show.xml?u=me&t=key",
+        for (link in listOf("", "https://radio.example/live?api_key=station&t=1", "https://reader:own@radio.example/live?api_key=station", "https://feeds.example/rest/show.xml?u=me&t=key",
             "https://music.example/navidrome/rest/deletePlaylist.view?id=1&u=alice&t=OLD&s=OLD", "https://cdn.example/a.jpg", "file:///C:/Music/a.mp3?t=1",
             "content://media/external/audio/albumart/1", "aurora-yt://abc?q=x&t=1", "http://plex.example:32400/library/sections/1/refresh?X-Plex-Token=OLD")) {
             assertEquals(link, ServerLinks.withoutLogin(link))
@@ -83,7 +101,8 @@ class ServerLinksTest {
         // the account of the link is gone, the last one used there stands in
         assertTrue("SECRET-bob" in ServerLinks.withLogin(SubsonicClient(subsonic.copy(username = "gone")).coverArtUrl("1"), both))
         // another server, port or protocol never gets a login
-        for (server in listOf("https://music.example", "http://music.example/navidrome", "https://music.example:8443/navidrome", "https://music.example.evil/navidrome")) {
+        for (server in listOf("https://music.example", "http://music.example/navidrome", "https://music.example:8443/navidrome", "https://music.example.evil/navidrome",
+            "https://music.example@evil.example/navidrome")) {
             val link = SubsonicClient(subsonic.copy(server = server)).coverArtUrl("1")
             assertEquals(link, ServerLinks.withLogin(link, both))
         }

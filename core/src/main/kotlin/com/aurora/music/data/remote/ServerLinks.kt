@@ -53,10 +53,16 @@ object ServerLinks {
         }
     }
 
+    // no request ever carried a name and password typed into a server's address
+    private val typedLogin = Regex("^(https?://)[^/]*@")
+
+    /** What the links to [server] start with. */
+    fun base(server: String): String = server.trimEnd('/').replace(typedLogin, "$1")
+
     private fun parse(text: String): Link? {
         val query = text.indexOf('?')
         if (query < 0 || !text.startsWith("http")) return null
-        val address = text.substring(0, query)
+        val address = text.substring(0, query).replace(typedLogin, "$1")
         for (kind in Kind.entries) {
             val server = kind.path.matchEntire(address)?.groupValues?.get(1) ?: continue
             val end = text.indexOf('#', query).let { if (it < 0) text.length else it }
