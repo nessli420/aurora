@@ -116,7 +116,7 @@ class MixBuilderTest {
 
     @Test fun discoverHoldsOnlyWhatWasNeverHeard() {
         val fresh = (1..46).map { song("new$it", if (it <= 6) "Rock A" else "Newcomer ${it % 36}") }
-        val junk = listOf(song("mix1", "DJ Somebody", seconds = 3600), Song("mix2", "90s Hip Hop Mix Vol 3", "Various", "", "", 200))
+        val junk = listOf(song("mix1", "DJ Somebody", seconds = 3600), Song("mix2", "90s Hip Hop Mix Vol 3", "Various", "", "", 0))
         val likedElsewhere = song("liked1", "Newcomer 1", liked = true)
         val mix = build(known = library + likedElsewhere, candidates = fresh + fresh.take(5) + library.take(10) + junk + likedElsewhere,
             hidden = { it.id == "new7" }).slot("discover")!!
@@ -341,6 +341,13 @@ class MixBuilderTest {
         assertEquals("most played first", played.sortedDescending(), played)
         assertTrue("six plays forty days ago are not this month's", mix.songs.none { it.id == "old" })
         assertNull("three days of single plays are nothing on repeat", build(twoTastes(3)).slot("repeat"))
+    }
+
+    @Test fun aSongTitledLikeACompilationIsStillASong() {
+        val songs = listOf("Best of You", "Money, Money, Money", "Nonstop").mapIndexed { i, title -> song("titled$i", "Rock A").copy(title = title) }
+        val events = twoTastes() + songs.flatMap { s -> (1..9).map { play(s, now - it * day - 2 * hour) } }
+        val ids = build(events, library + songs).slot("repeat")!!.songs.map { it.id }
+        assertTrue("$ids", ids.containsAll(songs.map { it.id }))
     }
 
     @Test fun rewindBringsBackWhatWasPlayedALotAndThenLeftAlone() {

@@ -8,8 +8,8 @@ import org.junit.Test
 import kotlin.random.Random
 
 class DjPickerTest {
-    private fun c(id: String, artist: String = "Artist $id", genre: String = "", energy: Float? = null, year: Int = 0, liked: Boolean = false, plays: Int = 0, title: String = "Song $id") =
-        DjCandidate(Song(id, title, artist, "Album $id", "", 200, genre = genre, albumId = "al$id"), plays, liked, year, energy)
+    private fun c(id: String, artist: String = "Artist $id", genre: String = "", energy: Float? = null, year: Int = 0, liked: Boolean = false, plays: Int = 0, title: String = "Song $id", seconds: Int = 200) =
+        DjCandidate(Song(id, title, artist, "Album $id", "", seconds, genre = genre, albumId = "al$id"), plays, liked, year, energy)
 
     private val rnd get() = Random(7)
 
@@ -30,10 +30,16 @@ class DjPickerTest {
     }
 
     @Test fun mixesAndEpisodesAreNotSongs() {
-        val pool = listOf(c("a", title = "90's HIP-HOP PARTY MIX VOL 1. Featuring"), c("b", title = "FULL VINYL | 90s 00s Hiphop set"),
-            c("c", title = "90s hip hop, Old school NY Rap, BOOM BAP"), c("d", artist = "Episode", title = "Lost Highway"),
+        val pool = listOf(c("a", title = "90's HIP-HOP PARTY MIX VOL 1. Featuring", seconds = 0), c("b", title = "FULL VINYL | 90s 00s Hiphop set", seconds = 900),
+            c("c", title = "90s hip hop, Old school NY Rap, BOOM BAP", seconds = 0), c("d", artist = "Episode", title = "Lost Highway"),
             c("e", title = "Ms. Jackson"), c("f", title = "Hypnotize (2007 Remaster)"), c("g", title = "Strobe (Original Mix)"))
         assertEquals(setOf("e", "f", "g"), DjPicker.pick(DjIntent(), pool, 10, random = rnd).map { it.id }.toSet())
+    }
+
+    @Test fun aSongAsLongAsASongIsNoMixWhateverItsTitle() {
+        for ((title, seconds) in listOf("Best of You" to 255, "Nonstop" to 238, "Money, Money, Money" to 185, "Piano Sonata No. 14 in C-Sharp Minor, Op. 27, No. 2" to 360))
+            assertTrue(title, DjPicker.score(DjIntent(), c("x", title = title, seconds = seconds)) != null)
+        assertEquals(null, DjPicker.score(DjIntent(), c("x", title = "Rock Nonstop Party Mix", seconds = 0)))
     }
 
     @Test fun energyFollowsTheArc() {

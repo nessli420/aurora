@@ -35,10 +35,14 @@ object DjPicker {
         "full vinyl", "dj set", "playlist", "compilation", "nonstop", "non stop", "1 hour", "2 hours", "3 hours", "hour mix", "episode", "podcast",
         "the ultimate", "best of", "greatest hits", "throwback mix", "old school mix", "classics mix").map { " $it " }
 
+    private const val LONG_SEC = 600
+
     private fun longForm(song: Song, title: String, artist: String): Boolean {
+        if (artist == "episode") return true
+        // "best of you" at four minutes is a song
+        if (song.durationSec in 1..LONG_SEC) return false
         val spaced = " $title "
-        return artist == "episode" || '|' in song.title || song.title.count { it == ',' } >= 2 ||
-            longForm.any { spaced.contains(it) }
+        return '|' in song.title || song.title.count { it == ',' } >= 2 || longForm.any { spaced.contains(it) }
     }
 
     private val instrumental = listOf("ambient", "classical", "piano", "soundtrack", "score", "instrumental", "post rock", "lo fi",
