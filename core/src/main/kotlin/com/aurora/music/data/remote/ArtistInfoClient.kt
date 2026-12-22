@@ -1,5 +1,6 @@
 package com.aurora.music.data.remote
 
+import com.aurora.music.data.artistKey
 import com.aurora.music.data.artwork.CoverSearchRateLimit
 import com.google.gson.Gson
 import com.google.gson.JsonObject
@@ -34,6 +35,8 @@ private data class MbArtistSearch(val artists: List<MbArtistFull>? = emptyList()
 private data class MbArtistFull(
     val id: String? = "",
     val name: String? = "",
+    @SerializedName("sort-name") val sortName: String? = "",
+    val aliases: List<MbAlias>? = emptyList(),
     val country: String? = "",
     val disambiguation: String? = "",
     val type: String? = "",
@@ -41,6 +44,7 @@ private data class MbArtistFull(
     val tags: List<MbTag>? = emptyList(),
     val relations: List<MbRelation>? = emptyList(),
 )
+private data class MbAlias(val name: String? = "")
 private data class MbLifeSpan(val begin: String? = "", val end: String? = "", val ended: Boolean? = false)
 private data class MbTag(val name: String? = "", val count: Int? = 0)
 private data class MbRelation(val type: String? = "", val url: MbUrl? = null)
@@ -71,10 +75,11 @@ class ArtistInfoClient(base: OkHttpClient = OkHttpClient(), private val beforeSe
         val name = artistName.trim()
         if (name.isBlank()) return@withContext ArtistInfo(name = artistName, found = false)
 
-        val searchUrl = "https://musicbrainz.org/ws/2/artist?query=artist:%22${enc(name)}%22&fmt=json&limit=1"
+        val quoted = name.replace("\\", "\\\\").replace("\"", "\\\"")
         beforeSearch()
-        val search = getJson(searchUrl, MbArtistSearch::class.java)
-        val artist = search?.artists?.firstOrNull()
+        val search = getJson("https://musicbrainz.org/ws/2/artist?query=artist:%22${enc(quoted)}%22&fmt=json&limit=5", MbArtistSearch::class.java)
+        // the search always offers somebody, so only an artist who goes by this name counts
+        val artist = search?.artists.orEmpty().firstOrNull { it.goesBy(name) }
             ?: return@withContext ArtistInfo(name = name, found = false)
         val mbid = artist.id?.takeIf { it.isNotBlank() }
             ?: return@withContext ArtistInfo(name = name, found = false)
@@ -132,6 +137,13 @@ class ArtistInfoClient(base: OkHttpClient = OkHttpClient(), private val beforeSe
             found = found,
             complete = !failed || bio.isNotBlank(),
         )
+    }
+
+    // artists are also filed under translated names and as "last, first"
+    private fun MbArtistFull.goesBy(wanted: String): Boolean {
+        fun key(value: String) = artistKey(value).replace(" and ", " ").ifEmpty { value.trim().lowercase() }
+        val names = listOf(name, sortName, sortName?.split(", ")?.reversed()?.joinToString(" ")) + aliases.orEmpty().map { it.name }
+        return names.any { !it.isNullOrBlank() && key(it) == key(wanted) }
     }
 
     // null when there is no such page

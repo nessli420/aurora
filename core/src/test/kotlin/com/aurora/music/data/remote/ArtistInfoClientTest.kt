@@ -22,6 +22,8 @@ import java.io.IOException
 class ArtistInfoClientTest {
     @get:Rule val temp = TemporaryFolder()
 
+    private val asked = ArrayList<HttpUrl>()
+
     private val harbor = """{"id":"mb1","name":"Night Harbor","sort-name":"Harbor, Night","country":"NO","life-span":{"begin":"1998"},"tags":[{"name":"ambient","count":3}],"aliases":[{"name":"Nattehavn"},{"name":null}]}"""
     private val original = "https://upload.wikimedia.org/wikipedia/commons/a/ab/Night_Harbor_%28live%29.jpg"
 
@@ -38,6 +40,7 @@ class ArtistInfoClientTest {
     private fun lookup(name: String = "Night Harbor", respond: (HttpUrl) -> Any = ::answer): ArtistInfo {
         val http = OkHttpClient.Builder().addInterceptor { chain ->
             val url = chain.request().url
+            asked += url
             val said = respond(url)
             Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(said as? Int ?: 200).message("Fixture")
                 .body((said as? String).orEmpty().toResponseBody()).build()
@@ -88,5 +91,21 @@ class ArtistInfoClientTest {
         val info = ArtistInfoStore(temp.root) { 20 * 24 * 60 * 60 * 1000L }.get("old")!!
         assertEquals("Text", info.bio)
         assertTrue(info.complete)
+    }
+
+    @Test fun onlyAnArtistWhoGoesByTheNameCounts() {
+        assertFalse(lookup("Night Harbour Trio").found)
+        assertEquals("nobody else is asked about", 1, asked.size)
+        for (name in listOf("Nattehavn", "night harbor", "The Night Harbor", "Harbor Night")) assertEquals(name, "mb1", lookup(name).mbid)
+
+        val second = """{"artists":[{"id":"other","name":"Night Harbors"},$harbor]}"""
+        assertEquals("mb1", lookup { if (it.encodedPath == "/ws/2/artist") second else answer(it) }.mbid)
+        val band = """{"artists":[{"id":"band","name":"Nick Cave & The Bad Seeds"}]}"""
+        assertEquals("band", lookup("Nick Cave and the Bad Seeds") { if (it.encodedPath == "/ws/2/artist") band else answer(it) }.mbid)
+    }
+
+    @Test fun quotesInANameStayInsideTheSearch() {
+        lookup("\"Weird Al\" Yankovic \\ Friends") { """{"artists":[]}""" }
+        assertEquals("artist:\"\\\"Weird Al\\\" Yankovic \\\\ Friends\"", asked.single().queryParameter("query"))
     }
 }
