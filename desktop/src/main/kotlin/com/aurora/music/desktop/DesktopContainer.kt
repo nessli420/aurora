@@ -219,8 +219,11 @@ class DesktopContainer(
         // a queue from another day still has the quality chosen then
         val song = repository.refreshed(queued)
         (if (song.id in pinnedPlayback) null else localCopy(song))?.let { com.aurora.music.desktop.audio.StreamResolver.Default.resolve(it) }
-            ?: audioCache.resolve(song) { resolveUpstream(song) }
+            ?: available(song).let { audioCache.resolve(it) { resolveUpstream(it) } }
     }
+
+    // a download deleted while its song was queued streams again
+    private fun available(song: Song): Song = if (song.streamUrl.startsWith("file:")) sourceLocalizer.withDownload(song, backend, maxBitrate) else song
 
     // a song's audio for offline work like analysis or comparison: the cached file when there is one, never filling the cache
     fun sourceFor(song: Song): com.aurora.music.desktop.audio.ResolvedStream = audioCache.local(song) ?: audioCache.checked(song, resolveUpstream(song))

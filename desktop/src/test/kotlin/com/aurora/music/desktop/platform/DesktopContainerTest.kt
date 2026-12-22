@@ -6,6 +6,7 @@ import com.aurora.music.data.DownloadedSong
 import com.aurora.music.data.LocalBackend
 import com.aurora.music.data.LocalProfile
 import com.aurora.music.data.MergedBackend
+import com.aurora.music.data.PlaybackSourceIdentity
 import com.aurora.music.data.ServerType
 import com.aurora.music.data.Session
 import com.aurora.music.data.SubsonicBackend
@@ -228,6 +229,24 @@ class DesktopContainerTest {
         assertEquals(listOf(desktopFileUri(File(music, "gapless.mp3").path)), folderLibrary.songs.map { it.streamUrl })
         libraryReload.await { it > reload }
         assertEquals(1, repository.allLibrarySongs(cap = 10).size)
+    }
+
+    // the queue keeps the address of the file
+    @Test fun aQueuedSongStreamsAgainWhenItsDownloadIsDeleted() {
+        paths.createDirectories()
+        val audio = temp.newFile("song.mp3").apply { writeText("audio") }
+        val identity = PlaybackSourceIdentity.fromSession(subsonic, "")
+        File(paths.downloads, "index.json").writeText(Gson().toJson(listOf(DownloadedSong("42", "River", "Singer", "Album", "", "", 0,
+            audio.path, "", serverId = subsonic.server, playbackSource = identity))))
+        container {
+            sessionReady.await { it != null }
+            applySession(subsonic)
+            val queued = localCopy(Song("42", "River", "Singer", "Album", "", 0, streamUrl = "${subsonic.server}/rest/stream.view?id=42", playbackSource = identity))!!
+            assertEquals(desktopFileUri(audio.path), streamResolver.resolve(queued).url)
+            assertTrue(repository.removeDownload("42"))
+            assertFalse(audio.exists())
+            assertEquals(backend!!.streamUrl("42", 0, false), streamResolver.resolve(queued).url)
+        }
     }
 
     @Test fun downloadsSaveTheServerCoverBehindArtworkUris() {
