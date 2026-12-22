@@ -242,13 +242,24 @@ class DesktopPlayerQueueFillTest {
         assertEquals(List(400) { "s$it" }, on { fake.state.value.shuffleRestoreIds })
     }
 
-    @Test fun aQueueEditedMeanwhileStaysAsItIs() {
+    @Test fun aQueueEditedMeanwhileStillGetsTheOthers() {
         val rest = CompletableDeferred<List<Song>>()
         on { player.playSongs(SongQueue(List(4) { song("s$it") }) { rest.await() }) }
         on { player.addToQueue(song("mine")) }
+        on { player.removeFromQueue(1) }
         rest.complete(List(10) { song("s$it") })
-        Thread.sleep(100)
-        assertEquals(listOf("s0", "s1", "s2", "s3", "mine"), queued())
+        assertEquals(listOf("s0", "s2", "s3", "mine", "s4", "s5", "s6", "s7", "s8", "s9"), awaitQueue(10))
+    }
+
+    @Test fun aQueueReplacedOrEmptiedMeanwhileGetsNone() {
+        for (emptied in listOf(false, true)) {
+            val rest = CompletableDeferred<List<Song>>()
+            on { player.playSongs(SongQueue(List(1) { song("s$it") }) { rest.await() }) }
+            on { if (emptied) player.removeFromQueue(0) else player.playAll(listOf(song("other"))) }
+            rest.complete(List(10) { song("s$it") })
+            Thread.sleep(100)
+            assertTrue(queued().toString(), queued().none { it.startsWith("s") })
+        }
     }
 
     private val blocked = List(99) { song("b$it").copy(artist = "Blocked") }
