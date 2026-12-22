@@ -425,7 +425,10 @@ class AlarmPlaybackDeviceTest {
         lifecycle.keepTargetForegroundForAudioFocus()
         val savedPrefs = runBlocking { container.settingsStore.exportPrefs() }
         try {
-            runBlocking { container.settingsStore.setDspMode(com.aurora.music.data.DspMode.OFF) }
+            runBlocking {
+                container.settingsStore.setDspMode(com.aurora.music.data.DspMode.OFF)
+                container.settingsStore.setDspConvEnabled(false)
+            }
             withFixture { fixture, controller ->
                 com.aurora.music.playback.network.NetworkOutputServiceDeviceTest.FakeDlna().use { receiver ->
                     try {
