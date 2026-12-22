@@ -2,6 +2,8 @@ package com.aurora.music.data.remote
 
 import com.aurora.music.model.TrackComment
 import com.google.gson.JsonObject
+import java.text.Normalizer
+import kotlin.math.roundToInt
 
 // a signed-in account's view of a video's comments from youtube's web api: its likes, and the tokens to like and post with
 object YouTubeCommentPages {
@@ -48,10 +50,22 @@ object YouTubeCommentPages {
         return Page(comments, next, createParams, actions)
     }
 
-    // youtube's short counts: 950, 1.2K, 29K, 3.4M
+    // youtube's short counts in the language the page came in: 950, 12.345, 1.2K, 1,2 Mio.
+    // a separator is a decimal sign when a unit follows and groups digits otherwise
     fun count(text: String): Int {
-        val t = text.trim().replace(",", "")
-        val n = t.trimEnd('K', 'M', 'B', 'k', 'm', 'b').toDoubleOrNull() ?: return 0
-        return (n * when (t.lastOrNull()?.uppercaseChar()) { 'K' -> 1e3; 'M' -> 1e6; 'B' -> 1e9; else -> 1.0 }).toInt()
+        val plain = Normalizer.normalize(text, Normalizer.Form.NFKC).filterNot { it.isWhitespace() || it.category == CharCategory.FORMAT }
+        val end = plain.indexOfLast { it.isDigit() } + 1
+        val unit = plain.substring(end).trimEnd('.').lowercase()
+        val factor = if (unit.isEmpty()) 1.0 else UNITS[unit] ?: return 0
+        val number = plain.take(end).mapNotNull { if (it.isDigit()) it.digitToInt().digitToChar() else if (factor > 1) '.' else null }.joinToString("")
+        return ((number.toDoubleOrNull() ?: return 0) * factor).roundToInt()
     }
+
+    // b is turkish for thousand; no comment has a billion likes
+    private val UNITS = listOf(
+        1e3 to listOf("k", "b", "mil", "tsd", "tys", "тыс", "rb", "천", "हज़ार", "ألف", "آلاف", "ہزار"),
+        1e4 to listOf("万", "萬", "만"),
+        1e5 to listOf("लाख", "لاکھ"),
+        1e6 to listOf("m", "mio", "mln", "mi", "mn", "jt", "млн", "مليون", "ملايين"),
+    ).flatMap { (factor, names) -> names.map { it to factor } }.toMap()
 }

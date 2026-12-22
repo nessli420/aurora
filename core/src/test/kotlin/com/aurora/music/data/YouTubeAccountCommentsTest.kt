@@ -51,6 +51,16 @@ class YouTubeAccountCommentsTest {
         assertEquals(listOf(950, 1200, 29000, 3_400_000, 0), listOf("950", "1.2K", "29K", "3.4M", "").map(YouTubeCommentPages::count))
     }
 
+    @Test fun likeCountsAreReadInTheLanguageTheyComeIn() {
+        val counts = listOf(
+            "1,234" to 1234, "12.345" to 12_345, "1\u202f234" to 1234, "1'234" to 1234,
+            "1,2K" to 1200, "1,2\u00a0k" to 1200, "12\u00a0mil" to 12_000, "1,2 Mio." to 1_200_000, "3,4 tys." to 3400,
+            "3,4\u00a0тыс." to 3400, "1,2 B" to 1200, "1,2 rb" to 1200, "2.3万" to 23_000, "1.2천" to 1200, "1.2 लाख" to 120_000,
+            "1.2 \u0939\u095b\u093e\u0930" to 1200, "\u200f1.2\u00a0ألف" to 1200, "١٬٢٣٤" to 1234, "7 of something" to 0,
+        )
+        counts.forEach { (text, likes) -> assertEquals(text, likes, YouTubeCommentPages.count(text)) }
+    }
+
     @Test fun onlyASignedInAccountLikesAndPosts() = runBlocking {
         val calls = mutableListOf<String>()
         val api = object : YouTubeMusicTransport {
