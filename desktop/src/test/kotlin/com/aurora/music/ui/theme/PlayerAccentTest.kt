@@ -1,10 +1,16 @@
 package com.aurora.music.ui.theme
 
 import androidx.compose.material3.ColorScheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import com.aurora.music.data.ThemeMode
+import com.aurora.music.data.UiPrefs
 import com.aurora.music.ui.playing.contrast
 import com.aurora.music.ui.playing.cover
 import com.aurora.music.ui.playing.overPicture
+import com.aurora.music.ui.testing.EdtScene
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -34,10 +40,26 @@ class PlayerAccentTest {
     }
 
     @Test fun aColourTooCloseToTheBackgroundMovesAwayFromIt() {
-        for (dark in listOf(true, false)) for (cover in listOf(0xFF101830, 0xFFFFF3B0, 0xFF0A2A12).map(::Color)) {
-            val colors = playerColorScheme(cover, dark)
-            assertTrue("dark=$dark $cover", contrast(colors.primary, colors.background) >= 3f)
+        val covers = listOf(0xFF101830, 0xFFFFF3B0, 0xFF0A2A12, 0xFFF59E0B, 0xFF38BDF8, 0xFF22C55E).map(::Color)
+        for ((name, player) in players) for (dark in listOf(true, false)) for (cover in covers) {
+            val colors = player(cover, dark)
+            assertTrue("$name dark=$dark $cover", contrast(colors.primary, colors.background) >= 3f)
         }
+    }
+
+    @Test fun theFadeFromOneCoverToTheNextDoesNotFlash() {
+        // halfway between the two lies a grey
+        val next = Color(0xFF06B6D4)
+        var cover by mutableStateOf(Color(0xFFFF2E7E))
+        val shown = mutableListOf<Color>()
+        EdtScene(40, 40) { AuroraTheme(UiPrefs(themeMode = ThemeMode.DARK)) { shown += rememberPlayerColorScheme("", cover).primary } }.use { scene ->
+            scene.frame(16).close()
+            cover = next
+            repeat(60) { scene.frame(16).close() }
+        }
+        assertEquals(next, shown.last())
+        assertTrue("$shown", shown.distinct().size > 3)
+        assertTrue("$shown", shown.all { contrast(it, DarkBackground) < 9f })
     }
 
     @Test fun controlsOverAPictureAreLightInEveryTheme() {

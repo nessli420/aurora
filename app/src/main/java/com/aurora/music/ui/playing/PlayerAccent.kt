@@ -13,9 +13,8 @@ import com.aurora.music.ui.theme.readableAccent
 internal fun playerAccent(cover: Color, scheme: ColorScheme, dark: Boolean): Color {
     if (cover.spread >= 0.4f && contrast(cover, scheme.background) >= 3f) return cover
     val accent = readableAccent(cover, dark)
-    if (accent.spread >= 0.12f) return accent
     val ink = if (dark) Color.White else Color.Black
-    val enough = 1.7f * contrast(scheme.onSurfaceVariant, scheme.background)
+    val enough = if (accent.spread >= 0.12f) 3f else 1.7f * contrast(scheme.onSurfaceVariant, scheme.background)
     return (0..20).firstNotNullOfOrNull { step -> lerp(accent, ink, step / 20f).takeIf { contrast(it, scheme.background) >= enough } } ?: ink
 }
 

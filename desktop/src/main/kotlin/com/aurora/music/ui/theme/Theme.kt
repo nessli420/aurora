@@ -1,5 +1,6 @@
 package com.aurora.music.ui.theme
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.unit.dp
@@ -28,7 +29,8 @@ import com.aurora.music.data.ThemeMode
 import com.aurora.music.data.ThemeStyle
 import com.aurora.music.data.UiPrefs
 import com.aurora.music.ui.playing.playerAccent
-import com.aurora.music.util.rememberDominantColor
+import com.aurora.music.util.dominantFade
+import com.aurora.music.util.rememberDominantTarget
 
 private val DarkColors = darkColorScheme(
     primary = AuroraRose,
@@ -157,13 +159,17 @@ fun rememberPlayerColorScheme(artworkUrl: String, fallback: Color): ColorScheme 
     val appColors = MaterialTheme.colorScheme
     if (prefs.themeStyle != ThemeStyle.AURORA && prefs.themeStyle != ThemeStyle.GLASS) return appColors
 
-    val accent by rememberDominantColor(artworkUrl, fallback)
+    val cover by rememberDominantTarget(artworkUrl, fallback)
     val dark = appColors.onBackground.luminance() > 0.5f
     val amoled = prefs.themeMode == ThemeMode.AMOLED
-    if (prefs.themeStyle == ThemeStyle.GLASS) return remember(accent, dark, amoled) {
-        glassPlayerColorScheme(accent, dark).let { if (amoled) it.toAmoled() else it }
+    val glass = prefs.themeStyle == ThemeStyle.GLASS
+    // fades between finished colours: halfway between two covers lies a grey, and what is on would light up as on a grey cover
+    val target = remember(cover, dark, glass) { (if (glass) glassPlayerColorScheme(cover, dark) else playerColorScheme(cover, dark)).primary }
+    val accent by animateColorAsState(target, dominantFade, label = "playerAccent")
+    val wash by animateColorAsState(cover, dominantFade, label = "playerWash")
+    return remember(accent, wash, dark, amoled, glass) {
+        (if (glass) glassPlayerColorScheme(wash, dark, accent) else playerColorScheme(wash, dark, accent)).let { if (amoled) it.toAmoled() else it }
     }
-    return remember(accent, dark, amoled) { playerColorScheme(accent, dark).let { if (amoled) it.toAmoled() else it } }
 }
 
 // its own restart scope, so the accent fade recomposes only the player and not the shell around it
@@ -178,9 +184,11 @@ fun PlayerTheme(artworkUrl: String, fallback: Color, content: @Composable () -> 
     MaterialTheme(colorScheme = playerColors, content = content)
 }
 
-fun playerColorScheme(accent: Color, dark: Boolean): ColorScheme {
-    val plain = if (dark) DarkColors else LightColors
-    val base = plain.withAccent(playerAccent(accent, plain, dark), dark)
+fun playerColorScheme(cover: Color, dark: Boolean): ColorScheme =
+    playerColorScheme(cover, dark, playerAccent(cover, if (dark) DarkColors else LightColors, dark))
+
+private fun playerColorScheme(cover: Color, dark: Boolean, accent: Color): ColorScheme {
+    val base = (if (dark) DarkColors else LightColors).withAccent(accent, dark)
     fun foreground(color: Color) = if (color.luminance() > 0.179f) Color.Black else Color.White
     return base.copy(
         onPrimary = foreground(base.primary),
@@ -191,13 +199,16 @@ fun playerColorScheme(accent: Color, dark: Boolean): ColorScheme {
         onTertiary = foreground(base.tertiary),
         tertiaryContainer = base.primaryContainer,
         onTertiaryContainer = foreground(base.primaryContainer),
-        surfaceTint = accent,
-        inversePrimary = accent,
+        surfaceTint = cover,
+        inversePrimary = cover,
     )
 }
 
-fun glassPlayerColorScheme(accent: Color, dark: Boolean): ColorScheme =
-    styleColorScheme(ThemeStyle.GLASS, dark, playerAccent(accent, styleColorScheme(ThemeStyle.GLASS, dark), dark)).copy(surfaceTint = accent)
+fun glassPlayerColorScheme(cover: Color, dark: Boolean): ColorScheme =
+    glassPlayerColorScheme(cover, dark, playerAccent(cover, styleColorScheme(ThemeStyle.GLASS, dark), dark))
+
+private fun glassPlayerColorScheme(cover: Color, dark: Boolean, accent: Color): ColorScheme =
+    styleColorScheme(ThemeStyle.GLASS, dark, accent).copy(surfaceTint = cover)
 
 fun UiPrefs.accentSeed(systemAccent: Color?): Color = when {
     accentMode == AccentMode.CUSTOM -> Color(accentColor.toInt())

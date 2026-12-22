@@ -158,7 +158,12 @@ suspend fun artworkPalette(context: PlatformContext, url: String): ArtworkPalett
 }
 
 @Composable
-fun rememberDominantColor(url: String, fallback: Color): State<Color> {
+fun rememberDominantColor(url: String, fallback: Color): State<Color> =
+    animateColorAsState(rememberDominantTarget(url, fallback).value, dominantFade, label = "dominant")
+
+// the resolved colour without the fade
+@Composable
+fun rememberDominantTarget(url: String, fallback: Color): State<Color> {
     val context = LocalPlatformContext.current
     val resolved = remember { mutableStateOf(url.takeIf { it.isNotBlank() }?.let { dominantColors[it] }?.let(::Color) ?: fallback) }
 
@@ -184,11 +189,11 @@ fun rememberDominantColor(url: String, fallback: Color): State<Color> {
         if (color != null) dominantColors[url] = color.toArgb()
         resolved.value = color ?: fallback
     }
-    return animateColorAsState(resolved.value, dominantFade, label = "dominant")
+    return resolved
 }
 
 // six steps, so a fade recomposes the scheme readers six times rather than every frame
-private val dominantFade = tween<Color>(450, easing = Easing { ceil(it * 6f) / 6f })
+internal val dominantFade = tween<Color>(450, easing = Easing { ceil(it * 6f) / 6f })
 
 private fun boost(c: Color): Color {
     val lum = c.luminance()
