@@ -414,6 +414,7 @@ class MusicRepository(
             .groupBy { it.playbackSource?.providerId to it.albumId }.map { (_, songs) ->
                 val first = songs.first()
                 Album(first.playbackSource?.albumId ?: first.albumId, first.album, first.artist, first.artworkUrl, songs.maxOf { it.year }, songs.size,
+                    releaseType = first.spokenPart?.let { if (it.isPodcast) "Podcast" else "Audiobook" }.orEmpty(),
                     durationSec = songs.sumOf { it.durationSec })
             }
         val all = SearchResults(albums = deviceIn(view)?.allAlbums().orEmpty().map { artwork(it) } + saved)

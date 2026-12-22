@@ -60,6 +60,18 @@ class DownloadedLibraryTest {
         assertEquals(part, restored.spokenPart)
         assertEquals("m4b", restored.suffix)
         assertEquals(96, restored.bitrateKbps)
+        val shelves = SpokenShelves.split(repository.allAlbums())
+        assertEquals("Book", shelves.audiobooks.single().title)
+        assertTrue("it isn't an album", shelves.albums.isEmpty() && shelves.shows.isEmpty())
+    }
+
+    @Test fun aDownloadedEpisodeIsUnderItsShowOffline() = runBlocking {
+        val dir = folder.newFolder()
+        val saved = listOf(entry("e", "show", dir).copy(spokenPart = SpokenPart("show:e", isPodcast = true)), entry("m", "record", dir))
+        File(dir, "index.json").writeText(Gson().toJson(saved))
+        val shelves = SpokenShelves.split(MusicRepository({ null }, DownloadManager(dir, { it }, { null }), offlineProvider = { true }).allAlbums())
+        assertEquals("Album show", shelves.shows.single().title)
+        assertEquals("Album record", shelves.albums.single().title)
     }
 
     @Test fun aDownloadedCacheEntryCanReportBookProgressAfterCacheEviction() = runBlocking {
