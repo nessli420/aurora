@@ -1,6 +1,8 @@
 package com.aurora.music.data
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 // reads a shared link or an exported file, then matches it against your sources and the catalogues
 class PlaylistImporter(
@@ -28,7 +30,7 @@ class PlaylistImporter(
 
     suspend fun fromFile(fileName: String, bytes: ByteArray, fallbackName: String, onProgress: (ImportProgress) -> Unit = {}): ImportResult {
         onProgress(ImportProgress.Reading)
-        return import(attempt { PlaylistFiles.read(fileName, bytes) }, fallbackName, onProgress)
+        return import(attempt { withContext(Dispatchers.Default) { PlaylistFiles.read(fileName, bytes) } }, fallbackName, onProgress)
     }
 
     // a list from a catalogue Aurora plays keeps that service's own songs to fall back on

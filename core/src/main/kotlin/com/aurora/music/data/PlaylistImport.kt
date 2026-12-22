@@ -164,14 +164,21 @@ object PlaylistFiles {
         return ImportedPlaylist(name.ifBlank { base }, tracks.filter { it.title.isNotBlank() })
     }
 
+    // cut by hand: a pattern looks for the end again from every opening tag, which takes minutes when a file never closes them
+    private fun cut(text: String, name: String, from: Int = 0): IntRange? {
+        val start = text.indexOf("<$name>", from).takeIf { it >= 0 } ?: return null
+        val end = text.indexOf("</$name>", start).takeIf { it >= 0 } ?: return null
+        return start + name.length + 2 until end
+    }
+
     private fun xspf(text: String, base: String): Pair<String, List<ImportTrack>> {
-        fun tag(block: String, name: String) = Regex("<$name>(.*?)</$name>", RegexOption.DOT_MATCHES_ALL).find(block)?.groupValues?.get(1)?.let(::unescape)?.trim().orEmpty()
-        val tracks = Regex("<track>(.*?)</track>", RegexOption.DOT_MATCHES_ALL).findAll(text).map { m ->
-            val block = m.groupValues[1]
-            ImportTrack(tag(block, "title"), tag(block, "creator"), tag(block, "album"), ((tag(block, "duration").toLongOrNull() ?: 0) / 1000).toInt())
+        fun tag(block: String, name: String) = cut(block, name)?.let { unescape(block.substring(it)).trim() }
+        val tracks = generateSequence(cut(text, "track")) { cut(text, "track", it.last + 1) }.map { range ->
+            val block = text.substring(range)
+            ImportTrack(tag(block, "title").orEmpty(), tag(block, "creator").orEmpty(), tag(block, "album").orEmpty(),
+                ((tag(block, "duration")?.toLongOrNull() ?: 0) / 1000).toInt())
         }.toList()
-        val head = text.substringBefore("<trackList")
-        return (Regex("<title>(.*?)</title>", RegexOption.DOT_MATCHES_ALL).find(head)?.groupValues?.get(1)?.let(::unescape)?.trim() ?: base) to tracks
+        return (tag(text.substringBefore("<trackList"), "title") ?: base) to tracks
     }
 
     private fun unescape(s: String) = s.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'").replace("&amp;", "&")
@@ -205,10 +212,13 @@ object PlaylistFiles {
         return (name ?: base) to tracks
     }
 
+    // only the spaces next to the dash; taking whole runs of them starts over at each one of a long run
+    private val DASH = Regex("(?<=\\s)[-–—](?=\\s)")
+
     // "Artist - Title", or just a title
     private fun line(raw: String): ImportTrack {
         val s = raw.trim().removePrefix("﻿").replace(Regex("^\\d+[.)]\\s+"), "")
-        val dash = Regex("\\s+[-–—]\\s+").find(s) ?: return ImportTrack(s)
+        val dash = DASH.find(s) ?: return ImportTrack(s)
         return ImportTrack(s.substring(dash.range.last + 1).trim(), s.substring(0, dash.range.first).trim())
     }
 

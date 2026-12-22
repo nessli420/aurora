@@ -49,6 +49,15 @@ class PlaylistImportTest {
         assertEquals(listOf(ImportTrack("Parklife", "Blur", durationSec = 200, location = "Music/Blur/Parklife.mp3")), PlaylistFiles.read("p.m3u8", m3u.toByteArray()).tracks)
     }
 
+    @Test(timeout = 5_000) fun aBrokenListDoesNotKeepTheAppBusy() {
+        assertTrue(PlaylistFiles.read("list.xspf", "<track>".repeat(60_000).toByteArray()).tracks.isEmpty())
+        val unclosed = "<track><title>One</title></track>" + "<track><title>".repeat(60_000) + "</track>"
+        assertEquals(listOf("One"), PlaylistFiles.read("list.xspf", unclosed.toByteArray()).tracks.map { it.title })
+        val spaces = " ".repeat(60_000)
+        assertEquals(1, PlaylistFiles.read("list.txt", "a${spaces}b".toByteArray()).tracks.size)
+        assertEquals(listOf(ImportTrack("b", "a")), PlaylistFiles.read("list.txt", "a$spaces-${spaces}b".toByteArray()).tracks)
+    }
+
     @Test fun linksFromEveryAppAreRecognised() {
         val links = PlaylistLinks(OkHttpClient())
         fun check(url: String, service: PlaylistLinks.Service, kind: String, id: String) {
