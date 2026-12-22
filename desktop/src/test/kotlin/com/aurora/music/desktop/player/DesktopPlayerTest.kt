@@ -648,6 +648,7 @@ class DesktopPlayerTest {
         runBlocking { container.desktopSettings.setExclusiveMode(true) }
         val engine = FakeEngine()
         val player = player(engine)
+        waitFor { player.exclusiveOutput.value }
         on { player.playAll(songs(2), 0) }
         settle()
         val waiting = PausedForPreview(player)
