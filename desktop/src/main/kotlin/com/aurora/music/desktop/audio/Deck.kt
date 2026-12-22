@@ -5,6 +5,7 @@ import com.aurora.music.desktop.audio.decode.FfmpegDecoder
 import com.aurora.music.desktop.audio.decode.SampleKind
 import com.aurora.music.desktop.audio.decode.StreamInfo
 import com.aurora.music.ai.isDjSpeech
+import com.aurora.music.data.isPodcast
 import com.aurora.music.data.isRadio
 import com.aurora.music.model.Song
 import com.aurora.music.playback.PcmLevelMeter
@@ -26,9 +27,9 @@ internal class OpenTrack(val entry: QueueEntry, val decoder: FfmpegDecoder, val 
     val tags: AudioTags = decoder.tags
     val rate: Int = info.sampleRate
     private val statedMs = entry.song.durationSec * 1000L
-    // a guess doesn't end a song that is known to last longer
-    val durationMs: Long = info.durationMs.takeIf { it > 0 && !(info.durationGuessed && it < statedMs - 2_000) }
-        ?: statedMs.takeIf { it > 0 } ?: -1
+    // a guess doesn't end a song that is known to last longer. What a podcast's feed says is no better than a guess, though
+    private val guessedTooShort = info.durationGuessed && !entry.song.isPodcast() && info.durationMs < statedMs - 2_000
+    val durationMs: Long = info.durationMs.takeIf { it > 0 && !guessedTooShort } ?: statedMs.takeIf { it > 0 } ?: -1
     val durationFrames: Long = if (durationMs > 0) durationMs * rate / 1000 else -1
     val live: Boolean = entry.song.isStation() && durationMs <= 0
     val precision: SamplePrecision = info.sampleFormat.let { format ->

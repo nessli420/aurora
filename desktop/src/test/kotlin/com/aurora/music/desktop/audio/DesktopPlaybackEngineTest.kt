@@ -271,6 +271,10 @@ class DesktopPlaybackEngineTest {
                         assertTrue("${song.streamUrl} was left at $left", left in 10_900..11_100)
                     }
                 }
+                // feeds count without the ads or with others, so there it stays with the guess
+                val engine = engine(FakeBackend())
+                engine.setQueue(listOf(streamed.copy(id = "podcast:1")), play = false)
+                assertTrue(engine.await { it.phase == EnginePhase.READY }.durationMs < 9_000)
             }
         } finally { bare.delete() }
     }
