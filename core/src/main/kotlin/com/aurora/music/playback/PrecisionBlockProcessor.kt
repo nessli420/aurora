@@ -13,9 +13,10 @@ import com.aurora.music.playback.engine.PrecisionEffectsKernel
 import com.aurora.music.playback.engine.ProductionRackProcessor
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicReference
+import kotlin.math.abs
 import kotlin.math.pow
 
-/** binary64 pipeline; accepted input is copied, output is take-once, eos drains the fir tail. */
+/** binary64 pipeline; accepted input is copied, output is take-once, eos drains the fir and the reverb tail. */
 class PrecisionBlockProcessor {
     @Volatile var enabled: Boolean = false
         set(value) { field = value; notifyRack() }
@@ -46,7 +47,8 @@ class PrecisionBlockProcessor {
         get() = rackProcessor.relativeVolume
         set(value) { rackProcessor.relativeVolume = value.coerceIn(0.0, 1.0) }
     val rackLatencyFrames: Int get() = rackProcessor.latencyFrames
-    val rackTailFrames: Int get() = rackProcessor.tailFrames
+    val rackTailFrames: Int get() = rackProcessor.tailFrames + reverbTailFrames
+    private val reverbTailFrames: Int get() = minOf(reverb.tailFrames, activeRate * MAX_RING_SECONDS)
     fun rackMeters() = rackProcessor.meterSnapshot()
     fun setRackImpulses(impulses: Map<String, ImpulseResponse>) {
         rackImpulses = impulses.toMap()
@@ -93,6 +95,12 @@ class PrecisionBlockProcessor {
     private var drainTail = true
     private var convolutionTimeUs = AUDIO_TIME_UNSET
     private var convolutionFramePosition = AUDIO_TIME_UNSET
+    private var ringOut = false
+    private var ringFrames = 0
+    private var ringLeft = -1 // not known before the last block has gone through the reverb
+    private var quietFrames = 0
+    private var ringTimeUs = AUDIO_TIME_UNSET
+    private var ringFramePosition = AUDIO_TIME_UNSET
 
     private val controlLock = Any()
     @Volatile private var rawImpulse: ImpulseResponse? = null
@@ -120,8 +128,10 @@ class PrecisionBlockProcessor {
     private val legacyHasPendingData: Boolean get() = outputReady || stageCount > stagePosition ||
         (active?.engine?.bufferedInputFrames ?: 0) > 0 || (active?.engine?.availableOutputFrames ?: 0) > 0 ||
         (endOfStream && active?.engine?.isEnded == false)
-    val hasPendingData: Boolean get() = if (rackManaged) rackProcessor.hasPendingData else legacyHasPendingData
-    val isEnded: Boolean get() = if (rackManaged) rackProcessor.isEnded else endOfStream && !legacyHasPendingData
+    private val dryEnded: Boolean get() = if (rackManaged) rackProcessor.isEnded else endOfStream && !legacyHasPendingData
+    private val ringing: Boolean get() = ringOut && if (ringLeft < 0) reverbTailFrames > 0 else ringLeft > 0
+    val hasPendingData: Boolean get() = ringing || if (rackManaged) rackProcessor.hasPendingData else legacyHasPendingData
+    val isEnded: Boolean get() = dryEnded && !ringing
 
     /** Disabled/null racks return to the current legacy settings through the same graph transition. */
     fun updateRack(rack: ProcessingRack?) {
@@ -243,7 +253,36 @@ class PrecisionBlockProcessor {
         return true
     }
 
-    fun getOutput(): AudioBlock? = takeOutput()?.also { reverb.process(it) }
+    fun getOutput(): AudioBlock? {
+        val block = takeOutput() ?: return if (ringOut && dryEnded) nextRingOut() else null
+        reverb.process(block)
+        ringTimeUs = timeAt(block.presentationTimeUs, block.frameCount)
+        ringFramePosition = frameAt(block.firstFramePosition, block.frameCount)
+        return block
+    }
+
+    /** The room goes on after the last sample until it is quiet, or fades out when that takes too long. */
+    private fun nextRingOut(): AudioBlock? {
+        if (ringLeft < 0) { ringFrames = reverbTailFrames; ringLeft = ringFrames }
+        if (ringLeft == 0) return null
+        val target = checkNotNull(output)
+        val count = minOf(ringLeft, OUTPUT_FRAMES)
+        target.begin(count, timeAt(ringTimeUs, ringFrames - ringLeft), frameAt(ringFramePosition, ringFrames - ringLeft))
+        target.samples.fill(0.0, 0, count * 2)
+        reverb.process(target)
+        val fade = ringFrames / 3 + 1
+        var peak = 0.0
+        for (i in 0 until count) {
+            val gain = minOf(1.0, (ringLeft - i).toDouble() / fade)
+            for (sample in i * 2..i * 2 + 1) {
+                target.samples[sample] *= gain
+                peak = maxOf(peak, abs(target.samples[sample]))
+            }
+        }
+        quietFrames = if (peak < RING_FLOOR) quietFrames + count else 0
+        ringLeft = if (quietFrames >= activeRate / 4) 0 else ringLeft - count
+        return target
+    }
 
     private fun takeOutput(): AudioBlock? {
         if (rackManaged) return rackProcessor.getOutput()
@@ -308,9 +347,11 @@ class PrecisionBlockProcessor {
         convolutionFramePosition = frameAt(convolutionFramePosition, count)
     }
 
-    fun queueEndOfStream(drainTail: Boolean = true) {
+    /** [ringOut] adds the room of the reverb, which only belongs where the music really stops. */
+    fun queueEndOfStream(drainTail: Boolean = true, ringOut: Boolean = drainTail) {
         endOfStream = true
         this.drainTail = drainTail
+        if (ringOut) this.ringOut = true
         if (rackManaged) rackProcessor.queueEndOfStream(drainTail)
     }
 
@@ -324,6 +365,8 @@ class PrecisionBlockProcessor {
         drainTail = true
         processingActive = false; convolutionProcessingActive = false
         convolutionTimeUs = AUDIO_TIME_UNSET; convolutionFramePosition = AUDIO_TIME_UNSET
+        ringOut = false; ringLeft = -1; quietFrames = 0
+        ringTimeUs = AUDIO_TIME_UNSET; ringFramePosition = AUDIO_TIME_UNSET
         rackProcessor.flush()
         reverb.reset()
     }
@@ -378,6 +421,8 @@ class PrecisionBlockProcessor {
     companion object {
         const val INPUT_FRAMES = 256
         const val OUTPUT_FRAMES = 1024
+        private const val MAX_RING_SECONDS = 5
+        private const val RING_FLOOR = 3e-5 // -90 dB
         private val PREPARATION = Executors.newSingleThreadExecutor { runnable ->
             Thread(runnable, "Aurora-precision-IR").apply { isDaemon = true }
         }

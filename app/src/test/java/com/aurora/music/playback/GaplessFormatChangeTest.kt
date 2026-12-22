@@ -9,6 +9,7 @@ import java.lang.reflect.Proxy
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -28,6 +29,29 @@ class GaplessFormatChangeTest {
             else -> null
         }
     } as AudioSink
+
+    @Test fun aReverbTailIsNotCountedAsTheNextTrack() {
+        val sink = GaplessAudioSink(inner, { 0 })
+        sink.configure(format(1_000), 0, null)
+        assertTrue(sink.handleBuffer(silence(4_000), 0, 1))
+        position = 3_900_000
+        assertEquals(3_900_000L, sink.getCurrentPositionUs(false))
+        // the next track has another rate and has to wait until the room of this one is quiet
+        ringing = true
+        sink.handleDiscontinuity()
+        sink.configure(format(2_000), 0, null)
+        val next = silence(1_000)
+        assertFalse(sink.handleBuffer(next, 4_040_000, 1))
+        for (tail in 0..3) {
+            position = 4_000_000L + tail * 1_000_000L
+            val shown = sink.getCurrentPositionUs(false)
+            assertTrue("$shown", shown in 4_040_000L..4_540_000L)
+        }
+        full = false
+        assertTrue(sink.handleBuffer(next, 4_040_000, 1))
+        position = 4_300_000
+        assertEquals(4_340_000L, sink.getCurrentPositionUs(false))
+    }
 
     @Test fun aTrackWithAnotherSampleRateHasItsOwnClockAndLength() {
         val sink = GaplessAudioSink(inner, { 0 })

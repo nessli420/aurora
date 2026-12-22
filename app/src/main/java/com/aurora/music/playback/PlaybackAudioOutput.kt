@@ -224,7 +224,8 @@ internal class PlaybackAudioOutput(
                     }
                 }
                 return GaplessAudioSink(TappingAudioSink(exclusiveSink, visualizer, initialEvidence.beforeMeter, haptics,
-                    onVolume = { initialEvidence.downstreamGain = it }) { initialEvidence.decoded = it }, ::gapMs,
+                    onVolume = { initialEvidence.downstreamGain = it },
+                    onEnding = { initialEvidence.compatibilityProcessor.ending = true }) { initialEvidence.decoded = it }, ::gapMs,
                     inert = bitPerfect && usbMode == UsbOutputMode.DIRECT)
             }
         }
@@ -299,7 +300,8 @@ internal class PlaybackAudioOutput(
                         { processing.outputRatePolicy }, { routedOutput.supportedSampleRates() }).also { wrapped -> fadeEvidence.precisionSink = wrapped }
                 } ?: base
                 return GaplessAudioSink(TappingAudioSink(sink, visualizer, fadeEvidence.beforeMeter,
-                    onVolume = { fadeEvidence.downstreamGain = it }) { fadeEvidence.decoded = it }, ::gapMs)
+                    onVolume = { fadeEvidence.downstreamGain = it },
+                    onEnding = { fadeEvidence.compatibilityProcessor.ending = true }) { fadeEvidence.decoded = it }, ::gapMs)
             }
         }
         return build(factory).also { attachSignalEvidence(it, fadeEvidence) }

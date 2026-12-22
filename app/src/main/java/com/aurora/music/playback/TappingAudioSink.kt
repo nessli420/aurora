@@ -16,6 +16,7 @@ class TappingAudioSink(
     private val meter: PcmLevelMeter = PcmLevelMeter(),
     private val haptics: MusicHaptics? = null,
     private val onVolume: (Float) -> Unit = {},
+    private val onEnding: () -> Unit = {},
     private val onConfigured: (Format?) -> Unit = {},
 ) : ForwardingAudioSink(delegate) {
 
@@ -54,6 +55,11 @@ class TappingAudioSink(
         meter.reset()
         pendingBuffer = null
         haptics?.flush()
+    }
+
+    override fun playToEndOfStream() {
+        onEnding()
+        super.playToEndOfStream()
     }
 
     override fun play() {

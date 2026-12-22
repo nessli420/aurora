@@ -1,5 +1,12 @@
 package com.aurora.music.playback
 
+import com.aurora.music.data.ConcertPrefs
+import com.aurora.music.data.ConcertVenue
+import com.aurora.music.data.ProcessingRack
+import com.aurora.music.data.ProcessingRackNode
+import com.aurora.music.data.RackNodeKind
+import com.aurora.music.data.RackSpace
+import com.aurora.music.data.ReverbPrefs
 import com.aurora.music.playback.engine.AudioBlock
 import com.aurora.music.playback.engine.AudioStreamFormat
 import com.aurora.music.playback.engine.ChannelLayout
@@ -152,6 +159,81 @@ class PrecisionBlockProcessorTest {
         assertEquals(ConvolutionPreparationState.READY, processor.preparationState)
         processor.queueEndOfStream(); assertTrue(processor.isEnded)
         processor.reset()
+    }
+
+    @Test fun theReverbRingsOutWhereTheMusicStops() {
+        val music = DoubleArray(96_000 * 2) { 0.3 * kotlin.math.sin(it / 2 * 0.05) }
+        val hall = ReverbPrefs(enabled = true, mix = 0.5f, decaySec = 4f)
+        val rung = ended(hall, music) { queueEndOfStream() }
+        assertTrue("${rung.size / 2} frames", rung.size / 2 in 3 * 48_000..5 * 48_000)
+        fun level(from: Int) = (from * 2 until (from + 4_800) * 2).maxOf { abs(rung[it]) }
+        assertTrue("it goes on where the music stopped", level(0) > 0.05)
+        assertTrue("it dies away", level(48_000) < level(0) && level(2 * 48_000) < level(48_000))
+        assertTrue("and isn't cut", rung.takeLast(200).all { abs(it) < 1e-4 })
+        // the next track follows without a break, or a song only changed its speed
+        assertEquals(0, ended(hall, music) { queueEndOfStream(drainTail = false) }.size)
+        assertEquals(0, ended(hall, music) { queueEndOfStream(ringOut = false) }.size)
+        assertEquals(0, ended(hall.copy(enabled = false), music) { queueEndOfStream() }.size)
+    }
+
+    @Test fun aSongThatAlreadyFadedOutEndsSoonAndApplauseHasALimit() {
+        val hall = ReverbPrefs(enabled = true, mix = 0.5f, decaySec = 2f)
+        val quiet = ended(hall, DoubleArray(6 * 96_000) { if (it < 96_000) 0.3 else 0.0 }) { queueEndOfStream() }
+        assertTrue("${quiet.size / 2} frames", quiet.size / 2 in 1..48_000 / 2)
+        val stadium = ReverbPrefs(enabled = true, concert = ConcertPrefs(enabled = true, venue = ConcertVenue.STADIUM, crowd = 1f))
+        val applause = ended(stadium, DoubleArray(96_000 * 2) { 0.3 * kotlin.math.sin(it / 2 * 0.05) }) { queueEndOfStream() }
+        assertTrue("${applause.size / 2} frames", applause.size / 2 in 48_000..5 * 48_000)
+        assertTrue(applause.takeLast(200).all { abs(it) < 1e-3 })
+    }
+
+    @Test fun theReverbOfARackRingsOutAfterItsOwnTail() {
+        val echo = ProcessingRackNode(java.util.UUID.randomUUID().toString(), "Echo", RackNodeKind.SPACE, space = RackSpace(timeMs = 100.0, feedback = 0.0))
+        val processor = PrecisionBlockProcessor().apply {
+            reverbSettings = ReverbPrefs(enabled = true, mix = 0.5f)
+            updateRack(ProcessingRack(enabled = true, nodes = listOf(echo))); configure(48_000)
+        }
+        awaitPrepared(processor)
+        var frames = 0L
+        val input = block(DoubleArray(256 * 2) { 0.2 }, 0)
+        repeat(100) {
+            assertTrue(processor.queueInput(input))
+            while (true) frames += (processor.getOutput() ?: break).frameCount
+        }
+        val expected = 25_600L + processor.rackTailFrames
+        processor.queueEndOfStream()
+        var last = 0.0
+        while (!processor.isEnded) processor.getOutput()?.let { frames += it.frameCount; last = it.samples[it.sampleCount - 1] }
+        assertTrue("$frames of $expected", frames in 25_600L + 4_800 + 48_000..expected)
+        assertEquals(0.0, last, 1e-3)
+        assertFalse(processor.hasPendingData)
+        processor.configure(96_000)
+        processor.reset()
+    }
+
+    // what still comes after the end of the input
+    private fun ended(reverb: ReverbPrefs, input: DoubleArray, end: PrecisionBlockProcessor.() -> Unit): DoubleArray {
+        val processor = PrecisionBlockProcessor().apply { reverbSettings = reverb; configure(48_000) }
+        var position = 0
+        while (position < input.size) {
+            val count = minOf(512, input.size - position)
+            assertTrue(processor.queueInput(block(input.copyOfRange(position, position + count), position / 2L)))
+            position += requireNotNull(processor.getOutput()).sampleCount
+        }
+        assertNull(processor.getOutput())
+        processor.end()
+        val rest = ArrayList<Double>()
+        while (!processor.isEnded) {
+            assertTrue(processor.hasPendingData)
+            val output = requireNotNull(processor.getOutput())
+            assertEquals((input.size + rest.size) / 2L, output.firstFramePosition)
+            assertEquals(1_000_000 + (input.size + rest.size) / 2 * 1_000_000L / 48_000.0, output.presentationTimeUs.toDouble(), 2.0)
+            repeat(output.sampleCount) { rest += output.samples[it] }
+        }
+        assertNull(processor.getOutput()); assertFalse(processor.hasPendingData)
+        processor.configure(44_100)
+        assertFalse(processor.hasPendingData)
+        processor.reset()
+        return rest.toDoubleArray()
     }
 
     private fun prepared(left: FloatArray, right: FloatArray): PrecisionBlockProcessor = PrecisionBlockProcessor().also {

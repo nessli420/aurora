@@ -200,8 +200,11 @@ class GaplessAudioSink(
     }
 
     override fun getCurrentPositionUs(sourceEnded: Boolean): Long {
-        val position = super.getCurrentPositionUs(sourceEnded)
-        if (inert || position == AudioSink.CURRENT_POSITION_NOT_SET || segments.isEmpty()) return position
+        var position = super.getCurrentPositionUs(sourceEnded)
+        if (inert || position == AudioSink.CURRENT_POSITION_NOT_SET) return position
+        // reverb and echoes play on after the last frame, which must not count as the next track's time
+        if (trimmer != null && baseUs != C.TIME_UNSET) position = minOf(position, baseUs + written * 1_000_000L / rate)
+        if (segments.isEmpty()) return position
         while (segments.size > 1 && segments[1][0] <= position) segments.removeFirst()
         val segment = segments.first()
         if (segment[0] > position) return position
