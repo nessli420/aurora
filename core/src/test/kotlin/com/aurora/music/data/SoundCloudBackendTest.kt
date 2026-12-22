@@ -5,6 +5,8 @@ import com.aurora.music.model.Song
 import com.aurora.music.playback.PlaybackReportSnapshot
 import com.aurora.music.playback.PlaybackReportTracker
 import com.google.gson.JsonParser
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -265,11 +267,12 @@ class SoundCloudBackendTest {
     }
 
     // an account with this many likes, 200 to a page
-    private fun likesPage(path: String, total: Int): com.google.gson.JsonElement {
+    private fun likesPage(path: String, total: Int): com.google.gson.JsonElement = likesPage(path, (0 until total).toList())
+    private fun likesPage(path: String, liked: List<Int>): com.google.gson.JsonElement {
         assertTrue(path, path.startsWith("/users/42/track_likes?limit=200"))
         val offset = path.substringAfter("&offset=", "0").toInt()
-        val next = if (offset + 200 < total) "\"/users/42/track_likes?limit=200&offset=${offset + 200}\"" else "null"
-        return JsonParser.parseString("""{"collection":[${(offset until minOf(offset + 200, total)).joinToString(",") { "{\"track\":{\"id\":$it,\"title\":\"Track $it\"}}" }}],"next_href":$next}""")
+        val next = if (offset + 200 < liked.size) "\"/users/42/track_likes?limit=200&offset=${offset + 200}\"" else "null"
+        return JsonParser.parseString("""{"collection":[${liked.drop(offset).take(200).joinToString(",") { "{\"track\":{\"id\":$it,\"title\":\"Track $it\"}}" }}],"next_href":$next}""")
     }
 
     @Test fun thousandsOfLikesAllComeBack() = runBlocking {
@@ -330,6 +333,36 @@ class SoundCloudBackendTest {
         backend.setStarred("3", false, "song")
         assertEquals(setOf("440", "900"), backend.likedSongIds(listOf("3", "440", "900")))
         assertEquals("nothing is read again", emptyList<String>(), asked)
+    }
+
+    @Test fun aSongLikedWhileTheLikesAreReadKeepsItsHeart() = runBlocking {
+        for (readBefore in listOf(false, true)) {
+            var liked = (0 until 450).toList()
+            var halfway: CompletableDeferred<Unit>? = null
+            val goOn = CompletableDeferred<Unit>()
+            val pending = SoundCloudPendingLikes()
+            val backend = SoundCloudBackend(session, object : SoundCloudTransport {
+                override suspend fun get(path: String): com.google.gson.JsonElement {
+                    halfway?.takeIf { "offset=200" in path }?.let { it.complete(Unit); goOn.await() }
+                    return likesPage(path, liked)
+                }
+                override suspend fun send(method: String, path: String, body: com.google.gson.JsonObject?, form: Map<String, String>?): com.google.gson.JsonElement {
+                    liked = listOf(900) + liked
+                    return JsonParser.parseString("{}")
+                }
+            }, pending = pending, listingMs = 0)
+            if (readBefore) backend.allSongs()
+            val reached = CompletableDeferred<Unit>().also { halfway = it }
+            val reading = async { backend.allSongs() }
+            reached.await()
+            backend.setStarred("900", true, "song")
+            withTimeout(5000) { pending.syncStatuses.first { "42" !in it } }
+            goOn.complete(Unit)
+            reading.await()
+            assertEquals("900", backend.songsPage(0, 100).first().id)
+            assertTrue("soundcloud lists it now", pending.of("42").isEmpty())
+            assertEquals(setOf("900"), backend.likedSongIds(listOf("900", "901")))
+        }
     }
 
     @Test fun theLikeCountIsTheListNotSoundCloudsDriftingCounter() = runBlocking {

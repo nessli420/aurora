@@ -142,8 +142,10 @@ class SoundCloudBackend(
         val liked = listing.upTo(count + pendingOf(TRACK_LIKE).size)
         val whole = listing.isWhole(liked)
         val ids = liked.mapTo(HashSet()) { it.id }
-        // an empty answer doesn't outdo a list that had songs
-        if (whole || count >= MAX_LISTED) listedLikes.updateAndGet { known -> if (ids.isEmpty() && known != null) known else ids }
+        // an empty answer doesn't outdo a list that had songs, and one begun before soundcloud took a change lacks that change
+        if (whole || count >= MAX_LISTED) listedLikes.updateAndGet { known ->
+            if (ids.isEmpty() && known != null || !pending.isCurrentPage(user, listing.started)) known else ids
+        }
         val waiting = waiting(TRACK_LIKE, ids, listing.started, whole)
         if (waiting.isEmpty()) return liked.take(count)
         // they stay in front even when a later page has them too, or that page would begin one song too far on
