@@ -194,7 +194,7 @@ fun HomeScreen(
 
 
         data.sections.forEach { section ->
-            item(key = "feed:${section.id}") { Box(Modifier.glassShelf()) { com.aurora.music.ui.components.FeedSection(section, onOpenDetail, onPlayAll) } }
+            item(key = "feed:${section.id}") { com.aurora.music.ui.components.FeedSection(section, onOpenDetail, onPlayAll, modifier = Modifier.glassShelf()) }
         }
         if (data.continuation != null || state.error != null) {
             item(key = "feed-more") { HomeFeedMore(state, onLoadMore, onRetry) }

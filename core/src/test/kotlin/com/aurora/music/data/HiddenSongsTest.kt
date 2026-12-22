@@ -55,6 +55,16 @@ class HiddenSongsTest {
         assertTrue(blocked.isBlocked("the tv girl"))
     }
 
+    @Test fun aBlockedArtistLeavesTheHomeShelvesWithoutAnySingleHiddenSong() {
+        val album = HomeFeedItem.Record(com.aurora.music.model.Album("al1", "French Exit", "TV Girl", "", 2014, 12))
+        val mixed = HomeFeedSection("mixed", "Quick picks", items = listOf(HomeFeedItem.Track(navidrome), HomeFeedItem.Track(otherArtist), album))
+        val theirs = HomeFeedSection("theirs", "More from TV Girl", items = listOf(HomeFeedItem.Track(navidrome), HomeFeedItem.Track(live)))
+        val blocked = HiddenSongs(emptyList(), listOf("TV Girl"))
+        assertEquals(listOf(HomeFeedItem.Track(otherArtist), album), blocked.visible(mixed).items)
+        assertEquals(listOf("mixed"), blocked.visibleShelves(listOf(mixed, theirs)).map { it.id })
+        assertSame(mixed, HiddenSongs.NONE.visible(mixed))
+    }
+
     @Test fun aDuoIsBlockedByItsWholeName() {
         val duo = song("d1", "The Boxer", "Simon & Garfunkel", 308)
         assertTrue(HiddenSongs(emptyList(), listOf("Simon & Garfunkel")).hides(duo))

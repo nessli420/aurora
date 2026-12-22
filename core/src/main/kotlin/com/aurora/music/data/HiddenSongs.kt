@@ -38,7 +38,16 @@ class HiddenSongs(val songs: List<HiddenSong>, val artists: List<String> = empty
     // every entry that hides this song, whichever source it was hidden on
     fun entriesFor(song: Song): List<HiddenSong> = (songs.filter { it.id == song.id } + matches(song)).distinct()
 
-    fun visible(list: List<Song>): List<Song> = if (songs.isEmpty() && blocked.isEmpty()) list else list.filterNot(::hides)
+    private val hidesNothing get() = songs.isEmpty() && blocked.isEmpty()
+
+    fun visible(list: List<Song>): List<Song> = if (hidesNothing) list else list.filterNot(::hides)
+
+    fun visible(shelf: HomeFeedSection): HomeFeedSection =
+        if (hidesNothing) shelf else shelf.copy(items = shelf.items.filterNot { it is HomeFeedItem.Track && hides(it.song) })
+
+    // a shelf with nothing but hidden songs goes away with them
+    fun visibleShelves(shelves: List<HomeFeedSection>): List<HomeFeedSection> =
+        if (hidesNothing) shelves else shelves.map { visible(it) }.filter { it.items.isNotEmpty() }
 
     fun onlyArtist(name: String) = HiddenSongs(emptyList(), listOf(name), separators)
 

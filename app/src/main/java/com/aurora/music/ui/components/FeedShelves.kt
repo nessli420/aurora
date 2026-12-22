@@ -55,13 +55,13 @@ fun FeedSection(
     onOpenDetail: (String, String) -> Unit,
     onPlayAll: (List<Song>, Int) -> Unit,
     gutter: Dp = 16.dp,
+    modifier: Modifier = Modifier,
 ) {
     val hiddenSongs = LocalHiddenSongs.current
-    @Suppress("NAME_SHADOWING") val section = remember(section, hiddenSongs) {
-        if (hiddenSongs.songs.isEmpty()) section else section.copy(items = section.items.filterNot { it is HomeFeedItem.Track && hiddenSongs.hides(it.song) })
-    }
+    @Suppress("NAME_SHADOWING") val section = remember(section, hiddenSongs) { hiddenSongs.visible(section) }
+    if (section.items.isEmpty()) return
     val tracks = remember(section) { section.items.filterIsInstance<HomeFeedItem.Track>().map { it.song } }
-    Column {
+    Column(modifier) {
         SectionHeader(section.title, Modifier.padding(horizontal = gutter))
         if (section.subtitle.isNotBlank()) Text(section.subtitle,
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,

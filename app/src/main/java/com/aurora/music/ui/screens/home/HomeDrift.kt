@@ -144,10 +144,7 @@ internal fun HomeDrift(
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val hiddenSongs = LocalHiddenSongs.current
     val data = remember(state.data, hiddenSongs) { state.data.copy(starred = hiddenSongs.visible(state.data.starred)) }
-    val feed = remember(data.sections, hiddenSongs) {
-        if (hiddenSongs.songs.isEmpty()) data.sections
-        else data.sections.map { section -> section.copy(items = section.items.filterNot { it is HomeFeedItem.Track && hiddenSongs.hides(it.song) }) }
-    }
+    val feed = remember(data.sections, hiddenSongs) { hiddenSongs.visibleShelves(data.sections) }
     val ui = LocalUiPrefs.current
     val hidden = ui.hiddenHomeSections
     val tablet = LocalWindowLayout.current.useNavigationRail
