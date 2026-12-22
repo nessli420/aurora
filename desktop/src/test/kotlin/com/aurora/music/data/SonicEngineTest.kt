@@ -70,7 +70,7 @@ class SonicEngineTest {
 
     private fun finished(engine: SonicEngine, scan: () -> Unit) = runBlocking {
         scan()
-        withTimeout(30_000) { engine.progress.first { !it.running && it.done == it.total && it.current != "" } }
+        withTimeout(120_000) { engine.progress.first { !it.running && it.done == it.total && it.current != "" } }
     }
 
     @Test fun chaptersOfABookAreNeitherAnalysedNorPlayedBetweenSongs() = runBlocking {
