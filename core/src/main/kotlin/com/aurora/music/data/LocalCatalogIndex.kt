@@ -39,6 +39,21 @@ object LocalCatalogIndex {
         return n
     }
 
+    private val credited = ArtistSeparators().splitter()
+
+    // the album artist its tracks agree on, else the artists all of them start with, so one guest doesn't hide whose album it is
+    fun albumCredit(albumArtists: List<String?>, artists: List<String>): String {
+        albumArtists.mapNotNull { it?.trim()?.ifEmpty { null } }.distinctBy(::artistNameKey).singleOrNull()?.let { return it }
+        val credits = artists.map(String::trim).filter(String::isNotEmpty).distinct()
+        if (credits.size < 2) return credits.firstOrNull() ?: "Unknown Artist"
+        val lead = credits.map(credited).reduce { shared, names ->
+            shared.zip(names).takeWhile { (a, b) -> artistNameKey(a) == artistNameKey(b) }.map { it.first }
+        }
+        if (lead.isEmpty()) return "Various Artists"
+        // cut from the credit itself, so a name with a comma in it stays whole
+        return credits.first().let { credit -> credit.substring(0, lead.fold(0) { end, name -> credit.indexOf(name, end) + name.length }) }
+    }
+
     // tracks keep tag order per album, untagged ones fall back to filename order
     fun browse(path: String, root: String, songs: List<Song>, dirOf: Map<String, String>, positions: Map<String, Int>): Pair<List<String>, List<Song>> {
         val base = path.ifBlank { root }

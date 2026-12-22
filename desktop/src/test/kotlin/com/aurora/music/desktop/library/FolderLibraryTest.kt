@@ -77,6 +77,15 @@ class FolderLibraryTest {
     private fun library(vararg roots: File, scope: CoroutineScope = this.scope) = FolderLibrary(index, folders = { roots.map { it.path } },
         fileUri = ::desktopFileUri, scope = scope, probe = { file, interrupt -> probes.incrementAndGet(); FfmpegDecoder.probe(file, interrupt) })
 
+    @Test fun aGuestOnOneTrackKeepsTheAlbumsArtist() = runBlocking {
+        fun track(artist: String) = taggedFlac(TestAssets.file("lowbits-24.flac").readBytes(), listOf("ALBUM=Discovery", "ARTIST=$artist"), flacCover)
+        write("Discovery/1.flac", track("Daft Punk"))
+        write("Discovery/2.flac", track("Daft Punk feat. Pharrell Williams"))
+        val library = library(music)
+        library.ensureLoaded()
+        assertEquals("Daft Punk", library.albums.single { it.title == "Discovery" }.artist)
+    }
+
     @Test fun scanReadsTagsFormatsAndCovers() = runBlocking {
         write("Loose/broken.mp3", ByteArray(512) { 7 })
         val library = library(music)

@@ -27,4 +27,32 @@ class LocalCatalogIndexTest {
         val (_, here) = LocalCatalogIndex.browse("/music/album", "/music", songs, dirs, mapOf("c" to 2, "d" to 1))
         assertEquals(listOf("First", "Second", "Zulu", "Alpha"), here.map { it.title })
     }
+
+    private fun credit(vararg artists: String, albumArtists: List<String?> = emptyList()) = LocalCatalogIndex.albumCredit(albumArtists, artists.toList())
+
+    @Test fun aGuestOnOneTrackKeepsTheAlbumsArtist() {
+        assertEquals("Daft Punk", credit("Daft Punk", "Daft Punk feat. Pharrell Williams", "Daft Punk"))
+        assertEquals("Daft Punk", credit("Daft Punk feat. Pharrell Williams", "Daft Punk"))
+        assertEquals("Daft Punk", credit("Daft Punk feat. Pharrell Williams", "Daft Punk, Julian Casablancas", "DAFT PUNK"))
+        assertEquals("Queen", credit("Queen", "Queen & David Bowie"))
+    }
+
+    @Test fun aNameWithASeparatorInItStaysWhole() {
+        assertEquals("Tyler, The Creator", credit("Tyler, The Creator feat. Kali Uchis", "Tyler, The Creator"))
+        assertEquals("Earth, Wind & Fire", credit("Earth, Wind & Fire", "Earth, Wind & Fire with The Emotions"))
+        assertEquals("Simon & Garfunkel", credit("Simon & Garfunkel", "Simon & Garfunkel"))
+    }
+
+    @Test fun theAlbumArtistTagComesFirst() {
+        assertEquals("Santana", credit("Rob Thomas", "Lauryn Hill", albumArtists = listOf("Santana", null, " Santana ")))
+        assertEquals("Various Artists", credit("Abba", "Abba", albumArtists = listOf("Various Artists")))
+        // tags that contradict each other decide nothing
+        assertEquals("Abba", credit("Abba", "Abba feat. Cher", albumArtists = listOf("One", "Two", "")))
+    }
+
+    @Test fun aRealCompilationStaysVarious() {
+        assertEquals("Various Artists", credit("Abba", "Boney M.", "Cher"))
+        assertEquals("Various Artists", credit("Pharrell Williams & Daft Punk", "Daft Punk"))
+        assertEquals("Unknown Artist", credit("", " "))
+    }
 }

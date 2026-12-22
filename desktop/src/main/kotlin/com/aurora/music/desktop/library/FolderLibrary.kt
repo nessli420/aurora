@@ -283,11 +283,10 @@ class FolderLibrary(
 
     private fun album(id: String, group: List<Pair<IndexedTrack, Song>>): Album {
         val tracks = group.map { it.second }
-        val albumArtist = group.mapNotNull { it.first.albumArtist.clean() }.distinct().singleOrNull()
         return Album(
             id = id,
             title = tracks.first().album,
-            artist = albumArtist ?: tracks.map { it.artist }.distinct().let { if (it.size == 1) it.first() else VARIOUS_ARTISTS },
+            artist = LocalCatalogIndex.albumCredit(group.map { it.first.albumArtist }, tracks.map { it.artist }),
             artworkUrl = tracks.firstOrNull { it.artworkUrl.isNotBlank() }?.artworkUrl.orEmpty(),
             year = group.firstOrNull { it.first.year > 0 }?.first?.year ?: 0,
             songCount = tracks.size,
@@ -359,7 +358,6 @@ class FolderLibrary(
         const val ROOT = "Computer"
         const val UNKNOWN_ARTIST = "Unknown Artist"
         const val UNKNOWN_ALBUM = "Unknown Album"
-        const val VARIOUS_ARTISTS = "Various Artists"
         const val R128_TO_REPLAYGAIN_DB = 5f
         val EXTENSIONS = setOf(
             "flac", "mp3", "m4a", "aac", "alac", "ogg", "oga", "opus", "wav", "wave", "aif", "aiff", "aifc",

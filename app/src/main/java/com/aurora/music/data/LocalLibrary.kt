@@ -300,6 +300,7 @@ class LocalLibrary(
             cols.add(MediaStore.Audio.Media.GENRE)
             cols.add(MediaStore.Audio.Media.CD_TRACK_NUMBER)
             cols.add(MediaStore.Audio.Media.DISC_NUMBER)
+            cols.add(MediaStore.Audio.Media.ALBUM_ARTIST)
         }
         if (Build.VERSION.SDK_INT >= 29) {
             cols.add(MediaStore.MediaColumns.RELATIVE_PATH)
@@ -311,6 +312,7 @@ class LocalLibrary(
         val out = ArrayList<Song>()
         val albumDateAdded = HashMap<String, Long>()
         val albumYear = HashMap<String, Int>()
+        val albumArtists = HashMap<String, String>()
         val dirs = HashMap<String, String>()
         val order = HashMap<String, Int>()
         val stamps = HashMap<String, String>()
@@ -334,6 +336,7 @@ class LocalLibrary(
                 val trackCol = c.getColumnIndex(MediaStore.Audio.Media.TRACK)
                 val cdTrackCol = if (Build.VERSION.SDK_INT >= 30) c.getColumnIndex(MediaStore.Audio.Media.CD_TRACK_NUMBER) else -1
                 val discCol = if (Build.VERSION.SDK_INT >= 30) c.getColumnIndex(MediaStore.Audio.Media.DISC_NUMBER) else -1
+                val albumArtistCol = if (Build.VERSION.SDK_INT >= 30) c.getColumnIndex(MediaStore.Audio.Media.ALBUM_ARTIST) else -1
                 @Suppress("DEPRECATION") val dataCol = c.getColumnIndex(MediaStore.Audio.Media.DATA)
                 val relativeCol = if (Build.VERSION.SDK_INT >= 29) c.getColumnIndex(MediaStore.MediaColumns.RELATIVE_PATH) else -1
                 val volumeCol = if (Build.VERSION.SDK_INT >= 29) c.getColumnIndex(MediaStore.MediaColumns.VOLUME_NAME) else -1
@@ -372,6 +375,7 @@ class LocalLibrary(
                     val sidAlbum = albumId.toString()
                     if (added > (albumDateAdded[sidAlbum] ?: 0L)) albumDateAdded[sidAlbum] = added
                     if (year > 0 && albumYear[sidAlbum] == null) albumYear[sidAlbum] = year
+                    if (albumArtistCol >= 0) c.getString(albumArtistCol)?.let { albumArtists[id.toString()] = it }
                     out += Song(
                         id = id.toString(),
                         title = title,
@@ -413,6 +417,7 @@ class LocalLibrary(
             val song = out[index]
             if (song.suffix != "dsf" && song.suffix != "dff") continue
             val tags = dsdMetadata(song, stamps[song.id]) ?: continue
+            tags.albumArtist?.let { albumArtists[song.id] = it }
             val artist = tags.artist?.takeIf(String::isNotBlank) ?: song.artist
             val album = tags.album?.takeIf(String::isNotBlank) ?: song.album
             val albumId = if (!tags.album.isNullOrBlank()) {
@@ -448,6 +453,7 @@ class LocalLibrary(
                 dirs[part.whole.id]?.let { dirs[song.id] = it }
                 albumDateAdded[song.albumId] = maxOf(albumDateAdded[song.albumId] ?: 0L, song.dateAddedSec)
                 (part.year.takeIf { it > 0 } ?: albumYear[part.whole.albumId])?.let { albumYear[song.albumId] = it }
+                albumArtists[part.whole.id]?.let { albumArtists[song.id] = it }
             }
             wholes.forEach(dirs::remove)
         }
@@ -468,7 +474,7 @@ class LocalLibrary(
                 Album(
                     id = aid,
                     title = f.album,
-                    artist = tracks.map { it.artist }.distinct().let { if (it.size == 1) it.first() else "Various Artists" },
+                    artist = LocalCatalogIndex.albumCredit(tracks.map { albumArtists[it.id] }, tracks.map { it.artist }),
                     artworkUrl = tracks.firstOrNull { it.artworkUrl.isNotBlank() }?.artworkUrl ?: "",
                     year = albumYear[aid] ?: 0,
                     songCount = tracks.size,
