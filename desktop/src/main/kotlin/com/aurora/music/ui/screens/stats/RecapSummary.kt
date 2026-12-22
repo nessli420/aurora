@@ -15,6 +15,7 @@ import androidx.compose.material3.*
 import com.aurora.music.ui.theme.Button
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -83,15 +84,23 @@ fun renderRecap(recap: ListeningRecap, style: RecapStyle): Image = Surface.makeR
     surface.makeImageSnapshot()
 }
 
+private data class RecapPicture(val name: String, val image: Image, val bitmap: ImageBitmap)
+
 @Composable
 fun RecapSummary(recap: ListeningRecap) {
     val scope = rememberCoroutineScope()
     var style by remember { mutableStateOf(RecapStyle.MIDNIGHT) }
-    val image = remember(recap, style) { renderRecap(recap, style) }
-    val bitmap = remember(image) { image.toComposeImageBitmap() }
+    // the last picture stays until the next one is drawn
+    val picture by produceState<RecapPicture?>(null, recap, style) {
+        value = withContext(Dispatchers.Default) {
+            val image = renderRecap(recap, style)
+            RecapPicture("Aurora-${recap.window.key.replace(':', '-')}-${style.name.lowercase()}.png", image, image.toComposeImageBitmap())
+        }
+    }
     var status by remember { mutableStateOf("") }
     fun save() {
-        val file = FilePickers.saveFile(appString(R.string.text_save_picture_ccdb19), "Aurora-${recap.window.key.replace(':', '-')}-${style.name.lowercase()}.png") ?: return
+        val (name, image) = picture ?: return
+        val file = FilePickers.saveFile(appString(R.string.text_save_picture_ccdb19), name) ?: return
         scope.launch {
             status = withContext(Dispatchers.IO) {
                 runCatching { file.writeBytes(requireNotNull(image.encodeToData(EncodedImageFormat.PNG)) { appString(R.string.text_no_output_8ffd4d) }.bytes) }
@@ -104,8 +113,10 @@ fun RecapSummary(recap: ListeningRecap) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             RecapStyle.entries.forEach { s -> StatChip(style == s, when (s) { RecapStyle.MIDNIGHT -> appString(R.string.recap_midnight); RecapStyle.PAPER -> appString(R.string.recap_paper); RecapStyle.AURORA -> "Aurora" }) { style = s } }
         }
-        Image(bitmap, appString(R.string.text_recap_picture_preview_with_top_five_artists_and_songs_30bda2), Modifier.widthIn(max = 480.dp).fillMaxWidth().aspectRatio(1080f / 1600f))
-        Button(onClick = ::save, modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth().pointerHoverIcon(PointerIcon.Hand)) { Text(appString(R.string.text_save_picture_ccdb19)) }
+        Box(Modifier.widthIn(max = 480.dp).fillMaxWidth().aspectRatio(1080f / 1600f)) {
+            picture?.let { Image(it.bitmap, appString(R.string.text_recap_picture_preview_with_top_five_artists_and_songs_30bda2), Modifier.fillMaxSize()) }
+        }
+        Button(onClick = ::save, enabled = picture != null, modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth().pointerHoverIcon(PointerIcon.Hand)) { Text(appString(R.string.text_save_picture_ccdb19)) }
         AnimatedVisibility(status.isNotEmpty(), enter = fadeIn(Motion.enter()) + expandVertically(Motion.enter())) { Text(status) }
     }
 }

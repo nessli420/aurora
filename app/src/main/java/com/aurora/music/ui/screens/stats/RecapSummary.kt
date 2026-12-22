@@ -71,7 +71,10 @@ fun RecapSummary(recap: ListeningRecap) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var style by remember { mutableStateOf(RecapStyle.MIDNIGHT) }
-    val bitmap = remember(recap, style) { renderRecap(recap, style) }
+    // the last picture stays until the next one is drawn
+    val picture by produceState<Pair<String, Bitmap>?>(null, recap, style) {
+        value = withContext(Dispatchers.Default) { "Aurora-${recap.window.key.replace(':', '-')}-${style.name.lowercase()}.png" to renderRecap(recap, style) }
+    }
     var status by remember { mutableStateOf("") }
     var pending by remember { mutableStateOf<Bitmap?>(null) }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri ->
@@ -88,8 +91,10 @@ fun RecapSummary(recap: ListeningRecap) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             RecapStyle.entries.forEach { s -> StatChip(style == s, when (s) { RecapStyle.MIDNIGHT -> appString(R.string.recap_midnight); RecapStyle.PAPER -> appString(R.string.recap_paper); RecapStyle.AURORA -> "Aurora" }) { style = s } }
         }
-        Image(bitmap.asImageBitmap(), appString(R.string.text_recap_picture_preview_with_top_five_artists_and_songs_30bda2), Modifier.fillMaxWidth().aspectRatio(1080f / 1600f))
-        Button(onClick = { pending = bitmap; save.launch("Aurora-${recap.window.key.replace(':', '-')}-${style.name.lowercase()}.png") }, modifier = Modifier.fillMaxWidth()) { Text(appString(R.string.text_save_picture_ccdb19)) }
+        Box(Modifier.fillMaxWidth().aspectRatio(1080f / 1600f)) {
+            picture?.let { (_, bitmap) -> Image(bitmap.asImageBitmap(), appString(R.string.text_recap_picture_preview_with_top_five_artists_and_songs_30bda2), Modifier.fillMaxSize()) }
+        }
+        Button(onClick = { picture?.let { (name, bitmap) -> pending = bitmap; save.launch(name) } }, enabled = picture != null, modifier = Modifier.fillMaxWidth()) { Text(appString(R.string.text_save_picture_ccdb19)) }
         AnimatedVisibility(status.isNotEmpty(), enter = fadeIn(Motion.enter()) + expandVertically(Motion.enter())) { Text(status) }
     }
 }
