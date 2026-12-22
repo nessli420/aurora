@@ -52,6 +52,19 @@ class ProcessedUsbAudioSinkTest {
         } finally { sink.reset() }
     }
 
+    @Test fun aSongInAnotherFormatPlaysOnWithAndroidWhileTheDacIsGone() {
+        val android = Android()
+        val sink = sink(android, allowed = true) { error("The USB DAC is gone.") }
+        try {
+            sink.configure(format(), 0, null); sink.play()
+            feed(sink, pcm(480, 1), 0)
+            sink.configure(format(encoding = C.ENCODING_PCM_16BIT), 0, null)
+            feed(sink, pcm(480, 2), 10_000)
+            end(sink)
+            assertArrayEquals(pcm(480, 1).array() + pcm(480, 2).array(), android.samples.toByteArray())
+        } finally { sink.reset() }
+    }
+
     @Test fun pausingOnTheDacAlsoPausesTheAndroidOutputThatPlayedBefore() {
         val android = Android(); val dac = Dac(); var plugged = false
         val sink = sink(android, allowed = true) { check(plugged) { "The USB DAC is gone." }; dac }
@@ -99,8 +112,8 @@ class ProcessedUsbAudioSinkTest {
     private fun sink(android: Android, allowed: Boolean, factory: () -> UsbPcmTransport) =
         ProcessedUsbAudioSink(android.delegate, UsbGraphProcessor(PrecisionBlockProcessor(), { OutputRatePolicy() }), factory, allowed)
 
-    private fun format(rate: Int = 48_000) = Format.Builder().setSampleMimeType(MimeTypes.AUDIO_RAW)
-        .setPcmEncoding(C.ENCODING_PCM_24BIT).setChannelCount(2).setSampleRate(rate).build()
+    private fun format(rate: Int = 48_000, encoding: Int = C.ENCODING_PCM_24BIT) = Format.Builder().setSampleMimeType(MimeTypes.AUDIO_RAW)
+        .setPcmEncoding(encoding).setChannelCount(2).setSampleRate(rate).build()
 
     private fun pcm(frames: Int, seed: Int): ByteBuffer = ByteBuffer.allocate(frames * 6).apply {
         repeat(frames * 2) { i -> val value = seed * 100_000 + i; repeat(3) { put((value shr (8 * it)).toByte()) } }
@@ -126,16 +139,18 @@ class ProcessedUsbAudioSinkTest {
         override fun close() = Unit
     }
 
-    /** android's own output; refuses one sample rate if asked to */
+    /** android's own output; refuses one sample rate if asked to. as in media3, a finished track only plays again after a flush */
     private class Android(private val refused: Int = 0) {
         val samples = ByteArrayOutputStream()
         var playing = false
         private var ended = false
         val delegate = Proxy.newProxyInstance(AudioSink::class.java.classLoader, arrayOf(AudioSink::class.java)) { _, method, arguments ->
             when (method.name) {
-                "configure" -> { val format = arguments[0] as Format; ended = false
+                "configure" -> { val format = arguments[0] as Format
                     if (format.sampleRate == refused) throw AudioSink.ConfigurationException("refused", format) else null }
-                "handleBuffer" -> { val input = arguments[0] as ByteBuffer; samples.write(ByteArray(input.remaining()).also(input::get)); true }
+                "handleBuffer" -> { check(!ended) { "a finished track stands still" }
+                    val input = arguments[0] as ByteBuffer; samples.write(ByteArray(input.remaining()).also(input::get)); true }
+                "flush", "reset" -> { ended = false; null }
                 "play" -> { playing = true; null }
                 "pause" -> { playing = false; null }
                 "playToEndOfStream" -> { ended = true; null }

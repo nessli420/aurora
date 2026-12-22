@@ -96,6 +96,8 @@ class ProcessedUsbAudioSink(
             } else if (inputSeen) {
                 super.playToEndOfStream()
                 if (!super.isEnded()) return false
+                // media3 would reuse the stopped track, whose position stands still, and the song would never end
+                super.flush()
             }
             activate()
         }
