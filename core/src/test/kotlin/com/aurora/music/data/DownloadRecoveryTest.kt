@@ -3,16 +3,22 @@ package com.aurora.music.data
 import com.aurora.music.model.Song
 import com.google.gson.Gson
 import com.google.gson.JsonParser
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
+import okhttp3.ResponseBody
 import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.Buffer
+import okio.ForwardingSource
+import okio.buffer
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -25,6 +31,7 @@ import java.io.File
 import java.io.IOException
 import java.net.SocketTimeoutException
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicInteger
 
 class DownloadRecoveryTest {
@@ -35,14 +42,24 @@ class DownloadRecoveryTest {
     private val audio = ByteArray(5_000) { (it % 251).toByte() }
     private val calls = CopyOnWriteArrayList<String>()
 
-    private class Answer(val body: ByteArray, val type: String? = "audio/flac", val code: Int = 200)
+    private class Answer(val body: ByteArray, val type: String? = "audio/flac", val code: Int = 200, val breaksOff: (() -> Unit)? = null)
+
+    private class HalfASong(private val start: ByteArray, private val breaksOff: () -> Unit) : ResponseBody() {
+        override fun contentType() = "audio/flac".toMediaType()
+        override fun contentLength() = start.size * 2L
+        override fun source() = object : ForwardingSource(Buffer().write(start)) {
+            override fun read(sink: Buffer, byteCount: Long) = super.read(sink, byteCount).also {
+                if (it < 0) { breaksOff(); throw SocketTimeoutException("timeout") }
+            }
+        }.buffer()
+    }
 
     // answers by the last part of the url instead of the network, counting from one
     private fun server(answer: (song: String, call: Int) -> Answer) = OkHttpClient.Builder().addInterceptor { chain ->
         val song = chain.request().url.pathSegments.last()
         val given = synchronized(calls) { calls += song; answer(song, calls.count { it == song }) }
         Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(given.code).message("")
-            .body(given.body.toResponseBody(given.type?.toMediaType())).build()
+            .body(given.breaksOff?.let { HalfASong(given.body, it) } ?: given.body.toResponseBody(given.type?.toMediaType())).build()
     }.build()
 
     private fun manager(dir: File, http: OkHttpClient, allowed: MutableStateFlow<Boolean?> = MutableStateFlow(true),
@@ -60,8 +77,10 @@ class DownloadRecoveryTest {
 
     private fun waitFor(check: () -> Boolean) {
         val until = System.currentTimeMillis() + 10_000
-        while (!check() && System.currentTimeMillis() < until) Thread.sleep(10)
-        assertTrue(check())
+        while (!check()) {
+            assertTrue("this takes too long", System.currentTimeMillis() < until)
+            Thread.sleep(10)
+        }
     }
 
     @Test fun aShortConnectionLossDoesNotEndASong() = runBlocking {
@@ -120,6 +139,113 @@ class DownloadRecoveryTest {
         downloads.resumeDownloads()
         withTimeout(10_000) { downloads.downloads.first { it.keys == setOf("a", "b") } }
         assertEquals(6, calls.size)
+    }
+
+    @Test fun aSourceThatStaysAwayIsAskedForOneSongAtATime() = runBlocking {
+        val (dir, reopened) = folder.newFolder() to folder.newFolder()
+        val http = server { _, _ -> throw SocketTimeoutException("timeout") }
+        val songs = (1..4).map { song("s$it") }
+        val before = manager(dir, http, pauses = emptyList())
+        assertTrue(before.downloadCollection("p", "playlist", "P", "", "", songs))
+        withTimeout(10_000) { before.states.first { all -> songs.all { all[it.id] == DownloadState.Failed } } }
+        before.flushNow()
+        waitFor { runCatching { File(dir, "unfinished.json").copyTo(File(reopened, "unfinished.json"), overwrite = true) }.isSuccess }
+        calls.clear()
+
+        // each opening of the app costs one request and puts nothing on the screen, also after a restart
+        val downloads = manager(reopened, http, pauses = emptyList())
+        val shown = CopyOnWriteArrayList<DownloadState>()
+        val watching = launch(Dispatchers.Default) { downloads.states.collect { shown += it.values } }
+        for (asked in 1..songs.size) {
+            downloads.resumeDownloads()
+            waitFor { downloads.states.value.size == asked }
+            assertEquals(asked, calls.size)
+        }
+        watching.cancel()
+        assertEquals(setOf<DownloadState>(DownloadState.Failed), shown.toSet())
+    }
+
+    @Test fun aCopyFromTheCacheDoesNotMeanThatTheSourceIsBack() = runBlocking {
+        val downloads = manager(folder.newFolder(), server { _, _ -> throw SocketTimeoutException("timeout") }, pauses = emptyList())
+        assertTrue(downloads.downloadSong(song("a")))
+        downloads.await("a", DownloadState.Failed)
+        assertTrue(downloads.downloadSong(song("cached", "aurora-cache://cached")))
+        downloads.await("cached", DownloadState.Done)
+        Thread.sleep(200)
+        assertEquals(listOf("a"), calls)
+    }
+
+    private fun neverCostsASong(outage: () -> Answer): Unit = runBlocking {
+        var online = false
+        val downloads = manager(folder.newFolder(), server { _, _ -> if (online) Answer(audio) else outage() }, pauses = emptyList())
+        assertTrue(downloads.downloadAll(listOf(song("a"), song("b"))))
+        waitFor { downloads.resumeDownloads(); calls.size >= 20 }
+        online = true
+        waitFor { downloads.resumeDownloads(); downloads.downloads.value.size == 2 }
+    }
+
+    @Test fun aSourceOutOfReachNeverCostsASong() = neverCostsASong { throw SocketTimeoutException("timeout") }
+
+    // the proxy of a home server answers for it
+    @Test fun aServerThatIsSwitchedOffNeverCostsASong() = neverCostsASong { Answer(ByteArray(0), code = 502) }
+
+    @Test fun aSongThatKeepsBreakingOffIsGivenUp() = runBlocking {
+        val downloads = manager(folder.newFolder(), server { _, _ -> Answer(audio, breaksOff = {}) }, pauses = emptyList())
+        assertTrue(downloads.downloadSong(song("a")))
+        downloads.await("a", DownloadState.Failed)
+        waitFor { downloads.resumeDownloads(); calls.size == 3 }
+        repeat(20) { downloads.resumeDownloads(); Thread.sleep(10) }
+        assertEquals(3, calls.size)
+        assertNull(downloads.get("a"))
+    }
+
+    @Test fun aSongThatFailsWhileItsSourceWorksIsGivenUp() = runBlocking {
+        val downloads = manager(folder.newFolder(), server { song, _ -> Answer(if (song == "bad") ByteArray(0) else audio) }, pauses = emptyList())
+        fun tries() = calls.count { it == "bad" }
+        assertTrue(downloads.downloadSong(song("bad")))
+        // every song that arrives has the bad one tried again
+        for (round in 1..5) {
+            waitFor { tries() == minOf(round, 3) && downloads.states.value["bad"] == DownloadState.Failed }
+            assertTrue(downloads.downloadSong(song("good$round")))
+            downloads.await("good$round", DownloadState.Done)
+        }
+        Thread.sleep(200)
+        assertEquals(3, tries())
+    }
+
+    @Test fun askingAgainForASongThatIsTriedQuietlyShowsIt() = runBlocking {
+        val held = CountDownLatch(1)
+        val downloads = manager(folder.newFolder(), server { _, call ->
+            if (call == 2) held.await()
+            throw SocketTimeoutException("timeout")
+        }, pauses = emptyList())
+        assertTrue(downloads.downloadSong(song("a")))
+        downloads.await("a", DownloadState.Failed)
+        downloads.resumeDownloads()
+        waitFor { calls.size == 2 }
+        assertEquals(DownloadState.Failed, downloads.states.value["a"])
+        assertTrue(downloads.downloadSong(song("a")))
+        assertEquals(DownloadState.Queued, downloads.states.value["a"])
+        held.countDown()
+        downloads.await("a", DownloadState.Failed)
+        assertEquals(2, calls.size)
+    }
+
+    @Test fun aSongThatIsTriedQuietlyShowsAsSoonAsSomethingArrives() = runBlocking {
+        val allowed = MutableStateFlow<Boolean?>(true)
+        val downloads = manager(folder.newFolder(), server { _, call ->
+            if (call == 1) throw SocketTimeoutException("timeout")
+            // progress is shown a few times a second
+            Thread.sleep(300)
+            Answer(audio, breaksOff = if (call == 2) ({ allowed.value = false }) else null)
+        }, allowed, pauses = emptyList())
+        assertTrue(downloads.downloadSong(song("a")))
+        downloads.await("a", DownloadState.Failed)
+        downloads.resumeDownloads()
+        downloads.await("a", DownloadState.Queued)
+        allowed.value = true
+        downloads.await("a", DownloadState.Done)
+        assertEquals(3, calls.size)
     }
 
     @Test fun whatWasAskedForGoesOnAfterARestart() = runBlocking {

@@ -492,6 +492,8 @@ private fun Shell(
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, player) {
         val observer = LifecycleEventObserver { _, event ->
+            // the desktop isn't told when a connection is back, so downloads that lost theirs are tried again here
+            if (event == Lifecycle.Event.ON_RESUME) container.downloadManager.resumeDownloads()
             val now = System.nanoTime()
             if (event == Lifecycle.Event.ON_RESUME && likesResumeDue(likesPulledAt, now, container.sessionReady.value, container.offline.value)) {
                 likesPulledAt = now

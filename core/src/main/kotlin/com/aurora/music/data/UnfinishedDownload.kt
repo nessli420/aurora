@@ -12,8 +12,10 @@ internal data class UnfinishedDownload(
     // null asks for the song on its own, anything else is the album or playlist it belongs to
     val requestedBy: Set<String?>? = emptySet(),
     val batches: Set<OfflineBatchKey>? = emptySet(),
-    // rounds that ended without the song
+    // rounds that failed because of the song itself
     val failures: Int = 0,
+    // its source didn't answer the last time
+    val unreachable: Boolean = false,
 ) {
     val id: String get() = song?.id.orEmpty()
     val owner: DownloadOwner get() = DownloadOwner(song?.playbackSource?.providerId, serverId.orEmpty())

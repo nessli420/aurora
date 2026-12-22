@@ -167,6 +167,8 @@ class DownloadManager(
         var call: Call? = null
         var liked = false
         var failures = 0
+        // only finds out whether its source is back, so nothing shows before something arrives
+        var quiet = false
         // the listener's own requests are kept until they are done, a refresh brings the automatic ones back
         val byHand get() = source == null || batches.isNotEmpty()
         val wanted get() = requestedBy.isNotEmpty() || batches.isNotEmpty()
@@ -199,7 +201,7 @@ class DownloadManager(
     // the listener's requests that wait for their account or for the connection to come back
     private val waiting by lazy { loadUnfinished() }
     // sources whose last song was given up for want of a connection, the next ones get a single try until one arrives
-    private val unreachable = mutableSetOf<DownloadOwner>()
+    private val unreachable by lazy { waiting.values.filter { it.unreachable }.mapTo(HashSet()) { it.owner } }
 
     private val indexWriter = ConflatedWrite(indexFile) { _downloads.value.values.toList() }
     private val collectionsWriter = ConflatedWrite(collectionsFile) { _collections.value }
@@ -584,7 +586,7 @@ class DownloadManager(
     }
 
     private fun queueSong(song: Song, source: MediaBackend?, identityFor: (Song) -> PlaybackSourceIdentity?,
-                          collectionId: String?, batch: OfflineBatch? = null): Boolean {
+                          collectionId: String?, batch: OfflineBatch? = null, quietly: Boolean = false): Boolean {
         if (source == null && hasSourceMismatch(song, identityFor)) {
             com.aurora.music.util.AppLog.w("Downloads", "source mismatch for a download")
             setState(song.id, DownloadState.Failed)
@@ -615,6 +617,10 @@ class DownloadManager(
             // Keep the automatic policy available if the only explicit claimant is a cancellable batch.
             if (batch == null && (pending.source != null || pending.requestedBy.isEmpty())) pending.source = source
             pending.claim(collectionId, batch, song.liked)
+            if (pending.quiet && !quietly) {
+                pending.quiet = false
+                setState(song.id, DownloadState.Queued)
+            }
             if (pending.byHand) unfinishedWriter.request(REQUEST_DELAY_MS)
             return true
         }
@@ -632,14 +638,17 @@ class DownloadManager(
                 if (extension || cached) null else source?.let { it::downloadUrl } ?: downloadUrlResolverProvider(),
             )
         }.getOrElse { setState(song.id, DownloadState.Failed); return false }
-        val pending = PendingSong(owner, song.copy(playbackSource = identity), request, source).apply { claim(collectionId, batch, song.liked) }
+        val pending = PendingSong(owner, song.copy(playbackSource = identity), request, source).apply {
+            quiet = quietly
+            claim(collectionId, batch, song.liked)
+        }
         // an id is saved once, so a request another account left for it is over
         waiting.remove(song.id)?.takeIf { owner.matches(it.owner) }?.let { earlier ->
             pending.requestedBy += earlier.requestedBy.orEmpty()
             pending.source = null
         }
         pendingSongs[song.id] = pending
-        setState(song.id, DownloadState.Queued)
+        if (!quietly) setState(song.id, DownloadState.Queued)
         pending.job = scope.launch { transfer(pending) }
         if (pending.byHand) unfinishedWriter.request(REQUEST_DELAY_MS)
         return true
@@ -651,15 +660,23 @@ class DownloadManager(
     @Synchronized
     private fun resumeUnfinished() {
         val serverId = currentServerIdProvider()
+        // a source that stayed away is asked for a single song, the others follow when that one arrives
+        val asked = pendingSongs.values.mapTo(HashSet()) { it.owner }
         val open = waiting.values.map { it to it.toSong() }.filter { (entry, song) ->
-            copiedSource(song) || serverId == entry.serverId.orEmpty() &&
-                playbackSourceProvider(song.copy(playbackSource = null, streamUrl = ""))?.providerId == song.playbackSource?.providerId
+            when {
+                song.streamUrl.startsWith("aurora-cache:") -> true
+                entry.owner in unreachable && entry.owner in asked -> false
+                else -> (copiedSource(song) || serverId == entry.serverId.orEmpty() &&
+                    playbackSourceProvider(song.copy(playbackSource = null, streamUrl = ""))?.providerId == song.playbackSource?.providerId)
+                    .also { if (it) asked += entry.owner }
+            }
         }
         if (open.isEmpty()) return
         val resumed = HashMap<OfflineBatchKey, OfflineBatch>()
         for ((entry, song) in open) {
+            val quietly = entry.owner in unreachable
             waiting.remove(song.id)
-            entry.requestedBy.orEmpty().forEach { queueSong(song, null, playbackSourceProvider, it) }
+            entry.requestedBy.orEmpty().forEach { queueSong(song, null, playbackSourceProvider, it, quietly = quietly) }
             entry.batches.orEmpty().forEach { key ->
                 val batch = batches.getOrPut(key) {
                     OfflineBatch(key).also { batch ->
@@ -667,7 +684,7 @@ class DownloadManager(
                         resumed[key] = batch
                     }
                 }
-                queueSong(song, null, playbackSourceProvider, null, batch)
+                queueSong(song, null, playbackSourceProvider, null, batch, quietly)
             }
             pendingSongs[song.id]?.let { it.failures = maxOf(it.failures, entry.failures) }
         }
@@ -781,7 +798,7 @@ class DownloadManager(
     private fun holdBack(pending: PendingSong): Attempt {
         val id = pending.song.id
         if (pending.byHand) {
-            setState(id, DownloadState.Queued)
+            if (!pending.quiet) setState(id, DownloadState.Queued)
             return Attempt.HELD
         }
         finishSongRequest(id, pending)
@@ -814,7 +831,7 @@ class DownloadManager(
         synchronized(this) {
             if (pendingSongs[song.id] !== pending) return Attempt.ENDED
             if (!mayTransfer(pending)) return holdBack(pending)
-            setState(song.id, DownloadState.Downloading(0f))
+            if (!pending.quiet) setState(song.id, DownloadState.Downloading(0f))
         }
         val stem = fileStem(request.serverId, song.id)
         val folder = folderFor(DownloadSource.of(song.playbackSource?.providerLabel, request.serverId))
@@ -877,6 +894,8 @@ class DownloadManager(
             )
             synchronized(this) {
                 if (pendingSongs[song.id] !== pending) return Attempt.ENDED
+                // a copy from the cache says nothing about its source
+                if (!request.cached && unreachable.remove(pending.owner)) resumeUnfinished()
                 val saved = stillRequested(song.id, pending)
                 if (!saved) {
                     _states.update { it - song.id }
@@ -889,7 +908,6 @@ class DownloadManager(
                         loose = pending.loose.takeIf { it })) }
                     setState(song.id, DownloadState.Done)
                 }
-                unreachable -= pending.owner
                 finishSongRequest(song.id, pending)
                 // a long list shares its writes, songs lost with them are fetched again
                 if (saved) indexWriter.request(if (pendingSongs.isEmpty()) 0 else INDEX_DELAY_MS)
@@ -909,9 +927,12 @@ class DownloadManager(
                     }
                     setState(song.id, DownloadState.Failed)
                     if (mayPass) {
-                        unreachable += pending.owner
-                        if (pending.byHand && ++pending.failures < MAX_FAILURES) waiting[song.id] = pending.unfinished()
-                        unfinishedWriter.request(REQUEST_DELAY_MS)
+                        val away = !unreachable.add(pending.owner)
+                        if (!away) saveUnfinished()
+                        // only a song that fails while its source works, or costs its data every time, is given up
+                        val brought = staging?.walk()?.any { it.isFile && it.length() > 0 } == true
+                        if (brought || !away && !LostConnection.isConnectionLoss(e)) pending.failures++
+                        if (pending.byHand && pending.failures < MAX_FAILURES) waiting[song.id] = pending.unfinished()
                     }
                 }
                 finishSongRequest(song.id, pending)
@@ -947,6 +968,7 @@ class DownloadManager(
                 lastAt = now
                 synchronized(this) {
                     if (pendingSongs[id] !== pending) throw CancellationException()
+                    pending.quiet = false
                     setState(id, DownloadState.Downloading(p))
                 }
             }
@@ -1000,7 +1022,8 @@ class DownloadManager(
     private fun saveIndex() = indexWriter.request()
 
     private fun unfinished(): List<UnfinishedDownload> = synchronized(this) {
-        waiting.values + pendingSongs.values.filter { it.byHand }.map { it.unfinished() }
+        (waiting.values + pendingSongs.values.filter { it.byHand }.map { it.unfinished() })
+            .map { it.copy(unreachable = it.owner in unreachable) }
     }
 
     private fun saveUnfinished() = unfinishedWriter.request()
