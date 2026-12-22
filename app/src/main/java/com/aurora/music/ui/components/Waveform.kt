@@ -121,7 +121,8 @@ fun Waveform(
             .height(height)
             // own layer so a tick re-records only the bars
             .graphicsLayer {}
-            .then(if (onSeek == null) Modifier else Modifier.semantics {
+            // merges, so it stays a control of its own inside a player that takes taps
+            .then(if (onSeek == null) Modifier else Modifier.semantics(mergeDescendants = true) {
                 contentDescription = seekLabel
                 progressBarRangeInfo = ProgressBarRangeInfo(percent / 100f, 0f..1f)
                 if (durationSec > 0) stateDescription = "${formatTime(percent * durationSec / 100)} / ${formatTime(durationSec)}"

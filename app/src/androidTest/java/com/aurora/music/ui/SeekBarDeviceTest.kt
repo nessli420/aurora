@@ -8,6 +8,7 @@ import android.view.MotionEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
@@ -18,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.test.platform.app.InstrumentationRegistry
 import com.aurora.music.MainActivity
 import com.aurora.music.R
@@ -41,6 +43,7 @@ class SeekBarDeviceTest {
         for (style in listOf(SeekStyle.WAVEFORM, SeekStyle.BAR)) withSeekBar(style) {
             seeks.clear()
             val seek = seekNode()
+            assertTrue("A screen reader passes it by", AccessibilityNodeInfoCompat.wrap(seek).isScreenReaderFocusable)
             assertEquals(.25f, seek.rangeInfo.current, .01f)
             val half = Bundle().apply { putFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, .5f) }
             assertTrue(seek.performAction(AccessibilityAction.ACTION_SET_PROGRESS.id, half))
@@ -82,7 +85,8 @@ class SeekBarDeviceTest {
             instrumentation.runOnMainSync {
                 activity.setContent {
                     CompositionLocalProvider(LocalPlaybackPosition provides position) {
-                        Box(Modifier.width(240.dp).onGloballyPositioned { bounds = it.boundsInWindow() }) {
+                        // the player around the bar takes taps too
+                        Box(Modifier.width(240.dp).clickable {}.onGloballyPositioned { bounds = it.boundsInWindow() }) {
                             SeekBar(120, false, Color.Red, 1, style, 60, onSeek = { seeks += it }, onSeekingChanged = { dragging += it })
                         }
                     }

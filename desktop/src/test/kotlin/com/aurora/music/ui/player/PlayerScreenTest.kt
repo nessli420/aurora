@@ -10,9 +10,17 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.dp
+import com.aurora.music.R
 import com.aurora.music.data.Lyrics
 import com.aurora.music.data.ThemeMode
 import com.aurora.music.data.ThemeStyle
@@ -20,7 +28,9 @@ import com.aurora.music.data.UiPrefs
 import com.aurora.music.desktop.platform.desktopFileUri
 import com.aurora.music.desktop.player.PlayerUiState
 import com.aurora.music.desktop.video.VideoPlayer
+import com.aurora.music.localization.appString
 import com.aurora.music.model.accent
+import com.aurora.music.ui.auth.AccountEnvironment
 import com.aurora.music.ui.screens.player.LyricsPane
 import com.aurora.music.ui.screens.player.PlayerPane
 import com.aurora.music.ui.screens.player.PlayerScreen
@@ -116,6 +126,22 @@ class PlayerScreenTest {
             scene.click(1396f, 36f)
             scene.shot("-menu")
         }
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test fun aScreenReaderFindsTheWaveformByItself() {
+        val rec = Recorder()
+        AccountEnvironment().use { environment ->
+            runSkikoComposeUiTest(size = Size(1440f, 900f)) {
+                mainClock.autoAdvance = false
+                setContent { environment.Content { Player(PlayerFixtures.playing, rec) } }
+                mainClock.advanceTimeByFrame()
+                // the player around it takes clicks
+                onNodeWithContentDescription(appString(R.string.tablet_seek)).assertHasNoClickAction()
+                    .performSemanticsAction(SemanticsActions.SetProgress) { it(0.5f) }
+            }
+        }
+        assertEquals(listOf("seek"), rec.events)
     }
 
     @Test fun theQueueButtonOpensAndClosesTheSidePane() {

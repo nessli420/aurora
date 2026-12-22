@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.material.icons.outlined.Info
@@ -728,7 +729,8 @@ private fun LyricsTransport(state: PlayerUiState, source: String?, onTogglePlay:
                     }
                 },
                 colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color.White,
-                    inactiveTrackColor = Color.White.copy(alpha = .18f)), modifier = Modifier.height(32.dp))
+                    inactiveTrackColor = Color.White.copy(alpha = .18f)),
+                modifier = Modifier.height(32.dp).semantics { contentDescription = appString(R.string.tablet_seek) })
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(formatTime((progress * state.durationSec).toInt()), color = Color.White.copy(alpha = .65f), fontSize = 11.sp)
                 Text(formatTime(state.durationSec), color = Color.White.copy(alpha = .65f), fontSize = 11.sp)
