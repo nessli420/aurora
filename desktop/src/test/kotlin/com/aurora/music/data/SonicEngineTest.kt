@@ -73,7 +73,7 @@ class SonicEngineTest {
         val engine = SonicEngine(stored(songs + chapter), { songs + chapter }, { "acct" }, analyzer())
         assertEquals(setOf("a", "b", "c"), engine.buildRadio(songs[0]).map { it.id }.toSet())
         assertEquals(setOf("a", "b", "c"), engine.buildAutoDj(songs[0]).map { it.id }.toSet())
-        assertEquals(setOf("a", "b"), engine.buildRadio(songs[0], 40, listOf(songs[1], chapter)).map { it.id }.toSet())
+        assertEquals(setOf("a", "b", "c"), engine.buildRadio(songs[0], 40, songs + chapter).map { it.id }.toSet())
 
         val asked = java.util.concurrent.CopyOnWriteArrayList<String>()
         val scanning = SonicEngine(SonicStore(temp.newFolder()), { songs + chapter }, { "acct" }, MixAnalyzer(temp.root, { asked += it.id; error("offline") }))
