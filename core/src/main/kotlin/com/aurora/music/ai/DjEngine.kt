@@ -57,12 +57,21 @@ class DjEngine(
     @Volatile private var lastStats: Pair<Long, DjStats?>? = null
     @Volatile private var release: Job? = null
     private var held = false
+    @Volatile private var epoch = 0
 
     val usesModel: Boolean get() = llm != null && modelReady() && llm.available
 
     private fun key() = repository.activeSession?.let { "${it.type}|${it.server}|${it.username}|${repository.isOffline}" }.orEmpty()
 
-    fun forgetLibrary() { library = null }
+    // the accounts behind the lists changed, so a list still on its way is out of date too
+    @Synchronized fun forgetLibrary() {
+        epoch++
+        drop()
+    }
+
+    private fun drop() { likedJob?.cancel(); likedJob = null; library = null; liked = null; years = null; yearsLoad = null }
+
+    @Synchronized private fun keep(from: Int, store: () -> Unit) { if (from == epoch) store() }
 
     // some sources block instead of suspending, so the wait is bounded rather than the work itself
     private suspend inline fun <T> quietly(ms: Long, default: T, crossinline block: suspend () -> T): T {
@@ -74,13 +83,14 @@ class DjEngine(
 
     private suspend fun library(): Library = lock.withLock {
         release?.cancel()
+        val from = epoch
         val key = key()
         library?.takeIf { it.key == key && System.currentTimeMillis() - it.at < LIBRARY_TTL_MS && it.songs.isNotEmpty() }?.let { return it }
         likedNow()
         val fetched = quietly<List<Song>?>(30_000, null) { repository.librarySongs(5000) }
         // a dead link keeps the last list and retries later, not on every call with this lock held
         if (fetched.isNullOrEmpty()) library?.takeIf { it.key == key && it.songs.isNotEmpty() }?.let { old ->
-            return Library(key, System.currentTimeMillis() - LIBRARY_TTL_MS + LIBRARY_RETRY_MS, old.songs, old.vocabulary).also { library = it }
+            return Library(key, System.currentTimeMillis() - LIBRARY_TTL_MS + LIBRARY_RETRY_MS, old.songs, old.vocabulary).also { keep(from) { library = it } }
         }
         val songs = fetched.orEmpty()
         val plays = history.snapshot().groupingBy { it.artist }.eachCount()
@@ -89,17 +99,18 @@ class DjEngine(
             .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(30).map { it.key }
         val artists = songs.groupingBy { it.artist.trim() }.eachCount().filterKeys { it.length in 2..40 }
             .entries.sortedByDescending { it.value + (plays[it.key] ?: 0) * 3 }.take(30).map { it.key }
-        Library(key, System.currentTimeMillis(), songs, DjVocabulary(genres, artists)).also { library = it }
+        Library(key, System.currentTimeMillis(), songs, DjVocabulary(genres, artists)).also { keep(from) { library = it } }
     }
 
     // liked songs can take far longer than a request on big merged accounts, so they never block one
     @Synchronized private fun likedNow(): List<Song> {
         release?.cancel()
+        val from = epoch
         val key = key()
         liked?.takeIf { it.first == key }?.let { return it.second }
         if (likedJob?.isActive != true) likedJob = background.launch {
             val songs = quietly(120_000, emptyList()) { repository.starredSongs() }
-            if (songs.isNotEmpty()) liked = key to songs
+            if (songs.isNotEmpty()) keep(from) { liked = key to songs }
         }
         return emptyList()
     }
@@ -110,7 +121,7 @@ class DjEngine(
         if (!held) release = background.launch {
             delay(releaseMs)
             synchronized(this@DjEngine) {
-                if (isActive) { likedJob?.cancel(); library = null; liked = null; years = null; yearsLoad = null }
+                if (isActive) drop()
             }
         }
     }
@@ -278,9 +289,10 @@ class DjEngine(
     // a big merged account can outlast the wait, the fetch goes on so the next pick finds it
     @Synchronized private fun loadYears(key: String): Deferred<Map<String, Int>> {
         yearsLoad?.takeIf { it.first == key && it.second.isActive }?.let { return it.second }
+        val from = epoch
         return background.async {
             val albums = quietly(120_000, emptyList()) { repository.allAlbums() }
-            albums.filter { it.year > 0 }.associate { it.id to it.year }.also { if (albums.isNotEmpty()) this@DjEngine.years = key to it }
+            albums.filter { it.year > 0 }.associate { it.id to it.year }.also { if (albums.isNotEmpty()) keep(from) { this@DjEngine.years = key to it } }
         }.also { yearsLoad = key to it }
     }
 }

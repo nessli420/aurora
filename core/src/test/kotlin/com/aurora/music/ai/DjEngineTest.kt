@@ -14,9 +14,11 @@ import com.aurora.music.model.Artist
 import com.aurora.music.data.Lyrics
 import com.aurora.music.model.Playlist
 import com.aurora.music.model.Song
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -35,7 +37,9 @@ class DjEngineTest {
 
     private inner class Source(
         val songs: List<Song> = library,
+        val starred: List<Song> = songs.take(2),
         val related: (String) -> List<Song> = { emptyList() },
+        val all: suspend () -> List<Song> = { songs },
     ) : MediaBackend {
         override val session = Session("https://dj.invalid", "dj", "salt", "token", ServerType.SUBSONIC, "user")
         override suspend fun ping() = true
@@ -43,8 +47,8 @@ class DjEngineTest {
         override suspend fun allAlbums() = emptyList<Album>()
         override suspend fun allArtists() = emptyList<Artist>()
         override suspend fun allPlaylists() = emptyList<Playlist>()
-        override suspend fun allSongs() = songs
-        override suspend fun starredSongs() = songs.take(2)
+        override suspend fun allSongs() = all()
+        override suspend fun starredSongs() = starred
         override suspend fun starredCount() = 2
         override suspend fun starredIds() = library.take(2).map { it.id }.toSet()
         override suspend fun songFor(id: String) = (library + catalogue).firstOrNull { it.id == id }
@@ -84,6 +88,29 @@ class DjEngineTest {
         current = Source(emptyList())
         assertTrue("Ambient" in dj.vocabulary().genres)
         dj.forgetLibrary()
+        assertTrue(dj.vocabulary().genres.isEmpty())
+    }
+
+    @Test fun likesGoWithTheAccountTheyBelongTo() = runBlocking {
+        var current = Source(emptyList(), starred = catalogue.take(2))
+        val dj = engineFor { current }
+        withTimeout(10_000) { while (dj.pick(DjIntent(), 5).size < 2) delay(20) }
+        current = Source(emptyList())
+        dj.forgetLibrary()
+        assertTrue(dj.pick(DjIntent(), 5).isEmpty())
+    }
+
+    @Test fun aLibraryStillLoadingWhenItIsForgottenIsNotKept() = runBlocking {
+        val asked = CompletableDeferred<Unit>()
+        val answer = CompletableDeferred<List<Song>>()
+        var current = Source(all = { asked.complete(Unit); answer.await() })
+        val dj = engineFor { current }
+        val loading = async(Dispatchers.Default) { dj.vocabulary() }
+        asked.await()
+        current = Source(emptyList())
+        dj.forgetLibrary()
+        answer.complete(library)
+        loading.await()
         assertTrue(dj.vocabulary().genres.isEmpty())
     }
 
