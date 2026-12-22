@@ -346,7 +346,8 @@ class DlnaClient(client: OkHttpClient = OkHttpClient()) {
             val seconds = parts[2].toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 && it < 60 } ?: return 0
             return hours * 3_600_000 + minutes * 60_000 + (seconds * 1_000).toLong()
         }
-        private fun xmlEscape(value: String): String = value.replace("&", "&amp;").replace("<", "&lt;")
-            .replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&apos;")
+        // a tag can hold control characters, xml can't
+        private fun xmlEscape(value: String): String = value.filterNot { it < ' ' && it !in "\t\n\r" }.replace("&", "&amp;")
+            .replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&apos;")
     }
 }

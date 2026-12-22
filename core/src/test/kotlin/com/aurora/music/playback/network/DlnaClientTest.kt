@@ -4,6 +4,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import java.net.InetAddress
 import java.util.Collections
+import javax.xml.parsers.DocumentBuilderFactory
 
 class DlnaClientTest {
     private val loopback = InetAddress.getByName("127.0.0.1")
@@ -97,6 +98,21 @@ class DlnaClientTest {
             val volume = requests.single { it.headers["soapaction"].orEmpty().contains("#SetVolume") }.body.toString(Charsets.UTF_8)
             assertTrue(volume.contains("<DesiredVolume>100</DesiredVolume>"))
         }
+    }
+
+    @Test fun aControlCharacterInATitleLeavesTheCommandReadable() {
+        var command = ""
+        BoundedHttpServer(handler = { request ->
+            command = request.body.toString(Charsets.UTF_8)
+            HttpResponse(200, body = soapResponse("SetAVTransportURI", "").toByteArray())
+        }).use { server ->
+            server.start(loopback)
+            val renderer = DlnaClient.parseDescription("http://127.0.0.1:${server.port}/device.xml", descriptor())
+            DlnaClient().setUri(renderer, "http://127.0.0.1:4567/media/abc", "Side\u0000 A\u0001\u001f", "audio/wav")
+        }
+        fun text(xml: String, name: String) = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+            .parse(xml.byteInputStream()).getElementsByTagName(name).item(0).textContent
+        assertEquals("Side A", text(text(command, "CurrentURIMetaData"), "dc:title"))
     }
 
     @Test fun aFormatIsOfferedUnderTheNameTheReceiverKnowsItBy() {
