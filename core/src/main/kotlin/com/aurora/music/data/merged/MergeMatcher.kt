@@ -75,12 +75,16 @@ internal class MergeMatcher(
             copy.streamUrl.startsWith("file:") || copy.streamUrl.startsWith("content:") -> "local"
             else -> "stream"
         }
+        fun itself(copy: Song) = account(copy) == account(song) && original(copy) == original(song)
+        // on soundcloud another upload is another song, however alike the two are
+        val uploads = router.sources[index].session.type == ServerType.SOUNDCLOUD
         return (copies + downloads(song)).filter { copy ->
             copy.streamUrl.isNotBlank() && (recordingMatches(song, copy) || rules.relaxed && sameLength(song, copy)) &&
-                (!rules.losslessOnly || copy.suffix.lowercase() in LOSSLESS)
+                (!rules.losslessOnly || copy.suffix.lowercase() in LOSSLESS) && !(uploads && account(copy) == account(song) && !itself(copy))
         }
             .distinctBy { it.streamUrl }
             .sortedWith(compareBy<Song> { order.indexOf(tier(it)).let { rank -> if (rank < 0) Int.MAX_VALUE else rank } }
+                .thenBy { !itself(it) }
                 .thenBy { if (song.durationSec > 0 && it.durationSec > 0 && kotlin.math.abs(song.durationSec - it.durationSec) > TrackMatch.DURATION_TOLERANCE_SEC) 1 else 0 }
                 .thenByDescending { qualityScore(it) })
             .map { song.withPlaybackFrom(it) }

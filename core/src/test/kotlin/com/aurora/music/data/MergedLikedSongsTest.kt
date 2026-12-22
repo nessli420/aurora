@@ -1,5 +1,6 @@
 package com.aurora.music.data
 
+import com.aurora.music.data.rules.RuleSource
 import com.aurora.music.model.Album
 import com.aurora.music.model.Artist
 import com.aurora.music.model.Playlist
@@ -218,6 +219,23 @@ class MergedLikedSongsTest {
             Source(Session("https://server.invalid", "user$i", "salt", "token", ServerType.SUBSONIC, "$i"), likes, emptySet())
         }
         assertEquals(listOf("album", "compilation"), MergedBackend(users, users.first().session).starredSongs().map { stripMergeNamespace(it.id) })
+    }
+
+    @Test fun aDownloadedUploadIsNotPlayedForAnotherOneLikeIt() = runBlocking {
+        val days = song("11", "Days", "Band", 200)
+        val again = days.copy(id = "22", durationSec = 202)
+        suspend fun played(type: ServerType, vararg saved: Song): List<String?> {
+            val account = Source(Session("https://service.invalid", "listener", "", "fixture", type, "42"), listOf(days, again), emptySet())
+            val files = saved.map { it.copy(id = idIn(account, it.id), streamUrl = "file:///downloads/${it.id}",
+                playbackSource = PlaybackSourceIdentity.fromSession(account.session, "", RuleSource.DOWNLOAD)) }
+            val merged = MergedBackend(listOf(source("server", emptyList()), account), account.session, priority = { listOf("stream", "local", "downloaded") }, downloads = { files })
+            return merged.starredSongs().map { merged.playbackCandidates(it).firstOrNull()?.streamUrl?.substringAfterLast('/') }
+        }
+        assertEquals(listOf("11", null), played(ServerType.SOUNDCLOUD, days))
+        assertEquals(listOf("11", "22"), played(ServerType.SOUNDCLOUD, again, days))
+        // one recording can have several ids there
+        assertEquals(listOf("11", "11"), played(ServerType.SPOTIFY, days))
+        assertEquals(listOf("11", "22"), played(ServerType.SPOTIFY, again, days))
     }
 
     @Test fun aSongAnAccountListsTwiceShowsItsBetterFileInTheFirstPlace() = runBlocking {
