@@ -66,6 +66,8 @@ import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.components.Eyebrow
 import com.aurora.music.ui.components.FormatChip
 import com.aurora.music.ui.layout.LocalWindowLayout
+import com.aurora.music.ui.playlist.PickSpot
+import com.aurora.music.ui.playlist.RowPick
 import com.aurora.music.ui.screens.home.ConsoleLabel
 import com.aurora.music.ui.screens.home.ConsoleModule
 import com.aurora.music.ui.screens.home.Hero
@@ -259,7 +261,7 @@ private fun Results(p: SearchParts, shown: SearchPane, gutter: Dp, tablet: Boole
         Tabs(p, found, filter, Modifier.padding(start = gutter, end = gutter, top = Gap))
         LazyColumn(Modifier.fillMaxSize(), state = rememberResultsPlace(shown.state, filter), contentPadding = PaddingValues(start = gutter, end = gutter, top = Gap, bottom = p.bottom)) {
             val hit = shown.hits.firstOrNull().takeIf { all }
-            if (hit != null) item(key = "top") { TopModule(hit, below.rise(clock, 0), onOpen = { p.openHit(hit) }, onPlay = { p.playHit(hit) }) }
+            if (hit != null) item(key = "top") { TopModule(hit, shown.pickOf(hit), below.rise(clock, 0), onOpen = { p.openHit(hit) }, onPlay = { p.playHit(hit) }) }
             if ((all || filter == SearchFilter.SONGS) && found.songs.isNotEmpty()) {
                 val label = counted(SearchFilter.SONGS.label, found.songs.size)
                 if (all) item(key = "songs") {
@@ -269,7 +271,7 @@ private fun Results(p: SearchParts, shown: SearchPane, gutter: Dp, tablet: Boole
                             Icon(Icons.Filled.OpenInFull, appString(R.string.text_see_all_2941c5), tint = colors.onSurfaceVariant,
                                 modifier = Modifier.size(40.dp).paperClip(CircleShape).clickable(role = Role.Button) { p.onFilter(SearchFilter.SONGS) }.padding(11.dp))
                         }
-                        repeat(minOf(found.songs.size, PREVIEW)) { i -> SongLine(p, found.songs, i) }
+                        repeat(minOf(found.songs.size, PREVIEW_SONGS)) { i -> SongLine(p, found.songs, i) }
                     }
                 } else {
                     item(key = "songs") { ModuleLabel(label, Modifier.padding(horizontal = 2.dp)) }
@@ -343,11 +345,11 @@ private fun Tabs(p: SearchParts, found: SearchResults, selected: SearchFilter, m
 }
 
 @Composable
-private fun TopModule(hit: Hero, modifier: Modifier, onOpen: () -> Unit, onPlay: () -> Unit) {
+private fun TopModule(hit: Hero, pick: RowPick?, modifier: Modifier, onOpen: () -> Unit, onPlay: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
     val soft = colors.onSurface.copy(alpha = 0.85f)
-    Module(modifier.fillMaxWidth(), tint = spotlightTint(hit.art, hit.accent), padding = PaddingValues(14.dp), onClick = onOpen) {
+    Module(modifier.fillMaxWidth(), tint = spotlightTint(hit.art, hit.accent), padding = PaddingValues(14.dp), onClick = if (pick != null) pick::toggle else onOpen) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Artwork(hit.art, hit.accent, Modifier.size(72.dp), corner = if (hit.kind == "artist") 72.dp else 16.dp)
             Spacer(Modifier.width(14.dp))
@@ -361,7 +363,7 @@ private fun TopModule(hit: Hero, modifier: Modifier, onOpen: () -> Unit, onPlay:
                 }
             }
             Spacer(Modifier.width(12.dp))
-            Box(
+            if (pick != null) PickSpot(pick, Modifier.size(52.dp, 46.dp)) else Box(
                 Modifier.size(52.dp, 46.dp).paperFrame(MaterialTheme.shapes.small, { background(colors.inverseSurface) }, fill = PaperTokens.rose)
                     .pressClickable(role = Role.Button, onClick = onPlay),
                 contentAlignment = Alignment.Center,

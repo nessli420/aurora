@@ -65,6 +65,7 @@ import com.aurora.music.ui.components.LocalStartRadio
 import com.aurora.music.ui.components.SongListHeader
 import com.aurora.music.ui.components.coverHover
 import com.aurora.music.ui.layout.LocalPageGutter
+import com.aurora.music.ui.playlist.PickSpot
 import com.aurora.music.ui.screens.home.ConsoleButton
 import com.aurora.music.ui.screens.home.ConsoleLabel
 import com.aurora.music.ui.screens.home.ConsoleModule
@@ -95,7 +96,6 @@ private val RoomyWidth = 1000.dp
 private val TableWidth = 640.dp
 private val CellMinWidth = 190.dp
 private val QuickCover = 104.dp
-private const val TopSongs = 8
 private const val TopCells = 8
 
 @Composable
@@ -289,10 +289,10 @@ private fun Table(p: SearchParts, state: SearchUiState, filter: SearchFilter, ar
         LazyColumn(Modifier.weight(1f), state = rememberResultsPlace(state, filter), contentPadding = PaddingValues(bottom = 12.dp)) {
             if ((all || filter == SearchFilter.SONGS) && songs.isNotEmpty()) {
                 item(key = "songs") {
-                    Heading(SearchFilter.SONGS, songs.size, if (all && songs.size > TopSongs) ({ p.onFilter(SearchFilter.SONGS) }) else null)
+                    Heading(SearchFilter.SONGS, songs.size, if (all && songs.size > p.topSongs) ({ p.onFilter(SearchFilter.SONGS) }) else null)
                     SongListHeader(badge = appString(R.string.text_format_041a5d).takeIf { formats }, tableMinWidth = TableWidth)
                 }
-                items(if (all) songs.size.coerceAtMost(TopSongs) else songs.size) { i ->
+                items(if (all) songs.size.coerceAtMost(p.topSongs) else songs.size) { i ->
                     p.Track(songs, i, index = i + 1, badge = songs[i].format().takeIf { formats }, tableMinWidth = TableWidth)
                 }
             }
@@ -345,6 +345,7 @@ private fun TopModule(p: SearchParts, hit: TopHit, songs: List<Song>, stacked: B
     val colors = MaterialTheme.colorScheme
     val soft = colors.onSurface.copy(alpha = 0.85f)
     val song = songs.getOrNull(hit.songIndex)
+    val pick = p.pickOf(hit, songs)
     val chips = listOfNotNull(hit.type, song?.format()?.takeIf { it.isNotBlank() }) + hit.counts
     val play = p.play(hit, songs)
     val shuffle = p.play(hit, songs, shuffle = true)
@@ -366,13 +367,13 @@ private fun TopModule(p: SearchParts, hit: TopHit, songs: List<Song>, stacked: B
         }
     }
     val keys: @Composable () -> Unit = {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (pick != null) PickSpot(pick, Modifier.size(46.dp)) else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (play != null) ConsoleButton(Icons.Filled.PlayArrow, appString(R.string.text_play_5d12bd), onClick = play)
             if (shuffle != null) Key(Icons.Filled.Shuffle, appString(R.string.text_shuffle_5b772b), shuffle)
             if (startRadio != null && seed != null) Key(Icons.Filled.Radio, appString(R.string.discovery_start_radio)) { startRadio(seed) }
         }
     }
-    ConsoleModule(Modifier.fillMaxWidth().coverHover(hit.art), tint = spotlightTint(hit.art, hit.accent), onClick = { p.open(hit, songs) }) {
+    ConsoleModule(Modifier.fillMaxWidth().coverHover(hit.art), tint = spotlightTint(hit.art, hit.accent), onClick = { if (pick != null) pick.toggle() else p.open(hit, songs) }) {
         Eyebrow(appString(R.string.search_top_result), soft, maxLines = 1)
         Spacer(Modifier.height(12.dp))
         if (stacked) {

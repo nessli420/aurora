@@ -164,6 +164,42 @@ class SearchPageTest {
         }
     }
 
+    @Test fun selectingAllTakesWhatTheTabLists() {
+        for (layout in layouts) for (width in listOf(1208f, 700f)) {
+            state = found("night", songs("Listed"), albums = 4, artists = 3)
+            // high enough for every row to be there
+            page(layout, width, 1400f) {
+                fun all(): List<String> { waitForIdle(); selecting.clear(); selecting.selectAll(); waitForIdle(); return selecting.songs.map { it.title } }
+                assertEquals("$layout at $width", listed("Listed").map { "Listed number $it" }, all())
+                assertTrue(selecting.coversAll)
+                // the compact console says how many there are on its tabs
+                onNode(isSelectable() and hasText("Albums", substring = true)).performClick()
+                assertTrue("$layout at $width", all().isEmpty())
+                onNode(isSelectable() and hasText("Songs", substring = true)).performClick()
+                assertEquals(60, all().size)
+            }
+        }
+    }
+
+    @Test fun theBestSongIsPickedLikeItsRowWhilePicking() = layouts.forEach { layout ->
+        state = found("Midnight Bloom")
+        page(layout) {
+            val card = onNode(if (layout == PageLayout.DRIFT) SemanticsMatcher("a cover that opens it") { it.config.getOrNull(SemanticsActions.OnClick)?.label == "Midnight Bloom" }
+                else hasClickAction() and hasText("Midnight Bloom") and hasText("Song", substring = true, ignoreCase = true))
+            card.performClick()
+            assertEquals(listOf("commit", "play:s1"), drained())
+            selecting.selectAll()
+            waitForIdle()
+            assertTrue(selecting.songs.any { it.id == "s1" })
+            card.performClick()
+            assertEquals("$layout", emptyList<String>(), drained())
+            assertFalse(selecting.songs.any { it.id == "s1" })
+            assertTrue(selecting.active)
+            card.performClick()
+            assertTrue(selecting.songs.any { it.id == "s1" })
+        }
+    }
+
     @Test fun aFailedSearchCanBeTriedAgain() = layouts.forEach { layout ->
         state = SearchUiState(query = "queen", error = "Could not search this source.")
         page(layout) {

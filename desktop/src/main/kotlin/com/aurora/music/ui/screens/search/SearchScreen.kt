@@ -119,6 +119,11 @@ import com.aurora.music.util.accentFor
 import com.aurora.music.search.SearchFilters
 import com.aurora.music.search.SearchQuery
 import com.aurora.music.search.SearchText
+import com.aurora.music.ui.playlist.LocalSelectableSongs
+import com.aurora.music.ui.playlist.PickSpot
+import com.aurora.music.ui.playlist.RowPick
+import com.aurora.music.ui.playlist.SongPicking
+import com.aurora.music.ui.playlist.rememberRowPick
 import com.aurora.music.ui.searching.LyricLineFound
 import com.aurora.music.ui.searching.NothingFound
 import com.aurora.music.ui.searching.RefineToggle
@@ -153,8 +158,14 @@ private val WideResults = 1000.dp
 private val TopCardMinWidth = 320.dp
 private val TopCardMaxWidth = 480.dp
 private val TopCardMinHeight = 240.dp
-private const val TopSongs = 4
-private const val NarrowSongs = 5
+
+// how many songs a layout lists before its songs tab
+private fun topSongs(layout: Int, wide: Boolean): Int = when (layout) {
+    PageLayout.SPOTLIGHT -> 5
+    PageLayout.CONSOLE -> 8
+    PageLayout.DRIFT -> 6
+    else -> if (wide) 4 else 5
+}
 
 internal class TopHit(
     val kind: String,
@@ -212,6 +223,7 @@ internal class SearchParts(
     val jumpBackIn: List<Album>,
     val contentPadding: PaddingValues,
     val focus: FocusRequester,
+    val topSongs: Int,
     val likedIds: Set<String>,
     val currentSongId: String,
     val isPlaying: Boolean,
@@ -241,6 +253,19 @@ internal class SearchParts(
 ) {
     // fall back to ALL when chosen type has no results
     fun filterFor(r: SearchResults): SearchFilter = if (filter.count(r) > 0) filter else SearchFilter.ALL
+
+    fun listed(r: SearchResults): List<Song> = when (filterFor(r)) {
+        SearchFilter.ALL -> r.songs.take(topSongs)
+        SearchFilter.SONGS -> r.songs
+        else -> emptyList()
+    }
+
+    // set while songs are being picked: a click on the card of the best song picks it then, as on its row
+    @Composable
+    fun pickOf(hit: TopHit, songs: List<Song>): RowPick? {
+        val song = songs.getOrNull(hit.songIndex) ?: return null
+        return rememberRowPick(song, LocalSelectableSongs.current)?.takeIf { it.active }
+    }
 
     fun open(hit: TopHit, songs: List<Song>) = if (hit.songIndex >= 0) onPlayAll(songs, hit.songIndex) else onOpenDetail(hit.kind, hit.id)
 
@@ -301,8 +326,11 @@ fun SearchScreen(
     val pane = remember(kind, state, recentSearches) { SearchPane(kind, state, recentSearches) }
     val held = remember { arrayOfNulls<SearchPane>(1) }
     if (kind == Pane.RESULTS) held[0] = pane else if (kind != Pane.LOADING) held[0] = null
+    val layout = LocalUiPrefs.current.searchLayout
+    BoxWithConstraints(Modifier.fillMaxSize()) {
     val parts = SearchParts(
-        state, pane, held[0], filter, jumpBackIn, contentPadding, focus, likedIds, currentSongId, isPlaying, downloadedIds, canDownload,
+        state, pane, held[0], filter, jumpBackIn, contentPadding, focus, topSongs(layout, wide = maxWidth - gutter * 2 >= WideResults),
+        likedIds, currentSongId, isPlaying, downloadedIds, canDownload,
         onQuery = onQuery, onCommit = { onCommitSearch(); if (state.error != null) onRetry() }, onRetry = onRetry,
         onFilter = { filter = it }, onSelectSource = onSelectSource, onToggleLongForm = onToggleLongForm,
         refining = refining, onRefine = { refining = !refining }, onFilters = onFilters,
@@ -313,9 +341,9 @@ fun SearchScreen(
         onPlayCollection = onPlayCollection?.let { play -> { k, id, shuffle -> commitAnd { play(k, id, shuffle) } } },
         onAddToQueue = onAddToQueue, onPlayNext = onPlayNext, onToggleLike = onToggleLike, onDownload = onDownload, onRemoveDownload = onRemoveDownload,
     )
-    // picks outlive the query, so songs from several searches go together
-    com.aurora.music.ui.playlist.SongPicking(if (kind == Pane.RESULTS) results.songs else emptyList()) {
-    when (LocalUiPrefs.current.searchLayout) {
+    // picks outlive the query, so songs from several searches go together; selecting all takes what the open tab lists
+    SongPicking(if (kind == Pane.RESULTS) parts.listed(results) else emptyList()) {
+    when (layout) {
         PageLayout.SPOTLIGHT -> return@SongPicking SearchSpotlight(parts)
         PageLayout.CONSOLE -> return@SongPicking SearchConsole(parts)
         PageLayout.DRIFT -> return@SongPicking SearchDrift(parts)
@@ -372,6 +400,7 @@ fun SearchScreen(
             else -> SearchNotice(parts, shown, Modifier.fillMaxSize())
         }
         }
+    }
     }
     }
 }
@@ -557,7 +586,6 @@ private fun FilterChips(selected: SearchFilter, results: SearchResults, onSelect
 private fun Results(filter: SearchFilter, state: SearchUiState, p: SearchParts) {
     val results = state.results
     val onFilter = p.onFilter
-    val onPlayAll = p.onPlayAll
     val onOpenDetail = p.onOpenDetail
     val gutter = LocalPageGutter.current
     val listState = rememberResultsPlace(state, filter)
@@ -586,18 +614,14 @@ private fun Results(filter: SearchFilter, state: SearchUiState, p: SearchParts) 
                         item(key = "top") {
                             TopRow(
                                 card = {
-                                    TopResultCard(
-                                        hit,
-                                        onOpen = { if (hit.songIndex >= 0) onPlayAll(songs, hit.songIndex) else onOpenDetail(hit.kind, hit.id) },
-                                        onPlay = if (hit.songIndex >= 0) ({ onPlayAll(songs, hit.songIndex) }) else null,
-                                    )
+                                    TopResultCard(hit, p.pickOf(hit, songs), onOpen = { p.open(hit, songs) }, onPlay = if (hit.songIndex >= 0) p.play(hit, songs) else null)
                                 },
                                 list = {
                                     Column {
                                         SectionHeader(appString(R.string.text_songs_e1404b),
-                                            action = seeAll.takeIf { songs.size > TopSongs }, onAction = { onFilter(SearchFilter.SONGS) })
+                                            action = seeAll.takeIf { songs.size > p.topSongs }, onAction = { onFilter(SearchFilter.SONGS) })
                                         Spacer(Modifier.height(PageMetrics.HeaderToContent))
-                                        repeat(songs.size.coerceAtMost(TopSongs)) { songRow(it) }
+                                        repeat(songs.size.coerceAtMost(p.topSongs)) { songRow(it) }
                                     }
                                 },
                             )
@@ -605,8 +629,8 @@ private fun Results(filter: SearchFilter, state: SearchUiState, p: SearchParts) 
                     } else if (songs.isNotEmpty()) {
                         item(key = "songs") {
                             PageSection(appString(R.string.text_songs_e1404b),
-                                action = seeAll.takeIf { songs.size > NarrowSongs }, onAction = { onFilter(SearchFilter.SONGS) }) {
-                                repeat(songs.size.coerceAtMost(NarrowSongs)) { songRow(it) }
+                                action = seeAll.takeIf { songs.size > p.topSongs }, onAction = { onFilter(SearchFilter.SONGS) }) {
+                                repeat(songs.size.coerceAtMost(p.topSongs)) { songRow(it) }
                             }
                         }
                     }
@@ -684,12 +708,12 @@ internal fun TopRow(card: @Composable () -> Unit, list: @Composable () -> Unit) 
 }
 
 @Composable
-private fun TopResultCard(hit: TopHit, onOpen: () -> Unit, onPlay: (() -> Unit)?) {
+private fun TopResultCard(hit: TopHit, pick: RowPick?, onOpen: () -> Unit, onPlay: (() -> Unit)?) {
     val shape = com.aurora.music.ui.theme.paperSquare(RoundedCornerShape(themedCorner(24.dp)))
     Box(
         Modifier.fillMaxSize().auroraPanel(shape)
             .background(Brush.linearGradient(listOf(Color.Transparent, hit.accent.copy(alpha = 0.18f))))
-            .pressClickable(onClick = onOpen).pointerHoverIcon(PointerIcon.Hand)
+            .pressClickable(onClick = if (pick != null) pick::toggle else onOpen).pointerHoverIcon(PointerIcon.Hand)
             .padding(20.dp),
     ) {
         Column(Modifier.fillMaxSize()) {
@@ -710,7 +734,8 @@ private fun TopResultCard(hit: TopHit, onOpen: () -> Unit, onPlay: (() -> Unit)?
                 }
             }
         }
-        if (onPlay != null) {
+        if (pick != null) PickSpot(pick, Modifier.align(Alignment.BottomEnd).size(56.dp))
+        else if (onPlay != null) {
             Box(
                 Modifier.align(Alignment.BottomEnd).size(56.dp).paperClip(CircleShape).background(MaterialTheme.colorScheme.primary)
                     .clickable(onClickLabel = appString(R.string.text_play_5d12bd), onClick = onPlay).pointerHoverIcon(PointerIcon.Hand),

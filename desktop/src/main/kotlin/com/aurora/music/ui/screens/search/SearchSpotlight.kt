@@ -66,6 +66,8 @@ import com.aurora.music.ui.components.shelfColumns
 import com.aurora.music.ui.layout.LocalPageGutter
 import com.aurora.music.ui.layout.PageMetrics
 import com.aurora.music.ui.layout.pagePadding
+import com.aurora.music.ui.playlist.PickSpot
+import com.aurora.music.ui.playlist.RowPick
 import com.aurora.music.ui.screens.home.SpotlightPill
 import com.aurora.music.ui.screens.home.SpotlightTile
 import com.aurora.music.ui.screens.home.TileGrid
@@ -91,7 +93,6 @@ private val BlockGap = 40.dp
 private val TileMinWidth = 132.dp
 private val CircleMinWidth = 104.dp
 private val ListTableWidth = 560.dp
-private const val TopSongs = 5
 
 @Composable
 internal fun SearchSpotlight(p: SearchParts) {
@@ -183,14 +184,14 @@ private fun Results(p: SearchParts, shown: SearchPane, width: Dp) {
         val list: @Composable () -> Unit = {
             Column {
                 SectionHeader(appString(R.string.text_songs_e1404b),
-                    action = appString(R.string.text_see_all_2941c5).takeIf { songs.size > TopSongs }, onAction = { p.onFilter(SearchFilter.SONGS) })
+                    action = appString(R.string.text_see_all_2941c5).takeIf { songs.size > p.topSongs }, onAction = { p.onFilter(SearchFilter.SONGS) })
                 Spacer(Modifier.height(PageMetrics.HeaderToContent))
-                repeat(songs.size.coerceAtMost(TopSongs)) { p.Track(songs, it, index = it + 1, tableMinWidth = ListTableWidth) }
+                repeat(songs.size.coerceAtMost(p.topSongs)) { p.Track(songs, it, index = it + 1, tableMinWidth = ListTableWidth) }
             }
         }
         if (hit != null) item(key = "top") {
             val beside = split && songs.isNotEmpty()
-            val card: @Composable () -> Unit = { Hero(hit, flat = !beside, onOpen = { p.open(hit, songs) }, onPlay = p.play(hit, songs)) }
+            val card: @Composable () -> Unit = { Hero(hit, p.pickOf(hit, songs), flat = !beside, onOpen = { p.open(hit, songs) }, onPlay = p.play(hit, songs)) }
             if (beside) TopRow(card, list)
             else Column(verticalArrangement = Arrangement.spacedBy(gap)) {
                 Box(Modifier.fillMaxWidth().height(176.dp)) { card() }
@@ -233,13 +234,13 @@ private fun <T> Shelf(kind: SearchFilter, items: List<T>, shown: SearchPane, roo
 }
 
 @Composable
-private fun Hero(hit: TopHit, flat: Boolean, onOpen: () -> Unit, onPlay: (() -> Unit)?) {
+private fun Hero(hit: TopHit, pick: RowPick?, flat: Boolean, onOpen: () -> Unit, onPlay: (() -> Unit)?) {
     val colors = MaterialTheme.colorScheme
     val tint = spotlightTint(hit.art, hit.accent)
     val soft = colors.onSurface.copy(alpha = 0.85f)
     val play = appString(R.string.text_play_5d12bd)
     val frame = Modifier.fillMaxSize().paperFrame(MaterialTheme.shapes.extraLarge, { background(tint) }, fill = tint)
-        .pressClickable(onClick = onOpen).pointerHoverIcon(PointerIcon.Hand).coverHover(hit.art).padding(26.dp)
+        .pressClickable(onClick = if (pick != null) pick::toggle else onOpen).pointerHoverIcon(PointerIcon.Hand).coverHover(hit.art).padding(26.dp)
     val cover: @Composable () -> Unit = { Artwork(hit.art, hit.accent, Modifier.size(124.dp), corner = if (hit.round) 124.dp else 18.dp) }
     val words: @Composable (Modifier) -> Unit = { column ->
         Column(column) {
@@ -251,7 +252,8 @@ private fun Hero(hit: TopHit, flat: Boolean, onOpen: () -> Unit, onPlay: (() -> 
         }
     }
     val button: @Composable () -> Unit = {
-        if (onPlay != null) Box(
+        if (pick != null) PickSpot(pick, Modifier.padding(start = 12.dp).size(58.dp))
+        else if (onPlay != null) Box(
             Modifier.padding(start = 12.dp).size(58.dp).paperFrame(CircleShape, { background(colors.inverseSurface) }, fill = PaperTokens.rose)
                 .pressClickable(onClickLabel = play, role = Role.Button, onClick = onPlay).pointerHoverIcon(PointerIcon.Hand),
             contentAlignment = Alignment.Center,

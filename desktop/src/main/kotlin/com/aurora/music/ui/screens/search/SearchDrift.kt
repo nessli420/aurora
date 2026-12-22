@@ -56,6 +56,7 @@ import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.components.coverHover
 import com.aurora.music.ui.layout.LocalPageGutter
 import com.aurora.music.ui.layout.PageMetrics
+import com.aurora.music.ui.playlist.PickSpot
 import com.aurora.music.ui.screens.home.ConsoleLabel
 import com.aurora.music.ui.screens.home.DriftTabs
 import com.aurora.music.ui.screens.home.driftLift
@@ -75,7 +76,6 @@ private val ColumnGap = 56.dp
 private val ListTableWidth = 520.dp
 private val StripItemWidth = 210.dp
 private val StripLabelWidth = 132.dp
-private const val TopSongs = 6
 private const val TopRows = 4
 
 @Composable
@@ -179,8 +179,10 @@ private fun Found(p: SearchParts, shown: SearchPane, leadWithTop: Boolean) {
     val hit = remember(shown, leadWithTop, all) { if (leadWithTop && all) topHit(shown.state.query, found) else null }
     LazyColumn(Modifier.fillMaxSize(), state = rememberResultsPlace(shown.state, filter), contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp)) {
         if (hit != null) item(key = "top") {
+            val pick = p.pickOf(hit, songs)
             Row(
-                Modifier.fillMaxWidth().padding(bottom = 8.dp).paperClip(MaterialTheme.shapes.medium).clickable { p.open(hit, songs) }.pointerHoverIcon(PointerIcon.Hand)
+                Modifier.fillMaxWidth().padding(bottom = 8.dp).paperClip(MaterialTheme.shapes.medium)
+                    .clickable { if (pick != null) pick.toggle() else p.open(hit, songs) }.pointerHoverIcon(PointerIcon.Hand)
                     .coverHover(hit.art).padding(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -190,10 +192,10 @@ private fun Found(p: SearchParts, shown: SearchPane, leadWithTop: Boolean) {
                     Text(hit.title, style = type.headlineLarge, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (hit.line.isNotBlank()) Text(hit.line, style = type.bodyMedium, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                p.play(hit, songs)?.let { AccentPlay(it) }
+                if (pick != null) PickSpot(pick, Modifier.size(56.dp)) else p.play(hit, songs)?.let { AccentPlay(it) }
             }
         }
-        if (all || filter == SearchFilter.SONGS) items(if (all) songs.size.coerceAtMost(TopSongs) else songs.size) { i ->
+        if (all || filter == SearchFilter.SONGS) items(if (all) songs.size.coerceAtMost(p.topSongs) else songs.size) { i ->
             val playing = songs[i].id == p.currentSongId && p.isPlaying
             p.Track(songs, i, showArt = false, titleStyle = title, tableMinWidth = ListTableWidth, lead = {
                 Text("%02d".format(i + 1), style = type.displaySmall, fontWeight = FontWeight.Black, maxLines = 1,
@@ -237,6 +239,7 @@ private fun Fan(p: SearchParts, shown: SearchPane, fan: () -> Float) {
     val hit = remember(shown) { topHit(shown.state.query, found) } ?: return
     val behind = remember(shown) { found.albums.filter { it.id != hit.id }.take(2) }
     val play = p.play(hit, found.songs)
+    val pick = p.pickOf(hit, found.songs)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val cover = minOf(360.dp, maxWidth * 0.72f, maxHeight * 0.54f)
         Column(Modifier.padding(top = 20.dp)) {
@@ -250,14 +253,14 @@ private fun Fan(p: SearchParts, shown: SearchPane, fan: () -> Float) {
                         modifier = Modifier.offset(cover * 0.44f, cover * 0.08f).size(cover * 0.89f).graphicsLayer { rotationZ = 5f * fan(); alpha = 0.6f })
                 }
                 Box(Modifier.size(cover).paperClip(if (hit.round) CircleShape else MaterialTheme.shapes.extraLarge).background(colors.background)
-                    .pressClickable(onClickLabel = hit.title) { p.open(hit, found.songs) }.pointerHoverIcon(PointerIcon.Hand).coverHover(hit.art)) {
+                    .pressClickable(onClickLabel = hit.title) { if (pick != null) pick.toggle() else p.open(hit, found.songs) }.pointerHoverIcon(PointerIcon.Hand).coverHover(hit.art)) {
                     Artwork(hit.art, hit.accent, Modifier.matchParentSize(), corner = 0.dp)
                 }
             }
             ConsoleLabel("${appString(R.string.search_top_result)} · ${hit.type}", Modifier.padding(top = 28.dp))
             Row(Modifier.padding(top = 4.dp).widthIn(max = cover * 1.3f), verticalAlignment = Alignment.CenterVertically) {
                 Text(hit.title, style = type.displayLarge, fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                if (play != null) AccentPlay(play, Modifier.padding(start = 18.dp))
+                if (pick != null) PickSpot(pick, Modifier.padding(start = 18.dp).size(56.dp)) else if (play != null) AccentPlay(play, Modifier.padding(start = 18.dp))
             }
             if (hit.line.isNotBlank()) Text(hit.line, style = type.bodyLarge, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 4.dp))

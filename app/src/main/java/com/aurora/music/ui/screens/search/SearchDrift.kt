@@ -66,6 +66,7 @@ import com.aurora.music.ui.screens.home.DriftCover
 import com.aurora.music.ui.screens.home.DriftGutter
 import com.aurora.music.ui.screens.home.DriftTab
 import com.aurora.music.ui.screens.home.FanStack
+import com.aurora.music.ui.screens.home.Hero
 import com.aurora.music.ui.screens.home.IconPill
 import com.aurora.music.ui.screens.home.RecentDisc
 import com.aurora.music.ui.screens.home.driftType
@@ -76,8 +77,6 @@ import com.aurora.music.ui.theme.isPaperTheme
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.ui.theme.pressClickable
 import com.aurora.music.util.accentFor
-
-private const val PREVIEW_SONGS = 4
 
 // wrapped onto a second line rather than run off the edge
 @OptIn(ExperimentalLayoutApi::class)
@@ -201,8 +200,10 @@ private fun Results(p: SearchParts, shown: SearchPane, tablet: Boolean, clock: A
         val columns = if (tablet) (width / 220.dp).toInt().coerceIn(2, 6) else 2
         LazyColumn(Modifier.fillMaxSize(), state = rememberResultsPlace(shown.state, filter), contentPadding = PaddingValues(top = 8.dp, bottom = p.bottom)) {
             if (all && shown.hits.isNotEmpty()) item(key = "top") {
+                val pick = shown.pickOf(shown.hits.firstOrNull { it.kind == "song" })
+                fun picking(open: (Hero) -> Unit): (Hero) -> Unit = { if (pick != null && it.kind == "song") pick.toggle() else open(it) }
                 Column(Modifier.padding(bottom = 14.dp)) {
-                    DriftCarousel(shown.hits, width, cover, if (tablet) 24.dp else 6.dp, clock, onOpen = p::openHit, onPlay = p::playHit,
+                    DriftCarousel(shown.hits, width, cover, if (tablet) 24.dp else 6.dp, clock, onOpen = picking(p::openHit), onPlay = picking(p::playHit),
                         pager = key(shown.state.resultsFor) { rememberPagerState { shown.hits.size } })
                 }
             }

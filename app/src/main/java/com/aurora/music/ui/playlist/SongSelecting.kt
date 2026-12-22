@@ -3,6 +3,8 @@ package com.aurora.music.ui.playlist
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
@@ -22,6 +24,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -32,6 +35,7 @@ import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import com.aurora.music.R
 import com.aurora.music.data.PlaylistWrite
 import com.aurora.music.data.SongSelection
@@ -194,6 +198,13 @@ internal fun PickMark(picked: Boolean, modifier: Modifier = Modifier) = Icon(
     if (picked) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked, null, modifier,
     tint = if (picked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
 )
+
+/** Takes the place of the play button on a song's card while picking. */
+@Composable
+internal fun PickSpot(pick: RowPick, modifier: Modifier) {
+    val picked = pick.picked
+    Box(modifier.semantics { selected = picked }, contentAlignment = Alignment.Center) { PickMark(picked, Modifier.size(24.dp)) }
+}
 
 /** The click of a plain row: it plays, or picks once picking; a hold, ctrl or shift starts that. */
 @Composable

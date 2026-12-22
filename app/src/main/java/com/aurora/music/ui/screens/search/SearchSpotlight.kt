@@ -58,6 +58,8 @@ import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.components.Eyebrow
 import com.aurora.music.ui.components.SectionHeader
 import com.aurora.music.ui.layout.LocalWindowLayout
+import com.aurora.music.ui.playlist.PickSpot
+import com.aurora.music.ui.playlist.RowPick
 import com.aurora.music.ui.screens.home.Hero
 import com.aurora.music.ui.screens.home.IconPill
 import com.aurora.music.ui.screens.home.QuickGrid
@@ -78,8 +80,6 @@ import com.aurora.music.ui.theme.paperSquare
 import com.aurora.music.ui.theme.pressClickable
 import com.aurora.music.util.MotionTokens
 import com.aurora.music.util.accentFor
-
-private const val PREVIEW_SONGS = 4
 
 @Composable
 internal fun SearchSpotlight(p: SearchParts) {
@@ -206,7 +206,7 @@ private fun Results(p: SearchParts, shown: SearchPane, gutter: Dp, tablet: Boole
         LazyColumn(Modifier.fillMaxSize(), state = rememberResultsPlace(shown.state, filter), contentPadding = PaddingValues(bottom = p.bottom)) {
             val hit = shown.hits.firstOrNull().takeIf { all }
             if (hit != null) item(key = "top") {
-                TopCard(hit, Modifier.rise(clock, 1).padding(start = gutter, end = gutter, top = 14.dp), onOpen = { p.openHit(hit) }, onPlay = { p.playHit(hit) })
+                TopCard(hit, shown.pickOf(hit), Modifier.rise(clock, 1).padding(start = gutter, end = gutter, top = 14.dp), onOpen = { p.openHit(hit) }, onPlay = { p.playHit(hit) })
             }
             if ((all || filter == SearchFilter.SONGS) && found.songs.isNotEmpty()) {
                 item(key = "songs") {
@@ -251,12 +251,13 @@ private fun Results(p: SearchParts, shown: SearchPane, gutter: Dp, tablet: Boole
 }
 
 @Composable
-private fun TopCard(hit: Hero, modifier: Modifier, onOpen: () -> Unit, onPlay: () -> Unit) {
+private fun TopCard(hit: Hero, pick: RowPick?, modifier: Modifier, onOpen: () -> Unit, onPlay: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
     val soft = colors.onSurface.copy(alpha = 0.85f)
     Row(
-        modifier.fillMaxWidth().searchCard(MaterialTheme.shapes.large, spotlightTint(hit.art, hit.accent)).pressClickable(onClick = onOpen).padding(16.dp),
+        modifier.fillMaxWidth().searchCard(MaterialTheme.shapes.large, spotlightTint(hit.art, hit.accent))
+            .pressClickable(onClick = if (pick != null) pick::toggle else onOpen).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Artwork(hit.art, hit.accent, Modifier.size(88.dp), corner = if (hit.kind == "artist") 88.dp else 16.dp)
@@ -269,7 +270,7 @@ private fun TopCard(hit: Hero, modifier: Modifier, onOpen: () -> Unit, onPlay: (
             if (line.isNotBlank()) Text(line, style = type.bodySmall, color = soft, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
         }
         Spacer(Modifier.width(12.dp))
-        Box(
+        if (pick != null) PickSpot(pick, Modifier.size(52.dp)) else Box(
             Modifier.size(52.dp).paperFrame(CircleShape, { background(colors.inverseSurface) }, fill = PaperTokens.rose).pressClickable(role = Role.Button, onClick = onPlay),
             contentAlignment = Alignment.Center,
         ) {

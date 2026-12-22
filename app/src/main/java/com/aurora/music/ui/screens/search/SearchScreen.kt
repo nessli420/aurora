@@ -77,6 +77,9 @@ import com.aurora.music.ui.components.SongRow
 import com.aurora.music.search.SearchFilters
 import com.aurora.music.search.SearchQuery
 import com.aurora.music.search.SearchText
+import com.aurora.music.ui.playlist.LocalSelectableSongs
+import com.aurora.music.ui.playlist.RowPick
+import com.aurora.music.ui.playlist.rememberRowPick
 import com.aurora.music.ui.searching.LyricLineFound
 import com.aurora.music.ui.searching.NothingFound
 import com.aurora.music.ui.searching.RefineToggle
@@ -112,11 +115,21 @@ import com.aurora.music.ui.theme.isGlassTheme
 import com.aurora.music.ui.theme.paperFrame
 import com.aurora.music.util.accentFor
 
+// how many songs the newer layouts list before the songs tab
+internal const val PREVIEW_SONGS = 4
+
 internal enum class Pane { ERROR, HINT, RECENTS, LOADING, NONE, RESULTS }
 
 // a pane carries its own data so the one fading out keeps what it showed
 internal class SearchPane(val kind: Pane, val state: SearchUiState, val recents: List<String>) {
     val hits: List<Hero> by lazy { if (kind == Pane.RESULTS) topHits(state.query, state.results) else emptyList() }
+
+    // set while songs are being picked: a tap on the card of the best song picks it then, as on its row
+    @Composable
+    fun pickOf(hit: Hero?): RowPick? {
+        val song = state.results.songs.firstOrNull()?.takeIf { hit?.kind == "song" } ?: return null
+        return rememberRowPick(song, LocalSelectableSongs.current)?.takeIf { it.active }
+    }
 }
 
 internal enum class SearchFilter(@androidx.annotation.StringRes private val labelRes: Int) {
@@ -199,6 +212,11 @@ internal class SearchParts(
     // fall back to ALL when chosen type has no results
     fun filterFor(r: SearchResults): SearchFilter = if (sectionNonEmpty(filter, r)) filter else SearchFilter.ALL
     fun filters(r: SearchResults): List<SearchFilter> = SearchFilter.entries.filter { sectionNonEmpty(it, r) }
+    fun listed(r: SearchResults, preview: Int): List<Song> = when (filterFor(r)) {
+        SearchFilter.ALL -> r.songs.take(preview)
+        SearchFilter.SONGS -> r.songs
+        else -> emptyList()
+    }
     fun count(f: SearchFilter, r: SearchResults): Int = when (f) {
         SearchFilter.ALL -> r.songs.size + r.albums.size + r.artists.size + r.playlists.size
         SearchFilter.SONGS -> r.songs.size
@@ -425,9 +443,11 @@ fun SearchScreen(
         onPlayCollection = { k, id -> commitAnd { onPlayCollection(k, id) } },
         onAddToQueue = onAddToQueue, onPlayNext = onPlayNext, onToggleLike = onToggleLike, onDownload = onDownload, onRemoveDownload = onRemoveDownload,
     )
-    // picks outlive the query, so songs from several searches go together
-    com.aurora.music.ui.playlist.SongPicking(if (kind == Pane.RESULTS) results.songs else emptyList()) {
-    when (com.aurora.music.ui.theme.LocalUiPrefs.current.searchLayout) {
+    val layout = com.aurora.music.ui.theme.LocalUiPrefs.current.searchLayout
+    val preview = if (layout == com.aurora.music.data.PageLayout.CLASSIC) results.songs.size else PREVIEW_SONGS
+    // picks outlive the query, so songs from several searches go together; selecting all takes what the open tab lists
+    com.aurora.music.ui.playlist.SongPicking(if (kind == Pane.RESULTS) parts.listed(results, preview) else emptyList()) {
+    when (layout) {
         com.aurora.music.data.PageLayout.SPOTLIGHT -> return@SongPicking SearchSpotlight(parts)
         com.aurora.music.data.PageLayout.CONSOLE -> return@SongPicking SearchConsole(parts)
         com.aurora.music.data.PageLayout.DRIFT -> return@SongPicking SearchDrift(parts)
