@@ -146,7 +146,8 @@ fun PodcastDetailScreen(
                 item { LoadingState() }
             } else if (episodesState.episodes.isEmpty()) {
                 item {
-                    if (episodesState.failed) EmptyState(Icons.Filled.CloudOff, appString(R.string.text_couldn_t_load_this_feed_d1428a))
+                    if (episodesState.failed) EmptyState(Icons.Filled.CloudOff, appString(R.string.text_couldn_t_load_this_feed_d1428a),
+                        action = appString(R.string.text_try_again_042c86), onAction = { vm.loadEpisodes(feedUrl, title, imageUrl) })
                     else EmptyState(Icons.Filled.Podcasts, appString(R.string.text_no_episodes_38e050))
                 }
             } else {

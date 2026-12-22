@@ -165,7 +165,8 @@ fun PodcastsScreen(
                     item { LoadingState() }
                 } else if (state.results.isEmpty()) {
                     item {
-                        if (state.failed) EmptyState(Icons.Filled.CloudOff, appString(R.string.text_couldn_t_reach_the_directory_f4b567))
+                        if (state.failed) EmptyState(Icons.Filled.CloudOff, appString(R.string.text_couldn_t_reach_the_directory_f4b567),
+                            action = appString(R.string.text_try_again_042c86), onAction = { vm.search(state.query) })
                         else EmptyState(Icons.Filled.Podcasts, appString(R.string.text_no_shows_found_2f293b))
                     }
                 } else {

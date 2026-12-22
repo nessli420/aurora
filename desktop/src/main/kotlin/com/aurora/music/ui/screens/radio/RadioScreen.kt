@@ -192,7 +192,8 @@ fun RadioScreen(
                 item { LoadingState() }
             } else if (listed.isEmpty()) {
                 item {
-                    if (state.failed) EmptyState(Icons.Filled.CloudOff, appString(R.string.text_couldn_t_reach_the_radio_directory_c0321f))
+                    if (state.failed) EmptyState(Icons.Filled.CloudOff, appString(R.string.text_couldn_t_reach_the_radio_directory_c0321f),
+                        action = appString(R.string.text_try_again_042c86), onAction = vm::retry)
                     else EmptyState(Icons.Filled.Radio, appString(R.string.text_no_stations_found_173164))
                 }
             } else {
