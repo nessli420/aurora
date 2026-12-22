@@ -670,6 +670,9 @@ class MusicRepository(
 
     suspend fun searchPlaylists(): List<Playlist> = attempt(emptyList()) { allPlaylists(searchedView) }
 
+    // one entry for what several merged sources have
+    fun distinct(results: SearchResults): SearchResults = if (offline) results else backend?.distinct(results) ?: results
+
     /** [song] from a library read earlier, with the address it would get now: the quality limit and the copies on this device change under it. */
     fun withCurrentAddress(song: Song, maxBitrate: Int): Song {
         val source = backend?.takeUnless { offline } ?: return song

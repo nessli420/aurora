@@ -30,6 +30,8 @@ interface SearchBackend {
     fun warm()
     suspend fun ask(text: String, source: String): SearchResults
     suspend fun withDurations(results: SearchResults): SearchResults
+    // one entry for what several merged sources have
+    fun distinct(results: SearchResults): SearchResults = results
     // songs as they would play now: the quality limit and the downloads may have changed since the library was read
     fun current(results: SearchResults): SearchResults = results
     // [scattered] also takes the songs that only have all the words somewhere
@@ -139,6 +141,7 @@ class LibrarySearch(
 
     override suspend fun ask(text: String, source: String) = repository.search(text, source)
     override suspend fun withDurations(results: SearchResults) = repository.enrichSearchDurations(results)
+    override fun distinct(results: SearchResults) = repository.distinct(results)
     override fun current(results: SearchResults): SearchResults {
         val limit = maxBitrate()
         return results.copy(songs = results.songs.map { repository.withCurrentAddress(it, limit) })

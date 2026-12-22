@@ -158,7 +158,8 @@ class SearchController(private val scope: CoroutineScope, private val backend: S
     private suspend fun library(query: SearchQuery, source: String) {
         val ready = backend.readyIndex()
         val online = !backend.offline && query.terms.isNotEmpty()
-        if (ready != null) show(withContext(work) { own(ready, query, null) }, loading = online)
+        var shown = if (ready != null) withContext(work) { own(ready, query, null) } else null
+        if (shown != null) show(shown, loading = online)
         var found: SearchResults? = null
         var failure: Exception? = null
         if (online) {
@@ -167,11 +168,11 @@ class SearchController(private val scope: CoroutineScope, private val backend: S
             catch (e: CancellationException) { throw e }
             // the library in memory still has an answer
             catch (e: Exception) { failure = e }
-            if (ready == null && found != null) show(withContext(work) { own(EMPTY, query, found) }, loading = true)
+            if (ready == null && found != null) shown = withContext(work) { own(EMPTY, query, found) }.also { show(it, loading = true) }
         }
         val index = ready ?: backend.index()
         if (failure != null && index.songs.isEmpty()) throw failure
-        val results = withContext(work) { own(index, query, found) }
+        val results = shown?.takeIf { ready != null && found == null } ?: withContext(work) { below(shown, own(index, query, found)) }
         show(results, loading = false)
         if (results.songs.any { it.durationSec <= 0 }) show(backend.withDurations(results), loading = false)
     }
@@ -184,7 +185,21 @@ class SearchController(private val scope: CoroutineScope, private val backend: S
             val known = results.songs.mapTo(HashSet()) { it.id }
             results = results.copy(songs = results.songs + sung.songs.filter { it.id !in known }, lyricLines = sung.lyricLines - known)
         }
+        // a server only sends its first matches, so another source's copy of a song can come without the one it was merged into
+        if (found != null) results = below(results, backend.distinct(results))
         return backend.current(results)
+    }
+
+    // what came later goes below what is on screen already, so nothing moves away under a finger
+    private fun below(shown: SearchResults?, all: SearchResults): SearchResults {
+        if (shown == null) return all
+        fun <T> kept(first: List<T>, items: List<T>, id: (T) -> String): List<T> {
+            val places = HashMap<String, Int>()
+            first.forEachIndexed { i, item -> places.putIfAbsent(id(item), i) }
+            return items.sortedBy { places[id(it)] ?: Int.MAX_VALUE }
+        }
+        return all.copy(songs = kept(shown.songs, all.songs) { it.id }, albums = kept(shown.albums, all.albums) { it.id },
+            artists = kept(shown.artists, all.artists) { it.id }, playlists = kept(shown.playlists, all.playlists) { it.id })
     }
 
     private suspend fun lyrics(query: SearchQuery, phrase: String) {

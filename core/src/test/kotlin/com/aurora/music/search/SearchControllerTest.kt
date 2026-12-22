@@ -42,6 +42,7 @@ class SearchControllerTest {
         override suspend fun withDurations(results: SearchResults) = results.copy(songs = results.songs.map { if (it.durationSec > 0) it else it.copy(durationSec = 100) })
         val scatteredToo = ArrayList<Boolean>()
         override fun savedLyrics(phrase: String, scattered: Boolean): List<LyricMatch> { scatteredToo += scattered; return saved }
+        override fun distinct(results: SearchResults) = results.copy(songs = results.songs.groupBy { it.title }.values.map { it.maxBy(Song::bitrateKbps) }.reversed())
         override fun current(results: SearchResults) = results.copy(songs = results.songs.map { it.copy(streamUrl = "now") })
         override suspend fun lyricsOnline(phrase: String): List<LyricMatch> { asked += "lyrics $phrase"; return genius() }
     }
@@ -182,6 +183,27 @@ class SearchControllerTest {
         assertFalse(true in fake.scatteredToo)
         search.setFilters(SearchFilters(lyrics = true)); runCurrent()
         assertTrue(fake.scatteredToo.last())
+    }
+
+    @Test fun anotherSourcesCopyIsNotListedBesideYours() = runTest {
+        val search = controller("library")
+        fake.loaded = SearchIndex(listOf(song("Blue").copy(id = "flac", bitrateKbps = 900), song("Blue Monday")), emptyList())
+        fake.answer = { SearchResults(listOf(song("Blue").copy(id = "mp3", bitrateKbps = 320), song("Blue Jeans"))) }
+        search.onQuery("blue"); advanceUntilIdle()
+        assertEquals(listOf("Blue", "Blue Monday", "Blue Jeans"), search.titles)
+        assertEquals("flac", search.state.value.results.songs.first().id)
+        assertTrue(search.state.value.results.songs.all { it.streamUrl == "now" })
+    }
+
+    @Test fun aLateAnswerGoesBelowWhatIsShown() = runTest {
+        val search = controller("library")
+        fake.loaded = SearchIndex(listOf(song("Blue Monday"), song("True Blue")), listOf(Album("b", "Blue Lines", "", "", 0, 1)))
+        fake.answer = { SearchResults(listOf(song("Blue"), song("True Blue")), listOf(Album("a", "Blue", "", "", 0, 1))) }
+        search.onQuery("blue"); runCurrent()
+        assertEquals(listOf("Blue Monday", "True Blue"), search.titles)
+        advanceUntilIdle()
+        assertEquals(listOf("Blue Monday", "True Blue", "Blue"), search.titles)
+        assertEquals(listOf("Blue Lines", "Blue"), search.state.value.results.albums.map { it.title })
     }
 
     @Test fun aRecentSearchComesBackTheWayItWasMade() = runTest {
