@@ -105,9 +105,9 @@ class UnmeasuredStreamTest {
         val body = markedWav(4_000)
         RawServer { _, out -> out.sendTranscode(body) }.use { server ->
             val clip = MixClip(song = song(server, 4), cueInSec = 2f, cueOutSec = 3f)
-            MixDeck(clip, ResolvedStream("${server.base}/stream.wav"), 48_000, 0f).use { deck ->
+            MixDeck.open(clip, ResolvedStream("${server.base}/stream.wav"), 48_000, 0.0).use { deck ->
                 val out = DoubleArray(1_024 * 2)
-                assertTrue(deck.render(out, 1_024))
+                deck.render(out, 1_024)
                 assertEquals(2_001, (out[0] * 32_768).roundToInt())
             }
         }

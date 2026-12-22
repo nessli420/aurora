@@ -189,8 +189,8 @@ class BackendFactoryTest {
             {"index":2,"startOffset":60,"duration":60,"title":"Two","contentUrl":"/api/items/book1/file/22"}]}}"""
         val server = MockWebServer().apply {
             dispatcher = object : Dispatcher() {
-                override fun dispatch(request: RecordedRequest) = MockResponse().setHeader("Content-Type", "application/json").setBody(
-                    when (request.requestUrl!!.encodedPath) {
+                override fun dispatch(request: RecordedRequest) = if ("/file/" in request.path!!) MockResponse().setHeader("Content-Type", "audio/mpeg").setBody("audio")
+                    else MockResponse().setHeader("Content-Type", "application/json").setBody(when (request.requestUrl!!.encodedPath) {
                         "/api/libraries" -> """{"libraries":[{"id":"books","mediaType":"book"}]}"""
                         "/api/libraries/books/items" -> """{"total":1,"results":[$book]}"""
                         "/api/items/batch/get" -> """{"libraryItems":[$book]}"""

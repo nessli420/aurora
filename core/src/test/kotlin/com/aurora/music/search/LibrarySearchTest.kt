@@ -50,6 +50,7 @@ class LibrarySearchTest {
         @Volatile var listings = 0
         override fun libraryView(view: String) = this
         override fun distinct(results: SearchResults) = results
+        override suspend fun ping() = true
         override suspend fun songsPage(offset: Int, count: Int): List<Song> {
             pages++
             return if (offset >= cutAt) emptyList() else songs.drop(offset).take(count).map { it.copy(streamUrl = streamUrl(it.id, limit, limit == 0 || it.bitrateKbps in 1..limit)) }
