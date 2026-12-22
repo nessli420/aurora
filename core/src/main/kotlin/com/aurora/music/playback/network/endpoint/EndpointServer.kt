@@ -123,10 +123,12 @@ open class EndpointServer(
         return (listOfNotNull(endpointAddress?.address) + reachable().map { "https://$it:$port" }).distinct()
     }
 
-    private fun handle(request: HttpRequest): HttpResponse = try {
+    internal fun handle(request: HttpRequest): HttpResponse = try {
         val path = request.path.substringBefore('?')
         when {
             request.method == "GET" && path == "/v1/info" -> json(JsonObject().apply {
+                // away from home only paired devices get to know who this is
+                if (!EndpointTls.isNearby(request.remoteAddress)) authenticate(request)
                 addProperty("version", RENDERER_PROTOCOL_VERSION)
                 addProperty("role", "renderer")
                 addProperty("id", rendererId)

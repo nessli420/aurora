@@ -1,6 +1,7 @@
 package com.aurora.music.playback.network.endpoint
 
 import com.aurora.music.playback.network.BoundedHttpServer
+import com.aurora.music.playback.network.HttpRequest
 import com.aurora.music.playback.network.HttpResponse
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,6 +24,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.net.InetAddress
 import java.security.SecureRandom
 import javax.net.ssl.SSLContext
 
@@ -133,6 +135,20 @@ class ConnectEndpointTest {
             assertEquals("Phone", server.clients.value.single().name)
             http.connectionPool.evictAll()
             http.dispatcher.executorService.shutdown()
+        } finally { server.stop() }
+    }
+
+    @Test fun awayFromHomeOnlyPairedDevicesLearnWhoThisIs() {
+        val server = EndpointServer("Desk", { identity }, emptyList(), {}, noAds, { "127.0.0.1" }, "android", connect = FakeHost())
+        try {
+            val token = RendererClient(server.start(port = 0)).use { it.pair("Phone", server.beginPairing().code) }.token
+            fun info(from: String, vararg headers: Pair<String, String>) =
+                server.handle(HttpRequest("GET", "/v1/info", mapOf(*headers), byteArrayOf(), InetAddress.getByName(from)))
+            assertTrue("Desk" in info("192.168.1.20").body.toString(Charsets.UTF_8))
+            val stranger = info("2001:db8::1")
+            assertEquals(401, stranger.status)
+            assertFalse("Desk" in stranger.body.toString(Charsets.UTF_8))
+            assertEquals(200, info("2001:db8::1", "authorization" to "Bearer $token").status)
         } finally { server.stop() }
     }
 

@@ -1,6 +1,8 @@
 package com.aurora.music.playback.network.endpoint
 
 import java.net.Inet4Address
+import java.net.Inet6Address
+import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.NetworkInterface
 import java.security.MessageDigest
@@ -70,4 +72,8 @@ object EndpointTls {
         val bytes = address.address
         return (bytes[0].toInt() and 0xff) == 100 && (bytes[1].toInt() and 0xc0) == 64
     }
+
+    // the home network and tailscale; a phone on mobile data can also be reached from the internet, over ipv6
+    fun isNearby(address: InetAddress): Boolean = address.isLoopbackAddress || address.isSiteLocalAddress || address.isLinkLocalAddress ||
+        (address is Inet4Address && isTailscale(address)) || (address is Inet6Address && address.address[0].toInt() and 0xfe == 0xfc)
 }

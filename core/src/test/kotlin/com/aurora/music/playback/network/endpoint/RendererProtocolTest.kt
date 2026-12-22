@@ -1,8 +1,11 @@
 package com.aurora.music.playback.network.endpoint
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.net.InetAddress
 
 class RendererProtocolTest {
     private val token = "a".repeat(43)
@@ -100,5 +103,14 @@ class RendererProtocolTest {
 
     @Test fun deviceKeyShowsSixtyFourBitsAndStartsLikeTheOldOne() {
         assertEquals("0123-4567-89AB-CDEF", EndpointTls.shortKey("0123456789abcdef" + "0".repeat(48)))
+    }
+
+    @Test fun onlyTheHomeNetworkAndTailscaleCountAsNearby() {
+        listOf("127.0.0.1", "::1", "10.0.0.5", "172.16.3.4", "192.168.1.20", "169.254.1.1", "fe80::1", "fd12:3456::1", "100.101.102.103").forEach {
+            assertTrue(it, EndpointTls.isNearby(InetAddress.getByName(it)))
+        }
+        listOf("8.8.8.8", "172.32.0.1", "100.200.1.1", "2001:db8::1", "2a01:4f8::1").forEach {
+            assertFalse(it, EndpointTls.isNearby(InetAddress.getByName(it)))
+        }
     }
 }
