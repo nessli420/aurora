@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -203,6 +204,25 @@ class PlayerScreenTest {
         val deadline = System.currentTimeMillis() + 5_000
         while (!video.ready.value && System.currentTimeMillis() < deadline) Thread.sleep(10)
         assertTrue(video.ready.value)
+    }
+
+    @Test fun theNextSongsCoverOpensLargeAfterAVideo() {
+        val rec = Recorder()
+        var state by mutableStateOf(PlayerFixtures.playing.copy(supportsMusicVideo = true, hasVideo = true))
+        ready(PlayerFixtures.canvas).use { video ->
+            PlayerScene("player-cover-after-video", 1440, 900) { Player(state, rec, video = video) }.use { scene ->
+                scene.click(VIDEO_BUTTON, 36f)
+                scene.frames(4, realMillis = 150)
+                scene.hover(720f, 300f)
+                state = PlayerFixtures.playing.copy(current = PlayerFixtures.queue[2], currentIndex = 2)
+                val cover = scene.shot()
+                scene.click(720f, 300f)
+                assertTrue(scene.shot("-large").differsFrom(cover))
+                // the large cover lies over the player's own buttons
+                scene.click(44f, 36f)
+                assertEquals(emptyList<String>(), rec.events)
+            }
+        }
     }
 
     @Test fun canvasStandsBesideTheControlsOverItsOwnGlow() {

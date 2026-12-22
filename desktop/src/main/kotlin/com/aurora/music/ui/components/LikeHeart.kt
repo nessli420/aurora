@@ -57,7 +57,7 @@ fun LikeHeart(song: Song, onToggle: () -> Unit, modifier: Modifier = Modifier, c
     val menu = LocalLikeMenu.current
     var open by remember(song.id) { mutableStateOf(false) }
     Box(
-        modifier.clickable(onClick = onToggle).pointerHoverIcon(PointerIcon.Hand).pointerInput(menu) {
+        modifier.clickable(onClick = onToggle).pointerHoverIcon(PointerIcon.Hand).pointerInput(menu, song.id) {
             if (menu == null) return@pointerInput
             awaitPointerEventScope {
                 while (true) {

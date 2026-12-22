@@ -326,7 +326,7 @@ private fun QueueTrackRow(
                 translationY = dragOffset
                 if (dragging) { shadowElevation = 16f; scaleX = 1.02f; scaleY = 1.02f }
             }
-            .pointerInput(Unit) {
+            .pointerInput(song.id) {
                 awaitPointerEventScope {
                     while (true) {
                         val event = awaitPointerEvent(PointerEventPass.Initial)
