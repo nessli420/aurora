@@ -76,7 +76,7 @@ class AndroidConnectHost(
 
     override fun execute(command: ConnectCommand) {
         val found = when (command) {
-            is ConnectCommand.Play -> runBlocking(Dispatchers.IO) { container.repository.resolveConnectTracks(command.tracks, command.index) }
+            is ConnectCommand.Play -> runBlocking(Dispatchers.IO) { container.repository.resolveConnectTracks(command.tracks, command.index, command.anyStart) }
             is ConnectCommand.Add -> runBlocking(Dispatchers.IO) { container.repository.resolveConnectTracks(command.tracks) }
             else -> ConnectSongs()
         }

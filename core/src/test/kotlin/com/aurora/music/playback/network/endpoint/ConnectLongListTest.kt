@@ -20,6 +20,7 @@ import kotlinx.coroutines.withTimeout
 import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.HeldCertificate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -110,6 +111,7 @@ class ConnectLongListTest {
         val play = host.executed.first() as ConnectCommand.Play
         assertEquals(500, play.tracks.size)
         assertEquals(100, play.index)
+        assertFalse("this one and no other", play.anyStart)
         assertEquals(61_000, play.positionMs)
         assertEquals(ids(200..999), host.ids)
     }

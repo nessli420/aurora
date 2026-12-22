@@ -53,8 +53,9 @@ class ConnectSongsTest {
     private fun at(server: Server, id: String) = "${mergeNamespace(server.session)}\u0001$id"
     private fun track(id: String, title: String) = ConnectTrack(id, title, "Artist", durationSec = 200)
     private val tracks = listOf("1" to "One", "9" to "Nine", "2" to "Two", "1" to "One")
-    private fun play(on: MediaBackend, tracks: List<ConnectTrack>, index: Int) = runBlocking {
-        repository(on).resolveConnectTracks(tracks, index).let { found -> found.songs.map { it.id to it.title } to found.start }
+    private fun numbered(songs: IntRange) = songs.map { "$it" to "Song $it" }.toTypedArray()
+    private fun play(on: MediaBackend, tracks: List<ConnectTrack>, index: Int, anyStart: Boolean = false) = runBlocking {
+        repository(on).resolveConnectTracks(tracks, index, anyStart).let { found -> found.songs.map { it.id to it.title } to found.start }
     }
 
     @Test fun aSingleLibraryPlaysInAMergedOneThatHasItsServer() {
@@ -72,6 +73,17 @@ class ConnectSongsTest {
         val away = Server("home", *home.held, address = "home-away")
         assertEquals(listOf("1" to "One") to 0, play(away, both.take(1), 0))
         assertEquals(listOf(at(away, "1") to "One") to 0, play(merged(other, away), both.take(1), 0))
+    }
+
+    @Test fun aListNobodyPickedASongOfStartsWithTheNextOneThatIsHere() {
+        val list = listOf("8" to "Eight", "1" to "One", "9" to "Nine", "2" to "Two", "7" to "Seven").map { (id, title) -> track(id, title) }
+        val here = listOf("1" to "One", "2" to "Two")
+        assertEquals("picked, but not here", here to null, play(home, list, 2))
+        assertEquals(here to 0, play(home, list, 0, anyStart = true))
+        assertEquals(here to 1, play(home, list, 2, anyStart = true))
+        assertEquals(here to 1, play(home, list, 3, anyStart = true))
+        assertEquals("nothing behind it, so from the top", here to 0, play(home, list, 4, anyStart = true))
+        assertEquals(emptyList<Any>() to null, play(home, list.take(1), 0, anyStart = true))
     }
 
     @Test fun aListThatIsOnlyPartlyHereIsStillFound() {

@@ -107,7 +107,8 @@ sealed interface ConnectCommand {
     data class Sleep(val minutes: Int, val endOfTrack: Boolean) : ConnectCommand
     data class Output(val id: String) : ConnectCommand
     data class Preset(val id: String) : ConnectCommand
-    data class Play(val tracks: List<ConnectTrack>, val index: Int, val positionMs: Long, val playing: Boolean) : ConnectCommand
+    /** [anyStart]: nobody picked the song at [index], so where that one is missing the next will do. Devices up to 4.1.0 don't know it. */
+    data class Play(val tracks: List<ConnectTrack>, val index: Int, val positionMs: Long, val playing: Boolean, val anyStart: Boolean = false) : ConnectCommand
     data class Add(val tracks: List<ConnectTrack>, val index: Int) : ConnectCommand
     data class Remove(val index: Int) : ConnectCommand
     data class Move(val from: Int, val to: Int) : ConnectCommand
@@ -143,7 +144,9 @@ object ConnectJson {
             is ConnectCommand.Preset -> { addProperty("id", command.id); "preset" }
             is ConnectCommand.Play -> {
                 add("tracks", tracks(command.tracks)); addProperty("index", command.index)
-                addProperty("positionMs", command.positionMs); addProperty("playing", command.playing); "play"
+                addProperty("positionMs", command.positionMs); addProperty("playing", command.playing)
+                if (command.anyStart) addProperty("anyStart", true)
+                "play"
             }
             is ConnectCommand.Add -> { add("tracks", tracks(command.tracks)); addProperty("index", command.index); "add" }
             is ConnectCommand.Remove -> { addProperty("index", command.index); "remove" }
@@ -174,7 +177,8 @@ object ConnectJson {
                 val tracks = tracks(value)
                 if (tracks.isEmpty()) invalid()
                 val start = index(value, "index").also { if (it !in tracks.indices) invalid() }
-                ConnectCommand.Play(tracks, start, value.long("positionMs").also { if (it !in 0..MAX_POSITION_MS) invalid() }, value.bool("playing"))
+                ConnectCommand.Play(tracks, start, value.long("positionMs").also { if (it !in 0..MAX_POSITION_MS) invalid() }, value.bool("playing"),
+                    anyStart = value.has("anyStart") && value.bool("anyStart"))
             }
             "add" -> ConnectCommand.Add(tracks(value).also { if (it.isEmpty()) invalid() },
                 value.int("index").also { if (it < -1 || it > 100_000) invalid() })
@@ -255,11 +259,13 @@ object ConnectJson {
     private fun invalid(): Nothing = throw RendererException("invalid_request", "Invalid remote control request.")
 }
 
-/** What this device has of a queue from another one, and where in there the song that plays is, null when that one is missing. */
+/** What this device has of a queue from another one, and where in there the song to play is, null when that one is missing. */
 class ConnectSongs(val songs: List<Song> = emptyList(), val start: Int? = null)
 
 // the host plays from its own sources, so a track only plays where that device can find it
-suspend fun MusicRepository.resolveConnectTracks(tracks: List<ConnectTrack>, index: Int = 0): ConnectSongs {
+suspend fun MusicRepository.resolveConnectTracks(tracks: List<ConnectTrack>, index: Int = 0, anyStart: Boolean = false): ConnectSongs {
     val found = songsFrom(tracks.map { it.toSong() }).map { song -> song?.takeIf { it.streamUrl.isNotBlank() } }
-    return ConnectSongs(found.filterNotNull(), found.getOrNull(index)?.let { found.take(index).count { it != null } })
+    val here = found.filterNotNull()
+    val before = found.take(index).count { it != null }
+    return ConnectSongs(here, if (found.getOrNull(index) != null) before else if (anyStart && here.isNotEmpty()) before % here.size else null)
 }

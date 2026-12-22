@@ -119,7 +119,7 @@ class ConnectEndpointTest {
         listOf(ConnectCommand.Playing(true), ConnectCommand.Seek(5_000), ConnectCommand.Jump(3), ConnectCommand.Shuffle(true),
             ConnectCommand.Repeat(2), ConnectCommand.Volume(0.5f), ConnectCommand.Speed(1.25f), ConnectCommand.Like(true),
             ConnectCommand.Sleep(30, false), ConnectCommand.Output("spk"), ConnectCommand.Preset("p1"),
-            ConnectCommand.Play(tracks, 0, 1_000, true), ConnectCommand.Add(tracks, -1), ConnectCommand.Remove(2),
+            ConnectCommand.Play(tracks, 0, 1_000, true), ConnectCommand.Play(tracks, 0, 0, true, anyStart = true), ConnectCommand.Add(tracks, -1), ConnectCommand.Remove(2),
             ConnectCommand.Move(1, 4), ConnectCommand.Next, ConnectCommand.Previous, ConnectCommand.Clear, ConnectCommand.Stop,
         ).forEach { assertEquals(it, ConnectJson.command(ConnectJson.encode(it))) }
         listOf(ConnectCommand.Volume(1.5f), ConnectCommand.Repeat(3), ConnectCommand.Play(tracks, 1, 0, true)).forEach {

@@ -184,7 +184,7 @@ class ConnectSession(
         val start = pickedIndex?.coerceIn(songs.indices) ?: if (shuffle) songs.indices.random() else 0
         val from = (start - 100).coerceIn(0, (songs.size - 500).coerceAtLeast(0))
         val window = songs.subList(from, minOf(songs.size, from + 500))
-        val command = ConnectCommand.Play(window.map(ConnectTrack::of), start - from, positionMs, true)
+        val command = ConnectCommand.Play(window.map(ConnectTrack::of), start - from, positionMs, true, anyStart = pickedIndex == null)
         val queue = ++queues
         // an older device can't mix twice, so it does that once every song is there
         val mixesAgain = status.value?.shuffleTurnsOff == true
