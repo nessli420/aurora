@@ -1,10 +1,16 @@
 package com.aurora.music.ui.shell
 
 import androidx.compose.ui.input.pointer.PointerButton
+import com.aurora.music.R
+import com.aurora.music.data.Session
 import com.aurora.music.desktop.ui.Shortcut
 import com.aurora.music.localization.AppStrings
+import com.aurora.music.localization.appString
 import com.aurora.music.navigation.Routes
 import com.aurora.music.ui.testing.region
+import com.aurora.music.ui.whatsnew.WhatsNewCatalog
+import com.aurora.music.ui.whatsnew.WhatsNewLauncher
+import kotlin.math.abs
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -125,6 +131,43 @@ class AuroraShellTest {
             } finally {
                 AppStrings.setLocale("")
             }
+        }
+    }
+
+    @Test fun switchingAccountsBesideTheSettingsListMovesTheActiveMark() {
+        ShellScene("accounts", ShellPlayer(ShellFixtures.playing), seed = {
+            applySession(Session("http://127.0.0.1:9", "alice", "salt", "token"))
+            applySession(authenticator.local())
+        }).use { scene ->
+            scene.awaitRoute(Routes.HOME)
+            scene.navigate(Routes.SETTINGS)
+            scene.click(appString(R.string.text_servers_accounts_59e105))
+            // the accounts stand to the right of the list
+            fun row(text: String) = scene.labels().filter { it.first == text && it.second.x > 660f }.map { it.second.y }
+            fun active(name: String) = row(appString(R.string.text_active_a733b8)).single().let { mark -> row(name).any { abs(it - mark) < 30f } }
+            assertTrue(active(appString(R.string.text_local_library_a4b3e0)))
+            scene.click("alice")
+            scene.shot("switched")
+            assertEquals(Routes.SETTINGS, scene.route)
+            assertTrue("the old account still looks active", active("alice"))
+            scene.click(appString(R.string.text_local_library_a4b3e0))
+            scene.settle()
+            assertTrue("the first account can't be picked again", active(appString(R.string.text_local_library_a4b3e0)))
+        }
+    }
+
+    // preset rules handles going back itself, and the search opens it alone beside the list
+    @Test fun goingBackFromAPageBesideTheSettingsListLeavesTheSettings() {
+        localScene("settings-back").use { scene ->
+            scene.awaitRoute(Routes.HOME)
+            scene.navigate(Routes.SETTINGS)
+            scene.click(appString(R.string.settings_search_hint))
+            scene.type("preset rules")
+            scene.click(appString(R.string.text_preset_rules_c9d4d1))
+            scene.shot("preset-rules")
+            assertTrue(scene.shows(appString(R.string.text_no_matching_rule_6426f8)))
+            scene.press(Shortcut.BACK)
+            assertEquals(Routes.HOME, scene.route)
         }
     }
 

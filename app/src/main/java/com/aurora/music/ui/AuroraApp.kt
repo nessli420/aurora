@@ -174,6 +174,13 @@ internal fun likesResumeDue(pulledAt: Long?, now: Long, sessionReady: Boolean?, 
 
 private val LocalShownEntry = androidx.compose.runtime.compositionLocalOf<androidx.compose.runtime.State<String?>?> { null }
 
+// a page beside the settings list is alone in its pane. popped, it would stay there without updating, so back leaves the settings instead
+internal class SettingsNav(private val host: androidx.navigation.NavHostController, private val main: androidx.navigation.NavHostController) {
+    fun navigate(route: String, options: androidx.navigation.NavOptionsBuilder.() -> Unit = {}) = host.navigate(route, options)
+
+    fun popBackStack() = if (host === main || host.previousBackStackEntry != null) host.popBackStack() else main.popBackStack()
+}
+
 // the host keeps the page it is leaving for a few frames, so only the current entry draws and the old page never shows through the next
 private fun androidx.navigation.NavGraphBuilder.composable(
     route: String,
@@ -907,7 +914,8 @@ fun AuroraApp() {
         }
 
     val settingsGraph: androidx.navigation.NavGraphBuilder.(androidx.navigation.NavHostController, androidx.compose.foundation.layout.PaddingValues) -> Unit =
-        { nav, padding ->
+        { host, padding ->
+                val nav = SettingsNav(host, navController)
                 composable(Routes.SETTINGS_ADVANCED_AUDIO) {
                     com.aurora.music.ui.screens.settings.AdvancedAudioSettingsScreen(
                         contentPadding = padding,
@@ -929,7 +937,7 @@ fun AuroraApp() {
                         onSwitch = { s ->
                             scope.launch { container.switchSession(s) }   // playback stop and reload via accountEpoch
                             confirm(appString(R.string.text_switched_to_c57200, (s.typeLabel.localizedMediaType())))
-                            nav.popBackStack()
+                            if (host === navController) nav.popBackStack()
                         },
                         onForget = { s -> scope.launch { container.forgetSavedSession(s) } },
                         onAddAccount = { authVM.reset(); navController.navigate(Routes.SIGN_IN) },

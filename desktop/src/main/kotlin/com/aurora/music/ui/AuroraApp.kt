@@ -898,7 +898,8 @@ private fun Shell(
         }
 
     val settingsGraph: NavGraphBuilder.(NavHostController, PaddingValues) -> Unit = { nav, padding ->
-        val pop: () -> Unit = { nav.popBackStack() }
+        // a page beside the settings list is alone in its pane. popped, it would stay on screen but stop updating, so back leaves the settings instead
+        val pop: () -> Unit = { if (nav === navController || nav.previousBackStackEntry != null) nav.popBackStack() else navController.popBackStack() }
         composable(Routes.SETTINGS_ADVANCED_AUDIO) {
             AdvancedAudioSettingsScreen(padding, onBack = pop, onOpen = { nav.navigate(it.route) }, available = { it.route !in unportedRoutes })
         }
@@ -909,7 +910,7 @@ private fun Shell(
                 onSwitch = { s ->
                     scope.launch { container.switchSession(s) }
                     confirm(appString(R.string.text_switched_to_c57200, s.typeLabel.localizedMediaType()))
-                    nav.popBackStack()
+                    if (nav === navController) nav.popBackStack()
                 },
                 onForget = { s -> scope.launch { container.forgetSavedSession(s) } },
                 onAddAccount = { authVM.reset(); navController.navigate(Routes.SIGN_IN) },

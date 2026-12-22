@@ -3,10 +3,18 @@ package com.aurora.music.ui.testing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerButtons
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.semantics.SemanticsOwner
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getAllSemanticsNodes
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
 import kotlinx.coroutines.Dispatchers
 import org.jetbrains.skia.Bitmap
@@ -51,6 +59,32 @@ internal class EdtScene(width: Int, height: Int, content: @Composable () -> Unit
         Thread.sleep(heldMillis)
         millis += heldMillis
         input { sendPointerEvent(PointerEventType.Release, Offset(x, y), timeMillis = millis, buttons = PointerButtons(), button = PointerButton.Primary) }
+    }
+
+    @OptIn(InternalComposeUiApi::class)
+    fun type(text: String) {
+        // a text field only takes a typed key that carries the awt event it came from
+        val source = javax.swing.JLabel()
+        text.forEach { char ->
+            val typed = java.awt.event.KeyEvent(source, java.awt.event.KeyEvent.KEY_TYPED, millis, 0, java.awt.event.KeyEvent.VK_UNDEFINED, char)
+            input { sendKeyEvent(KeyEvent(Key.Unknown, KeyEventType.Unknown, codePoint = char.code, nativeEvent = typed)) }
+        }
+    }
+
+    // every text and description on screen with its middle, popups and dialogs included. the scene itself has no way to its semantics
+    fun labels(): List<Pair<String, Offset>> = edt {
+        fun Any.read(field: String): Any = javaClass.getDeclaredField(field).apply { isAccessible = true }.get(this)
+        val layers = scene.read("scene")
+        val owners = listOf(layers.read("mainOwner")) + (layers.read("layers") as List<*>).map { it!!.read("owner") }
+        owners.flatMap { owner ->
+            val semantics = owner.javaClass.getMethod("getSemanticsOwner").invoke(owner) as SemanticsOwner
+            semantics.getAllSemanticsNodes(mergingEnabled = false).filterNot { it.boundsInWindow.isEmpty }.flatMap { node ->
+                val texts = node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
+                    listOfNotNull(node.config.getOrNull(SemanticsProperties.EditableText)?.text) +
+                    node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+                texts.map { it to node.boundsInWindow.center }
+            }
+        }
     }
 
     override fun close() {

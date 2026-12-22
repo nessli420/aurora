@@ -179,6 +179,20 @@ internal class ShellScene(
         settle(400)
     }
 
+    fun labels(): List<Pair<String, Offset>> = ui.labels()
+
+    fun shows(text: String): Boolean = labels().any { it.first == text }
+
+    fun click(text: String) {
+        val at = labels().firstOrNull { it.first == text } ?: error("no $text among ${labels().map { it.first }}")
+        click(at.second.x, at.second.y)
+    }
+
+    fun type(text: String) {
+        ui.type(text)
+        settle(400)
+    }
+
     fun move(x: Float, y: Float) {
         ui.input { sendPointerEvent(PointerEventType.Move, Offset(x, y), timeMillis = ui.millis) }
         settle(100)
