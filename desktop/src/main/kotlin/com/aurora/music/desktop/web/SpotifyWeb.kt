@@ -212,13 +212,15 @@ class SpotifyOperations(private val file: File) {
 }
 
 internal interface SpotifyBrowserPage : SpotifyGraphql {
+    // false once nothing asked of the page would be answered any more
+    val alive: Boolean get() = true
     val signedIn: Boolean?
     suspend fun awaitReady(timeoutMs: Long): Boolean
     fun close()
 }
 
 // one open.spotify.com page
-class SpotifyPage(val page: WebPage, private val operations: SpotifyOperations) : SpotifyBrowserPage {
+class SpotifyPage(val page: WebPage, private val operations: SpotifyOperations, private val queryTimeoutMs: Long = QUERY_TIMEOUT_MS) : SpotifyBrowserPage {
     private class Reply(val status: Int, val body: String, val hash: String)
 
     private val ready = CompletableDeferred<Unit>()
@@ -227,6 +229,10 @@ class SpotifyPage(val page: WebPage, private val operations: SpotifyOperations) 
     @Volatile override var signedIn: Boolean? = null
         private set
     @Volatile var onSignedIn: () -> Unit = {}
+    // messages the page has sent; none at all while a request waited its full time means the page is gone, not just slow
+    private val heard = AtomicInteger()
+    @Volatile private var silentAt = -1
+    override val alive: Boolean get() = !page.failed.value && heard.get() != silentAt
 
     init {
         page.startScript = page.bridgeScript(SpotifyWebPlayer.BRIDGE) + "\n" + SpotifyWebPlayer.SCRIPT
@@ -234,6 +240,7 @@ class SpotifyPage(val page: WebPage, private val operations: SpotifyOperations) 
     }
 
     private fun receive(data: String) {
+        heard.incrementAndGet()
         val json = runCatching { JsonParser.parseString(data).asJsonObject }.getOrNull() ?: return
         when (json.text("type")) {
             "ready" -> ready.complete(Unit)
@@ -289,11 +296,14 @@ class SpotifyPage(val page: WebPage, private val operations: SpotifyOperations) 
 
     private suspend fun call(label: String, script: (Int) -> String): Reply {
         val id = ids.incrementAndGet()
+        val before = heard.get()
         val reply = CompletableDeferred<Reply>()
         calls[id] = reply
         try {
             page.run(script(id))
-            return withTimeoutOrNull(QUERY_TIMEOUT_MS) { reply.await() } ?: throw SpotifyGraphqlException("$label timed out")
+            withTimeoutOrNull(queryTimeoutMs) { reply.await() }?.let { return it }
+            if (heard.get() == before) silentAt = before
+            throw SpotifyGraphqlException("$label timed out")
         } finally {
             calls.remove(id)
         }
@@ -395,7 +405,7 @@ class SpotifyWebBridge internal constructor(root: File, private val createPage: 
     }
 
     private suspend fun start(cookie: String, requested: Long): SpotifyBrowserPage = lock.withLock {
-        page?.takeIf { pageCookie == cookie && pageGeneration == requested }?.let { return@withLock it }
+        page?.takeIf { it.alive && pageCookie == cookie && pageGeneration == requested }?.let { return@withLock it }
         val failure = lastFailure
         if (failure != null && failure.first == cookie && System.currentTimeMillis() - failure.second < RETRY_MS) {
             throw SpotifyGraphqlException("web player unavailable")

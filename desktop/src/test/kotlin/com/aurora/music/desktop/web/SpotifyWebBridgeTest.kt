@@ -17,6 +17,22 @@ import org.junit.rules.TemporaryFolder
 class SpotifyWebBridgeTest {
     @get:Rule val folder = TemporaryFolder()
 
+    @Test fun aPageThatIsGoneMakesWayForAFreshOne() = runBlocking {
+        val opened = mutableListOf<Page>()
+        val closed = mutableListOf<String>()
+        val bridge = SpotifyWebBridge(folder.root) { _, _ ->
+            val name = "page ${opened.size + 1}"
+            Page(name, { closed += name }) { true }.also { opened += it }
+        }
+        val account = bridge.account { "listener" }
+        withTimeout(5_000) {
+            repeat(2) { assertEquals("page 1", account.query("library", JsonObject())["title"].asString) }
+            opened.single().alive = false
+            assertEquals("page 2", account.query("library", JsonObject())["title"].asString)
+        }
+        assertEquals(listOf("page 1"), closed)
+    }
+
     @Test fun leavingLibraryDuringStartupKeepsTheSamePageLoadingForTheNextRequest() = runBlocking {
         val loading = CompletableDeferred<Unit>()
         val loaded = CompletableDeferred<Boolean>()
@@ -68,6 +84,7 @@ class SpotifyWebBridgeTest {
     }
 
     private class Page(private val title: String, private val onClose: () -> Unit = {}, private val load: suspend () -> Boolean) : SpotifyBrowserPage {
+        @Volatile override var alive = true
         private var ready = false
         override val signedIn = true
         override suspend fun awaitReady(timeoutMs: Long) = load().also { ready = it }

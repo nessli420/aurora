@@ -39,6 +39,8 @@ import org.cef.handler.CefLifeSpanHandlerAdapter
 import org.cef.handler.CefLoadHandler
 import org.cef.handler.CefLoadHandlerAdapter
 import org.cef.handler.CefMessageRouterHandlerAdapter
+import org.cef.handler.CefRequestHandler
+import org.cef.handler.CefRequestHandlerAdapter
 import org.cef.network.CefCookie
 import org.cef.network.CefCookieManager
 import org.cef.network.CefRequest
@@ -161,6 +163,11 @@ object Chromium {
 
             override fun onLoadError(browser: CefBrowser, frame: CefFrame, errorCode: CefLoadHandler.ErrorCode, errorText: String, failedUrl: String) {
                 if (frame.isMain && errorCode != CefLoadHandler.ErrorCode.ERR_ABORTED) pages[browser]?.failed()
+            }
+        })
+        client.addRequestHandler(object : CefRequestHandlerAdapter() {
+            override fun onRenderProcessTerminated(browser: CefBrowser, status: CefRequestHandler.TerminationStatus, code: Int, reason: String) {
+                pages[browser]?.failed()
             }
         })
         client.addDisplayHandler(object : CefDisplayHandlerAdapter() {
