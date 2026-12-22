@@ -85,7 +85,7 @@ fun RecapSummary(recap: ListeningRecap) {
                 runCatching { context.contentResolver.openOutputStream(uri, "wt")?.use { check(image.compress(Bitmap.CompressFormat.PNG, 100, it)) } ?: error(appString(R.string.text_no_output_8ffd4d)) }
                     .fold({ appString(R.string.text_picture_saved_32803b) }, { appString(R.string.text_could_not_save_picture_please_try_again_80043a) })
             }
-        }
+        } else if (uri != null) status = appString(R.string.text_could_not_save_picture_please_try_again_80043a) // android ended the app meanwhile
     }
     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(appString(R.string.text_your_recap_all_together_933de3), style = MaterialTheme.typography.titleLarge)
