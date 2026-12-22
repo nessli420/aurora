@@ -16,6 +16,10 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
+/** Whether the queue moved on to another item, by itself or because it was picked. A Chromecast or DLNA speaker reports both as a skip. */
+internal fun entersWith(reason: Int): Boolean = reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION ||
+    reason == Player.DISCONTINUITY_REASON_SEEK || reason == Player.DISCONTINUITY_REASON_SKIP
+
 // episodes and audiobooks pick up where they were left, whichever way they come back into play
 class ResumeTracker(private val points: ResumePoints, private val scope: CoroutineScope, prefs: Flow<PlaybackPrefs>,
     serverPlace: suspend (songId: String, part: SpokenPart) -> SpokenPart? = { _, _ -> null },
@@ -61,7 +65,7 @@ class ResumeTracker(private val points: ResumePoints, private val scope: Corouti
             if (auto) oldPosition.mediaItem?.let { record(it, oldPosition.positionMs, null, finished = true) }
             else if (moved) oldPosition.mediaItem?.let { if (!unsure) record(it, oldPosition.positionMs, null) }
             else if (reason == Player.DISCONTINUITY_REASON_SEEK) newPosition.mediaItem?.let { record(it, newPosition.positionMs, p) }
-            if (moved && (auto || reason == Player.DISCONTINUITY_REASON_SEEK)) enter(p, oldPosition.mediaItem, newPosition)
+            if (moved && entersWith(reason)) enter(p, oldPosition.mediaItem, newPosition)
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
