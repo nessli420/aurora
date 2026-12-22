@@ -1,5 +1,7 @@
 package com.aurora.music.data
 
+import com.aurora.music.desktop.audio.ResolvedStream
+import com.aurora.music.desktop.platform.desktopFileUri
 import com.aurora.music.mix.MixAnalyzer
 import com.aurora.music.model.Song
 import com.aurora.music.model.SpokenPart
@@ -85,5 +87,27 @@ class SonicEngineTest {
         val set = SonicEngine(stored(library + found), { library }, { "acct" }, analyzer()).buildAutoDj(found).map { it.id }
         assertEquals("found", set.first())
         assertEquals(setOf("found", "a", "b", "c"), set.toSet())
+    }
+
+    @Test fun aSongThatCannotBeReadWaitsForTheListener() = runBlocking {
+        val broken = song("broken")
+        val away = song("away")
+        val file = temp.newFile("broken.mp3").apply { writeText("this is no music") }
+        val asked = java.util.concurrent.CopyOnWriteArrayList<String>()
+        val analyzer = MixAnalyzer(temp.root, {
+            asked += it.id
+            if (it.id == "away") ResolvedStream(desktopFileUri(java.io.File(temp.root, "unplugged/away.mp3").path)) else ResolvedStream(desktopFileUri(file.path))
+        })
+        val store = stored(emptyList())
+        fun scan(automatic: Boolean): List<String> {
+            asked.clear()
+            val engine = SonicEngine(store, { listOf(broken, away) }, { "acct" }, analyzer)
+            finished(engine) { engine.scan(automatic) }
+            return asked.toList()
+        }
+        assertEquals(listOf("broken", "away"), scan(automatic = true))
+        // a file that was not there may be back, one that holds no music does not change by itself
+        assertEquals(listOf("away"), scan(automatic = true))
+        assertEquals(listOf("broken", "away"), scan(automatic = false))
     }
 }

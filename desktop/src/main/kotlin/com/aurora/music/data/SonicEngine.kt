@@ -52,7 +52,8 @@ class SonicEngine(
         }
         return w.songs.await().also { if (it.isEmpty()) synchronized(this) { if (walk?.get() === w) walk = null } }
     }
-    fun scan() {
+    // a song that could not be read lately waits until the listener starts the scan
+    fun scan(automatic: Boolean = false) {
         if (job?.isActive == true) return
         val previous = job
         job = scope.launch {
@@ -65,14 +66,19 @@ class SonicEngine(
                 if (key != null && all.isNotEmpty()) synchronized(this@SonicEngine) {
                     walk = SoftReference(Walk(key, System.nanoTime(), CompletableDeferred(all)))
                 }
-                val todo = all.filter { !store.has(it.id, owner) }
+                val failures = store.failures(owner)
+                val unreadable = if (automatic) failures.recent() else emptySet()
+                val todo = all.filter { it.id !in unreadable && !store.has(it.id, owner) }
                 _progress.value = Progress(true, total = todo.size)
                 for ((i, song) in todo.withIndex()) {
                     kotlinx.coroutines.currentCoroutineContext().ensureActive()
                     _progress.value = _progress.value.copy(current = song.title)
                     try { analyzer.analyze(owner, song, background) { } }
                     catch (e: kotlinx.coroutines.CancellationException) { throw e }
-                    catch (_: Exception) { _progress.value = _progress.value.copy(failed = _progress.value.failed + 1) }
+                    catch (e: Exception) {
+                        if (e is UnusableAudio) failures.add(song.id)
+                        _progress.value = _progress.value.copy(failed = _progress.value.failed + 1)
+                    }
                     _progress.value = _progress.value.copy(done = i + 1)
                 }
             } catch (e: kotlinx.coroutines.CancellationException) { throw e }

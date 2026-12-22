@@ -1,10 +1,14 @@
 package com.aurora.music.mix
 
 import com.aurora.music.data.diskBytes
+import com.aurora.music.data.CueClip
+import com.aurora.music.data.UnusableAudio
 import com.aurora.music.data.persistBackupFileAtomically
+import com.aurora.music.data.streamAnswers
 import com.aurora.music.desktop.audio.ResolvedStream
 import com.aurora.music.desktop.audio.decode.FfmpegDecoder
 import com.aurora.music.desktop.audio.decode.HttpOptions
+import com.aurora.music.desktop.audio.decode.localPath
 import com.aurora.music.model.Song
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
@@ -70,7 +74,9 @@ class MixAnalyzer(root: File, private val resolve: (Song) -> ResolvedStream,
             val stream = runCatching { resolve(song) }.getOrNull()
             require(stream != null && stream.url.isNotBlank()) { "This song has no playable source. Reconnect to its library and try again." }
             val job = currentCoroutineContext()[Job]!!
-            fun yielding() = background != null && foreground.get() > 0
+            var gaveWay = false
+            fun yielding(): Boolean { if (background != null && foreground.get() > 0) gaveWay = true; return gaveWay }
+            fun failure(e: Exception) = if (background != null && opens(stream)) UnusableAudio(e.message.orEmpty()) else e
             val interrupt = AtomicBoolean()
             val deadline = System.currentTimeMillis() + 180_000
             val binSeconds = 0.02f
@@ -85,7 +91,8 @@ class MixAnalyzer(root: File, private val resolve: (Song) -> ResolvedStream,
             var binSquare = 0.0
             var lastProgress = -1
             var complete = false
-            val decoder = FfmpegDecoder.open(stream.url, HttpOptions(stream.headers, stream.userAgent), interrupt)
+            val decoder = try { FfmpegDecoder.open(stream.url, HttpOptions(stream.headers, stream.userAgent), interrupt) }
+                catch (e: Exception) { throw failure(e) }
             val sr = decoder.info.sampleRate.coerceAtLeast(1)
             val sonicSamples = FloatArray(sr * 30)
             var sonicCount = 0
@@ -118,8 +125,8 @@ class MixAnalyzer(root: File, private val resolve: (Song) -> ResolvedStream,
             }
             job.ensureActive()
             if (!complete && yielding()) throw Yielded()
-            check(complete) { "Analysis could not finish this stream. Retry on a stable connection; manual mixing is available." }
-            check(samples > sr) { "Not enough decodable audio to analyze." }
+            if (!complete) throw failure(IllegalStateException("Analysis could not finish this stream. Retry on a stable connection; manual mixing is available."))
+            if (samples <= sr) throw failure(IllegalStateException("Not enough decodable audio to analyze."))
             if (binFrames > 0) { peaks.add(binPeak); energy.add(sqrt(binSquare / binFrames).toFloat()) }
             val (bpm, confidence) = estimateTempo(energy)
             val sonic = com.aurora.music.data.SonicFeatures.analyzeSamples(sonicSamples, sonicCount, sr) { !job.isActive }
@@ -149,6 +156,13 @@ class MixAnalyzer(root: File, private val resolve: (Song) -> ResolvedStream,
             onProgress(1f)
             result
         }
+    }
+
+    // the scan does not try a song again soon whose source opens but cannot be analysed; a lost connection says nothing about the song
+    private fun opens(stream: ResolvedStream): Boolean {
+        val source = CueClip.source(stream.url)
+        return if (source.startsWith("http")) streamAnswers(source, stream.headers + listOfNotNull(stream.userAgent?.let { "User-Agent" to it }))
+            else File(localPath(source)).canRead()
     }
 
     private fun estimateTempo(energy: List<Float>): Pair<Float, Float> {

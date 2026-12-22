@@ -1,9 +1,13 @@
 package com.aurora.music.mix
 
 import android.content.Context
+import android.net.Uri
 import android.util.AtomicFile
 import com.aurora.music.data.AudioDecoder
+import com.aurora.music.data.CueClip
+import com.aurora.music.data.UnusableAudio
 import com.aurora.music.data.diskBytes
+import com.aurora.music.data.streamAnswers
 import com.aurora.music.model.Song
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
@@ -60,7 +64,9 @@ class MixAnalyzer(private val context: Context, private val resolve: suspend (So
             val url = resolve(song, fetched).orEmpty()
             require(url.isNotBlank()) { "This song has no playable source. Reconnect to its library and try again." }
             val job = currentCoroutineContext()[Job]!!
-            fun yielding() = background != null && foreground.get() > 0
+            var gaveWay = false
+            fun yielding(): Boolean { if (background != null && foreground.get() > 0) gaveWay = true; return gaveWay }
+            fun failure(e: Exception) = if (background != null && opens(url)) UnusableAudio(e.message.orEmpty()) else e
             val deadline = android.os.SystemClock.elapsedRealtime() + 180_000
             var sr = 44100
             var channels = 2
@@ -103,8 +109,8 @@ class MixAnalyzer(private val context: Context, private val resolve: suspend (So
                 peaks.size >= maxBins } finally { fetched.delete() }
             job.ensureActive()
             if (!complete && yielding()) throw Yielded()
-            check(complete) { "Analysis could not finish this stream. Retry on a stable connection; manual mixing is available." }
-            check(samples > sr) { "Not enough decodable audio to analyze." }
+            if (!complete) throw failure(IllegalStateException("Analysis could not finish this stream. Retry on a stable connection; manual mixing is available."))
+            if (samples <= sr) throw failure(IllegalStateException("Not enough decodable audio to analyze."))
             if (binFrames > 0) { peaks.add(binPeak); energy.add(sqrt(binSquare / binFrames).toFloat()) }
             val (bpm, confidence) = estimateTempo(energy)
             val sonic = com.aurora.music.data.SonicFeatures.analyzeSamples(sonicSamples, sonicCount, sr) { !job.isActive }
@@ -134,6 +140,16 @@ class MixAnalyzer(private val context: Context, private val resolve: suspend (So
             result
         }
     }
+
+    // the scan does not try a song again soon whose source opens but cannot be analysed; a lost connection says nothing about the song
+    private fun opens(url: String): Boolean = runCatching {
+        val source = CueClip.source(url)
+        when {
+            source.startsWith("http") -> streamAnswers(source)
+            source.startsWith("content:") -> context.contentResolver.openFileDescriptor(Uri.parse(source), "r")!!.use { true }
+            else -> File(Uri.parse(source).path ?: source).canRead()
+        }
+    }.getOrDefault(false)
 
     private fun JSONArray.floats() = (0 until length()).map { getDouble(it).toFloat() }
 

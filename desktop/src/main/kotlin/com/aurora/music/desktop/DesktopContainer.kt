@@ -488,7 +488,7 @@ class DesktopContainer(
         downloadManager.resumeDownloads()
         sonicEngine.cancel()
         withContext(Dispatchers.IO) { sonicStore.selectAccount(session?.accountKey().orEmpty()) }
-        if (session != null && settingsStore.sonicAutoAnalyze.first()) sonicEngine.scan()
+        if (session != null && settingsStore.sonicAutoAnalyze.first()) sonicEngine.scan(automatic = true)
         madeForYou.recheck()
     }
 

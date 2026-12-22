@@ -84,6 +84,8 @@ class SonicStore(context: Context) {
         catch (t: Throwable) { target.failWrite(out); throw t }
         if (account == active) _count.value = data(account).size
     }
+    // without the ending of the records above, so it is not read as one
+    fun failures(account: String) = FailedAnalyses(File(folder(account), "failed"))
     fun snapshot(account: String = active): Map<String, FloatArray> = synchronized(lock) { HashMap(data(account)) }
     fun bytes(): Long = directory.diskBytes() + legacyDirectory.diskBytes()
     fun clear() = synchronized(lock) {

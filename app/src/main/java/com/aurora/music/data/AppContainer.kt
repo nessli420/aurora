@@ -653,7 +653,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
         sonicEngine.cancel()
         withContext(Dispatchers.IO) { sonicStore.selectAccount(session?.accountKey().orEmpty()) }
         if (session != null) prefetchLocalIndex()
-        if (session != null && settingsStore.sonicAutoAnalyze.first()) sonicEngine.scan()
+        if (session != null && settingsStore.sonicAutoAnalyze.first()) sonicEngine.scan(automatic = true)
         madeForYou.recheck()
     }
 
