@@ -1498,7 +1498,12 @@ private fun Shell(
                                                 },
                                                 onCreateSmart = { navController.navigate(Routes.smartEdit()) },
                                                 onEditSmart = { id -> navController.navigate(Routes.smartEdit(id)) },
-                                                onDeleteSmart = { id -> scope.launch { store.deleteSmartPlaylist(id) } },
+                                                onDeleteSmart = { id ->
+                                                    scope.launch {
+                                                        store.deleteSmartPlaylist(id)
+                                                        if (librarySelection == "smart:$id") librarySelection = null
+                                                    }
+                                                },
                                                 onImportM3u = { showImport = true },
                                                 onExportPlaylist = { id, kind, title ->
                                                     taps.load {
@@ -1527,6 +1532,7 @@ private fun Shell(
                                                 onDeletePlaylist = { id ->
                                                     scope.launch {
                                                         if (playlistMutation { repository.deletePlaylist(id) }) {
+                                                            if (librarySelection == "playlist:$id") librarySelection = null
                                                             libraryVM.load()
                                                             playlistsVersion++
                                                         } else confirm(appString(R.string.playlist_delete_failed))

@@ -2,6 +2,7 @@ package com.aurora.music.ui.screens.library
 
 import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material.icons.outlined.Layers
+import com.aurora.music.ui.playlist.DeletePlaylistDialog
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.ui.theme.paperFrame
 import androidx.compose.material.icons.outlined.Album
@@ -370,6 +371,7 @@ fun LibraryScreen(
     // a folder deleted or moved away meanwhile drops back to the top
     val folder = openFolder?.let { tree?.find(it) }.takeIf { filter == LibraryFilter.PLAYLISTS }
     var prompt by remember { mutableStateOf<FolderPrompt?>(null) }
+    var deleting by remember { mutableStateOf<LibRow?>(null) }
     // registered before the folder handler, so back leaves an open folder first
     androidx.compose.ui.backhandler.BackHandler(enabled = console && compact && filter != LibraryFilter.ALL && selectedItem == null) { onFilter(LibraryFilter.ALL) }
     androidx.compose.ui.backhandler.BackHandler(enabled = folder != null) { openFolder = tree?.parentOf(folder?.id.orEmpty())?.id?.ifEmpty { null } }
@@ -384,9 +386,9 @@ fun LibraryScreen(
             onShuffle = { r -> onShuffleCollection(r.id, r.kind) },
             onQueue = { r -> onQueueCollection(r.id, r.kind) },
             onToggleLike = { r -> onToggleLikeKind(r.id, r.kind) },
-            onDelete = { r -> onDeletePlaylist(r.id) },
+            onDelete = { deleting = it },
             onEditSmart = { r -> onEditSmart(r.id) },
-            onDeleteSmart = { r -> onDeleteSmart(r.id) },
+            onDeleteSmart = { deleting = it },
             onExport = { r -> onExportPlaylist(r.id, r.kind, r.title) },
             prompt = { prompt = it },
             folderOf = { id -> tree?.folderOf(id)?.id },
@@ -395,6 +397,9 @@ fun LibraryScreen(
         )
     }
     if (folderEdits != null) prompt?.let { FolderPromptDialog(it, tree, folderEdits) { prompt = null } }
+    deleting?.let { row ->
+        DeletePlaylistDialog(row.title, onDismiss = { deleting = null }) { if (row.kind == "smart") onDeleteSmart(row.id) else onDeletePlaylist(row.id) }
+    }
     val open: (LibRow) -> Unit = { r ->
         when (r.kind) {
             "folder" -> openFolder = r.id

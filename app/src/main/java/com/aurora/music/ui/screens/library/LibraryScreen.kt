@@ -1,6 +1,7 @@
 package com.aurora.music.ui.screens.library
 
 import androidx.compose.foundation.combinedClickable
+import com.aurora.music.ui.playlist.DeletePlaylistDialog
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.ui.theme.paperFrame
 import com.aurora.music.localization.localizedMediaType
@@ -297,6 +298,7 @@ fun LibraryScreen(
     // a folder deleted or moved away meanwhile drops back to the top
     val folder = openFolder?.let { tree?.find(it) }
     var prompt by remember { mutableStateOf<FolderPrompt?>(null) }
+    var deleting by remember { mutableStateOf<LibRow?>(null) }
     // registered before the folder handler, so back leaves an open folder first
     androidx.activity.compose.BackHandler(enabled = console && filter != LibraryFilter.ALL && selectedItem == null) { onFilter(LibraryFilter.ALL) }
     androidx.activity.compose.BackHandler(enabled = folder != null && filter == LibraryFilter.PLAYLISTS) {
@@ -314,9 +316,9 @@ fun LibraryScreen(
             onShuffle = { r -> onShuffleCollection(r.id, r.kind) },
             onQueue = { r -> onQueueCollection(r.id, r.kind) },
             onToggleLike = { r -> onToggleLikeKind(r.id, r.kind) },
-            onDelete = { r -> onDeletePlaylist(r.id) },
+            onDelete = { deleting = it },
             onEditSmart = { r -> onEditSmart(r.id) },
-            onDeleteSmart = { r -> onDeleteSmart(r.id) },
+            onDeleteSmart = { deleting = it },
             onExport = { r -> onExportPlaylist(r.id, r.kind, r.title) },
             prompt = { prompt = it },
             folderOf = { id -> tree?.folderOf(id)?.id },
@@ -325,6 +327,9 @@ fun LibraryScreen(
         )
     }
     if (folderEdits != null) prompt?.let { FolderPromptDialog(it, tree, folderEdits) { prompt = null } }
+    deleting?.let { row ->
+        DeletePlaylistDialog(row.title, onDismiss = { deleting = null }) { if (row.kind == "smart") onDeleteSmart(row.id) else onDeletePlaylist(row.id) }
+    }
 
     Column(Modifier.fillMaxWidth().padding(top = topInset)) {
         // the stats run under the icons on their own line, so they fit without wrapping mid-phrase

@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -21,6 +23,7 @@ import org.junit.Test
 
 @OptIn(ExperimentalTestApi::class)
 class DetailMenuTest {
+    private var deletes = 0
     private val queued = mutableListOf<TrackSortOrder>()
 
     private fun playlist(test: ComposeUiTest.() -> Unit) = AccountEnvironment().use { environment ->
@@ -35,7 +38,7 @@ class DetailMenuTest {
                         onBack = {}, onPlayAll = { _, _ -> }, onShufflePlay = {}, onAddToQueue = { error("one song at a time") }, onAddAllToQueue = { queued += it },
                         onPlayNext = {}, onToggleLike = {}, onOpenDetail = { _, _ -> }, isItemLiked = false, onToggleItemLike = {},
                         downloadedIds = emptySet(), onDownload = {}, onRemoveDownload = {}, onDownloadAll = {}, onRemoveDownloads = {},
-                        onEditPlaylist = { _, _ -> true }, onDeletePlaylist = {}, collectionKey = "playlist:p2",
+                        onEditPlaylist = { _, _ -> true }, onDeletePlaylist = { deletes++ }, collectionKey = "playlist:p2",
                     )
                 }
             }
@@ -47,6 +50,21 @@ class DetailMenuTest {
         onAllNodesWithContentDescription(appString(R.string.text_more_4bab2d)).onFirst().performClick()
         onNodeWithText(item).performClick()
         waitForIdle()
+    }
+
+    @Test fun deletingFromThePageAsksForThePlaylistByNameFirst() = playlist {
+        val question = appString(R.string.text_delete_137cdc, "Late Night Drive")
+        choose(appString(R.string.text_delete_playlist_b55b18))
+        onNodeWithText(question).assertExists()
+        assertEquals(0, deletes)
+        onNodeWithText(appString(R.string.text_cancel_77dfd2)).performClick()
+        waitForIdle()
+        onAllNodesWithText(question).assertCountEquals(0)
+        assertEquals(0, deletes)
+        choose(appString(R.string.text_delete_playlist_b55b18))
+        onNodeWithText(appString(R.string.text_delete_f6fdbe)).performClick()
+        waitForIdle()
+        assertEquals(1, deletes)
     }
 
     @Test fun addingAllToTheQueueIsOneRequestForTheWholeList() = playlist {

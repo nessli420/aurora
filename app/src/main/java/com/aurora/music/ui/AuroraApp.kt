@@ -1560,7 +1560,10 @@ fun AuroraApp() {
                                 playlistHome = session?.typeLabel?.localizedMediaType() ?: "",
                                 onCreateSmart = { navController.navigate(Routes.smartEdit()) },
                                 onEditSmart = { id -> navController.navigate(Routes.smartEdit(id)) },
-                                onDeleteSmart = { id -> scope.launch { container.settingsStore.deleteSmartPlaylist(id) } },
+                                onDeleteSmart = { id -> scope.launch {
+                                    container.settingsStore.deleteSmartPlaylist(id)
+                                    if (librarySelection == "smart:$id") librarySelection = null
+                                } },
                                 onImportM3u = { showImport = true },
                                 onCreateWithAi = { navController.navigate(Routes.AI_PLAYLIST) { launchSingleTop = true } },
                                 onAiDj = openAiDj,
@@ -1582,8 +1585,10 @@ fun AuroraApp() {
                                 onQueueCollection = { id, kind -> queueCollection(kind, id) },
                                 onToggleLikeKind = { id, kind -> playerVM.toggleLike(id, kind) },
                                 onDeletePlaylist = { id -> scope.launch {
-                                    if (playlistMutation { container.repository.deletePlaylist(id) }) libraryVM.load()
-                                    else confirm(appString(R.string.playlist_delete_failed))
+                                    if (playlistMutation { container.repository.deletePlaylist(id) }) {
+                                        if (librarySelection == "playlist:$id") librarySelection = null
+                                        libraryVM.load()
+                                    } else confirm(appString(R.string.playlist_delete_failed))
                                 } },
                                 canDownload = !onlyDevice,
                                 pins = remember(pins, libraryState.playlists) { pins.current(libraryState.playlists, ::playlistCountLabel) },

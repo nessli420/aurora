@@ -37,6 +37,7 @@ class LibraryRowsTest {
     private var pins by mutableStateOf(emptyList<Pin>())
     private var page by mutableIntStateOf(PageLayout.CLASSIC)
     private val played = mutableListOf<String>()
+    private val deleted = mutableListOf<String>()
 
     private fun library(test: ComposeUiTest.() -> Unit) = AccountEnvironment().use { environment ->
         runSkikoComposeUiTest(size = Size(1180f, 1400f)) {
@@ -47,9 +48,9 @@ class LibraryRowsTest {
                         onFilter = { state = state.copy(filter = it) }, onSort = { state = state.copy(sort = it) }, onToggleLayout = {}, onOpenDrawer = {},
                         onPlayAll = { _, _ -> }, onAddToQueue = {}, onPlayNext = {}, onToggleLike = {}, onOpenDetail = { _, _ -> },
                         downloadedIds = emptySet(), onDownload = {}, onRemoveDownload = {}, onOpenSearch = {}, onCreatePlaylist = { _, _, _ -> true },
-                        onCreateSmart = {}, onEditSmart = {}, onDeleteSmart = {}, onImportM3u = {}, onExportPlaylist = { _, _, _ -> }, onOpenFolders = {},
+                        onCreateSmart = {}, onEditSmart = {}, onDeleteSmart = { deleted += "smart $it" }, onImportM3u = {}, onExportPlaylist = { _, _, _ -> }, onOpenFolders = {},
                         onPlayCollection = { id, _ -> played += id }, onShuffleCollection = { _, _ -> }, onQueueCollection = { _, _ -> },
-                        onToggleLikeKind = { _, _ -> }, onDeletePlaylist = {}, pins = pins,
+                        onToggleLikeKind = { _, _ -> }, onDeletePlaylist = { deleted += it }, pins = pins,
                     )
                 }
             }
@@ -85,6 +86,28 @@ class LibraryRowsTest {
             assertEquals("$shape played pin $pinned", emptyList<String>(), pinned - "x2")
             runOnIdle { pins = emptyList() }
         }
+    }
+
+    @Test fun deletingAPlaylistAsksForItByNameFirst() = library {
+        val delete = appString(R.string.text_delete_f6fdbe)
+        for (answer in listOf(appString(R.string.text_cancel_77dfd2), delete)) {
+            onNodeWithText("Late Night Drive").performMouseInput { rightClick() }
+            onNodeWithText(appString(R.string.text_delete_playlist_b55b18)).performClick()
+            onNodeWithText(appString(R.string.text_delete_137cdc, "Late Night Drive")).assertExists()
+            assertEquals(emptyList<String>(), deleted)
+            // the question keeps its playlist when the list moves behind it
+            runOnIdle { state = state.copy(playlists = state.playlists.reversed()) }
+            onNodeWithText(answer).performClick()
+        }
+        waitForIdle()
+        assertEquals(listOf("p2"), deleted)
+        onNodeWithText("Heavy rotation").performMouseInput { rightClick() }
+        onNodeWithText(delete).performClick()
+        onNodeWithText(appString(R.string.text_delete_137cdc, "Heavy rotation")).assertExists()
+        assertEquals(listOf("p2"), deleted)
+        onNodeWithText(delete).performClick()
+        waitForIdle()
+        assertEquals(listOf("p2", "smart smart-1"), deleted)
     }
 
     @Test fun anEntryListedTwiceIsShownOnce() = library {

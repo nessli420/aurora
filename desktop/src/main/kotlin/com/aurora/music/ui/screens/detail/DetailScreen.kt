@@ -133,6 +133,7 @@ import com.aurora.music.ui.components.SongListHeader
 import com.aurora.music.ui.components.FullPageButton
 import com.aurora.music.ui.components.HoverTooltip
 import com.aurora.music.ui.components.SongRow
+import com.aurora.music.ui.playlist.DeletePlaylistDialog
 import com.aurora.music.ui.playlist.playlistSuggestions
 import com.aurora.music.ui.layout.LocalPageGutter
 import com.aurora.music.ui.layout.PageMetrics
@@ -222,6 +223,7 @@ fun DetailScreen(
     val sortStore = com.aurora.music.desktop.ui.LocalDesktopContainer.current.settingsStore
     val sorts by sortStore.trackSorts.collectAsStateWithLifecycle(initialValue = null)
     val sortScope = androidx.compose.runtime.rememberCoroutineScope()
+    var confirmDelete by remember(collectionKey) { mutableStateOf(false) }
     var headerMenu by remember { mutableStateOf(false) }
     var showEdit by remember { mutableStateOf(false) }
     // the search comes back with the page as it was left; another collection in the same pane starts without one
@@ -408,7 +410,7 @@ fun DetailScreen(
                 )
                 if (isPlaylist && info.editable) {
                     DropdownMenuItem(text = { Text(appString(R.string.text_edit_playlist_1528d5)) }, onClick = { headerMenu = false; showEdit = true }, leadingIcon = { Icon(Icons.Filled.Edit, null) })
-                    DropdownMenuItem(text = { Text(appString(R.string.text_delete_playlist_b55b18)) }, onClick = { headerMenu = false; onDeletePlaylist() }, leadingIcon = { Icon(Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.error) })
+                    DropdownMenuItem(text = { Text(appString(R.string.text_delete_playlist_b55b18)) }, onClick = { headerMenu = false; confirmDelete = true }, leadingIcon = { Icon(Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.error) })
                 }
             }
         }
@@ -697,6 +699,7 @@ fun DetailScreen(
             onDismiss = { showEdit = false },
         )
     }
+    if (confirmDelete) DeletePlaylistDialog(info.title, onDismiss = { confirmDelete = false }, onDelete = onDeletePlaylist)
 }
 
 @Composable
