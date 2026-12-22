@@ -8,6 +8,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.aurora.music.AuroraApplication
 import com.aurora.music.data.RadioStation
+import com.aurora.music.data.customStation
 import com.aurora.music.data.observeInternetRadioStations
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -42,23 +43,14 @@ class RadioViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun addCustom(name: String, url: String) {
-        val clean = url.trim()
-        if (clean.isBlank()) return
-        val station = RadioStation(
-            uuid = "custom:${clean.hashCode()}",
-            name = name.trim().ifBlank { clean.toHttpHostOrUrl() },
-            streamUrl = clean,
-            tags = appString(R.string.text_custom_081ae3),
-            custom = true,
-        )
+    // false when the address is none a station could have
+    fun addCustom(name: String, url: String): Boolean {
+        val station = customStation(name, url, tags = appString(R.string.text_custom_081ae3)) ?: return false
         viewModelScope.launch { container.settingsStore.saveRadioStation(station) }
+        return true
     }
 
     fun registerPlay(station: RadioStation) {
         viewModelScope.launch { container.radioBrowser.registerClick(station.uuid) }
     }
-
-    private fun String.toHttpHostOrUrl(): String =
-        runCatching { android.net.Uri.parse(this).host ?: this }.getOrDefault(this)
 }

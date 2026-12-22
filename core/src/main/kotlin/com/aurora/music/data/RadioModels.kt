@@ -22,7 +22,8 @@ fun RadioStation.toSong(): Song = Song(
     album = "Internet Radio",
     artworkUrl = faviconUrl.orEmpty(),
     durationSec = 0,
-    streamUrl = streamUrl.orEmpty(),
+    // older versions saved a station as typed, often without its http://
+    streamUrl = streamUrl.orEmpty().let { radioStreamUrl(it) ?: it },
     accentArgb = accentArgbFor("radio:$uuid"),
 )
 

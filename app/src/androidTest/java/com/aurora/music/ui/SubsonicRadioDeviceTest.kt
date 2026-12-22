@@ -37,7 +37,12 @@ class SubsonicRadioDeviceTest {
     @Before fun setup() = fixture.keepTargetForegroundForAudioFocus()
     @After fun cleanup() = fixture.removeFixturesAndFinishActivity()
 
-    @Test fun tappingServerStationStartsLivePlayback() {
+    @Test fun tappingServerStationStartsLivePlayback() = stationPlays("/station.wav")
+
+    // what many stations hand out: a small file that names the stream
+    @Test fun aStationPublishedAsAPlaylistFilePlaysItsStream() = stationPlays("/listen.pls")
+
+    private fun stationPlays(published: String) {
         val app = instrumentation.targetContext.applicationContext as AuroraApplication
         val container = app.container
         val store = container.settingsStore
@@ -58,10 +63,12 @@ class SubsonicRadioDeviceTest {
                         return MockResponse().setHeader("Content-Type", "audio/wav")
                             .setChunkedBody(Buffer().write(audio), 16_384)
                     }
+                    if (url.encodedPath == "/listen.pls") return MockResponse().setHeader("Content-Type", "audio/x-scpls")
+                        .setBody("[playlist]\nNumberOfEntries=1\nFile1=$streamUrl\nTitle1=$stationName\nLength1=-1\nVersion=2\n")
                     val payload = if (url.encodedPath == "/music/rest/getInternetRadioStations.view") {
                         if (url.queryParameter("u") != session.username || url.queryParameter("t") != session.token)
                             return MockResponse().setResponseCode(401)
-                        ""","internetRadioStations":{"internetRadioStation":[{"id":"55","name":"$stationName","streamUrl":"$streamUrl"}]}"""
+                        ""","internetRadioStations":{"internetRadioStation":[{"id":"55","name":"$stationName","streamUrl":"${server.url(published)}"}]}"""
                     } else ""
                     return MockResponse().setHeader("Content-Type", "application/json")
                         .setBody("""{"subsonic-response":{"status":"ok","version":"1.16.1"$payload}}""")

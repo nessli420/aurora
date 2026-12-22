@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="radio_address_invalid">"웹 주소를 입력하세요(예: https://example.com/stream)."</string>
+</resources>

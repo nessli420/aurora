@@ -206,7 +206,7 @@ fun RadioScreen(
 
     if (showAdd) {
         AddStreamDialog(
-            onAdd = { name, url -> vm.addCustom(name, url); showAdd = false },
+            onAdd = { name, url -> vm.addCustom(name, url).also { added -> if (added) showAdd = false } },
             onDismiss = { showAdd = false },
         )
     }
@@ -265,9 +265,10 @@ private fun StationRow(
 }
 
 @Composable
-private fun AddStreamDialog(onAdd: (String, String) -> Unit, onDismiss: () -> Unit) {
+private fun AddStreamDialog(onAdd: (String, String) -> Boolean, onDismiss: () -> Unit) {
     var name by remember { mutableStateOf("") }
     var url by remember { mutableStateOf("") }
+    var refused by remember { mutableStateOf(false) }
     AlertDialog(containerColor = com.aurora.music.ui.theme.solidColors().surfaceContainerHigh, 
         onDismissRequest = onDismiss,
         title = { Text(appString(R.string.text_add_radio_stream_48fecc), fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis) },
@@ -275,10 +276,11 @@ private fun AddStreamDialog(onAdd: (String, String) -> Unit, onDismiss: () -> Un
             Column {
                 OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(appString(R.string.text_name_optional_9c9f03)) }, singleLine = true)
                 Spacer(Modifier.height(10.dp))
-                OutlinedTextField(value = url, onValueChange = { url = it }, label = { Text(appString(R.string.text_stream_url_e25c5b)) }, singleLine = true, placeholder = { Text("https://…") })
+                OutlinedTextField(value = url, onValueChange = { url = it; refused = false }, label = { Text(appString(R.string.text_stream_url_e25c5b)) }, singleLine = true, placeholder = { Text("https://…") },
+                    isError = refused, supportingText = if (refused) ({ Text(appString(R.string.radio_address_invalid)) }) else null)
             }
         },
-        confirmButton = { TextButton(onClick = { if (url.isNotBlank()) onAdd(name, url) }, enabled = url.isNotBlank()) { Text(appString(R.string.text_add_61cc55)) } },
+        confirmButton = { TextButton(onClick = { refused = !onAdd(name, url) }, enabled = url.isNotBlank()) { Text(appString(R.string.text_add_61cc55)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(appString(R.string.text_cancel_77dfd2)) } },
     )
 }

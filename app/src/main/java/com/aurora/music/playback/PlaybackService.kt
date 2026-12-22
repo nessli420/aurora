@@ -24,6 +24,8 @@ import com.aurora.music.data.SignalPath
 import com.aurora.music.data.SignalPathFacts
 import com.aurora.music.data.PlaybackPathKind
 import com.aurora.music.data.buildSignalPath
+import com.aurora.music.data.isRadioList
+import com.aurora.music.data.radioStream
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.CoroutineScope
@@ -175,6 +177,7 @@ class PlaybackService : MediaLibraryService() {
                     ?: throw YoutubeStreamException("This YouTube stream is unavailable. Please try again.")
                 dataSpec.withUri(android.net.Uri.parse(real))
             } else if (uri.scheme == "aurora-extension") dataSpec.withUri(container.extensions.resolve(uri))
+            else if (isRadioList(uri.toString())) dataSpec.withUri(android.net.Uri.parse(container.http.radioStream(uri.toString())))
             else cueSource(uri).let { if (it == uri) dataSpec else dataSpec.withUri(it) }
         }
         val resolvedDataSourceFactory = androidx.media3.datasource.ResolvingDataSource.Factory(

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="radio_address_invalid">"\u2067کوئی ویب پتہ درج کریں، جیسے https://example.com/stream\u2069"</string>
+</resources>

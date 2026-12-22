@@ -36,6 +36,8 @@ import com.aurora.music.data.artwork.ArtworkRepository
 import com.aurora.music.data.artwork.ArtworkUrls
 import com.aurora.music.data.container.BackendFactory
 import com.aurora.music.data.container.SessionCoordinator
+import com.aurora.music.data.isRadio
+import com.aurora.music.data.radioStream
 import com.aurora.music.data.remote.ArtistInfoClient
 import com.aurora.music.data.remote.AuroraHttp
 import com.aurora.music.data.remote.ClientInfo
@@ -221,6 +223,7 @@ class DesktopContainer(
         val url = song.streamUrl.trim()
         return when {
             AudiobookshelfMediaAccess.marked(url) -> audioCache.authenticatedStream(url)
+            song.isRadio() -> com.aurora.music.desktop.audio.StreamResolver.Default.resolve(song.copy(streamUrl = http.radioStream(url)))
             url.startsWith("aurora-yt:") -> runBlocking {
                 soundcloudStandIn.play(song, { youtubeResolver.resolveSentinel(url)
                     ?.let { com.aurora.music.desktop.audio.ResolvedStream(it, userAgent = com.aurora.music.desktop.youtube.YoutubeResolver.USER_AGENT) } },

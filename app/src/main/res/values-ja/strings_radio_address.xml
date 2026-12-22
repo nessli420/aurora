@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="radio_address_invalid">"ウェブアドレスを入力してください（例: https://example.com/stream）。"</string>
+</resources>
