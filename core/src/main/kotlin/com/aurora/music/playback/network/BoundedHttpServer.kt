@@ -110,7 +110,8 @@ class BoundedHttpServer(
                     socket.soTimeout = minOf(requestTimeoutMillis, 5_000).toInt()
                     val request = readRequest(socket)
                     watch.allow(requestTimeoutMillis)
-                    val response = try { handler(request) } catch (_: Exception) { HttpResponse(500) }
+                    // an error, such as running out of memory, would end the whole app on android
+                    val response = try { handler(request) } catch (_: Throwable) { HttpResponse(500) }
                     watch.allow(replyIdleMillis, response.needed)
                     writeResponse(watch.output(socket.getOutputStream()), response, request.method == "HEAD")
                 } catch (error: InvalidRequest) {

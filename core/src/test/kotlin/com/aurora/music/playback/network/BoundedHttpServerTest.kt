@@ -62,6 +62,16 @@ class BoundedHttpServerTest {
         }
     }
 
+    @Test fun anErrorWhileAnsweringIsAnsweredToo() {
+        BoundedHttpServer(handler = { throw StackOverflowError() }).use { server ->
+            server.start(loopback)
+            repeat(2) {
+                val answer = connect(server.port).use { it.getOutputStream().write(get); it.getInputStream().readBytes() }
+                assertTrue(String(answer).startsWith("HTTP/1.1 500"))
+            }
+        }
+    }
+
     @Test fun oneDeviceCannotTakeEveryWorker() {
         val entered = CountDownLatch(2)
         val release = CountDownLatch(1)
