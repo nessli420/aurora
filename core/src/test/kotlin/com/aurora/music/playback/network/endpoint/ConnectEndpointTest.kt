@@ -62,6 +62,7 @@ class ConnectEndpointTest {
                 is ConnectCommand.Volume -> state.copy(volume = command.value)
                 is ConnectCommand.Shuffle -> state.copy(shuffle = command.value)
                 is ConnectCommand.Play -> state.copy(queue = command.tracks, index = command.index, playing = command.playing)
+                ConnectCommand.Stop -> state.copy(queue = emptyList(), index = 0, playing = false)
                 else -> state
             }
         }
@@ -372,6 +373,48 @@ class ConnectEndpointTest {
                 assertEquals(songs, queue)
             }
         } finally { scope.cancel(); server.stop() }
+    }
+
+    @Test fun aLongListHoldsNothingUp() = runBlocking {
+        val scope = CoroutineScope(coroutineContext + SupervisorJob())
+        val kitchen = Room("Kitchen")
+        fun songs(name: String, count: Int) = List(count) { ConnectTrack("$name$it", "Song") }
+        fun done() = kitchen.host.executed.map { command -> when (command) {
+            is ConnectCommand.Add -> "${command.tracks.first().id} at ${command.index}"
+            is ConnectCommand.Play -> "play ${command.tracks.first().id}"
+            else -> command.toString()
+        } }.also { kitchen.host.executed.clear() }
+        try {
+            ConnectSession(kitchen.paired, scope).use { session ->
+                fun start(command: ConnectCommand) = async(start = CoroutineStart.UNDISPATCHED) { session.send(command) }
+                withTimeout(15_000) { session.status.first { it != null } }
+                // a pause comes between two pages, a new pick ends the rest and what waited behind it
+                val waiting = listOf(start(ConnectCommand.Add(songs("a", 1_200), -1)), start(ConnectCommand.Add(songs("b", 600), -1)))
+                assertTrue(session.send(ConnectCommand.Playing(false)))
+                assertTrue(session.send(ConnectCommand.Play(songs("x", 3), 0, 0, true)))
+                assertEquals(listOf(true, false), waiting.map { it.await() })
+                assertEquals(null, session.error.value)
+                assertEquals(listOf("a0 at -1", "Playing(value=false)", "a500 at -1", "play x0"), done())
+                // two lists follow each other
+                listOf(start(ConnectCommand.Add(songs("c", 600), -1)), start(ConnectCommand.Add(songs("d", 600), -1))).forEach { assertTrue(it.await()) }
+                assertEquals(listOf("c0 at -1", "c500 at -1", "d0 at -1", "d500 at -1"), done())
+                // what plays next stays next when somebody skips
+                val next = start(ConnectCommand.Add(songs("e", 600), 1))
+                assertTrue(session.send(ConnectCommand.Jump(1)))
+                assertTrue(next.await())
+                assertEquals(listOf("e500 at 1", "Jump(index=1)", "e0 at 2"), done())
+                // the rest would start the music again after a stop
+                val stopped = start(ConnectCommand.Add(songs("f", 600), -1))
+                assertTrue(session.send(ConnectCommand.Stop))
+                assertTrue(stopped.await())
+                assertEquals(listOf("f0 at -1", "Stop"), done())
+                // and a song picked while the device still looks for an album comes after the right one
+                val album = start(ConnectCommand.Play(songs("g", 9), 4, 0, true))
+                assertTrue(session.send(ConnectCommand.Add(songs("h", 1), 1)))
+                assertTrue(album.await())
+                assertEquals(listOf("play g0", "h0 at 5"), done())
+            }
+        } finally { scope.cancel(); kitchen.close() }
     }
 
     @Test fun playbackMovesStraightFromOneDeviceToTheNext() = runBlocking {

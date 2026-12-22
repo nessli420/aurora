@@ -42,6 +42,9 @@ class ConnectSession(
     @Volatile private var tag: String? = null
     @Volatile private var commands = 0L
     private val sending = Mutex()
+    private val adding = Mutex()
+    // counts the new queues asked for, because songs still being added were meant for the one before
+    @Volatile private var queues = 0
     // the device the music is still on, until this one has it
     @Volatile private var origin: ConnectSession? = null
     private val job: Job = scope.launch { poll() }
@@ -86,22 +89,35 @@ class ConnectSession(
 
     // goes on when the player that asked for it is gone, so its answer still counts when the music moves to another device
     suspend fun send(command: ConnectCommand): Boolean = scope.async(start = CoroutineStart.UNDISPATCHED) {
-        sending.withLock { if (command is ConnectCommand.Add) addLocked(command) else sendLocked(command) }
+        if (command is ConnectCommand.Play || command is ConnectCommand.Clear) queues++
+        if (command is ConnectCommand.Add) add(command) else sending.withLock { sendLocked(command) }
     }.await()
 
-    // a device refuses more than a page at once; with a place in the queue the last page goes first, because the next one lands before it
-    private suspend fun addLocked(command: ConnectCommand.Add): Boolean {
-        val pages = command.tracks.chunked(CONNECT_MAX_TRACKS)
-        // an idle device starts with the first page it gets, so there the others follow it
-        val index = if (mutableStatus.value?.queue?.isEmpty() == true) -1 else command.index
-        var added = false
-        for (page in if (index < 0) pages else pages.asReversed()) {
-            if (sendLocked(ConnectCommand.Add(page, index))) added = true
-            else if (errorCode != "not_available") return false
+    // a device refuses more than a page at once and needs seconds to find its songs, so pause and the like get through between two pages;
+    // with a place in the queue the last page goes first, because the next one lands before it
+    private suspend fun add(command: ConnectCommand.Add): Boolean {
+        val queue = queues
+        val next = mutableStatus.value?.let { command.index == it.index + 1 } == true
+        return adding.withLock {
+            val pages = ArrayDeque(command.tracks.chunked(CONNECT_MAX_TRACKS))
+            var append = command.index < 0
+            var added = false
+            while (pages.isNotEmpty()) sending.withLock {
+                val there = mutableStatus.value
+                val idle = there?.queue?.isEmpty() == true
+                // stopped over there meanwhile, and another page would start the music again
+                if (queue != queues || added && idle) return added
+                // an idle device starts with the first page it gets, so there the others follow it
+                if (idle) append = true
+                // what comes next stays next when the song over there changes meanwhile
+                val index = if (append) -1 else there?.takeIf { next }?.let { it.index + 1 } ?: command.index
+                if (sendLocked(ConnectCommand.Add(if (append) pages.removeFirst() else pages.removeLast(), index))) added = true
+                else if (errorCode != "not_available") return false
+            }
+            // songs missing over there are only worth a word when none of them could be added
+            if (added) { errorCode = null; mutableError.value = null }
+            added
         }
-        // songs missing over there are only worth a word when none of them could be added
-        if (added) { errorCode = null; mutableError.value = null }
-        return added
     }
 
     private suspend fun sendLocked(command: ConnectCommand): Boolean = try {
@@ -158,6 +174,7 @@ class ConnectSession(
         val window = songs.subList(from, minOf(songs.size, from + 500))
         val command = ConnectCommand.Play(window.map(ConnectTrack::of), start - from, 0, true)
         scope.launch {
+            queues++
             sending.withLock {
                 if (sendLocked(command) && shuffle) sendLocked(ConnectCommand.Shuffle(true))
             }

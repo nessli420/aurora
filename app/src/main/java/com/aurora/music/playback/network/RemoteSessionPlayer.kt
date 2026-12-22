@@ -125,6 +125,8 @@ class RemoteSessionPlayer(private val context: Context, val session: ConnectSess
                 session.problem()?.let { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_LONG).show() }
             done.set(null)
         }
+        // this player stands still until then, and a long list can take minutes to get over there
+        if (command is ConnectCommand.Add) scope.launch { delay(5_000); done.set(null) }
         return done
     }
 
