@@ -73,6 +73,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import com.aurora.music.playback.network.problem
@@ -1142,8 +1143,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 }
             } catch (failed: Exception) {
-                // running out of time is a cancellation too, but not one the listener asked for
-                if (failed is CancellationException && failed !is kotlinx.coroutines.TimeoutCancellationException) throw failed
+                // taking too long is a failure like any other, a newer request ends this one in silence
+                if (failed is CancellationException && failed !is TimeoutCancellationException) throw failed
                 android.widget.Toast.makeText(getApplication(), appString(R.string.text_couldn_t_play_this_search_a68a3a), android.widget.Toast.LENGTH_SHORT).show()
             }
         }
