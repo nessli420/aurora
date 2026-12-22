@@ -145,7 +145,7 @@ class DownloadManager(
         var transfers = 0
         var hasPlaylistManifest = false
     }
-    private class PendingSong(val owner: DownloadOwner, var source: MediaBackend?) {
+    private class PendingSong(val owner: DownloadOwner, val request: DownloadRequest, var source: MediaBackend?) {
         val requestedBy = mutableSetOf<String?>() // null is an individual track request
         val batches = mutableSetOf<OfflineBatch>()
         lateinit var job: Job
@@ -540,10 +540,10 @@ class DownloadManager(
                 if (extension || cached) null else source?.let { it::downloadUrl } ?: downloadUrlResolverProvider(),
             )
         }.getOrElse { setState(song.id, DownloadState.Failed); return false }
-        val pending = PendingSong(owner, source).apply { claim(collectionId, batch, song.liked) }
+        val pending = PendingSong(owner, request, source).apply { claim(collectionId, batch, song.liked) }
         pendingSongs[song.id] = pending
         setState(song.id, DownloadState.Queued)
-        pending.job = scope.launch { downloadGate.withPermit { doDownload(song.copy(playbackSource = identity), request, pending) } }
+        pending.job = scope.launch { downloadGate.withPermit { doDownload(song.copy(playbackSource = identity), pending) } }
         return true
     }
 
@@ -599,8 +599,15 @@ class DownloadManager(
         return kept.any { owned(it) != null }
     }
 
-    fun clearAll() {
-        removeDownloads(_downloads.value.keys.toList())
+    // all downloads or those of one server, together with what is still on its way
+    @Synchronized
+    fun clearAll(serverId: String? = null) {
+        fun String?.goes() = serverId == null || orEmpty() == serverId
+        batches.keys.filter { serverId == null || accountServer(it.account) == serverId }.forEach(::stopOfflineBatch)
+        pendingCollections.values.removeAll { it.owner.serverId.goes() }
+        cancelSongs(pendingSongs.filterValues { it.request.serverId.goes() }.keys.toList())
+        _collections.value.filter { it.serverId.goes() }.forEach { removeCollection(it) }
+        removeDownloads(_downloads.value.values.filter { it.serverId.goes() }.map { it.id })
     }
 
     fun totalBytes(): Long = _downloads.value.values.sumOf {
@@ -618,7 +625,8 @@ class DownloadManager(
         pending.batches.forEach { batch -> batch.transfers--; finishBatchIfIdle(batch) }
     }
 
-    private suspend fun doDownload(song: Song, request: DownloadRequest, pending: PendingSong) {
+    private suspend fun doDownload(song: Song, pending: PendingSong) {
+        val request = pending.request
         synchronized(this) {
             if (pendingSongs[song.id] !== pending) return
             // Network, account or power settings may have changed while waiting for a transfer slot.

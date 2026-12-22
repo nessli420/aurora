@@ -41,6 +41,18 @@ class PlaylistAutoDownloadRefreshTest {
         assertEquals(1, pageReads)
     }
 
+    @Test fun deletingDownloadsSwitchesOffThePlaylistsThatWouldBringThemBack() {
+        val playlists = setOf(
+            AutoDownloadPlaylist(session.accountKey(), "a"),
+            AutoDownloadPlaylist(Session("https://plex.example", "Home", "", "token", ServerType.PLEX, "7").accountKey(), "b"),
+            AutoDownloadPlaylist(Session("https://open.spotify.com", "Anna", "", "token", ServerType.SPOTIFY, "anna").accountKey(), "c"))
+        assertEquals(setOf("a", "b", "c"), autoDownloadsOf(playlists, null).map { it.id }.toSet())
+        assertEquals(listOf("a"), autoDownloadsOf(playlists, "https://server.example").map { it.id })
+        assertEquals(listOf("b"), autoDownloadsOf(playlists, "https://plex.example").map { it.id })
+        assertEquals(listOf("c"), autoDownloadsOf(playlists, "https://open.spotify.com").map { it.id })
+        assertTrue(autoDownloadsOf(playlists, "https://other.example").isEmpty())
+    }
+
     @Test fun accountSwitchOfflineAndOptOutDuringRefreshLeaveTheSavedPlaylistUntouched() = runBlocking {
         val original = source()
         var active: MediaBackend? = original

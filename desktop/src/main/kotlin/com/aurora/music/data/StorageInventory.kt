@@ -5,6 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -87,9 +88,10 @@ class StorageInventory(private val container: DesktopContainer) {
     }
 
     suspend fun removeDownloads(serverId: String? = null) = withContext(Dispatchers.IO) {
-        val manager = container.downloadManager
-        manager.collections.value.filter { serverId == null || it.serverId.orEmpty() == serverId }.forEach { manager.removeCollection(it) }
-        manager.removeDownloads(manager.downloads.value.values.filter { serverId == null || it.serverId.orEmpty() == serverId }.map { it.id })
+        // switched off first, or the next refresh would bring the playlists back
+        val settings = container.settingsStore
+        autoDownloadsOf(settings.autoDownloadPlaylists.first(), serverId).forEach { settings.setPlaylistAutoDownload(it.account, it.id, false) }
+        container.downloadManager.clearAll(serverId)
     }
 
     suspend fun clearArtwork() {

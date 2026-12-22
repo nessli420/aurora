@@ -181,6 +181,40 @@ class PlaylistDownloadTest {
         assertEquals(setOf("other"), manager.downloads.value.keys)
     }
 
+    @Test fun removingAllDownloadsOfAServerEndsWhatIsOnItsWay() = runBlocking {
+        val active = CountDownLatch(1)
+        val proceed = CountDownLatch(1)
+        val opened = CopyOnWriteArrayList<String>()
+        var server = "https://one.example"
+        val dir = folder.newFolder()
+        val manager = DownloadManager(dir, { it }, { uri ->
+            opened += uri.substringAfterLast('/')
+            active.countDown()
+            check(proceed.await(5, TimeUnit.SECONDS))
+            uri.byteInputStream()
+        }, currentServerIdProvider = { server })
+        fun songs(vararg ids: String) = ids.map { Song(it, it, "Artist", "", "", 100, streamUrl = "file://fixture/$it") }
+        try {
+            assertTrue(manager.downloadAll(songs("a", "b", "c", "d", "e")))
+            assertTrue(manager.downloadCollection("p", "playlist", "P", "", "", songs("e", "f")))
+            server = "https://two.example"
+            assertTrue(manager.downloadSong(songs("kept").single()))
+            assertTrue(active.await(5, TimeUnit.SECONDS))
+            manager.clearAll("https://one.example")
+            assertEquals(setOf("kept"), manager.states.value.keys)
+            assertTrue(manager.collections.value.isEmpty())
+        } finally {
+            proceed.countDown()
+        }
+        manager.awaitState("kept", DownloadState.Done)
+        Thread.sleep(200)
+        assertEquals(setOf("kept"), manager.downloads.value.keys)
+        assertTrue(opened.size <= 4)
+        manager.clearAll()
+        assertTrue(manager.downloads.value.isEmpty())
+        assertTrue(dir.walk().none { it.extension == "audio" })
+    }
+
     @Test fun removingCollectionsWhileCopiesFinishCannotRestoreThemOrTheirExclusiveTrack() = runBlocking {
         val started = CountDownLatch(2)
         val proceed = CountDownLatch(1)

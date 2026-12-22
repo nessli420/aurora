@@ -17,6 +17,13 @@ import kotlinx.coroutines.sync.withLock
 
 data class AutoDownloadPlaylist(val account: String, val id: String)
 
+// the server in an account key
+internal fun accountServer(account: String): String = account.split('|').getOrElse(1) { "" }
+
+// these would fill the storage again after the downloads of one server, or of all, were deleted
+fun autoDownloadsOf(playlists: Set<AutoDownloadPlaylist>, serverId: String?): List<AutoDownloadPlaylist> =
+    playlists.filter { serverId == null || accountServer(it.account) == serverId }
+
 class PlaylistAutoDownloads(
     scope: CoroutineScope,
     private val settings: CollectionSettings,

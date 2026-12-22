@@ -314,6 +314,17 @@ class DesktopContainerTest {
         }
     }
 
+    @Test fun deletingDownloadsAlsoEndsTheAutomaticOnes() = container {
+        sessionReady.await { it != null }
+        val spotify = Session("https://open.spotify.com", "Maren", "", "token", ServerType.SPOTIFY, "maren")
+        settingsStore.setPlaylistAutoDownload(subsonic.accountKey(), "p1", true)
+        settingsStore.setPlaylistAutoDownload(spotify.accountKey(), "p2", true)
+        storage.removeDownloads(subsonic.server)
+        assertEquals(listOf("p2"), settingsStore.autoDownloadPlaylists.first().map { it.id })
+        storage.removeDownloads()
+        assertTrue(settingsStore.autoDownloadPlaylists.first().isEmpty())
+    }
+
     @Test fun backupRestoresProfileAndHistory() = container {
         settingsStore.setLocalProfile(LocalProfile("Maren"))
         playHistory.record(Song("s1", "Midnight Bloom", "Lunar Tide", "Nocturne", "", 214), 1_000L)
