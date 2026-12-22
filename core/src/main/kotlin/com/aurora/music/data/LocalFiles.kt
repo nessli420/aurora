@@ -30,6 +30,8 @@ internal suspend fun LocalCatalog.idNow(saved: Song): String {
     if (saved.playbackSource?.source != RuleSource.LOCAL_FILE) return saved.id
     ensureLoaded()
     val id = stripMergeNamespace(saved.id)
+    // asked for every song of a mix, and the search goes through the whole library
+    if (saved.path.isNotEmpty() && song(id)?.path == saved.path) return saved.id
     val moved = withContext(Dispatchers.Default) { LocalFiles.moved(mapOf(id to LocalFiles.of(saved)), songs) }
     return saved.id.removeSuffix(id) + (moved[id] ?: id)
 }

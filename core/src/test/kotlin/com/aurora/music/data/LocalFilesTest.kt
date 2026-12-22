@@ -203,4 +203,13 @@ class LocalFilesTest {
         // a server's song with the same number is that server's
         assertEquals("12", device.idNow(song("12", "A")))
     }
+
+    @Test fun aSongOfAMixThatIsStillInItsPlaceIsNotSearchedFor() = runBlocking {
+        val saved = song("12", "A").copy(playbackSource = PlaybackSourceIdentity.fromSession(Session.local(), ""))
+        val device = object : LocalCatalog by NoDeviceFiles {
+            override val songs: List<Song> get() = error("The whole library, for every song of a mix")
+            override fun song(id: String) = saved
+        }
+        assertEquals("12", device.idNow(saved))
+    }
 }
