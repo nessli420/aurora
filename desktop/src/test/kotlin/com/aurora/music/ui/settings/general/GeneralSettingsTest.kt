@@ -44,6 +44,7 @@ import com.aurora.music.ui.screens.settings.AccountsScreen
 import com.aurora.music.ui.screens.settings.AppearanceScreen
 import com.aurora.music.ui.screens.settings.AudioOutputSettingsScreen
 import com.aurora.music.ui.screens.settings.BackupScreen
+import com.aurora.music.ui.screens.settings.FolderRow
 import com.aurora.music.ui.screens.settings.IntegrationsSettingsScreen
 import com.aurora.music.ui.screens.settings.LanguageSettingsScreen
 import com.aurora.music.ui.screens.settings.LastfmIntegrationScreen
@@ -70,6 +71,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import javax.swing.SwingUtilities
 import kotlin.io.path.createTempDirectory
 
 class GeneralSettingsTest {
@@ -307,6 +312,23 @@ class GeneralSettingsTest {
                 }
             }
         } finally { music.deleteRecursively() }
+    }
+
+    @Test fun aFolderOnADriveThatDoesNotAnswerHoldsNothingUp() {
+        val onTheUiThread = CompletableFuture<Boolean>()
+        val answer = CountDownLatch(1)
+        GeneralSettingsScene("folder-row", height = 120) {
+            FolderRow("Z:/Music", isFolder = {
+                onTheUiThread.complete(SwingUtilities.isEventDispatchThread())
+                answer.await(10, TimeUnit.SECONDS)
+                false
+            }) {}
+        }.use { scene ->
+            assertFalse(onTheUiThread.get(10, TimeUnit.SECONDS))
+            val waiting = scene.settle(200)
+            answer.countDown()
+            assertTrue("the missing folder never turned red", scene.settle(600).differsFrom(waiting))
+        }
     }
 
     @Test fun audioOutputDrivesDeviceExclusiveAndBuffer() {

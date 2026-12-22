@@ -42,6 +42,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -59,7 +61,9 @@ import com.aurora.music.data.ServerType
 import com.aurora.music.data.accountKey
 import com.aurora.music.desktop.ui.FilePickers
 import com.aurora.music.desktop.ui.LocalDesktopContainer
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import com.aurora.music.ui.theme.Motion
 
@@ -112,8 +116,10 @@ fun SourcesSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onA
             item {
                 SettingsGroup {
                     folders.forEach { path ->
-                        FolderRow(path) { scope.launch { container.desktopSettings.removeMusicFolder(path) } }
-                        SettingsRowDivider()
+                        key(path) {
+                            FolderRow(path) { scope.launch { container.desktopSettings.removeMusicFolder(path) } }
+                            SettingsRowDivider()
+                        }
                     }
                     SettingsNavRow(Icons.Filled.CreateNewFolder, appString(R.string.text_add_music_folder_a083d8),
                         subtitle = if (folders.isEmpty()) appString(R.string.text_choose_where_your_music_lives_on_this_pc_876bd8) else null, onClick = ::addFolder)
@@ -255,8 +261,9 @@ internal fun List<String>.swapped(a: Int, b: Int): List<String> {
 }
 
 @Composable
-private fun FolderRow(path: String, onRemove: () -> Unit) {
-    val missing = remember(path) { !File(path).isDirectory }
+internal fun FolderRow(path: String, isFolder: (File) -> Boolean = File::isDirectory, onRemove: () -> Unit) {
+    // a network drive that is switched off can take many seconds to say no
+    val missing by produceState(false, path) { value = withContext(Dispatchers.IO) { !isFolder(File(path)) } }
     Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Filled.Folder, null, tint = if (missing) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(16.dp))

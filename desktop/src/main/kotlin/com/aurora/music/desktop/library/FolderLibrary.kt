@@ -139,7 +139,7 @@ class FolderLibrary(
         val known = previous.associateBy { key(it.path) }
         _scan.value = LibraryScan(running = true)
         try {
-            val (available, missing) = roots.partition { File(it).isDirectory }
+            val (available, missing) = withContext(Dispatchers.IO) { roots.partition { File(it).isDirectory } }
             val sheets = ArrayList<File>()
             val files = withContext(Dispatchers.IO) { available.flatMap { audioFiles(it, sheets) }.distinctBy { key(it.first.path) } }
             val foundCues = withContext(Dispatchers.IO) {
