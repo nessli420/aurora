@@ -240,6 +240,27 @@ class YouTubeMusicBackendTest {
         assertEquals(setOf("zyxwvutsrqp"), backend.likedSongIds(listOf("zyxwvutsrqp")))
     }
 
+    @Test fun exploreFailsOnlyWhenNoneOfItsPagesLoads() = runBlocking {
+        val shelf = """{"musicCarouselShelfRenderer":{"header":{"musicCarouselShelfBasicHeaderRenderer":{"title":{"runs":[{"text":"New albums"}]}}},"contents":[${track()}]}}"""
+        val backend = YouTubeMusicBackend(session, YouTubeMusicTransport { _, body ->
+            if (body.string("browseId") != "FEmusic_new_releases") throw IOException("no connection")
+            parsed("""{"sectionListRenderer":{"contents":[$shelf]}}""")
+        })
+        assertEquals(listOf("New albums"), backend.explore().sections.map { it.title })
+        try { YouTubeMusicBackend(session, YouTubeMusicTransport { _, _ -> throw IOException("no connection") }).explore(); fail("An empty page passed for Explore") }
+        catch (e: IOException) { assertEquals("no connection", e.message) }
+    }
+
+    @Test fun exploreFailsOfflineInsteadOfShowingAnEmptyPage() {
+        val directory = java.nio.file.Files.createTempDirectory("aurora-explore-").toFile()
+        try {
+            val source = YouTubeMusicBackend(session, YouTubeMusicTransport { _, _ -> error("Asked while offline") })
+            val offline = MusicRepository({ source }, DownloadManager(directory, { it }, { null }), offlineProvider = { true })
+            assertThrows(IOException::class.java) { runBlocking { offline.explore() } }
+            assertThrows(IOException::class.java) { runBlocking { offline.exploreCategory("mood") } }
+        } finally { directory.deleteRecursively() }
+    }
+
     @Test fun expiredAccountReportsFailureWithoutCrashingScreenOrPretendingToSave() = runBlocking {
         val errors = mutableListOf<String>()
         val backend = ReportingMediaBackend(YouTubeMusicBackend(session, YouTubeMusicTransport { _, _ -> throw MediaAccountExpiredException() }), errors::add)

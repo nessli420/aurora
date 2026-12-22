@@ -6,8 +6,10 @@ import com.aurora.music.util.accentArgbFor
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -137,15 +139,19 @@ class YouTubeMusicBackend(
     override val supportsExplore: Boolean get() = true
 
     override suspend fun explore(): ExploreData = coroutineScope {
-        suspend fun page(id: String) = runCatching { browse(id) }.getOrNull()
+        suspend fun page(id: String) = try { Result.success(browse(id)) }
+            catch (e: CancellationException) { throw e }
+            catch (e: Exception) { Result.failure(e) }
         val releases = async { page("FEmusic_new_releases") }
         val charts = async { page("FEmusic_charts") }
         val explore = async { page("FEmusic_explore") }
         val moods = async { page("FEmusic_moods_and_genres") }
-        val pages = listOfNotNull(releases.await(), charts.await(), explore.await())
+        val answers = awaitAll(releases, charts, explore, moods)
+        if (answers.all { it.isFailure }) answers.first().getOrThrow()
+        val pages = answers.dropLast(1).mapNotNull { it.getOrNull() }
         pages.forEach { remember(parse(it)) }
         val sections = pages.flatMap { shelves(it).sections }.distinctBy { it.id }
-        ExploreData(moods.await()?.let(YouTubeMusicParser::categories).orEmpty(), sections)
+        ExploreData(answers.last().getOrNull()?.let(YouTubeMusicParser::categories).orEmpty(), sections)
     }
 
     override suspend fun exploreCategory(params: String): HomeData =

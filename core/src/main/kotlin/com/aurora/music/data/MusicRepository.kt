@@ -425,13 +425,15 @@ class MusicRepository(
     suspend fun canMirrorPlays(): Boolean = !offline && backend?.canMirrorPlays() == true
 
     suspend fun explore(): ExploreData = withContext(mapping) {
-        val source = backend?.takeIf { !offline } ?: return@withContext ExploreData()
+        if (offline) throw java.io.IOException("Offline")
+        val source = backend ?: return@withContext ExploreData()
         val data = source.explore()
         data.copy(sections = tagHome(HomeData(sections = data.sections), source).sections)
     }
 
     suspend fun exploreCategory(params: String): HomeData = withContext(mapping) {
-        val source = backend?.takeIf { !offline } ?: return@withContext HomeData()
+        if (offline) throw java.io.IOException("Offline")
+        val source = backend ?: return@withContext HomeData()
         tagHome(source.exploreCategory(params), source)
     }
 
