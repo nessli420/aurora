@@ -14,7 +14,10 @@ import androidx.compose.ui.input.pointer.PointerButtons
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.aurora.music.data.UiPrefs
 import com.aurora.music.desktop.DesktopContainer
 import com.aurora.music.desktop.platform.DesktopPaths
@@ -91,11 +94,13 @@ internal class BrowseScene(
     private val lifecycle = object : LifecycleOwner {
         override val lifecycle = LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.RESUMED }
     }
+    private val models = object : ViewModelStoreOwner { override val viewModelStore = ViewModelStore() }
     private val ui = EdtScene(width, height) {
         AuroraTheme(prefs) {
             CompositionLocalProvider(
                 LocalWindowLayout provides WindowLayout(1440, 900),
                 LocalLifecycleOwner provides lifecycle,
+                LocalViewModelStoreOwner provides models,
                 LocalDesktopContainer provides container,
             ) {
                 Box(Modifier.fillMaxSize()) {
@@ -138,6 +143,7 @@ internal class BrowseScene(
 
     override fun close() {
         ui.close()
+        models.viewModelStore.clear()
         container.close()
         runBlocking { container.scope.coroutineContext.job.join() }
         root.deleteRecursively()

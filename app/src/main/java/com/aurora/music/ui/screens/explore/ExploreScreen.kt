@@ -34,9 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,7 +52,13 @@ import com.aurora.music.model.Song
 import com.aurora.music.ui.components.FeedSection
 import com.aurora.music.ui.components.SectionHeader
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import androidx.compose.material.icons.filled.CloudOff
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aurora.music.ui.components.EmptyState
 import com.aurora.music.ui.components.LoadingState
 import com.aurora.music.ui.theme.pressClickable
@@ -65,16 +69,35 @@ private sealed interface Loaded<out T> {
     data class Ready<T>(val value: T) : Loaded<T>
 }
 
-// loads once per key; retry bumps the attempt so the same page loads again
-@Composable
-private fun <T> rememberLoaded(key: Any, load: suspend () -> T): Pair<Loaded<T>, () -> Unit> {
-    var attempt by remember(key) { mutableIntStateOf(0) }
-    var state by remember(key) { mutableStateOf<Loaded<T>>(Loaded.Loading) }
-    LaunchedEffect(key, attempt) {
-        state = Loaded.Loading
-        state = try { Loaded.Ready(load()) } catch (e: CancellationException) { throw e } catch (_: Exception) { Loaded.Failed }
+// lives as long as its page can be gone back to, so coming back from an album finds the page as it was
+private class LoadedPage<T : Any> : ViewModel() {
+    var state by mutableStateOf<Loaded<T>>(Loaded.Loading)
+        private set
+    private var shown: Any? = null
+    private var loading: Job? = null
+
+    fun show(key: Any, load: suspend () -> T) {
+        if (key == shown && state != Loaded.Failed) return
+        shown = key
+        reload(load)
     }
-    return state to { attempt++ }
+
+    fun reload(load: suspend () -> T) {
+        loading?.cancel()
+        state = Loaded.Loading
+        loading = viewModelScope.launch {
+            state = try { Loaded.Ready(load()) } catch (e: CancellationException) { throw e } catch (_: Exception) { Loaded.Failed }
+        }
+    }
+}
+
+// loads once per key and account; retry loads the same page again
+@Composable
+private fun <T : Any> rememberLoaded(key: Any, load: suspend () -> T): Pair<Loaded<T>, () -> Unit> {
+    val account by (LocalContext.current.applicationContext as AuroraApplication).container.accountEpoch.collectAsStateWithLifecycle()
+    val page = viewModel { LoadedPage<T>() }
+    LaunchedEffect(key, account) { page.show(key to account, load) }
+    return page.state to { page.reload(load) }
 }
 
 @Composable
