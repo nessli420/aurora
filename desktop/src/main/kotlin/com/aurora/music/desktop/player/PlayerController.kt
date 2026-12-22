@@ -10,6 +10,7 @@ import com.aurora.music.desktop.natives.AudioDevice
 import com.aurora.music.desktop.platform.DesktopSettings
 import com.aurora.music.localization.appString
 import com.aurora.music.model.Song
+import com.aurora.music.viewmodel.SongQueue
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -108,6 +109,11 @@ interface PlayerController {
     fun playCollection(kind: String, id: String, loaded: List<Song>, startIndex: Int?, total: Int, mode: CollectionShuffle)
     fun shuffleCollection(kind: String, id: String, loaded: List<Song>, total: Int)
     fun shufflePlay(songs: List<Song>, collection: PlaybackCollectionIdentity? = null)
+    // the songs that are in play at once. a player with a queue of its own adds the others when the library has been read
+    fun playSongs(library: SongQueue, picked: Song? = null, shuffle: Boolean = false) {
+        val index = picked?.let { song -> library.songs.indexOfFirst { it.id == song.id } } ?: 0
+        if (picked != null && index < 0) play(picked) else if (shuffle) shufflePlay(library.songs) else playAll(library.songs, index)
+    }
     fun startSonicRadio(seed: Song = state.value.current, onResult: (String) -> Unit = {})
     fun startAutoDj(seed: Song = state.value.current, onResult: (String) -> Unit = {})
     val aiDj: com.aurora.music.ai.DjMode? get() = null

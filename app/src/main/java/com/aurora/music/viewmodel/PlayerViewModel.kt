@@ -1261,6 +1261,47 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         checkSmartAfterQueueFill()
     }
 
+    // the songs that are in play at once; the others follow when the library has been read
+    fun playSongs(library: SongQueue, picked: Song? = null, shuffle: Boolean = false) {
+        cancelMediaSearch()
+        if (leaveMixThen { playSongs(library, picked, shuffle) }) return
+        // another device takes no songs later on
+        val rest = library.rest?.takeIf { remoteSession == null }
+        // only a few up front, so the shuffle still mixes the whole library
+        val first = if (shuffle && rest != null) library.songs.shuffled().take(SHUFFLE_START) else library.songs
+        val index = picked?.let { song -> first.indexOfFirst { it.id == song.id } } ?: 0
+        if (picked != null && index < 0) return play(picked)
+        val replaced = queueToken
+        if (shuffle) shufflePlay(first) else playAll(first, index)
+        if (rest != null && queueToken != replaced) appendLater(first, shuffle) { rest().ifEmpty { library.songs } }
+    }
+
+    // any other queue or an edit of this one ends it, like the backfill of a long playlist
+    private fun appendLater(queued: List<Song>, shuffle: Boolean, load: suspend () -> List<Song>) {
+        val token = queueToken ?: return
+        val delivered = deliveredSongs.size
+        val backfill = queueFillJob
+        queueFillJob = viewModelScope.launch {
+            try { backfill?.join() } catch (cancelled: CancellationException) { backfill?.cancel(); throw cancelled }
+            val all = load()
+            val c = controller ?: return@launch
+            // the new queue's own shuffle can still be on its way to the player
+            val mixed = shuffle && (pendingShuffle?.takeIf { it.first == token }?.let { it.second != null } ?: c.shuffleModeEnabled)
+            val have = queued.mapTo(HashSet()) { it.id }
+            val more = container.repository.visible(all.filter { it.id.isNotEmpty() && it.id !in have }).let { if (mixed) it.shuffled() else it }
+            songById = songById + more.associateBy { it.id }
+            var count = delivered
+            for (chunk in more.chunked(QUEUE_BATCH)) {
+                if (!appendQueue(c, token, count, chunk, waitForInitialQueue = count == delivered)) return@launch
+                count += chunk.size
+                delay(40)
+            }
+            // turning shuffle off puts the whole library in order, not just the first few
+            if (mixed && c.shuffleModeEnabled) setDeliveredShuffle(c, all.map { it.id })
+        }
+        checkSmartAfterQueueFill()
+    }
+
     // The last timeline update arrives while the backfill job is still active, and so can the end of the last song.
     private fun checkSmartAfterQueueFill() {
         queueFillJob?.invokeOnCompletion { error ->
@@ -1792,5 +1833,6 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         // a binder transaction caps near 1mb, so a few hundred full items can silently get truncated
         // by the session. deliverQueue keeps the initial setMediaItems call well under that.
         const val QUEUE_BATCH = 120
+        const val SHUFFLE_START = 10
     }
 }

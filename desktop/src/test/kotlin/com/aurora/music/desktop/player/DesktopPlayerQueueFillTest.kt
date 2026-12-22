@@ -19,6 +19,7 @@ import com.aurora.music.foryou.MixKind
 import com.aurora.music.foryou.queueMix
 import com.aurora.music.model.DetailInfo
 import com.aurora.music.model.Song
+import com.aurora.music.viewmodel.SongQueue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -30,6 +31,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import java.io.IOException
@@ -168,6 +170,49 @@ class DesktopPlayerQueueFillTest {
         assertEquals(listOf("s0", "s1", "mine", "e1", "e2"), on { fake.state.value.entries.map { it.song.id } })
         assertEquals(1, on { fake.state.value.index })
         assertEquals("the queue is on the new edition now", "time-evening@2", on { queueMix(fake.state.value.entries.map { it.song }, 1) })
+    }
+
+    private fun queued() = on { fake.state.value.entries.map { it.song.id } }
+
+    private fun awaitQueue(size: Int): List<String> {
+        val deadline = System.currentTimeMillis() + 10_000
+        while (queued().size < size) {
+            check(System.currentTimeMillis() < deadline) { "Timed out at ${queued().size}" }
+            Thread.sleep(5)
+        }
+        return queued()
+    }
+
+    @Test fun aSongOfALibraryThatIsStillBeingReadPlaysAtOnceAndTheRestFollows() {
+        val rest = CompletableDeferred<List<Song>>()
+        on { player.playSongs(SongQueue(List(4) { song("s$it") }) { rest.await() }, picked = song("s2")) }
+        assertEquals(List(4) { "s$it" }, queued())
+        assertEquals("s2", on { fake.state.value.current?.song?.id })
+        rest.complete(List(10) { song("s$it") })
+        assertEquals(List(10) { "s$it" }, awaitQueue(10))
+        assertEquals("s2", on { fake.state.value.current?.song?.id })
+    }
+
+    @Test fun aShuffleOfSuchALibraryMixesAllOfItAndCanGoBackToItsOrder() {
+        val rest = CompletableDeferred<List<Song>>()
+        on { player.playSongs(SongQueue(List(100) { song("s$it") }) { rest.await() }, shuffle = true) }
+        val first = queued()
+        assertTrue("the songs in front must not all come from the part that was there", first.size in 1..20)
+        rest.complete(List(400) { song("s$it") })
+        val all = awaitQueue(400)
+        assertEquals(first, all.take(first.size))
+        assertEquals(List(400) { "s$it" }.toSet(), all.toSet())
+        assertTrue("the late songs are shuffled too", all.takeLast(100) != List(100) { "s${300 + it}" })
+        assertEquals(List(400) { "s$it" }, on { fake.state.value.shuffleRestoreIds })
+    }
+
+    @Test fun aQueueEditedMeanwhileStaysAsItIs() {
+        val rest = CompletableDeferred<List<Song>>()
+        on { player.playSongs(SongQueue(List(4) { song("s$it") }) { rest.await() }) }
+        on { player.addToQueue(song("mine")) }
+        rest.complete(List(10) { song("s$it") })
+        Thread.sleep(100)
+        assertEquals(listOf("s0", "s1", "s2", "s3", "mine"), queued())
     }
 
     private companion object {

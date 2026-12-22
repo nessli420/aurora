@@ -3,10 +3,12 @@ package com.aurora.music.data
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.CoroutineContext
 
 import com.aurora.music.model.Album
@@ -16,6 +18,7 @@ import com.aurora.music.model.Playlist
 import com.aurora.music.model.Song
 import com.aurora.music.util.TrackMatch
 import com.aurora.music.util.accentArgbFor
+import com.aurora.music.util.tryLoad
 
 const val DOWNLOADED_ALBUM = "downloaded-album"
 
@@ -112,6 +115,9 @@ data class DownloadRow(
 
 data class DownloadedLibrary(val songs: List<Song> = emptyList(), val collections: List<DownloadRow> = emptyList())
 
+// next is where to go on when the songs stop before the library does: at the cap, or (failed) at a page nobody could read
+class LibraryWalk(val songs: List<Song>, val next: Int? = null, val failed: Boolean = false)
+
 // server-agnostic facade online delegates to backend offline serves downloaded files
 class MusicRepository(
     private val backendProvider: () -> MediaBackend?,
@@ -188,6 +194,18 @@ class MusicRepository(
 
     // null is the whole backend; a view narrows a composite one to the library the user picked
     private fun viewOf(view: String?): MediaBackend? = backend?.let { b -> if (view == null) b else b.libraryView(view) }
+
+    // rows of one library mean nothing in another: every id changes with the account and with merging
+    val libraryIdentity: String get() = backend?.let { (if (it is MergedBackend) "merged|" else "") + it.session.accountKey() }.orEmpty()
+
+    // whether every source behind the view can be reached; most of them answer a failed request with an empty list
+    suspend fun answers(view: String? = null): Boolean = offline || withContext(mapping) {
+        val sources = viewOf(view)?.let { b -> (b as? MergedBackend)?.sources ?: listOf(b) }.orEmpty()
+        sources.map { async { canReach(it) } }.awaitAll().all { it }
+    }
+
+    private suspend fun canReach(source: MediaBackend): Boolean =
+        tryLoad { withTimeoutOrNull(PING_MS) { source.ping() } }.getOrNull() == true
 
     @Synchronized private fun rememberCollection(source: MediaBackend, kind: String, id: String, identity: PlaybackCollectionIdentity?) {
         if (identity == null) return
@@ -521,22 +539,34 @@ class MusicRepository(
         if (offline) offlineSongs(view).drop(offset).take(count) else sourceSongs(view) { it.songsPage(offset, count) }
     }
 
+    suspend fun allLibrarySongs(cap: Int = 10000, pageSize: Int = 200, view: String? = null): List<Song> = walkLibrary(cap, pageSize, view).songs
+
     // walks the whole library via the paging path (guaranteed to traverse every source, unlike a
     // one-shot request which some servers cap). deduped, capped so a pathological library can't run away.
-    suspend fun allLibrarySongs(cap: Int = 10000, pageSize: Int = 200, view: String? = null): List<Song> = withContext(mapping) {
-        if (offline) return@withContext offlineSongs(view)
-        val b = viewOf(view) ?: return@withContext emptyList()
+    suspend fun walkLibrary(cap: Int = 10000, pageSize: Int = 200, view: String? = null, from: Int = 0): LibraryWalk = withContext(mapping) {
+        if (offline) return@withContext LibraryWalk(offlineSongs(view).drop(from))
+        val b = viewOf(view) ?: return@withContext LibraryWalk(emptyList())
         val out = LinkedHashMap<String, Song>()
-        var offset = 0
+        var offset = from
         while (out.size < cap) {
-            val chunk = runCatching { b.songsPage(offset, pageSize) }.getOrDefault(emptyList())
-            if (chunk.isEmpty()) break
+            val chunk = readPage(b, offset, pageSize) ?: return@withContext LibraryWalk(out.values.toList(), offset, failed = true)
             val before = out.size
             for (s in chunk) if (s.id.isNotEmpty()) out.putIfAbsent(s.id, tag(s, b))
-            if (out.size == before) break // malformed servers that ignore paging must not loop forever
+            if (out.size == before) return@withContext LibraryWalk(out.values.toList()) // malformed servers that ignore paging must not loop forever
             offset += pageSize
         }
-        out.values.toList()
+        LibraryWalk(out.values.toList(), offset)
+    }
+
+    // null when the page can't be read. an empty one is only the end when a source that can be reached says so twice
+    private suspend fun readPage(source: MediaBackend, offset: Int, count: Int): List<Song>? {
+        repeat(PAGE_TRIES) { failures ->
+            delay(PAGE_RETRY_MS * failures)
+            val page = tryLoad { source.songsPage(offset, count) }.getOrNull()
+            if (!page.isNullOrEmpty()) return page
+            if (page != null && canReach(source)) tryLoad { source.songsPage(offset, count) }.getOrNull()?.let { return it }
+        }
+        return null
     }
 
     suspend fun starredSongs(): List<Song> = sourceSongs { it.starredSongs() }
@@ -1123,5 +1153,11 @@ class MusicRepository(
         if (offline) return@withContext null
         val source = backend ?: return@withContext null
         source.browseFolder(folderId)?.let { it.copy(songs = it.songs.map { song -> tag(song, source) }) }
+    }
+
+    private companion object {
+        const val PING_MS = 8_000L
+        const val PAGE_TRIES = 3
+        const val PAGE_RETRY_MS = 1_000L
     }
 }

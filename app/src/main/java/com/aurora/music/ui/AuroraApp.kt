@@ -1581,22 +1581,9 @@ fun AuroraApp() {
                                 onEditTags = { song -> navController.navigate(Routes.tagEdit(song.id)) },
                                 serverTagEditing = serverTagEditing,
                                 onLoadMoreSongs = libraryVM::loadMoreSongs,
-                                onAllSongs = libraryVM::fullSortedSongs,
-                                onPlayAllSongs = { shuffle ->
-                                    scope.launch {
-                                        val all = libraryVM.fullSortedSongs()
-                                        if (all.isEmpty()) return@launch
-                                        if (shuffle) playerVM.shufflePlay(all) else playerVM.playAll(all, 0)
-                                    }
-                                },
-                                onPlaySong = { song ->
-                                    scope.launch {
-                                        val all = libraryVM.fullSortedSongs()
-                                        val idx = all.indexOfFirst { it.id == song.id }
-                                        // fall back to the single track if the full list somehow lacks it (never play the wrong index)
-                                        if (idx >= 0) playerVM.playAll(all, idx) else playerVM.playAll(listOf(song), 0)
-                                    }
-                                },
+                                onAllSongs = libraryVM::allSongs,
+                                onPlayAllSongs = { shuffle -> taps.play { playerVM.playSongs(libraryVM.songQueue(), shuffle = shuffle) } },
+                                onPlaySong = { song -> taps.play { playerVM.playSongs(libraryVM.songQueue(), song) } },
                                 onVisibleSongs = playerVM::checkVisibleLiked,
                                 selectedItem = if (split) librarySelection else null,
                                 onSignIn = { authVM.reset(); navController.navigate(Routes.SIGN_IN) },

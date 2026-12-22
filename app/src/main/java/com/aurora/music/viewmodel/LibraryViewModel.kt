@@ -14,11 +14,7 @@ import com.aurora.music.model.LibrarySort
 import com.aurora.music.model.Playlist
 import com.aurora.music.model.Song
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -65,6 +61,11 @@ data class LibraryUiState(
 ) {
     // liked songs of the library on screen; "liked" is the whole backend's
     val likedId: String get() = if (views.isEmpty()) "liked" else view
+
+    internal fun with(lists: LibraryLists) = copy(loading = lists.loading, views = lists.views, view = lists.view, downloads = if (lists.view == view) downloads else DownloadedLibrary(),
+        playlists = lists.playlists, playlistFolders = lists.playlistFolders, albums = lists.albums, spoken = lists.spoken, artists = lists.artists,
+        songs = lists.songs, sortedSongs = if (lists.songs.isEmpty()) emptyList() else sortedSongs, songsLoadingMore = lists.songsLoadingMore, canLoadMoreSongs = lists.nextSongs != null,
+        likedSongCount = lists.likedSongCount, supportsFolders = lists.supportsFolders, signedIn = lists.signedIn)
 }
 
 // single source of truth for library song order so the on-screen list and the queue built on Play match
@@ -83,23 +84,16 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
     private val container = (app as AuroraApplication).container
     private val _state = MutableStateFlow(LibraryUiState())
     val state: StateFlow<LibraryUiState> = _state.asStateFlow()
+    private val loader = LibraryLoader(container.repository, viewModelScope) { container.report(loadErrorText(it, container.repository.activeSession)) }
     // the inputs sortedSongs was built from, so Play queues exactly what the list shows
     private var sortedFrom: Triple<List<Song>, LibrarySort, Map<String, Int>>? = null
 
     init {
-        viewModelScope.launch { container.repository.playlistChanges.collect {
-            val scope = scope()
-            val (playlists, folders) = kotlinx.coroutines.coroutineScope {
-                val folders = async { container.repository.playlistFolders(scope) }
-                container.repository.allPlaylists(scope) to folders.await()
-            }
-            if (scope() == scope) _state.update { it.copy(playlists = playlists, playlistFolders = folders) }
-        } }
-        viewModelScope.launch { container.offline.collect { load() } }
-        // the count lands on its own, so the old account's number goes now
-        viewModelScope.launch { container.accountEpoch.drop(1).collect { _state.update { it.copy(likedSongCount = 0) }; load() } }
-        viewModelScope.launch { container.libraryReload.drop(1).collect { if (!_state.value.refreshing) load() } }
-        viewModelScope.launch { container.audioCache.songs.collect { if (container.offline.value) load() } }
+        viewModelScope.launch { loader.lists.collect { lists -> _state.update { it.with(lists) } } }
+        viewModelScope.launch { container.offline.collect { loader.offlineChanged() } }
+        viewModelScope.launch { container.accountEpoch.drop(1).collect { load() } }
+        viewModelScope.launch { container.libraryReload.drop(1).collect { if (!rescanning && it != rescanned) load() } }
+        viewModelScope.launch { container.audioCache.songs.collect { if (container.offline.value) loader.offlineChanged() } }
         viewModelScope.launch {
             val view = _state.map { it.view }.distinctUntilChanged()
             var shownAccount = container.accountEpoch.value
@@ -146,135 +140,50 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    // offset advances by the requested page size not the returned size merged sources dedup within a page
-    private var songsOffset = 0
-
-    // the complete library, loaded on demand for playback so Play/Shuffle/tap cover every song
-    // (the on-screen list only holds what's been scrolled). invalidated whenever the library reloads.
-    @Volatile private var fullSongsJob: Deferred<List<Song>>? = null
-
-    private var reloadJob: kotlinx.coroutines.Job? = null
-    private var countJob: kotlinx.coroutines.Job? = null
-
-    fun load() {
-        reloadJob?.cancel()
-        reloadJob = viewModelScope.launch { reload(showLoading = true) }
-    }
+    fun load() { loader.load() }
 
     // the library view to ask for, null when the backend has only one library
-    fun scope(): String? = _state.value.let { s -> s.view.takeIf { s.views.isNotEmpty() } }
+    fun scope(): String? = loader.view
 
-    // once the user picks a view it stays, even an empty one
-    private var selectedView: String? = null
+    fun selectView(id: String) = loader.selectView(id)
 
-    fun selectView(id: String) {
-        val s = _state.value
-        if (s.views.none { it.id == id }) return
-        selectedView = id
-        if (s.view == id) return
-        _state.update { it.copy(view = id, downloads = DownloadedLibrary(), playlists = emptyList(), playlistFolders = null, albums = emptyList(), spoken = com.aurora.music.data.SpokenShelves(), artists = emptyList(),
-            songs = emptyList(), sortedSongs = emptyList(), likedSongCount = 0, canLoadMoreSongs = false, songsLoadingMore = false) }
-        load()
-    }
+    // the reload a rescan asks for is the one refresh() does itself
+    private var rescanning = false
+    private var rescanned = -1
 
     fun refresh() {
         if (_state.value.refreshing) return
         _state.update { it.copy(refreshing = true) }
         viewModelScope.launch {
             try {
-                container.rescanLocalLibrary()
-                reload(showLoading = false)
+                rescanning = true
+                try { container.rescanLocalLibrary() } finally {
+                    rescanned = container.libraryReload.value
+                    rescanning = false
+                }
+                loader.load(showLoading = false, asked = true).join()
             } finally {
                 _state.update { it.copy(refreshing = false) }
             }
         }
     }
 
-    private suspend fun reload(showLoading: Boolean) {
-        // the walk isn't a child of this reload, so an old account's or view's walk must stop here
-        fullSongsJob?.cancel()
-        fullSongsJob = null
-        countJob?.cancel()
-        val views = container.repository.libraryViews
-        val view = selectedView?.takeIf { id -> views.any { it.id == id } } ?: views.firstOrNull()?.id ?: ALL_LIBRARY_VIEW
-        _state.update { it.copy(views = views, view = view, loading = if (showLoading) true else it.loading) }
-        val scope = scope()
-        val repo = container.repository
-        // this number can take every source's whole liked list, so the lists do not wait for it
-        val epoch = container.accountEpoch.value
-        countJob = viewModelScope.launch {
-            val count = try { repo.starredCount(scope) } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
-            if (count != null && scope() == scope && epoch == container.accountEpoch.value) _state.update { it.copy(likedSongCount = count) }
-        }
-        // together, so one slow or unreachable server costs a single timeout rather than one per section
-        val (lists, loaded) = kotlinx.coroutines.coroutineScope {
-            val playlists = async { repo.allPlaylists(scope) }
-            val folders = async { repo.playlistFolders(scope) }
-            val albums = async { repo.allAlbums(scope) }
-            val artists = async { repo.allArtists(scope) }
-            val songs = async { repo.songsPage(0, SONG_PAGE, scope) }
-            Triple(playlists.await(), albums.await(), artists.await()) to (songs.await() to folders.await())
-        }
-        val (playlists, everyAlbum, artists) = lists
-        val spoken = com.aurora.music.data.SpokenShelves.split(everyAlbum)
-        val albums = spoken.albums
-        val (songs, folders) = loaded
-        songsOffset = SONG_PAGE
-        // a view switch while this was loading belongs to the newer load
-        if (scope() != scope) return
-        _state.update {
-            it.copy(loading = false, playlists = playlists, playlistFolders = folders, albums = albums, spoken = spoken, artists = artists, songs = songs, songsLoadingMore = false, canLoadMoreSongs = songs.size >= SONG_PAGE, supportsFolders = container.repository.supportsFolders, signedIn = repo.signedIn(scope))
-        }
-        // warm the full-library cache in the background so the first Play is instant
-        fullSongsAsync()
-    }
+    fun loadMoreSongs() = loader.loadMoreSongs()
 
-    fun loadMoreSongs() {
-        val s = _state.value
-        if (s.songsLoadingMore || !s.canLoadMoreSongs || s.loading) return
-        _state.update { it.copy(songsLoadingMore = true) }
-        viewModelScope.launch {
-            val off = songsOffset
-            val scope = scope()
-            val more = container.repository.songsPage(off, SONG_PAGE, scope)
-            if (scope() != scope) return@launch
-            songsOffset = off + SONG_PAGE
-            _state.update { cur ->
-                // servers can return dupes at page seams keep the list id-unique
-                val merged = (cur.songs + more).distinctBy { it.id }
-                cur.copy(songs = merged, songsLoadingMore = false, canLoadMoreSongs = more.isNotEmpty())
-            }
-        }
-    }
+    // the whole library in the current sort order, or the songs on screen while it is still being read
+    suspend fun songQueue(): SongQueue = loader.songQueue(::sorted)
 
-    private fun fullSongsAsync(): Deferred<List<Song>> {
-        // reuse an in-flight or successful load; retry only if a previous attempt came back empty
-        fullSongsJob?.let { if (!it.isCompleted || it.getCompleted().isNotEmpty()) return it }
-        val scope = scope()
-        return viewModelScope.async {
-            val all = container.repository.allLibrarySongs(view = scope)
-            if (scope() != scope) return@async emptyList()
-            // once the whole library is in, show it all so the on-screen order matches what Play queues
-            if (all.isNotEmpty()) _state.update { it.copy(songs = all, canLoadMoreSongs = false, songsLoadingMore = false) }
-            all
-        }.also { fullSongsJob = it }
-    }
+    suspend fun allSongs(): List<Song> = loader.allSongs(::sorted)
 
-    // the whole library in the current sort order; awaits the full load if it hasn't finished yet
-    suspend fun fullSortedSongs(): List<Song> {
-        val all = try { fullSongsAsync().await() } catch (_: CancellationException) {
-            // a reload cancelled the walk, not this play; wait for the new one
-            currentCoroutineContext().ensureActive()
-            fullSongsAsync().await()
-        }.ifEmpty { _state.value.songs }
+    private suspend fun sorted(songs: List<Song>): List<Song> {
         val s = _state.value
         val counts = s.sortCounts()
         val memo = sortedFrom
-        if (memo != null && memo.first === all && memo.second == s.sort && memo.third === counts) return s.sortedSongs
-        return withContext(Dispatchers.Default) { sortLibrarySongs(all, s.sort, counts) }
+        if (memo != null && memo.first === songs && memo.second == s.sort && memo.third === counts) return s.sortedSongs
+        return withContext(Dispatchers.Default) { sortLibrarySongs(songs, s.sort, counts) }
     }
 
-    // the repository announces a change, which reloads the playlists and folders above
+    // the repository announces a change, which reloads the playlists and folders
     suspend fun createFolder(name: String, parentId: String) = folderEdit { container.repository.createPlaylistFolder(name, parentId, scope()) }
     suspend fun renameFolder(id: String, name: String) = folderEdit { container.repository.renamePlaylistFolder(id, name, scope()) }
     suspend fun deleteFolder(id: String) = folderEdit { container.repository.deletePlaylistFolder(id, scope()) }
@@ -297,6 +206,4 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
     fun toggleLayout() = _state.update {
         it.copy(layout = if (it.layout == LibraryLayout.LIST) LibraryLayout.GRID else LibraryLayout.LIST)
     }
-
-    private companion object { const val SONG_PAGE = 100 }
 }

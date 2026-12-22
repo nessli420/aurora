@@ -42,6 +42,7 @@ import com.aurora.music.desktop.platform.DesktopSettings
 import com.aurora.music.localization.appString
 import com.aurora.music.model.Song
 import com.aurora.music.playback.VisualizerController
+import com.aurora.music.viewmodel.SongQueue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -1189,6 +1190,25 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
             isPlaying = true, shuffle = true, smartShuffle = smart, smartPicks = emptySet(), origin = origin) }
     }
 
+    override fun playSongs(library: SongQueue, picked: Song?, shuffle: Boolean) {
+        val rest = library.rest
+        // only a few up front, so the shuffle still mixes the whole library
+        val first = if (shuffle && rest != null) library.songs.shuffled().take(SHUFFLE_START) else library.songs
+        super.playSongs(SongQueue(first), picked, shuffle)
+        if (rest == null || first.isEmpty() || picked != null && first.none { it.id == picked.id }) return
+        val generation = queueGeneration
+        queueFillJob = scope.launch {
+            val all = rest().ifEmpty { library.songs }
+            val have = first.mapTo(HashSet()) { it.id }
+            val more = deps.repository.visible(all.filter { it.id.isNotEmpty() && it.id !in have })
+            if (generation != queueGeneration) return@launch
+            val mixed = shuffle && _state.value.shuffle
+            engine.append(if (mixed) more.shuffled() else more)
+            // turning shuffle off puts the whole library in order, not just the first few
+            if (mixed) setDeliveredShuffle(all.map { it.id })
+        }
+    }
+
     private fun setDeliveredShuffle(order: List<String>?) {
         pendingShuffleOrder = order
         shuffleTaps.awaitMode(order != null)
@@ -1412,6 +1432,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         const val RESUME_SAVE_MS = 15_000L
         const val FILL_BATCH = 500
         const val FILL_AHEAD = 50
+        const val SHUFFLE_START = 10
     }
 
     // the state collectors start last: the scope can run them on the ui thread before this constructor finishes,

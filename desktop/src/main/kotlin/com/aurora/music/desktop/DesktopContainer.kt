@@ -92,6 +92,7 @@ class DesktopContainer(
     private val storageScope = CoroutineScope(SupervisorJob(scope.coroutineContext.job) + Dispatchers.IO)
     private val _sourceErrors = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val sourceErrors: SharedFlow<String> = _sourceErrors.asSharedFlow()
+    fun report(message: String) { _sourceErrors.tryEmit(message) }
 
     private fun storedSessions() = runBlocking { settingsStore.savedSessions.first() }
     val serverMedia = ServerMediaAccess(::storedSessions) { sessionsOf(backend) }

@@ -1538,21 +1538,9 @@ private fun Shell(
                                                 canDownload = !localMode,
                                                 pins = remember(pins, libraryState.playlists) { pins.current(libraryState.playlists, ::playlistCountLabel) },
                                                 onLoadMoreSongs = libraryVM::loadMoreSongs,
-                                                onAllSongs = libraryVM::fullSortedSongs,
-                                                onPlayAllSongs = { shuffle ->
-                                                    scope.launch {
-                                                        val all = libraryVM.fullSortedSongs()
-                                                        if (all.isEmpty()) return@launch
-                                                        if (shuffle) player.shufflePlay(all) else player.playAll(all, 0)
-                                                    }
-                                                },
-                                                onPlaySong = { song ->
-                                                    scope.launch {
-                                                        val all = libraryVM.fullSortedSongs()
-                                                        val index = all.indexOfFirst { it.id == song.id }
-                                                        if (index >= 0) player.playAll(all, index) else player.playAll(listOf(song), 0)
-                                                    }
-                                                },
+                                                onAllSongs = libraryVM::allSongs,
+                                                onPlayAllSongs = { shuffle -> taps.play { player.playSongs(libraryVM.songQueue(), shuffle = shuffle) } },
+                                                onPlaySong = { song -> taps.play { player.playSongs(libraryVM.songQueue(), song) } },
                                                 selectedItem = if (split) librarySelection else null,
                                                 sourceLabel = session?.typeLabel?.localizedMediaType().orEmpty(),
                                                 onSignIn = { authVM.reset(); navController.navigate(Routes.SIGN_IN) },
