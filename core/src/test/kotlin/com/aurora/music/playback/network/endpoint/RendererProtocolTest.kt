@@ -11,8 +11,9 @@ class RendererProtocolTest {
     private val token = "a".repeat(43)
 
     @Test fun controllerCommandsRoundTripWithoutChangingQueueSemantics() {
-        val commands = listOf(RendererCommand.Queue(listOf(EndpointTrack("one", "Track", sourceUrl = "http://192.168.1.2:8080/media/$token")),
-            playWhenReady = false, positionMs = 1_234, repeatMode = 2), RendererCommand.Playing(true), RendererCommand.Seek(9_876, 0),
+        val track = EndpointTrack("one", "Track", sourceUrl = "http://192.168.1.2:8080/media/$token")
+        val commands = listOf(RendererCommand.Queue(listOf(track), playWhenReady = false, positionMs = 1_234, repeatMode = 2),
+            RendererCommand.Append(listOf(track, track.copy(id = "two", durationMs = 9))), RendererCommand.Playing(true), RendererCommand.Seek(9_876, 0),
             RendererCommand.Volume(0.25f), RendererCommand.Route("usb"), RendererCommand.Repeat(1),
             RendererCommand.Reorder(listOf("two", "one")), RendererCommand.Reorder(emptyList()),
             RendererCommand.Next, RendererCommand.Previous, RendererCommand.Stop)
@@ -79,7 +80,9 @@ class RendererProtocolTest {
         assertEquals(0, (RendererJson.command(encoded) as RendererCommand.Queue).repeatMode)
         listOf(listOf(track, track), listOf(track.copy(id = "")), List(101) { track.copy(id = "item-$it") }).forEach { tracks ->
             assertThrows(RendererException::class.java) { RendererJson.command(RendererJson.encode(RendererCommand.Queue(tracks))) }
+            assertThrows(RendererException::class.java) { RendererJson.command(RendererJson.encode(RendererCommand.Append(tracks))) }
         }
+        assertThrows(RendererException::class.java) { RendererJson.command(RendererJson.encode(RendererCommand.Append(emptyList()))) }
         assertThrows(RendererException::class.java) {
             RendererJson.command(RendererJson.encode(RendererCommand.Reorder(listOf("one", "one"))))
         }

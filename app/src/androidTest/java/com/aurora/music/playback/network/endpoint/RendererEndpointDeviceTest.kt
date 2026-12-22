@@ -49,6 +49,7 @@ class RendererEndpointDeviceTest {
                             queue = command.tracks.map { EndpointQueueItem(it.id, it.title, it.artist, it.durationMs) },
                             queueIndex = command.startIndex, positionMs = command.positionMs)
                     }
+                    is RendererCommand.Append -> { sourcePeer = command.sourceHost; state }
                     is RendererCommand.Playing -> state.copy(playing = command.value, playWhenReady = command.value)
                     is RendererCommand.Seek -> state.copy(positionMs = command.positionMs)
                     is RendererCommand.Volume -> state.copy(volume = command.value)

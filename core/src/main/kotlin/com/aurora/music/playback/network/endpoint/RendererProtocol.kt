@@ -57,6 +57,15 @@ sealed interface RendererCommand {
         val sourceHost: String? = null,
         @Transient val authorizationValid: () -> Boolean = { true },
     ) : RendererCommand
+    /**
+     * Hands over more songs while the others play. They join the queue once a [Reorder] names them. Older renderers don't
+     * list "append" among their commands.
+     */
+    data class Append(
+        val tracks: List<EndpointTrack>,
+        val sourceHost: String? = null,
+        @Transient val authorizationValid: () -> Boolean = { true },
+    ) : RendererCommand
     data class Playing(val value: Boolean) : RendererCommand
     data class Seek(val positionMs: Long, val index: Int? = null) : RendererCommand
     data class Volume(val value: Float) : RendererCommand

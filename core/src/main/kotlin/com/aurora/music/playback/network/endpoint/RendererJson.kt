@@ -41,22 +41,13 @@ object RendererJson {
         }
         return when (value.text("type", 24)) {
             "queue" -> {
-                val items = value.getAsJsonArray("tracks") ?: invalid()
-                if (items.size() !in 1..100) invalid()
-                val tracks = items.map { item ->
-                    val track = item.asJsonObject
-                    val url = track.text("sourceUrl", 2048)
-                    validateSource(url)
-                    EndpointTrack(track.text("id", 128).also { if (it.isEmpty()) invalid() }, track.name("title"), track.name("artist"),
-                        track.name("album"), track.long("durationMs").also { if (it !in 0..MAX_POSITION_MS) invalid() },
-                        track.text("mimeType", 128).also { if (!it.startsWith("audio/")) invalid() }, url,
-                        track.replayGain("rgTrack"), track.replayGain("rgAlbum"))
-                }
+                val tracks = value.tracks()
                 val index = value.int("startIndex")
                 val position = value.long("positionMs")
-                if (index !in tracks.indices || position !in 0..MAX_POSITION_MS || tracks.map { it.id }.distinct().size != tracks.size) invalid()
+                if (index !in tracks.indices || position !in 0..MAX_POSITION_MS) invalid()
                 RendererCommand.Queue(tracks, index, position, value.bool("playWhenReady"), value.repeatMode())
             }
+            "append" -> RendererCommand.Append(value.tracks())
             "playing" -> RendererCommand.Playing(value.bool("value"))
             "seek" -> {
                 val position = value.long("positionMs")
@@ -97,6 +88,7 @@ object RendererJson {
                 addProperty("playWhenReady", command.playWhenReady)
                 addProperty("repeatMode", command.repeatMode)
             }
+            is RendererCommand.Append -> { addProperty("type", "append"); add("tracks", gson.toJsonTree(command.tracks)) }
             is RendererCommand.Playing -> { addProperty("type", "playing"); addProperty("value", command.value) }
             is RendererCommand.Seek -> {
                 addProperty("type", "seek"); addProperty("positionMs", command.positionMs)
@@ -110,6 +102,22 @@ object RendererJson {
             RendererCommand.Previous -> addProperty("type", "previous")
             RendererCommand.Stop -> addProperty("type", "stop")
         }
+    }
+
+    private fun JsonObject.tracks(): List<EndpointTrack> {
+        val items = getAsJsonArray("tracks") ?: invalid()
+        if (items.size() !in 1..100) invalid()
+        val tracks = items.map { item ->
+            val track = item.asJsonObject
+            val url = track.text("sourceUrl", 2048)
+            validateSource(url)
+            EndpointTrack(track.text("id", 128).also { if (it.isEmpty()) invalid() }, track.name("title"), track.name("artist"),
+                track.name("album"), track.long("durationMs").also { if (it !in 0..MAX_POSITION_MS) invalid() },
+                track.text("mimeType", 128).also { if (!it.startsWith("audio/")) invalid() }, url,
+                track.replayGain("rgTrack"), track.replayGain("rgAlbum"))
+        }
+        if (tracks.map { it.id }.distinct().size != tracks.size) invalid()
+        return tracks
     }
 
     fun validateSource(url: String) {

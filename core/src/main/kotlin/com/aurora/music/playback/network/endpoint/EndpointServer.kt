@@ -52,6 +52,8 @@ open class EndpointServer(
     @Volatile var endpointAddress: EndpointAddress? = null
         private set
     private val commandLock = ReentrantLock()
+    // added songs are fetched while the others play, so pausing and seeking don't wait for them
+    private val appendLock = ReentrantLock()
     private val responses = ConcurrentHashMap<String, HttpResponse>()
     private var expiryTimer: ScheduledExecutorService? = null
     @Volatile private var generation = 0L
@@ -167,7 +169,7 @@ open class EndpointServer(
                 addProperty("connect", connect != null)
                 addProperty("maxQueueTracks", 100)
                 addProperty("sourceMode", "scoped-cache")
-                add("commands", RendererJson.gson.toJsonTree(listOf("queue", "playing", "seek", "volume", "route", "repeat", "reorder", "next", "previous", "stop")))
+                add("commands", RendererJson.gson.toJsonTree(listOf("queue", "append", "playing", "seek", "volume", "route", "repeat", "reorder", "next", "previous", "stop")))
             })
             request.method == "POST" && path == "/v1/pair" -> {
                 // the one command that needs no token, so nothing in it is looked at unless a code is shown right now
@@ -203,18 +205,21 @@ open class EndpointServer(
                 val parsed = RendererJson.command(body)
                 val stillAuthorized = { generation == requestGeneration && endpointAddress != null &&
                     runCatching { authenticate(request).id == authorized.id }.getOrDefault(false) }
-                val command = if (parsed is RendererCommand.Queue) parsed.copy(
-                    sourceHost = request.remoteAddress.hostAddress,
-                    authorizationValid = stillAuthorized,
-                ) else parsed
-                if (!commandLock.tryLock(200, TimeUnit.MILLISECONDS)) {
+                val host = request.remoteAddress.hostAddress
+                val command = when (parsed) {
+                    is RendererCommand.Queue -> parsed.copy(sourceHost = host, authorizationValid = stillAuthorized)
+                    is RendererCommand.Append -> parsed.copy(sourceHost = host, authorizationValid = stillAuthorized)
+                    else -> parsed
+                }
+                val lock = if (command is RendererCommand.Append) appendLock else commandLock
+                if (!lock.tryLock(200, TimeUnit.MILLISECONDS)) {
                     throw RendererException("renderer_busy", "The renderer is loading audio. Try again.", 503)
                 }
                 try {
                     val controller = authenticate(request)
                     val key = "${controller.id}:$requestId"
                     responses[key] ?: json(renderer.executeAuthorized(command, stillAuthorized).withIdentity()).also { remember(key, it) }
-                } finally { commandLock.unlock() }
+                } finally { lock.unlock() }
             }
             request.method == "GET" && path == "/v1/connect" -> {
                 authenticate(request)

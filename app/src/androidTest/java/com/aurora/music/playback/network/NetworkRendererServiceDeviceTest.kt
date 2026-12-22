@@ -173,6 +173,17 @@ class NetworkRendererServiceDeviceTest {
                 assertEquals(listOf("network-two"), connected.status().queue.map { it.id })
                 assertTrue(cached.isFile)
                 assertEquals(1, cacheDirectory.listFiles().orEmpty().size)
+                val added = RendererCommand.Append(listOf(EndpointTrack("network-three", "Network three",
+                    sourceUrl = cachedGrant.url("127.0.0.1", failingReplacement.port))))
+                assertEquals("it waits for its place", listOf("network-two"), connected.command(added).queue.map { it.id })
+                connected.command(added)
+                assertEquals("sent twice, kept once", 2, cacheDirectory.listFiles().orEmpty().size)
+                val longer = connected.command(RendererCommand.Reorder(listOf("network-three", "network-two")))
+                assertEquals(listOf("network-three", "network-two"), longer.queue.map { it.id })
+                assertEquals("the playing song goes on", 1, longer.queueIndex)
+                assertTrue(kotlin.math.abs(beforeReorder - longer.positionMs) <= 100)
+                assertEquals(listOf("network-two"), connected.command(RendererCommand.Reorder(listOf("network-two"))).queue.map { it.id })
+                assertEquals(1, cacheDirectory.listFiles().orEmpty().size)
             }
             connected.command(RendererCommand.Seek(19_200, 0))
             connected.command(RendererCommand.Playing(true))
@@ -350,6 +361,14 @@ class NetworkRendererServiceDeviceTest {
                 })
             }
             assertTrue(media.stats.bytesServed >= files.sumOf { it.length() })
+            fixture.main { sender.addMediaItem(1, items[1].buildUpon().setMediaId("added").build()) }
+            fixture.await("actual sender adds a song to the playing queue", session) { fixture.main { session.mediaItemCount == 3 } }
+            fixture.main {
+                assertEquals(listOf("shared-source-id", "added", "shared-source-id"), (0 until sender.mediaItemCount).map { sender.getMediaItemAt(it).mediaId })
+                assertTrue(session.playWhenReady)
+                sender.removeMediaItem(1)
+            }
+            fixture.await("actual sender takes it out again", session) { fixture.main { session.mediaItemCount == 2 } }
             fixture.main { sender.pause() }
             fixture.await("actual sender pauses receiver", session) { fixture.main { !session.playWhenReady && !session.isPlaying } }
             fixture.main { sender.seekTo(0, 2_500); sender.play() }

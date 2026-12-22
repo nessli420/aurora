@@ -69,6 +69,8 @@ class RendererClient private constructor(
 
     fun info(): JsonObject = call("/v1/info")
 
+    suspend fun infoCancellable(): JsonObject = callCancellable("/v1/info")
+
     suspend fun connectStatus(tag: String? = null, positionMs: Long = 0): Pair<ConnectStatus, String> {
         val path = if (tag == null) "/v1/connect" else "/v1/connect?wait=${java.net.URLEncoder.encode(tag, "UTF-8")}&pos=$positionMs"
         return parseConnect(callCancellable(path))

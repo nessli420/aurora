@@ -43,6 +43,9 @@ class NetworkPlaybackBridge(
     private val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private var received = false
     private var receivedFiles = emptyMap<String, File>()
+    // songs handed over that aren't in the queue yet; the cache treats their files as pending until then
+    private val stock = mutableMapOf<String, Pair<MediaItem, File>>()
+    private var queueSerial = 0L
 
     init { manager.attach(this) }
 
@@ -66,6 +69,7 @@ class NetworkPlaybackBridge(
         if (!enabled) {
             val old = endpoint
             endpoint = null
+            clearStock()
             if (received) {
                 val receiverFiles = cachedQueueFiles()
                 if (ownsQueue()) {
@@ -148,8 +152,9 @@ class NetworkPlaybackBridge(
         val receiver = endpoint ?: throw RendererException("receiver_disabled", "Receiver is off.", 409)
         val accessValid = { !closed && endpoint === receiver && authorized() &&
             (command !is RendererCommand.Queue || command.authorizationValid()) }
+        if (command is RendererCommand.Append) return append(command) { accessValid() && command.authorizationValid() }
         val previousQueue = if (command is RendererCommand.Queue) onMain { queueIdentity() } else null
-        if (command is RendererCommand.Queue) mediaCache.retain(onMain { cachedQueueFiles() })
+        if (command is RendererCommand.Queue) mediaCache.retain(onMain { clearStock(); cachedQueueFiles() })
         val files = if (command is RendererCommand.Queue) mediaCache.receive(command.tracks, command.sourceHost, accessValid) else null
         var committed = false
         try {
@@ -159,13 +164,8 @@ class NetworkPlaybackBridge(
                 when (command) {
                     is RendererCommand.Queue -> {
                         if (queueIdentity() != previousQueue) queueChanged()
-                        val items = command.tracks.mapIndexed { index, track -> MediaItem.Builder()
-                            .setMediaId("aurora-renderer:${track.id}").setUri(Uri.fromFile(files!![index])).setMimeType(track.mimeType)
-                            .setMediaMetadata(MediaMetadata.Builder().setTitle(track.title).setArtist(track.artist)
-                                .setExtras(android.os.Bundle().apply {
-                                    putFloat("rgTrack", track.rgTrack); putFloat("rgAlbum", track.rgAlbum)
-                                })
-                                .setAlbumTitle(track.album).setIsPlayable(true).setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC).build()).build() }
+                        queueSerial++
+                        val items = command.tracks.mapIndexed { index, track -> mediaItem(track, files!![index]) }
                         // before the repeat mode is remembered, which would be the alarm's
                         endAlarm()
                         player.setMediaItems(items, command.startIndex, command.positionMs)
@@ -191,6 +191,7 @@ class NetworkPlaybackBridge(
                         throw RendererException("route_unavailable", "Choose the audio output on the renderer.", 409)
                     is RendererCommand.Repeat -> player.repeatMode = command.mode
                     is RendererCommand.Reorder -> reorder(command.ids)
+                    is RendererCommand.Append -> error("handled above")
                     RendererCommand.Next -> player.seekToNextMediaItem()
                     RendererCommand.Previous -> player.seekToPreviousMediaItem()
                     RendererCommand.Stop -> { player.pause(); player.stop() }
@@ -201,6 +202,45 @@ class NetworkPlaybackBridge(
             return status()
         } catch (e: Exception) { if (!committed) files?.let(mediaCache::discard); throw e }
     }
+
+    /** Fetches more songs while the others play. */
+    private fun append(command: RendererCommand.Append, accessValid: () -> Boolean): RendererStatus {
+        fun checkQueue() {
+            if (!accessValid()) throw RendererException("unauthorized", "Controller access ended.", 401)
+            if (!ownsQueue()) queueChanged()
+        }
+        val (serial, tracks) = onMain {
+            checkQueue()
+            // one that is here already was sent again because the answer got lost
+            val missing = command.tracks.filter { it.id !in stock && it.id !in receivedFiles }
+            if (missing.size + maxOf(player.mediaItemCount, stock.size) > MAX_TRACKS)
+                throw RendererException("invalid_request", "Queue must contain 1 to 100 tracks.")
+            queueSerial to missing
+        }
+        if (tracks.isEmpty()) return status()
+        val files = mediaCache.receive(tracks, command.sourceHost, accessValid)
+        try {
+            onMain {
+                checkQueue()
+                if (queueSerial != serial) queueChanged()
+                tracks.forEachIndexed { index, track -> stock[track.id] = mediaItem(track, files[index]) to files[index] }
+            }
+        } catch (e: Exception) { mediaCache.discard(files); throw e }
+        return status()
+    }
+
+    private fun clearStock() {
+        mediaCache.discard(stock.values.map { it.second })
+        stock.clear()
+    }
+
+    private fun mediaItem(track: EndpointTrack, file: File): MediaItem = MediaItem.Builder()
+        .setMediaId("aurora-renderer:${track.id}").setUri(Uri.fromFile(file)).setMimeType(track.mimeType)
+        .setMediaMetadata(MediaMetadata.Builder().setTitle(track.title).setArtist(track.artist)
+            .setExtras(android.os.Bundle().apply {
+                putFloat("rgTrack", track.rgTrack); putFloat("rgAlbum", track.rgAlbum)
+            })
+            .setAlbumTitle(track.album).setIsPlayable(true).setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC).build()).build()
 
     /** Called when the queue changed: music picked here instead of the sender's songs gets this device's repeat mode back. */
     fun queueReplaced() { if (repeatBefore != null && player.mediaItemCount > 0 && !player.holdsAlarm() && !ownsQueue()) giveRepeatBack() }
@@ -232,16 +272,23 @@ class NetworkPlaybackBridge(
 
     private fun reorder(ids: List<String>) {
         val oldIds = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId.removePrefix("aurora-renderer:") }
-        if (ids.distinct().size != ids.size || oldIds.distinct().size != oldIds.size || ids.any { it !in oldIds }) queueChanged()
+        if (ids.distinct().size != ids.size || oldIds.distinct().size != oldIds.size || ids.any { it !in oldIds && it !in stock }) queueChanged()
         val current = player.currentMediaItem?.mediaId?.removePrefix("aurora-renderer:")
         val currentIndex = player.currentMediaItemIndex.coerceAtLeast(0)
         val wanted = player.playWhenReady
         if (ids.isEmpty()) {
             player.pause(); player.stop(); player.clearMediaItems(); receivedFiles = emptyMap()
+            queueSerial++
+            clearStock()
             return
         }
         for (index in oldIds.indices.reversed()) if (oldIds[index] !in ids) player.removeMediaItem(index)
         ids.forEachIndexed { target, id ->
+            stock.remove(id)?.let { (item, file) ->
+                player.addMediaItem(target, item)
+                receivedFiles = receivedFiles + (id to file)
+                return@forEachIndexed
+            }
             val currentPosition = (0 until player.mediaItemCount).first { player.getMediaItemAt(it).mediaId.removePrefix("aurora-renderer:") == id }
             if (currentPosition != target) player.moveMediaItem(currentPosition, target)
         }
@@ -262,4 +309,6 @@ class NetworkPlaybackBridge(
         mediaCache.close()
         volumeBefore?.let { audio.setStreamVolume(AudioManager.STREAM_MUSIC, it, 0) }
     }
+
+    private companion object { const val MAX_TRACKS = 100 }
 }
