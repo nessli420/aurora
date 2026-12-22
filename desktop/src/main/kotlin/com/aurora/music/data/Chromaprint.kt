@@ -21,7 +21,7 @@ object Chromaprint {
 
     private const val MAX_SECONDS = 120
 
-    data class RawFingerprint(val itemDurationMs: Int, val delayMs: Int, val values: IntArray)
+    data class RawFingerprint(val itemDurationMs: Double, val delayMs: Int, val values: IntArray)
 
     fun fingerprint(path: String): String? = raw(path, MAX_SECONDS)?.let { encode(it.values) }
 
@@ -45,7 +45,7 @@ object Chromaprint {
             }
             if (frames == 0L) return null
             fingerprinter.finish()
-            RawFingerprint((FRAME_STEP * 1000.0 / SAMPLE_RATE).toInt(),
+            RawFingerprint(ITEM_MS,
                 ((((FILTER_COEFFICIENTS.size - 1) + (MAX_WIDTH - 1)) * FRAME_STEP + FRAME_SIZE - FRAME_STEP) * 1000.0 / SAMPLE_RATE).toInt(),
                 fingerprinter.fingerprint.toIntArray())
         }
@@ -95,6 +95,7 @@ object Chromaprint {
     internal const val SAMPLE_RATE = 11025
     private const val FRAME_SIZE = 4096
     private const val FRAME_STEP = FRAME_SIZE - (FRAME_SIZE - FRAME_SIZE / 3)
+    internal const val ITEM_MS = FRAME_STEP * 1000.0 / SAMPLE_RATE
     private const val MIN_FREQ = 28
     private const val MAX_FREQ = 3520
     private val FILTER_COEFFICIENTS = doubleArrayOf(0.25, 0.75, 1.0, 0.75, 0.25)

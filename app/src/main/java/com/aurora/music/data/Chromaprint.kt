@@ -14,12 +14,15 @@ object Chromaprint {
 
     private const val MAX_SECONDS = 120
 
+    // one item is 1365 samples at 11025 hz. the library only gives whole milliseconds, which add up over a long intro
+    internal const val ITEM_MS = 1365 * 1000.0 / 11025
+
     private external fun nativeNew(sampleRate: Int, channels: Int): Long
     private external fun nativeFeed(ctx: Long, pcm: ShortArray, length: Int)
     private external fun nativeFinish(ctx: Long): String?
     private external fun nativeFinishRaw(ctx: Long): IntArray?
 
-    data class RawFingerprint(val itemDurationMs: Int, val delayMs: Int, val values: IntArray)
+    data class RawFingerprint(val itemDurationMs: Double, val delayMs: Int, val values: IntArray)
 
     fun rawFingerprint(path: String, seconds: Int, context: android.content.Context,
         cancelled: () -> Boolean = { false }): RawFingerprint? {
@@ -43,7 +46,7 @@ object Chromaprint {
         if (ctx == 0L) return null
         val raw = runCatching { nativeFinishRaw(ctx) }.getOrNull() ?: return null
         if (raw.size < 3 || raw[0] <= 0) return null
-        return RawFingerprint(raw[0], raw[1], raw.copyOfRange(2, raw.size))
+        return RawFingerprint(ITEM_MS, raw[1], raw.copyOfRange(2, raw.size))
     }
 
     fun fingerprint(path: String): String? {

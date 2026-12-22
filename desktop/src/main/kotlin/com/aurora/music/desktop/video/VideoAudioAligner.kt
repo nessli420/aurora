@@ -9,6 +9,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 
 // lines the song's audio up with the video's own soundtrack by fingerprint, so an intro or skit in the video doesn't push it out of sync
 internal object VideoAudioAligner {
@@ -30,7 +31,7 @@ internal data class VideoSyncPlan(val segments: List<VideoSyncSegment>) {
 internal object VideoFingerprintMatch {
     data class Anchor(val songMs: Long, val offsetMs: Long, val error: Double, val margin: Double)
 
-    fun anchors(song: IntArray, video: IntArray, itemMs: Int): List<Anchor> {
+    fun anchors(song: IntArray, video: IntArray, itemMs: Double): List<Anchor> {
         if (itemMs <= 0) return emptyList()
         val window = (10_000.0 / itemMs).roundToInt()
         val stride = (5_000.0 / itemMs).roundToInt().coerceAtLeast(1)
@@ -49,7 +50,7 @@ internal object VideoFingerprintMatch {
             val best = results.minByOrNull { it.second } ?: return@map null
             val runnerUp = results.asSequence().filter { abs(it.first - best.first) * itemMs >= 2_000 }
                 .minOfOrNull { it.second } ?: 32.0
-            Anchor(songStart.toLong() * itemMs, (best.first - songStart).toLong() * itemMs,
+            Anchor((songStart * itemMs).roundToLong(), ((best.first - songStart) * itemMs).roundToLong(),
                 best.second, runnerUp - best.second)
         }.filterNotNull()
     }
