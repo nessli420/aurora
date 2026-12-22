@@ -65,6 +65,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
@@ -375,9 +376,12 @@ internal fun LibraryConsoleAll(
 @Composable
 private fun HubCell(tile: QuickTile, actions: LibActions, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
+    val title = MaterialTheme.typography.labelLarge
+    // the icon row and the padding take 40 dp
+    val height = with(LocalDensity.current) { maxOf(76.dp, title.lineHeight.toDp() * 2 + 40.dp) }
     val cell: @Composable () -> Unit = {
         Column(
-            modifier.fillMaxWidth().height(76.dp).spotSurface(MaterialTheme.shapes.medium, outlined = true)
+            modifier.fillMaxWidth().height(height).spotSurface(MaterialTheme.shapes.medium, outlined = true)
                 .pressClickable(onClick = tile.onClick).pointerHoverIcon(PointerIcon.Hand).padding(10.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -386,7 +390,7 @@ private fun HubCell(tile: QuickTile, actions: LibActions, modifier: Modifier) {
                 Spacer(Modifier.weight(1f))
                 Text(tile.count, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1)
             }
-            Text(tile.title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(tile.title, style = title, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
     if (tile.row != null) MenuBox(tile.row, actions) { cell() } else cell()

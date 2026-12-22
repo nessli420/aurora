@@ -46,7 +46,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.aurora.music.R
 import com.aurora.music.data.Pin
 import com.aurora.music.localization.appPlural
@@ -57,6 +56,7 @@ import com.aurora.music.model.label
 import com.aurora.music.ui.artwork.LikedSongsArtwork
 import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.layout.LocalWindowLayout
+import com.aurora.music.ui.layout.cardHeight
 import com.aurora.music.ui.screens.home.ConsoleLabel
 import com.aurora.music.ui.screens.home.ConsoleModule
 import com.aurora.music.ui.screens.home.ConsoleSegments
@@ -242,8 +242,10 @@ internal fun LibraryConsoleAll(
 @Composable
 private fun HubCell(tile: QuickTile, longClickLabel: String, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
+    val title = MaterialTheme.typography.labelMedium.let { it.copy(fontWeight = FontWeight.Bold, lineHeight = it.fontSize * 7 / 6) }
     Column(
-        modifier.height(76.dp).spotSurface(MaterialTheme.shapes.medium, colors.surface, outlined = true)
+        // the icon row and the padding take 48 dp
+        modifier.height(cardHeight(76.dp, title, title, padding = 48.dp)).spotSurface(MaterialTheme.shapes.medium, colors.surface, outlined = true)
             .combinedClickable(interactionSource = null, indication = PressScaleIndication, onClick = tile.onClick, onLongClick = tile.onLongClick,
                 onLongClickLabel = if (tile.onLongClick != null) longClickLabel else null)
             .padding(10.dp),
@@ -256,7 +258,7 @@ private fun HubCell(tile: QuickTile, longClickLabel: String, modifier: Modifier)
             Spacer(Modifier.weight(1f))
             Text(tile.count, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant, maxLines = 1)
         }
-        Text(tile.title, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, lineHeight = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(tile.title, style = title, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 

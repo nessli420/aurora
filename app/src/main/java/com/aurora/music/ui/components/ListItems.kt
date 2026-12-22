@@ -81,6 +81,7 @@ import com.aurora.music.ui.theme.auroraPanel
 import com.aurora.music.ui.theme.glassCard
 import com.aurora.music.ui.theme.pressClickable
 import com.aurora.music.model.accent
+import com.aurora.music.ui.layout.cardHeight
 
 // a guest source's songs, albums and artists can't be liked
 val LocalCanLike = androidx.compose.runtime.staticCompositionLocalOf<(String) -> Boolean> { { true } }
@@ -462,10 +463,11 @@ fun ArtistCircle(artist: Artist, onClick: () -> Unit, modifier: Modifier = Modif
 
 @Composable
 fun RecentTile(playlist: Playlist, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val height = cardHeight(60.dp, MaterialTheme.typography.titleSmall, MaterialTheme.typography.titleSmall)
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(60.dp)
+            .height(height)
             .then(
                 if (LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA)
                     Modifier.paperClip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)
@@ -474,7 +476,7 @@ fun RecentTile(playlist: Playlist, onClick: () -> Unit, modifier: Modifier = Mod
             .pressClickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Artwork(playlist.coverUrl, playlist.accent, Modifier.size(60.dp), corner = 0.dp)
+        Artwork(playlist.coverUrl, playlist.accent, Modifier.size(height), corner = 0.dp)
         Text(
             playlist.title,
             style = MaterialTheme.typography.titleSmall,

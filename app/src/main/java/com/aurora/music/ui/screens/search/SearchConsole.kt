@@ -332,9 +332,9 @@ private fun Tabs(p: SearchParts, found: SearchResults, selected: SearchFilter, m
             val on = filter == selected
             val mark by animateFloatAsState(if (on) 1f else 0f, Motion.state(), label = "searchTab")
             Column(
-                Modifier.height(46.dp)
+                Modifier.heightIn(min = 46.dp)
                     .drawBehind { drawRect(colors.primary, Offset(0f, size.height - 3.dp.toPx()), Size(size.width, 3.dp.toPx()), alpha = mark) }
-                    .selectable(selected = on, role = Role.Tab) { p.onFilter(filter) }.padding(horizontal = 8.dp),
+                    .selectable(selected = on, role = Role.Tab) { p.onFilter(filter) }.padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(filter.label, style = type.labelSmall, fontWeight = FontWeight.Bold, color = if (on) colors.onSurface else colors.onSurfaceVariant, maxLines = 1)
@@ -388,7 +388,7 @@ private fun SongLine(p: SearchParts, songs: List<Song>, index: Int) {
 @Composable
 private fun AlbumCell(album: Album, modifier: Modifier, onClick: () -> Unit) {
     Row(
-        modifier.height(56.dp).searchCard(MaterialTheme.shapes.small).pressClickable(onClick = onClick).padding(horizontal = 8.dp),
+        modifier.heightIn(min = 56.dp).searchCard(MaterialTheme.shapes.small).pressClickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Artwork(album.artworkUrl, accentFor(album.id), Modifier.size(40.dp), corner = 8.dp)

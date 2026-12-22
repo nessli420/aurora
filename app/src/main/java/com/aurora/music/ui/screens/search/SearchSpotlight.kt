@@ -60,6 +60,7 @@ import com.aurora.music.ui.components.SectionHeader
 import com.aurora.music.ui.layout.LocalWindowLayout
 import com.aurora.music.ui.playlist.PickSpot
 import com.aurora.music.ui.playlist.RowPick
+import com.aurora.music.ui.layout.cardHeight
 import com.aurora.music.ui.screens.home.Hero
 import com.aurora.music.ui.screens.home.IconPill
 import com.aurora.music.ui.screens.home.QuickGrid
@@ -281,11 +282,12 @@ private fun TopCard(hit: Hero, pick: RowPick?, modifier: Modifier, onOpen: () ->
 
 @Composable
 private fun PlaylistRow(playlist: Playlist, modifier: Modifier, onClick: () -> Unit) {
+    val height = cardHeight(72.dp, MaterialTheme.typography.titleSmall, MaterialTheme.typography.bodySmall)
     Row(
-        modifier.fillMaxWidth().height(72.dp).searchCard(MaterialTheme.shapes.medium, spotlightTint(playlist.coverUrl, playlist.accent)).pressClickable(onClick = onClick),
+        modifier.fillMaxWidth().height(height).searchCard(MaterialTheme.shapes.medium, spotlightTint(playlist.coverUrl, playlist.accent)).pressClickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Artwork(playlist.coverUrl, playlist.accent, Modifier.size(72.dp), corner = 0.dp)
+        Artwork(playlist.coverUrl, playlist.accent, Modifier.size(height), corner = 0.dp)
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(playlist.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(playlist.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)

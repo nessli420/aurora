@@ -189,6 +189,7 @@ import com.aurora.music.viewmodel.PlayerUiState
 import com.aurora.music.viewmodel.RepeatMode
 import kotlinx.coroutines.delay
 import com.aurora.music.model.accent
+import com.aurora.music.ui.layout.cardHeight
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -1698,7 +1699,7 @@ private fun CommentTrack(comments: List<com.aurora.music.model.TrackComment>, du
     onOpen: (String) -> Unit) {
     if (comments.isEmpty() || durationSec <= 0) return
     val passing = comments.lastOrNull { it.timestampMs / 1000f in (positionSec - 4f)..positionSec }
-    Box(Modifier.fillMaxWidth().height(44.dp), contentAlignment = Alignment.BottomStart) {
+    Box(Modifier.fillMaxWidth().height(cardHeight(44.dp, MaterialTheme.typography.labelSmall, MaterialTheme.typography.bodySmall)), contentAlignment = Alignment.BottomStart) {
         androidx.compose.animation.Crossfade(passing, label = "comment") { comment ->
             if (comment != null) Row(verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.clip(MaterialTheme.shapes.small).clickable { onOpen(comment.id) }.padding(bottom = 2.dp, end = 8.dp)) {

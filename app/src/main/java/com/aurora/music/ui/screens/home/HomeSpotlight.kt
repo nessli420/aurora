@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -104,6 +105,7 @@ import com.aurora.music.ui.components.PlaylistCard
 import com.aurora.music.ui.components.SectionHeader
 import com.aurora.music.ui.components.StatusBarScrim
 import com.aurora.music.ui.layout.LocalWindowLayout
+import com.aurora.music.ui.layout.cardHeight
 import com.aurora.music.ui.screens.stats.RecapInboxButton
 import com.aurora.music.ui.theme.LocalUiPrefs
 import com.aurora.music.ui.theme.Motion
@@ -541,11 +543,13 @@ private fun RoundButton(icon: ImageVector, label: String, size: Dp, onClick: () 
 @Composable
 private fun MixCard(mix: Playlist, modifier: Modifier, onClick: () -> Unit) {
     val tint = spotlightTint(mix.coverUrl, mix.accent)
+    val type = MaterialTheme.typography
+    val height = cardHeight(76.dp, type.titleSmall, type.titleSmall, type.bodySmall)
     Row(
-        modifier.height(76.dp).paperFrame(MaterialTheme.shapes.medium, { background(tint) }, fill = tint).pressClickable(onClick = onClick),
+        modifier.height(height).paperFrame(MaterialTheme.shapes.medium, { background(tint) }, fill = tint).pressClickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Artwork(mix.coverUrl, mix.accent, Modifier.size(76.dp), corner = 0.dp)
+        Artwork(mix.coverUrl, mix.accent, Modifier.size(height), corner = 0.dp)
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             // mix names run long in some languages and have no artwork to tell them apart
             Text(mix.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -556,7 +560,8 @@ private fun MixCard(mix: Playlist, modifier: Modifier, onClick: () -> Unit) {
 
 // six tiles at most, so plain rows do and no nested lazy grid is needed
 @Composable
-internal fun QuickGrid(albums: List<Album>, columns: Int, height: Dp, onOpenDetail: (String, String) -> Unit) {
+internal fun QuickGrid(albums: List<Album>, columns: Int, least: Dp, onOpenDetail: (String, String) -> Unit) {
+    val height = cardHeight(least, MaterialTheme.typography.labelLarge, MaterialTheme.typography.bodySmall)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         for (start in albums.indices step columns) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             for (i in start until start + columns) {
@@ -582,7 +587,7 @@ internal fun QuickGrid(albums: List<Album>, columns: Int, height: Dp, onOpenDeta
 private fun ChartRow(rank: Int, album: Album, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(
-        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(onClick = onClick).height(62.dp).padding(horizontal = 8.dp),
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(onClick = onClick).heightIn(min = 62.dp).padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(rank.toString(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black, color = colors.onSurfaceVariant.copy(alpha = 0.8f),
