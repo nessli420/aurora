@@ -343,10 +343,7 @@ class LocalLibrary(
                     val data = if (rawPath.isNotBlank() && keep(rawPath)) rawPath else {
                         val volume = if (volumeCol >= 0) c.getString(volumeCol) else null
                         val relative = if (relativeCol >= 0) c.getString(relativeCol) else null
-                        if (!volume.isNullOrBlank() && relative != null && display != null) {
-                            val root = if (volume == "external_primary") Environment.getExternalStorageDirectory().absolutePath else "/storage/$volume"
-                            listOf(root, relative.trim('/'), display).filter(String::isNotEmpty).joinToString("/")
-                        } else rawPath
+                        mediaPath(volume, relative, display) ?: rawPath
                     }
                     if (!keep(data)) continue
                     val id = c.getLong(idCol)

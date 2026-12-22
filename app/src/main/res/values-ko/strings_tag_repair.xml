@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tag_repair_title">"노래를 복구할까요?"</string>
+    <string name="tag_repair_body">"%1$s의 태그를 저장하는 동안 Aurora가 종료되어 파일 일부가 없어졌습니다. 전체 파일은 아직 Aurora에 있습니다. 다시 쓸 수 있도록 Android에서 허용할지 묻습니다."</string>
+    <string name="tag_repair_confirm">"복구"</string>
+</resources>

@@ -495,6 +495,20 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
         }
     }
 
+    // runs on when the page is closed; the library follows once the media scanner has seen the new tags
+    suspend fun savingSong(path: String, write: suspend () -> Boolean): Boolean = saveTags(scope, write) { songsRewritten(listOf(path)) }
+
+    // completes saves the app was closed in; what android wants to be asked for first stays in tagEditor.cutOff
+    suspend fun finishTagEdits() {
+        val songs = tagEditor.finishLeftovers()
+        if (songs.isNotEmpty()) songsRewritten(songs.map { it.path })
+    }
+
+    private suspend fun songsRewritten(paths: List<String>) {
+        localLibrary.index(paths)
+        if (localLibrary.inUse && sourceLocalizer.deviceLibrary && localLibrary.syncWithMediaStore()) sessions.reloadLibrary()
+    }
+
     suspend fun rescanLocalLibrary(full: Boolean = false, folder: String? = null, force: Boolean = false): LocalRescanResult? {
         val result = if (force || localLibrary.inUse) try { localLibrary.rescan(full, folder) }
             catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
@@ -717,6 +731,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
                 }
             }
         }
+        scope.launch { runCatching { finishTagEdits() } }
         scope.launch {
             settingsStore.alarmPrefs.distinctUntilChanged().collect { com.aurora.music.playback.AlarmScheduler.apply(appContext, it) }
         }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tag_repair_title">"Şarkı onarılsın mı?"</string>
+    <string name="tag_repair_body">"Aurora, %1$s etiketlerini kaydederken kapandı ve dosyanın bir bölümü eksik. Dosyanın tamamı hâlâ Aurora'da. Android, geri yazmak için izninizi isteyecek."</string>
+    <string name="tag_repair_confirm">"Onar"</string>
+</resources>

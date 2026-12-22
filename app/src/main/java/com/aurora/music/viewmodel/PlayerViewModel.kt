@@ -1044,6 +1044,22 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
 
     fun play(song: Song) = playAll(listOf(song), 0)
 
+    // a song must not be read while its file is rewritten; a stopped player keeps its queue and position
+    suspend fun <T> releasingFile(url: String, block: suspend () -> T): T {
+        val c = controller
+        val next = c?.nextMediaItemIndex?.takeIf { it != C.INDEX_UNSET }?.let { songById[c.getMediaItemAt(it).mediaId] }
+        val reading = c != null && (c.playbackState == Player.STATE_READY || c.playbackState == Player.STATE_BUFFERING) &&
+            (url == _state.value.current.streamUrl || url == next?.streamUrl)
+        if (c == null || !reading || remoteSession != null || _state.value.isMix ||
+            c.deviceInfo.playbackType != androidx.media3.common.DeviceInfo.PLAYBACK_TYPE_LOCAL) return block()
+        c.stop()
+        try {
+            return block()
+        } finally {
+            if (controller === c && c.mediaItemCount > 0 && c.playbackState == Player.STATE_IDLE) c.prepare()
+        }
+    }
+
     fun playFromSearch(request: MediaSearchRequest) {
         cancelMediaSearch()
         mediaSearchJob = viewModelScope.launch {

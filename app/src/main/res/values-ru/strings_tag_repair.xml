@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tag_repair_title">"Восстановить трек?"</string>
+    <string name="tag_repair_body">"Aurora закрылась во время сохранения тегов %1$s, поэтому части файла не хватает. У Aurora ещё есть полный файл. Android спросит, можно ли записать его обратно."</string>
+    <string name="tag_repair_confirm">"Восстановить"</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tag_repair_title">"曲を修復しますか？"</string>
+    <string name="tag_repair_body">"%1$sのタグを保存している間にAuroraが終了したため、ファイルの一部が欠けています。完全なファイルはAuroraに残っています。書き戻すための許可をAndroidが求めます。"</string>
+    <string name="tag_repair_confirm">"修復"</string>
+</resources>

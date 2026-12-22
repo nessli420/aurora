@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tag_repair_title">"Réparer un titre ?"</string>
+    <string name="tag_repair_body">"La fermeture d'Aurora a interrompu l'enregistrement des balises de %1$s, et une partie du fichier manque. Aurora a encore le fichier complet. Android vous demandera l'autorisation de le réécrire."</string>
+    <string name="tag_repair_confirm">"Réparer"</string>
+</resources>

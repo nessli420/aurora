@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tag_repair_title">"गाना ठीक करें?"</string>
+    <string name="tag_repair_body">"%1$s के टैग सहेजते समय Aurora बंद हो गया, इसलिए फ़ाइल का कुछ हिस्सा गायब है। पूरी फ़ाइल अब भी Aurora के पास है। उसे वापस लिखने के लिए Android आपसे अनुमति माँगेगा।"</string>
+    <string name="tag_repair_confirm">"ठीक करें"</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tag_repair_title">"Riparare un brano?"</string>
+    <string name="tag_repair_body">"Aurora si è chiusa durante il salvataggio dei tag di %1$s, quindi manca una parte del file. Aurora ha ancora il file completo. Android ti chiederà il permesso di riscriverlo."</string>
+    <string name="tag_repair_confirm">"Ripara"</string>
+</resources>

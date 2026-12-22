@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tag_repair_title">"Titel reparieren?"</string>
+    <string name="tag_repair_body">"Aurora wurde beim Speichern der Tags von %1$s beendet, deshalb fehlt ein Teil der Datei. Aurora hat die vollständige Datei noch. Android fragt dich, ob sie zurückgeschrieben werden darf."</string>
+    <string name="tag_repair_confirm">"Reparieren"</string>
+</resources>

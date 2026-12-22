@@ -1729,8 +1729,10 @@ fun AuroraApp() {
                             // auto-identify fingerprints the decodable local file not for server items
                             onIdentify = if (container.acoustId.available && tagState.localFile) ({ tagVM.identify() }) else null,
                             identifying = tagState.identifying,
-                            onBack = { navController.popBackStack() },
+                            // a save can end while the page is already sliding out
+                            onBack = { if (navController.currentBackStackEntry?.id == entry.id) navController.popBackStack() },
                             confirm = { confirm(it) },
+                            releasing = { uri, write -> playerVM.releasingFile(uri, write) },
                         )
                     }
                     composable(Routes.SETTINGS) {
@@ -2178,6 +2180,7 @@ fun AuroraApp() {
     matchSong?.let { com.aurora.music.ui.components.MatchPickerSheet(it, onSwap = playerVM::swapCurrent) { matchSong = null } }
     com.aurora.music.ui.components.GuestLikesPrompt(savedSessions, container.guestLikes, container::moveGuestLikes, container::guestLikesHeld,
         onMoved = { playerVM.refreshLikes() }, notify = ::confirm, canTake = container::acceptsGuestLikes)
+    com.aurora.music.ui.components.TagRepairPrompt(container.tagEditor, container::finishTagEdits, notify = ::confirm)
     com.aurora.music.ui.components.FollowsPrompt(savedSessions, container.settingsStore.followedArtists.collectAsStateWithLifecycle(emptyList()).value,
         container::keepsFollows, container::moveFollows, onMoved = { playerVM.follows.refresh() }, notify = ::confirm)
 

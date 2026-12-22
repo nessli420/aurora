@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tag_repair_title">"Nummer herstellen?"</string>
+    <string name="tag_repair_body">"Aurora werd gesloten tijdens het opslaan van de tags van %1$s, waardoor een deel van het bestand ontbreekt. Aurora heeft het volledige bestand nog. Android vraagt je toestemming om het terug te schrijven."</string>
+    <string name="tag_repair_confirm">"Herstellen"</string>
+</resources>

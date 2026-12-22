@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tag_repair_title">"修复歌曲？"</string>
+    <string name="tag_repair_body">"Aurora 在保存 %1$s 的标签时被关闭，因此文件缺少一部分。Aurora 仍保留着完整的文件。Android 会请你允许将其写回。"</string>
+    <string name="tag_repair_confirm">"修复"</string>
+</resources>

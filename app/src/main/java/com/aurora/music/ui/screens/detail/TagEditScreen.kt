@@ -5,6 +5,7 @@ import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.R
 
 import android.app.Activity
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -48,10 +49,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.aurora.music.AuroraApplication
 import com.aurora.music.data.AudioTags
+import com.aurora.music.data.SongAddress
 import com.aurora.music.data.remote.MetadataMatch
 import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.screens.settings.SettingsTopBar
 import com.aurora.music.viewmodel.TagEditState
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -71,6 +74,7 @@ fun TagEditScreen(
     identifying: Boolean = false,
     onBack: () -> Unit,
     confirm: (String) -> Unit,
+    releasing: suspend (String, suspend () -> Boolean) -> Boolean = { _, write -> write() },
 ) {
     val container = (LocalContext.current.applicationContext as AuroraApplication).container
     val scope = rememberCoroutineScope()
@@ -78,17 +82,14 @@ fun TagEditScreen(
 
     val doWrite: () -> Unit = {
         scope.launch {
-            val uri = container.tagEditor.contentUriFor(state.songId)
-            if (uri == null) { confirm(appString(R.string.text_can_t_write_this_file_b1889c)); saving = false } else {
+            val saved = container.savingSong(state.path) {
                 val art = if (state.pickedCoverUrl.isNotBlank()) container.musicBrainz.fetchImage(state.pickedCoverUrl) else null
-                val ok = container.tagEditor.write(uri, state.path, state.tags, art)
-                saving = false
-                if (ok) {
-                    confirm(appString(R.string.text_tags_saved_521155))
-                    runCatching { container.localLibrary.refresh() }
-                    onBack()
-                } else confirm(appString(R.string.text_save_failed_0a4444))
+                releasing(state.uri) { container.tagEditor.write(SongAddress(state.uri, state.path), state.before, state.tags, art) }
             }
+            saving = false
+            confirm(appString(if (saved) R.string.text_tags_saved_521155 else R.string.text_save_failed_0a4444))
+            // the page may have been left meanwhile
+            if (saved && isActive) onBack()
         }
     }
     val consentLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
@@ -103,13 +104,10 @@ fun TagEditScreen(
                 saving = false
                 if (ok) { confirm(appString(R.string.text_metadata_updated_38fc70)); onBack() } else confirm(appString(R.string.text_update_failed_needs_edit_permission_449ec8))
             }
-        } else {
-            val uri = container.tagEditor.contentUriFor(state.songId)
-            if (uri == null) { confirm(appString(R.string.text_can_t_write_this_file_b1889c)); saving = false } else {
-                val consent = container.tagEditor.writeConsentIntent(uri)
-                if (consent != null) consentLauncher.launch(IntentSenderRequest.Builder(consent).build()) else doWrite()
-            }
-        }
+        } else if (Build.VERSION.SDK_INT >= 30) {
+            runCatching { consentLauncher.launch(IntentSenderRequest.Builder(container.tagEditor.writeConsent(listOf(state.uri))).build()) }
+                .onFailure { saving = false; confirm(appString(R.string.text_can_t_write_this_file_b1889c)) }
+        } else doWrite()
     }
 
     Column(Modifier.fillMaxSize()) {

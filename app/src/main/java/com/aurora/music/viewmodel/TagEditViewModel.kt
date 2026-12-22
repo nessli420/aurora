@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.aurora.music.AuroraApplication
 import com.aurora.music.data.AudioTags
 import com.aurora.music.data.remote.MetadataMatch
+import com.aurora.music.data.tagFileOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,6 +30,10 @@ data class TagEditState(
     val identifying: Boolean = false,
     val durationSec: Int = 0,
     val localFile: Boolean = false,
+    // the media row a local file is written through
+    val uri: String = "",
+    // the tags the editor was opened with
+    val before: AudioTags = AudioTags(),
 )
 
 class TagEditViewModel(app: Application) : AndroidViewModel(app) {
@@ -44,7 +49,8 @@ class TagEditViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val song = container.repository.songFor(songId)
             val path = song?.path.orEmpty()
-            val localFile = song?.streamUrl?.startsWith("content://") == true
+            val uri = song?.let(::tagFileOf).orEmpty()
+            val localFile = uri.isNotEmpty()
             // server item reads full current metadata so unsurfaced fields aren't wiped on save
             val sourceTags = if (localFile) {
                 if (path.isNotBlank()) container.tagEditor.read(path) else null
@@ -57,7 +63,8 @@ class TagEditViewModel(app: Application) : AndroidViewModel(app) {
                 album = song?.album.orEmpty(),
             )
             _state.update {
-                it.copy(loading = false, songId = songId, path = path, artUrl = song?.artworkUrl.orEmpty(), tags = tags, durationSec = song?.durationSec ?: 0, localFile = localFile)
+                it.copy(loading = false, songId = songId, path = path, artUrl = song?.artworkUrl.orEmpty(), tags = tags, durationSec = song?.durationSec ?: 0, localFile = localFile,
+                    uri = uri, before = tags)
             }
         }
     }

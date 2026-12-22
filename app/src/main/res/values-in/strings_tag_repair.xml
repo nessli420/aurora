@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tag_repair_title">"Perbaiki lagu?"</string>
+    <string name="tag_repair_body">"Aurora tertutup saat menyimpan tag %1$s, sehingga sebagian file hilang. Aurora masih memiliki file lengkapnya. Android akan meminta izin untuk menulisnya kembali."</string>
+    <string name="tag_repair_confirm">"Perbaiki"</string>
+</resources>

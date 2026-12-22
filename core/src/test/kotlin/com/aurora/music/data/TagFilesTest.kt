@@ -1,0 +1,152 @@
+package com.aurora.music.data
+
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.jaudiotagger.audio.AudioFileIO
+import org.jaudiotagger.tag.FieldKey
+import org.jaudiotagger.tag.Tag
+import org.jaudiotagger.tag.id3.ID3v23Tag
+import org.jaudiotagger.tag.id3.ID3v24Tag
+import org.jaudiotagger.tag.images.StandardArtwork
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.awt.image.BufferedImage
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.nio.ByteBuffer
+import javax.imageio.ImageIO
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class TagFilesTest {
+    @get:Rule val temp = TemporaryFolder()
+
+    // ten silent mpeg-1 layer iii frames, 128 kbps 44.1 khz
+    private val frames = ByteArray(417 * 10).also { for (f in 0 until 10) byteArrayOf(0xFF.toByte(), 0xFB.toByte(), 0x90.toByte(), 0).copyInto(it, f * 417) }
+
+    private fun mp3(tag: Tag? = null): File = temp.newFile("${System.nanoTime()}.mp3").apply {
+        writeBytes(frames)
+        if (tag != null) AudioFileIO.read(this).apply { setTag(tag); commit() }
+    }
+
+    // two seconds at 44.1 khz, stereo, 16 bit, by its header
+    private fun flac(edit: Tag.() -> Unit): File = temp.newFile("${System.nanoTime()}.flac").apply {
+        val info = ByteBuffer.allocate(34).putShort(4096).putShort(4096).put(ByteArray(6)).putLong((44100L shl 44) or (1L shl 41) or (15L shl 36) or 88200L)
+        writeBytes("fLaC".toByteArray() + byteArrayOf(0x80.toByte(), 0, 0, 34) + info.array() + byteArrayOf(0xFF.toByte(), 0xF8.toByte()) + ByteArray(500) { it.toByte() })
+        AudioFileIO.read(this).apply { tagOrCreateAndSetDefault.edit(); commit() }
+    }
+
+    private fun Tag.severalValues() {
+        setField(FieldKey.TITLE, "Signal")
+        setField(FieldKey.ARTIST, "One"); addField(FieldKey.ARTIST, "Two")
+        setField(FieldKey.GENRE, "Ambient"); addField(FieldKey.GENRE, "Techno"); addField(FieldKey.GENRE, "Dub")
+        setField(FieldKey.YEAR, "2001")
+    }
+
+    private fun tagOf(file: File): Tag = AudioFileIO.read(file).tag
+
+    private fun picture(color: Int): ByteArray = ByteArrayOutputStream().also { out ->
+        ImageIO.write(BufferedImage(8, 8, BufferedImage.TYPE_INT_RGB).apply { for (x in 0 until 8) for (y in 0 until 8) setRGB(x, y, color) }, "png", out)
+    }.toByteArray()
+
+    private fun artwork(bytes: ByteArray) = StandardArtwork().apply { binaryData = bytes; mimeType = "image/png"; pictureType = 3 }
+
+    @Test fun otherArtistsAndGenresSurviveAnEditOfAnotherField() {
+        for (file in listOf(mp3(ID3v24Tag().apply { severalValues() }), mp3(ID3v23Tag().apply { severalValues() }), flac { severalValues() })) {
+            val before = TagFiles.read(file)
+            assertEquals("One", before.artist)
+            // the library reads one genre too many from the older mp3 tag
+            val genres = tagOf(file).getAll(FieldKey.GENRE)
+            assertTrue(genres.containsAll(listOf("Ambient", "Techno", "Dub")))
+            TagFiles.edit(file, before, before.copy(year = "1999", album = "Night"))
+            val tag = tagOf(file)
+            assertEquals(file.extension, listOf("One", "Two"), tag.getAll(FieldKey.ARTIST))
+            assertEquals(file.extension, genres, tag.getAll(FieldKey.GENRE))
+            assertEquals(before.copy(year = "1999", album = "Night"), TagFiles.read(file))
+        }
+    }
+
+    @Test fun theAudioStaysByteForByteTheSame() {
+        val file = mp3(ID3v24Tag().apply { severalValues() })
+        TagFiles.edit(file, TagFiles.read(file), TagFiles.read(file).copy(title = "Long ".repeat(2000)), artwork(picture(0xFF0000)))
+        assertArrayEquals(frames, file.readBytes().takeLast(frames.size).toByteArray())
+    }
+
+    @Test fun aClearedFieldIsRemoved() {
+        val file = mp3(ID3v24Tag().apply { severalValues() })
+        TagFiles.edit(file, TagFiles.read(file), TagFiles.read(file).copy(genre = "", year = " "))
+        assertTrue(tagOf(file).getAll(FieldKey.GENRE).isEmpty())
+        assertEquals("", TagFiles.read(file).year)
+        assertEquals("One", TagFiles.read(file).artist)
+    }
+
+    @Test fun anOldTagsValuesMoveIntoTheNewOne() {
+        fun text(value: String, length: Int) = value.toByteArray().copyOf(length)
+        val file = mp3().apply { appendBytes(text("TAG", 3) + text("Old title", 30) + text("Old artist", 30) + text("Old album", 30) + text("1987", 4) + ByteArray(29) + 7 + 18) }
+        val before = TagFiles.read(file)
+        assertEquals("Old artist", before.artist)
+        TagFiles.edit(file, before, before.copy(year = "1988"))
+        val tag = tagOf(file)
+        assertTrue(tag is org.jaudiotagger.tag.id3.AbstractID3v2Tag)
+        assertEquals(before.copy(year = "1988"), TagFiles.read(file))
+        assertEquals("7", tag.getFirst(FieldKey.TRACK))
+    }
+
+    @Test fun aPictureThatCannotBeEmbeddedKeepsTheOldCover() {
+        val file = flac { severalValues(); setField(artwork(picture(0x00FF00))) }
+        val before = TagFiles.read(file)
+        val cover = tagOf(file).firstArtwork.binaryData
+        TagFiles.edit(file, before, before.copy(title = "New"), artwork(byteArrayOf(1, 2, 3)))
+        assertEquals("New", TagFiles.read(file).title)
+        assertArrayEquals(cover, tagOf(file).firstArtwork.binaryData)
+
+        val better = picture(0x0000FF)
+        TagFiles.edit(file, before, before, artwork(better))
+        assertEquals(1, tagOf(file).artworkList.size)
+        assertArrayEquals(better, tagOf(file).firstArtwork.binaryData)
+    }
+
+    @Test fun aSaveAndItsRefreshOutliveThePage() = runTest {
+        val page = CoroutineScope(coroutineContext + Job())
+        val writing = CompletableDeferred<Unit>()
+        var saved: Boolean? = null
+        var refreshed = false
+        page.launch { saved = saveTags(this@runTest, write = { writing.await(); true }, refresh = { refreshed = true }) }
+        runCurrent()
+        page.cancel()
+        writing.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(true, saved)
+        assertTrue(refreshed)
+    }
+
+    @Test fun aSlowRefreshDoesNotHoldTheMessageBack() = runTest {
+        var saved: Boolean? = null
+        var refreshing = false
+        val app = CoroutineScope(coroutineContext + Job())
+        launch { saved = saveTags(app, write = { true }, refresh = { refreshing = true; awaitCancellation() }) }
+        advanceUntilIdle()
+        assertEquals(true, saved)
+        assertTrue(refreshing)
+        app.cancel()
+    }
+
+    @Test fun aFailedSaveRefreshesNothing() = runTest {
+        var refreshed = false
+        assertFalse(saveTags(this, write = { false }, refresh = { refreshed = true }))
+        advanceUntilIdle()
+        assertFalse(refreshed)
+    }
+}

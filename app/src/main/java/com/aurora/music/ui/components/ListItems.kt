@@ -306,8 +306,8 @@ fun SongRow(
                             onClick = { menuOpen = false; onDownload() },
                             leadingIcon = { Icon(Icons.Filled.Download, null) },
                         )
-                        // tag edit only on content:// files or backends with metadata write
-                        if (onEditTags != null && (song.streamUrl.startsWith("content://") && com.aurora.music.data.CueClip.of(song.streamUrl) == null || serverTagEditing)) DropdownMenuItem(
+                        // tag edit only on files android lets us change or backends with metadata write
+                        if (onEditTags != null && (com.aurora.music.data.tagFileOf(song) != null || serverTagEditing)) DropdownMenuItem(
                             text = { Text(appString(R.string.text_edit_tags_d8a5fc)) },
                             onClick = { menuOpen = false; onEditTags() },
                             leadingIcon = { Icon(Icons.Filled.Edit, null) },
