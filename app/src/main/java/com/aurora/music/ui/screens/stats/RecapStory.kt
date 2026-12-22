@@ -24,6 +24,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -59,6 +60,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -122,6 +124,13 @@ import java.util.Locale
 import kotlin.math.roundToLong
 
 private const val SLIDE_MS = 7_000
+
+private object ReadingTime : MotionDurationScale { override val scaleFactor get() = 1f }
+
+/** The rest of the time a slide is up. That is for reading, so it is as long with the phone's animations turned off or sped up. */
+internal suspend fun runSlide(progress: Animatable<Float, AnimationVector1D>) = withContext(ReadingTime) {
+    progress.animateTo(1f, tween(((1f - progress.value) * SLIDE_MS).toInt().coerceAtLeast(1), easing = LinearEasing))
+}
 
 @Composable
 fun RecapStoryDialog(window: RecapWindow, onDismiss: () -> Unit, onOpenStats: (() -> Unit)? = null) {
@@ -319,7 +328,7 @@ private fun StoryPlayer(window: RecapWindow, slides: List<StorySlide>, tracks: L
     LaunchedEffect(page, replay, paused) {
         if (timed != page to replay) { timed = page to replay; progress.snapTo(0f) }
         if (paused) return@LaunchedEffect
-        progress.animateTo(1f, tween(((1f - progress.value) * SLIDE_MS).toInt().coerceAtLeast(1), easing = LinearEasing))
+        runSlide(progress)
         if (page < slides.lastIndex) pager.animateScrollToPage(page + 1)
     }
     fun step(delta: Int) {
@@ -330,14 +339,17 @@ private fun StoryPlayer(window: RecapWindow, slides: List<StorySlide>, tracks: L
     SystemBarInk(colorsFor(toneOf(slides[pager.currentPage])).ink == InkTone)
     Box(Modifier.fillMaxSize().background(colorsFor(toneOf(slides[page])).bg)) {
         Box(Modifier.fillMaxSize().pointerInput(slides.size) {
+            // letting go of a slide that was held to read it is no tap
+            var held = false
             detectTapGestures(
                 onPress = {
-                    val hold = scope.launch { delay(220); paused = true }
+                    held = false
+                    val hold = scope.launch { delay(220); held = true; paused = true }
                     tryAwaitRelease()
                     hold.cancel()
                     paused = false
                 },
-                onTap = { step(if (it.x < size.width * .3f) -1 else 1) },
+                onTap = { if (held) held = false else step(if (it.x < size.width * .3f) -1 else 1) },
             )
         }) {
             HorizontalPager(pager, Modifier.fillMaxSize()) { index ->

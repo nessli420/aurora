@@ -16,7 +16,11 @@ import com.aurora.music.ui.auth.accountShots
 import com.aurora.music.ui.testing.saveTo
 import com.aurora.music.ui.screens.stats.RecapStoryDialog
 import com.aurora.music.ui.testing.differsFrom
+import com.aurora.music.ui.testing.region
+import org.jetbrains.skia.Image
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
@@ -66,6 +70,25 @@ class RecapStoryScreenTest {
             scene.click(400f, 880f)
             scene.click(508f, 35f)
             assertEquals(1, closed)
+        }
+    }
+
+    @Test fun aSlideThatWasHeldToReadItStays() {
+        AccountScene("story-held", width = 540, height = 960, seed = { playHistory.restore(history) }) {
+            RecapStoryDialog(year, onDismiss = {})
+        }.use { scene ->
+            // below the bar that fills as time goes by
+            fun slide(image: Image) = image.region(0, 100, 540, 960)
+            scene.settle(2_000)
+            scene.click(400f, 880f)
+            val second = slide(scene.play(2_400))
+            // both sides of the slide, one going on and one going back
+            for ((x, heldMs) in listOf(400f to 300L, 60f to 800L)) {
+                scene.hold(x, 880f, heldMs)
+                assertArrayEquals("held for $heldMs ms at $x", second, slide(scene.play(0)))
+            }
+            scene.click(60f, 880f)
+            assertFalse(second.contentEquals(slide(scene.play(1_000))))
         }
     }
 

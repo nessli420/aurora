@@ -344,14 +344,17 @@ private fun StoryPlayer(window: RecapWindow, slides: List<StorySlide>, tracks: L
         }
     }) {
         Box(Modifier.fillMaxSize().pointerInput(slides.size) {
+            // letting go of a slide that was held to read it is no tap
+            var held = false
             detectTapGestures(
                 onPress = {
-                    val hold = scope.launch { delay(220); paused = true }
+                    held = false
+                    val hold = scope.launch { delay(220); held = true; paused = true }
                     tryAwaitRelease()
                     hold.cancel()
                     paused = false
                 },
-                onTap = { step(if (it.x < size.width * .3f) -1 else 1) },
+                onTap = { if (held) held = false else step(if (it.x < size.width * .3f) -1 else 1) },
             )
         }) {
             HorizontalPager(pager, Modifier.fillMaxSize()) { index ->

@@ -56,8 +56,19 @@ internal class AccountScene(
         return image
     }
 
+    /** Moves animations on by [millis], however long the computer takes to draw them. */
+    fun play(millis: Long): Image {
+        repeat((millis / 32).toInt()) { ui.frame(32) }
+        return ui.frame(32)
+    }
+
     fun click(x: Float, y: Float) {
         ui.click(x, y)
+        settle(300)
+    }
+
+    fun hold(x: Float, y: Float, heldMillis: Long) {
+        ui.hold(x, y, heldMillis)
         settle(300)
     }
 
