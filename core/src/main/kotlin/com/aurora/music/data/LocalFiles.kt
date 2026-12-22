@@ -69,10 +69,14 @@ internal object LocalFiles {
             // a copy stands in for one file, and not when it is in the same lists itself
             val taken = found.values.mapTo(HashSet()) { it.id }.apply { addAll(files.keys - lost.keys) }
             val byTitle = songs.filter { it.durationSec in lengths && it.id !in taken }.groupBy { TrackMatch.identity(it.title) }
+            // one id that is another song's now says that all of them were given out anew
+            val renumbered = lost.any { (id, file) ->
+                byId[id]?.let { !inPlace(it, file) && if (id in found) it !== found[id] else abs(it.durationSec - file.durationSec) > 1 } == true
+            }
             for ((id, file) in rest) {
                 val song = elsewhere(byTitle[TrackMatch.identity(file.title.orEmpty())].orEmpty().filter { it.id !in taken }, file)
                     // renamed and retagged in one go
-                    ?: byId[id]?.takeIf { it.id !in taken && it.durationSec > 0 && abs(it.durationSec - file.durationSec) <= 1 }
+                    ?: byId[id]?.takeIf { !renumbered && it.id !in taken && it.durationSec > 0 && abs(it.durationSec - file.durationSec) <= 1 }
                     ?: continue
                 found[id] = song
                 taken += song.id

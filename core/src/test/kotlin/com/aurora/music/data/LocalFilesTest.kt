@@ -137,6 +137,14 @@ class LocalFilesTest {
         assertEquals(listOf("1", "2"), store.ids(playlist))
     }
 
+    @Test fun onAnotherDeviceASongOfTheSameLengthTakesNoLike() {
+        val store = store()
+        store.holding("12", "13")
+        store.follow(Device(song("12", "A", seconds = 200), song("13", "B", seconds = 300)))
+        store.follow(Device(song("12", "C", seconds = 200), song("13", "D", seconds = 90)))
+        assertTrue(store.likedIds().none { it == "12" || it == "13" })
+    }
+
     @Test fun aRenamedOrRetaggedFileStaysLiked() {
         val store = store()
         store.setLiked("12", true)
