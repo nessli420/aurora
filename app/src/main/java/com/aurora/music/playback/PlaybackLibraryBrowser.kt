@@ -155,7 +155,7 @@ internal class PlaybackLibraryBrowser(private val context: Context, private val 
     suspend fun resolvePlayable(mediaId: String): MediaItem? {
         awaitLibrary()
         browseCache[mediaId]?.let { return it }
-        return withContext(Dispatchers.Default) { songOf(mediaId)?.let { songItem(it) } }
+        return withContext(Dispatchers.Default) { songOf(mediaId)?.let { songItem(container.withDownload(it)) } }
     }
 
     private suspend fun songOf(id: String): Song? =
@@ -193,7 +193,7 @@ internal class PlaybackLibraryBrowser(private val context: Context, private val 
     private suspend fun queueOf(songs: List<Song>, picked: Int? = null): MediaSession.MediaItemsWithStartPosition? {
         if (songs.isEmpty()) return null
         val start = SpokenPlayback.queueStart(songs, (picked ?: 0).coerceAtLeast(0), picked == null, container.resumePoints, settings.playbackPrefs.first())
-        return MediaSession.MediaItemsWithStartPosition(songs.map { songItem(it) }, start.index, if (start.positionMs > 0) start.positionMs else C.TIME_UNSET)
+        return MediaSession.MediaItemsWithStartPosition(songs.map { songItem(container.withDownload(it)) }, start.index, if (start.positionMs > 0) start.positionMs else C.TIME_UNSET)
     }
 
     suspend fun search(query: String): List<MediaItem> = withContext(Dispatchers.Default) {
