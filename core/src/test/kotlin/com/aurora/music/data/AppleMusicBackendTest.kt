@@ -6,7 +6,9 @@ import com.aurora.music.data.remote.AppleMusicWebSession
 import com.aurora.music.data.remote.obj
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.IOException
@@ -178,6 +180,46 @@ class AppleMusicBackendTest {
         assertTrue(liked.all { it.artworkUrl.isNotBlank() })
         assertEquals(2, backend.starredCount())
         assertEquals(1, asked.count { it.startsWith("/v1/me/library/playlists?") })
+    }
+
+    // a library of this many songs, as apple hands it out: a hundred at a time, with a next link until the last page
+    private fun librarySongPage(path: String, total: Int): String {
+        val offset = path.substringAfter("&offset=").toInt()
+        val songs = (offset until minOf(offset + 100, total)).joinToString(",") { librarySong("i.$it", "Song $it", "$it") }
+        return """{"data":[$songs]${if (offset + 100 < total) ",\"next\":\"/v1/me/library/songs?offset=${offset + 100}\"" else ""}}"""
+    }
+
+    @Test fun aLibraryOfThousandsOfSongsComesBackWhole() = runBlocking {
+        val asked = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val backend = signedIn(active = true, asked) { librarySongPage(it, 5_300) }
+        assertEquals((0 until 100).map { "$it" }, backend.songsPage(0, 100).map { it.id })
+        assertEquals("the first page of songs is one request", 1, asked.count { it.startsWith("/v1/me/library/songs?") })
+        assertEquals((0 until 5_300).map { "$it" }, backend.allSongs().map { it.id })
+        assertEquals((5_200 until 5_300).map { "$it" }, backend.songsPage(5_200, 200).map { it.id })
+        val pages = asked.filter { it.startsWith("/v1/me/library/songs?") }.groupingBy { it }.eachCount()
+        assertTrue("every page is asked for once", (0 until 5_300 step 100).all { pages["/v1/me/library/songs?limit=100&include=catalog&offset=$it"] == 1 })
+    }
+
+    @Test fun aLibraryPageThatFailsOnceDoesNotStartTheListOver() = runBlocking {
+        val asked = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val backend = signedIn(active = true, asked) { path ->
+            if (path.endsWith("&offset=200") && asked.count { it == path } == 1) throw IOException("no connection")
+            librarySongPage(path, 450)
+        }
+        assertEquals((0 until 450).map { "$it" }, backend.allSongs().map { it.id })
+        assertEquals(1, asked.count { it.endsWith("&offset=0") })
+        assertEquals(1, asked.count { it.endsWith("&offset=100") })
+        assertEquals(2, asked.count { it.endsWith("&offset=200") })
+    }
+
+    @Test fun aLibraryDoesNotStayInMemory() = runBlocking {
+        val backend = AppleMusicBackend(account, object : AppleMusicTransport {
+            override suspend fun get(path: String): JsonObject = JsonParser.parseString(
+                if (path.startsWith("/v1/me/account")) """{"meta":{"subscription":{"active":true}}}""" else librarySongPage(path, 250)).asJsonObject
+            override suspend fun storefront() = "nl"
+        }, listingMs = 30)
+        assertEquals(250, backend.allSongs().size)
+        withTimeout(5_000) { while (backend.heldListings > 0) delay(10) }
     }
 
     @Test fun favouritesAreTheSongsRatedOne() = runBlocking {

@@ -19,7 +19,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.IOException
 import java.net.URLEncoder
@@ -31,14 +30,12 @@ class SoundCloudBackend(
     private val localize: (Song) -> Song = { it },
     private val pending: SoundCloudPendingLikes = SoundCloudPendingLikes(),
     private val guestLikes: GuestLikes? = null,
+    listingMs: Long = 60_000,
 ) : MediaBackend {
     private val background = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val items = ConcurrentHashMap<String, JsonObject>()
     private val songs = ConcurrentHashMap<String, Song>()
-    private val pageCache = ConcurrentHashMap<String, Pair<Long, List<JsonObject>>>()
-    private val pageLock = Mutex()
-    // tagged with its cache entry's time so clearing the cache invalidates it; it must not hold the raw json
-    @Volatile private var mappedLikes: Pair<Long, List<Song>>? = null
+    private val listings = ListingCache(listingMs)
     private val covers = ConcurrentHashMap<String, String>()
     private val user get() = session.userId
 
@@ -46,25 +43,20 @@ class SoundCloudBackend(
 
     private fun remember(list: List<Song>) = list.map(localize).onEach { songs[it.id] = it }
 
-    // every page of a listing, cached for a minute like the youtube music library
-    private suspend fun pageEntry(path: String, max: Int = 5000): Pair<Long, List<JsonObject>> = pageLock.withLock {
-        val started = System.nanoTime()
-        pageCache[path]?.takeIf { started - it.first < 60_000_000_000L && pending.isCurrentPage(user, it.first) }?.let { return@withLock it }
-        val items = mutableListOf<JsonObject>()
-        val seen = hashSetOf<String>()
-        var next: String? = path
-        while (next != null && items.size < max) {
-            val page = api.get(next).asJsonObject
-            items += page.items("collection")
-            next = page.string("next_href").takeIf { it.isNotBlank() }
-            if (next != null && (!seen.add(next) || seen.size > 200)) throw IOException("SoundCloud returned an incomplete list. Please retry.")
+    // each page links to the next one. a listing begun before soundcloud took a like is out of date
+    private fun <T : Any> listing(path: String, key: (T) -> Any, read: (List<JsonObject>) -> List<T>): PagedListing<T> =
+        listings.get(path, { started -> pending.isCurrentPage(user, started) }) {
+            var link = path
+            val seen = hashSetOf(path)
+            PagedListing(key) {
+                val answer = api.get(link).asJsonObject
+                val following = answer.string("next_href").takeIf { it.isNotBlank() }
+                if (following in seen || seen.size > MAX_PAGES) throw IOException("SoundCloud returned an incomplete list. Please retry.")
+                val page = PagedListing.Page(read(answer.items("collection")), last = following == null)
+                following?.let { seen += it; link = it }
+                page
+            }
         }
-        val entry: Pair<Long, List<JsonObject>> = started to items
-        pageCache[path] = entry
-        background.launch { delay(60_000); pageCache.remove(path, entry) }
-        entry
-    }
-    private suspend fun pages(path: String) = pageEntry(path).second
     private suspend fun list(path: String) = api.get(path).asJsonObject.items("collection")
 
     override val signedIn: Boolean get() = !session.isGuest
@@ -92,9 +84,10 @@ class SoundCloudBackend(
 
     private suspend fun library(): List<JsonObject> {
         if (!signedIn) return emptyList()
-        val (started, entries) = pageEntry("/me/library/all?limit=200")
+        val listing = listing<JsonObject>("/me/library/all?limit=200", { it.string("type") + collectionId(it) }) { it }
+        val entries = listing.upTo(MAX_LISTED)
         val ids = entries.mapTo(HashSet(), ::collectionId)
-        val waiting = waiting(PLAYLIST_LIKE, entries.filter { it.string("type").endsWith("-like") }.mapTo(HashSet(), ::collectionId), started)
+        val waiting = waiting(PLAYLIST_LIKE, entries.filter { it.string("type").endsWith("-like") }.mapTo(HashSet(), ::collectionId), listing.started, listing.isWhole(entries))
         if (waiting.isEmpty()) return entries
         val added = waiting.filterValues { it.liked }.keys.filter { it !in ids }.reversed().mapNotNull { id ->
             if (id.startsWith(SYSTEM_PLAYLIST)) item("/system-playlists/$id")?.let { JsonObject().apply { addProperty("type", "system-playlist-like"); add("system_playlist", it) } }
@@ -128,42 +121,44 @@ class SoundCloudBackend(
     }
     override suspend fun allArtists(): List<Artist> {
         if (!signedIn) return emptyList()
-        val (started, entries) = pageEntry("/users/$user/followings?limit=200")
-        val followed = entries.map(::artist)
+        val listing = listing("/users/$user/followings?limit=200", Artist::id) { it.map(::artist) }
+        val followed = listing.upTo(MAX_LISTED)
         val ids = followed.mapTo(HashSet()) { it.id }
-        val waiting = waiting(FOLLOW, ids, started)
+        val waiting = waiting(FOLLOW, ids, listing.started, listing.isWhole(followed))
         if (waiting.isEmpty()) return followed
         val added = waiting.filterValues { it.liked }.keys.filter { it !in ids }.reversed().mapNotNull { id -> item("/users/$id")?.let(::artist) }
         return added + followed.filter { waiting[it.id]?.liked != false }
     }
-    override suspend fun allSongs(): List<Song> {
+    override suspend fun allSongs(): List<Song> = likedSongs(MAX_LISTED)
+
+    // the newest first: what waits to be sent, then soundcloud's own list, read no further than needed
+    private suspend fun likedSongs(count: Int): List<Song> {
         if (!signedIn) return emptyList()
-        val (started, liked) = likes()
+        val listing = listing("/users/$user/track_likes?limit=200", Song::id) { page -> remember(page.mapNotNull { song(it.obj("track")) }) }
+        val liked = listing.upTo(count + pendingOf(TRACK_LIKE).size)
+        val whole = listing.isWhole(liked)
         val ids = liked.mapTo(HashSet()) { it.id }
-        val waiting = waiting(TRACK_LIKE, ids, started)
-        if (waiting.isEmpty()) return liked
-        val added = tracks(waiting.filterValues { it.liked }.keys.filter { it !in ids }.reversed())
-        return added + liked.filter { waiting[it.id]?.liked != false }
+        val waiting = waiting(TRACK_LIKE, ids, listing.started, whole)
+        if (waiting.isEmpty()) return liked.take(count)
+        // they stay in front even when a later page has them too, or that page would begin one song too far on
+        val added = tracks(waiting.filterValues { it.liked }.keys.reversed())
+        val shown = added.mapTo(HashSet()) { it.id }
+        return (added + liked.filter { it.id !in shown && waiting[it.id]?.liked != false }).take(count)
     }
 
-    private suspend fun likes(): Pair<Long, List<Song>> {
-        val (time, entries) = pageEntry("/users/$user/track_likes?limit=200")
-        mappedLikes?.takeIf { it.first == time }?.let { return it }
-        val result = time to remember(entries.mapNotNull { song(it.obj("track")) }).distinctBy { it.id }
-        mappedLikes = result
-        return result
-    }
+    private fun pendingOf(kind: String): Map<String, PendingLike> =
+        pending.of(user).filterKeys { it.substringBefore(':') == kind }.mapKeys { it.key.substringAfter(':') }
 
-    // likes soundcloud's own list now agrees with are done; ones it took a while ago but still doesn't list are left to it
-    private fun waiting(kind: String, present: Set<String>, started: Long): Map<String, PendingLike> {
+    // likes soundcloud's own list now agrees with are done; ones it took a while ago but still doesn't list are left to it.
+    // what the first pages lack may be further down, so only the whole list agrees with an unlike
+    private fun waiting(kind: String, present: Set<String>, started: Long, whole: Boolean): Map<String, PendingLike> {
         val now = System.currentTimeMillis()
-        val ofKind = pending.of(user).filterKeys { it.substringBefore(':') == kind }
-        ofKind.forEach { (key, like) ->
-            pending.observed(user, key, like, like.liked == (key.substringAfter(':') in present), now, started)
+        pendingOf(kind).forEach { (id, like) ->
+            pending.observed(user, "$kind:$id", like, if (id in present) like.liked else whole && !like.liked, now, started)
         }
-        val left = pending.of(user).filterKeys { it.substringBefore(':') == kind }
+        val left = pendingOf(kind)
         if (left.values.any { it.sentAt == 0L } && pending.canSend(user, session.token, verify = false)) startLikeSync()
-        return left.mapKeys { it.key.substringAfter(':') }
+        return left
     }
 
     private suspend fun tracks(ids: List<String>): List<Song> {
@@ -196,7 +191,7 @@ class SoundCloudBackend(
                 if (prompt) api.sendWithCheck(method, path) else api.send(method, path)
                 prompt = false
                 pending.settle(user, key, like, like.copy(sentAt = System.currentTimeMillis()))
-                pageCache.clear()
+                listings.clear()
             }
             true
         } catch (e: SoundCloudCheckException) {
@@ -216,8 +211,8 @@ class SoundCloudBackend(
     }
 
     suspend fun verify(): Boolean = !signedIn || sync(check = true)
-    override suspend fun librarySongs(limit: Int) = allSongs().take(limit)
-    override suspend fun songsPage(offset: Int, count: Int) = allSongs().drop(offset).take(count)
+    override suspend fun librarySongs(limit: Int) = likedSongs(limit)
+    override suspend fun songsPage(offset: Int, count: Int) = likedSongs(offset + count).drop(offset)
     override suspend fun starredSongs() = guest?.of(session.type)?.map { localize(it).copy(liked = true) } ?: allSongs().map { it.copy(liked = true) }
     // the list the liked page shows, not /me's likes_count: that counter keeps likes of removed tracks and drifts from the list
     override suspend fun starredCount() = if (!signedIn) guest?.count(session.type) ?: 0 else allSongs().size
@@ -332,7 +327,7 @@ class SoundCloudBackend(
 
     private suspend fun change(method: String, path: String, body: JsonObject? = null): JsonElement {
         if (!signedIn) throw IOException("Sign in to SoundCloud to change playlists.")
-        return api.send(method, path, body).also { pageCache.clear() }
+        return api.send(method, path, body).also { listings.clear() }
     }
 
     // a like or follow counts here straight away and reaches soundcloud in the background, whenever its bot check lets it through
@@ -476,6 +471,9 @@ class SoundCloudBackend(
         private const val TRACK_LIKE = "track"
         private const val FOLLOW = "artist"
         private const val PLAYLIST_LIKE = "playlist"
+        // soundcloud hands out at most 200 at a time, so this many still come within the wait a merged library allows
+        private const val MAX_LISTED = 20_000
+        private const val MAX_PAGES = 500
 
         fun sentinel(id: String) = "aurora-sc://track/$id"
 

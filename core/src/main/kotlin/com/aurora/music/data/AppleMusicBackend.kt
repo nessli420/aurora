@@ -12,8 +12,10 @@ import com.aurora.music.model.Playlist
 import com.aurora.music.model.Song
 import com.aurora.music.util.accentArgbFor
 import com.google.gson.JsonObject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.supervisorScope
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.net.URLEncoder
@@ -28,9 +30,11 @@ class AppleMusicBackend(
     private val api: AppleMusicTransport,
     private val localize: (Song) -> Song = { it },
     private val guestLikes: GuestLikes? = null,
+    listingMs: Long = 60_000,
 ) : MediaBackend {
     private val songs = ConcurrentHashMap<String, Song>()
-    private val pageCache = ConcurrentHashMap<String, Pair<Long, List<JsonObject>>>()
+    private val listings = ListingCache(listingMs)
+    internal val heldListings: Int get() = listings.size
     @Volatile private var subscription: Boolean? = null
     // apple lists a new playlist, and drops a deleted one, a few seconds late
     private val createdPlaylists = ConcurrentHashMap<String, Pair<Long, Playlist>>()
@@ -77,27 +81,53 @@ class AppleMusicBackend(
         }
     }
 
-    // every page of a library listing, kept for a minute; a listing apple has nothing for is empty
-    private suspend fun library(path: String, max: Int = MAX_LIBRARY): List<JsonObject> {
-        if (!subscribed()) return emptyList()
-        pageCache[path]?.takeIf { System.nanoTime() - it.first < CACHE_NS }?.let { return it.second }
-        val out = mutableListOf<JsonObject>()
-        while (out.size < max) {
-            val page = try { api.get("$path&offset=${out.size}") } catch (_: FileNotFoundException) { break }
-            val items = page.data()
-            out += items
-            if (items.isEmpty() || page.string("next").isBlank()) break
+    // the first entries of a library listing, or all of it. what was read from apple's answers is kept for a minute,
+    // not the answers themselves: with their catalogue data those of a large library take tens of megabytes
+    private suspend fun <T : Any> library(path: String, key: (T) -> Any, count: Int = MAX_LIBRARY, read: (JsonObject) -> T?): List<T> =
+        if (!subscribed()) emptyList() else listings.get(path) { listing(path, key, read) }.upTo(count)
+
+    // past a full first page a few are asked for at once, or a large library would take minutes. after a short one
+    // the next starts where that ended. a listing apple has nothing for is empty
+    private fun <T : Any> listing(path: String, key: (T) -> Any, read: (JsonObject) -> T?): PagedListing<T> {
+        var offset = 0
+        var atOnce = 1
+        return PagedListing(key) {
+            val start = offset
+            val together = atOnce
+            atOnce = 1
+            var last = false
+            var full = true
+            val rows = supervisorScope {
+                val asked = List(together) { i -> async { api.get("$path&offset=${start + i * PAGE}") } }
+                buildList<JsonObject> {
+                    for (answer in asked) {
+                        val page = try { answer.await() }
+                            catch (e: CancellationException) { throw e }
+                            catch (_: FileNotFoundException) { null }
+                            // the pages before it are fine, so the next look starts here
+                            catch (e: Exception) { if (isEmpty()) throw e else { full = false; break } }
+                        val items = page?.data().orEmpty()
+                        addAll(items)
+                        last = items.isEmpty() || page?.string("next").isNullOrBlank() || start + size >= MAX_LIBRARY
+                        full = items.size >= PAGE
+                        if (last || !full) break
+                    }
+                    asked.forEach { it.cancel() }
+                }
+            }
+            offset = start + rows.size
+            if (full) atOnce = PARALLEL
+            PagedListing.Page(rows.mapNotNull(read), last)
         }
-        pageCache[path] = System.nanoTime() to out
-        return out
     }
 
-    private suspend fun librarySongs(path: String) = remember(library(path).mapNotNull(::librarySong)).distinctBy { it.id }
-    private suspend fun favorites() = library(PLAYLISTS).firstOrNull(::isFavorites)
+    private suspend fun songsOf(path: String) = remember(library(path, Song::id, read = ::librarySong))
+    private suspend fun playlists() = library<JsonObject>(PLAYLISTS, { it.string("id") }) { it }
+    private suspend fun favorites() = playlists().firstOrNull(::isFavorites)
 
-    override suspend fun allAlbums(): List<Album> = library("/v1/me/library/albums?limit=100&include=catalog").mapNotNull(::libraryAlbum).distinctBy { it.id }
-    override suspend fun allArtists(): List<Artist> = library("/v1/me/library/artists?limit=100&include=catalog").mapNotNull(::libraryArtist).distinctBy { it.id }
-    override suspend fun allPlaylists(): List<Playlist> = devicePlaylists() + settled(library(PLAYLISTS).filterNot(::isFavorites).mapNotNull(::playlist))
+    override suspend fun allAlbums(): List<Album> = library("/v1/me/library/albums?limit=100&include=catalog", Album::id, read = ::libraryAlbum)
+    override suspend fun allArtists(): List<Artist> = library("/v1/me/library/artists?limit=100&include=catalog", Artist::id, read = ::libraryArtist)
+    override suspend fun allPlaylists(): List<Playlist> = devicePlaylists() + settled(playlists().filterNot(::isFavorites).mapNotNull(::playlist))
 
     // still listed once a subscription comes, until they are added to the account
     private fun devicePlaylists(): List<Playlist> = guestLikes?.playlists(session.type).orEmpty().map { p ->
@@ -112,11 +142,12 @@ class AppleMusicBackend(
         return createdPlaylists.values.map { it.second } + listed.filterNot { deletedPlaylists.containsKey(it.id) }
     }
 
-    override suspend fun allSongs(): List<Song> = librarySongs("/v1/me/library/songs?limit=100&include=catalog")
+    override suspend fun allSongs(): List<Song> = songsOf(SONGS)
+    override suspend fun songsPage(offset: Int, count: Int): List<Song> = remember(library(SONGS, Song::id, offset + count, ::librarySong).drop(offset))
 
     // apple's favorite songs live in a library playlist it tags as favorited
     override suspend fun starredSongs(): List<Song> = device()?.of(session.type)?.map { localize(it).copy(liked = true) }
-        ?: favorites()?.let { librarySongs("/v1/me/library/playlists/${it.string("id")}/tracks?limit=100&include=catalog") }.orEmpty().map { it.copy(liked = true) }
+        ?: favorites()?.let { songsOf("/v1/me/library/playlists/${it.string("id")}/tracks?limit=100&include=catalog") }.orEmpty().map { it.copy(liked = true) }
     override suspend fun starredCount(): Int = device()?.count(session.type) ?: starredSongs().size
     override suspend fun starredIds(): Set<String> = device()?.let { d -> d.ids(session.type) + d.likedCollections(session.type).map { it.substringAfter(':') } }
         ?: starredSongs().mapTo(HashSet()) { it.id }
@@ -180,7 +211,7 @@ class AppleMusicBackend(
         kind == "playlist" && id.startsWith("p.") -> {
             val p = api.get("/v1/me/library/playlists/$id").data().firstOrNull() ?: throw FileNotFoundException("Apple Music could not find this item.")
             val info = playlist(p) ?: throw FileNotFoundException("Apple Music could not find this item.")
-            val tracks = librarySongs("/v1/me/library/playlists/$id/tracks?limit=100&include=catalog")
+            val tracks = songsOf("/v1/me/library/playlists/$id/tracks?limit=100&include=catalog")
             val editable = p.obj("attributes").bool("canEdit") && !isFavorites(p)
             DetailData(DetailInfo(info.title, info.subtitle, info.coverUrl.ifBlank { tracks.firstOrNull()?.artworkUrl.orEmpty() }, accentArgbFor(id), false,
                 tracks.size, "Playlist", editableDescription = notes(p).takeIf { editable }, description = notes(p), editable = editable), tracks)
@@ -188,14 +219,14 @@ class AppleMusicBackend(
         kind == "album" && id.startsWith("l.") -> {
             val a = api.get("/v1/me/library/albums/$id").data().firstOrNull() ?: throw FileNotFoundException("Apple Music could not find this item.")
             val info = album(a) ?: throw FileNotFoundException("Apple Music could not find this item.")
-            val tracks = librarySongs("/v1/me/library/albums/$id/tracks?limit=100&include=catalog")
+            val tracks = songsOf("/v1/me/library/albums/$id/tracks?limit=100&include=catalog")
             DetailData(DetailInfo(info.title, info.artist, info.artworkUrl, accentArgbFor(id), false, tracks.size, info.typeLabel), tracks)
         }
         // a library artist apple matched opens the catalogue page; the rest show the albums in the library
         kind == "artist" && id.startsWith("r.") -> {
             val a = api.get("/v1/me/library/artists/$id?include=catalog").data().firstOrNull() ?: throw FileNotFoundException("Apple Music could not find this item.")
             a.related("catalog").firstOrNull()?.string("id")?.takeIf { it.matches(CATALOG_ID) }?.let { detail("artist", it) } ?: run {
-                val albums = library("/v1/me/library/artists/$id/albums?limit=100").mapNotNull(::album)
+                val albums = library("/v1/me/library/artists/$id/albums?limit=100", Album::id, read = ::album)
                 DetailData(DetailInfo(a.obj("attributes").string("name"), "", albums.firstOrNull()?.artworkUrl.orEmpty(), accentArgbFor(id), true, 0, "Artist"),
                     emptyList(), albums)
             }
@@ -267,7 +298,7 @@ class AppleMusicBackend(
     }
 
     private suspend fun change(method: String, path: String, body: JsonObject? = null): JsonObject =
-        api.send(method, path, body).also { pageCache.clear() }
+        api.send(method, path, body).also { listings.clear() }
 
     private fun songRefs(ids: List<String>) = com.google.gson.JsonArray().apply {
         ids.distinct().forEach { id -> add(JsonObject().apply { addProperty("id", id); addProperty("type", resourceType("song", id)) }) }
@@ -275,7 +306,7 @@ class AppleMusicBackend(
 
     // only playlists the account made take new tracks
     override suspend fun playlistsForSong(songId: String): List<Playlist> =
-        devicePlaylists() + settled(library(PLAYLISTS).filter { it.obj("attributes").bool("canEdit") && !isFavorites(it) }.mapNotNull(::playlist))
+        devicePlaylists() + settled(playlists().filter { it.obj("attributes").bool("canEdit") && !isFavorites(it) }.mapNotNull(::playlist))
 
     override suspend fun createPlaylist(name: String): Boolean = createPlaylistWithId(name) != null
     override suspend fun createPlaylistWithId(name: String): String? = createPlaylistWithId(name, emptyList())
@@ -332,9 +363,9 @@ class AppleMusicBackend(
         }
         if (!playlistId.startsWith("p.") || !subscribed()) return false
         val path = "/v1/me/library/playlists/$playlistId/tracks?limit=100&include=catalog"
-        pageCache.remove(path)
+        listings.forget(path)
         val wanted = trackIds.toSet()
-        val entries = library(path).filter { librarySong(it)?.id in wanted || it.string("id") in wanted }.map { it.string("id") }.distinct()
+        val entries = listing<String>(path, { it }) { track -> track.string("id").takeIf { it in wanted || librarySong(track)?.id in wanted } }.upTo(MAX_LIBRARY)
         if (entries.isEmpty()) return false
         entries.forEach { change("DELETE", "/v1/me/library/playlists/$playlistId/tracks?ids[library-songs]=$it&mode=all") }
         return true
@@ -361,9 +392,12 @@ class AppleMusicBackend(
         private val CATALOG_ID = Regex("[0-9]+")
         private val LIBRARY_SONG = Regex("""i\.[A-Za-z0-9]+""")
         private const val MAX_PAGES = 50
-        private const val MAX_LIBRARY = 5_000
-        private const val CACHE_NS = 60_000_000_000L
+        private const val MAX_LIBRARY = 50_000
+        // as many as apple gives at a time, which every listing asks for with limit=100
+        private const val PAGE = 100
+        private const val PARALLEL = 4
         private const val PENDING_NS = 120_000_000_000L
+        private const val SONGS = "/v1/me/library/songs?limit=100&include=catalog"
         // apple leaves a playlist's tags out unless asked, and favorite songs is only known by its tag
         private const val PLAYLISTS = "/v1/me/library/playlists?limit=100&extend=tags"
         private val RELEASE_SUFFIX = Regex("""\s+-\s+(Single|EP)$""")

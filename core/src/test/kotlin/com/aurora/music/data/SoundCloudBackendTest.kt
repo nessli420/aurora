@@ -264,6 +264,56 @@ class SoundCloudBackendTest {
         assertEquals(listOf("5"), backend.allSongs().map { it.id })
     }
 
+    // an account with this many likes, 200 to a page
+    private fun likesPage(path: String, total: Int): com.google.gson.JsonElement {
+        assertTrue(path, path.startsWith("/users/42/track_likes?limit=200"))
+        val offset = path.substringAfter("&offset=", "0").toInt()
+        val next = if (offset + 200 < total) "\"/users/42/track_likes?limit=200&offset=${offset + 200}\"" else "null"
+        return JsonParser.parseString("""{"collection":[${(offset until minOf(offset + 200, total)).joinToString(",") { "{\"track\":{\"id\":$it,\"title\":\"Track $it\"}}" }}],"next_href":$next}""")
+    }
+
+    @Test fun thousandsOfLikesAllComeBack() = runBlocking {
+        val asked = mutableListOf<String>()
+        val backend = SoundCloudBackend(session, SoundCloudTransport { asked += it; likesPage(it, 5_300) })
+        assertEquals((0 until 100).map { "$it" }, backend.songsPage(0, 100).map { it.id })
+        assertEquals("the first page of songs is one request", 1, asked.size)
+        assertEquals((0 until 5_300).map { "$it" }, backend.allSongs().map { it.id })
+        assertEquals(5_300, backend.starredCount())
+        assertEquals("every page is asked for once", 27, asked.size)
+    }
+
+    @Test fun anUnlikeWaitsUntilTheWholeListAgrees() = runBlocking {
+        val dir = java.nio.file.Files.createTempDirectory("aurora-sc-likes-").toFile()
+        try {
+            SoundCloudPendingLikes(dir).apply { set("42", "track:250", PendingLike(false)); set("42", "track:900", PendingLike(false)) }
+            val pending = SoundCloudPendingLikes(dir)
+            val backend = SoundCloudBackend(session, object : SoundCloudTransport {
+                override suspend fun get(path: String) = likesPage(path, 450)
+                override suspend fun send(method: String, path: String, body: com.google.gson.JsonObject?, form: Map<String, String>?): com.google.gson.JsonElement =
+                    throw SoundCloudCheckException()
+            }, pending = pending)
+            backend.songsPage(0, 100)
+            assertEquals("the first page doesn't show what is further down", setOf("track:250", "track:900"), pending.of("42").keys)
+            assertEquals(449, backend.allSongs().size)
+            assertEquals(setOf("track:250"), pending.of("42").keys)
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test fun pagesOfLikesStayInStepWhileOneOfThemIsPending() = runBlocking {
+        val pending = SoundCloudPendingLikes()
+        val backend = SoundCloudBackend(session, object : SoundCloudTransport {
+            override suspend fun get(path: String) = likesPage(path, 450)
+            override suspend fun send(method: String, path: String, body: com.google.gson.JsonObject?, form: Map<String, String>?): com.google.gson.JsonElement =
+                throw SoundCloudCheckException()
+        }, pending = pending)
+        backend.songsPage(0, 400)
+        backend.setStarred("250", true, "song")
+        val pages = (0 until 500 step 100).flatMap { backend.songsPage(it, 100) }.map { it.id }
+        assertEquals(listOf("250") + (0 until 450).filter { it != 250 }.map { "$it" }, pages)
+    }
+
     @Test fun theLikeCountIsTheListNotSoundCloudsDriftingCounter() = runBlocking {
         val backend = SoundCloudBackend(session, SoundCloudTransport { path ->
             when (path) {
