@@ -23,6 +23,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.job
 import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.junit.After
@@ -45,6 +46,7 @@ import java.nio.file.attribute.AclEntry
 import java.nio.file.attribute.AclEntryPermission
 import java.nio.file.attribute.AclEntryType
 import java.nio.file.attribute.AclFileAttributeView
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -396,7 +398,11 @@ class FolderLibraryTest {
         write("New/new.wav", wav(seconds = 1))
         library.refreshIfOlderThan(60_000)
         assertEquals(4, library.songs.size)
+        val shown = CopyOnWriteArrayList<LibraryScan>()
+        val watching = launch(Dispatchers.Unconfined) { library.scan.collect(shown::add) }
         library.refreshIfOlderThan(0)
+        watching.cancel()
+        assertEquals(listOf(LibraryScan()), shown)
         assertEquals(5, library.songs.size)
         assertEquals(2, library.revision.value)
         assertEquals(5, probes.get())
