@@ -944,6 +944,12 @@ class PlaybackService : MediaLibraryService() {
         // a cast session can come back by itself, which must not silence the alarm; the others are picked by somebody
         if (target == NetworkTarget.Cast && alarm.active) return
         if (target != null) alarm.dismiss()
+        // before anything stops: the music goes on where it is
+        val songs = (if (mixPlayer != null) player else mediaSession?.player ?: player).mediaItemCount
+        if (target is NetworkTarget.Aurora && remotePlayer == null && songs > queueLimit(ownsQueue = true)) {
+            container.networkOutput.update { it.copy(error = com.aurora.music.localization.appString(com.aurora.music.R.string.network_queue_full)) }
+            return
+        }
         networkSwitchJob?.cancel()
         val remote = networkPlayer
         if (remote == null) { completeNetworkOutputSwitch(target); return }
@@ -981,11 +987,16 @@ class PlaybackService : MediaLibraryService() {
         from.pause()
         if (target == null) {
             networkPlayer = null
-            attach(player, items.size)
-            shuffleQueue.originalOrder = shuffleOrder
+            // a queue the receiver refused never left this device
+            val kept = items.isEmpty() && old?.queueRejected == true
+            attach(player, if (kept) player.mediaItemCount else items.size)
             player.repeatMode = repeat
-            if (items.isNotEmpty()) { player.setMediaItems(items.map { it.refreshed(container.repository) }, index.coerceAtMost(items.lastIndex), position); player.prepare() }
-            else player.clearMediaItems()
+            if (!kept) {
+                shuffleQueue.originalOrder = shuffleOrder
+                if (items.isNotEmpty()) player.setMediaItems(items.map { it.refreshed(container.repository) }, index.coerceAtMost(items.lastIndex), position)
+                else player.clearMediaItems()
+            }
+            if (player.mediaItemCount > 0) player.prepare()
             player.playWhenReady = false
             container.networkOutput.update { it.copy(receiverName = null, receiverKind = null, preparing = false, detail = "", error = null) }
             old?.release()

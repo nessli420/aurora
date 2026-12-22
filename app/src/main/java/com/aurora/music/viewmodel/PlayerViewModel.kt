@@ -72,6 +72,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import com.aurora.music.playback.network.problem
+import com.aurora.music.playback.network.queueLimit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -301,6 +302,10 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         return (c.currentMediaItemIndex + 1 until c.mediaItemCount).firstOrNull { c.getMediaItemAt(it).mediaId in autoplayIds } ?: -1
     }
 
+    // an aurora receiver refuses the picks altogether when one of them is too many
+    private fun queueRoom(count: Int): Int =
+        if (container.networkOutput.state.value.receiverKind == "Aurora") queueLimit(ownsQueue = true) - count else Int.MAX_VALUE
+
     // A removed Smart Shuffle pick stays out of later fills of this queue.
     private suspend fun autoplayPicks(
         seeds: List<Song>, queue: List<Song>, limit: Int = Autoplay.BATCH, transitionsFrom: List<Song> = emptyList(),
@@ -324,7 +329,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         autoplayTries.begin(tried, atEnd)
         val seeds = Autoplay.seeds(songs, generatedIds = autoplayIds + smartIds).ifEmpty { return }
         autoplayJob = viewModelScope.launch {
-            val more = autoplayPicks(seeds, songs)
+            val more = autoplayPicks(seeds, songs, minOf(Autoplay.BATCH, queueRoom(count)))
             // a new queue or an edit meanwhile means these were picked for a queue that is gone
             val now = controller ?: return@launch
             if (more.isEmpty() || now.mediaItemCount != count || now.getMediaItemAt(count - 1).mediaId != last)
@@ -369,7 +374,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             if (id in smartIds) return
             end++
         }
-        val limit = Autoplay.smartCount(end - start).takeIf { it > 0 } ?: return
+        val limit = minOf(Autoplay.smartCount(end - start), queueRoom(count)).takeIf { it > 0 } ?: return
         val context = smartContext
         val songs = (0 until count).map { position ->
             val item = c.getMediaItemAt(position)
