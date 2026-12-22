@@ -69,7 +69,8 @@ class TagEditor(private val context: Context) {
     // returns the songs that are complete again
     suspend fun finishLeftovers(): List<SongAddress> = withContext(Dispatchers.IO) {
         val leftovers = rewriter.finishLeftovers()
-        _cutOff.value = leftovers.cutOff
+        // android has to be asked for the row the song has by now
+        _cutOff.value = leftovers.cutOff.map { song -> runCatching { rowOf(song) }.getOrNull()?.let { song.copy(uri = it.toString()) } ?: song }
         leftovers.finished
     }
 

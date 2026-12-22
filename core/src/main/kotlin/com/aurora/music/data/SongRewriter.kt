@@ -90,7 +90,8 @@ class SongRewriter(
             if (fill(song, copy)) return true
         }
         // a song that is neither copy nor cut was replaced by somebody since, theirs stays
-        return !cut
+        // one that was never emptied only begins like the edited copy
+        return !cut || matches(song, copyIn(work, ORIGINAL, song))
     }
 
     // the tag library picks its reader by the extension

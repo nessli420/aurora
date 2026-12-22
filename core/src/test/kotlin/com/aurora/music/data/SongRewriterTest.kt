@@ -176,6 +176,16 @@ class SongRewriterTest {
         assertArrayEquals(edited, song.readBytes())
     }
 
+    @Test fun aSongThatWasNeverEmptiedIsNotCalledCutOff() {
+        // tags at the end leave the beginning of the edited copy the same as the song's
+        writes += { throw Killed() }
+        assertThrows(Killed::class.java) { rewriter().rewrite(address) { it.writeBytes(original.copyOf(250_000) + Random(4).nextBytes(60_000)) } }
+        repeat(2) { writes += { throw SecurityException("no access") } }
+        assertEquals(emptyList<SongAddress>(), rewriter().finishLeftovers().cutOff)
+        assertArrayEquals(original, song.readBytes())
+        assertEquals(0, copies())
+    }
+
     @Test fun aSongReplacedInTheMeantimeStays() {
         killedSave()
         val theirs = Random(5).nextBytes(200_000)

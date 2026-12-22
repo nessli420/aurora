@@ -521,7 +521,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     // completes saves the app was closed in; what android wants to be asked for first stays in tagEditor.cutOff
     suspend fun finishTagEdits() {
         val songs = tagEditor.finishLeftovers()
-        if (songs.isNotEmpty()) songsRewritten(songs.map { it.path })
+        if (songs.isNotEmpty()) scope.launch { runCatching { songsRewritten(songs.map { it.path }) } }
     }
 
     private suspend fun songsRewritten(paths: List<String>) {
