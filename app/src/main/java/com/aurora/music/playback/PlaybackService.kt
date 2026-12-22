@@ -74,7 +74,8 @@ class PlaybackService : MediaLibraryService() {
     private var lastNowPlaying: NowPlaying? = null
     private val wakeModes = java.util.IdentityHashMap<ExoPlayer, Int>()
     private val processing = PlaybackProcessing(scope, pushMix = { mixPlayer?.applyAudioConfig(mixAudioConfig()) }, refresh = ::updateSignalPath)
-    private val fades = PlaybackFades(scope, live = { player }, setLive = { player = it }, attach = { attach(it) },
+    private val fades = PlaybackFades(scope, live = { player }, setLive = { player = it },
+        attach = { scrobbles.observe(it, songStarts = true); attach(it) },
         isLocal = { mediaSession?.player === player }, bitPerfect = { output.bitPerfect }, usbSink = { output.usbSink },
         independentOutput = { independentOutput }, newDeck = ::buildFadeDeck,
         onNewDeck = { applyPreferredDevice(container.preferredAudioDeviceId.value) },
@@ -92,7 +93,12 @@ class PlaybackService : MediaLibraryService() {
     private val resumeTracker by lazy { ResumeTracker(container.resumePoints, scope, container.settingsStore.playbackPrefs) }
     private val playbackReporting by lazy { PlaybackReportingController(container.repository, container.playbackReports,
         allowed = { container.playbackReportingAllowed.value && !container.offline.value && container.sessionReady.value == true },
-        nativePlaying = { active -> active === player && output.usbSink?.isNativeEngineActive == true && player.playWhenReady }) }
+        nativePlaying = ::nativeUsbPlaying) }
+    private val scrobbles by lazy { PlaybackScrobbles(
+        nowPlaying = { heard(it).let { song -> container.lastfm.nowPlaying(song); container.listenBrainz.nowPlaying(song) } },
+        scrobble = { it, startedAt -> heard(it).let { song -> container.lastfm.scrobble(song, startedAt); container.listenBrainz.scrobble(song, startedAt) } },
+        allowed = { listeningHistory.allowed }, nativePlaying = ::nativeUsbPlaying) }
+    private val unattended by lazy { UnattendedPlayback(container, scope) }
     @Volatile private var independentOutput: Boolean = false
     private val nowPlaying by lazy { NowPlayingStore(this) }
 
@@ -216,6 +222,8 @@ class PlaybackService : MediaLibraryService() {
 
         playbackReporting.observe(player)
         resumeTracker.observe(player)
+        scrobbles.observe(player)
+        unattended.observe(player)
 
         setupCast()
         connectHost = com.aurora.music.playback.network.AndroidConnectHost(this, { player }, output::rendererRoute,
@@ -466,10 +474,18 @@ class PlaybackService : MediaLibraryService() {
         val active = mediaSession?.player
         playbackReporting.observe(active)
         resumeTracker.observe(active)
-        val nativeUsb = active === player && output.usbSink?.isNativeEngineActive == true && player.playWhenReady
+        scrobbles.sample()
+        unattended.update()
+        val nativeUsb = active != null && nativeUsbPlaying(active)
         listeningHistory.track(active, nativeUsb)
         listeningDetails.track(active, nativeUsb)
     }
+
+    private fun nativeUsbPlaying(active: Player): Boolean =
+        active === player && output.usbSink?.isNativeEngineActive == true && player.playWhenReady
+
+    // the app may have found the album of a song that was queued without one
+    private fun heard(song: Song): Song = container.queuedSong?.invoke(song.id) ?: song
 
     private fun refreshEngaged(): Boolean = playbackEngaged().also {
         engaged.value = it
@@ -626,6 +642,9 @@ class PlaybackService : MediaLibraryService() {
         mediaSession?.player = next
         djQueue.follow(next)
         connectHost?.follow()
+        // a device controlled from here scrobbles what it plays itself
+        scrobbles.observe(next.takeIf { it !== remotePlayer })
+        unattended.observe(next)
     }
 
     // a bundle can hold anything, so all of it is read before any of it counts
@@ -1088,6 +1107,8 @@ class PlaybackService : MediaLibraryService() {
         alarm.release()
         container.aiDjMode.stop()
         container.aiDjQueue = null
+        scrobbles.close()
+        unattended.close()
         container.playbackShuffleOrder = null
         djQueue.close()
         musicHaptics.close()

@@ -16,11 +16,17 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.MediaItem
 import com.aurora.music.playback.cover
-import com.aurora.music.playback.isAlarm
 import com.aurora.music.playback.spokenPart
-import com.aurora.music.playback.queuedArtist
-import com.aurora.music.playback.queuedTitle
+import com.aurora.music.playback.DELIVERY_INDEX
+import com.aurora.music.playback.asAutoplayPick
+import com.aurora.music.playback.autoplayPicks
+import com.aurora.music.playback.isBorrowed
+import com.aurora.music.playback.queueToken
 import com.aurora.music.playback.radioNowPlaying
+import com.aurora.music.playback.repeatMode
+import com.aurora.music.playback.savedRepeat
+import com.aurora.music.playback.songOf
+import com.aurora.music.playback.withExtras
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.C
@@ -33,6 +39,7 @@ import com.aurora.music.AuroraApplication
 import com.aurora.music.data.Autoplay
 import com.aurora.music.data.CommentFeed
 import com.aurora.music.data.SavedQueue
+import com.aurora.music.data.QueueSaver
 import com.aurora.music.data.QueueUndo
 import com.aurora.music.data.ReplacedQueue
 import com.aurora.music.data.ServerType
@@ -40,6 +47,7 @@ import com.aurora.music.data.mayHaveComments
 import com.aurora.music.data.isPodcast
 import com.aurora.music.ai.isDjSpeech
 import com.aurora.music.data.isRadio
+import com.aurora.music.data.playingQueue
 import com.aurora.music.data.toSavedTrack
 import com.aurora.music.model.Song
 import com.aurora.music.playback.PlaybackService
@@ -67,6 +75,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -227,17 +236,14 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     private var smartContext = 0L
     private var syncedShuffle = false
     private val shuffleTaps = ShuffleTaps()
-    @Volatile private var privateSession = false
 
     private val likes = com.aurora.music.data.Likes(viewModelScope, container.repository, container.madeForYou::toggleLike, container.settingsStore, container.settingsStore::setPlaylistLiked)
     val follows = com.aurora.music.data.Follows(viewModelScope, container.repository, container.settingsStore.followedArtists) { a, on -> container.settingsStore.setArtistFollowed(a, on) }
     @Volatile private var mergeFeatures = com.aurora.music.data.MergeFeatures()
-    private var lastRecordedId: String? = null
-    private var lastNowPlayingId: String? = null
     // account the live queue belongs to so it persists/restores under the right key
     @Volatile private var playingAccountKey: String = ""
     private var openRestoreAttempted = false
-    private var lastPersistMs = 0L
+    private val queueSaver = QueueSaver(container.queueStore)
     private var savedTracks: List<com.aurora.music.data.SavedTrack> = emptyList()
     private var savedTracksFor: Map<String, Song>? = null
     private var savedTracksCount = -1
@@ -245,10 +251,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     private var queueSongs: List<Song> = emptyList()
     private var queueSongsTimeline: androidx.media3.common.Timeline? = null
     private var queueSongsFor: Map<String, Song>? = null
-    private var lastSavedQueue: Pair<String, SavedQueue>? = null
     // clearing for account switch must not overwrite the saved queue
     @Volatile private var suppressPersist = false
-    private var playStartMs: Long = 0L
     private var lastKeyInfoId: String? = null
     private var lastKeyInfo: com.aurora.music.data.SonicEngine.TrackKey? = null
     @Volatile private var loadingRadio = false
@@ -280,54 +284,16 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun maybeNowPlaying() {
-        if (remoteSession != null) return
-        val cur = _state.value.current
-        if (cur.id.isEmpty() || cur.id == lastNowPlayingId) return
-        lastNowPlayingId = cur.id
-        // radio/podcasts aren't library tracks never scrobble them
-        if (cur.isRadio() || cur.isPodcast() || cur.id.startsWith("aurora-mix:")) return
-        playStartMs = System.currentTimeMillis()
-        if (!privateSession) { container.lastfm.nowPlaying(cur); container.listenBrainz.nowPlaying(cur) }
-    }
-
-    private fun recordIfPlayed(posSec: Float) {
-        if (remoteSession != null) return
-        val cur = _state.value.current
-        if (cur.id.isEmpty() || posSec < 30f || cur.id == lastRecordedId) return
-        lastRecordedId = cur.id
-        // radio/podcasts carry synthetic ids don't record to history server or scrobblers
-        if (cur.isRadio() || cur.isPodcast() || cur.id.startsWith("aurora-mix:")) return
-        if (privateSession) return
-        container.lastfm.scrobble(cur, playStartMs)
-        container.listenBrainz.scrobble(cur, playStartMs)
-    }
-
     // where the songs autoplay queued start in what's still to come, or -1
     private fun autoplayFrom(c: Player): Int {
         if (autoplayIds.isEmpty()) return -1
         return (c.currentMediaItemIndex + 1 until c.mediaItemCount).firstOrNull { c.getMediaItemAt(it).mediaId in autoplayIds } ?: -1
     }
 
+    // A removed Smart Shuffle pick stays out of later fills of this queue.
     private suspend fun autoplayPicks(
         seeds: List<Song>, queue: List<Song>, limit: Int = Autoplay.BATCH, transitionsFrom: List<Song> = emptyList(),
-    ): List<Song> {
-        val useHistory = !container.settingsStore.privateSession.first()
-        val useInsights = useHistory && container.settingsStore.insightsPrefs.first().enabled
-        // A removed Smart Shuffle pick stays out of later fills of this queue.
-        val previousPicks = smartIds
-        return Autoplay.next(
-            seeds, queue, limit = limit,
-            radio = { container.repository.radio(it.id) },
-            fallback = { seed -> withContext(Dispatchers.IO) { container.sonicEngine.buildRadio(seed).drop(1) } },
-            hides = { song -> song.id in previousPicks || container.repository.isHidden(song) },
-            history = if (useHistory) container.playHistory.history.value else emptyList(),
-            likedIds = if (useHistory) likes.likedIds.value else emptySet(),
-            localSkips = if (useInsights) container.listeningDetails.recentLocalSkips() else emptyList(),
-            sonic = { id -> container.sonicStore.get(id) },
-            transitionsFrom = transitionsFrom,
-        )
-    }
+    ): List<Song> = container.autoplayPicks(seeds, queue, limit, transitionsFrom, skip = smartIds, likedIds = likes.likedIds.value)
 
     // once the last song in the queue starts, more like what has been playing follows it, so the music never stops;
     // shuffle reorders the queue itself, so the last item is the last to play
@@ -352,7 +318,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             val ended = now.playbackState == Player.STATE_ENDED
             songById = songById + more.associateBy { it.id }
             autoplayIds = autoplayIds + more.map { it.id }
-            now.addMediaItems(more.map { toMediaItem(it) })
+            now.addMediaItems(more.map { toMediaItem(it).asAutoplayPick() })
             // the last song finished before the picks arrived, so carry on into them
             if (ended) { now.seekTo(count, 0); now.play() }
             syncFromController()
@@ -490,10 +456,14 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         val token = SessionToken(app, ComponentName(app, PlaybackService::class.java))
         val future = MediaController.Builder(app, token).buildAsync()
         future.addListener({
+            // closed again before the service answered
+            if (!viewModelScope.isActive) { MediaController.releaseFuture(future); return@addListener }
             val c = future.get().also { it.addListener(listener) }
             controller = c
             // service survived but vm is fresh rebuild the domain queue so the queue ui isn't empty
             if (c.mediaItemCount > 0 && songById.isEmpty()) rehydrateFromController()
+            // the playback service leaves the queue and autoplay to this from here on
+            container.queuedSong = { songById[it] }
             syncFromController()
             startTicker()
         }, ContextCompat.getMainExecutor(app))
@@ -554,9 +524,6 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         // subsonic can't star playlists so locally-liked ones merge into the same set
         viewModelScope.launch { container.settingsStore.likedPlaylists.collect(likes::setLikedPlaylists) }
         viewModelScope.launch {
-            container.settingsStore.privateSession.collect { privateSession = it }
-        }
-        viewModelScope.launch {
             container.settingsStore.playbackPrefs.collect { p ->
                 playbackPrefs = p
                 if (autoplayEnabled && !p.autoplayRadio) dropAutoplay()
@@ -606,8 +573,6 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         autoplayIds = emptySet()
         newSmartContext()
         smartPending = false
-        lastRecordedId = null
-        lastNowPlayingId = null
         _state.update {
             it.copy(current = EMPTY_SONG, queue = emptyList(), isPlaying = false, currentIndex = 0, expanded = false, origin = null)
         }
@@ -630,27 +595,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                 .filterNot { it.id.startsWith("aurora-mix:") }.map { it.toSavedTrack() }
                 .also { savedTracks = it; savedTracksFor = songById; savedTracksCount = c.mediaItemCount; savedTracksDirty = false }
         if (tracks.isEmpty()) return
-        val queue = SavedQueue(
-            tracks = tracks,
-            currentIndex = c.currentMediaItemIndex.coerceAtLeast(0),
-            positionSec = (c.currentPosition / 1000).toInt().coerceAtLeast(0),
-            shuffle = c.shuffleModeEnabled,
-            repeat = when (c.repeatMode) { Player.REPEAT_MODE_ALL -> 1; Player.REPEAT_MODE_ONE -> 2; else -> 0 },
-            autoplay = autoplayIds.takeIf { it.isNotEmpty() }?.let { ids -> tracks.mapNotNull { it.id?.takeIf(ids::contains) } },
-            smartShuffle = (smartShuffle && c.shuffleModeEnabled).takeIf { it },
-            smartPicks = smartIds.takeIf { it.isNotEmpty() }?.let { ids -> tracks.mapNotNull { it.id?.takeIf(ids::contains) } },
-            origin = liveOrigin(c),
-        )
-        val last = lastSavedQueue
-        val now = System.currentTimeMillis()
-        if (!force && last != null && last.first == key && last.second.copy(positionSec = queue.positionSec) == queue) {
-            // a moving position alone is saved every few seconds while playing and exactly on pause
-            if (last.second.positionSec == queue.positionSec) return
-            if (c.effectivelyPlaying && now - lastPersistMs < POSITION_PERSIST_MS) return
-        }
-        lastPersistMs = now
-        lastSavedQueue = key to queue
-        container.queueStore.save(key, queue)
+        queueSaver.save(key, playingQueue(tracks, c.currentMediaItemIndex, c.currentPosition, c.savedRepeat, c.shuffleModeEnabled, null,
+            autoplayIds, smartShuffle, smartIds, liveOrigin(c)), playing = c.effectivelyPlaying, force = force)
     }
 
     private fun restoreQueue(sq: SavedQueue,
@@ -666,7 +612,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         smartIds = sq.smartPicks.orEmpty().toSet()
         smartPending = false
         c.playbackParameters = currentParams()
-        c.repeatMode = when (sq.repeat) { 1 -> Player.REPEAT_MODE_ALL; 2 -> Player.REPEAT_MODE_ONE; else -> Player.REPEAT_MODE_OFF }
+        c.repeatMode = sq.repeatMode
         if (fromUndo) {
             restoreRush.value = true
             c.playWhenReady = play
@@ -684,10 +630,6 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         if (sq.shuffle || fromUndo) setDeliveredShuffle(c, if (sq.shuffle) sq.shuffleOrder ?: songs.map { it.id } else null)
     }
 
-    /** Plays here without being the listener's own queue, so it must not be saved over that: a mix, the alarm, songs another device sent. */
-    private fun MediaItem?.isBorrowed(): Boolean = isAlarm() ||
-        this?.mediaId.orEmpty().let { it.startsWith("aurora-mix:") || it.startsWith("aurora-renderer:") }
-
     private fun rememberReplacedQueue(c: MediaController) {
         val count = c.mediaItemCount
         if (count == 0 || playingAccountKey != container.currentAccountKey() || remoteSession != null ||
@@ -703,8 +645,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         val songs = List(count) { index ->
             val item = c.getMediaItemAt(index)
             val extras = item.mediaMetadata.extras
-            val original = if (extras != null && queueToken != null && extras.getString(PlaybackService.QUEUE_TOKEN) == queueToken)
-                extras.getInt(DELIVERY_INDEX, -1) else -1
+            val original = if (extras != null && queueToken != null && item.queueToken() == queueToken) extras.getInt(DELIVERY_INDEX, -1) else -1
             if (index == 0) first = original
             contiguous = contiguous && original >= 0 && original == first + index
             deliveredSongs.getOrNull(original)?.takeIf { it.id == item.mediaId } ?: songById[item.mediaId] ?: songOf(item)
@@ -715,8 +656,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         val originalOrder = if (pending == null) container.playbackShuffleOrder?.invoke() else pending.second
         val settings = SavedQueue(
             currentIndex = c.currentMediaItemIndex.coerceIn(songs.indices) + if (contiguous) first else 0,
-            shuffle = shuffled, shuffleOrder = originalOrder.takeIf { shuffled },
-            repeat = when (c.repeatMode) { Player.REPEAT_MODE_ALL -> 1; Player.REPEAT_MODE_ONE -> 2; else -> 0 },
+            shuffle = shuffled, shuffleOrder = originalOrder.takeIf { shuffled }, repeat = c.savedRepeat,
             origin = liveOrigin(c), autoplay = autoplayIds.toList(), smartShuffle = smartShuffle, smartPicks = smartIds.toList(),
         )
         undo.offer(ReplacedQueue(if (contiguous) deliveredSongs else songs, settings, c.currentPosition.coerceAtLeast(0),
@@ -730,7 +670,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             playingAccountKey != container.currentAccountKey()) return
         // Android Auto or another controller may have replaced the timeline since the offer.
         val expected = queueToken ?: return
-        if ((0 until c.mediaItemCount).none { c.getMediaItemAt(it).mediaMetadata.extras?.getString(PlaybackService.QUEUE_TOKEN) == expected }) return
+        if ((0 until c.mediaItemCount).none { c.getMediaItemAt(it).queueToken() == expected }) return
         cancelMediaSearch()
         restoreQueue(queue.settings, queue.songs, queue.positionMs, queue.playWhenReady, fromUndo = true)
     }
@@ -744,7 +684,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         if (autoplayIds.isEmpty()) autoplayIds = savedQueue?.autoplay.orEmpty().toSet()
         if (origin == null) {
             origin = savedQueue?.origin
-            originToken = c.currentMediaItem?.mediaMetadata?.extras?.getString(PlaybackService.QUEUE_TOKEN)
+            originToken = c.currentMediaItem?.queueToken()
         }
         if (smartIds.isEmpty() && savedQueue?.smartShuffle == true && c.shuffleModeEnabled) {
             smartShuffle = true
@@ -762,26 +702,6 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         val replace = remoteSession != null
         val missing = (0 until c.mediaItemCount).map(c::getMediaItemAt).filter { replace || it.mediaId !in songById }
         if (missing.isNotEmpty()) songById = songById + missing.associate { it.mediaId to (aiDj.known(it.mediaId) ?: songOf(it)) }
-    }
-
-    private fun songOf(mi: MediaItem): Song {
-        val md = mi.mediaMetadata
-        return Song(
-            id = mi.mediaId,
-            // a station showing the song it announces is still queued under its own name
-            title = md.queuedTitle(),
-            artist = md.queuedArtist(),
-            album = md.albumTitle?.toString() ?: "",
-            artworkUrl = md.cover(),
-            durationSec = md.extras?.getInt("aurora.durationSec") ?: 0,
-            accentArgb = com.aurora.music.util.accentArgbFor(mi.mediaId),
-            streamUrl = md.extras?.getString("aurora.preferred.original") ?: mi.localConfiguration?.uri?.toString() ?: "",
-            albumId = md.extras?.getString("aurora.albumId").orEmpty(),
-            artistId = md.extras?.getString("aurora.artistId").orEmpty(),
-            replayGainTrack = md.extras?.getFloat("rgTrack", 0f) ?: 0f,
-            replayGainAlbum = md.extras?.getFloat("rgAlbum", 0f) ?: 0f,
-            spokenPart = md.extras.spokenPart(),
-        )
     }
 
     private fun remoteIdle(session: com.aurora.music.playback.network.endpoint.ConnectSession) = EMPTY_SONG.copy(title = session.name,
@@ -842,10 +762,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                     val c = controller ?: continue
                     companionVideo.sync()
                     if (!c.effectivelyPlaying) continue
-                    val posSec = (c.currentPosition / 1000f).coerceAtLeast(0f)
-                    _position.value = posSec
-                    maybeNowPlaying()
-                    recordIfPlayed(posSec)
+                    _position.value = (c.currentPosition / 1000f).coerceAtLeast(0f)
                     persistQueue()
                 }
             }
@@ -857,7 +774,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         val timeline = c.currentTimeline
         if (timeline !== originTimeline) {
             originTimeline = timeline
-            originLive = (0 until c.mediaItemCount).any { c.getMediaItemAt(it).mediaMetadata.extras?.getString(PlaybackService.QUEUE_TOKEN) == token }
+            originLive = (0 until c.mediaItemCount).any { c.getMediaItemAt(it).queueToken() == token }
         }
         return origin.takeIf { originLive }
     }
@@ -1139,13 +1056,9 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         queueFillJob = null
     }
 
-    private fun queueItem(song: Song, token: String, index: Int = -1): MediaItem {
-        val item = toMediaItem(song)
-        val extras = Bundle(item.mediaMetadata.extras ?: Bundle.EMPTY).apply {
-            putString(PlaybackService.QUEUE_TOKEN, token)
-            if (index >= 0) putInt(DELIVERY_INDEX, index)
-        }
-        return item.buildUpon().setMediaMetadata(item.mediaMetadata.buildUpon().setExtras(extras).build()).build()
+    private fun queueItem(song: Song, token: String, index: Int = -1): MediaItem = toMediaItem(song).withExtras {
+        putString(PlaybackService.QUEUE_TOKEN, token)
+        if (index >= 0) putInt(DELIVERY_INDEX, index)
     }
 
     private suspend fun appendQueue(c: MediaController, token: String, expectedCount: Int,
@@ -1778,6 +1691,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         companionVideo.clear()
         persistQueue(force = true)
         container.queueStore.requestFlush()
+        container.queuedSong = null
         ticker?.cancel()
         queueFillJob?.cancel()
         controller?.removeListener(listener)
@@ -1788,13 +1702,11 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
 
     private companion object {
         const val SLEEP_FADE_MS = 6_000L
-        const val POSITION_PERSIST_MS = 15_000L
         const val RESTORE_DEFER_MS = 5_000L
         const val LAUNCH_LIKES_DELAY_MS = 3_000L
         // each MediaItem's parcelled metadata (artwork uri, title/artist/album, extras) is a few KB;
         // a binder transaction caps near 1mb, so a few hundred full items can silently get truncated
         // by the session. deliverQueue keeps the initial setMediaItems call well under that.
         const val QUEUE_BATCH = 120
-        const val DELIVERY_INDEX = "aurora_queue_index"
     }
 }

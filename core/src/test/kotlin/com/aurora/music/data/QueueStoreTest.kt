@@ -79,6 +79,17 @@ class QueueStoreTest {
         assertEquals(reordered, QueueStore(root).get("alice"))
     }
 
+    @Test fun theSameSongsInANewListOnlyMoveThePlace() {
+        val writes = mutableListOf<String>()
+        val store = QueueStore(root) { target, bytes -> synchronized(writes) { writes += target.name }; persistBackupFileAtomically(target, bytes) }
+        store.save("alice", queue("a", "b"))
+        store.flushNow()
+        store.save("alice", queue("a", "b", position = 7))
+        store.flushNow()
+        assertEquals(listOf("queue_state.json", "queue_positions.json"), synchronized(writes) { writes.toList() })
+        assertEquals(queue("a", "b", position = 7), QueueStore(root).get("alice"))
+    }
+
     @Test fun aLostOriginIsWrittenInFullEvenWhenTheTracksStayTheSame() {
         val store = QueueStore(root)
         val alice = queue("a", "b").copy(origin = "playlist:p")

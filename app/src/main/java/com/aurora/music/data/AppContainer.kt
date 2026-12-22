@@ -233,6 +233,9 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     @Volatile var aiDjQueue: com.aurora.music.ai.DjMode.Queue? = null
     // Read on the playback main thread while snapshotting an already shuffled timeline.
     var playbackShuffleOrder: (() -> List<String>?)? = null
+    // the song behind a queued id, with what was looked up since. set while the player's view model lives,
+    // which then keeps the queue and autoplay itself
+    @Volatile var queuedSong: ((String) -> Song?)? = null
     fun downloadAiDjVoiceModel() = aiDjVoiceModels.download(canDownload)
     suspend fun deleteAiDjVoiceModel() = aiDjVoiceModels.delete { aiDjWhisper.release() }
 

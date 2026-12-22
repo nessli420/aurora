@@ -15,7 +15,7 @@ import kotlin.concurrent.thread
 
 class AuroraApplication : Application(), coil.ImageLoaderFactory, androidx.lifecycle.ViewModelStoreOwner,
     androidx.lifecycle.HasDefaultViewModelProviderFactory {
-    // the player view model outlives a swiped-away activity so background playback keeps its sleep timer, scrobbles and autoplay
+    // the player view model outlives a swiped-away activity so background playback keeps its sleep timer and autoplay
     override val viewModelStore = androidx.lifecycle.ViewModelStore()
     override val defaultViewModelProviderFactory: androidx.lifecycle.ViewModelProvider.Factory
         get() = androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.getInstance(this)

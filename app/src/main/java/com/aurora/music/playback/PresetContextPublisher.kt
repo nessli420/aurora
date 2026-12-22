@@ -3,6 +3,7 @@ package com.aurora.music.playback
 import android.os.Bundle
 import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
+import com.aurora.music.data.PlaybackCollectionIdentity
 import com.aurora.music.data.PlaybackSourceIdentity
 import com.aurora.music.data.rules.PresetPlaybackContext
 import com.aurora.music.data.rules.RuleSource
@@ -34,6 +35,18 @@ object PresetContextPublisher {
         song.suffix.takeIf(containerPattern::matches)?.let { putString(PREFIX + "container", it) }
         song.playbackCollection?.id?.takeIf(playlistPattern::matches)?.let { putString(PREFIX + "playlist", it) }
         song.playbackCollection?.name?.takeIf { it.isNotBlank() }?.let { putString(PREFIX + "playlistName", it.take(512)) }
+    }
+
+    // the way back, for a song that is only known by its item. without its provider a saved song could never be reported again
+    fun suffix(extras: Bundle): String = extras.getString(PREFIX + "container").orEmpty()
+    fun genre(extras: Bundle): String = extras.getStringArrayList(PREFIX + "genres")?.firstOrNull().orEmpty()
+    fun source(extras: Bundle): PlaybackSourceIdentity? = extras.getString(PREFIX + "provider")?.let { provider ->
+        PlaybackSourceIdentity(provider, extras.getString(PREFIX + "providerLabel"),
+            extras.getString(PREFIX + "source")?.let { runCatching { RuleSource.valueOf(it) }.getOrNull() },
+            extras.getString(PREFIX + "album"), extras.getString("aurora.playbackSongId"))
+    }
+    fun collection(extras: Bundle): PlaybackCollectionIdentity? = extras.getString(PREFIX + "playlist")?.let {
+        PlaybackCollectionIdentity(it, extras.getString(PREFIX + "playlistName"))
     }
 
     fun build(item: MediaItem?, active: Boolean, observedSourceFormat: Format?, androidAuto: Boolean?, cast: Boolean): PresetPlaybackContext {
