@@ -738,6 +738,7 @@ class PlaybackService : MediaLibraryService() {
         it.volume = 0f
         if (container.audioSessionId != 0) it.setAudioSessionId(container.audioSessionId)
         it.addListener(serviceListener(it))
+        it.addListener(RadioTitles(it))
     }
 
     private fun attach(next: Player, count: Int = next.mediaItemCount) {

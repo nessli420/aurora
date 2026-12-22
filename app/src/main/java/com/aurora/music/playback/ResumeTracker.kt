@@ -74,14 +74,18 @@ class ResumeTracker(private val points: ResumePoints, private val scope: Corouti
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
-            ticker?.cancel()
             val p = player ?: return
-            if (!isPlaying) { save(p); return }
-            ticker = scope.launch {
-                while (isActive) {
-                    delay(SAVE_EVERY_MS)
-                    save(p)
-                }
+            keepSaving(p, isPlaying)
+            if (!isPlaying) save(p)
+        }
+    }
+
+    private fun keepSaving(p: Player, playing: Boolean) {
+        ticker?.cancel()
+        ticker = if (!playing) null else scope.launch {
+            while (isActive) {
+                delay(SAVE_EVERY_MS)
+                save(p)
             }
         }
     }
@@ -126,8 +130,11 @@ class ResumeTracker(private val points: ResumePoints, private val scope: Corouti
         player?.let { save(it); it.removeListener(listener) }
         ticker?.cancel()
         player = active
-        active?.addListener(listener)
-        if (active != null && catchUp.goesOn(active.playWhenReady)) active.currentMediaItem?.let { ask(active, it) }
+        if (active == null) return
+        active.addListener(listener)
+        // after a crossfade it plays already
+        keepSaving(active, active.isPlaying)
+        if (catchUp.goesOn(active.playWhenReady)) active.currentMediaItem?.let { ask(active, it) }
     }
 
     fun close() {

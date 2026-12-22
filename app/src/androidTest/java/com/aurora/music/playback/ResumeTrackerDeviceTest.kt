@@ -77,6 +77,20 @@ class ResumeTrackerDeviceTest {
         assertTrue(asked.isEmpty())
     }
 
+    @Test fun aPlayerThatPlaysAlreadyHasItsPlaceSavedWhileItGoesOn() = withPlayer { player, points, items ->
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        try {
+            fixture.main { player.setMediaItems(items("picked"), 0, 0); player.prepare(); player.play() }
+            fixture.await("plays") { fixture.main { player.isPlaying } }
+            val tracker = fixture.main { ResumeTracker(points, scope, flowOf(PlaybackPrefs())) }
+            // what a crossfade does: the tracker gets a player in the middle of a song
+            fixture.main { tracker.observe(player); player.seekTo(1_000) }
+            val before = points.spokenPositionMs(files[0]) ?: 0L
+            SystemClock.sleep(17_000)
+            assertTrue("saved without a pause", points.spokenPositionMs(files[0])!! >= before + 10_000)
+        } finally { scope.cancel() }
+    }
+
     private fun withPlayer(check: (ExoPlayer, ResumePoints, items: (token: String) -> List<MediaItem>) -> Unit) {
         val folder = File(context.cacheDir, "resume-${System.nanoTime()}").apply { mkdirs() }
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
