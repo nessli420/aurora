@@ -1010,6 +1010,11 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     internal fun playFromConnect(songs: List<Song>, startIndex: Int, positionMs: Long = 0, play: Boolean = true) =
         playAll(songs, startIndex, null, null, offerUndo = false, positionMs = positionMs, play = play)
 
+    internal fun goOnAt(index: Int, positionMs: Long, play: Boolean) {
+        engine.seekTo(index, positionMs)
+        if (play) engine.play()
+    }
+
     private fun playAll(songs: List<Song>, startIndex: Int, collection: PlaybackCollectionIdentity?, origin: String?, offerUndo: Boolean = true,
         resumeWholeItem: Boolean = false, positionMs: Long = 0, play: Boolean = true) {
         val picked = songs.getOrNull(startIndex)

@@ -126,5 +126,18 @@ class ConnectLongListTest {
         assertEquals(ids(0..9), host.ids)
     }
 
+    @Test fun aQueueThatWasOnlyPlayedElsewhereIsFoundHereAgain() {
+        fun tracks(range: IntRange) = range.map { ConnectTrack("s$it", "Track") }
+        val here = ids(0..999)
+        // handed over from song 300 on, with a hundred before it, and by now at song 420
+        val there = ConnectStatus(index = 220).windowed(tracks(200..699))
+        assertEquals(420, there.indexIn(here))
+        assertEquals("a short queue", 7, ConnectStatus(index = 7).windowed(tracks(0..99)).indexIn(ids(0..99)))
+        assertEquals("cleared behind the song", null, ConnectStatus(index = 220).windowed(tracks(200..420)).indexIn(here))
+        assertEquals("shuffled", null, ConnectStatus(index = 220).windowed(tracks(200..699).reversed()).indexIn(here))
+        assertEquals("another queue", null, ConnectStatus().windowed(tracks(5_000..5_499)).indexIn(here))
+        assertEquals("nothing there", null, ConnectStatus().indexIn(emptyList()))
+    }
+
     private companion object { const val MISSING = "missing" }
 }

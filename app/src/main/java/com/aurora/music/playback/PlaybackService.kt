@@ -991,10 +991,13 @@ class PlaybackService : MediaLibraryService() {
         val position = old.session.positionMs()
         scope.launch {
             if (moveBack && remote != null && remote.queue.isNotEmpty()) {
-                val songs = container.repository.resolveConnectTracks(remote.queue)
+                // only the songs around the playing one are reported, but the queue they were taken from is still loaded
+                val here = remote.indexIn((0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId })
+                val songs = if (here == null) container.repository.resolveConnectTracks(remote.queue) else emptyList()
                 val start = songs.indexOfFirst { it.id == remote.current?.id }.coerceAtLeast(0)
-                if (songs.isNotEmpty() && remotePlayer == null) {
-                    shuffleQueue.replace(songs.map { songMediaItem(it, container.repository) }, start,
+                if ((here != null || songs.isNotEmpty()) && remotePlayer == null) {
+                    if (here != null) player.seekTo(here, position)
+                    else shuffleQueue.replace(songs.map { songMediaItem(it, container.repository) }, start,
                         if (songs[start].id == remote.current?.id) position else 0)
                     player.prepare()
                     player.playWhenReady = old.session.resumesHere

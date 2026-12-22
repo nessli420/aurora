@@ -79,6 +79,15 @@ data class ConnectStatus(
         return copy(offset = start, total = full.size, queue = full.subList(start, minOf(full.size, start + CONNECT_QUEUE_WINDOW)))
     }
 
+    /** Where the playing song is in [here], the queue this one was taken from, or null once it was changed over there. */
+    fun indexIn(here: List<String>): Int? {
+        // no more than this many songs are handed over
+        if (queue.isEmpty() || total != minOf(here.size, 500)) return null
+        val ids = queue.map { it.id }
+        val at = (0..here.size - ids.size).firstOrNull { here.subList(it, it + ids.size) == ids } ?: return null
+        return (at + index - offset).takeIf { it in here.indices }
+    }
+
     // everything except the clock, so a long poll wakes on real changes and on seeks
     fun differsFrom(other: ConnectStatus, elapsedMs: Long): Boolean {
         val drift = positionMs - other.positionMs - if (other.playing) (elapsedMs * other.speed).toLong() else 0L
