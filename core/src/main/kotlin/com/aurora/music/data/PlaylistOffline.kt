@@ -11,7 +11,10 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import java.util.IdentityHashMap
 
-internal data class OfflineBatchKey(val account: String, val kind: String, val id: String)
+internal data class OfflineBatchKey(val account: String, val kind: String, val id: String) {
+    // a downloaded playlist lists its songs, liked songs and the like leave no such list behind
+    val loose get() = kind != "playlist"
+}
 
 enum class OfflineTrackState { READY, MISSING, DOWNLOADING, FAILED, UNAVAILABLE }
 
@@ -70,6 +73,7 @@ class PlaylistOffline internal constructor(
             if (!manager.prepareOfflinePlaylist(batch, info, songs, source, complete)) return@startOfflineBatch false
         }
         var accepted = true
+        val saved = HashSet<String>()
         for (song in songs.distinctBy { it.id }) {
             if (!manager.isCurrentBatch(batch)) break
             if (!online() || !allowed()) return@startOfflineBatch false
@@ -81,12 +85,28 @@ class PlaylistOffline internal constructor(
                     remote.copy(playbackSource = source?.playbackSourceIdentity(remote))
                 } else song
                 if (!manager.queueOfflineSong(batch, original)) accepted = false
-            }
+            } else if (state == OfflineTrackState.READY) savedCopy(song)?.let { saved += it.id }
         }
+        if (batchKey.loose) manager.markLoose(saved, true)
         accepted
     }
 
     private fun localUrl(url: String) = url.startsWith("file:") || url.startsWith("content:")
+
+    private fun routed(song: Song) = source?.playbackSourceIdentity(song.copy(playbackSource = null, streamUrl = ""))
+
+    private fun providerOf(song: Song, routed: PlaybackSourceIdentity? = routed(song)): String? =
+        if (song.playbackSource?.source == RuleSource.LOCAL_FILE) routed?.providerId
+        else song.playbackSource?.providerId ?: routed?.providerId
+
+    private fun savedCopy(song: Song, provider: String? = providerOf(song)): DownloadedSong? {
+        val owner = DownloadOwner(provider, source?.session?.server.orEmpty())
+        val saved = provider?.let { manager.getByOriginalId(stripMergeNamespace(song.id), it) } ?: manager.get(song.id)
+        return saved?.takeIf {
+            owner.matches(DownloadOwner(it.playbackSource?.providerId, it.serverId.orEmpty())) ||
+                (song.playbackSource?.source == RuleSource.DOWNLOAD && song.streamUrl == manager.fileUri(it.audioPath))
+        }
+    }
 
     private fun classify(
         song: Song,
@@ -95,16 +115,10 @@ class PlaylistOffline internal constructor(
         readableSaved: (DownloadedSong) -> Boolean = DownloadedSong::hasAudioFile,
     ): OfflineTrackState {
         val direct = manager.get(song.id)
-        val original = song.copy(playbackSource = null, streamUrl = "")
-        val routed = source?.playbackSourceIdentity(original)
-        val provider = if (song.playbackSource?.source == RuleSource.LOCAL_FILE) routed?.providerId
-            else song.playbackSource?.providerId ?: routed?.providerId
+        val routed = routed(song)
+        val provider = providerOf(song, routed)
         val owner = DownloadOwner(provider, source?.session?.server.orEmpty())
-        val saved = provider?.let { manager.getByOriginalId(stripMergeNamespace(song.id), it) } ?: direct
-        val ownSaved = saved?.takeIf {
-            owner.matches(DownloadOwner(it.playbackSource?.providerId, it.serverId.orEmpty())) ||
-                (song.playbackSource?.source == RuleSource.DOWNLOAD && song.streamUrl == manager.fileUri(it.audioPath))
-        }
+        val ownSaved = savedCopy(song, provider)
         if (ownSaved != null && readableSaved(ownSaved))
             return OfflineTrackState.READY
         if (localUrl(song.streamUrl) && song.playbackSource?.source != RuleSource.DOWNLOAD &&

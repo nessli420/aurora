@@ -159,6 +159,40 @@ class PlaylistOfflineTest {
         assertTrue(manager.downloads.value.isEmpty())
     }
 
+    @Test fun removingAPlaylistKeepsWhatWasSavedForLikedSongsOrByItself() = runBlocking {
+        val dir = folder.newFolder()
+        fun open() = DownloadManager(dir, { File(it).toURI().toString() }, { null }, currentServerIdProvider = { session.server },
+            playbackSourceProvider = { owner }, copyCached = { _, file, _ -> file.writeText("audio") })
+        var manager = open()
+        val songs = listOf("listed", "before", "after", "single").map { song(it, "aurora-cache://songs/$it") }
+        val (listed, before, after, single) = songs
+        val source = source { songs }
+        fun repository() = MusicRepository({ source }, manager)
+        suspend fun awaitDownloads(vararg ids: String) = withTimeout(5000) { manager.downloads.first { it.keys == ids.toSet() } }
+        suspend fun like(vararg liked: Song) {
+            withTimeout(5000) { manager.offlineBatches.first { it.isEmpty() } }
+            assertTrue(repository().collectionOffline("liked", "all", detail(liked.toList()), session.accountKey()).downloadMissing())
+        }
+        like(before)
+        assertTrue(manager.downloadSong(single))
+        awaitDownloads("before", "single")
+        assertTrue(manager.downloadCollection("trip", "playlist", "Trip", "", "", songs))
+        awaitDownloads("listed", "before", "after", "single")
+        // already here through the playlist when liked songs ask for it
+        like(before, after)
+        manager.flushNow()
+        manager = open()
+        assertTrue(repository().removeDownloadedCollection("trip", "playlist"))
+        assertEquals(setOf("before", "after", "single"), manager.downloads.value.keys)
+
+        assertTrue(manager.downloadCollection("trip", "playlist", "Trip", "", "", listOf(listed, before)))
+        awaitDownloads("listed", "before", "after", "single")
+        assertTrue("the playlist still lists one of them", repository().removeLooseDownloads("liked", "all", listOf("before", "after")))
+        assertEquals(setOf("listed", "before", "single"), manager.downloads.value.keys)
+        assertTrue(repository().removeDownloadedCollection("trip", "playlist"))
+        assertEquals("nothing else asked for it any more", setOf("single"), manager.downloads.value.keys)
+    }
+
     @Test fun stopReopenedBatchKeepsCompletedAndSharedDownloadsAndCanImmediatelyRetry() = runBlocking {
         val sharedStarted = CountDownLatch(1)
         val firstStarted = CountDownLatch(1)

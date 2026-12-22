@@ -66,6 +66,8 @@ data class DownloadedSong(
     val discNumber: Int = 0,
     val spokenPart: SpokenPart? = null,
     val year: Int = 0,
+    // saved by itself, from liked songs or from an artist, so it stays when a playlist or album that lists it is removed
+    val loose: Boolean? = null,
 ) {
     fun toSong(fileUri: (String) -> String): Song = Song(
         id = id,
@@ -168,6 +170,7 @@ class DownloadManager(
         // the listener's own requests are kept until they are done, a refresh brings the automatic ones back
         val byHand get() = source == null || batches.isNotEmpty()
         val wanted get() = requestedBy.isNotEmpty() || batches.isNotEmpty()
+        val loose get() = null in requestedBy || batches.any { it.key.loose }
 
         fun unfinished() = UnfinishedDownload.of(song.copy(liked = liked), request.serverId, requestedBy.toSet(), batches.mapTo(HashSet()) { it.key }, failures)
     }
@@ -333,6 +336,13 @@ class DownloadManager(
         saveCollections()
     }
 
+    @Synchronized
+    internal fun markLoose(ids: Set<String>, loose: Boolean) {
+        if (ids.none { id -> _downloads.value[id]?.let { (it.loose == true) != loose } == true }) return
+        _downloads.update { all -> all.mapValues { (id, entry) -> if (id in ids) entry.copy(loose = loose.takeIf { it }) else entry } }
+        saveIndex()
+    }
+
     // likes learned online reach downloads so offline liked songs stay current
     fun markLiked(ids: Collection<String>, liked: Boolean) {
         if (ids.isEmpty()) return
@@ -363,7 +373,7 @@ class DownloadManager(
         val released = pendingSongs.filter { (id, pending) -> pending.requestedBy.remove(col.id) && !pending.wanted && id !in otherTracks }.keys.toList()
         withdraw { it.copy(requestedBy = it.requestedBy.orEmpty() - col.id) }
         val exclusive = col.trackIds.filterNot { it in otherTracks }
-        removeEntries(exclusive.mapNotNull(::get).filter(canRemoveTrack))
+        removeEntries(exclusive.mapNotNull(::get).filter { it.loose != true && canRemoveTrack(it) })
         runCatching { if (col.coverPath.isNotBlank()) File(col.coverPath).delete() }
         _collections.update { it.filterNot { c -> c == col } }
         saveCollections()
@@ -576,8 +586,9 @@ class DownloadManager(
             val mine = owner.matches(existing.owner())
             val matches = mine || mayTakeOver(existing, song, owner, byHand = source == null)
             if (!matches || existing.hasAudioFile()) {
+                if (matches && collectionId == null && batch?.key?.loose != false) markLoose(setOf(song.id), true)
                 if (matches && !mine) {
-                    _downloads.update { it + (song.id to existing.copy(serverId = serverId, playbackSource = identity)) }
+                    _downloads.update { all -> all[song.id]?.let { all + (song.id to it.copy(serverId = serverId, playbackSource = identity)) } ?: all }
                     saveIndex()
                 }
                 if (source == null) setState(song.id, if (matches) DownloadState.Done else DownloadState.Failed)
@@ -706,6 +717,7 @@ class DownloadManager(
         val dropped = loose.toSet()
         withdraw { if (it.id in dropped && owns(it.id, it.owner)) it.copy(requestedBy = it.requestedBy.orEmpty().filterNotNullTo(HashSet())) else it }
         fun owned(id: String) = _downloads.value[id]?.takeIf { owns(id, it.owner()) }
+        markLoose(kept.filterTo(HashSet()) { owned(it) != null }, false)
         removeEntries(loose.mapNotNull(::owned))
         return kept.any { owned(it) != null }
     }
@@ -862,7 +874,8 @@ class DownloadManager(
                         Files.move(cover.toPath(), coverFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
                     }.isSuccess
                     Files.move(audio.toPath(), audioFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
-                    _downloads.update { it + (song.id to entry.copy(coverPath = if (coverSaved) entry.coverPath else "", liked = pending.liked)) }
+                    _downloads.update { it + (song.id to entry.copy(coverPath = if (coverSaved) entry.coverPath else "", liked = pending.liked,
+                        loose = pending.loose.takeIf { it })) }
                     setState(song.id, DownloadState.Done)
                 }
                 unreachable -= pending.owner
