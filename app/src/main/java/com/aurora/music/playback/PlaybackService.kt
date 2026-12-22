@@ -182,8 +182,10 @@ class PlaybackService : MediaLibraryService() {
             else if (isRadioList(uri.toString())) dataSpec.withUri(android.net.Uri.parse(container.http.radioStream(uri.toString())))
             else cueSource(uri).let { if (it == uri) dataSpec else dataSpec.withUri(it) }
         }
+        // stations and episodes often still have an http:// address that only leads on to https://
+        val direct = androidx.media3.datasource.DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true)
         val resolvedDataSourceFactory = androidx.media3.datasource.ResolvingDataSource.Factory(
-            resolver.failover.factory(androidx.media3.datasource.DefaultDataSource.Factory(this), StreamFailover.youtube(container.http),
+            resolver.failover.factory(androidx.media3.datasource.DefaultDataSource.Factory(this, direct), StreamFailover.youtube(container.http),
                 androidx.media3.datasource.okhttp.OkHttpDataSource.Factory(container.http)), ytResolver,
         )
         val dataSourceFactory = com.aurora.music.playback.sacd.SacdDataSource.Factory(this, container.audioCache.factory(resolvedDataSourceFactory))
