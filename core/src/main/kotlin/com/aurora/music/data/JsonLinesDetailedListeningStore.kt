@@ -32,16 +32,15 @@ class JsonLinesDetailedListeningStore(private val file: File, private val platfo
     }
 
     override suspend fun importHistory(events: List<PlayEvent>): Int = withContext(dispatcher) {
-        val plays = events.mapNotNull { it.toImportedPlay(platform) }
         synchronized(lock) {
             val measured = MeasuredPlays()
-            loaded().values.forEach { if (!it.imported) measured.add(it.track.songId, it.startedAt, it.endedAt) }
-            val (twice, new) = plays.partition { it in measured }
+            loaded().values.forEach { if (!it.imported) measured.add(it.track.songId, it.startedAt, it.endedAt, it.listenedMs) }
+            val plays = events.mapNotNull { e -> e.toImportedPlay(platform)?.let { it.id to measured.rest(it, own = e.origin == null) } }
             // earlier versions brought these in on top of the measured ones
-            remove(twice.map { it.id })
-            write(new)
+            remove(plays.mapNotNull { (id, rest) -> id.takeIf { rest == null } })
+            write(plays.mapNotNull { it.second })
+            plays.size
         }
-        plays.size
     }
 
     override suspend fun removeHistory(events: List<PlayEvent>) = withContext(dispatcher) {

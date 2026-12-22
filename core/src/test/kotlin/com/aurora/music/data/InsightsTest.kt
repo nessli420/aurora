@@ -150,4 +150,20 @@ class InsightsTest {
         }
         assertEquals(4, JsonLinesDetailedListeningStore(File(root, "details.jsonl"), "windows").summary().plays)
     }
+
+    @Test
+    fun aPlayThatWasRunningWhenMeasuringBeganIsNotCountedTwice() = runBlocking {
+        val store = JsonLinesDetailedListeningStore(File(root, "details.jsonl"), "windows")
+        // heard from 9:00 to 9:05 and measured from 9:02 on
+        val measured = play("a", at(0, 9, 2), 3)
+        val whole = PlayEvent("a", "a", "Artist", "Album", "al", "ar", "", 300, at(0, 9) + 5_000, 300_000)
+        // spotify names the end of a play, so this one was over before
+        val elsewhere = whole.copy(timestamp = at(0, 9, 1), listenedMs = 180_000, origin = "spotify@1")
+        store.save(measured)
+        repeat(2) {
+            store.importHistory(listOf(elsewhere, whole))
+            assertEquals(mapOf(measured.id to 180_000L, whole.importedPlayId to 120_000L, elsewhere.importedPlayId to 180_000L),
+                store.plays(0, Long.MAX_VALUE).associate { it.id to it.listenedMs })
+        }
+    }
 }

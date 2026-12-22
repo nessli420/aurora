@@ -2,6 +2,7 @@ package com.aurora.music.data
 
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
+import java.util.TreeMap
 import java.util.UUID
 
 data class InsightsPrefs(
@@ -121,16 +122,32 @@ val PlayEvent.importedPlayId: String get() = "history:$timestamp:$songId"
 
 // the play history also holds the plays that were measured live, so bringing it in must leave those out
 class MeasuredPlays {
-    private val spans = HashMap<String, MutableList<LongRange>>()
+    private class Live(val endedAt: Long, val listenedMs: Long)
+    // the runs of a song by their start
+    private val live = HashMap<String, TreeMap<Long, Live>>()
 
-    fun add(songId: String, startedAt: Long, endedAt: Long) {
-        spans.getOrPut(songId) { ArrayList(1) } += startedAt - TICK_MS..endedAt + TICK_MS
+    fun add(songId: String, startedAt: Long, endedAt: Long, listenedMs: Long) {
+        live.getOrPut(songId) { TreeMap() }[startedAt] = Live(endedAt, listenedMs)
     }
 
-    // the history stamps a play in its first seconds, or at the pause or skip that ended it earlier
-    operator fun contains(play: DetailedPlay): Boolean = spans[play.track.songId]?.any { play.startedAt in it } == true
+    // what of a play was not measured, null when all of it was; own: aurora recorded it itself
+    fun rest(play: DetailedPlay, own: Boolean): DetailedPlay? {
+        val runs = live[play.track.songId] ?: return play
+        // the history stamps a play in its first seconds, or at the pause or skip that ended it earlier
+        val running = runs.floorEntry(play.startedAt + TICK_MS)?.value
+        if (running != null && play.startedAt <= running.endedAt + TICK_MS) return null
+        // measuring was switched on in the middle of it. an export may name the end of a play instead of its start,
+        // and what begins in the last seconds is already the next play, because the stamp came late
+        val until = play.endedAt - LATE_MS
+        if (!own || until <= play.startedAt) return play
+        val listened = play.listenedMs - runs.subMap(play.startedAt, until).values.sumOf { it.listenedMs }
+        return if (listened > 0) play.copy(endedAt = play.startedAt + listened, listenedMs = listened) else null
+    }
 
-    private companion object { const val TICK_MS = 3_000L }
+    private companion object {
+        const val TICK_MS = 3_000L
+        const val LATE_MS = 8_000L
+    }
 }
 
 // one row per uninterrupted run of a track, rewritten while it plays so a killed process loses only seconds

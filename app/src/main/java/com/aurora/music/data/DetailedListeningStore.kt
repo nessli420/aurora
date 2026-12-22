@@ -51,18 +51,19 @@ class DetailedListeningStore(context: Context) : DetailedListeningRepository {
     }
 
     override suspend fun importHistory(events: List<PlayEvent>): Int = withContext(dispatcher) {
-        val plays = events.mapNotNull { it.toImportedPlay("android") }
+        val plays = events.mapNotNull { e -> e.toImportedPlay("android")?.let { it to (e.origin == null) } }
         val db = helper.writableDatabase
         db.beginTransaction()
         try {
             val measured = MeasuredPlays()
-            db.rawQuery("SELECT song_id, started_at, ended_at FROM plays WHERE imported = 0", null).use { c ->
-                while (c.moveToNext()) measured.add(c.getString(0), c.getLong(1), c.getLong(2))
+            db.rawQuery("SELECT song_id, started_at, ended_at, listened_ms FROM plays WHERE imported = 0", null).use { c ->
+                while (c.moveToNext()) measured.add(c.getString(0), c.getLong(1), c.getLong(2), c.getLong(3))
             }
-            plays.forEach {
+            plays.forEach { (play, own) ->
+                val rest = measured.rest(play, own)
                 // earlier versions brought these in on top of the measured ones
-                if (it in measured) db.delete("plays", "id = ?", arrayOf(it.id))
-                else db.insertWithOnConflict("plays", null, values(it), SQLiteDatabase.CONFLICT_REPLACE)
+                if (rest == null) db.delete("plays", "id = ?", arrayOf(play.id))
+                else db.insertWithOnConflict("plays", null, values(rest), SQLiteDatabase.CONFLICT_REPLACE)
             }
             db.setTransactionSuccessful()
         } finally {

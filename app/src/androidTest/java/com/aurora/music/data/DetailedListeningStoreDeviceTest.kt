@@ -43,4 +43,17 @@ class DetailedListeningStoreDeviceTest {
         }
         store.clear()
     }
+
+    @Test fun aPlayThatWasRunningWhenMeasuringBeganIsNotCountedTwice() = runBlocking {
+        val store = DetailedListeningStore(isolated)
+        val start = 1_800_000_000_000L
+        store.save(DetailedPlay("live", start, start + 180_000, 180_000, PlayedTrack("a", "A", "Artist", "Album", "al", "ar", 300), ending = PlayEnding.COMPLETED))
+        val whole = PlayEvent("a", "A", "Artist", "Album", "al", "ar", "", 300, start - 115_000, 300_000)
+        repeat(2) {
+            store.importHistory(listOf(whole))
+            assertEquals(mapOf("live" to 180_000L, whole.importedPlayId to 120_000L),
+                store.plays(0, Long.MAX_VALUE).associate { it.id to it.listenedMs })
+        }
+        store.clear()
+    }
 }
