@@ -39,6 +39,20 @@ class PlaybackReportTrackerTest {
         assertEquals("session-2", harness.reports.last().sessionId)
     }
 
+    @Test fun anItemEndsWhereItWasLeftWhenTheNextOneJumpsToItsSavedPlace() {
+        val harness = Harness()
+        harness.update(snapshot())
+        harness.update(snapshot(position = 100_000), elapsed = 1_000)
+        // the next one starts at 0 and right away goes on where it was left
+        harness.tracker.left(180_000)
+        harness.tracker.left(0)
+        harness.update(snapshot(song.copy(id = "102"), position = 60_000), discontinuity = true, newOccurrence = true)
+        assertEquals(listOf("101" to 180_000L), harness.reports.filter { it.event == PlaybackReportEvent.STOP }.map { it.song.id to it.positionMs })
+        assertEquals(60_000L, harness.reports.last().positionMs)
+        harness.update(null)
+        assertEquals("an old jump says nothing about the next item", 60_000L, harness.reports.last().positionMs)
+    }
+
     private class Harness {
         var now = 0L
         var source = "first"

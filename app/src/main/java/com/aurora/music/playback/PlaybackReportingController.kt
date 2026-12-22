@@ -21,14 +21,13 @@ internal class PlaybackReportingController(
     private var transition = false
     private var previousItem: MediaItem? = null
     private var spokenPart: SpokenPart? = null
-    private var endingPosition: Long? = null
     private val listener = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             transition = reason != Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED
         }
 
         override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
-            endingPosition = oldPosition.positionMs
+            tracker.left(oldPosition.positionMs)
         }
 
         override fun onEvents(player: Player, events: Player.Events) {
@@ -74,9 +73,8 @@ internal class PlaybackReportingController(
             PlaybackReportSnapshot(song, active.currentPosition, duration, state, active.playbackParameters.speed)
         }
         tracker.update(snapshot, SystemClock.elapsedRealtime(), System.currentTimeMillis(), allowed(),
-            discontinuity, transition, endingPosition)
+            discontinuity, transition)
         transition = false
-        endingPosition = null
     }
 
     fun abandon() = tracker.abandon()

@@ -178,6 +178,44 @@ class PlaybackReportingDeviceTest {
         }
     }
 
+    // reaching a half-heard book jumps twice: to its start, and from there to its place
+    @Test fun aSongBeforeAHalfHeardBookEndsWhereItWasLeft() {
+        val context = instrumentation.targetContext
+        val directory = File(context.cacheDir, "playback-report-${System.nanoTime()}").apply { mkdirs() }
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val reports = CopyOnWriteArrayList<PlaybackReport>()
+        val session = Session("http://127.0.0.1:1", "Playback fixture", "", "fixture-token", ServerType.PLEX, "fixture")
+        val backend = object : MediaBackend by PlexBackend(PlexClient(session, appClientInfo), { 0 }, { it }) {
+            override fun playbackReportTarget(song: Song) = PlaybackReportTarget(song) { reports += it }
+        }
+        val repository = MusicRepository({ backend }, DownloadManager(File(directory, "downloads"), ::androidFileUri, context::openUri))
+        val controller = PlaybackReportingController(repository, PlaybackReportDispatcher(scope), { true }) { false }
+        val audio = File(directory, "fixture.wav").apply { writeBytes(wav(seconds = 6)) }
+        val player = main { ExoPlayer.Builder(context).build().apply { volume = 0f } }
+        try {
+            main {
+                controller.observe(player)
+                player.addListener(object : Player.Listener {
+                    override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                        if (mediaItem?.mediaId == "book") player.seekTo(3_000)
+                    }
+                })
+                player.setMediaItems(listOf("song", "book").map { MediaItem.Builder().setMediaId(it).setUri(audio.toURI().toString()).build() }, 0, 4_500)
+                player.prepare()
+                player.play()
+            }
+            await("the book goes on from its place", player, controller) {
+                reports.any { it.song.id == "book" && it.event == PlaybackReportEvent.START && it.positionMs >= 3_000 }
+            }
+            val left = reports.single { it.song.id == "song" && it.event == PlaybackReportEvent.STOP }.positionMs
+            assertTrue("The song was left at $left", left >= 5_500)
+        } finally {
+            main { controller.close(); player.release() }
+            scope.cancel()
+            directory.deleteRecursively()
+        }
+    }
+
     private fun <T> main(block: () -> T): T {
         val task = FutureTask(Callable(block))
         instrumentation.runOnMainSync(task)

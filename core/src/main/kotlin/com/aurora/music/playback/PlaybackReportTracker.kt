@@ -28,17 +28,26 @@ class PlaybackReportTracker(
     private var lastReport = 0L
     private var listened = 0L
     private var submitted = false
+    private var leftAt: Long? = null
+
+    /**
+     * Playback jumped away from [positionMs]. Reaching a half-heard item sets off a second jump, to where it was left, before
+     * the next [update], and only the first one tells how far the item before was played.
+     */
+    fun left(positionMs: Long) { if (leftAt == null) leftAt = positionMs }
 
     fun update(current: PlaybackReportSnapshot?, nowMs: Long, wallTimeMs: Long, allowed: Boolean,
         discontinuity: Boolean = false, newOccurrence: Boolean = false, endingPositionMs: Long? = null) {
+        val endedAt = endingPositionMs ?: leftAt
+        leftAt = null
         val previous = snapshot
         accrue(nowMs)
         val changed = previous != null && (current == null || newOccurrence ||
             current.song.id != previous.song.id || current.song.playbackSource?.providerId != previous.song.playbackSource?.providerId ||
             current.song.playbackSource?.songId != previous.song.playbackSource?.songId)
         if (!allowed || changed || current?.state == PlaybackReportState.STOPPED) {
-            if (changed && endingPositionMs != null) snapshot = previous?.copy(positionMs = endingPositionMs)
-            if (allowed && !changed && current != null) snapshot = current.copy(positionMs = endingPositionMs ?: current.positionMs)
+            if (changed && endedAt != null) snapshot = previous?.copy(positionMs = endedAt)
+            if (allowed && !changed && current != null) snapshot = current.copy(positionMs = endedAt ?: current.positionMs)
             finish(nowMs, countListen = allowed)
         }
         if (!allowed || current == null || current.state == PlaybackReportState.STOPPED) return
@@ -59,8 +68,8 @@ class PlaybackReportTracker(
             if (pausedChapter) send(PlaybackReportEvent.PROGRESS)
             return
         }
-        if (discontinuity && endingPositionMs != null) {
-            snapshot = previous?.copy(positionMs = endingPositionMs)
+        if (discontinuity && endedAt != null) {
+            snapshot = previous?.copy(positionMs = endedAt)
             send(PlaybackReportEvent.PROGRESS)
         }
         snapshot = current
