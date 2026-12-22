@@ -1,6 +1,8 @@
 package com.aurora.music.playback
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BrowsePageTest {
@@ -21,5 +23,13 @@ class BrowsePageTest {
         assertEquals((20 until 30).toList(), items.browsePage(2, 10))
         assertEquals(items.subList(1_000, 1_200), items.browsePage(2, 500))
         assertEquals(emptyList<Int>(), items.browsePage(3, 500))
+    }
+
+    @Test fun aListIsKeptForAMinuteAndNotOnceTheConnectionChanged() {
+        val online = Kept("library", offline = false, at = 0)
+        assertTrue(online.fresh(offlineNow = false, now = Kept.KEPT_NANOS - 1))
+        assertFalse(online.fresh(offlineNow = false, now = Kept.KEPT_NANOS))
+        assertFalse("downloads only", Kept("downloads", offline = true, at = 0).fresh(offlineNow = false, now = 1))
+        assertFalse("not reachable any more", online.fresh(offlineNow = true, now = 1))
     }
 }

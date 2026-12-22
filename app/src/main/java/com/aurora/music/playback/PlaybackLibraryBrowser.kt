@@ -53,6 +53,13 @@ internal fun <T> List<T>.browsePage(page: Int, pageSize: Int): List<T> {
     return drop((page.toLong() * size).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()).take(size)
 }
 
+/** A list the car opened a moment ago. One made without a connection only has what is on the phone, so it doesn't count once that changes. */
+internal class Kept<T>(val value: T, private val offline: Boolean, private val at: Long = System.nanoTime()) {
+    fun fresh(offlineNow: Boolean, now: Long = System.nanoTime()): Boolean = offline == offlineNow && now - at < KEPT_NANOS
+
+    companion object { const val KEPT_NANOS = 60_000_000_000L }
+}
+
 /** The library as a car or watch browses it. Songs, episodes and stations keep their own ids, so the phone knows what the car queued. */
 @UnstableApi
 internal class PlaybackLibraryBrowser(private val context: Context, private val container: AppContainer, private val scope: CoroutineScope) {
@@ -64,9 +71,6 @@ internal class PlaybackLibraryBrowser(private val context: Context, private val 
     private val listings = ArrayList<Pair<String, List<Song>>>()
     @Volatile private var lastSession: Session? = null
 
-    private class Kept<T>(val value: T, val at: Long = System.nanoTime()) {
-        val fresh: Boolean get() = System.nanoTime() - at < KEPT_NANOS
-    }
     private val shelvesLock = Mutex()
     @Volatile private var shelves: Kept<SpokenShelves>? = null
     @Volatile private var popular: Kept<List<RadioStation>>? = null
@@ -123,13 +127,18 @@ internal class PlaybackLibraryBrowser(private val context: Context, private val 
         return CarSections.all(spokenOnly, books)
     }
 
+    // an empty library is more likely a server that didn't answer, so it is asked again at the next opening
     private suspend fun shelves(): SpokenShelves = shelvesLock.withLock {
-        shelves?.takeIf { it.fresh }?.value ?: SpokenShelves.split(repository.allAlbums()).also { shelves = Kept(it) }
+        val offline = repository.isOffline
+        shelves?.takeIf { it.fresh(offline) }?.value ?: repository.allAlbums().let { albums ->
+            SpokenShelves.split(albums).also { if (albums.isNotEmpty()) shelves = Kept(it, offline) }
+        }
     }
 
     private suspend fun podcasts(): List<MediaItem> {
         val subscribed = settings.podcastSubs.first()
-        val shows = orNull { shelves().shows }.orEmpty()
+        // the followed shows are on the phone, so a server out of reach doesn't hold them up for long
+        val shows = within(BOOKS_WAIT_MS) { shelves() }?.shows.orEmpty()
         fun group(title: Int) = if (shows.isEmpty() || subscribed.isEmpty()) null else appString(title)
         return shows.map { albumItem(it, group(R.string.spoken_on_your_server)) } + subscribed.map { feedItem(it, group(R.string.text_subscribed_dd1242)) }
     }
@@ -153,8 +162,8 @@ internal class PlaybackLibraryBrowser(private val context: Context, private val 
         stations.map { (station, title) -> listItem(station, appString(title)) }
     }
 
-    private suspend fun popularStations(): List<RadioStation> = popular?.takeIf { it.fresh }?.value
-        ?: container.radioBrowser.topStations().orEmpty().also { if (it.isNotEmpty()) popular = Kept(it) }
+    private suspend fun popularStations(): List<RadioStation> = popular?.takeIf { it.fresh(offlineNow = false) }?.value
+        ?: container.radioBrowser.topStations().orEmpty().also { if (it.isNotEmpty()) popular = Kept(it, offline = false) }
 
     suspend fun resolvePlayable(mediaId: String): MediaItem? {
         awaitLibrary()
@@ -387,7 +396,6 @@ internal class PlaybackLibraryBrowser(private val context: Context, private val 
         private const val ROOT_WAIT_MS = 1_500L
         private const val BOOKS_WAIT_MS = 5_000L
         private const val STATIONS_WAIT_MS = 6_000L
-        private const val KEPT_NANOS = 60_000_000_000L
         private const val STYLE_GRID = MediaConstants.EXTRAS_VALUE_CONTENT_STYLE_GRID_ITEM
         private const val STYLE_LIST = MediaConstants.EXTRAS_VALUE_CONTENT_STYLE_LIST_ITEM
 
