@@ -53,7 +53,11 @@ internal class FakeBackend(
 
     override fun hardwareVolume(deviceId: String) = hardware
 
-    fun fire(event: DeviceEvent) = listeners.forEach { it(event) }
+    fun fire(event: DeviceEvent) {
+        // the engine starts to listen on a thread of its own
+        eventually { listeners.isNotEmpty() }
+        listeners.forEach { it(event) }
+    }
 }
 
 internal class FakeOutput(
