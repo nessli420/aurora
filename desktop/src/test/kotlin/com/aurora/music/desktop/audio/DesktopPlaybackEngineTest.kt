@@ -642,6 +642,48 @@ class DesktopPlaybackEngineTest {
         }
     }
 
+    // some drivers stop asking for data or fail without saying that the device is gone
+    @Test fun anOutputThatStopsPlayingIsOpenedAgainAtTheHeardPosition() {
+        // every sample tells its own place in the song
+        val (file, _) = tone("frozen", 48_000, 16, 960_000) { frame, _ -> frame / 32 }
+        fun placeMs(sample: Float) = (sample * 32_768).roundToInt() * 32L / 48
+        val backend = FakeBackend(speed = 4.0, ringFrames = 9_600)
+        val engine = engine(backend, EngineConfig(silentOutputMs = 200))
+        EventLog(engine).use { log ->
+            engine.setQueue(listOf(tracks.song(file)))
+            engine.await { it.isPlaying }
+            repeat(5) { round ->
+                val frozen = backend.last
+                eventually { frozen.heardFrames() >= 48_000 }
+                frozen.stuck = true
+                eventually { backend.opened.size == round + 2 && backend.last.heardFrames() > 0 }
+                assertTrue(frozen.closed)
+                val gap = placeMs(backend.last.heardFloats().first()) - placeMs(frozen.heardFloats().last())
+                assertTrue("round $round: $gap ms", gap in -1..250)
+            }
+            assertTrue(log.all<EngineEvent.Failed>().isEmpty())
+            assertEquals(1, log.transitions().size)
+        }
+    }
+
+    @Test fun aDeadOutputEndsInAnErrorAfterAFewTriesAndPlayTriesAgain() {
+        val (file, _) = tone("dead", 48_000, 16, 240_000) { frame, _ -> frame % 2_000 }
+        val backend = FakeBackend(speed = 1.0, ringFrames = 9_600).apply { stuck = true }
+        val engine = engine(backend, EngineConfig(silentOutputMs = 200))
+        engine.setQueue(listOf(tracks.song(file)))
+        val failed = engine.await { it.error != null }
+        assertEquals(PlaybackFailure.Kind.OUTPUT, failed.error!!.kind)
+        assertTrue(failed.error!!.message.isNotBlank())
+        assertFalse(failed.playWhenReady)
+        assertEquals(3, backend.opened.size)
+        assertTrue(backend.opened.all { it.closed })
+        backend.stuck = false
+        engine.play()
+        val playing = engine.await { it.isPlaying && it.positionMs > 0 }
+        assertNull(playing.error)
+        assertEquals(4, backend.opened.size)
+    }
+
     @Test fun removingTheSelectedDevicePausesOnTheDefaultUntilItReturns() {
         val (file, _) = tone("usb", 48_000, 16, 240_000) { frame, _ -> frame % 3_000 }
         val backend = FakeBackend(speed = 1.0, devices = listOf(

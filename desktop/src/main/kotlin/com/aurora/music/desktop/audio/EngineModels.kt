@@ -92,5 +92,6 @@ data class EngineConfig(
     val outputRatePolicy: OutputRatePolicy = OutputRatePolicy(),
     val bufferMs: Int = 250,
     val maxConsecutiveFailures: Int = 5,
+    val silentOutputMs: Long = 5_000,
     val hardwareVolume: Boolean = true,
 )

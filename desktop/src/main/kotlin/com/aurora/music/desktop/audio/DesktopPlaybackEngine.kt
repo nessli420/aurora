@@ -79,6 +79,7 @@ class DesktopPlaybackEngine(
     private val loader = Executors.newCachedThreadPool(daemon("aurora-audio-loader"))
     private val control = Executors.newSingleThreadExecutor(daemon("aurora-audio-control"))
     private val watch = ReadWatch()
+    private val outputWatch = OutputWatch(config.silentOutputMs * 1_000_000)
     private val chains = List(2) { DspChain() }
     private val decks = Array(2) { Deck(chains[it], watch) }
     private val beforeTap = FloatTap(beforeMeter)
@@ -147,6 +148,7 @@ class DesktopPlaybackEngine(
     private var pendingLength = 0
     private var lastStatus: OutputStatus? = null
     private var statusAt = 0L
+    private var silentOutputs = 0
     private var lastHeard = 0L
     private var lastPositionMs = 0L
     private var contentEnded = false
@@ -996,7 +998,11 @@ class DesktopPlaybackEngine(
         val status = try { current.status() } catch (e: Exception) { return }
         lastStatus = status
         statusAt = now
-        if (status.deviceInvalidated) reopenAtHeard()
+        if (status.deviceInvalidated) return reopenAtHeard()
+        if (status.framesPlayed >= current.sampleRate) silentOutputs = 0
+        if (!outputWatch.stopped(status, now)) return
+        AppLog.w(TAG, "The output has sound waiting but plays nothing, last error ${status.lastError}")
+        if (++silentOutputs > MAX_OUTPUT_RETRIES) failOutput(IllegalStateException()) else reopenAtHeard()
     }
 
     private fun heard(now: Long): Long {
@@ -1471,6 +1477,7 @@ class DesktopPlaybackEngine(
         lostTries = 0
         skipped.clear()
         skipVersion++
+        silentOutputs = 0
     }
 
     private fun chainFormat(track: OpenTrack): ChainFormat {
@@ -1608,6 +1615,7 @@ class DesktopPlaybackEngine(
         const val GAP_MS = 1000
         const val WRITE_TIMEOUT_MS = 10
         const val HARDWARE_VOLUME_WAIT_MS = 1_000L
+        const val MAX_OUTPUT_RETRIES = 2
         const val STATUS_NANOS = 20_000_000L
         const val OPEN_AGAIN_NANOS = 250_000_000L
         const val PUBLISH_NANOS = 100_000_000L

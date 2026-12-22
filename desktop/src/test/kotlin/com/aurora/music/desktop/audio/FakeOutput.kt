@@ -23,6 +23,7 @@ internal class FakeBackend(
 ) : OutputBackend {
     val opened = CopyOnWriteArrayList<FakeOutput>()
     @Volatile var hardware: HardwareVolume? = null
+    @Volatile var stuck = false
     val awake = CopyOnWriteArrayList<Boolean>()
     val probes = AtomicInteger()
     val listings = AtomicInteger()
@@ -40,7 +41,7 @@ internal class FakeBackend(
     override fun open(deviceId: String?, exclusive: Boolean, sampleRate: Int, encoding: OutputEncoding, bufferMs: Int): AudioOutput {
         if (exclusive && refuseExclusive) throw WasapiException(WasapiException.DEVICE_IN_USE).also { refusals.incrementAndGet() }
         val resolved = deviceId ?: devices.firstOrNull { it.isDefault }?.id
-        return FakeOutput(ids.incrementAndGet(), resolved, exclusive, sampleRate, encoding, ringFrames, speed, bufferMs).also { opened += it }
+        return FakeOutput(ids.incrementAndGet(), resolved, exclusive, sampleRate, encoding, ringFrames, speed, bufferMs).also { it.stuck = stuck; opened += it }
     }
 
     override fun listen(listener: (DeviceEvent) -> Unit): AutoCloseable {
@@ -81,6 +82,7 @@ internal class FakeOutput(
     private var clock = 0L
     @Volatile var closed = false; private set
     @Volatile var invalidated = false
+    @Volatile var stuck = false
     @Volatile var resumeFailure = 0
     @Volatile var flushes = 0; private set
 
@@ -152,7 +154,7 @@ internal class FakeOutput(
     }
 
     private fun advance() {
-        if (!playing) return
+        if (!playing || stuck) return
         val now = System.nanoTime()
         val frames = if (speed.isInfinite()) buffered / frameBytes
             else minOf(buffered / frameBytes.toLong(), ((now - clock) * sampleRate * speed / 1e9).toLong()).toInt()
