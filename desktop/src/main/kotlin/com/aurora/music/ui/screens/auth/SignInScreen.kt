@@ -75,8 +75,10 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -264,6 +266,9 @@ fun SignInScreen(
                     }
                 }
             }
+            // moved, not built again, when the page crosses into the wide layout: an open sign-in window belongs to its step and would close
+            val currentForm by rememberUpdatedState(form)
+            val movedForm = remember { movableContentOf { currentForm() } }
             Column(
                 Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 24.dp, vertical = 32.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -278,11 +283,11 @@ fun SignInScreen(
                         brand()
                         intro()
                     }
-                    Box(Modifier.width(512.dp)) { form() }
+                    Box(Modifier.width(512.dp)) { movedForm() }
                 } else Column(Modifier.widthIn(max = 640.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(24.dp)) {
                     brand()
                     intro()
-                    form()
+                    movedForm()
                 }
             }
         }

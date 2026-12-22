@@ -1,10 +1,15 @@
 package com.aurora.music.ui.auth
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -16,6 +21,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aurora.music.R
@@ -197,6 +203,30 @@ class SignInScreenTest {
                 }
             } finally {
                 model.viewModelScope.cancel()
+            }
+        }
+    }
+
+    // an open sign-in window belongs to the step on the page, and closed when the main window was made narrower
+    @OptIn(ExperimentalTestApi::class)
+    @Test fun aStepStaysOpenWhenThePageCrossesIntoTheOtherLayout() {
+        AccountEnvironment().use { environment ->
+            runSkikoComposeUiTest(size = Size(1400f, 900f)) {
+                var width by mutableStateOf(1300.dp)
+                setContent { environment.Content { Box(Modifier.requiredWidth(width)) { SignIn() } } }
+                runOnIdle { vm.selectType(ServerType.YOUTUBE_MUSIC) }
+                onNodeWithText(appString(R.string.text_connection_details_ab30a5)).performClick()
+                val open = appString(R.string.text_hide_connection_details_64711a)
+                onNodeWithText(open).assertExists()
+                for (next in listOf(1000.dp, 1300.dp)) {
+                    width = next
+                    waitForIdle()
+                    onNodeWithText(open).assertExists("closed at $next")
+                }
+                // it still follows what happens on the page
+                runOnIdle { vm.back() }
+                onNodeWithText(open).assertDoesNotExist()
+                onNodeWithText("Navidrome").assertExists()
             }
         }
     }
