@@ -28,6 +28,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.net.InetAddress
 import java.security.SecureRandom
+import java.util.concurrent.CopyOnWriteArrayList
 import javax.net.ssl.SSLContext
 
 class ConnectEndpointTest {
@@ -332,6 +333,29 @@ class ConnectEndpointTest {
                 missing = ids.toSet()
                 assertFalse(session.send(ConnectCommand.Add(songs, -1)))
                 assertEquals("not_available", session.errorCode)
+            }
+        } finally { scope.cancel(); server.stop() }
+    }
+
+    @Test fun moreThanAPageStartsAnEmptyQueueInOrder() = runBlocking {
+        val queue = CopyOnWriteArrayList<ConnectTrack>()
+        // like the desktop host, which starts to play with whatever arrives first
+        val host = object : ConnectHost {
+            override fun status() = ConnectStatus().windowed(queue.toList())
+            override fun execute(command: ConnectCommand) {
+                val add = command as ConnectCommand.Add
+                if (add.index < 0 || queue.isEmpty()) queue += add.tracks else queue.addAll(1, add.tracks)
+            }
+        }
+        val server = EndpointServer("Desk", { identity }, emptyList(), {}, noAds, { "127.0.0.1" }, "windows", connect = host)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        try {
+            val paired = RendererClient(server.start(port = 0)).use { it.pair("Phone", server.beginPairing().code) }
+            ConnectSession(paired, scope).use { session ->
+                withTimeout(15_000) { session.status.first { it != null } }
+                val songs = List(1_200) { ConnectTrack("s$it", "Song $it") }
+                assertTrue(session.send(ConnectCommand.Add(songs, 1)))
+                assertEquals(songs, queue)
             }
         } finally { scope.cancel(); server.stop() }
     }

@@ -87,9 +87,11 @@ class ConnectSession(
     // a device refuses more than a page at once; with a place in the queue the last page goes first, because the next one lands before it
     private suspend fun addLocked(command: ConnectCommand.Add): Boolean {
         val pages = command.tracks.chunked(CONNECT_MAX_TRACKS)
+        // an idle device starts with the first page it gets, so there the others follow it
+        val index = if (mutableStatus.value?.queue?.isEmpty() == true) -1 else command.index
         var added = false
-        for (page in if (command.index < 0) pages else pages.asReversed()) {
-            if (sendLocked(ConnectCommand.Add(page, command.index))) added = true
+        for (page in if (index < 0) pages else pages.asReversed()) {
+            if (sendLocked(ConnectCommand.Add(page, index))) added = true
             else if (errorCode != "not_available") return false
         }
         // songs missing over there are only worth a word when none of them could be added
