@@ -1,11 +1,14 @@
 package com.aurora.music.playback
 
+import android.Manifest
 import android.app.ActivityManager
+import android.app.Notification
 import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Intent
 import android.media.AudioAttributes
 import android.media.AudioManager
+import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.KeyEvent
@@ -312,6 +315,22 @@ class AlarmPlaybackDeviceTest {
             instrumentation.removeMonitor(screens)
             lifecycle.removeFixturesAndFinishActivity()
         }
+    }
+
+    // what an approximate alarm does on android 12
+    @Test fun anAlarmAndroidDoesNotStartRingsUntilItsScreenStartsIt() = withFixture { fixture, controller ->
+        if (Build.VERSION.SDK_INT >= 33) instrumentation.uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.POST_NOTIFICATIONS)
+        val notifications = context.getSystemService(NotificationManager::class.java)
+        fun rings() = notifications.activeNotifications.any {
+            it.notification.channelId == AlarmReceiver.RINGING_CHANNEL && it.notification.flags and Notification.FLAG_INSISTENT != 0
+        }
+        AlarmReceiver.ring(context)
+        await("the notification rings") { rings() }
+        val screen = instrumentation.startActivitySync(AlarmActivity.starting(context))
+        await("the alarm takes over") { main { controller.currentMediaItem?.mediaId == fixture.song.id && controller.isPlaying } && !rings() }
+        assertFalse(screen.isFinishing)
+        pressHeadsetButton()
+        await("its screen closes with it") { screen.isFinishing || screen.isDestroyed }
     }
 
     private fun savedIds() = container.queueStore.get(container.currentAccountKey())?.tracks.orEmpty().map { it.id }

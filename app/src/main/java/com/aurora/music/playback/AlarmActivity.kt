@@ -3,6 +3,8 @@ package com.aurora.music.playback
 import com.aurora.music.localization.appString
 import com.aurora.music.R
 
+import android.content.Context
+import android.content.Intent
 import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
@@ -41,6 +43,7 @@ import com.aurora.music.ui.theme.AuroraTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -61,6 +64,13 @@ class AlarmActivity : ComponentActivity() {
         }
         volumeControlStream = AudioManager.STREAM_ALARM
         lifecycleScope.launch {
+            if (intent.getBooleanExtra(STARTS_ALARM, false)) {
+                // allowed once the screen is on
+                while (runCatching { AlarmReceiver.startAlarm(this@AlarmActivity) }.isFailure) delay(RETRY_MS)
+                AlarmReceiver.stopRinging(this@AlarmActivity)
+                AlarmState.on.first { it }
+                intent.removeExtra(STARTS_ALARM)
+            }
             // ended with some other control, or only its notification was left
             AlarmState.on.first { !it }
             dismiss(disableDaily = false)
@@ -79,6 +89,7 @@ class AlarmActivity : ComponentActivity() {
 
     @OptIn(UnstableApi::class)
     private fun dismiss(disableDaily: Boolean) {
+        AlarmReceiver.stopRinging(this)
         runCatching {
             startService(PlaybackActions.intent(this, PlaybackService.ACTION_ALARM_DISMISS))
         }
@@ -91,6 +102,15 @@ class AlarmActivity : ComponentActivity() {
             }
         }
         finish()
+    }
+
+    companion object {
+        private const val STARTS_ALARM = "starts_alarm"
+        private const val RETRY_MS = 500L
+
+        /** The screen for an alarm that Android didn't let start in the background. */
+        fun starting(context: Context): Intent = Intent(context, AlarmActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(STARTS_ALARM, true)
     }
 }
 

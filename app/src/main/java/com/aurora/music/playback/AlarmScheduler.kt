@@ -1,16 +1,23 @@
 package com.aurora.music.playback
 
 import android.app.AlarmManager
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.media.RingtoneManager
 import android.os.Build
 import androidx.annotation.OptIn
+import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import androidx.media3.common.util.UnstableApi
 import com.aurora.music.AuroraApplication
+import com.aurora.music.R
 import com.aurora.music.data.AlarmPrefs
+import com.aurora.music.localization.appString
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -58,16 +65,11 @@ object AlarmScheduler {
 }
 
 class AlarmReceiver : BroadcastReceiver() {
-    @OptIn(UnstableApi::class)
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action !in RESCHEDULE_ACTIONS) return
         val appContext = context.applicationContext
-        if (intent.action == ACTION_FIRE) {
-            // start playback within the alarm-triggered fgs exemption window
-            runCatching {
-                ContextCompat.startForegroundService(appContext, PlaybackActions.intent(appContext, PlaybackService.ACTION_ALARM))
-            }
-        }
+        // start playback within the alarm-triggered fgs exemption window
+        if (intent.action == ACTION_FIRE) runCatching { startAlarm(appContext) }.onFailure { ring(appContext) }
         // widgets placed before the update still hold buttons without the key
         if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) WidgetBridge.refresh(appContext)
         val pending = goAsync()
@@ -83,6 +85,8 @@ class AlarmReceiver : BroadcastReceiver() {
 
     companion object {
         const val ACTION_FIRE = "com.aurora.music.action.ALARM_FIRE"
+        const val RINGING_CHANNEL = "aurora_alarm_sound"
+        private const val RINGING_NOTIF_ID = 0xA1D
         private val RESCHEDULE_ACTIONS = setOf(
             ACTION_FIRE,
             Intent.ACTION_BOOT_COMPLETED,
@@ -91,5 +95,35 @@ class AlarmReceiver : BroadcastReceiver() {
             Intent.ACTION_TIMEZONE_CHANGED,
             AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED,
         )
+
+        /** Throws when Android doesn't let playback start from where Aurora is. */
+        @OptIn(UnstableApi::class)
+        fun startAlarm(context: Context) {
+            ContextCompat.startForegroundService(context, PlaybackActions.intent(context, PlaybackService.ACTION_ALARM))
+        }
+
+        /** Android 12 starts no playback for an approximate alarm, but a notification may ring, and its screen may start the alarm. */
+        fun ring(context: Context) {
+            val nm = context.getSystemService(NotificationManager::class.java) ?: return
+            nm.createNotificationChannel(NotificationChannel(RINGING_CHANNEL, appString(R.string.text_alarm_25f8c5), NotificationManager.IMPORTANCE_HIGH)
+                .apply { setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM), AlarmSound.ATTRIBUTES) })
+            val screen = PendingIntent.getActivity(context, 3, AlarmActivity.starting(context), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            val notification = NotificationCompat.Builder(context, RINGING_CHANNEL)
+                .setSmallIcon(R.drawable.ic_launcher_monochrome)
+                .setContentTitle(appString(R.string.text_alarm_25f8c5))
+                .setContentText(appString(R.string.text_time_to_wake_up_0b1ade))
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setContentIntent(screen)
+                .setFullScreenIntent(screen, true)
+                .setTimeoutAfter(AlarmWatch.RING_MS)
+                .build()
+            // over and over until it is opened or swiped away
+            notification.flags = notification.flags or Notification.FLAG_INSISTENT
+            nm.notify(RINGING_NOTIF_ID, notification)
+        }
+
+        fun stopRinging(context: Context) {
+            context.getSystemService(NotificationManager::class.java)?.cancel(RINGING_NOTIF_ID)
+        }
     }
 }
