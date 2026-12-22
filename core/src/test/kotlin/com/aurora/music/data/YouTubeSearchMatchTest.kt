@@ -95,6 +95,20 @@ class YouTubeSearchMatchTest {
             song("half named", "Zedd & Alessia - Stay", "Zedd", 211),
             song("too long", "Zedd - Stay", "Zedd", 300),
             song("right", "Zedd - Stay (Official Music Video)", "Zedd", 212)))
+        // guests in the title, in the ways the services and the uploads write them
+        val stay = arrayOf(
+            song("other song", "Zedd - Stay The Night ft. Hayley Williams", "ZeddVEVO", 211),
+            song("cover", "Stay (feat. Alessia Cara) - Someone Else", "Someone Else", 210),
+            song("alone", "Zedd - Stay (Official Music Video)", "ZeddVEVO", 212),
+            song("both", "Zedd ft. Alessia Cara - Stay (Official Visualizer)", "Zedd", 211),
+            song("topic", "Stay", "Zedd - Topic", 210))
+        for (query in listOf("Stay (feat. Alessia Cara) Zedd, Alessia Cara", "Stay (with Alessia Cara) Zedd, Alessia Cara",
+            "Stay [ft. Alessia Cara] Zedd", "Stay Zedd & Alessia Cara", "Stay (feat. Alessia Cara) Zedd & Alessia Cara"))
+            assertEquals(query, setOf("alone", "both", "topic"), kept(query, 210, *stay).toSet())
+        assertEquals(listOf("two of three"), kept("Song Band, Guest, Third", 200, song("two of three", "Band - Song ft. Guest", "Band", 201)))
+        assertEquals("a name with an ampersand is still one artist's", listOf("right"), kept("The Boxer Simon & Garfunkel", 308,
+            song("one of them", "Paul Simon - The Boxer (Official Audio)", "Paul Simon", 308),
+            song("right", "Simon & Garfunkel - The Boxer (Audio)", "SimonGarfunkelVEVO", 309)))
         // a comma in the title is not one between artists
         assertEquals(listOf("right"), kept("Hello, Goodbye The Beatles", 208,
             song("namesake", "Hello", "Adele", 208),

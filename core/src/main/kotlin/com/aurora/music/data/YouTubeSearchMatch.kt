@@ -20,7 +20,10 @@ object YouTubeSearchMatch {
     private val UNWANTED = listOf("cover", "karaoke", "instrumental", "live", "remix", "sped up", "speed up", "slowed", "nightcore", "reaction", "8d",
         "loop", "looped", "hour", "hours", "extended", "bass boosted", "mashup", "parody", "tribute", "tutorial",
         "in the style of", "made famous by", "originally performed by")
-    private val VIDEO_WORDS = setOf("official", "music", "video", "audio", "lyric", "lyrics", "hd", "hq", "4k", "mv")
+    private val FEATURE_WORDS = setOf("feat", "ft", "featuring")
+    // what a video says besides the song and its artists; "topic" ends the names of youtube's own artist channels
+    private val VIDEO_WORDS = FEATURE_WORDS + setOf("official", "music", "video", "audio", "lyric", "lyrics", "visualizer", "visualiser", "hd", "hq", "4k", "mv", "topic")
+    private val GUESTS = Regex("[\\[(](?:feat\\.?|ft\\.?|featuring|with)\\s+([^)\\]]*)[)\\]]", RegexOption.IGNORE_CASE)
 
     fun <T : Any> find(
         query: String,
@@ -57,8 +60,10 @@ object YouTubeSearchMatch {
     fun rank(query: String, durationSec: Int, candidates: List<Candidate>, source: Source = Source.SONGS): List<Candidate> {
         val queryWords = words(query).toSet()
         val queryText = " ${words(query).joinToString(" ")} "
-        // the services list further artists after a comma
-        val credits = PlaylistMatcher.stripTags(query).split(',').map(::words).filter { it.isNotEmpty() }
+        // the services list further artists after a comma or an ampersand, and guests in brackets after the title
+        val plain = PlaylistMatcher.stripTags(query)
+        val credits = (listOf(plain.replace(GUESTS, " ")) + GUESTS.findAll(plain).map { it.groupValues[1] })
+            .flatMap { it.split(',', '&') }.map { words(it) - FEATURE_WORDS }.filter { it.isNotEmpty() }
         val run = words(query).joinToString("")
         fun known(word: String) = word in queryWords || word in VIDEO_WORDS || word.endsWith("vevo") && word.removeSuffix("vevo") in run
         // a video may leave out a remaster note, and artists after the first as long as it brings in no other words
