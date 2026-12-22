@@ -1,5 +1,6 @@
 package com.aurora.music.data
 
+import com.aurora.music.desktop.platform.preferencesStore
 import com.aurora.music.model.Song
 import com.aurora.music.ui.components.CoverKey
 import kotlinx.coroutines.CoroutineScope
@@ -21,8 +22,7 @@ class AnimatedCoversTest {
 
     private fun covers(): Pair<AnimatedCovers, SettingsStore> {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-        val store = SettingsStore(androidx.datastore.preferences.core.PreferenceDataStoreFactory.create(scope = scope) {
-            File(temp.root, "aurora_settings.preferences_pb") }, temp.root, temp.root)
+        val store = SettingsStore(preferencesStore(File(temp.root, "aurora_settings.preferences_pb"), scope), temp.root, temp.root)
         return AnimatedCovers(store, scope) to store
     }
 

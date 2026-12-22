@@ -1,6 +1,5 @@
 package com.aurora.music.desktop.platform
 
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,7 +22,7 @@ class DesktopSettingsTest {
     private fun settings(block: suspend (DesktopSettings) -> Unit) = runBlocking {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         try {
-            block(DesktopSettings(PreferenceDataStoreFactory.create(scope = scope) { File(temp.root, "desktop_settings.preferences_pb") }))
+            block(DesktopSettings(preferencesStore(File(temp.root, "desktop_settings.preferences_pb"), scope)))
         } finally {
             scope.coroutineContext.job.cancelAndJoin()
         }

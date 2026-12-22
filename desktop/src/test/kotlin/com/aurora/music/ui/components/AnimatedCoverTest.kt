@@ -9,13 +9,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asSkiaBitmap
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.aurora.music.data.AnimatedCovers
 import com.aurora.music.data.SettingsStore
+import com.aurora.music.desktop.platform.preferencesStore
 import com.aurora.music.desktop.ui.LocalWindowShown
 import com.aurora.music.desktop.video.VideoPlayer
 import com.aurora.music.ui.testing.EdtScene
@@ -141,7 +141,7 @@ class AnimatedCoverTest {
 
     @Test fun aDamagedCoverStillMovesAndRestsWhileTheWindowIsHidden() {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-        val store = SettingsStore(PreferenceDataStoreFactory.create(scope = scope) { File(temp.root, "aurora_settings.preferences_pb") }, temp.root, temp.root)
+        val store = SettingsStore(preferencesStore(File(temp.root, "aurora_settings.preferences_pb"), scope), temp.root, temp.root)
         val covers = AnimatedCovers(store, scope)
         runBlocking { covers.config.first { it.enabled } }
         val album = temp.newFolder("Album")

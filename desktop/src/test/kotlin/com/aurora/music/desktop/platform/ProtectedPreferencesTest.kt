@@ -1,7 +1,6 @@
 package com.aurora.music.desktop.platform
 
 import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.preferencesOf
@@ -71,7 +70,7 @@ class ProtectedPreferencesTest {
         assumeTrue(HostPlatform.isWindows)
         runBlocking {
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-            PreferenceDataStoreFactory.create(scope = scope) { file }.edit { it[token] = "legacy-token-7" }
+            preferencesStore(file, scope).edit { it[token] = "legacy-token-7" }
             scope.coroutineContext.job.cancelAndJoin()
         }
         assertTrue(stored("legacy-token-7"))
@@ -144,7 +143,7 @@ class ProtectedPreferencesTest {
     @Test fun aPlaintextFileLosesItsCredentialsWithoutASecureStore() {
         runBlocking {
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-            PreferenceDataStoreFactory.create(scope = scope) { file }.edit { it[token] = "legacy-token-7" }
+            preferencesStore(file, scope).edit { it[token] = "legacy-token-7" }
             scope.coroutineContext.job.cancelAndJoin()
         }
         assertTrue(stored("legacy-token-7"))
@@ -295,7 +294,7 @@ class ProtectedPreferencesTest {
     @Test fun aPlaintextFileMovesItsCredentialsIntoTheKeyring() {
         runBlocking {
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-            PreferenceDataStoreFactory.create(scope = scope) { file }.edit { it[token] = "legacy-token-7" }
+            preferencesStore(file, scope).edit { it[token] = "legacy-token-7" }
             scope.coroutineContext.job.cancelAndJoin()
         }
         val keyring = Keyring()

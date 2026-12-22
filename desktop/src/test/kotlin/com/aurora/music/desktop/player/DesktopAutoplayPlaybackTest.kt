@@ -1,7 +1,6 @@
 package com.aurora.music.desktop.player
 
 import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import com.aurora.music.data.Session
 import com.aurora.music.data.SettingsStore
@@ -15,6 +14,7 @@ import com.aurora.music.desktop.audio.await
 import com.aurora.music.desktop.audio.decode.wavBytes
 import com.aurora.music.desktop.closeAndJoin
 import com.aurora.music.desktop.platform.DesktopPaths
+import com.aurora.music.desktop.platform.preferencesStore
 import com.aurora.music.model.Song
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -92,7 +92,7 @@ class DesktopAutoplayPlaybackTest {
     @Test fun playbackAtStartupWaitsForTheStoredAutoplayPreference() {
         val seed = firstLocalTrack()
         val readAllowed = CompletableDeferred<Unit>()
-        val disk = PreferenceDataStoreFactory.create(scope = scope) { File(root, "startup.preferences_pb") }
+        val disk = preferencesStore(File(root, "startup.preferences_pb"), scope)
         val delayed = object : DataStore<Preferences> by disk {
             override val data = disk.data.onStart { readAllowed.await() }
         }

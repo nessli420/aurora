@@ -1,6 +1,5 @@
 package com.aurora.music.desktop.audio.mix
 
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.aurora.music.data.DspMode
 import com.aurora.music.data.SettingsStore
 import com.aurora.music.desktop.audio.AudioOutput
@@ -11,6 +10,7 @@ import com.aurora.music.desktop.audio.decode.wavBytes
 import com.aurora.music.desktop.audio.eventually
 import com.aurora.music.desktop.natives.OutputEncoding
 import com.aurora.music.desktop.platform.desktopFileUri
+import com.aurora.music.desktop.platform.preferencesStore
 import com.aurora.music.desktop.player.PlayerController
 import com.aurora.music.desktop.player.PlayerUiState
 import com.aurora.music.mix.MixClip
@@ -70,7 +70,7 @@ class MixServiceTest {
         }
     }
     private val store by lazy {
-        SettingsStore(PreferenceDataStoreFactory.create(scope = scope) { File(temp.root, "aurora_settings.preferences_pb") }, temp.root, temp.root)
+        SettingsStore(preferencesStore(File(temp.root, "aurora_settings.preferences_pb"), scope), temp.root, temp.root)
     }
     private val service by lazy {
         MixService(bus, store, { if (it.id == "gone") throw IOException("gone") else ResolvedStream(it.streamUrl) }, scope, { skipped += it }) { backend }

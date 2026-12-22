@@ -1,8 +1,8 @@
 package com.aurora.music.desktop.audio
 
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.aurora.music.data.DspMode
 import com.aurora.music.data.SettingsStore
+import com.aurora.music.desktop.platform.preferencesStore
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -24,7 +24,7 @@ class EngineSettingsBinderTest {
         val backend = FakeBackend()
         val engine = DesktopPlaybackEngine(backend)
         try {
-            val store = SettingsStore(PreferenceDataStoreFactory.create(scope = scope) { File(directory, "aurora_settings.preferences_pb") },
+            val store = SettingsStore(preferencesStore(File(directory, "aurora_settings.preferences_pb"), scope),
                 directory, directory)
             val applied = CompletableDeferred<Unit>()
             val observingEngine = object : PlaybackEngine by engine {

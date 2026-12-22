@@ -12,6 +12,7 @@ import com.aurora.music.desktop.audio.QueueEntry
 import com.aurora.music.desktop.audio.decode.SampleKind
 import com.aurora.music.desktop.audio.decode.SourceSampleFormat
 import com.aurora.music.desktop.audio.decode.StreamInfo
+import com.aurora.music.desktop.platform.preferencesStore
 import com.aurora.music.model.Song
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -24,8 +25,7 @@ class RulePublisherTest {
     @get:org.junit.Rule val temp = org.junit.rules.TemporaryFolder()
     private val publisher by lazy {
         val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
-        RulePublisher(SettingsStore(androidx.datastore.preferences.core.PreferenceDataStoreFactory.create(scope = scope) {
-            java.io.File(temp.root, "aurora_settings.preferences_pb") }, temp.root, temp.root))
+        RulePublisher(SettingsStore(preferencesStore(java.io.File(temp.root, "aurora_settings.preferences_pb"), scope), temp.root, temp.root))
     }
 
     private fun output(name: String?, id: String? = "{0.0.0.00000000}.{abc}") =
@@ -52,8 +52,7 @@ class RulePublisherTest {
             "{0.0.0.00000000}.{bt}" to com.aurora.music.desktop.platform.WindowsAudioEndpoints.Bus.BLUETOOTH,
             "{0.0.0.00000000}.{hda}" to com.aurora.music.desktop.platform.WindowsAudioEndpoints.Bus.HD_AUDIO)
         val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
-        val store = SettingsStore(androidx.datastore.preferences.core.PreferenceDataStoreFactory.create(scope = scope) {
-            java.io.File(temp.root, "bus_settings.preferences_pb") }, temp.root, temp.root)
+        val store = SettingsStore(preferencesStore(java.io.File(temp.root, "bus_settings.preferences_pb"), scope), temp.root, temp.root)
         val publisher = RulePublisher(store) { buses[it] }
         assertEquals(OutputDeviceCategory.USB, publisher.route(output("Speakers (Wireless Gaming Headset)", "{0.0.0.00000000}.{usb}")).category)
         assertEquals(OutputDeviceCategory.BLUETOOTH, publisher.route(output("Speakers (WH-1000XM5)", "{0.0.0.00000000}.{bt}")).category)
@@ -68,8 +67,7 @@ class RulePublisherTest {
     // the shared stores only take android-shaped keys, so a desktop output has to pass them to be bound at all
     @Test fun outputsCanBeBoundToPresetsAndLevels() = kotlinx.coroutines.runBlocking {
         val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
-        val store = SettingsStore(androidx.datastore.preferences.core.PreferenceDataStoreFactory.create(scope = scope) {
-            java.io.File(temp.root, "bind_settings.preferences_pb") }, temp.root, temp.root)
+        val store = SettingsStore(preferencesStore(java.io.File(temp.root, "bind_settings.preferences_pb"), scope), temp.root, temp.root)
         val publisher = RulePublisher(store)
         publisher.publish(EngineState(output = output("Headphones (Realtek USB Audio)")))
         store.saveProcessingPreset("Test").getOrThrow()
