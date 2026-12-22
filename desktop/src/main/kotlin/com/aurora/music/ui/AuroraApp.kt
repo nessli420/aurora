@@ -534,7 +534,7 @@ private fun Shell(
     // spotlight and console run their dock edge to edge
     val dockGap = if (bars == BarStyle.SPOTLIGHT || bars == BarStyle.CONSOLE) 0.dp else 12.dp
     val libraryReloads by container.libraryReload.collectAsStateWithLifecycle()
-    val exploreAvailable = remember(sessionReady, accountEpoch, libraryReloads) { container.repository.supportsExplore }
+    val exploreAvailable = remember(sessionReady, accountEpoch, libraryReloads, offlineMode) { container.repository.supportsExplore }
     val navLayout = remember(uiPrefs.navLayout, simpleMode, exploreAvailable) {
         NavMenu.parse(uiPrefs.navLayout).visible(simpleMode, discovery = exploreAvailable).ported()
     }
