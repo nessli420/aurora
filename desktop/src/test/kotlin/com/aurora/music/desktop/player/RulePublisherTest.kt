@@ -42,6 +42,7 @@ class RulePublisherTest {
         assertEquals(OutputDeviceCategory.BLUETOOTH, publisher.route(output("WH-1000XM5 Hands-Free")).category)
         assertEquals(OutputDeviceCategory.SPEAKER, publisher.route(output("Speakers (Realtek(R) Audio)")).category)
         assertEquals(RulePublisher.routeKey("Speakers"), publisher.route(output("Speakers", id = null)).key)
+        assertEquals(RulePublisher.routeKey("System output"), publisher.route(output(null, id = null)).key)
         assertFalse(route.key == publisher.route(output("Headphones", id = "{0.0.0.00000000}.{def}")).key)
         assertEquals(ProcessingRouteKind.IDLE, publisher.route(null).kind)
     }

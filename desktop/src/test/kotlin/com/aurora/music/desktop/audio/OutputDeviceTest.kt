@@ -46,6 +46,26 @@ class OutputDeviceTest {
         }
     }
 
+    /** Java's own sound output, which doesn't say which device it plays on. */
+    private class Nameless(val fake: FakeBackend) : OutputBackend by fake {
+        override fun open(deviceId: String?, exclusive: Boolean, sampleRate: Int, encoding: OutputEncoding, bufferMs: Int): AudioOutput =
+            object : AudioOutput by fake.open(deviceId, exclusive, sampleRate, encoding, bufferMs) {
+                override val deviceId: String? = null
+            }
+    }
+
+    // on linux and macos 4.1.0 bound presets, headphone profiles and rules to such an output by the name "System output"
+    @Test fun anOutputThatDoesNotNameItsDeviceStaysTheSystemOutput() {
+        for (chosen in listOf(null, "speakers")) {
+            val engine = engine(Nameless(FakeBackend(speed = 2.0, ringFrames = 4_800)))
+            engine.setOutput(chosen, exclusive = false)
+            engine.setQueue(listOf(marked("song $chosen", 3_000)))
+            val output = engine.await { it.isPlaying && it.output != null }.output!!
+            assertNull(output.deviceId)
+            assertNull(output.deviceName)
+        }
+    }
+
     @Test fun anExclusiveDeviceIsOnlyTakenToPlayAndSoonGivenBack() {
         val backend = FakeBackend(exclusive = dac, speed = 2.0, ringFrames = 4_800)
         val engine = engine(backend, OutputTimes(releaseMs = 300))

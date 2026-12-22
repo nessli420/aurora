@@ -1522,8 +1522,10 @@ class DesktopPlaybackEngine(
         val position = marker?.let { positionOf(it, lastHeard) } ?: 0
         lastPositionMs = position
         val format = negotiated
-        // a device that is let go of during a pause still is the one that plays next
-        val deviceId = output?.deviceId ?: format?.deviceId ?: mutableOutputs.value.firstOrNull { it.isDefault }?.id
+        // a device that is let go of during a pause still is the one that plays next; an open one without a name stays nameless,
+        // since presets and profiles are bound to it as the system output
+        val current = output
+        val deviceId = if (current != null) current.deviceId else format?.deviceId ?: mutableOutputs.value.firstOrNull { it.isDefault }?.id
         val report = primary?.chain?.report()
         val integer = format != null && format.encoding != OutputEncoding.F32
         val waiting = playWhenReady && phase == EnginePhase.READY && stalled && !contentEnded &&
