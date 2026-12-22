@@ -108,4 +108,11 @@ class ArtistInfoClientTest {
         lookup("\"Weird Al\" Yankovic \\ Friends") { """{"artists":[]}""" }
         assertEquals("artist:\"\\\"Weird Al\\\" Yankovic \\\\ Friends\"", asked.single().queryParameter("query"))
     }
+
+    @Test fun thePictureIsNotTheWholeUpload() {
+        val image = lookup().imageUrl
+        assertEquals("https://en.wikipedia.org/wiki/Special:FilePath/Night_Harbor_%28live%29.jpg?width=960", image)
+        val small = lookup { if (it.host == "en.wikipedia.org") """{"extract":"Text","thumbnail":{"source":"https://upload.wikimedia.org/small.jpg"}}""" else answer(it) }
+        assertEquals("https://upload.wikimedia.org/small.jpg", small.imageUrl)
+    }
 }

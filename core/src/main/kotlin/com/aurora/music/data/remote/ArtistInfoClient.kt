@@ -106,19 +106,18 @@ class ArtistInfoClient(base: OkHttpClient = OkHttpClient(), private val beforeSe
         // where wikipedia is blocked the tags and years are still worth showing
         fun <T> optional(ask: () -> T?): T? = try { ask() } catch (_: IOException) { failed = true; null }
 
-        val wikiSummary = wikipediaUrl?.let { url -> optional { summaryFromWikipediaUrl(url) } }
-        if (wikiSummary != null) {
-            bio = wikiSummary.extract.orEmpty()
-            image = wikiSummary.originalimage?.source?.takeIf { it.isNotBlank() } ?: wikiSummary.thumbnail?.source.orEmpty()
-            pageUrl = wikiSummary.contentUrls?.desktop?.page ?: wikipediaUrl.orEmpty()
+        wikipediaUrl?.let { url -> optional { pageFromWikipediaUrl(url) } }?.let { page ->
+            bio = page.bio
+            image = page.image
+            pageUrl = page.url ?: wikipediaUrl.orEmpty()
         }
         if (bio.isBlank() && wikidataUrl != null) {
             val (wTitle, p18) = optional { resolveWikidata(wikidataUrl) } ?: (null to null)
             if (!wTitle.isNullOrBlank()) {
-                optional { summaryFromWikipediaTitle("en", wTitle) }?.let { s ->
-                    bio = s.extract.orEmpty()
-                    if (image.isBlank()) image = s.originalimage?.source?.takeIf { it.isNotBlank() } ?: s.thumbnail?.source.orEmpty()
-                    pageUrl = s.contentUrls?.desktop?.page ?: pageUrl
+                optional { pageFromWikipediaTitle("en", wTitle) }?.let { page ->
+                    bio = page.bio
+                    if (image.isBlank()) image = page.image
+                    pageUrl = page.url ?: pageUrl
                 }
             }
             if (image.isBlank() && !p18.isNullOrBlank()) image = commonsImageUrl(p18)
@@ -154,21 +153,28 @@ class ArtistInfoClient(base: OkHttpClient = OkHttpClient(), private val beforeSe
             try { gson.fromJson(resp.body?.string(), type) } catch (e: JsonParseException) { throw IOException(e) }
         }
 
-    private fun summaryFromWikipediaUrl(url: String): WikiSummary? {
+    private class Page(val bio: String, val image: String, val url: String?)
+
+    private fun pageFromWikipediaUrl(url: String): Page? {
         val host = url.toHttpUrlOrNull()?.host ?: return null
         val lang = host.substringBefore(".wikipedia.org").ifBlank { "en" }
         // raw path not lastPathSegment so slash titles like AC/DC survive
         val rawPath = url.substringAfter("/wiki/", "").substringBefore("?").substringBefore("#")
         if (rawPath.isBlank()) return null
         val title = runCatching { URLDecoder.decode(rawPath.replace("+", "%2B"), "UTF-8") }.getOrNull() ?: return null
-        return summaryFromWikipediaTitle(lang, title)
+        return pageFromWikipediaTitle(lang, title)
     }
 
     // title must be plain decoded this percent-encodes it
-    private fun summaryFromWikipediaTitle(lang: String, title: String): WikiSummary? {
+    private fun pageFromWikipediaTitle(lang: String, title: String): Page? {
         if (title.isBlank()) return null
         val seg = encodeSegment(title.replace(" ", "_"))
-        return getJson("https://$lang.wikipedia.org/api/rest_v1/page/summary/$seg", WikiSummary::class.java)
+        val summary = getJson("https://$lang.wikipedia.org/api/rest_v1/page/summary/$seg", WikiSummary::class.java) ?: return null
+        // the original is the whole upload, often many megabytes, so the wiki is asked for a smaller one
+        val original = summary.originalimage?.source?.takeIf { it.isNotBlank() }
+        val file = original?.toHttpUrlOrNull()?.encodedPathSegments?.last()?.takeIf { it.isNotEmpty() }
+        val image = if (file != null) "https://$lang.wikipedia.org/wiki/Special:FilePath/$file?width=960" else original ?: summary.thumbnail?.source.orEmpty()
+        return Page(summary.extract.orEmpty(), image, summary.contentUrls?.desktop?.page)
     }
 
     private fun resolveWikidata(wikidataUrl: String): Pair<String?, String?> {
