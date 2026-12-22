@@ -311,6 +311,7 @@ fun LibraryScreen(
         openFolder = tree?.parentOf(folder?.id.orEmpty())?.id?.ifEmpty { null }
     }
     var followingOnly by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    val places = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val openFollowed = { followingOnly = true; onFilter(LibraryFilter.ARTISTS) }
     val actions = remember(likedIds, onPlayCollection, onShuffleCollection, onQueueCollection, onToggleLikeKind,
         onDeletePlaylist, onEditSmart, onDeleteSmart, onExportPlaylist, multiLibrary, tree, followedIds, onToggleFollow) {
@@ -464,6 +465,9 @@ fun LibraryScreen(
             isRefreshing = state.refreshing, onRefresh = onRefresh, modifier = Modifier.fillMaxSize(),
         ) {
         Column(Modifier.fillMaxSize()) {
+        // every tab and folder keeps its place in the list while another one shows
+        val place = "${state.view}/${filter.name}"
+        places.SaveableStateProvider(place) {
         when (filter) {
             LibraryFilter.ALL -> when (pageLayout) {
                 com.aurora.music.data.PageLayout.SPOTLIGHT -> LibrarySpotlightAll(
@@ -548,7 +552,7 @@ fun LibraryScreen(
                 } else if (rows != null && rows.isEmpty()) {
                     EmptyHint(tabIcon(filter), appString(R.string.text_nothing_here_yet_e89225), appString(R.string.text_your_will_show_up_once_the_server_has_some_ced31f, (filter.label.lowercase())))
                 } else if (rows != null) {
-                    Box(Modifier.fillMaxSize().screenEnter(shownFolder?.id)) { androidx.compose.runtime.key(shown.place) {
+                    Box(Modifier.fillMaxSize().screenEnter(shownFolder?.id)) { places.SaveableStateProvider("$place/${shown.place}") {
                     RowsContent(rows, layout, libColumns, shown.sort, bottom, actions) { r ->
                         when (r.kind) {
                             "folder" -> openFolder = r.id
@@ -561,6 +565,7 @@ fun LibraryScreen(
                     } }
                 }
             }
+        }
         }
         }
         }
@@ -972,7 +977,8 @@ private fun SongsTab(
         }
     }
 
-    val listState = rememberLazyListState()
+    // a new order starts at its top
+    val listState = androidx.compose.runtime.key(state.sortedFor) { rememberLazyListState() }
     LaunchedEffect(listState, state.canLoadMoreSongs) {
         snapshotFlow {
             val li = listState.layoutInfo
