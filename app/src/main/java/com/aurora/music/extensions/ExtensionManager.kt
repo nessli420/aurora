@@ -231,14 +231,21 @@ class ExtensionManager(private val context: Context, private val settings: Setti
         val component = entries.value.firstOrNull { key(it.component) == uri.host }?.component ?: throw IOException("Extension is unavailable.")
         val entry = authorized(component, "media")
         val id = uri.lastPathSegment ?: throw IOException("Missing extension track.")
-        val track = loadTracks(component).find { it.id == id } ?: throw IOException("Extension track is unavailable.")
+        // the saved list knows most songs, and reading the extension's whole library first would keep this one waiting
+        val track = (indexes[component] ?: readIndex(component)).find { it.id == id }
+            ?: loadTracks(component).find { it.id == id } ?: throw IOException("Extension track is unavailable.")
         val current = authorized(component, "media")
         requireUnchanged(entry, current)
         ownUri(track.uri, requireNotNull(current.descriptor))
     }
 
-    internal fun song(component: String, track: ExtensionTrack): Song = Song("ext-${key(component)}-${track.id}", track.title, track.artist, track.album, "", track.durationSec,
-        streamUrl = Uri.Builder().scheme("aurora-extension").authority(key(component)).appendPath(track.id).build().toString(),
+    internal fun songs(component: String, tracks: List<ExtensionTrack>): List<Song> {
+        val owner = key(component)
+        return tracks.map { song(owner, it) }
+    }
+
+    private fun song(owner: String, track: ExtensionTrack): Song = Song("ext-$owner-${track.id}", track.title, track.artist, track.album, "", track.durationSec,
+        streamUrl = Uri.Builder().scheme("aurora-extension").authority(owner).appendPath(track.id).build().toString(),
         albumId = key(track.album + "\u0000" + track.artist), artistId = key(track.artist), suffix = track.suffix,
         sampleRateHz = track.sampleRate, bitDepth = track.bitDepth)
 
@@ -297,7 +304,11 @@ class ExtensionManager(private val context: Context, private val settings: Setti
     }
     companion object {
         internal fun key(value: String) = digest(value.toByteArray(Charsets.UTF_8))
-        private fun digest(value: ByteArray) = MessageDigest.getInstance("SHA-256").digest(value).joinToString("") { "%02x".format(it) }
+        private const val HEX = "0123456789abcdef"
+        private fun digest(value: ByteArray): String {
+            val hash = MessageDigest.getInstance("SHA-256").digest(value)
+            return buildString(hash.size * 2) { for (byte in hash) { append(HEX[byte.toInt() shr 4 and 15]); append(HEX[byte.toInt() and 15]) } }
+        }
     }
 }
 

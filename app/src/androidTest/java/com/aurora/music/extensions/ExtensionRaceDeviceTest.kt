@@ -50,7 +50,7 @@ class ExtensionRaceDeviceTest {
         originalCache = listOf(index, File(index.path + ".bak"), File(index.path + ".new")).associateWith { it.takeIf(File::exists)?.readBytes() }
         seeded.setEnabled(component, true).getOrThrow()
         val track = seeded.loadTracks(component, force = true).single()
-        sentinel = Uri.parse(seeded.song(component, track).streamUrl)
+        sentinel = Uri.parse(seeded.songs(component, listOf(track)).single().streamUrl)
     }
 
     @After fun restore() {

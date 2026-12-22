@@ -12,9 +12,11 @@ class ExtensionBackend(
     private val component get() = session.userId
     override val supportsOfflineBrowsing get() = true
     override suspend fun ping(): Boolean { manager.refresh(); return manager.entries.value.any { it.component == component && it.enabled } }
-    override suspend fun allSongs(): List<Song> = manager.loadTracks(component).map { localize(manager.song(component, it)) }
-    override suspend fun songsPage(offset: Int, count: Int): List<Song> = allSongs().drop(offset.coerceAtLeast(0)).take(count.coerceIn(0, 2000))
-    override suspend fun librarySongs(limit: Int): List<Song> = allSongs().take(limit)
+    private fun songs(tracks: List<ExtensionTrack>): List<Song> = manager.songs(component, tracks).map(localize)
+    override suspend fun allSongs(): List<Song> = songs(manager.loadTracks(component))
+    override suspend fun songsPage(offset: Int, count: Int): List<Song> =
+        songs(manager.loadTracks(component).drop(offset.coerceAtLeast(0)).take(count.coerceIn(0, 2000)))
+    override suspend fun librarySongs(limit: Int): List<Song> = songs(manager.loadTracks(component).take(limit))
     override suspend fun allAlbums(): List<Album> = allSongs().groupBy { it.albumId }.map { (id, songs) ->
         Album(id, songs.first().album, songs.first().artist, "", 0, songs.size, songs.sumOf { it.durationSec }) }
     override suspend fun allArtists(): List<Artist> = allSongs().distinctBy { it.artistId }.map { Artist(it.artistId, it.artist, "", 0) }
