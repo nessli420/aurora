@@ -52,4 +52,9 @@ object UsbSinkRules {
     /** a player that hears the start of the song that waits goes on to it by itself, and that one could not have the engine */
     fun heardUs(engineUs: Long, waitingSongUs: Long): Long =
         if (waitingSongUs == C.TIME_UNSET) engineUs else minOf(engineUs, waitingSongUs - 1_000)
+
+    fun stereo(mono: FloatArray): FloatArray = FloatArray(mono.size * 2) { mono[it / 2] }
+
+    fun stereo(mono: ByteArray, sampleBytes: Int): ByteArray =
+        ByteArray(mono.size * 2) { mono[it / (2 * sampleBytes) * sampleBytes + it % sampleBytes] }
 }

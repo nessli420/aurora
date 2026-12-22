@@ -78,4 +78,11 @@ class UsbSinkRulesTest {
         assertEquals(sentTo + 5_000_000, UsbSinkRules.heardUs(sentTo + 5_000_000, next))
         assertEquals(next, UsbSinkRules.heardUs(next, C.TIME_UNSET))
     }
+
+    @Test fun monoGoesToBothSides() {
+        assertArrayEquals(floatArrayOf(0.5f, 0.5f, -1f, -1f), UsbSinkRules.stereo(floatArrayOf(0.5f, -1f)), 0f)
+        assertArrayEquals(byteArrayOf(1, 2, 1, 2, 3, 4, 3, 4), UsbSinkRules.stereo(byteArrayOf(1, 2, 3, 4), 2))
+        assertArrayEquals(byteArrayOf(1, 2, 3, 1, 2, 3, 4, 5, 6, 4, 5, 6), UsbSinkRules.stereo(byteArrayOf(1, 2, 3, 4, 5, 6), 3))
+        assertArrayEquals(byteArrayOf(1, 2, 3, 4, 1, 2, 3, 4), UsbSinkRules.stereo(byteArrayOf(1, 2, 3, 4), 4))
+    }
 }

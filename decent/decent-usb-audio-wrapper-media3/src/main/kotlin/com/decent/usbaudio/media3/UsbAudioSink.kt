@@ -461,6 +461,7 @@ class UsbAudioSink(
             }
             val bytes = minOf(buffer.remaining(), 32768 / frameBytes * frameBytes)
             val snapshot: ByteBuffer = buffer.slice().order(ByteOrder.LITTLE_ENDIAN).apply { limit(bytes) }
+            val monoOnStereo = currentChannelCount == 1 && selectedFormat?.channels == 2
             val accepted: Boolean
 
             if (currentEncoding == C.ENCODING_PCM_FLOAT) {
@@ -471,7 +472,7 @@ class UsbAudioSink(
                     if (handleBufferCallCount <= 3) {
                         Log.i(TAG, "handleBuffer #$handleBufferCallCount: FLOAT samples=$totalSamples")
                     }
-                    accepted = thread.enqueue(floatBuf)
+                    accepted = thread.enqueue(if (monoOnStereo) UsbSinkRules.stereo(floatBuf) else floatBuf)
                 } else accepted = true
             } else {
                 val remaining = snapshot.remaining()
@@ -482,7 +483,7 @@ class UsbAudioSink(
                         val bps = PcmUtils.bytesPerSample(currentEncoding)
                         Log.i(TAG, "handleBuffer #$handleBufferCallCount: RAW ${bps*8}bit bytes=$remaining")
                     }
-                    accepted = thread.enqueueRaw(rawBytes, currentEncoding)
+                    accepted = thread.enqueueRaw(if (monoOnStereo) UsbSinkRules.stereo(rawBytes, PcmUtils.bytesPerSample(currentEncoding)) else rawBytes, currentEncoding)
                 } else accepted = true
             }
 
@@ -737,14 +738,16 @@ class UsbAudioSink(
         val info = usbAudioDevice.openDevice(device)
         if (info == null) { signalUsbFailure(usbAudioDevice.lastFailure ?: "The USB DAC could not be opened."); return }
         val bits = flacFormat(engineFile())?.takeIf { it[0] == sampleRate && it[1] == channelCount }?.get(2) ?: sourceBits
+        // mono on both sides of a stereo dac comes from exoplayer's decoder, not from the engine
         val format = usbAudioDevice.selectFormat(sampleRate, channelCount, bits)
+            ?.let { if (it.channels == channelCount) it else usbAudioDevice.selectFormat(sampleRate, channelCount, maxOf(bits, sourceBits)) }
         if (format == null) {
             signalUsbFailure("The USB DAC does not support this PCM format."); return
         }
         val clock = usbAudioDevice.configureFormat(format, sampleRate)
         if (!clock.verified) { signalUsbFailure(clock.failure ?: "The USB clock could not be verified."); return }
         val stream = UsbAudioStream(info.fd, format.interfaceId, format.endpointOut, format.endpointFeedback, format.feedbackMaxPacketSize,
-            sampleRate, channelCount, format.containerBits, format.maxPacketSize, validBits = format.validBits,
+            sampleRate, format.channels, format.containerBits, format.maxPacketSize, validBits = format.validBits,
             alternateSetting = format.alternateSetting, endpointRateControl = format.endpointRateControl)
         if (!stream.isReady || !stream.start()) {
             stream.release()
@@ -759,7 +762,7 @@ class UsbAudioSink(
         currentChannelCount = channelCount
         configuredEncoding = encoding
         transportTelemetry = PlaybackTelemetry(
-            transportRate = sampleRate, transportChannels = channelCount, transportDepth = format.validBits,
+            transportRate = sampleRate, transportChannels = format.channels, transportDepth = format.validBits,
             transportContainerBits = format.containerBits, transportValidBits = format.validBits,
             observedClockRate = clock.observedHz, clockRequestAccepted = clock.verified,
         )
@@ -772,7 +775,7 @@ class UsbAudioSink(
         if (nativeEngine != null) return  // already created (synchronized method)
 
         val path = engineFile()
-        if (path != null) {
+        if (path != null && selectedFormat?.channels == currentChannelCount) {
             val engine = NativeAudioEngine()
             try {
                 val fd = android.os.ParcelFileDescriptor.open(

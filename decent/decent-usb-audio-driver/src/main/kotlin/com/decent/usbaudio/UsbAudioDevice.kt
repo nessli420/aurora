@@ -139,9 +139,7 @@ class UsbAudioDevice private constructor(private val context: Context) {
     }
 
     @Synchronized fun selectFormat(rate: Int, channels: Int, sourceBits: Int): UsbAudioFormat? =
-        cachedDeviceInfo?.formats.orEmpty().filter { it.unsupportedReason == null && it.channels == channels &&
-            it.validBits >= sourceBits && it.fits(rate) && getClockRates(it).any { range -> range.contains(rate) } }
-            .minWithOrNull(compareBy<UsbAudioFormat> { it.containerBytes }.thenBy { it.validBits }.thenBy { it.alternateSetting })
+        UsbAudioDescriptors.choose(cachedDeviceInfo?.formats.orEmpty(), rate, channels, sourceBits) { getClockRates(it) }
 
     @Synchronized fun configureFormat(format: UsbAudioFormat, rate: Int, experimentalDsd: Boolean = false): UsbClockStatus = configure(format, rate, false, experimentalDsd)
     @Synchronized fun configureRawFormat(format: UsbAudioFormat, rate: Int, experimentalDsd: Boolean = false): UsbClockStatus = configure(format, rate, true, experimentalDsd)

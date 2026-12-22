@@ -190,6 +190,21 @@ class UsbAudioDescriptorsTest {
         assertEquals(listOf(0), unit.muteTargets)
     }
 
+    @Test fun monoTakesAStereoFormatOnlyWhenTheDacHasNoMonoOne() {
+        val stereo = UsbAudioDescriptors.parse(uac2()).formats.single()
+        val small = stereo.copy(alternateSetting = 2, validBits = 16, containerBytes = 2)
+        val mono = stereo.copy(alternateSetting = 3, channels = 1)
+        fun choose(channels: Int, bits: Int, vararg formats: UsbAudioFormat, rate: Int = 48_000) =
+            UsbAudioDescriptors.choose(formats.toList(), rate, channels, bits) { listOf(UsbRateRange(48_000, 96_000, 48_000)) }
+        assertEquals(stereo, choose(1, 24, stereo, small))
+        assertEquals(small, choose(1, 16, stereo, small))
+        assertEquals(mono, choose(1, 16, stereo, small, mono))
+        assertEquals(stereo, choose(2, 24, stereo, small, mono))
+        assertNull(choose(2, 16, mono))
+        assertNull(choose(1, 32, stereo))
+        assertNull(choose(1, 16, stereo, rate = 44_100))
+    }
+
     @Test fun hardwareVolumeMapsPhoneStepsEvenlyInDecibelsAndRoundTrips() {
         val volume = UsbHardwareVolume.of(-59 * 256, 0, 256, -20 * 256, false)!!
         for (step in 0..15) {

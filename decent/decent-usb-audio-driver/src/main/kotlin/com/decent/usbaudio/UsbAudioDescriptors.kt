@@ -240,6 +240,14 @@ object UsbAudioDescriptors {
         return UsbDescriptorReport(if (malformed) emptyList() else formats, malformed)
     }
 
+    // the smallest format that carries the source untouched, or a stereo one for mono when the dac has no mono format
+    fun choose(formats: List<UsbAudioFormat>, rate: Int, channels: Int, sourceBits: Int, rates: (UsbAudioFormat) -> List<UsbRateRange>): UsbAudioFormat? {
+        fun best(count: Int) = formats.filter { it.unsupportedReason == null && it.channels == count &&
+            it.validBits >= sourceBits && it.fits(rate) && rates(it).any { range -> range.contains(rate) } }
+            .minWithOrNull(compareBy<UsbAudioFormat> { it.containerBytes }.thenBy { it.validBits }.thenBy { it.alternateSetting })
+        return best(channels) ?: if (channels == 1) best(2) else null
+    }
+
     fun parseClockRanges(data: ByteArray): List<UsbRateRange> {
         require(data.size >= 2)
         val count = (data[0].toInt() and 255) or ((data[1].toInt() and 255) shl 8)
