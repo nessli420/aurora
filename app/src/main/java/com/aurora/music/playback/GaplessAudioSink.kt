@@ -92,6 +92,8 @@ class GaplessAudioSink(
         forwardedChannels = next.channels
         if (baseUs != C.TIME_UNSET && rate > 0) { baseUs += written * 1_000_000L / rate; written = 0 }
         trimmer?.let { referenceDb = it.referenceDb }
+        // the new trimmer counts its frames from zero again
+        source = 0; anchors.clear(); nextSource = NONE
         val bytes = sampleBytes(next.format.pcmEncoding)
         val format = next.format
         if (format.sampleMimeType != MimeTypes.AUDIO_RAW || bytes == 0 || format.channelCount <= 0 || format.sampleRate <= 0) {
