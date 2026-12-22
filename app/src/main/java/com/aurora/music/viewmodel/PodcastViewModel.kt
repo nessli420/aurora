@@ -69,7 +69,7 @@ class PodcastViewModel(app: Application) : AndroidViewModel(app) {
                     episodes = feed.episodes,
                     channelTitle = feed.title.ifBlank { fallbackTitle },
                     channelImage = feed.imageUrl.ifBlank { fallbackImage },
-                    failed = feed.episodes.isEmpty(),
+                    failed = feed.failed,
                 )
             }
         }

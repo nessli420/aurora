@@ -9,6 +9,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.ResponseBody
 import javax.xml.stream.XMLInputFactory
 import javax.xml.stream.XMLStreamConstants
 import javax.xml.stream.XMLStreamReader
@@ -47,14 +48,14 @@ class PodcastClient(base: OkHttpClient = OkHttpClient()) {
     }
 
     suspend fun episodes(feedUrl: String): FeedContent = withContext(Dispatchers.IO) {
-        if (feedUrl.isBlank()) return@withContext FeedContent()
-        val xml = getString(feedUrl) ?: return@withContext FeedContent()
-        runCatching { parseFeed(xml) }.getOrDefault(FeedContent())
+        if (feedUrl.isBlank()) return@withContext FeedContent(failed = true)
+        val xml = getString(feedUrl) { it.feedText() } ?: return@withContext FeedContent(failed = true)
+        runCatching { parseFeed(xml) }.getOrDefault(FeedContent(failed = true))
     }
 
-    private fun getString(url: String): String? = runCatching {
+    private fun getString(url: String, read: (ResponseBody) -> String = { it.string() }): String? = runCatching {
         http.newCall(Request.Builder().url(url).header("User-Agent", USER_AGENT).build())
-            .execute().use { if (it.isSuccessful) it.body?.string() else null }
+            .execute().use { if (it.isSuccessful) it.body?.let(read) else null }
     }.getOrNull()
 
     private fun ItunesPodcast.toPodcast(): Podcast? {
@@ -73,12 +74,16 @@ class PodcastClient(base: OkHttpClient = OkHttpClient()) {
         val imageUrl: String = "",
         val description: String = "",
         val episodes: List<PodcastEpisode> = emptyList(),
+        // not reached or not readable, unlike a show without episodes
+        val failed: Boolean = false,
     )
 
     private fun parseFeed(xml: String): FeedContent {
         val parser = XMLInputFactory.newInstance().apply {
             setProperty(XMLInputFactory.SUPPORT_DTD, false)
             setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false)
+            // some feeds use itunes: without declaring it
+            setProperty(XMLInputFactory.IS_NAMESPACE_AWARE, false)
         }.createXMLStreamReader(xml.reader())
 
         var channelTitle = ""
@@ -94,7 +99,8 @@ class PodcastClient(base: OkHttpClient = OkHttpClient()) {
         var inChannelImage = false
 
         var event = parser.eventType
-        while (event != XMLStreamConstants.END_DOCUMENT) {
+        // a mistake in the feed doesn't take back the episodes before it
+        val broken = runCatching { while (event != XMLStreamConstants.END_DOCUMENT) {
             when (event) {
                 XMLStreamConstants.START_ELEMENT -> {
                     val name = parser.tagName()
@@ -123,14 +129,14 @@ class PodcastClient(base: OkHttpClient = OkHttpClient()) {
                             val type = parser.attribute("type").orEmpty()
                             if (url.isNotBlank() && type.startsWith("audio")) audioUrl = url
                         }
-                        name.equals("title", true) -> { val t = parser.elementText.trim(); if (inItem) title = t else if (!inChannelImage && channelTitle.isBlank()) channelTitle = t }
-                        name.equals("itunes:author", true) && !inItem -> { val a = parser.elementText.trim(); if (channelAuthor.isBlank()) channelAuthor = a }
-                        name.equals("url", true) && inChannelImage -> { val u = parser.elementText.trim(); if (channelImage.isBlank()) channelImage = u }
-                        name.equals("guid", true) && inItem -> guid = parser.elementText.trim()
-                        name.equals("pubDate", true) && inItem -> pubDate = parser.elementText.trim()
-                        name.equals("itunes:duration", true) && inItem -> duration = parser.elementText.trim()
-                        name.equals("description", true) -> { val d = parser.elementText.trim(); if (inItem) { if (desc.isBlank()) desc = d } else if (channelDesc.isBlank()) channelDesc = d }
-                        name.equals("itunes:summary", true) && inItem && desc.isBlank() -> desc = parser.elementText.trim()
+                        name.equals("title", true) -> { val t = parser.readText(); if (inItem) title = t else if (!inChannelImage && channelTitle.isBlank()) channelTitle = t }
+                        name.equals("itunes:author", true) && !inItem -> { val a = parser.readText(); if (channelAuthor.isBlank()) channelAuthor = a }
+                        name.equals("url", true) && inChannelImage -> { val u = parser.readText(); if (channelImage.isBlank()) channelImage = u }
+                        name.equals("guid", true) && inItem -> guid = parser.readText()
+                        name.equals("pubDate", true) && inItem -> pubDate = parser.readText()
+                        name.equals("itunes:duration", true) && inItem -> duration = parser.readText()
+                        name.equals("description", true) -> { val d = parser.readText(); if (inItem) { if (desc.isBlank()) desc = d } else if (channelDesc.isBlank()) channelDesc = d }
+                        name.equals("itunes:summary", true) && inItem && desc.isBlank() -> desc = parser.readText()
                     }
                 }
                 XMLStreamConstants.END_ELEMENT -> {
@@ -156,10 +162,12 @@ class PodcastClient(base: OkHttpClient = OkHttpClient()) {
                 }
             }
             event = parser.next()
-        }
+        } }.isFailure
         // backfill show title onto episodes parsed before channel title appeared
         val fixed = if (channelTitle.isNotBlank()) episodes.map { if (it.podcastTitle.isBlank()) it.copy(podcastTitle = channelTitle) else it } else episodes
-        return FeedContent(channelTitle, channelAuthor, channelImage, channelDesc, fixed)
+        // some hosts answer with an ordinary web page, or nothing at all, when a feed is gone
+        val failed = fixed.isEmpty() && (broken || !xml.contains("<channel", ignoreCase = true))
+        return FeedContent(channelTitle, channelAuthor, channelImage, channelDesc, fixed, failed)
     }
 
     // feeds use the conventional itunes: and media: prefixes, so match on the prefixed name
@@ -167,6 +175,16 @@ class PodcastClient(base: OkHttpClient = OkHttpClient()) {
 
     private fun XMLStreamReader.attribute(name: String): String? =
         (0 until attributeCount).firstOrNull { getAttributeLocalName(it) == name && getAttributePrefix(it).isNullOrEmpty() }?.let(::getAttributeValue)
+
+    // like elementText, but reads on through markup nobody escaped
+    private fun XMLStreamReader.readText(): String = buildString {
+        var depth = 1
+        while (depth > 0) when (next()) {
+            XMLStreamConstants.START_ELEMENT -> depth++
+            XMLStreamConstants.END_ELEMENT -> depth--
+            XMLStreamConstants.CHARACTERS, XMLStreamConstants.CDATA, XMLStreamConstants.SPACE -> append(text)
+        }
+    }.trim()
 
     // itunes:duration may be raw seconds MM:SS or HH:MM:SS
     private fun parseDuration(raw: String): Int {
