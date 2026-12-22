@@ -1,5 +1,6 @@
 package com.aurora.music.data
 
+import android.content.Context
 import android.os.Process
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -12,6 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.concurrent.Executors
 import kotlin.math.PI
 import kotlin.math.log10
@@ -19,6 +21,7 @@ import kotlin.math.tan
 
 // gains can't be written to files so cache by path and overlay onto songs at library build
 class ReplayGainScanner(
+    private val context: Context,
     private val library: LocalLibrary,
     private val store: ReplayGainStore,
 ) {
@@ -74,7 +77,9 @@ class ReplayGainScanner(
                     for (song in album) {
                         if (!isActive) break
                         _progress.value = Progress(true, done, tracks.size, song.title)
-                        val blocks = withContext(worker) { measure(song.path) { isActive } }
+                        // songs of a chosen folder can often be read only through its grant
+                        val source = if (File(song.path).canRead()) song.path else CueClip.source(song.streamUrl)
+                        val blocks = withContext(worker) { measure(source) { isActive } }
                         if (blocks != null && blocks.isNotEmpty()) {
                             trackGain[song.path] = integrated(blocks)?.let { lufs -> (RG2_REFERENCE_LUFS - lufs).toFloat() }
                             albumBlocks.addAll(blocks)
@@ -96,13 +101,14 @@ class ReplayGainScanner(
         }
     }
 
-    private fun measure(path: String, active: () -> Boolean): List<Double>? {
+    private fun measure(source: String, active: () -> Boolean): List<Double>? {
         var state: R128State? = null
         val ok = AudioDecoder.decode(
-            path,
+            source,
             onFormat = { sr, ch -> state = R128State(sr, ch) },
             onPcm = { pcm, len -> state?.add(pcm, len) },
             isCancelled = { !active() },
+            context = context,
         )
         if (!ok) return null
         return state?.let { it.finish(); it.blockEnergies }

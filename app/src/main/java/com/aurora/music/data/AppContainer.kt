@@ -108,7 +108,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     private val localStore = LocalStore(appContext.filesDir)
     private val localIndexRequested = java.util.concurrent.atomic.AtomicBoolean(false)
 
-    val replayGainScanner = ReplayGainScanner(localLibrary, replayGainStore)
+    val replayGainScanner = ReplayGainScanner(appContext, localLibrary, replayGainStore)
 
     val tagEditor = TagEditor(appContext)
 

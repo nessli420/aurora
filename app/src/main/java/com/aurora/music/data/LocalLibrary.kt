@@ -469,7 +469,7 @@ class LocalLibrary(
         val granted = grantedMusic.songs(folders, excluded, out, rescanFolders, stamps, listFor, readFor)
         var unread = granted.unread
         albumArtists += granted.albumArtists
-        val fromTrees = granted.songs
+        val fromTrees = granted.songs.map { song -> gainProvider(song.path)?.let { song.copy(replayGainTrack = it.first, replayGainAlbum = it.second) } ?: song }
         for (song in fromTrees) {
             dirs[song.id] = song.path.substringBeforeLast('/')
             if (song.trackNumber > 0 || song.discNumber > 0) order[song.id] = song.discNumber * 10_000 + song.trackNumber
