@@ -6,7 +6,7 @@
     <string name="connect_enter_code">"⁧أدخل الرمز الظاهر على %1$s.⁩"</string>
     <string name="connect_add_by_address">"⁧الإضافة بالعنوان⁩"</string>
     <string name="connect_address_help">"⁧لشبكة Tailscale أو شبكة أخرى، أدخل عنوان IP للجهاز أو اسمه، مثل 100.101.102.103.⁩"</string>
-    <string name="connect_device_key">"⁧مفتاح الجهاز %1$s⁩"</string>
+    <string name="connect_device_key">"⁧مفتاح الجهاز ⁦%1$s⁩⁩"</string>
     <string name="connect_device_key_help">"⁧تأكد من أن الجهاز الآخر يعرض المفتاح نفسه، ثم أدخل رمزه.⁩"</string>
     <string name="connect_already_paired">"⁧مقترن بالفعل. تم حفظ العنوان الجديد.⁩"</string>
     <string name="connect_switch_title">"⁧عند تبديل الأجهزة⁩"</string>
@@ -21,7 +21,7 @@
     <string name="connect_settings_title">"⁧Aurora Connect⁩"</string>
     <string name="connect_settings_summary">"⁧تحكم في أجهزة Aurora الأخرى أو اسمح لها بالتحكم في هذا الجهاز⁩"</string>
     <string name="connect_continue">"⁧متابعة⁩"</string>
-    <string name="connect_this_key">"⁧مفتاح هذا الجهاز: %1$s⁩"</string>
+    <string name="connect_this_key">"⁧مفتاح هذا الجهاز: ⁦%1$s⁩⁩"</string>
     <string name="connect_settings_link">"⁧رمز الاقتران والعناوين والأجهزة⁩"</string>
     <string name="connect_devices">"⁧الأجهزة⁩"</string>
     <string name="connect_guide_title">"⁧طريقة الاتصال⁩"</string>

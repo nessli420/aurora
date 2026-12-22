@@ -97,4 +97,8 @@ class RendererProtocolTest {
         val longest = ConnectCommand.Play(List(CONNECT_MAX_TRACKS) { ConnectTrack("s$it", "Title", "Artist", "Album", 200, "al", "ar") }, 499, 5_000, true)
         assertEquals(longest, ConnectJson.command(RendererJson.parse(ConnectJson.encode(longest).toString().toByteArray())))
     }
+
+    @Test fun deviceKeyShowsSixtyFourBitsAndStartsLikeTheOldOne() {
+        assertEquals("0123-4567-89AB-CDEF", EndpointTls.shortKey("0123456789abcdef" + "0".repeat(48)))
+    }
 }

@@ -6,7 +6,7 @@
     <string name="connect_enter_code">"⁧%1$s پر دکھایا گیا کوڈ درج کریں۔⁩"</string>
     <string name="connect_add_by_address">"⁧پتے سے شامل کریں⁩"</string>
     <string name="connect_address_help">"⁧Tailscale یا کسی اور نیٹ ورک کے لیے آلے کا IP یا نام درج کریں، جیسے 100.101.102.103۔⁩"</string>
-    <string name="connect_device_key">"⁧آلے کی کلید %1$s⁩"</string>
+    <string name="connect_device_key">"⁧آلے کی کلید ⁦%1$s⁩⁩"</string>
     <string name="connect_device_key_help">"⁧تصدیق کریں کہ دوسرا آلہ یہی کلید دکھا رہا ہے، پھر اس کا کوڈ درج کریں۔⁩"</string>
     <string name="connect_already_paired">"⁧پہلے سے جڑا ہوا ہے۔ نیا پتہ محفوظ ہو گیا۔⁩"</string>
     <string name="connect_switch_title">"⁧آلہ بدلتے وقت⁩"</string>
@@ -21,7 +21,7 @@
     <string name="connect_settings_title">"⁧Aurora Connect⁩"</string>
     <string name="connect_settings_summary">"⁧دوسرے Aurora آلات کو کنٹرول کریں یا انہیں اس آلے کو کنٹرول کرنے دیں⁩"</string>
     <string name="connect_continue">"⁧جاری رکھیں⁩"</string>
-    <string name="connect_this_key">"⁧اس آلے کی کلید: %1$s⁩"</string>
+    <string name="connect_this_key">"⁧اس آلے کی کلید: ⁦%1$s⁩⁩"</string>
     <string name="connect_settings_link">"⁧جوڑنے کا کوڈ، پتے اور آلات⁩"</string>
     <string name="connect_devices">"⁧آلات⁩"</string>
     <string name="connect_guide_title">"⁧کیسے جوڑیں⁩"</string>

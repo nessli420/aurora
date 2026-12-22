@@ -54,7 +54,8 @@ object EndpointTls {
         return fingerprint(seen ?: throw RendererException("renderer_unreachable", "Cannot reach that device.", 503))
     }
 
-    fun shortKey(fingerprint: String): String = fingerprint.take(8).uppercase().chunked(4).joinToString("-")
+    // 64 bits, because 32 can be matched with a made-up certificate in minutes; 4.1.0 shows the first two groups
+    fun shortKey(fingerprint: String): String = fingerprint.take(16).uppercase().chunked(4).joinToString("-")
 
     // lan first, then tailscale (100.64.0.0/10), which mdns never reaches
     fun localAddresses(): List<String> = runCatching {
