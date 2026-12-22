@@ -445,6 +445,9 @@ class LibraryLoaderTest {
         // the list has the copy of one source, the queue that of the other
         assertEquals(listOf("${one}live", "${one}again") to listOf("${two}1", "${one}live", "${one}again"),
             following(merged, listOf(song("${two}1", "A", 202)), listOf(song("${one}a", "A"), song("${one}live", "A", 320), song("${one}again", "A"))))
+        // versions of nearly the same length: the nearest one is the copy, and the other still follows
+        assertEquals(listOf("${one}longer") to listOf("${one}longer", "${two}1"),
+            following(merged, listOf(song("${two}1", "A", 200)), listOf(song("${one}longer", "A", 203), song("${one}a", "A", 198))))
         // a library of one source knows its songs apart by their ids
         assertEquals(listOf("y") to listOf("x", "y"), following(library, listOf(song("x", "A")), listOf(song("x", "A"), song("y", "A"))))
         assertEquals(listOf("y") to listOf("y"), following(library, listOf(song("x", "A")), listOf(song("y", "A"))))

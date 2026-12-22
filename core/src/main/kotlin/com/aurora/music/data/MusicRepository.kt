@@ -651,19 +651,28 @@ class MusicRepository(
     suspend fun following(queued: List<Song>, library: List<Song>): Following = withContext(mapping) {
         val listed = library.mapTo(HashSet()) { it.id }
         val ids = queued.mapTo(HashSet()) { it.id }
-        val others = queued.filter { it.id !in listed }.groupByTo(HashMap()) { TrackMatch.key(it.artist, it.title) }
+        val others = queued.filter { it.id !in listed }.groupBy { TrackMatch.key(it.artist, it.title) }
         val merged = ((backend as? MergedBackend)?.sources?.size ?: 0) > 1
-        val more = ArrayList<Song>()
-        val order = library.filter { it.id.isNotEmpty() }.map { song ->
-            val there = song.id.takeIf { it in ids } ?: others.takeIf { it.isNotEmpty() }?.get(TrackMatch.key(song.artist, song.title))?.let { copies ->
-                copies.firstOrNull {
-                    stripMergeNamespace(it.id) == stripMergeNamespace(song.id) || merged && abs(it.durationSec - song.durationSec) <= TrackMatch.DURATION_TOLERANCE_SEC
-                }?.also(copies::remove)?.id
-            }
-            if (there == null) more += song
-            there ?: song.id
+        val songs = library.filter { it.id.isNotEmpty() }
+        val copies = HashMap<String, String>()
+        if (others.isNotEmpty()) songs.filter { it.id !in ids }.groupBy { TrackMatch.key(it.artist, it.title) }.forEach { (key, versions) ->
+            copies += nearest(others[key] ?: return@forEach, versions, merged)
         }
-        Following(more, order)
+        val more = songs.filter { it.id !in ids && it.id !in copies }
+        Following(more, songs.map { copies[it.id] ?: it.id })
+    }
+
+    // which of these [versions] each queued copy is, the ones nearest in length first
+    private fun nearest(queued: List<Song>, versions: List<Song>, merged: Boolean): Map<String, String> {
+        val apart = queued.flatMap { copy ->
+            versions.mapNotNull { song ->
+                val seconds = if (stripMergeNamespace(copy.id) == stripMergeNamespace(song.id)) -1 else abs(copy.durationSec - song.durationSec)
+                Triple(copy.id, song.id, seconds).takeIf { seconds < 0 || merged && seconds <= TrackMatch.DURATION_TOLERANCE_SEC }
+            }
+        }
+        val copies = HashMap<String, String>()
+        apart.sortedBy { it.third }.forEach { (copy, song) -> if (song !in copies && copy !in copies.values) copies[song] = copy }
+        return copies
     }
 
     // walks the whole library via the paging path (guaranteed to traverse every source, unlike a
