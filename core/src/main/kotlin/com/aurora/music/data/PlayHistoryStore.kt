@@ -2,6 +2,7 @@ package com.aurora.music.data
 
 import com.aurora.music.data.remote.ServerLinks
 import com.aurora.music.model.Song
+import com.aurora.music.util.AppLog
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import com.google.gson.TypeAdapter
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.OutputStream
 import java.util.concurrent.CountDownLatch
 import kotlin.concurrent.thread
 
@@ -41,14 +43,25 @@ data class PlayEvent(
 
 data class RankedItem(val id: String, val name: String, val subtitle: String, val artworkUrl: String, val count: Int)
 
-class PlayHistoryStore(filesDir: File) {
+class PlayHistoryStore(filesDir: File, private val persist: (File, (OutputStream) -> Unit) -> Unit = ::writeFileAtomically) {
 
     private val file = File(filesDir, "play_history.json")
+    // the plays since the last full write and the one that file starts with, so a song never rewrites a long history
+    private val recentFile = File(filesDir, "play_history_recent.json")
     private val gson = Gson()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val lock = Any()
+    // writes go one after the other and may take seconds; taken before lock, which a tick on the ui thread needs
+    private val writeLock = Any()
     private var revision = 0L
     private var savedRevision = 0L
+    // the last change that did more than add a play in front, and the newest one the full file has
+    private var bulkRevision = 0L
+    private var fullRevision = 0L
+    // the first rows of the full file, two because a tick replaces the first one
+    private var fileHead: List<PlayEvent> = emptyList()
+    // whether reading put rows of an older version right, which the file learns with the next save
+    private var corrected = false
     private var listeningKey = ""
     private var listeningStamp = 0L
     private var lastSave = System.nanoTime()
@@ -98,14 +111,18 @@ class PlayHistoryStore(filesDir: File) {
 
     init {
         thread(name = "play-history-load", isDaemon = true) {
+            val earlier = setAside()
             try {
                 val events = load()
                 synchronized(lock) { _history.value = events }
             } finally {
                 loaded.countDown()
             }
+            earlier.forEach(::takeBack)
         }
     }
+
+    private fun setAside() = unreadableCopies(file) + unreadableCopies(recentFile)
 
     private fun awaitLoaded() {
         if (loaded.count > 0L) loaded.await()
@@ -127,9 +144,18 @@ class PlayHistoryStore(filesDir: File) {
 
     fun clear() {
         awaitLoaded()
-        synchronized(lock) { revision++; _history.value = emptyList() }
+        synchronized(lock) { replace(emptyList()) }
         // Persist the current state when this work runs: a queued delete must never erase a later restore.
-        scope.launch { save() }
+        scope.launch {
+            save()
+            setAside().forEach { it.delete() }
+        }
+    }
+
+    // caller holds lock
+    private fun replace(events: List<PlayEvent>) {
+        bulkRevision = ++revision
+        _history.value = events
     }
 
     fun snapshot(): List<PlayEvent> {
@@ -139,7 +165,7 @@ class PlayHistoryStore(filesDir: File) {
 
     fun restore(events: List<PlayEvent>) {
         awaitLoaded()
-        synchronized(lock) { revision++; _history.value = events.take(MAX) }
+        synchronized(lock) { replace(events.take(MAX)) }
         scope.launch { save() }
     }
 
@@ -150,29 +176,30 @@ class PlayHistoryStore(filesDir: File) {
     suspend fun replaceBackup(events: List<PlayEvent>): BackupRollback = withContext(Dispatchers.IO) {
         awaitLoaded()
         val restored = events.take(MAX)
-        val bytes = gson.toJson(restored, EVENTS_TYPE).toByteArray(Charsets.UTF_8)
-        synchronized(lock) {
-            val previous = _history.value
-            persistBackupFileAtomically(file, bytes)
-            val committed = ++revision
-            savedRevision = committed
-            _history.value = restored
-            BackupRollback(previous, committed)
+        synchronized(writeLock) {
+            write(file, restored)
+            val rollback = synchronized(lock) {
+                val previous = _history.value
+                replace(restored)
+                savedRevision = revision
+                BackupRollback(previous, revision)
+            }
+            wroteAll(restored, rollback.revision)
+            rollback
         }
     }
 
     suspend fun rollbackBackup(token: BackupRollback): Boolean = withContext(Dispatchers.IO) {
         awaitLoaded()
-        synchronized(lock) {
-            if (revision != token.revision) {
-                persistBackupFileAtomically(file, gson.toJson(_history.value, EVENTS_TYPE).toByteArray(Charsets.UTF_8))
+        synchronized(writeLock) {
+            synchronized(lock) {
+                val unchanged = revision == token.revision
+                val events = if (unchanged) token.previous else _history.value
+                write(file, events)
+                if (unchanged) replace(events)
                 savedRevision = revision
-                false
-            } else {
-                persistBackupFileAtomically(file, gson.toJson(token.previous, EVENTS_TYPE).toByteArray(Charsets.UTF_8))
-                savedRevision = ++revision
-                _history.value = token.previous
-                true
+                wroteAll(events, revision)
+                unchanged
             }
         }
     }
@@ -190,8 +217,7 @@ class PlayHistoryStore(filesDir: File) {
             while (i < current.size || j < incoming.size) {
                 if (j < incoming.size && (i >= current.size || incoming[j].timestamp > current[i].timestamp)) out += incoming[j++] else out += current[i++]
             }
-            revision++
-            _history.value = out
+            replace(out)
             incoming
         }
         scope.launch { save() }
@@ -203,8 +229,7 @@ class PlayHistoryStore(filesDir: File) {
         val removed = synchronized(lock) {
             val (gone, kept) = _history.value.partition { it.origin == origin }
             if (gone.isEmpty()) return emptyList()
-            revision++
-            _history.value = kept
+            replace(kept)
             gone
         }
         scope.launch { save() }
@@ -260,18 +285,51 @@ class PlayHistoryStore(filesDir: File) {
         return (ts + offset) / 86_400_000L
     }
 
-    private fun load(): List<PlayEvent> = runCatching {
-        if (!file.exists()) return@runCatching emptyList<PlayEvent>()
-        // pooled while parsing because copy() throws on a gson null, and a failed load wipes the history.
+    private fun load(): List<PlayEvent> {
+        val saved = readStoreFile(file, ::read)
+        fileHead = if (corrected) emptyList() else saved.orEmpty().take(2)
+        val recent = readStoreFile(recentFile, ::read).orEmpty()
+        // one that doesn't end where the full file starts is left over from before a clear, a restore or another full write
+        if (recent.isEmpty() || saved != null && recent.last() != saved.firstOrNull()) return saved.orEmpty()
+        // a play still running at the full write is in here twice, its newest state first
+        return Events(recent.distinctBy { it.songId to it.timestamp }.toTypedArray(), saved.orEmpty(), if (saved == null) 0 else 1)
+    }
+
+    // an earlier start could not read this one, because something held the file or memory ran out, and now it can be read again
+    private fun takeBack(old: File) {
+        runCatching {
+            val before = synchronized(lock) { bulkRevision }
+            // the plays since the last full write can hold one of them twice, see load
+            val plays = read(old).distinctBy { it.songId to it.timestamp }
+            val known = snapshot().mapTo(HashSet()) { it.songId to it.timestamp }
+            synchronized(lock) {
+                // cleared or replaced in the meantime
+                if (bulkRevision != before) return
+                addImported(plays.filterNot { (it.songId to it.timestamp) in known })
+            }
+            save()
+            if (synchronized(lock) { revision == savedRevision }) old.delete()
+        }
+    }
+
+    private fun read(from: File): List<PlayEvent> {
+        // pooled while parsing because copy() throws on a gson null.
         // covers saved by older versions lose their server login here, once for all plays of an album
         val strings = gson.getAdapter(String::class.java)
         val pool = HashMap<String, String>()
         val pooling = GsonBuilder().registerTypeAdapter(String::class.java, object : TypeAdapter<String>() {
-            override fun read(reader: JsonReader): String? = strings.read(reader)?.let { value -> pool.getOrPut(value) { ServerLinks.withoutLogin(value) } }
+            override fun read(reader: JsonReader): String? = strings.read(reader)?.let { value ->
+                pool.getOrPut(value) { ServerLinks.withoutLogin(value).also { if (it != value) corrected = true } }
+            }
             override fun write(out: JsonWriter, value: String?) = strings.write(out, value)
         }).create()
-        pooling.fromJson<List<PlayEvent>>(file.readText(), EVENTS_TYPE)?.map(::withoutBrowsePrefix) ?: emptyList()
-    }.getOrDefault(emptyList())
+        return from.bufferedReader().use { pooling.fromJson<List<PlayEvent>>(it, EVENTS_TYPE) }?.map(::withoutBrowsePrefix) ?: emptyList()
+    }
+
+    // row by row, since a long history as one text doesn't fit in the memory of a phone
+    private fun write(target: File, events: List<PlayEvent>) = persist(target) { output ->
+        output.bufferedWriter().also { gson.toJson(events, EVENTS_TYPE, it) }.flush()
+    }
 
     // android auto and the library browser used to record their "song_" media ids instead of the song id
     // every string is passed in because copy() throws on a gson null
@@ -279,32 +337,39 @@ class PlayHistoryStore(filesDir: File) {
         if ((event.songId as String?)?.startsWith(BROWSE_PREFIX) == true) event.copy(songId = event.songId.removePrefix(BROWSE_PREFIX),
             title = (event.title as String?).orEmpty(), artist = (event.artist as String?).orEmpty(), album = (event.album as String?).orEmpty(),
             albumId = (event.albumId as String?).orEmpty(), artistId = (event.artistId as String?).orEmpty(),
-            artworkUrl = (event.artworkUrl as String?).orEmpty())
+            artworkUrl = (event.artworkUrl as String?).orEmpty()).also { corrected = true }
         else event
 
-    fun flushNow() {
-        synchronized(lock) {
-            if (revision == savedRevision) return
-            runCatching {
-                persistBackupFileAtomically(file, gson.toJson(_history.value, EVENTS_TYPE).toByteArray(Charsets.UTF_8))
-                savedRevision = revision
+    fun flushNow() = save()
+
+    // each write takes the newest state, so a queued one can't undo a later clear or backup restore
+    private fun save() {
+        synchronized(writeLock) {
+            val (version, events, recent) = synchronized(lock) {
+                if (revision == savedRevision) return
+                Triple(revision, _history.value, if (bulkRevision > fullRevision) null else recentPlays(_history.value))
             }
+            runCatching { write(if (recent == null) file else recentFile, recent ?: events) }
+                .onSuccess {
+                    if (recent == null) wroteAll(events, version)
+                    synchronized(lock) { savedRevision = version }
+                }
+                .onFailure { AppLog.w("PlayHistory", "The play history could not be saved (${it.javaClass.simpleName})") }
         }
     }
 
-    private fun save() {
-        val (version, snapshot) = synchronized(lock) {
-            if (revision == savedRevision) return
-            revision to _history.value
-        }
-        val bytes = gson.toJson(snapshot, EVENTS_TYPE).toByteArray(Charsets.UTF_8)
-        synchronized(lock) {
-            // A queued save must not overwrite a later clear or backup restore.
-            if (revision == version && savedRevision != version) runCatching {
-                persistBackupFileAtomically(file, bytes)
-                savedRevision = version
-            }
-        }
+    // what the full file doesn't have yet plus its first row, null when everything is due
+    private fun recentPlays(events: List<PlayEvent>): List<PlayEvent>? {
+        if (events.size < LARGE || fileHead.isEmpty()) return null
+        val count = (0..minOf(MAX_RECENT, events.lastIndex)).firstOrNull { i -> fileHead.any { it === events[i] } } ?: return null
+        return events.subList(0, count) + fileHead.first()
+    }
+
+    // caller holds writeLock
+    private fun wroteAll(events: List<PlayEvent>, version: Long) {
+        fullRevision = version
+        fileHead = events.take(2)
+        recentFile.delete()
     }
 
     // newest events sit in a short array over a shared base so ticks never copy the whole history
@@ -336,6 +401,8 @@ class PlayHistoryStore(filesDir: File) {
         const val MAX = 250_000
         private const val BROWSE_PREFIX = "song_"
         private const val HEAD_LIMIT = 64
+        private const val LARGE = 2_000
+        private const val MAX_RECENT = 256
         private const val QUIET_SAVE_MS = 15_000L
         private const val SAFETY_SAVE_NS = 300_000_000_000L
         private val EVENTS_TYPE = object : TypeToken<List<PlayEvent>>() {}.type
