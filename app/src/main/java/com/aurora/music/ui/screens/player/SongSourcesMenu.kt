@@ -66,7 +66,7 @@ class SongSources(
     val copies: suspend (Song) -> List<SourceCopy>,
     val releaseType: suspend (Song) -> String?,
     val canRematch: (Song) -> Boolean,
-    val playFrom: (Song) -> Unit,
+    val playFrom: (song: Song, copy: Song) -> Unit,
     val rematch: (Song) -> Unit,
     val open: (kind: String, id: String) -> Unit,
     val manySources: () -> Boolean,
@@ -180,7 +180,7 @@ private fun SourcesMenu(song: Song, sources: SongSources, start: SongMenuPage, f
                             Icon(if (copy.playing) Icons.Filled.RadioButtonChecked else Icons.Filled.RadioButtonUnchecked, null,
                                 tint = if (copy.playing) colors.primary else colors.onSurfaceVariant)
                         },
-                        onClick = { onDismiss(); if (!copy.playing) sources.playFrom(copy.song) },
+                        onClick = { onDismiss(); if (!copy.playing) sources.playFrom(song, copy.song) },
                     )
                 }
                 if (sources.canRematch(song)) {

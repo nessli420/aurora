@@ -1155,7 +1155,7 @@ private fun Shell(
                 copies = { song -> container.repository.sourceCopies(player.anchor(song), song) },
                 releaseType = { song -> container.repository.detail("album", song.albumId)?.info?.typeLabel },
                 canRematch = { song -> com.aurora.music.data.TrackChoices.matchKey(song.streamUrl) != null || container.repository.sourceType(song)?.isCatalogue == true },
-                playFrom = player::swapCurrent,
+                playFrom = { song, copy -> player.swapCurrent(copy, replacing = song.id) },
                 rematch = { song -> matchSong = song },
                 open = { kind, id -> player.setExpanded(false); openDetail(kind, id) },
                 manySources = { container.repository.mergedSources.size > 1 },

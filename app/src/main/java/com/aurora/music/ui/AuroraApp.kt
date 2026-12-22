@@ -1212,7 +1212,7 @@ fun AuroraApp() {
                 copies = { song -> container.repository.sourceCopies(playerVM.anchor(song), song) },
                 releaseType = { song -> container.repository.detail("album", song.albumId)?.info?.typeLabel },
                 canRematch = { song -> playerVM.queued(song).let { com.aurora.music.data.TrackChoices.matchKey(it.streamUrl) != null || container.repository.sourceType(it)?.isCatalogue == true } },
-                playFrom = playerVM::swapCurrent,
+                playFrom = { song, copy -> playerVM.swapCurrent(copy, replacing = song.id) },
                 rematch = { song -> matchSong = playerVM.queued(song) },
                 open = { kind, id -> leavePlayer { openDetail(kind, id) } },
                 manySources = { container.repository.mergedSources.size > 1 },
