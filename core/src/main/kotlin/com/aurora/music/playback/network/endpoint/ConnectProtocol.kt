@@ -106,6 +106,7 @@ interface ConnectHost {
 }
 
 object ConnectJson {
+    private const val MAX_OPTIONS = 64
     const val MAX_ID = 2048
 
     fun encode(command: ConnectCommand): JsonObject = JsonObject().apply {
@@ -169,8 +170,9 @@ object ConnectJson {
         }
     }
 
-    fun encode(status: ConnectStatus): JsonObject = (RendererJson.gson.toJsonTree(status) as JsonObject).apply {
-        addProperty("version", RENDERER_PROTOCOL_VERSION)
+    fun encode(status: ConnectStatus): JsonObject {
+        val sent = status.copy(outputs = usable(status.outputs), presets = usable(status.presets))
+        return (RendererJson.gson.toJsonTree(sent) as JsonObject).apply { addProperty("version", RENDERER_PROTOCOL_VERSION) }
     }
 
     fun status(value: JsonObject): ConnectStatus {
@@ -214,10 +216,13 @@ object ConnectJson {
     private fun string(value: JsonObject, key: String): String =
         value.get(key)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString ?: invalid()
 
-    private fun options(values: JsonArray?): List<ConnectOption> {
-        if (values == null || values.size() > 64) invalid()
-        return values.map { it.asJsonObject.let { option -> ConnectOption(option.text("id", 256), option.text("name", 128)) } }
-    }
+    private fun options(values: JsonArray?): List<ConnectOption> =
+        usable((values ?: invalid()).map { it.asJsonObject.let { option -> ConnectOption(string(option, "id"), string(option, "name")) } })
+
+    // 4.1.0 and older refuse the whole status over one option too many or an odd name
+    private fun usable(options: List<ConnectOption>): List<ConnectOption> =
+        options.filter { it.id.length <= 256 && it.id.none(Char::isISOControl) }.take(MAX_OPTIONS)
+            .map { it.copy(name = it.name.filterNot(Char::isISOControl).take(128)) }
 
     private fun index(value: JsonObject, key: String): Int = value.int(key).also { if (it !in 0..100_000) invalid() }
 

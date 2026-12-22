@@ -168,6 +168,25 @@ class ConnectEndpointTest {
         } finally { server.stop() }
     }
 
+    @Test fun aLongListOfPresetsDoesNotLockTheDeviceOut() = runBlocking {
+        val host = FakeHost()
+        host.state = host.state.copy(presets = List(100) { ConnectOption("p$it", "Preset\n$it" + "x".repeat(200)) }, outputs = listOf(ConnectOption("bad\n", "Odd"), ConnectOption("spk", "Speakers")))
+        // what 4.1.0 accepts: at most 64 options, names of 128 characters and nothing unprintable
+        val sent = ConnectJson.encode(host.state)
+        val presets = sent.getAsJsonArray("presets").map { it.asJsonObject.get("name").asString }
+        assertEquals(64, presets.size)
+        assertTrue(presets.all { it.length <= 128 && it.none(Char::isISOControl) })
+        assertEquals("spk", sent.getAsJsonArray("outputs").single().asJsonObject.get("id").asString)
+        val raw = sent.apply { add("presets", RendererJson.gson.toJsonTree(host.state.presets)) }
+        assertEquals("Preset0", ConnectJson.status(raw).presets.first().name.take(7))
+        assertEquals(64, ConnectJson.status(raw).presets.size)
+        val server = EndpointServer("Desk", { identity }, emptyList(), {}, noAds, { "127.0.0.1" }, "windows", connect = host)
+        try {
+            val paired = RendererClient(server.start(port = 0)).use { it.pair("Phone", server.beginPairing().code) }
+            assertEquals(64, RendererClient(paired).use { it.connectStatus() }.first.presets.size)
+        } finally { server.stop() }
+    }
+
     @Test fun sessionFollowsTheHostAndSerializesCommands() = runBlocking {
         val host = FakeHost()
         val server = EndpointServer("Desk", { identity }, emptyList(), {}, noAds, { "127.0.0.1" }, "linux", connect = host)
