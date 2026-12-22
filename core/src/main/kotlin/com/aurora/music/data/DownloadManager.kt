@@ -958,12 +958,9 @@ class DownloadManager(
     private fun setState(id: String, state: DownloadState) = _states.update { it + (id to state) }
 
     // missing files are pruned in the background so startup skips a stat per download
-    private fun loadIndex(): Map<String, DownloadedSong> = runCatching {
-        if (!indexFile.exists()) return@runCatching emptyMap<String, DownloadedSong>()
-        val type = object : TypeToken<List<DownloadedSong>>() {}.type
-        val list: List<DownloadedSong> = gson.fromJson(indexFile.readText(), type) ?: emptyList()
-        list.associateBy { it.id }
-    }.getOrDefault(emptyMap())
+    private fun loadIndex(): Map<String, DownloadedSong> = readStoreFile(indexFile) { file ->
+        gson.fromJson<List<DownloadedSong>>(file.readText(), object : TypeToken<List<DownloadedSong>>() {}.type)?.associateBy { it.id }
+    }.orEmpty()
 
     private fun dropMissingFiles() {
         val stale = _downloads.value.values.filterNot { File(it.audioPath).exists() }.associateBy { it.id }
@@ -979,20 +976,17 @@ class DownloadManager(
 
     private fun saveUnfinished() = unfinishedWriter.request()
 
-    private fun loadUnfinished(): MutableMap<String, UnfinishedDownload> = runCatching {
-        if (!unfinishedFile.exists()) return@runCatching null
-        val type = object : TypeToken<List<UnfinishedDownload>>() {}.type
-        gson.fromJson<List<UnfinishedDownload?>>(unfinishedFile.readText(), type)?.filterNotNull()?.filter { it.id.isNotBlank() && it.wanted }?.associateByTo(LinkedHashMap()) { it.id }
-    }.getOrNull() ?: LinkedHashMap()
+    private fun loadUnfinished(): MutableMap<String, UnfinishedDownload> = readStoreFile(unfinishedFile) { file ->
+        gson.fromJson<List<UnfinishedDownload?>>(file.readText(), object : TypeToken<List<UnfinishedDownload>>() {}.type)
+            ?.filterNotNull()?.filter { it.id.isNotBlank() && it.wanted }?.associateByTo(LinkedHashMap()) { it.id }
+    } ?: LinkedHashMap()
 
     // for an app that is about to close
     fun flushNow() = listOf(indexWriter, collectionsWriter, unfinishedWriter).forEach { it.write() }
 
-    private fun loadCollections(): List<DownloadedCollection> = runCatching {
-        if (!collectionsFile.exists()) return@runCatching emptyList<DownloadedCollection>()
-        val type = object : TypeToken<List<DownloadedCollection>>() {}.type
-        gson.fromJson<List<DownloadedCollection>>(collectionsFile.readText(), type) ?: emptyList()
-    }.getOrDefault(emptyList())
+    private fun loadCollections(): List<DownloadedCollection> = readStoreFile(collectionsFile) {
+        gson.fromJson<List<DownloadedCollection>>(it.readText(), object : TypeToken<List<DownloadedCollection>>() {}.type)
+    }.orEmpty()
 
     private fun saveCollections() = collectionsWriter.request()
 

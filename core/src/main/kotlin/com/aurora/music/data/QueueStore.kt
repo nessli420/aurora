@@ -115,10 +115,8 @@ class QueueStore(filesDir: File, private val persist: (File, ByteArray) -> Unit 
         }
     }
 
-    private fun read(from: File): MutableMap<String, SavedQueue> = runCatching {
-        if (!from.exists()) HashMap()
-        else gson.fromJson<MutableMap<String, SavedQueue>>(from.readText(), object : TypeToken<MutableMap<String, SavedQueue>>() {}.type) ?: HashMap()
-    }.getOrDefault(HashMap())
+    private fun read(from: File): MutableMap<String, SavedQueue> =
+        readStoreFile(from) { gson.fromJson<MutableMap<String, SavedQueue>>(it.readText(), object : TypeToken<MutableMap<String, SavedQueue>>() {}.type) } ?: HashMap()
 
     fun get(accountKey: String): SavedQueue? = synchronized(lock) { map[accountKey]?.copy(revision = null) }
 

@@ -1,6 +1,7 @@
 package com.aurora.music.data.listening
 
 import com.aurora.music.data.persistBackupFileAtomically
+import com.aurora.music.data.readStoreFile
 import com.aurora.music.data.routes.OutputDeviceCategory
 import com.aurora.music.data.routes.ProcessingRouteKind
 import com.aurora.music.data.routes.ProcessingRouteMonitor
@@ -155,12 +156,10 @@ class ListeningLevelStore(private val file: File, private val routes: Processing
         } }
     }
 
-    private fun load(): ListeningState = runCatching {
-        if (!file.exists()) ListeningState() else {
-            require(file.length() <= ListeningLevelCodec.MAX_BYTES) { "Listening data is too large." }
-            ListeningLevelCodec.decode(file.readText())
-        }
-    }.getOrElse { ListeningState(error = "Listening calibrations could not be loaded.") }
+    private fun load(): ListeningState = if (!file.exists()) ListeningState() else readStoreFile(file) {
+        require(it.length() <= ListeningLevelCodec.MAX_BYTES) { "Listening data is too large." }
+        ListeningLevelCodec.decode(it.readText())
+    } ?: ListeningState(error = "Listening calibrations could not be loaded.")
 
     private fun saveCurrent() = synchronized(lock) {
         runCatching { persistBackupFileAtomically(file, ListeningLevelCodec.encode(mutable.value).toByteArray(Charsets.UTF_8)) }

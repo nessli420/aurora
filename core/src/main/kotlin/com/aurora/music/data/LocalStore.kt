@@ -42,10 +42,8 @@ class LocalStore(filesDir: File) {
 
     @Volatile private var state: LocalState = load()
 
-    private fun load(): LocalState = runCatching {
-        if (!file.exists()) return LocalState()
-        gson.fromJson(file.readText(), object : TypeToken<LocalState>() {}.type) ?: LocalState()
-    }.getOrDefault(LocalState())
+    private fun load(): LocalState =
+        readStoreFile(file) { gson.fromJson<LocalState>(it.readText(), object : TypeToken<LocalState>() {}.type) } ?: LocalState()
 
     private fun persist() {
         revision++

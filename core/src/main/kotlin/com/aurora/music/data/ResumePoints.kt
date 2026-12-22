@@ -53,10 +53,8 @@ class ResumePoints(dir: File, private val persist: (File, ByteArray) -> Unit = :
     private var pendingFlush: Job? = null
     @Volatile private var dirty = false
 
-    private fun load(): MutableMap<String, ResumePoint> = runCatching {
-        if (!file.exists()) HashMap()
-        else gson.fromJson<MutableMap<String, ResumePoint>>(file.readText(), object : TypeToken<MutableMap<String, ResumePoint>>() {}.type) ?: HashMap()
-    }.getOrDefault(HashMap())
+    private fun load(): MutableMap<String, ResumePoint> =
+        readStoreFile(file) { gson.fromJson<MutableMap<String, ResumePoint>>(it.readText(), object : TypeToken<MutableMap<String, ResumePoint>>() {}.type) } ?: HashMap()
 
     fun positionSec(id: String): Int? = synchronized(lock) { points[id]?.positionSec }
 
