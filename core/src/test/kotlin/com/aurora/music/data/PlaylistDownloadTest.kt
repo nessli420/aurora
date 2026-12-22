@@ -10,6 +10,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.lang.reflect.Proxy
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
@@ -150,6 +151,34 @@ class PlaylistDownloadTest {
         manager.awaitState("a", DownloadState.Done)
         assertEquals(PlaybackSourceIdentity.fromSession(source.session, "").providerId, manager.get("a")!!.playbackSource?.providerId)
         assertEquals("file://alice/a", File(manager.get("a")!!.audioPath).readText())
+    }
+
+    @Test fun removingAPlaylistEndsItsTransfersAndFreesTheirSlots() = runBlocking {
+        val active = CountDownLatch(3)
+        val proceed = CountDownLatch(1)
+        val opened = CopyOnWriteArrayList<String>()
+        val manager = DownloadManager(folder.newFolder(), { it }, { uri ->
+            opened += uri.substringAfterLast('/')
+            if (!uri.endsWith("/other")) {
+                active.countDown()
+                check(proceed.await(5, TimeUnit.SECONDS))
+            }
+            uri.byteInputStream()
+        })
+        val ids = (1..10).map { "track-$it" }.toTypedArray()
+        try {
+            assertTrue(manager.sync(source("alice"), "p", *ids))
+            assertTrue(active.await(5, TimeUnit.SECONDS))
+            manager.removeCollection("p")
+            assertTrue(manager.states.value.isEmpty())
+            assertTrue(manager.downloadSong(Song("other", "Other", "Artist", "", "", 100, streamUrl = "file://alice/other")))
+            manager.awaitState("other", DownloadState.Done)
+        } finally {
+            proceed.countDown()
+        }
+        Thread.sleep(200)
+        assertEquals(4, opened.size)
+        assertEquals(setOf("other"), manager.downloads.value.keys)
     }
 
     @Test fun removingCollectionsWhileCopiesFinishCannotRestoreThemOrTheirExclusiveTrack() = runBlocking {

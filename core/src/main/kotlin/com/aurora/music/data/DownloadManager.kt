@@ -150,6 +150,7 @@ class DownloadManager(
         lateinit var job: Job
         var call: Call? = null
         var liked = false
+        val wanted get() = requestedBy.isNotEmpty() || batches.isNotEmpty()
     }
 
     private val dir = dir.apply { mkdirs() }
@@ -312,13 +313,26 @@ class DownloadManager(
         pendingCollections.remove(col.id)
         val otherCollections = (_collections.value + pendingCollections.values.map { it.collection }).filter { it.id != col.id }
         val otherTracks = otherCollections.flatMapTo(HashSet()) { it.trackIds }
-        col.trackIds.forEach { pendingSongs[it]?.requestedBy?.remove(col.id) }
+        val released = pendingSongs.filter { (id, pending) -> pending.requestedBy.remove(col.id) && !pending.wanted && id !in otherTracks }.keys.toList()
         val exclusive = col.trackIds.filterNot { it in otherTracks }
         removeEntries(exclusive.mapNotNull(::get).filter(canRemoveTrack))
         runCatching { if (col.coverPath.isNotBlank()) File(col.coverPath).delete() }
         _collections.update { it.filterNot { c -> c == col } }
         saveCollections()
+        cancelSongs(released)
         return true
+    }
+
+    // ends the transfers at once instead of fetching songs to the end that nobody keeps
+    private fun cancelSongs(ids: Collection<String>) {
+        if (ids.isEmpty()) return
+        ids.forEach { id ->
+            val pending = pendingSongs[id] ?: return@forEach
+            finishSongRequest(id, pending)
+            pending.job.cancel()
+            pending.call?.cancel()
+        }
+        _states.update { it - ids.toSet() }
     }
 
     private val _states = MutableStateFlow<Map<String, DownloadState>>(emptyMap())
@@ -468,17 +482,7 @@ class DownloadManager(
     internal fun stopOfflineBatch(key: OfflineBatchKey) {
         val batch = batches.remove(key) ?: return
         _offlineBatches.value = batches.keys.toSet()
-        val stopped = mutableSetOf<String>()
-        val iterator = pendingSongs.iterator()
-        while (iterator.hasNext()) {
-            val (id, pending) = iterator.next()
-            if (!pending.batches.remove(batch) || pending.batches.isNotEmpty() || pending.requestedBy.isNotEmpty()) continue
-            iterator.remove()
-            stopped += id
-            pending.job.cancel()
-            pending.call?.cancel()
-        }
-        if (stopped.isNotEmpty()) _states.update { it - stopped }
+        cancelSongs(pendingSongs.filterValues { it.batches.remove(batch) && !it.wanted }.keys.toList())
     }
 
     private fun finishBatchIfIdle(batch: OfflineBatch) {
@@ -591,8 +595,7 @@ class DownloadManager(
 
     // An explicit removal can release the last request while a transfer is in flight.
     private fun stillRequested(id: String, pending: PendingSong) =
-        pending.batches.isNotEmpty() || pending.requestedBy.isNotEmpty() ||
-            _collections.value.any { id in it.trackIds } || pendingCollections.values.any { id in it.collection.trackIds }
+        pending.wanted || _collections.value.any { id in it.trackIds } || pendingCollections.values.any { id in it.collection.trackIds }
 
     private fun finishSongRequest(id: String, pending: PendingSong) {
         pendingSongs.remove(id, pending)
