@@ -245,7 +245,8 @@ class DesktopContainerTest {
             assertEquals(desktopFileUri(audio.path), streamResolver.resolve(queued).url)
             assertTrue(repository.removeDownload("42"))
             assertFalse(audio.exists())
-            assertEquals(backend!!.streamUrl("42", 0, false), streamResolver.resolve(queued).url)
+            val address = streamResolver.resolve(queued).url
+            assertTrue(address, address.startsWith("${subsonic.server}/rest/stream.view?id=42&format=raw"))
         }
     }
 

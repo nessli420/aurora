@@ -51,8 +51,8 @@ class SourceLocalizer(
             // a queue outlives its account, and another server can have a different song under the same id
             val address = when {
                 !deleted || provider == null -> ""
-                source is MergedBackend -> source.streamUrl(account + id, maxBitrate, false)
-                source != null && mergeNamespace(source.session) == providerNamespace(provider) -> source.streamUrl(id, maxBitrate, false)
+                source is MergedBackend -> source.streamUrl(account + id, maxBitrate, maxBitrate <= 0)
+                source != null && mergeNamespace(source.session) == providerNamespace(provider) -> source.streamUrl(id, maxBitrate, maxBitrate <= 0)
                 else -> ""
             }
             if (address.isBlank()) return song
