@@ -74,6 +74,7 @@ import com.aurora.music.ui.screens.home.rememberEntrance
 import com.aurora.music.ui.screens.home.rise
 import com.aurora.music.ui.screens.home.spotSurface
 import com.aurora.music.ui.screens.home.spotlightTint
+import com.aurora.music.ui.searching.rememberResultsPlace
 import com.aurora.music.ui.theme.Motion
 import com.aurora.music.ui.theme.PaperTokens
 import com.aurora.music.ui.theme.isPaperTheme
@@ -174,7 +175,7 @@ private fun Results(p: SearchParts, shown: SearchPane, width: Dp) {
         SearchFilter.SONGS -> 0.dp
         else -> 24.dp
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = pagePadding(p.contentPadding, top = bandGap()), verticalArrangement = Arrangement.spacedBy(gap)) {
+    LazyColumn(Modifier.fillMaxSize(), state = rememberResultsPlace(shown.state, filter), contentPadding = pagePadding(p.contentPadding, top = bandGap()), verticalArrangement = Arrangement.spacedBy(gap)) {
         if (filter != SearchFilter.ALL) {
             oneKind(filter, found, width, p, numbered = true)
             return@LazyColumn
@@ -202,19 +203,19 @@ private fun Results(p: SearchParts, shown: SearchPane, width: Dp) {
             val bleed = if (beside) BlockGap / 2 else gutter
             TwoThirds(beside, Modifier,
                 main = if (found.albums.isEmpty()) null else ({
-                    Shelf(SearchFilter.ALBUMS, found.albums, if (beside) (width - BlockGap) * 2 / 3 else width, TileMinWidth, bleed, p) { album, w ->
+                    Shelf(SearchFilter.ALBUMS, found.albums, shown, if (beside) (width - BlockGap) * 2 / 3 else width, TileMinWidth, bleed, p) { album, w ->
                         AlbumCard(album, onClick = { p.onOpenDetail("album", album.id) }, width = w)
                     }
                 }),
                 side = if (found.artists.isEmpty()) null else ({
-                    Shelf(SearchFilter.ARTISTS, found.artists, if (beside) (width - BlockGap) / 3 else width, CircleMinWidth, bleed, p) { artist, w ->
+                    Shelf(SearchFilter.ARTISTS, found.artists, shown, if (beside) (width - BlockGap) / 3 else width, CircleMinWidth, bleed, p) { artist, w ->
                         ArtistCircle(artist, onClick = { p.onOpenDetail("artist", artist.id) }, width = w)
                     }
                 }),
             )
         }
         if (found.playlists.isNotEmpty()) item(key = "playlists") {
-            Shelf(SearchFilter.PLAYLISTS, found.playlists, width, TileMinWidth, gutter, p) { playlist, w ->
+            Shelf(SearchFilter.PLAYLISTS, found.playlists, shown, width, TileMinWidth, gutter, p) { playlist, w ->
                 PlaylistCard(playlist, onClick = { p.onOpenDetail("playlist", playlist.id) }, width = w)
             }
         }
@@ -222,12 +223,12 @@ private fun Results(p: SearchParts, shown: SearchPane, width: Dp) {
 }
 
 @Composable
-private fun <T> Shelf(kind: SearchFilter, items: List<T>, room: Dp, min: Dp, bleed: Dp, p: SearchParts, card: @Composable (T, Dp) -> Unit) {
+private fun <T> Shelf(kind: SearchFilter, items: List<T>, shown: SearchPane, room: Dp, min: Dp, bleed: Dp, p: SearchParts, card: @Composable (T, Dp) -> Unit) {
     Column(Modifier.fillMaxWidth()) {
         // headers that sit side by side share a height, whether or not one carries an action
         SectionHeader(kind.label, Modifier.heightIn(min = 32.dp), appString(R.string.text_see_all_2941c5).takeIf { items.size > shelfColumns(room, min) }, onAction = { p.onFilter(kind) })
         Spacer(Modifier.height(PageMetrics.HeaderToContent))
-        AdaptiveShelf(items, minItemWidth = min, bleed = bleed, itemContent = card)
+        AdaptiveShelf(items, minItemWidth = min, bleed = bleed, state = rememberResultsPlace(shown.state), itemContent = card)
     }
 }
 

@@ -471,9 +471,9 @@ private fun DriftTop(
 
 // every cover is a pager page the size of the centre one; the layer shrinks, dims and pulls in its neighbours from the pager's own offset, so a swipe redraws without recomposing
 @Composable
-internal fun DriftCarousel(heroes: List<Hero>, width: Dp, cover: Dp, gap: Dp, clock: Animatable<Float, AnimationVector1D>, onOpen: (Hero) -> Unit, onPlay: (Hero) -> Unit) {
+internal fun DriftCarousel(heroes: List<Hero>, width: Dp, cover: Dp, gap: Dp, clock: Animatable<Float, AnimationVector1D>, onOpen: (Hero) -> Unit, onPlay: (Hero) -> Unit,
+                           pager: PagerState = rememberPagerState { heroes.size }) {
     val colors = MaterialTheme.colorScheme
-    val pager = rememberPagerState(pageCount = { heroes.size })
     val scope = rememberCoroutineScope()
     val coverShape = MaterialTheme.shapes.extraLarge
     val round = paperSquare(CircleShape)

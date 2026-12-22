@@ -21,6 +21,8 @@ data class SearchUiState(
     val catalogue: ServerType? = null,
     // nothing here can be searched for yet, such as "year:" or a filter this source has no use for
     val idle: Boolean = false,
+    // the search [results] belong to, which stays the last one until the first results of the next are in
+    val resultsFor: String = "",
 ) {
     val searchSource get() = if (longForm) SOUNDCLOUD_LONG_FORM else selectedSource
     val searching get() = !idle && (query.isNotBlank() || filters.narrows || longForm)

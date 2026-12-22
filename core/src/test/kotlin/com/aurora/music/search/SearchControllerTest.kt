@@ -232,6 +232,23 @@ class SearchControllerTest {
         assertEquals(listOf("Blue Lines", "Blue"), search.state.value.results.albums.map { it.title })
     }
 
+    @Test fun aListIsKnownByTheSearchItCameFrom() = runTest {
+        val search = controller("library")
+        search.onQuery("blue"); runCurrent()
+        val blue = search.state.value.resultsFor
+        advanceUntilIdle()
+        // the server's additions belong to the same list
+        assertEquals(blue, search.state.value.resultsFor)
+        fake.loaded = null
+        search.onQuery("red"); runCurrent()
+        assertEquals(listOf("Blue", "Blue Monday", "remote blue"), search.titles)
+        assertEquals(blue, search.state.value.resultsFor)
+        advanceTimeBy(400)
+        assertEquals(listOf("remote red"), search.titles)
+        assertFalse(blue == search.state.value.resultsFor)
+        fake.loading.complete(SearchIndex(emptyList(), emptyList())); advanceUntilIdle()
+    }
+
     @Test fun oldResultsAreNotShownUnderWordsTheyDontHave() = runTest {
         val search = controller("discovery")
         search.onQuery("queen"); advanceUntilIdle()

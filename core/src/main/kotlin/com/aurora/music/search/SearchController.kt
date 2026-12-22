@@ -51,6 +51,7 @@ class SearchController(private val scope: CoroutineScope, private val backend: S
     private var heard: Pair<String, List<LyricMatch>>? = null
     // the source the listener picked, which is back when it can be asked again, such as after a tunnel
     private var picked: String? = null
+    private var asked = ""
 
     // what goes in the recent searches
     val typed: String get() = _state.value.let { it.filters.with(it.query) }
@@ -126,6 +127,7 @@ class SearchController(private val scope: CoroutineScope, private val backend: S
         val note = note(query, catalogue, now.longForm)
         val idle = query.isBlank && !now.longForm || note == SearchNote.NO_LYRICS || note == SearchNote.NEEDS_WORDS || note == SearchNote.YEAR_OR_LENGTH ||
             query.lyrics != null && query.lyrics.isBlank()
+        asked = "$source|${query.key}"
         _state.update { it.copy(loading = !idle, error = null, idle = idle, note = note, catalogue = catalogue, results = if (idle) SearchResults() else it.results) }
         if (idle) return
         job = scope.launch {
@@ -154,7 +156,7 @@ class SearchController(private val scope: CoroutineScope, private val backend: S
     // a backend that swallows cancellation must not get an old answer through
     private suspend fun show(results: SearchResults, loading: Boolean) {
         currentCoroutineContext().ensureActive()
-        _state.update { it.copy(results = results, loading = loading, error = null) }
+        _state.update { it.copy(results = results, loading = loading, error = null, resultsFor = asked) }
     }
 
     private suspend fun library(query: SearchQuery, source: String) {

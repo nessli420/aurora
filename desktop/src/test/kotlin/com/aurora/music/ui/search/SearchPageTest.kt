@@ -64,7 +64,7 @@ class SearchPageTest {
 
     private fun songs(name: String, count: Int = 60) = List(count) { Song("$name$it", "$name number $it", "Lunar Tide", "Nocturne", "", 200) }
     private fun found(query: String, songs: List<Song> = Sample.songs, albums: Int = 0, artists: Int = 0) =
-        SearchUiState(query = query, results = SearchResults(songs, Sample.albums.take(albums), Sample.artists.take(artists)))
+        SearchUiState(query = query, results = SearchResults(songs, Sample.albums.take(albums), Sample.artists.take(artists)), resultsFor = query)
 
     @Composable
     private fun Page() = SearchScreen(
@@ -120,6 +120,29 @@ class SearchPageTest {
         page(layout) {
             type("s")
             assertEquals(listOf("query:queens"), drained())
+        }
+    }
+
+    @Test fun newResultsStartAtTheTopAndTheSameOnesKeepTheirPlace() = layouts.forEach { layout ->
+        state = found("a", songs("First"))
+        page(layout) {
+            fun list(name: String) = onNode(hasScrollToIndexAction() and hasAnyDescendant(hasText("$name number", substring = true)))
+            tab("Songs").performClick()
+            list("First").performScrollToIndex(40)
+            assertFalse(0 in listed("First"))
+            // more of the same search came in
+            state = found("a", songs("First") + songs("Late", 5))
+            waitForIdle()
+            assertFalse("the place is kept", 0 in listed("First"))
+            // an album was opened and closed again
+            open = false
+            waitForIdle()
+            open = true
+            waitForIdle()
+            assertFalse("the place is kept on the way back", 0 in listed("First"))
+            state = found("b", songs("Second"))
+            waitForIdle()
+            assertTrue("$layout", 0 in listed("Second"))
         }
     }
 

@@ -82,6 +82,7 @@ import com.aurora.music.ui.searching.NothingFound
 import com.aurora.music.ui.searching.RefineToggle
 import com.aurora.music.ui.searching.SearchRefine
 import com.aurora.music.ui.searching.rememberFieldText
+import com.aurora.music.ui.searching.rememberResultsPlace
 import com.aurora.music.viewmodel.SearchUiState
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -518,7 +519,7 @@ fun SearchScreen(
                 val effective = parts.filterFor(found)
                 FilterChips(effective, found) { filter = it }
                 Spacer(Modifier.height(6.dp))
-                Results(effective, found, parts)
+                Results(effective, shown.state, parts)
             }
             else -> SearchNotice(parts, shown)
         }
@@ -566,18 +567,20 @@ private fun FilterChips(selected: SearchFilter, results: SearchResults, onSelect
 }
 
 @Composable
-private fun Results(filter: SearchFilter, results: SearchResults, parts: SearchParts) {
+private fun Results(filter: SearchFilter, state: SearchUiState, parts: SearchParts) {
+    val results = state.results
     val onOpenDetail = parts.onOpen
     fun show(f: SearchFilter) = filter == SearchFilter.ALL || filter == f
     LazyColumn(
         Modifier.fillMaxWidth(),
+        state = rememberResultsPlace(state, filter),
         contentPadding = PaddingValues(bottom = parts.bottom),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         if (show(SearchFilter.ARTISTS) && results.artists.isNotEmpty()) {
             item { SectionHeader(appString(R.string.text_artists_1528d8), Modifier.padding(horizontal = 16.dp)) }
             item {
-                LazyRow(contentPadding = PaddingValues(horizontal = 8.dp)) {
+                LazyRow(state = rememberResultsPlace(state), contentPadding = PaddingValues(horizontal = 8.dp)) {
                     items(results.artists.size) { i -> ArtistCircle(results.artists[i], onClick = { onOpenDetail("artist", results.artists[i].id) }) }
                 }
             }
@@ -585,7 +588,7 @@ private fun Results(filter: SearchFilter, results: SearchResults, parts: SearchP
         if (show(SearchFilter.ALBUMS) && results.albums.isNotEmpty()) {
             item { SectionHeader(appString(R.string.text_albums_4c45e7), Modifier.padding(horizontal = 16.dp)) }
             item {
-                LazyRow(contentPadding = PaddingValues(horizontal = 8.dp)) {
+                LazyRow(state = rememberResultsPlace(state), contentPadding = PaddingValues(horizontal = 8.dp)) {
                     items(results.albums.size) { i -> AlbumCard(results.albums[i], onClick = { onOpenDetail("album", results.albums[i].id) }) }
                 }
             }
@@ -593,7 +596,7 @@ private fun Results(filter: SearchFilter, results: SearchResults, parts: SearchP
         if (show(SearchFilter.PLAYLISTS) && results.playlists.isNotEmpty()) {
             item { SectionHeader(appString(R.string.text_playlists_77b69f), Modifier.padding(horizontal = 16.dp)) }
             item {
-                LazyRow(contentPadding = PaddingValues(horizontal = 8.dp)) {
+                LazyRow(state = rememberResultsPlace(state), contentPadding = PaddingValues(horizontal = 8.dp)) {
                     items(results.playlists.size) { i -> PlaylistCard(results.playlists[i], onClick = { onOpenDetail("playlist", results.playlists[i].id) }) }
                 }
             }

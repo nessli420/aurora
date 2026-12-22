@@ -65,6 +65,7 @@ import com.aurora.music.ui.screens.home.SpotlightPill
 import com.aurora.music.ui.screens.home.rememberEntrance
 import com.aurora.music.ui.screens.home.rise
 import com.aurora.music.ui.screens.home.spotlightTint
+import com.aurora.music.ui.searching.rememberResultsPlace
 import com.aurora.music.ui.theme.Motion
 import com.aurora.music.ui.theme.PaperTokens
 import com.aurora.music.ui.theme.glassCard
@@ -202,7 +203,7 @@ private fun Results(p: SearchParts, shown: SearchPane, gutter: Dp, tablet: Boole
         val columns = if (tablet) ((maxWidth - gutter * 2) / 180.dp).toInt().coerceIn(3, 8) else 2
         val side = gutter - 8.dp
         val tile = (maxWidth - side * 2) / columns
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = p.bottom)) {
+        LazyColumn(Modifier.fillMaxSize(), state = rememberResultsPlace(shown.state, filter), contentPadding = PaddingValues(bottom = p.bottom)) {
             val hit = shown.hits.firstOrNull().takeIf { all }
             if (hit != null) item(key = "top") {
                 TopCard(hit, Modifier.rise(clock, 1).padding(start = gutter, end = gutter, top = 14.dp), onOpen = { p.openHit(hit) }, onPlay = { p.playHit(hit) })
@@ -221,7 +222,7 @@ private fun Results(p: SearchParts, shown: SearchPane, gutter: Dp, tablet: Boole
             if ((all || filter == SearchFilter.ALBUMS) && found.albums.isNotEmpty()) {
                 item(key = "albums") { SectionHeader(SearchFilter.ALBUMS.label, heading) }
                 if (all) item(key = "album-row") {
-                    LazyRow(contentPadding = PaddingValues(horizontal = side)) {
+                    LazyRow(state = rememberResultsPlace(shown.state), contentPadding = PaddingValues(horizontal = side)) {
                         items(found.albums.size) { i -> AlbumCard(found.albums[i], onClick = { p.onOpen("album", found.albums[i].id) }, width = 148.dp) }
                     }
                 } else gridRows(found.albums, columns, Modifier.padding(horizontal = side), 0.dp) { album, cell ->

@@ -72,6 +72,7 @@ import com.aurora.music.ui.screens.home.Hero
 import com.aurora.music.ui.screens.home.rememberEntrance
 import com.aurora.music.ui.screens.home.rise
 import com.aurora.music.ui.screens.home.spotlightTint
+import com.aurora.music.ui.searching.rememberResultsPlace
 import com.aurora.music.ui.theme.Motion
 import com.aurora.music.ui.theme.PaperTokens
 import com.aurora.music.ui.theme.glassCard
@@ -256,7 +257,7 @@ private fun Results(p: SearchParts, shown: SearchPane, gutter: Dp, tablet: Boole
     val below = Modifier.padding(bottom = Gap)
     Column(Modifier.fillMaxSize()) {
         Tabs(p, found, filter, Modifier.padding(start = gutter, end = gutter, top = Gap))
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = gutter, end = gutter, top = Gap, bottom = p.bottom)) {
+        LazyColumn(Modifier.fillMaxSize(), state = rememberResultsPlace(shown.state, filter), contentPadding = PaddingValues(start = gutter, end = gutter, top = Gap, bottom = p.bottom)) {
             val hit = shown.hits.firstOrNull().takeIf { all }
             if (hit != null) item(key = "top") { TopModule(hit, below.rise(clock, 0), onOpen = { p.openHit(hit) }, onPlay = { p.playHit(hit) }) }
             if ((all || filter == SearchFilter.SONGS) && found.songs.isNotEmpty()) {

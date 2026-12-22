@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -32,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,6 +71,7 @@ import com.aurora.music.ui.screens.home.RecentDisc
 import com.aurora.music.ui.screens.home.driftType
 import com.aurora.music.ui.screens.home.rememberEntrance
 import com.aurora.music.ui.screens.home.rise
+import com.aurora.music.ui.searching.rememberResultsPlace
 import com.aurora.music.ui.theme.isPaperTheme
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.ui.theme.pressClickable
@@ -196,9 +199,12 @@ private fun Results(p: SearchParts, shown: SearchPane, tablet: Boolean, clock: A
         val width = maxWidth
         val cover = (if (tablet) 260.dp else 208.dp).coerceAtMost(width * 0.56f)
         val columns = if (tablet) (width / 220.dp).toInt().coerceIn(2, 6) else 2
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 8.dp, bottom = p.bottom)) {
+        LazyColumn(Modifier.fillMaxSize(), state = rememberResultsPlace(shown.state, filter), contentPadding = PaddingValues(top = 8.dp, bottom = p.bottom)) {
             if (all && shown.hits.isNotEmpty()) item(key = "top") {
-                Column(Modifier.padding(bottom = 14.dp)) { DriftCarousel(shown.hits, width, cover, if (tablet) 24.dp else 6.dp, clock, onOpen = p::openHit, onPlay = p::playHit) }
+                Column(Modifier.padding(bottom = 14.dp)) {
+                    DriftCarousel(shown.hits, width, cover, if (tablet) 24.dp else 6.dp, clock, onOpen = p::openHit, onPlay = p::playHit,
+                        pager = key(shown.state.resultsFor) { rememberPagerState { shown.hits.size } })
+                }
             }
             if ((all || filter == SearchFilter.SONGS) && found.songs.isNotEmpty()) {
                 items(if (all) minOf(found.songs.size, PREVIEW_SONGS) else found.songs.size) { i ->

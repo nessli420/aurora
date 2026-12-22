@@ -57,7 +57,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.aurora.music.R
-import com.aurora.music.data.SearchResults
 import com.aurora.music.localization.appString
 import com.aurora.music.model.Song
 import com.aurora.music.ui.components.Artwork
@@ -77,12 +76,14 @@ import com.aurora.music.ui.screens.home.rememberEntrance
 import com.aurora.music.ui.screens.home.rise
 import com.aurora.music.ui.screens.home.spotSurface
 import com.aurora.music.ui.screens.home.spotlightTint
+import com.aurora.music.ui.searching.rememberResultsPlace
 import com.aurora.music.ui.theme.Motion
 import com.aurora.music.ui.theme.PaperTokens
 import com.aurora.music.ui.theme.isPaperTheme
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.ui.theme.paperFrame
 import com.aurora.music.ui.theme.pressClickable
+import com.aurora.music.viewmodel.SearchUiState
 import java.util.Locale
 
 private val SideWidth = 244.dp
@@ -251,13 +252,13 @@ private fun Results(p: SearchParts, shown: SearchPane, three: Boolean) {
     val filter = p.filterFor(found)
     val songs = found.songs
     val hit = remember(shown) { topHit(shown.state.query, found) }
-    val table: @Composable (Modifier) -> Unit = { pane -> Table(p, found, filter, artists = !three, pane) }
+    val table: @Composable (Modifier) -> Unit = { pane -> Table(p, shown.state, filter, artists = !three, pane) }
     if (three) Row(horizontalArrangement = Arrangement.spacedBy(PaneGap)) {
         table(Modifier.weight(1f).fillMaxHeight())
         Column(Modifier.width(InspectWidth).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(PaneGap)) {
             if (hit != null) TopModule(p, hit, songs, stacked = true)
             if (filter != SearchFilter.ARTISTS && found.artists.isNotEmpty()) Module(SearchFilter.ARTISTS.label, Modifier.weight(1f, fill = false), found.artists.size.toString()) {
-                LazyColumn {
+                LazyColumn(state = rememberResultsPlace(shown.state)) {
                     items(found.artists.size) { i ->
                         val artist = found.artists[i].hit()
                         Entry(artist, Modifier.fillMaxWidth(), flat = true) { p.onOpenDetail(artist.kind, artist.id) }
@@ -272,7 +273,8 @@ private fun Results(p: SearchParts, shown: SearchPane, three: Boolean) {
 }
 
 @Composable
-private fun Table(p: SearchParts, found: SearchResults, filter: SearchFilter, artists: Boolean, modifier: Modifier) {
+private fun Table(p: SearchParts, state: SearchUiState, filter: SearchFilter, artists: Boolean, modifier: Modifier) {
+    val found = state.results
     val songs = found.songs
     val all = filter == SearchFilter.ALL
     val formats = remember(songs) { songs.any { it.format().isNotBlank() } }
@@ -284,7 +286,7 @@ private fun Table(p: SearchParts, found: SearchResults, filter: SearchFilter, ar
         }
     }
     ConsoleModule(modifier, padding = PaddingValues(start = 6.dp, end = 6.dp, top = 4.dp), lift = false) {
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 12.dp)) {
+        LazyColumn(Modifier.weight(1f), state = rememberResultsPlace(state, filter), contentPadding = PaddingValues(bottom = 12.dp)) {
             if ((all || filter == SearchFilter.SONGS) && songs.isNotEmpty()) {
                 item(key = "songs") {
                     Heading(SearchFilter.SONGS, songs.size, if (all && songs.size > TopSongs) ({ p.onFilter(SearchFilter.SONGS) }) else null)

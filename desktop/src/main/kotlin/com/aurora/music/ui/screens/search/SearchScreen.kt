@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -125,6 +124,7 @@ import com.aurora.music.ui.searching.NothingFound
 import com.aurora.music.ui.searching.RefineToggle
 import com.aurora.music.ui.searching.SearchRefine
 import com.aurora.music.ui.searching.rememberFieldText
+import com.aurora.music.ui.searching.rememberResultsPlace
 import com.aurora.music.viewmodel.SearchUiState
 import kotlin.math.roundToInt
 import com.aurora.music.ui.theme.themedCorner
@@ -367,7 +367,7 @@ fun SearchScreen(
                 val found = shown.state.results
                 val effective = parts.filterFor(found)
                 FilterChips(effective, found) { filter = it }
-                Results(effective, shown.state.query, found, parts)
+                Results(effective, shown.state, parts)
             }
             else -> SearchNotice(parts, shown, Modifier.fillMaxSize())
         }
@@ -554,12 +554,13 @@ private fun FilterChips(selected: SearchFilter, results: SearchResults, onSelect
 }
 
 @Composable
-private fun Results(filter: SearchFilter, query: String, results: SearchResults, p: SearchParts) {
+private fun Results(filter: SearchFilter, state: SearchUiState, p: SearchParts) {
+    val results = state.results
     val onFilter = p.onFilter
     val onPlayAll = p.onPlayAll
     val onOpenDetail = p.onOpenDetail
     val gutter = LocalPageGutter.current
-    val listState = rememberLazyListState()
+    val listState = rememberResultsPlace(state, filter)
     val songs = results.songs
     val seeAll = appString(R.string.text_see_all_2941c5)
     val songRow: @Composable (Int) -> Unit = { i -> p.Track(songs, i) }
@@ -580,7 +581,7 @@ private fun Results(filter: SearchFilter, query: String, results: SearchResults,
         ) {
             when (filter) {
                 SearchFilter.ALL -> {
-                    val hit = if (width >= WideResults && songs.isNotEmpty()) topHit(query, results) else null
+                    val hit = if (width >= WideResults && songs.isNotEmpty()) topHit(state.query, results) else null
                     if (hit != null) {
                         item(key = "top") {
                             TopRow(
@@ -611,21 +612,21 @@ private fun Results(filter: SearchFilter, query: String, results: SearchResults,
                     }
                     if (results.artists.isNotEmpty()) item(key = "artists") {
                         PageSection(appString(R.string.text_artists_1528d8), action = more(results.artists.size), onAction = { onFilter(SearchFilter.ARTISTS) }) {
-                            AdaptiveShelf(results.artists, bleed = gutter) { artist, w ->
+                            AdaptiveShelf(results.artists, bleed = gutter, state = rememberResultsPlace(state)) { artist, w ->
                                 ArtistCircle(artist, onClick = { onOpenDetail("artist", artist.id) }, width = w)
                             }
                         }
                     }
                     if (results.albums.isNotEmpty()) item(key = "albums") {
                         PageSection(appString(R.string.text_albums_4c45e7), action = more(results.albums.size), onAction = { onFilter(SearchFilter.ALBUMS) }) {
-                            AdaptiveShelf(results.albums, bleed = gutter) { album, w ->
+                            AdaptiveShelf(results.albums, bleed = gutter, state = rememberResultsPlace(state)) { album, w ->
                                 AlbumCard(album, onClick = { onOpenDetail("album", album.id) }, width = w)
                             }
                         }
                     }
                     if (results.playlists.isNotEmpty()) item(key = "playlists") {
                         PageSection(appString(R.string.text_playlists_77b69f), action = more(results.playlists.size), onAction = { onFilter(SearchFilter.PLAYLISTS) }) {
-                            AdaptiveShelf(results.playlists, bleed = gutter) { playlist, w ->
+                            AdaptiveShelf(results.playlists, bleed = gutter, state = rememberResultsPlace(state)) { playlist, w ->
                                 PlaylistCard(playlist, onClick = { onOpenDetail("playlist", playlist.id) }, width = w)
                             }
                         }

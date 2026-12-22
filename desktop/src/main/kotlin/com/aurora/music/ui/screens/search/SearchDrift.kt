@@ -62,6 +62,7 @@ import com.aurora.music.ui.screens.home.driftLift
 import com.aurora.music.ui.screens.home.driftTitleStyle
 import com.aurora.music.ui.screens.home.rememberEntrance
 import com.aurora.music.ui.screens.home.rise
+import com.aurora.music.ui.searching.rememberResultsPlace
 import com.aurora.music.ui.theme.Motion
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.ui.theme.paperFrame
@@ -176,7 +177,7 @@ private fun Found(p: SearchParts, shown: SearchPane, leadWithTop: Boolean) {
     val songs = found.songs
     val title = type.headlineMedium
     val hit = remember(shown, leadWithTop, all) { if (leadWithTop && all) topHit(shown.state.query, found) else null }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), state = rememberResultsPlace(shown.state, filter), contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp)) {
         if (hit != null) item(key = "top") {
             Row(
                 Modifier.fillMaxWidth().padding(bottom = 8.dp).paperClip(MaterialTheme.shapes.medium).clickable { p.open(hit, songs) }.pointerHoverIcon(PointerIcon.Hand)
