@@ -15,7 +15,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -80,7 +82,11 @@ class DjEngine(
         val work = background.async { block() }
         return try {
             withTimeoutOrNull(ms) { work.await() } ?: default
-        } catch (e: CancellationException) { throw e } catch (_: Exception) { default } finally { if (!work.isCompleted) work.cancel() }
+        } catch (_: CancellationException) {
+            // a time limit of the source itself ends its answer, not this
+            currentCoroutineContext().ensureActive()
+            default
+        } catch (_: Exception) { default } finally { if (!work.isCompleted) work.cancel() }
     }
 
     private suspend fun library(): Library = lock.withLock {
@@ -145,7 +151,10 @@ class DjEngine(
         Interpretation(DjKeywords.merge(parsed, keywords, text, current != null), true, model.lastTimings)
     }
 
-    suspend fun pick(intent: DjIntent, count: Int = intent.count, exclude: Set<String> = emptySet(), after: Song? = null): List<Song> = withContext(Dispatchers.Default) {
+    // [heard] knows a song that was already played by another id, such as the copy of another source
+    suspend fun pick(
+        intent: DjIntent, count: Int = intent.count, exclude: Set<String> = emptySet(), after: Song? = null, heard: (Song) -> Boolean = { false },
+    ): List<Song> = withContext(Dispatchers.Default) {
         val start = System.currentTimeMillis()
         val library = async { library() }
         fun era(d: Int) = if (d < 2000) "${d % 100}s" else "${d}s"
@@ -165,7 +174,7 @@ class DjEngine(
         val signals = DjSonic.signals(quietly(10_000, emptyMap()) { vectors() })
         val years = albumYears?.await().orEmpty()
         val events = history.snapshot()
-        val heard = events.mapTo(HashSet()) { it.songId }
+        val played = events.mapTo(HashSet()) { it.songId }
         val plays = events.filter { it.qualifiesAsPlay }.groupingBy { it.songId }.eachCount()
         val cached = library.await()
         val likedSongs = likedNow()
@@ -183,9 +192,9 @@ class DjEngine(
         }
         val pool = LinkedHashMap<String, Song>()
         for (s in found.flatten() + likedSongs + cached.songs + (seeded?.await().orEmpty())) if (s.id.isNotEmpty()) pool.putIfAbsent(s.id, s)
-        val candidates = pool.values.filterNot(repository::isHidden).map { s ->
+        val candidates = pool.values.filterNot { repository.isHidden(it) || heard(it) }.map { s ->
             val signal = signals[s.id]
-            DjCandidate(s, plays[s.id] ?: 0, s.liked || s.id in likedIds, years[s.albumId] ?: eraOf[s.id] ?: 0, signal?.energy, signal?.bpm ?: 0, signal?.vector, hits[s.id] ?: 0, s.id in heard)
+            DjCandidate(s, plays[s.id] ?: 0, s.liked || s.id in likedIds, years[s.albumId] ?: eraOf[s.id] ?: 0, signal?.energy, signal?.bpm ?: 0, signal?.vector, hits[s.id] ?: 0, s.id in played)
         }
         val previous = after?.let { a -> candidates.firstOrNull { it.song.id == a.id } ?: DjCandidate(a) }
         DjPicker.pick(intent, candidates, count, exclude + listOfNotNull(after?.id), previous).also {

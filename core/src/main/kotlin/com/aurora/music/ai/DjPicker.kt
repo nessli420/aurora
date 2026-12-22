@@ -57,6 +57,8 @@ object DjPicker {
     // norm is a regex, and a pick looks at each of these many times
     private class Named(val c: DjCandidate) {
         val artist = DjKeywords.norm(c.song.artist)
+        // guests don't make it another artist
+        val lead = DjKeywords.norm(djPrimaryArtist(c.song.artist))
         val title = DjKeywords.norm(c.song.title)
         val genre = DjKeywords.norm(c.song.genre)
         val energy = c.energy ?: genreEnergyOf(genre)
@@ -160,7 +162,7 @@ object DjPicker {
             // flow follows the last track's energy instead of an arc the request asked for
             val target = if (flow) last?.energy else if (count == 1) intent.energyEnd / 10f
                 else (intent.energyStart + (intent.energyEnd - intent.energyStart) * slot / (count - 1f)) / 10f
-            val recent = (listOfNotNull(before) + out).takeLast(3).map { it.artist }
+            val recent = (listOfNotNull(before) + out).takeLast(3).map { it.lead }
             var best = 0
             var bestValue = Double.NEGATIVE_INFINITY
             for ((i, pair) in scored.withIndex()) {
@@ -169,7 +171,7 @@ object DjPicker {
                 val energy = n.energy
                 v += if (energy != null && target != null) 2.0 * (1 - abs(energy - target)) else 1.0
                 last?.let { v += transition(it.c, n.c) }
-                if (n.artist in recent) v -= 3.0
+                if (n.lead in recent) v -= 3.0
                 if (last != null && n.c.song.albumId.isNotEmpty() && n.c.song.albumId == last.c.song.albumId) v -= 1.0
                 if (v > bestValue) { bestValue = v; best = i }
             }

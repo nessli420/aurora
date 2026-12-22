@@ -23,7 +23,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -359,7 +361,11 @@ class MadeForYou(
         val work = background.async { block() }
         return try {
             withTimeoutOrNull(ms) { work.await() } ?: default
-        } catch (e: CancellationException) { throw e } catch (_: Exception) { default } finally { if (!work.isCompleted) work.cancel() }
+        } catch (_: CancellationException) {
+            // a time limit of the source itself ends its answer, not this
+            currentCoroutineContext().ensureActive()
+            default
+        } catch (_: Exception) { default } finally { if (!work.isCompleted) work.cancel() }
     }
 
     private suspend fun gather(kinds: Set<MixKind>, clock: MixClock, shown: Map<String, Map<String, Long>>, usual: Int): Gathered? = coroutineScope {

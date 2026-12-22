@@ -216,7 +216,7 @@ class DjMode(
 
     private suspend fun runSteer(text: String, queue: Queue, wasPlaying: Boolean): Boolean {
         val next = engine.interpret(text, _state.value.intent ?: DjIntent())
-        val songs = engine.pick(next.intent, BATCH, session.placed.toSet(), queue.current)
+        val songs = engine.pick(next.intent, BATCH, session.placed.toSet(), queue.current, session::heard)
             // in a small library everything may have had its turn already
             .ifEmpty { engine.pick(next.intent, BATCH, session.latest.take(BATCH).toSet(), queue.current) }
         session.mark(songs)
@@ -290,7 +290,7 @@ class DjMode(
         work {
             val steered = s.intent?.let { intent ->
                 val steady = intent.copy(energyStart = intent.energyEnd)
-                val picked = engine.pick(steady, BATCH, session.placed + upcoming.map { it.id }, last).also(session::mark)
+                val picked = engine.pick(steady, BATCH, session.placed + upcoming.map { it.id }, last, session::heard).also(session::mark)
                 picked.forEach { placed[it.id] = it }
                 val line = if (picked.isEmpty() || s.prompt.isBlank()) null else speak(DjMoment.More(s.prompt, engine.memory.nextTurn()), patience = BACKGROUND_MS)
                 listOfNotNull(line) + picked

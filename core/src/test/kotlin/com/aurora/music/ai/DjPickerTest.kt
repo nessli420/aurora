@@ -68,6 +68,12 @@ class DjPickerTest {
         assertTrue(picked.zipWithNext().none { (a, b) -> a.artist == "Same" && b.artist == "Same" })
     }
 
+    @Test fun aGuestDoesNotMakeItAnotherArtist() {
+        val pool = (1..6).map { c("a$it", artist = if (it % 2 == 0) "Same, Guest $it" else "Same feat. Guest $it") } + (1..6).map { c("b$it") }
+        val picked = DjPicker.pick(DjIntent(), pool, 8, random = rnd)
+        assertTrue(picked.zipWithNext().none { (a, b) -> a.artist.startsWith("Same") && b.artist.startsWith("Same") })
+    }
+
     @Test fun decadesAndFamiliarityShapeTheChoice() {
         val pool = listOf(c("old", year = 1994), c("new", year = 2019), c("unknown"), c("liked", liked = true, year = 2019), c("fresh", year = 2018))
         assertEquals("old", DjPicker.pick(DjIntent(decades = listOf(1990)), pool, 1, random = rnd).single().id)

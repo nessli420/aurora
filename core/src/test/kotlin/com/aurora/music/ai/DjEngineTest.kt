@@ -82,6 +82,18 @@ class DjEngineTest {
         assertTrue("Ambient" in engine.vocabulary().genres)
     }
 
+    @Test fun aSongAlreadyHeardIsNotPickedUnderAnotherId() = runBlocking {
+        val picked = engine.pick(DjIntent(), 30, heard = { it.artist == "Artist 1" })
+        assertTrue(picked.isNotEmpty())
+        assertTrue(picked.none { it.artist == "Artist 1" })
+    }
+
+    @Test fun aSourceThatGivesUpOnItsOwnDoesNotEndTheRequest() = runBlocking {
+        val slow = Source(all = { withTimeout(50) { awaitCancellation() } })
+        withTimeout(30_000) { engineFor { slow }.pick(DjIntent(), 5) }
+        Unit
+    }
+
     @Test fun aSourceChangeIsSeenOnceTheLibraryIsForgotten() = runBlocking {
         var current: MediaBackend = source
         val dj = DjEngine(MusicRepository({ current }, DownloadManager(dir, { "file://$it" }, { null })), PlayHistoryStore(dir), null, { false })
