@@ -65,6 +65,23 @@ class YouTubeSearchMatchTest {
         assertEquals("live", ranked.first().videoId)
     }
 
+    @Test fun aLiveTakeOfTheRightLengthBeatsSongsThatOnlyShareAName() {
+        val ranked = YouTubeSearchMatch.rank("Try 6o", 245, listOf(
+            song("artist", "Something Else", "6o", 245),
+            song("title", "Try", "Someone Else", 244),
+            song("live", "Try (Live at the Hall)", "6o", 246),
+        ))
+        assertEquals("live", ranked.first().videoId)
+    }
+
+    @Test fun aKaraokeVersionOfTheRightLengthStaysBehindALongerCut() {
+        val ranked = YouTubeSearchMatch.rank("Try 6o", 245, listOf(
+            song("karaoke", "Try (Live Karaoke Version)", "6o", 245),
+            song("cut", "Try", "6o", 290),
+        ))
+        assertEquals("cut", ranked.first().videoId)
+    }
+
     @Test fun songResultsInAnotherScriptAreStillTriedByLength() {
         val ranked = YouTubeSearchMatch.rank("Mi Mi Mi Serebro", 191, listOf(
             song("far", "Ми Ми Ми", "Серебро", 260),

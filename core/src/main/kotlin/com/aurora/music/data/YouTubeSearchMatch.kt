@@ -89,12 +89,19 @@ object YouTubeSearchMatch {
         return scored
             .filter { source == Source.SONGS || it.named && (it.gap == null || it.gap <= maxOf(20, durationSec / 10)) }
             .sortedWith(compareByDescending<Scored> { !it.unwanted && it.cover >= 1.0 && lengthAgrees(it.gap, durationSec) }
+                .thenByDescending { it.unwanted && it.cover >= 1.0 && it.gap != null && it.gap <= 2 && otherTake(it.candidate, queryText) }
                 .thenBy { it.unwanted }
                 .thenByDescending { (it.cover * 4).toInt() }
                 // a long title fills most of the query by itself, so the one naming the artist too comes first
                 .thenByDescending { if (lengthAgrees(it.gap, durationSec)) 1 + it.cover else 0.0 }
                 .thenBy { it.gap ?: Int.MAX_VALUE })
             .map { it.candidate }
+    }
+
+    // a live or extended take as long as the song is that song, which a karaoke version never is
+    private fun otherTake(candidate: Candidate, queryText: String): Boolean {
+        val text = " ${words("${candidate.title} ${candidate.uploader}").joinToString(" ")} "
+        return UNWANTED.all { it == "live" || it == "extended" || " $it " !in text || " $it " in queryText }
     }
 
     private fun lengthAgrees(gap: Int?, durationSec: Int) = gap == null || gap <= maxOf(5, durationSec / 20)
