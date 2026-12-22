@@ -134,10 +134,10 @@ class LocalLibrary(
         return rawSongs != before
     }
 
-    // for work that needs every song, also those still being read
+    // for work that needs every song: whatever another scan has not got to yet is read right here
     suspend fun ensureComplete() {
         ensureLoaded()
-        reading?.join()
+        if (scanAll(rescanFolders = false)) onFilesRead()
     }
 
     suspend fun scanReport(): String = withContext(Dispatchers.IO) {

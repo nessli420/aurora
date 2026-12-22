@@ -437,6 +437,7 @@ private fun ReplayGainScanCard() {
                 )
                 Text(
                     when {
+                        rg.running && rg.total == 0 -> appString(R.string.rescan_running)
                         rg.running -> "${rg.done} / ${rg.total} • ${rg.current}"
                         container.replayGainStore.size > 0 -> appString(R.string.text_analyzed_tap_to_scan_new_tracks_5933cd, (container.replayGainStore.size))
                         else -> appString(R.string.text_measure_loudness_ebu_r128_to_level_playback_volume_30f01c)

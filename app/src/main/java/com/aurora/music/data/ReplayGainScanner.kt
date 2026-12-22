@@ -49,8 +49,15 @@ class ReplayGainScanner(
     fun scan(onComplete: () -> Unit = {}) {
         if (job?.isActive == true) return
         job = scope.launch {
-            library.ensureComplete()
-            val tracks = library.songs.filter { it.path.isNotBlank() }
+            // it can take minutes until all songs of a big folder are known
+            _progress.value = Progress(running = true)
+            val tracks = try {
+                library.ensureComplete()
+                library.songs.filter { it.path.isNotBlank() }
+            } catch (t: Throwable) {
+                _progress.value = Progress()
+                throw t
+            }
             _progress.value = Progress(running = true, done = 0, total = tracks.size)
 
             // album by album so only one album's loudness blocks stay in memory
@@ -96,7 +103,8 @@ class ReplayGainScanner(
                 store.putAll(entries)
                 _progress.value = Progress(running = false, done = saved + entries.size, total = tracks.size)
             }
-            runCatching { library.refresh() }
+            // lays the new gains over the songs, also over those already on screen
+            runCatching { library.ensureComplete() }
             onComplete()
         }
     }
