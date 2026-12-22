@@ -1235,9 +1235,11 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     override fun playSongs(library: SongQueue, picked: Song?, shuffle: Boolean) {
         val rest = library.rest
         // only a few up front, so the shuffle still mixes the whole library
-        val first = if (shuffle && rest != null) library.songs.shuffled().take(SHUFFLE_START) else library.songs
+        val first = if (shuffle && rest != null) deps.repository.visible(library.songs).shuffled().take(SHUFFLE_START) else library.songs
+        val before = queueGeneration
         super.playSongs(SongQueue(first), picked, shuffle)
-        if (rest == null || first.isEmpty() || picked != null && first.none { it.id == picked.id }) return
+        // when nothing could start, the queue that goes on playing gets none of the others
+        if (rest == null || queueGeneration == before || picked != null && first.none { it.id == picked.id }) return
         val generation = queueGeneration
         queueFillJob = scope.launch {
             val all = rest().ifEmpty { library.songs }

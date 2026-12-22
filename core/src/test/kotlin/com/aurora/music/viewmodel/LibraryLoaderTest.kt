@@ -2,6 +2,7 @@ package com.aurora.music.viewmodel
 
 import com.aurora.music.data.DetailData
 import com.aurora.music.data.DownloadManager
+import com.aurora.music.data.HiddenSongs
 import com.aurora.music.data.HomeData
 import com.aurora.music.data.Lyrics
 import com.aurora.music.data.MediaAccountExpiredException
@@ -45,8 +46,8 @@ class LibraryLoaderTest {
         var artists = listOf(Artist("$name-artist", "Artist", "", 0))
         var songs = List(count) { Song("$name-$it", "Title $it", "Artist", "Album", "", 200) }
         var reachable = true
-        var playlistsFail: (() -> Throwable?) = { null }
         override var signedIn = true
+        var playlistsFail: (() -> Throwable?) = { null }
         var albumsFail: (suspend () -> Throwable?) = { null }
         // asked for every page of songs, by where it starts
         var page: suspend (Int) -> Unit = {}
@@ -91,7 +92,9 @@ class LibraryLoaderTest {
     private val dir = Files.createTempDirectory("aurora-library").toFile()
     private var library = Library("one", 450)
     private var offline = false
-    private val repository = MusicRepository({ library }, DownloadManager(dir, { "file://$it" }, { null }), offlineProvider = { offline }, mapping = EmptyCoroutineContext)
+    private var hidden = HiddenSongs.NONE
+    private val repository = MusicRepository({ library }, DownloadManager(dir, { "file://$it" }, { null }), offlineProvider = { offline }, mapping = EmptyCoroutineContext,
+        hiddenSongs = { hidden })
     private val failures = mutableListOf<Throwable>()
 
     @After fun clean() { dir.deleteRecursively() }
@@ -141,9 +144,6 @@ class LibraryLoaderTest {
         assertEquals(listOf("one-album"), loader.now.albums.map { it.id })
     }
 
-    @Test fun aRequestThatRunsIntoItsOwnTimeoutOnlyCostsThatList() = loading { loader ->
-        library.albumsFail = { withTimeout(1_000) { delay(60_000) }; null }
-        loader.load()
     @Test fun aLibraryIsOnlyCalledEmptyWhenTheServerAnswers() = loading { loader ->
         // how navidrome and jellyfin answer when they can't be reached
         library = Library("away", 0).apply { playlists = emptyList(); albums = emptyList(); artists = emptyList(); reachable = false }
@@ -164,6 +164,9 @@ class LibraryLoaderTest {
         assertEquals(1, failures.size)
     }
 
+    @Test fun aRequestThatRunsIntoItsOwnTimeoutOnlyCostsThatList() = loading { loader ->
+        library.albumsFail = { withTimeout(1_000) { delay(60_000) }; null }
+        loader.load()
         advanceUntilIdle()
         assertFalse(loader.now.loading)
         assertEquals(emptyList<Album>(), loader.now.albums)
@@ -279,6 +282,20 @@ class LibraryLoaderTest {
         advanceUntilIdle()
         assertEquals(450, loader.now.songs.size)
         assertNull(loader.songQueue { it }.rest)
+    }
+
+    @Test fun playWaitsForASongThatIsNotHidden() = loading { loader ->
+        hidden = HiddenSongs(emptyList(), listOf("Blocked"))
+        library.songs = library.songs.mapIndexed { i, song -> if (i < 100) song.copy(artist = "Blocked") else song }
+        val slow = CompletableDeferred<Unit>()
+        library.page = { offset -> if (offset >= 100) slow.await() }
+        loader.load()
+        runCurrent()
+        assertEquals(100, loader.now.songs.size)
+        val queue = async { loader.songQueue { it } }
+        advanceTimeBy(5_000)
+        slow.complete(Unit)
+        assertEquals("one-100", repository.visible(queue.await().songs).first().id)
     }
 
     @Test fun scrollingGoesOnPastTheWalk() = loading { loader ->

@@ -1346,7 +1346,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         // another device takes no songs later on
         val rest = library.rest?.takeIf { remoteSession == null }
         // only a few up front, so the shuffle still mixes the whole library
-        val first = if (shuffle && rest != null) library.songs.shuffled().take(SHUFFLE_START) else library.songs
+        val first = if (shuffle && rest != null) container.repository.visible(library.songs).shuffled().take(SHUFFLE_START) else library.songs
         val index = picked?.let { song -> first.indexOfFirst { it.id == song.id } } ?: 0
         if (picked != null && index < 0) return play(picked)
         val replaced = queueToken

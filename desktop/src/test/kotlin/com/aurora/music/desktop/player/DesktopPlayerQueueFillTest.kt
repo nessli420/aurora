@@ -2,6 +2,7 @@ package com.aurora.music.desktop.player
 
 import com.aurora.music.data.Autoplay
 import com.aurora.music.data.DetailData
+import com.aurora.music.data.HiddenSongs
 import com.aurora.music.data.MediaBackend
 import com.aurora.music.data.MusicRepository
 import com.aurora.music.data.PlaybackReportTarget
@@ -31,6 +32,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -80,10 +82,11 @@ class DesktopPlayerQueueFillTest {
     private val backend = PagedBackend()
     private val evening = GeneratedMix("time-evening", MixKind.TIME, 2)
     private val turned = MutableStateFlow(false)
+    @Volatile private var hidden = HiddenSongs.NONE
     private val player = on {
         DesktopPlayer(engine, container.playerDependencies().copy(
             scope = scope, sessionReady = MutableStateFlow(null),
-            repository = MusicRepository(backendProvider = { backend }, downloadManager = container.downloadManager, mapping = EmptyCoroutineContext,
+            repository = MusicRepository(backendProvider = { backend }, downloadManager = container.downloadManager, mapping = EmptyCoroutineContext, hiddenSongs = { hidden },
                 mixes = { DetailData(DetailInfo("Evening", "", "", 0, false, 4, "Made for you"), listOf("s1", "e1", "mine", "e2").map { song(it) }) }),
             followingMix = { playing -> playing.combine(turned) { id, on -> evening.takeIf { on && id == "time-afternoon@2" } }.filterNotNull() },
         ))
@@ -245,6 +248,27 @@ class DesktopPlayerQueueFillTest {
         rest.complete(List(10) { song("s$it") })
         Thread.sleep(100)
         assertEquals(listOf("s0", "s1", "s2", "s3", "mine"), queued())
+    }
+
+    private val blocked = List(99) { song("b$it").copy(artist = "Blocked") }
+
+    @Test fun aShuffleOfTheLibraryStartsWithSongsThatMayPlay() {
+        hidden = HiddenSongs(emptyList(), listOf("Blocked"))
+        val songs = blocked + song("good")
+        val rest = CompletableDeferred<List<Song>>()
+        on { player.playSongs(SongQueue(songs) { rest.await() }, shuffle = true) }
+        assertEquals(listOf("good"), queued())
+        rest.complete(songs + song("late"))
+        assertEquals(listOf("good", "late"), awaitQueue(2))
+    }
+
+    @Test fun aLibraryWithNothingToStartWithLeavesTheQueueAlone() {
+        hidden = HiddenSongs(emptyList(), listOf("Blocked"))
+        on { player.play(song("one")) }
+        on { player.playSongs(SongQueue(blocked) { blocked + song("late") }) }
+        Thread.sleep(100)
+        assertEquals("one", queued().first())
+        assertFalse("late" in queued())
     }
 
     private companion object {

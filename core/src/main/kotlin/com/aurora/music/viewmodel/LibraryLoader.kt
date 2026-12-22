@@ -216,8 +216,8 @@ class LibraryLoader(
     suspend fun songQueue(sort: suspend (List<Song>) -> List<Song>): SongQueue {
         if (!_lists.value.walked) {
             val walk = walk()
-            // a small or downloaded library is in before anyone notices the wait
-            if (_lists.value.songs.isEmpty()) walk.join() else withTimeoutOrNull(PLAY_WAIT_MS) { walk.join() }
+            // a small or downloaded library is in before anyone notices the wait, and hidden songs can't start it
+            if (_lists.value.songs.all(repository::isHidden)) walk.join() else withTimeoutOrNull(PLAY_WAIT_MS) { walk.join() }
         }
         val library = shown
         val now = _lists.value
