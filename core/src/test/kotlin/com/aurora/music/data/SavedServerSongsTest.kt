@@ -77,6 +77,18 @@ class SavedServerSongsTest {
         }
     }
 
+    @Test fun songsOfAnotherServerAndTypedStationsKeepTheirAddress() {
+        for (session in listOf(navidrome, jelly)) {
+            val source = backend(session)
+            bitrate = 0
+            val other = song(backend(session.copy(server = "https://other.example")), "1")
+            val typed = song(source, "1").copy(id = "radio:custom:1", streamUrl = ServerLinks.withLogin(source.streamUrl("1", 0, true), listOf(session)))
+            bitrate = 128
+            assertEquals(other, source.refreshed(other))
+            assertEquals(typed, source.refreshed(typed))
+        }
+    }
+
     @Test fun playlistsOnTheDeviceAndSavedMixesUseIt() = runBlocking {
         val source = backend(navidrome)
         val store = LocalStore(temp.root)

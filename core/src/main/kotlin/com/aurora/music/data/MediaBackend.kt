@@ -250,9 +250,10 @@ interface MediaBackend {
     fun refreshed(song: Song): Song = song
 }
 
-// a station or a file keeps its own address, and plex knows the one of an original only once it has listed the song
+// a station, a file and a song of another server keep their own address, and plex knows the one of an original only once it has listed the song
 internal fun MediaBackend.streamedAt(song: Song, bitrate: Int): Song {
-    if (!ServerLinks.needsLogin(song.streamUrl)) return song
+    val here = song.streamUrl.startsWith(ServerLinks.base(session.server) + "/", ignoreCase = true)
+    if (!here || song.isRadio() || !ServerLinks.needsLogin(song.streamUrl)) return song
     val link = runCatching { streamUrl(song.id, bitrate, bitrate <= 0 || song.bitrateKbps in 1..bitrate) }.getOrDefault("")
     return if (link.isBlank()) song else song.copy(streamUrl = link)
 }
