@@ -32,7 +32,7 @@ class SpotifyBackendTest {
                 return json("{}")
             }
         }
-        val backend = SpotifyBackend(SpotifyClient(session, "client", http), { 0 }) { it }
+        val backend = SpotifyBackend(SpotifyClient(session, { "client" }, http), { 0 }) { it }
         assertTrue(backend.setStarred("x", true, "album"))
         assertTrue(backend.setStarred("x", false, "album"))
         assertEquals(listOf("PUT /v1/me/albums?ids=x", "DELETE /v1/me/albums?ids=x"), asked)
@@ -58,7 +58,7 @@ class SpotifyBackendTest {
                 }
             }
         }
-        val backend = SpotifyBackend(SpotifyClient(session, "client", http), { 0 }) { it }
+        val backend = SpotifyBackend(SpotifyClient(session, { "client" }, http), { 0 }) { it }
         assertEquals(List(120) { "al$it" }, backend.allAlbums().map { it.id })
         assertEquals(List(101) { "ar$it" }, backend.allArtists().map { it.id })
         assertEquals(List(51) { "pl$it" }, backend.allPlaylists().map { it.id })

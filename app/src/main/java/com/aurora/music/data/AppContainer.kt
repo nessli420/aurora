@@ -353,7 +353,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
 
     private fun platformBackend(session: Session, localize: (Song) -> Song): MediaBackend? = when (session.type) {
         ServerType.SPOTIFY -> SpotifyBackend(
-            SpotifyClient(session, spotifyClientIdValue) { token, refreshToken -> settingsStore.updateToken(session, token, refreshToken) },
+            SpotifyClient(session, { spotifyClientIdValue }) { token, refreshToken -> settingsStore.updateToken(session, token, refreshToken) },
             { maxBitrate }, localize,
         )
         ServerType.EXTENSION -> extensions.backend(session) { song ->
@@ -493,8 +493,8 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
         backend = { backend }, setBackend = { backend = it },
         rememberRestored = { if (runCatching { settingsStore.savedSessions.first().lastOrNull() }.getOrNull() != it) settingsStore.addSavedSession(it) },
         rememberApplied = { settingsStore.addSavedSession(it) }, onAccountChanged = ::onAccountChanged, forgetLibrary = ::forgetAiDjLibrary,
-        // single build so read the stored spotify client id instead of racing its collector; the account may also be merged in
-        beforeRebuild = { spotifyClientIdValue = settingsStore.spotifyClientId.first() },
+        // single build so read the stored spotify client id instead of racing its collector
+        beforeRebuild = { if (it?.type == ServerType.SPOTIFY) spotifyClientIdValue = settingsStore.spotifyClientId.first() },
         offlineMode = settingsStore.offlineMode)
 
     val sessionReady: StateFlow<Boolean?> = sessions.sessionReady

@@ -1302,9 +1302,10 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         checkSmartAfterQueueFill()
     }
 
-    // The last timeline update arrives while the backfill job is still active, and so can the end of the last song.
+    // The last timeline update arrives while the backfill job is still active.
     private fun checkSmartAfterQueueFill() {
         queueFillJob?.invokeOnCompletion { error ->
+            // and the last song may have ended meanwhile
             if (error == null) viewModelScope.launch { maybeSmart(); maybeAutoplay() }
         }
     }

@@ -16,7 +16,8 @@ import java.util.concurrent.TimeUnit
 // refresh token stashed in session salt
 class SpotifyClient(
     val session: Session,
-    private val clientId: String,
+    // asked for at each renewal, the app may still be reading it when it builds a merged library
+    private val clientId: () -> String,
     private val http: OkHttpClient = AuroraHttp.base,
     private val onRenewed: suspend (accessToken: String, refreshToken: String) -> Unit = { _, _ -> },
 ) {
@@ -54,9 +55,10 @@ class SpotifyClient(
     @Synchronized private fun renew(refused: String): String? {
         val old = login
         if (old.accessToken != refused) return old.accessToken
-        if (old.refreshToken.isBlank() || clientId.isBlank()) return null
+        val id = clientId()
+        if (old.refreshToken.isBlank() || id.isBlank()) return null
         return runBlocking {
-            val answer = SpotifyAuth.refresh(clientId, old.refreshToken, http)
+            val answer = SpotifyAuth.refresh(id, old.refreshToken, http)
             val token = answer?.accessToken?.takeIf { it.isNotBlank() } ?: return@runBlocking null
             val next = Login(token, answer.refreshToken?.takeIf { it.isNotBlank() } ?: old.refreshToken).also { login = it }
             // saved before anything else goes on, a lost refresh token would mean signing in again

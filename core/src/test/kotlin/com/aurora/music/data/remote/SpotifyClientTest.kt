@@ -60,7 +60,7 @@ class SpotifyClientTest {
 
     @Test fun requestsRefusedTogetherRenewOnceAndTheNextHourUsesTheNewRefreshToken() = runBlocking {
         val saved = CopyOnWriteArrayList<Pair<String, String>>()
-        val client = SpotifyClient(session, "client", http) { token, refresh -> saved += token to refresh }
+        val client = SpotifyClient(session, { "client" }, http) { token, refresh -> saved += token to refresh }
         suspend fun fourAtOnce() = withTimeout(20_000) { List(4) { async(Dispatchers.IO) { client.api.me().id } }.awaitAll() }
 
         accounts.access = "expired"
@@ -79,14 +79,24 @@ class SpotifyClientTest {
     @Test fun aLoginThatCannotBeRenewedStillAnswersWithTheRefusal() = runBlocking {
         accounts.access = "expired"
         accounts.refresh = "another"
-        val client = SpotifyClient(session, "client", http) { _, _ -> error("Nothing to save") }
+        val client = SpotifyClient(session, { "client" }, http) { _, _ -> error("Nothing to save") }
         val refused = runCatching { client.api.me() }.exceptionOrNull()
         assertEquals(401, (refused as HttpException).code())
     }
 
+    @Test fun aClientIdThatIsKnownOnlyLaterStillRenewsTheLogin() = runBlocking {
+        accounts.access = "expired"
+        var id = ""
+        val client = SpotifyClient(session, { id }, http)
+        assertEquals(401, (runCatching { client.api.me() }.exceptionOrNull() as HttpException).code())
+        assertEquals(emptyList<String>(), accounts.renewedWith)
+        id = "client"
+        assertEquals("me", client.api.me().id)
+    }
+
     @Test fun anAnswerThatCannotBeSavedStillServesTheRequest() = runBlocking {
         accounts.access = "expired"
-        val client = SpotifyClient(session, "client", http) { _, _ -> throw java.io.IOException("disk full") }
+        val client = SpotifyClient(session, { "client" }, http) { _, _ -> throw java.io.IOException("disk full") }
         assertEquals("me", client.api.me().id)
     }
 }
