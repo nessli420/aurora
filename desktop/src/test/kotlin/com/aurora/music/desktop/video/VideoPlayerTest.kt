@@ -61,7 +61,7 @@ class VideoPlayerTest {
         return color
     }
 
-    private fun photo(width: Int, height: Int, color: Int): File = temp.newFile("photo.jpg").also { file ->
+    private fun photo(width: Int, height: Int, color: Int): File = temp.newFile("photo.mjpeg").also { file ->
         ImageIO.write(BufferedImage(width, height, BufferedImage.TYPE_INT_RGB).apply { for (x in 0 until width) for (y in 0 until height) setRGB(x, y, color) }, "jpg", file)
     }
 
