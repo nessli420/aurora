@@ -1,8 +1,13 @@
 package com.aurora.music.data
 
+import com.aurora.music.data.remote.PlexClient
+import com.aurora.music.data.remote.SpotifyGraphql
+import com.aurora.music.data.remote.SubsonicClient
+import com.aurora.music.data.remote.testClientInfo
 import com.aurora.music.data.rules.RuleSource
 import com.aurora.music.model.Song
 import com.aurora.music.model.SpokenPart
+import com.google.gson.JsonObject
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -43,6 +48,8 @@ class SourceLocalizerTest {
 
     private fun DownloadManager.address(id: String) = File(get(id)!!.audioPath).toURI().toString()
 
+    private fun subsonic(session: Session) = SubsonicBackend(SubsonicClient(session), { 0 }, { it })
+
     @Test fun aBookPlaysFromItsDownloadAndNeverFromAnotherBooksFile() = runBlocking {
         val downloads = downloaded(chapter)
         val found = localizer(downloads).localize(chapter)
@@ -81,15 +88,48 @@ class SourceLocalizerTest {
     }
 
     @Test fun aQueuedSongWhoseDownloadWasDeletedStreamsAgain() = runBlocking {
+        val books = AudiobookshelfBackend(shelf)
+        val chapter = chapter.copy(id = "abs:${mergeNamespace(shelf)}:book1::11")
         val downloads = downloaded(chapter)
         val localizer = localizer(downloads)
         val queued = localizer.withDownload(chapter)
-        val stream = { _: String -> chapter.streamUrl }
-        assertSame("still there", queued, localizer.withDownload(queued, stream))
+        assertSame("still there", queued, localizer.withDownload(queued, books))
         downloads.removeDownload(chapter.id)
-        val again = localizer.withDownload(queued, stream)
-        assertEquals(chapter.streamUrl, again.streamUrl)
+        val again = localizer.withDownload(queued, books)
+        assertEquals(books.streamUrl(chapter.id, 0, false), again.streamUrl)
         assertEquals(RuleSource.STREAM, again.playbackSource?.source)
-        assertSame("a device file is left alone", anotherBooksFile, localizer.withDownload(anotherBooksFile, stream))
+        assertSame("a device file is left alone", anotherBooksFile, localizer.withDownload(anotherBooksFile, books))
+    }
+
+    // a queue outlives its account and the merged library it was made in
+    @Test fun aDeletedDownloadStreamsFromTheAccountItCameFromOrNotAtAll() = runBlocking {
+        val downloads = downloaded(track)
+        val localizer = localizer(downloads)
+        val queued = localizer.withDownload(track)
+        val inMergedLibrary = queued.inNamespace(navidrome)
+        downloads.removeDownload(track.id)
+        val own = subsonic(navidrome)
+        val merged = MergedBackend(listOf(subsonic(otherNavidrome), own), otherNavidrome)
+        val plex = PlexBackend(PlexClient(Session("https://plex.example", "alice", "", "token", ServerType.PLEX, "machine"), testClientInfo), { 320 }, { it })
+        for (song in listOf(queued, inMergedLibrary)) {
+            assertEquals(own.streamUrl("42", 320, false), localizer.withDownload(song, own, 320).streamUrl)
+            assertEquals(own.streamUrl("42", 320, false), localizer.withDownload(song, merged, 320).streamUrl)
+            assertSame("it has its own song 42", song, localizer.withDownload(song, subsonic(otherNavidrome), 320))
+            assertSame(song, localizer.withDownload(song, plex, 320))
+        }
+    }
+
+    @Test fun aDeletedDownloadOfAStreamingServiceIsSearchedByItsNameAgain() = runBlocking {
+        val account = Session(SpotifyWebBackend.SERVER, "Listener", SpotifyWebBackend.WEB_PLAYER, "reference", ServerType.SPOTIFY, "listener")
+        val spotify = SpotifyWebBackend(account, object : SpotifyGraphql {
+            override suspend fun query(operation: String, variables: JsonObject): JsonObject = error("unused")
+            override suspend fun spclient(path: String, body: JsonObject?): JsonObject = error("unused")
+        }) { it }
+        val song = track.copy(streamUrl = "aurora-yt://42?q=River+Singer&dur=200", playbackSource = PlaybackSourceIdentity.fromSession(account, ""))
+        val downloads = downloaded(song)
+        val queued = localizer(downloads).withDownload(song)
+        assertEquals(downloads.address(song.id), queued.streamUrl)
+        downloads.removeDownload(song.id)
+        assertEquals(song.streamUrl, localizer(downloads).withDownload(queued, spotify).streamUrl)
     }
 }

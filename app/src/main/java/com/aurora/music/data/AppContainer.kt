@@ -341,7 +341,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     fun localCopy(song: Song): Song? = sourceLocalizer.localize(song).takeIf { it.streamUrl != song.streamUrl }
 
     // a song from an older list or a saved queue, playing from its download when that is there now
-    fun withDownload(song: Song): Song = sourceLocalizer.withDownload(song) { backend?.streamUrl(it, maxBitrate, false).orEmpty() }
+    fun withDownload(song: Song): Song = sourceLocalizer.withDownload(song, backend, maxBitrate)
 
     private val backends = BackendFactory(appClientInfo, settingsStore, sourceLocalizer, localLibrary, localStore, localMergeSession,
         soundcloudPendingLikes, guestLikes = guestLikes, http = { http }, maxBitrate = { maxBitrate },

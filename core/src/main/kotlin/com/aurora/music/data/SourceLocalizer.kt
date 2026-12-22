@@ -4,6 +4,7 @@ import com.aurora.music.data.rules.RuleSource
 import com.aurora.music.model.Song
 import java.io.File
 import java.net.URI
+import java.net.URLEncoder
 
 class SourceLocalizer(
     private val localSession: Session,
@@ -35,18 +36,30 @@ class SourceLocalizer(
         return song
     }
 
-    // for songs loaded or queued a while ago: their download can have arrived or been deleted since
-    fun withDownload(song: Song, streamUrl: (String) -> String = { "" }): Song {
+    // for songs loaded or queued a while ago: a download that arrived since plays, and one that was deleted streams
+    // from [source] again
+    fun withDownload(song: Song, source: MediaBackend? = null, maxBitrate: Int = 0): Song {
         // an id is only unique within its source; a book's id names its server itself
         val provider = song.playbackSource?.providerId
         if (provider == null && song.spokenPart == null) return song
-        val saved = downloads.getByOriginalId(song.id, provider)
-            ?: provider?.let { downloads.getByOriginalId(song.id.removePrefix("${providerNamespace(it)}$MERGE_NAMESPACE_SEP"), it) }
+        val account = provider?.let { "${providerNamespace(it)}$MERGE_NAMESPACE_SEP" }.orEmpty()
+        val id = song.id.removePrefix(account)
+        val saved = downloads.getByOriginalId(song.id, provider) ?: provider?.let { downloads.getByOriginalId(id, it) }
         if (isLocalUrl(song.streamUrl)) {
             val deleted = saved == null && song.playbackSource?.source == RuleSource.DOWNLOAD &&
                 runCatching { !File(URI(song.streamUrl)).exists() }.getOrDefault(false)
-            val address = if (deleted) streamUrl(song.id) else ""
-            return if (address.isBlank()) song else song.copy(streamUrl = address, playbackSource = song.playbackSource?.copy(source = RuleSource.STREAM))
+            // a queue outlives its account, and another server can have a different song under the same id
+            val address = when {
+                !deleted || provider == null -> ""
+                source is MergedBackend -> source.streamUrl(account + id, maxBitrate, false)
+                source != null && mergeNamespace(source.session) == providerNamespace(provider) -> source.streamUrl(id, maxBitrate, false)
+                else -> ""
+            }
+            if (address.isBlank()) return song
+            // a song without audio of its own is searched by its name, which the id doesn't tell
+            val search = if (address.startsWith("aurora-yt://") && !address.startsWith("aurora-yt://video/") && '?' !in address)
+                "?q=${URLEncoder.encode("${song.title} ${song.artist}".trim(), "UTF-8")}&dur=${song.durationSec}" else ""
+            return song.copy(streamUrl = address + search, playbackSource = song.playbackSource?.copy(source = RuleSource.STREAM))
         }
         if (saved == null || !preferLocal() || "downloaded" !in priority().takeWhile { it != "stream" }) return song
         return fromDownload(song, saved.toSong(downloads.fileUri))
