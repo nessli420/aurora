@@ -400,6 +400,27 @@ class FolderLibraryTest {
         }
     }
 
+    @Test fun junctionsThatLeadInCirclesAddNothing() = runBlocking {
+        assumeTrue(HostPlatform.isWindows)
+        val library = library(music)
+        library.ensureLoaded()
+        val ids = library.songs.map { it.id }.toSet()
+        val (one, two) = listOf("One", "Two").map { File(temp.newFolder(it), "Songs") }
+        junction(File(music, "Way Up"), music)
+        junction(File(music, "Low Bits/Further Up"), temp.root)
+        junction(File(music, "Low Bits/Itself"), File(music, "Low Bits"))
+        library.refresh()
+        assertEquals(ids, library.songs.map { it.id }.toSet())
+        // each leads into the other
+        junction(one, two.parentFile)
+        junction(two, one.parentFile)
+        File(one.parentFile, "one.wav").writeBytes(wav(seconds = 1))
+        File(two.parentFile, "two.wav").writeBytes(wav(seconds = 1))
+        val circle = library(one.parentFile)
+        circle.ensureLoaded()
+        assertEquals(setOf("one.wav", "Songs/two.wav"), circle.songs.map { File(it.path).relativeTo(one.parentFile).invariantSeparatorsPath }.toSet())
+    }
+
     private fun junction(at: File, to: File) =
         assertEquals(0, ProcessBuilder("cmd", "/c", "mklink", "/J", at.path, to.path).start().waitFor())
 

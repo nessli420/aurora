@@ -220,9 +220,15 @@ class FolderLibrary(
                 fun shown(path: Path): Path = start.resolve(from.relativize(path))
                 fun real(path: Path): Path = target.resolve(from.relativize(path))
 
+                // a junction is a folder to java, which would follow one that leads back up again and again
+                fun leadsUp(dir: Path): Boolean = try {
+                    val to = dir.toRealPath()
+                    generateSequence(dir.parent) { it.parent }.takeWhile { it.startsWith(from) }.any { it.toRealPath().startsWith(to) }
+                } catch (_: IOException) { false }
+
                 override fun preVisitDirectory(dir: Path, attrs: BasicFileAttributes): FileVisitResult {
                     val done = if (chosen) dir in listed else real(dir) in read
-                    return if (dir != from && done) FileVisitResult.SKIP_SUBTREE else FileVisitResult.CONTINUE
+                    return if (dir != from && (done || attrs.isOther && leadsUp(dir))) FileVisitResult.SKIP_SUBTREE else FileVisitResult.CONTINUE
                 }
 
                 override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
