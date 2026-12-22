@@ -30,6 +30,7 @@ import org.bytedeco.ffmpeg.global.avformat.avformat_find_stream_info
 import org.bytedeco.ffmpeg.global.avformat.avformat_free_context
 import org.bytedeco.ffmpeg.global.avformat.avformat_open_input
 import org.bytedeco.ffmpeg.global.avformat.avio_size
+import org.bytedeco.ffmpeg.global.avformat.avio_tell
 import org.bytedeco.ffmpeg.global.avutil.AVERROR_EINVAL
 import org.bytedeco.ffmpeg.global.avutil.AVERROR_EIO
 import org.bytedeco.ffmpeg.global.avutil.AVERROR_ENOENT
@@ -73,6 +74,9 @@ internal class FfmpegInput(source: String, http: HttpOptions, val interrupt: Ato
     var segmented = false
         private set
     private var size = -1L
+    // ffmpeg reads the first part of a wav twice. When a server refuses the second time, it stays further on in the song with
+    // only what it had read ahead, and takes the length of the error page for that of the file
+    val misplaced: Boolean
     val streamIndex: Int
     val stream: AVStream
     val parameters: AVCodecParameters
@@ -98,6 +102,7 @@ internal class FfmpegInput(source: String, http: HttpOptions, val interrupt: Ato
             opened = true
             segmented = format.iformat().name().string.split(',').any { it in SEEKS_BY_TIME }
             if (overHttp && !segmented) size = avio_size(format.pb())
+            misplaced = overHttp && format.iformat().name().string == "wav" && size in 0 until avio_tell(format.pb())
             ok(fetch { avformat_find_stream_info(format, null as PointerPointer<*>?) }) { "Could not read $description" }
             if (interrupt.get()) throw DecoderInterruptedException()
             streamIndex = ok(av_find_best_stream(format, AVMEDIA_TYPE_AUDIO, -1, -1, null as PointerPointer<*>?, 0)) {

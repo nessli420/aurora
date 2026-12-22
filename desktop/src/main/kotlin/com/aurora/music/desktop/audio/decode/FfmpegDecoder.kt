@@ -102,7 +102,7 @@ class FfmpegDecoder private constructor(
     private var pendingFrames = 0
     private var nextFrame = 0L
     private var seekTarget = -1L
-    private var ended = false
+    private var ended = input.misplaced
     private var closed = false
 
     init {

@@ -109,19 +109,23 @@ class LostStreamTest {
     // ffmpeg opens a wav with two requests, and takes a refused second one for the end of the song
     @Test fun aStreamThatIsRefusedRightAfterItWasOpenedIsLookedUpAgain() {
         val body = markedWav(8_000)
-        val lookups = AtomicInteger()
-        RawServer { request, out ->
-            if ("/1.wav" in request && rangeStart(request) > 0) out.sendStatus("403 Forbidden") else out.sendFile(request, body)
-        }.use { server ->
-            val backend = FakeBackend(speed = 8.0)
-            val engine = engine(backend) { ResolvedStream("${server.base}/${lookups.incrementAndGet()}.wav") }
-            EventLog(engine).use { log ->
-                engine.setQueue(listOf(song("a", 8)))
-                log.await(20_000) { EngineEvent.Ended in it }
-                assertEquals(emptyList<EngineEvent>(), log.all<EngineEvent.Failed>())
+        // ffmpeg looks at the first 65,536 bytes of the song; with a pause just before that it has read past them when it is refused
+        for (pauseAt in listOf(0, 65_000)) {
+            val lookups = AtomicInteger()
+            RawServer { request, out ->
+                if ("/1.wav" in request && rangeStart(request) > 0) out.sendStatus("403 Forbidden")
+                else out.sendFile(request, body, pauseAt = pauseAt) { Thread.sleep(200) }
+            }.use { server ->
+                val backend = FakeBackend(speed = 8.0)
+                val engine = engine(backend) { ResolvedStream("${server.base}/${lookups.incrementAndGet()}.wav") }
+                EventLog(engine).use { log ->
+                    engine.setQueue(listOf(song("a", 8)))
+                    log.await(20_000) { EngineEvent.Ended in it }
+                    assertEquals(emptyList<EngineEvent>(), log.all<EngineEvent.Failed>())
+                }
+                assertEquals((1..8_000).toList(), heardMs(backend).distinct())
+                assertEquals(2, lookups.get())
             }
-            assertEquals((1..8_000).toList(), heardMs(backend).distinct())
-            assertEquals(2, lookups.get())
         }
     }
 
