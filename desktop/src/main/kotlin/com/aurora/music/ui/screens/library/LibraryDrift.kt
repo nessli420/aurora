@@ -45,6 +45,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -185,8 +186,8 @@ internal fun LibraryDriftAll(
     val playlists = remember(state.playlists, state.smartPlaylists, tree) {
         buildRows(state, LibraryFilter.PLAYLISTS, LibrarySort.RECENT, emptyList(), tree).filterNot { it.kind == "liked" }
     }
-    val albums = remember(state.albums) { state.albums.map { albumRow(it) } }
-    val artists = remember(state.artists) { state.artists.map { artistRow(it, 0) } }
+    val albums = remember(state.albums) { state.albums.map { albumRow(it) }.distinctRows() }
+    val artists = remember(state.artists) { state.artists.map { artistRow(it, 0) }.distinctRows() }
     // 0 doubles as not counted yet, so no number rather than a wrong 0
     val liked = likedRow(state)
     val circles = buildList {
@@ -217,7 +218,7 @@ internal fun LibraryDriftAll(
         contentPadding = PaddingValues(start = insets.start, end = insets.end, top = 20.dp, bottom = bottom)) {
         item(span = line, contentType = "collections") {
             ReflowingRow(14.dp, 18.dp, Modifier.rise(clock, 1)) { motion ->
-                circles.forEach { CollectionDisc(it, actions, motion) }
+                circles.forEach { key(it.key) { CollectionDisc(it, actions, motion) } }
             }
         }
         if (playlists.isEmpty() && albums.isEmpty() && artists.isEmpty() && state.songs.isEmpty()) item(span = line, contentType = "empty") {
@@ -244,16 +245,16 @@ internal fun LibraryDriftAll(
             item(span = line, contentType = "heading") { heading(LibraryFilter.ALBUMS, albums.size) }
             item(span = line, contentType = "wallLead") {
                 Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(WallGap)) {
-                    WallCover(albums[0], cell * 2 + WallGap, true, actions) { onOpen(albums[0]) }
+                    key(albums[0].id) { WallCover(albums[0], cell * 2 + WallGap, true, actions) { onOpen(albums[0]) } }
                     if (beside > 0) ReflowingRow(WallGap, WallGap) { motion ->
                         for (i in 1 until lead) {
                             val row = albums[i]
-                            Box(motion) { WallCover(row, cell, false, actions) { onOpen(row) } }
+                            key(row.id) { Box(motion) { WallCover(row, cell, false, actions) { onOpen(row) } } }
                         }
                     }
                 }
             }
-            items(albums.size - lead, key = { "album:${albums[it + lead].id}" }, span = { GridItemSpan(crateColumns) }, contentType = { "wall" }) { i ->
+            items(albums.size - lead, key = { albums[it + lead].gridKey(it + lead) }, span = { GridItemSpan(crateColumns) }, contentType = { "wall" }) { i ->
                 val row = albums[i + lead]
                 Box(Modifier.animateItem().padding(start = WallGap * (i % wallColumns) / wallColumns, top = WallGap)
                     .wrapContentWidth(Alignment.Start, unbounded = true)) {
@@ -263,7 +264,7 @@ internal fun LibraryDriftAll(
         }
         if (artists.isNotEmpty()) {
             item(span = line, contentType = "heading") { heading(LibraryFilter.ARTISTS, artists.size) }
-            items(artists.size, key = { "artist:${artists[it].id}" }, span = { GridItemSpan(crateColumns) }, contentType = { "artist" }) { i ->
+            items(artists.size, key = { artists[it].gridKey(it) }, span = { GridItemSpan(crateColumns) }, contentType = { "artist" }) { i ->
                 ArtistDisc(artists[i], actions, Modifier.animateItem().padding(top = 10.dp, bottom = 12.dp)) { onOpen(artists[i]) }
             }
         }

@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.library
 
+import androidx.compose.runtime.key
 import com.aurora.music.ui.components.ReflowingRow
 
 import androidx.compose.animation.core.animateFloatAsState
@@ -312,10 +313,10 @@ internal fun LibraryConsoleAll(
     val playlists = remember(state.playlists, state.smartPlaylists, tree) {
         buildRows(state, LibraryFilter.PLAYLISTS, LibrarySort.RECENT, emptyList(), tree).filterNot { it.kind == "liked" }
     }
-    val albums = remember(state.albums) { state.albums.map { albumRow(it) } }
+    val albums = remember(state.albums) { state.albums.map { albumRow(it) }.distinctRows() }
     val artists = remember(state.albums, state.artists) {
         val counts = state.albums.groupingBy { it.artist.lowercase() }.eachCount()
-        state.artists.map { artistRow(it, counts[it.name.lowercase()] ?: 0) }
+        state.artists.map { artistRow(it, counts[it.name.lowercase()] ?: 0) }.distinctRows()
     }
     val pinned = remember(pins) {
         pins.map { it.libraryRow() }
@@ -339,7 +340,7 @@ internal fun LibraryConsoleAll(
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(PaneGap)) {
                 lists.forEach { (tab, rows) ->
                     HubList(tab.label, rows.size, Modifier.weight(1f).fillMaxHeight(), if (tab in tabs) ({ onFilter(tab) }) else null) {
-                        LazyColumn(Modifier.weight(1f)) { items(rows.size) { i -> LibListItem(rows[i], emptyList(), actions) { onOpen(rows[i]) } } }
+                        LazyColumn(Modifier.weight(1f)) { items(rows.size, key = { rows[it].gridKey(it) }) { i -> LibListItem(rows[i], emptyList(), actions) { onOpen(rows[i]) } } }
                     }
                 }
             }
@@ -349,7 +350,7 @@ internal fun LibraryConsoleAll(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (cells.isNotEmpty()) item(contentType = "cells") {
-                QuickTileGrid(cells.size, minWidth = 104.dp, gap = 8.dp) { i, modifier -> HubCell(cells[i], actions, modifier.rise(clock, 0)) }
+                QuickTileGrid(cells.size, minWidth = 104.dp, gap = 8.dp) { i, modifier -> key(cells[i].key) { HubCell(cells[i], actions, modifier.rise(clock, 0)) } }
             }
             if (pinned.isNotEmpty()) item(contentType = "pinned") { PinChips(pinned, actions, onOpen, Modifier.rise(clock, 1)) }
             if (lists.isEmpty() && state.songs.isEmpty()) item(contentType = "empty") {
@@ -364,7 +365,7 @@ internal fun LibraryConsoleAll(
                 item(key = tab.name, contentType = "list") {
                     // shortcut: a stacked list previews only its first rows and its header opens the whole tab, make the rows lazy items before showing more
                     HubList(tab.label, rows.size, if (i == 0) Modifier.rise(clock, 2) else Modifier, if (tab in tabs) ({ onFilter(tab) }) else null) {
-                        rows.take(PREVIEW_ROWS).forEach { row -> LibListItem(row, emptyList(), actions) { onOpen(row) } }
+                        rows.take(PREVIEW_ROWS).forEach { row -> key(row.kind, row.id) { LibListItem(row, emptyList(), actions) { onOpen(row) } } }
                     }
                 }
             }
@@ -398,17 +399,19 @@ private fun PinChips(pins: List<LibRow>, actions: LibActions, onOpen: (LibRow) -
     val shape = MaterialTheme.shapes.medium
     ReflowingRow(8.dp, 8.dp, modifier) { motion ->
         pins.forEach { pin ->
-            val tint = spotlightTint(pin.art, pin.accent)
-            MenuBox(pin, actions, motion) {
-                Row(
-                    Modifier.height(48.dp).widthIn(max = 240.dp).paperFrame(shape, { background(tint) }, fill = tint)
-                        .then(if (isSelected(pin)) Modifier.border(2.dp, colors.primary, paperSquare(shape)) else Modifier)
-                        .pressClickable { onOpen(pin) }.pointerHoverIcon(PointerIcon.Hand).coverHover(pin.art).padding(start = 6.dp, end = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    pin.LibraryArtwork(Modifier.size(36.dp), corner = if (pin.circle) 36.dp else 9.dp)
-                    Spacer(Modifier.width(10.dp))
-                    Text(pin.title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            key(pin.kind, pin.id) {
+                val tint = spotlightTint(pin.art, pin.accent)
+                MenuBox(pin, actions, motion) {
+                    Row(
+                        Modifier.height(48.dp).widthIn(max = 240.dp).paperFrame(shape, { background(tint) }, fill = tint)
+                            .then(if (isSelected(pin)) Modifier.border(2.dp, colors.primary, paperSquare(shape)) else Modifier)
+                            .pressClickable { onOpen(pin) }.pointerHoverIcon(PointerIcon.Hand).coverHover(pin.art).padding(start = 6.dp, end = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        pin.LibraryArtwork(Modifier.size(36.dp), corner = if (pin.circle) 36.dp else 9.dp)
+                        Spacer(Modifier.width(10.dp))
+                        Text(pin.title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
             }
         }

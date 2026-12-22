@@ -44,6 +44,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -176,9 +177,9 @@ internal fun LibrarySpotlightAll(
         buildRows(state, LibraryFilter.PLAYLISTS, LibrarySort.RECENT, emptyList(), tree).filterNot { it.kind == "liked" }
     }
     val albums = remember(state.albums) {
-        state.albums.map { album -> albumRow(album).let { it.copy(subtitle = listOf(it.detail, album.artist).filter(String::isNotBlank).joinToString(" · ")) } }
+        state.albums.map { album -> albumRow(album).let { it.copy(subtitle = listOf(it.detail, album.artist).filter(String::isNotBlank).joinToString(" · ")) } }.distinctRows()
     }
-    val artists = remember(state.artists) { state.artists.map { artistRow(it, 0) } }
+    val artists = remember(state.artists) { state.artists.map { artistRow(it, 0) }.distinctRows() }
     val order = remember(playlists.size, albums.size, artists.size) { interleave(playlists.size, albums.size, artists.size) }
     val pinned = remember(pins) {
         pins.map { it.libraryRow() }
@@ -264,7 +265,7 @@ private fun Featured(liked: LibRow?, pins: List<LibRow>, width: Dp, compact: Boo
             val lineStart = beside + (i - beside) / perRow * perRow
             val slots = minOf(perRow, pins.size - lineStart)
             val cell = if (i < beside) headUnit else (width - CardGap * (slots - 1)) / slots
-            TintCard(pin, pinLabel, compact, actions, motion.width(slotWidth(cell))) { onOpen(pin) }
+            key(pin.kind, pin.id) { TintCard(pin, pinLabel, compact, actions, motion.width(slotWidth(cell))) { onOpen(pin) } }
         }
     }
 }

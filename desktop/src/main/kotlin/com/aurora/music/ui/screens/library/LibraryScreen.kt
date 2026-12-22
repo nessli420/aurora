@@ -245,6 +245,12 @@ internal class TableColumn(val label: String, val weight: Float = 0f, val width:
 
 internal fun LibRow.gridKey(index: Int): String = if (id.isBlank()) "$kind[$index]" else "$kind:$id"
 
+// a service can list an entry twice, and a lazy list crashes on a repeated key
+internal fun List<LibRow>.distinctRows(): List<LibRow> {
+    val seen = HashSet<String>()
+    return filterIndexed { i, row -> seen.add(row.gridKey(i)) }
+}
+
 internal fun likedRow(state: LibraryUiState) = LibRow(appString(R.string.text_liked_songs_58c3a9),
     if (state.likedSongCount > 0) appPlural(R.plurals.track_count, state.likedSongCount) else "", "", accentFor("liked"), state.likedId, "liked")
 
@@ -491,7 +497,7 @@ fun LibraryScreen(
                 onAddToQueue, onRemoveDownload, onOpenDetail, onEditTags, serverTagEditing,
             ) { collections ->
                 val rows = remember(collections) {
-                    collections.map { LibRow(it.title, it.offlineDetail(), it.coverUrl, it.accent, it.id, it.kind) }
+                    collections.map { LibRow(it.title, it.offlineDetail(), it.coverUrl, it.accent, it.id, it.kind) }.distinctRows()
                 }
                 RowsContent(rows, emptyList(), layout, cardMin, LibrarySort.ALPHABETICAL, bottom, actions, open)
             }
@@ -511,7 +517,8 @@ fun LibraryScreen(
                 } else if (rows.isEmpty()) {
                     EmptyHint(tabIcon(filter), appString(R.string.text_nothing_here_yet_e89225), appString(R.string.text_your_will_show_up_once_the_server_has_some_ced31f, (filter.label.lowercase())))
                 } else {
-                    key(filter, folder?.id) { Box(Modifier.fillMaxSize().screenEnter(folder?.id)) { RowsContent(rows, tableColumns(filter), layout, cardMin, sort, bottom, actions, open) } }
+                    // keyed rows would follow the first one into the middle of a new order
+                    key(filter, folder?.id, sort, followedOnly != null) { Box(Modifier.fillMaxSize().screenEnter(folder?.id)) { RowsContent(rows, tableColumns(filter), layout, cardMin, sort, bottom, actions, open) } }
                 }
             }
         }
@@ -829,7 +836,8 @@ private fun AllOverview(
 private fun LibShelf(rows: List<LibRow>, minWidth: Dp, actions: LibActions, onOpen: (LibRow) -> Unit) {
     val insets = LocalLibInsets.current
     AdaptiveShelf(rows, minItemWidth = minWidth, bleed = minOf(insets.start, insets.end)) { row, _ ->
-        LibCard(row, actions) { onOpen(row) }
+        // an open menu goes with its row instead of passing to the one that takes the place
+        key(row.kind, row.id) { LibCard(row, actions) { onOpen(row) } }
     }
 }
 
@@ -858,11 +866,13 @@ internal data class QuickTile(
     val row: LibRow? = null,
     val pinned: Boolean = false,
     val onClick: () -> Unit,
-)
+) {
+    val key: Any get() = row?.let { it.kind to it.id } ?: title
+}
 
 @Composable
 private fun QuickTiles(tiles: List<QuickTile>, actions: LibActions) =
-    QuickTileGrid(tiles.size) { index, modifier -> QuickTileCard(tiles[index], actions, modifier) }
+    QuickTileGrid(tiles.size) { index, modifier -> key(tiles[index].key) { QuickTileCard(tiles[index], actions, modifier) } }
 
 @Composable
 internal fun QuickTileGrid(
@@ -1135,7 +1145,7 @@ private fun RowsContent(
                         state = listState,
                         contentPadding = PaddingValues(start = rowStart, end = rowEnd, top = 4.dp, bottom = bottom),
                     ) {
-                        items(rows.size) { i -> LibListItem(rows[i], shown, actions, reveal) { onOpen(rows[i]) } }
+                        items(rows.size, key = { rows[it].gridKey(it) }) { i -> LibListItem(rows[i], shown, actions, reveal) { onOpen(rows[i]) } }
                     }
                     if (rail) {
                         AlphabetRail(
@@ -1334,7 +1344,7 @@ internal fun buildRows(state: LibraryUiState, filter: LibraryFilter, sort: Libra
         LibrarySort.MOST_PLAYED -> base.sortedByDescending { it.sortPlayCount }
         LibrarySort.RECENT -> base.sortedByDescending { it.sortRecencySec }
     }
-    if (filter != LibraryFilter.PLAYLISTS || folder != null) return sorted
+    if (filter != LibraryFilter.PLAYLISTS || folder != null) return sorted.distinctRows()
 
     // playlists tab keeps liked songs on top pinned entries stay deduped
     val pinned = pins.map { it.kind to it.id }.toSet()
@@ -1343,7 +1353,7 @@ internal fun buildRows(state: LibraryUiState, filter: LibraryFilter, sort: Libra
         appString(R.string.text_liked_songs_58c3a9), if (state.likedSongCount > 0) appString(R.string.playlist_track_count, appPlural(R.plurals.track_count, (state.likedSongCount))) else appString(R.string.text_playlist_cd95b4), "", accentFor("liked"), state.likedId, "liked",
         detail = appString(R.string.text_playlist_cd95b4), cells = listOf(state.likedSongCount.takeIf { it > 0 }?.toString().orEmpty()),
     )
-    return listOf(liked) + deduped
+    return (listOf(liked) + deduped).distinctRows()
 }
 
 @Composable
