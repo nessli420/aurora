@@ -48,55 +48,9 @@ class UsbAudioSink(
      *  audio engine is used. For HTTP URIs, this is null (ExoPlayer pipeline fallback). */
     private var currentTrackPath: String? = null
 
-    /** Clean up a finished native engine and apply deferred USB config.
-     *  @return true if an engine was cleaned up (caller should restart playback). */
-    @Synchronized
-    private fun cleanupFinishedEngine(): Boolean {
-        val engine = nativeEngine
-        if (engine != null && !engine.isRunning) {
-            engine.destroy()
-            nativeEngine = null
-            isNativeEngineActive = false
-            activeEnginePath = null
-            windowOffsetUs = -1L
-            usbStartMediaTimeNeedsInit = true
-            Log.i(TAG, "cleanupFinishedEngine: old engine cleared")
-
-            return true
-        }
-        return false
-    }
-
-    /** Creates a native engine if the USB stream is ready and no engine exists.
-     *  Replaces the streaming thread fallback if one was set up due to rate mismatch. */
-    @Synchronized
-    private fun createEngineIfNeeded() {
-        if (!config.nativeFlacEnabled || currentTrackPath?.endsWith(".flac", ignoreCase = true) != true) return
-        if (nativeEngine?.isRunning == true) return  // already running
-        val stream = usbAudioStream
-        if (stream != null && stream.isAlive) {
-            // Clean up dead engine if exists
-            val old = nativeEngine
-            if (old != null && !old.isRunning) {
-                old.destroy()
-                nativeEngine = null
-                activeEnginePath = null
-            }
-            if (nativeEngine == null) {
-                windowOffsetUs = -1L
-                usbStartMediaTimeNeedsInit = true
-                startNativeEngineIfFlac(stream)
-                // Engine starts paused with engineNeedsInitialSeek = true.
-                // Temporarily unblock LoadControl so ExoPlayer sends at least one
-                // handleBuffer — needed to capture presentationTimeUs and seek.
-                // Without this, the LoadControl blocks immediately and the engine
-                // stays paused forever (HTTP→local transition race).
-                if (nativeEngine != null) {
-                    isNativeEngineActive = false
-                }
-                Log.i(TAG, "createEngineIfNeeded: engine=${nativeEngine != null}")
-            }
-        }
+    /** The file to hand to the native engine, or null when ExoPlayer's decoder plays the song. */
+    private fun engineFile(): String? = currentTrackPath?.takeIf {
+        config.nativeFlacEnabled && UsbSinkRules.knowsFile(streamOffsetUs) && it.endsWith(".flac", ignoreCase = true)
     }
 
     private var usbAudioStream: UsbAudioStream? = null
@@ -297,6 +251,9 @@ class UsbAudioSink(
      *  Used to convert between ExoPlayer timeline and FLAC absolute position. */
     private var windowOffsetUs: Long = -1L
 
+    /** where the song that is arriving begins on exoplayer's clock */
+    private var streamOffsetUs: Long = C.TIME_UNSET
+
     /** True when the engine was just created and needs its first seek from handleBuffer.
      *  Prevents play() from resuming the engine before the correct position is known. */
     private var engineNeedsInitialSeek: Boolean = false
@@ -312,12 +269,8 @@ class UsbAudioSink(
     /** Tracks ExoPlayer's play/pause state so seek-while-paused doesn't auto-resume. */
     private var isPlaying = false
 
-    /** Deferred USB reconfiguration — applied after engine finishes playing. */
-    private var deferredRate: Int = 0
-    private var deferredChannels: Int = 0
-    private var deferredEncoding: Int = 0
-    private var hasDeferredConfig: Boolean = false
-    private data class PendingConfiguration(val format: Format, val bufferSize: Int, val channels: IntArray?)
+    /** [startUs]: first timestamp of a song that waits for the engine to finish */
+    private data class PendingConfiguration(val format: Format, val bufferSize: Int, val channels: IntArray?, var startUs: Long = C.TIME_UNSET)
     private var pendingConfiguration: PendingConfiguration? = null
     private var currentConfiguration: PendingConfiguration? = null
 
@@ -373,7 +326,19 @@ class UsbAudioSink(
 
 
     @Synchronized
+    override fun setOutputStreamOffsetUs(outputStreamOffsetUs: Long) {
+        streamOffsetUs = outputStreamOffsetUs
+        super.setOutputStreamOffsetUs(outputStreamOffsetUs)
+    }
+
+    @Synchronized
     override fun configure(inputFormat: Format, specifiedBufferSize: Int, outputChannels: IntArray?) {
+        if (nativeEngine != null && !engineLeft && usbFailure == null) {
+            // the engine reads its song by itself. the next one waits until the player has moved on
+            if (windowOffsetUs >= 0 && streamOffsetUs != windowOffsetUs)
+                pendingConfiguration = PendingConfiguration(inputFormat, specifiedBufferSize, outputChannels?.copyOf())
+            return
+        }
         if (nativeEngine == null && usbStreamingThread?.hasPendingData() == true && usbFailure == null) {
             pendingConfiguration = PendingConfiguration(inputFormat, specifiedBufferSize, outputChannels?.copyOf())
             usbStreamingThread?.endOfStream()
@@ -387,15 +352,6 @@ class UsbAudioSink(
         tapSampleRate = inputFormat.sampleRate
         tapChannelCount = inputFormat.channelCount
         handledEndOfStream = false
-        if (nativeEngine?.isRunning == true && currentTrackPath == activeEnginePath) {
-            if (inputFormat.sampleRate != currentSampleRate || inputFormat.channelCount != currentChannelCount || enc != configuredEncoding) {
-                deferredRate = inputFormat.sampleRate
-                deferredChannels = inputFormat.channelCount
-                deferredEncoding = enc
-                hasDeferredConfig = true
-            }
-            return
-        }
         if (nativeEngine != null && !releaseUsbStream()) return
         generation++
         usbFailure = null
@@ -421,6 +377,10 @@ class UsbAudioSink(
         checkUsbHealth()
         if (!settleUsbFailure()) return false
         pendingConfiguration?.let { next ->
+            if (nativeEngine != null && !engineLeft) {
+                next.startUs = presentationTimeUs
+                return false
+            }
             if (usbStreamingThread != null && usbStreamingThread?.isDrained() != true) return false
             pendingConfiguration = null
             configure(next.format, next.bufferSize, next.channels)
@@ -447,10 +407,8 @@ class UsbAudioSink(
                 usbStartMediaTimeNeedsInit = false
                 // Save window offset once per track (not reset by flush/seek).
                 // windowOffset = ExoPlayer timeline position of track start (position 0).
-                // On fresh start: initialPlayerPosition=0 → offset = pts (correct).
-                // On restore at 158s: initialPlayerPosition=158s → offset = pts - 158s (correct).
                 if (windowOffsetUs < 0) {
-                    windowOffsetUs = presentationTimeUs - initialPlayerPositionUs
+                    windowOffsetUs = UsbSinkRules.songStartUs(nativeEngine != null, streamOffsetUs, presentationTimeUs, initialPlayerPositionUs)
                 }
                 Log.i(TAG, "startMediaTimeUs=$usbStartMediaTimeUs windowOffset=$windowOffsetUs " +
                         "initialPos=${initialPlayerPositionUs / 1000}ms startFrames=$usbStartFrames")
@@ -548,6 +506,27 @@ class UsbAudioSink(
 
     private var engineEndNotified = false
 
+    /** the engine's song is over and the player is past it */
+    private var engineLeft = false
+
+    /** main thread: the last song has ended and nothing followed it */
+    private var stoppedAtEnd = false
+
+    private fun engineSongEnded(engine: NativeAudioEngine, player: Player) {
+        // a song the listener just picked, or one exoplayer went on to by itself, is not skipped
+        val onIt = synchronized(this) { if (nativeEngine !== engine) return; currentTrackPath == activeEnginePath }
+        if (onIt && UsbSinkRules.goOn(player, again = false) == UsbSinkRules.SongEnd.STOP) {
+            stoppedAtEnd = true
+            return
+        }
+        synchronized(this) {
+            if (nativeEngine !== engine) return
+            // exoplayer was past the song already and ignored the seek, so the song that waits may begin
+            engineLeft = true
+            isNativeEngineActive = false
+        }
+    }
+
     @Synchronized
     override fun getCurrentPositionUs(sourceEnded: Boolean): Long {
         checkUsbHealth()
@@ -563,13 +542,11 @@ class UsbAudioSink(
                 val token = generation
                 val player = attachedPlayer
                 Handler(Looper.getMainLooper()).post {
-                    if (!released && token == generation && nativeEngine === engine && engine.completed && attachedPlayer === player) {
-                        if (player?.hasNextMediaItem() == true) player.seekToNextMediaItem() else player?.pause()
-                    }
+                    if (!released && token == generation && player != null && attachedPlayer === player) engineSongEnded(engine, player)
                 }
             }
             val position = if (engine?.isCreated == true && windowOffsetUs >= 0) {
-                windowOffsetUs + engine.getPositionUs()
+                UsbSinkRules.heardUs(windowOffsetUs + engine.getPositionUs(), pendingConfiguration?.startUs ?: C.TIME_UNSET)
             } else {
                 if (usbStartMediaTimeNeedsInit) return AudioSink.CURRENT_POSITION_NOT_SET
                 val frames = (usbAudioStream?.telemetry?.completedFrames ?: 0L) - usbStartFrames
@@ -596,7 +573,8 @@ class UsbAudioSink(
     @Synchronized
     override fun hasPendingData(): Boolean {
         if (usbAudioStream != null) {
-            nativeEngine?.let { return it.isRunning || !it.completed && it.error == null }
+            // after the last song too: a player that is told otherwise waits for more, and fails after four seconds
+            nativeEngine?.let { return it.isRunning || it.error == null && !engineLeft }
             return usbStreamingThread?.hasPendingData() == true
         }
         return super.hasPendingData()
@@ -662,7 +640,8 @@ class UsbAudioSink(
     override fun flush() {
         super.flush()
         pendingNativeRecoveryUs = null
-        if (nativeEngine?.completed == true) {
+        // a song that was played to its end has closed the stream behind it
+        if (nativeEngine != null && usbAudioStream?.isAlive != true) {
             if (!releaseUsbStream()) return
             observedDecodedFormat?.let { configure(it, 0, null) }
         }
@@ -757,8 +736,8 @@ class UsbAudioSink(
         if (!releaseUsbStream()) return
         val info = usbAudioDevice.openDevice(device)
         if (info == null) { signalUsbFailure(usbAudioDevice.lastFailure ?: "The USB DAC could not be opened."); return }
-        val nativeFormat = flacFormat(currentTrackPath)?.takeIf { it[0] == sampleRate && it[1] == channelCount }
-        val format = usbAudioDevice.selectFormat(sampleRate, channelCount, nativeFormat?.get(2) ?: sourceBits)
+        val bits = flacFormat(engineFile())?.takeIf { it[0] == sampleRate && it[1] == channelCount }?.get(2) ?: sourceBits
+        val format = usbAudioDevice.selectFormat(sampleRate, channelCount, bits)
         if (format == null) {
             signalUsbFailure("The USB DAC does not support this PCM format."); return
         }
@@ -792,12 +771,8 @@ class UsbAudioSink(
     private fun startNativeEngineIfFlac(stream: UsbAudioStream) {
         if (nativeEngine != null) return  // already created (synchronized method)
 
-        // Stop existing streaming thread (mutually exclusive with native engine)
-        usbStreamingThread?.stop()
-        usbStreamingThread = null
-
-        val path = currentTrackPath
-        if (config.nativeFlacEnabled && path != null && path.lowercase().endsWith(".flac")) {
+        val path = engineFile()
+        if (path != null) {
             val engine = NativeAudioEngine()
             try {
                 val fd = android.os.ParcelFileDescriptor.open(
@@ -824,6 +799,7 @@ class UsbAudioSink(
                         isNativeEngineActive = true
                         engineNeedsInitialSeek = true
                         engineEndNotified = false
+                        engineLeft = false
                         activeEnginePath = path
                         trackBitDepth = engine.getBitsPerSample()
                         nativeSourceRate = engine.getSampleRate()
@@ -915,9 +891,9 @@ class UsbAudioSink(
      * Attach this sink to an ExoPlayer instance. Registers an internal
      * [Player.Listener] that handles:
      * - Extracting the file path from each [MediaItem]'s URI
-     * - Cleaning up finished native engines on track transitions
-     * - Creating new native engines for local FLAC files
-     * - Advancing to the next track when the native engine reaches EOF
+     * - Playing on when play is pressed after the last song has ended
+     *
+     * The player is also told to go on when the native engine reaches the end of a song.
      *
      * Must be called on the main thread, after [ExoPlayer.Builder.build].
      */
@@ -953,7 +929,18 @@ class UsbAudioSink(
     private var initialPlayerPositionUs: Long = 0L
 
     private inner class PlayerIntegrationListener : Player.Listener {
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            if (!playWhenReady || !stoppedAtEnd) return
+            stoppedAtEnd = false
+            attachedPlayer?.let { UsbSinkRules.goOn(it, again = true) }
+        }
+
+        override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
+            stoppedAtEnd = false
+        }
+
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            stoppedAtEnd = false
             synchronized(this@UsbAudioSink) {
             if (mediaItem == null) return
             currentMediaId = mediaItem.mediaId
@@ -969,32 +956,13 @@ class UsbAudioSink(
             Log.i(TAG, "onMediaItemTransition: reason=$reason initialPlayerPos=${initialPlayerPositionUs / 1000}ms")
 
             val uri = mediaItem.localConfiguration?.uri
-
-            // 1. Clean up finished engine from previous track
-            val engineFinished = cleanupFinishedEngine()
-
-            // 2. Resolve file path from URI
             val resolvedPath = resolveTrackPath(uri)
             currentTrackPath = resolvedPath
-            if (hasDeferredConfig && nativeEngine == null) {
-                hasDeferredConfig = false
-                configureUsbBitPerfect(deferredRate, deferredChannels, deferredEncoding)
-            }
             Log.i(TAG, "onMediaItemTransition: scheme=${uri?.scheme} local=${resolvedPath != null}")
 
             // A non-FLAC incoming track will never create a native engine to consume a pending crossfade
             // tail, so drop it now rather than letting it linger and attach to some later FLAC track.
             if (resolvedPath == null || !resolvedPath.lowercase().endsWith(".flac")) clearPendingTail()
-
-            // 3. Create engine if local FLAC
-            if (resolvedPath != null) {
-                createEngineIfNeeded()
-            }
-
-            // 4. If previous engine finished, reset position for new track
-            if (engineFinished) {
-                attachedPlayer?.seekTo(0)
-            }
             }
         }
     }
