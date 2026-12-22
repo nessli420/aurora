@@ -9,7 +9,6 @@ import org.jaudiotagger.tag.id3.framebody.FrameBodySYLT
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
-import java.nio.charset.Charset
 import java.nio.charset.CodingErrorAction
 import java.util.logging.Level
 import java.util.logging.Logger
@@ -107,7 +106,7 @@ object FileLyrics {
         else -> try {
             Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes)).toString()
         } catch (_: CharacterCodingException) {
-            String(bytes, Charset.forName("windows-1252"))
+            legacyText(bytes)
         }
     }
 }

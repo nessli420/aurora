@@ -3,7 +3,6 @@ package com.aurora.music.data
 import com.aurora.music.model.Song
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
-import java.nio.charset.Charset
 import java.nio.charset.CodingErrorAction
 import java.util.Locale
 import java.util.UUID
@@ -102,7 +101,7 @@ object CueSheets {
         return sheet.copy(tracks = tracks.filter { it.startMs >= 0 })
     }
 
-    // utf-8 when it decodes cleanly, otherwise the windows codepage most rippers wrote
+    // utf-8 when it decodes cleanly, otherwise the windows code page a ripper wrote
     fun decode(bytes: ByteArray): String {
         if (bytes.size >= 3 && bytes[0] == 0xEF.toByte() && bytes[1] == 0xBB.toByte() && bytes[2] == 0xBF.toByte())
             return String(bytes, 3, bytes.size - 3, Charsets.UTF_8)
@@ -112,7 +111,7 @@ object CueSheets {
             Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
                 .onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes)).toString()
         } catch (_: CharacterCodingException) {
-            String(bytes, runCatching { Charset.forName("windows-1252") }.getOrDefault(Charsets.ISO_8859_1))
+            legacyText(bytes)
         }
     }
 
@@ -144,10 +143,12 @@ object CueSheets {
         val sameAlbum = sheet.title.isBlank() || sheet.title.equals(whole.album, ignoreCase = true)
         val albumId = if (sameAlbum) whole.albumId
             else "local-cue-album-" + UUID.nameUUIDFromBytes("$dir\u0000${sheet.title.lowercase(Locale.ROOT)}".toByteArray(Charsets.UTF_8))
+        val numbers = HashSet<Int>()
         return tracks.mapIndexedNotNull { index, track ->
             if (lengthMs > 0 && track.startMs >= lengthMs) return@mapIndexedNotNull null
             val end = tracks.getOrNull(index + 1)?.startMs
-            val id = "${whole.id}-cue-${track.number}"
+            // a sheet for two discs can start over at 1
+            val id = "${whole.id}-cue-${track.number}" + if (numbers.add(track.number)) "" else "-${index + 1}"
             val song = whole.copy(
                 id = id,
                 title = track.title.ifBlank { "Track ${track.number}" },

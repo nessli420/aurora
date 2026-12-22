@@ -1,6 +1,7 @@
 package com.aurora.music.data
 
 import com.aurora.music.model.Song
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -84,6 +85,40 @@ class CueSheetTest {
         val bytes = "TITLE \"Caf\u00e9\"".toByteArray(charset("windows-1252"))
         assertEquals("Caf\u00e9", CueSheets.parse(bytes).title)
         assertEquals("Caf\u00e9", CueSheets.parse("\uFEFFTITLE \"Caf\u00e9\"".toByteArray()).title)
+    }
+
+    @Test fun oldSheetsReadInTheCodePageOfTheAppsLanguage() {
+        for ((language, page, text) in listOf(
+            Triple("ru", "windows-1251", "\u041f\u043e\u0441\u043b\u0435\u0434\u043d\u0438\u0439 \u0433\u0435\u0440\u043e\u0439"),
+            Triple("pl", "windows-1250", "\u017b\u00f3\u0142\u0107"),
+            Triple("tr", "windows-1254", "\u015eark\u0131"),
+            Triple("ja", "windows-31j", "\u590f\u306e\u6b4c"),
+            Triple("ko", "x-windows-949", "\ub178\ub798"),
+            Triple("zh-CN", "GB18030", "\u6b4c\u66f2"),
+            Triple("zh-TW", "Big5", "\u6b4c\u66f2"),
+            Triple("de", "windows-1252", "Gr\u00fc\u00dfe"),
+        )) assertEquals(language, text, legacyText(text.toByteArray(charset(page)), Locale.forLanguageTag(language)))
+        // no japanese text ends in the middle of a character, so this one comes from somewhere else
+        assertEquals("Caf\u00e9", legacyText("Caf\u00e9".toByteArray(charset("windows-1252")), Locale.JAPANESE))
+    }
+
+    @Test fun aSheetThatStartsOverAtTrackOneKeepsItsTracksApart() {
+        val twice = """
+            FILE "whole.flac" WAVE
+              TRACK 01 AUDIO
+                TITLE "One"
+                INDEX 01 00:00:00
+              TRACK 02 AUDIO
+                TITLE "Two"
+                INDEX 01 01:00:00
+              TRACK 01 AUDIO
+                TITLE "Three"
+                INDEX 01 02:00:00
+        """.trimIndent()
+        val songs = listOf(whole.copy(path = "/m/a/whole.flac"))
+        val parts = CueSheets.split(songs, mapOf(CueSheets.dirKey("/m/a") to listOf(CueSheets.parse(twice))))
+        assertEquals(listOf("One", "Two", "Three"), parts.map { it.song.title })
+        assertEquals(listOf("${whole.id}-cue-1", "${whole.id}-cue-2", "${whole.id}-cue-1-3"), parts.map { it.song.id })
     }
 
     @Test fun clipUrlsRoundTripAndPlainUrlsAreNotClips() {

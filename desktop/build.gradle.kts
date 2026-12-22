@@ -203,6 +203,8 @@ compose.desktop {
             modules("java.instrument", "java.management", "java.naming", "java.net.http", "java.sql", "jdk.crypto.ec", "jdk.dynalink", "jdk.httpserver", "jdk.localedata", "jdk.unsupported")
             if (hostWindows) modules("jdk.accessibility")
             if (hostLinux) modules("jdk.security.auth")
+            // old cue sheets and lyrics in japanese, chinese or korean. on windows the base module has these
+            if (!hostWindows) modules("jdk.charsets")
             // reads the certificates installed in windows, see SystemCertificates
             if (hostWindows) modules("jdk.crypto.mscapi")
             windows {
