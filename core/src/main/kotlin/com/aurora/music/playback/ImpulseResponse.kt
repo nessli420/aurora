@@ -2,10 +2,12 @@ package com.aurora.music.playback
 
 import com.aurora.music.playback.engine.BandlimitedResampler
 import com.aurora.music.playback.engine.PrecisionConvolver
+import com.aurora.music.playback.engine.PrecisionFft
 import com.aurora.music.playback.engine.SamplePrecision
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import kotlin.math.sqrt
 
 /** Float-array construction stays compatible; WAV decoding retains its original PCM precision. */
 class ImpulseResponse private constructor(
@@ -36,21 +38,43 @@ class ImpulseResponse private constructor(
     else if (sourceChannels == 1) listOf(preciseLeft) else listOf(preciseLeft, preciseRight)
 
     private val preparedRates = LinkedHashMap<Int, List<DoubleArray>>()
+    private val gains = HashMap<Int, DoubleArray>()
 
-    fun createConvolver(rate: Int, blockSize: Int = 1024): PrecisionConvolver {
-        val channels = synchronized(preparedRates) {
-            preparedRates[rate] ?: matrixChannels().map {
-                BandlimitedResampler.resampleImpulse(it, sampleRate, rate)
-            }.also { prepared ->
-                preparedRates[rate] = prepared
-                while (preparedRates.size > 1 && (preparedRates.size > 3 ||
-                        preparedRates.values.sumOf { paths -> paths.sumOf { it.size.toLong() * 8 } } > 8L * 1024 * 1024)) {
-                    preparedRates.remove(preparedRates.keys.first())
-                }
+    private fun preparedAt(rate: Int): List<DoubleArray> = synchronized(preparedRates) {
+        preparedRates[rate] ?: matrixChannels().map {
+            BandlimitedResampler.resampleImpulse(it, sampleRate, rate)
+        }.also { prepared ->
+            preparedRates[rate] = prepared
+            while (preparedRates.size > 1 && (preparedRates.size > 3 ||
+                    preparedRates.values.sumOf { paths -> paths.sumOf { it.size.toLong() * 8 } } > 8L * 1024 * 1024)) {
+                preparedRates.remove(preparedRates.keys.first())
             }
         }
+    }
+
+    fun createConvolver(rate: Int, blockSize: Int = 1024): PrecisionConvolver {
+        val channels = preparedAt(rate)
         return PrecisionConvolver(channels.first(), channels.last(), blockSize,
             if (trueStereo) channels[1] else null, if (trueStereo) channels[2] else null)
+    }
+
+    /** the most that a steady tone can gain on its way to the left and to the right output. */
+    internal fun peakGains(rate: Int): DoubleArray = synchronized(gains) {
+        gains.getOrPut(rate) {
+            val paths = preparedAt(rate)
+            // twice the length finds the top between two bins to within a decibel
+            var size = 65_536
+            while (size < paths.maxOf { it.size } * 2) size *= 2
+            val fft = PrecisionFft(size)
+            val peaks = paths.map { path ->
+                val real = path.copyOf(size); val imaginary = DoubleArray(size)
+                fft.transform(real, imaginary, false)
+                var most = 0.0
+                for (bin in 0..size / 2) most = maxOf(most, real[bin] * real[bin] + imaginary[bin] * imaginary[bin])
+                sqrt(most)
+            }
+            if (trueStereo) doubleArrayOf(peaks[0] + peaks[2], peaks[3] + peaks[1]) else doubleArrayOf(peaks.first(), peaks.last())
+        }
     }
 
     companion object {

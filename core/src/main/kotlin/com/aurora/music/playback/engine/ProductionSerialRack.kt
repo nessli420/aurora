@@ -264,9 +264,5 @@ class ProductionSerialRack private constructor(
         }
 
         private fun convolver(impulse: ImpulseResponse, rate: Int): PrecisionConvolver = impulse.createConvolver(rate, OUTPUT_FRAMES)
-
-        internal fun resample(source: DoubleArray, sourceRate: Int, targetRate: Int): DoubleArray =
-            BandlimitedResampler.resampleImpulse(source, sourceRate, targetRate)
-
     }
 }

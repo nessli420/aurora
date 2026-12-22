@@ -30,6 +30,26 @@ class RackHeadroomTest {
         assertEquals(0.0, RackHeadroomAnalyzer.analyze(bypass, 48_000, impulse).attenuationDb, 0.0)
     }
 
+    @Test fun aRoomImpulseCostsNoMoreThanItsLoudestTone() {
+        val random = java.util.Random(7)
+        fun room() = FloatArray(48_000) { (random.nextGaussian() * exp(-6.9 * it / 48_000)).toFloat() }
+        fun loudest(taps: FloatArray): DoubleArray {
+            val real = DoubleArray(262_144) { taps.getOrElse(it) { 0f }.toDouble() }; val imaginary = DoubleArray(262_144)
+            PrecisionFft(262_144).transform(real, imaginary, false)
+            return DoubleArray(131_073) { hypot(real[it], imaginary[it]) }
+        }
+        val left = room(); val right = room()
+        val impulse = ImpulseResponse(left, right, 48_000)
+        val expected = 20 * log10(max(loudest(left).max(), loudest(right).max()))
+        val stage = node(RackNodeKind.CONVOLUTION)
+        val estimate = RackHeadroomAnalyzer.analyze(rack(stage), 48_000, impulse)
+        assertEquals(-expected - 1, estimate.attenuationDb, .5)
+        // the same room from the library, by itself and behind other stages
+        val library = stage.copy(impulseId = "room")
+        assertEquals(estimate.attenuationDb, RackHeadroomAnalyzer.analyze(rack(library), 48_000, null, mapOf("room" to impulse)).attenuationDb, 1e-9)
+        assertEquals(estimate.attenuationDb - 6, RackHeadroomAnalyzer.analyze(rack(node(RackNodeKind.GAIN, AudioPrefs(dspPreampDb = 6f)), stage), 48_000, impulse).attenuationDb, 1e-6)
+    }
+
     @Test fun highQBoostCompensationMatchesProcessedToneAtBothRates() {
         for (rate in listOf(48_000, 96_000)) {
             val eq = node(RackNodeKind.EQ, AudioPrefs(dspGraphicBands = emptyList(), dspParametric = listOf(ParamBand(3000f, 12f, 40f))))

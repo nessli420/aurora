@@ -12,7 +12,7 @@ data class RackHeadroom(val sampleRate: Int, val estimatedBoostDb: Double, val a
     val gain: Double get() = 10.0.pow(attenuationDb / 20.0)
     fun description(): String = if (gain == 0.0) "Auto headroom muted · Excessive gain" else java.lang.String.format(java.util.Locale.ROOT,
         "Auto headroom %.1f dB at %.1f kHz%s", attenuationDb, sampleRate / 1000.0,
-        if (nonlinear) " · Linear estimate; nonlinear stages excluded" else if (firBound) " · Conservative FIR bound" else " · Linear estimate")
+        if (nonlinear) " · Linear estimate; nonlinear stages excluded" else if (firBound) " · Linear estimate with the impulse response" else " · Linear estimate")
 }
 
 object RackHeadroomAnalyzer {
@@ -45,8 +45,7 @@ object RackHeadroomAnalyzer {
                 }
             }
         } }
-        val firL = impulse?.let { ProductionSerialRack.resample(it.preciseLeft, it.sampleRate, rate).sumOf(::abs) + (it.preciseRightToLeft?.let { cross -> ProductionSerialRack.resample(cross, it.sampleRate, rate).sumOf(::abs) } ?: 0.0) } ?: 1.0
-        val firR = impulse?.let { ProductionSerialRack.resample(it.preciseRight, it.sampleRate, rate).sumOf(::abs) + (it.preciseLeftToRight?.let { cross -> ProductionSerialRack.resample(cross, it.sampleRate, rate).sumOf(::abs) } ?: 0.0) } ?: 1.0
+        val fir = impulse?.takeIf { active.any { it.kind == RackNodeKind.CONVOLUTION } }?.peakGains(rate)
         var maximumLog = Double.NEGATIVE_INFINITY
         for (frequency in frequencies) {
             val w = 2 * PI * frequency / rate
@@ -62,10 +61,10 @@ object RackHeadroomAnalyzer {
                         if (node.eqChannel != RackEqChannel.RIGHT) ll = response
                         if (node.eqChannel != RackEqChannel.LEFT) rr = response
                     }
-                    RackNodeKind.CONVOLUTION -> if (impulse != null) {
+                    RackNodeKind.CONVOLUTION -> if (fir != null) {
                         val makeup = 10.0.pow(node.audio.dspConvMakeupDb / 20.0)
-                        ll = 1 - wet + wet * makeup * firL
-                        rr = 1 - wet + wet * makeup * firR
+                        ll = 1 - wet + wet * makeup * fir[0]
+                        rr = 1 - wet + wet * makeup * fir[1]
                     }
                     else -> {
                         val gain = if (eq.isEmpty()) 1.0 else response(eq, w, 1.0)
@@ -101,7 +100,7 @@ object RackHeadroomAnalyzer {
         val nonlinear = active.any { it.kind == RackNodeKind.SATURATION && it.audio.dspSaturation > 0 ||
             it.kind == RackNodeKind.LEGACY_DSP && it.audio.dspSaturation > 0 }
         return RackHeadroom(rate, boost, if (boost > .001) -boost - 1.0 else 0.0,
-            nonlinear, impulse != null && active.any { it.kind == RackNodeKind.CONVOLUTION })
+            nonlinear, fir != null)
     }
 
     private fun graphBound(rack: ProcessingRack, rate: Int, shared: ImpulseResponse?, impulses: Map<String, ImpulseResponse>): RackHeadroom {
