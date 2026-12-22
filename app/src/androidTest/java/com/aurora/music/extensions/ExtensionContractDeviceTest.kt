@@ -227,10 +227,15 @@ class ExtensionContractDeviceTest {
             withTimeout(3_000) { isolated.entries.first { entries -> entries.any { it.component == component && it.enabled } } }
             val started = SystemClock.elapsedRealtime()
             val resolved = isolated.resolve(Uri.parse(songs.single().streamUrl))
-            assertTrue(SystemClock.elapsedRealtime() - started in 4_000..8_000)
+            // a song of the saved list doesn't wait for an extension that hangs
+            assertTrue(SystemClock.elapsedRealtime() - started < 2_000)
             requireNotNull(context.contentResolver.openInputStream(resolved)).use { input ->
                 assertEquals('R'.code, input.read())
             }
+            assertEquals(0, bindings.get())
+            val asked = SystemClock.elapsedRealtime()
+            assertEquals(songs, isolated.backend(session).allSongs())
+            assertTrue(SystemClock.elapsedRealtime() - asked in 4_000..8_000)
             assertEquals(1, bindings.get())
             assertEquals(bindings.get(), unbindings.get())
             try {

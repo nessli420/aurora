@@ -67,7 +67,22 @@ class ExtensionRaceDeviceTest {
         }
     }
 
-    @Test fun disablingDuringRefreshCannotResolveTheCachedFile() = runBlocking {
+    @Test fun aDisabledExtensionCannotPlayFromTheSavedList() = runBlocking {
+        val gate = DelayedConnectionContext(context)
+        val isolated = newManager(gate)
+        awaitEnabled(isolated)
+        // a song of the saved list needs no answer from the extension
+        assertEquals("content", withContext(Dispatchers.IO) { isolated.resolve(sentinel) }.scheme)
+        seeded.setEnabled(component, false).getOrThrow()
+        withTimeout(3_000) { isolated.entries.first { entries -> entries.any { it.component == component && !it.enabled } } }
+        val resolved = withContext(Dispatchers.IO) { runCatching { isolated.resolve(sentinel) } }
+        assertTrue("Revocation must win over the saved list", resolved.exceptionOrNull() is IllegalArgumentException)
+        assertEquals(0, gate.bindings.get())
+    }
+
+    @Test fun disablingDuringRefreshCannotResolveTheSong() = runBlocking {
+        // without a saved list the song has to wait for the extension
+        File(context.filesDir, "extension-index/${ExtensionManager.key(component)}.json").delete()
         val gate = DelayedConnectionContext(context)
         val isolated = newManager(gate)
         awaitEnabled(isolated)
@@ -78,11 +93,10 @@ class ExtensionRaceDeviceTest {
             withTimeout(3_000) { isolated.entries.first { entries -> entries.any { it.component == component && !it.enabled } } }
             gate.release()
             val resolved = withTimeout(3_000) { result.await() }
-            assertTrue("Revocation must win over the cached fallback", resolved.isFailure)
-            assertTrue(resolved.exceptionOrNull() is IllegalArgumentException)
+            assertTrue("Revocation must win over the answer", resolved.isFailure)
             assertEquals(1, gate.bindings.get())
             assertEquals(1, gate.unbindings.get())
-            assertEquals(1, isolated.loadTracks(component).size)
+            assertTrue("A refused list is not kept", isolated.loadTracks(component).isEmpty())
         } finally { gate.release(); result.cancelAndJoin() }
     }
 
