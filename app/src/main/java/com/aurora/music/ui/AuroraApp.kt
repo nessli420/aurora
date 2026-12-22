@@ -790,7 +790,7 @@ fun AuroraApp() {
 
     val detailContent: @Composable (SongFocus?, String, String, DetailViewModel, androidx.compose.foundation.layout.PaddingValues, () -> Unit, (String, String) -> Unit) -> Unit =
         { focus, kind, id, detailVM, padding, onBack, onOpen ->
-            androidx.compose.runtime.LaunchedEffect(kind, id) { detailVM.load(kind, id) }
+            androidx.compose.runtime.LaunchedEffect(kind, id, accountEpoch) { detailVM.load(kind, id) }
             val detailState by detailVM.state.collectAsStateWithLifecycle()
             val account = remember(session) { session?.accountKey() }
             val autoDownloadKey = if (kind == "playlist" && account != null && !onlyDevice && sessionReady == true &&
@@ -1528,7 +1528,7 @@ fun AuroraApp() {
                         if (showImport) com.aurora.music.ui.screens.library.ImportPlaylistSheet(container.playlistImporter,
                             onOpen = { id -> navController.navigate(Routes.detail("playlist", id)) },
                             onImported = { libraryVM.load() }, onDismiss = { showImport = false })
-                        var librarySelection by rememberSaveable { mutableStateOf<String?>(null) }
+                        var librarySelection by androidx.compose.runtime.key(session?.accountKey()) { rememberSaveable { mutableStateOf<String?>(null) } }
                         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
                         val split = rail && maxWidth >= 960.dp
                         BackHandler(enabled = split && librarySelection != null) { librarySelection = null }

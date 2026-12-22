@@ -66,7 +66,8 @@ class DetailViewModel(private val container: DesktopContainer) : ViewModel() {
     }
 
     fun load(kind: String, id: String) {
-        val key = "$kind/$id"
+        // another account can have something else under the same id
+        val key = "${container.accountEpoch.value}/$kind/$id"
         if (key == loadedKey) return
         loadedKey = key
         fetch(kind, id)

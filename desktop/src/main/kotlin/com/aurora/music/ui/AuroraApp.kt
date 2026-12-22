@@ -801,7 +801,7 @@ private fun Shell(
 
     val detailContent: @Composable (SongFocus?, String, String, DetailViewModel, PaddingValues, () -> Unit, (String, String) -> Unit, (() -> Unit)?) -> Unit =
         { focus, kind, id, detailVM, padding, onBack, onOpen, onExpand ->
-            LaunchedEffect(kind, id) { detailVM.load(kind, id) }
+            LaunchedEffect(kind, id, accountEpoch) { detailVM.load(kind, id) }
             val detailState by detailVM.state.collectAsStateWithLifecycle()
             val account = remember(session) { session?.accountKey() }
             val playlist = if (kind == "playlist" && account != null && !onlyDevice && sessionReady == true &&
@@ -1467,7 +1467,7 @@ private fun Shell(
                                 LaunchedEffect(libraryVM) { if (!visited) { visited = true; libraryVM.refreshIfStale() } }
                                 val libraryState by libraryVM.state.collectAsStateWithLifecycle()
                                 LaunchedEffect(libraryState.songs.size) { player.checkLikedList(libraryState.songs) }
-                                var librarySelection by rememberSaveable { mutableStateOf<String?>(null) }
+                                var librarySelection by androidx.compose.runtime.key(session?.accountKey()) { rememberSaveable { mutableStateOf<String?>(null) } }
                                 if (showImport) com.aurora.music.ui.screens.library.ImportPlaylistDialog(container.playlistImporter,
                                     onOpen = { id -> openDetail("playlist", id) },
                                     onImported = { libraryVM.load(); playlistsVersion++ }, onDismiss = { showImport = false })
