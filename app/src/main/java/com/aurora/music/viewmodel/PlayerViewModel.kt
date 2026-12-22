@@ -78,6 +78,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import com.aurora.music.playback.network.problem
 import com.aurora.music.playback.network.queueLimit
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -1064,21 +1065,23 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         return true
     }
 
-    fun playAll(songs: List<Song>, startIndex: Int = 0, collection: PlaybackCollectionIdentity? = null, origin: String? = null, resumeWholeItem: Boolean = false) {
+    // [later] only follows on another device, a queue here is filled up by whoever starts it
+    fun playAll(songs: List<Song>, startIndex: Int = 0, collection: PlaybackCollectionIdentity? = null, origin: String? = null,
+        resumeWholeItem: Boolean = false, later: Flow<List<Song>>? = null) {
         val picked = songs.getOrNull(startIndex)
         // a lone song is an explicit pick and plays even when hidden
         val kept = if (songs.size > 1) container.repository.visible(songs) else songs
-        if (kept.size != songs.size) return playAll(kept, kept.indexOfFirst { it === picked }.coerceAtLeast(0), collection, origin, resumeWholeItem)
+        if (kept.size != songs.size) return playAll(kept, kept.indexOfFirst { it === picked }.coerceAtLeast(0), collection, origin, resumeWholeItem, later)
         cancelMediaSearch()
         starts.next()
-        if (leaveMixThen { playAll(songs, startIndex, collection, origin, resumeWholeItem) }) return
+        if (leaveMixThen { playAll(songs, startIndex, collection, origin, resumeWholeItem, later) }) return
         val c = controller ?: return
         if (songs.isEmpty()) return
         aiDj.replacedBy(songs)
         container.haptic()
         remoteSession?.let { remote ->
             val start = SpokenPlayback.queueStart(songs, startIndex.coerceIn(0, songs.lastIndex), resumeWholeItem, container.resumePoints, playbackPrefs)
-            return remote.playCollection(songs, start.index, shuffle = false, positionMs = start.positionMs)
+            return remote.playCollection(songs, start.index, shuffle = false, positionMs = start.positionMs, rest = later)
         }
         rememberReplacedQueue(c)
         smartShuffle = false
@@ -1343,14 +1346,15 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         cancelMediaSearch()
         starts.next()
         if (leaveMixThen { playSongs(library, picked, shuffle) }) return
-        // another device takes no songs later on
+        // another device gets them from [others], and mixes them itself
         val rest = library.rest?.takeIf { remoteSession == null }
+        val later = if (rest == null) library.others(container.repository) else null
         // only a few up front, so the shuffle still mixes the whole library
         val first = if (shuffle && rest != null) container.repository.visible(library.songs).shuffled().take(SHUFFLE_START) else library.songs
         val index = picked?.let { song -> first.indexOfFirst { it.id == song.id } } ?: 0
         if (picked != null && index < 0) return play(picked)
         val replaced = queueToken
-        if (shuffle) shufflePlay(first) else playAll(first, index)
+        if (shuffle) shufflePlay(first, null, null, null, smartShuffle, later) else playAll(first, index, later = later)
         if (rest != null && queueToken != replaced) appendLater(first, shuffle) { rest().ifEmpty { library.songs } }
     }
 
@@ -1462,16 +1466,17 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     fun shufflePlay(songs: List<Song>, collection: PlaybackCollectionIdentity? = null, origin: String? = null) =
         shufflePlay(songs, collection, origin, null, smartShuffle)
 
-    private fun shufflePlay(songs: List<Song>, collection: PlaybackCollectionIdentity?, origin: String?, picked: Song?, smart: Boolean) {
+    private fun shufflePlay(songs: List<Song>, collection: PlaybackCollectionIdentity?, origin: String?, picked: Song?, smart: Boolean,
+        later: Flow<List<Song>>? = null) {
         val kept = container.repository.visible(songs)
-        if (kept.size != songs.size) return shufflePlay(kept, collection, origin, picked, smart)
+        if (kept.size != songs.size) return shufflePlay(kept, collection, origin, picked, smart, later)
         cancelMediaSearch()
         starts.next()
-        if (leaveMixThen { shufflePlay(songs, collection, origin, picked, smart) }) return
+        if (leaveMixThen { shufflePlay(songs, collection, origin, picked, smart, later) }) return
         val c = controller ?: return
         if (songs.isEmpty()) return
         aiDj.replacedBy(songs)
-        remoteSession?.let { return it.playCollection(songs, null, shuffle = true) }
+        remoteSession?.let { return it.playCollection(songs, null, shuffle = true, rest = later) }
         rememberReplacedQueue(c)
         playingAccountKey = container.currentAccountKey()
         val contextual = songs.map { container.withDownload(it).copy(playbackCollection = collection) }

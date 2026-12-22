@@ -3,12 +3,15 @@ package com.aurora.music.viewmodel
 import com.aurora.music.data.ALL_LIBRARY_VIEW
 import com.aurora.music.data.LibraryViewChoice
 import com.aurora.music.data.LibraryWalk
+import com.aurora.music.data.MusicRepository
 import com.aurora.music.data.PlaylistFolder
 import com.aurora.music.data.SpokenShelves
 import com.aurora.music.model.Album
 import com.aurora.music.model.Artist
 import com.aurora.music.model.Playlist
 import com.aurora.music.model.Song
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 
 data class LibraryLists(
     val loading: Boolean = true,
@@ -52,4 +55,12 @@ data class LibraryLists(
 }
 
 // songs that can play now, and a way to the others while the library is still being read
-class SongQueue(val songs: List<Song>, val rest: (suspend () -> List<Song>)? = null)
+class SongQueue(val songs: List<Song>, val rest: (suspend () -> List<Song>)? = null) {
+    // what follows [songs] on another device, null when that is all
+    fun others(repository: MusicRepository): Flow<List<Song>>? = rest?.let { rest ->
+        flow {
+            val have = songs.mapTo(HashSet()) { it.id }
+            emit(repository.visible(rest().filter { it.id.isNotEmpty() && it.id !in have }))
+        }
+    }
+}

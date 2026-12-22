@@ -6,6 +6,7 @@ import com.aurora.music.data.MusicRepository
 import com.aurora.music.desktop.player.song
 import com.aurora.music.playback.network.endpoint.ConnectSession
 import com.aurora.music.playback.network.endpoint.PairedRenderer
+import com.aurora.music.viewmodel.SongQueue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import org.junit.Assert.assertFalse
@@ -33,6 +34,7 @@ class RemotePlayerControllerTest {
                 assertTrue(counts { player.playAll(songs) })
                 assertTrue(counts { player.playCollection("album", "a", songs, 1, songs.size, CollectionShuffle.OFF) })
                 assertTrue(counts { player.shufflePlay(songs) })
+                assertTrue(counts { player.playSongs(SongQueue(songs), songs[1]) })
                 assertTrue(counts { player.jumpTo(1) })
                 assertFalse(counts { player.next() })
                 assertFalse(counts { player.togglePlay() })

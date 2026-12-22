@@ -1,6 +1,11 @@
 package com.aurora.music.playback.network.endpoint
 
+import com.aurora.music.data.DownloadManager
+import com.aurora.music.data.HiddenSong
+import com.aurora.music.data.HiddenSongs
+import com.aurora.music.data.MusicRepository
 import com.aurora.music.model.Song
+import com.aurora.music.viewmodel.SongQueue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -15,6 +20,7 @@ import kotlinx.coroutines.withTimeout
 import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.HeldCertificate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 

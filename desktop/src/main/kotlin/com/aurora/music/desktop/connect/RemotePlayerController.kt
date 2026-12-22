@@ -17,6 +17,7 @@ import com.aurora.music.playback.network.endpoint.ConnectCommand
 import com.aurora.music.playback.network.endpoint.ConnectSession
 import com.aurora.music.playback.network.endpoint.ConnectStatus
 import com.aurora.music.playback.network.endpoint.ConnectTrack
+import com.aurora.music.viewmodel.SongQueue
 import com.aurora.music.viewmodel.Starts
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -135,6 +136,13 @@ internal class RemotePlayerController(
     override fun shufflePlay(songs: List<Song>, collection: PlaybackCollectionIdentity?) {
         starts.next()
         session.playCollection(songs, null, shuffle = true)
+    }
+    override fun playSongs(library: SongQueue, picked: Song?, shuffle: Boolean) {
+        val songs = repository.visible(library.songs)
+        val index = picked?.let { song -> songs.indexOfFirst { it.id == song.id } }
+        if (picked != null && index == -1) return play(picked)
+        starts.next()
+        session.playCollection(songs, index, shuffle, rest = library.others(repository))
     }
     override fun startSonicRadio(seed: Song, onResult: (String) -> Unit) = Unit
     override fun startAutoDj(seed: Song, onResult: (String) -> Unit) = Unit
