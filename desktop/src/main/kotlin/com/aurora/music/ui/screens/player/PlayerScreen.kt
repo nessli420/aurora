@@ -2,6 +2,7 @@ package com.aurora.music.ui.screens.player
 
 import com.aurora.music.data.isRadio
 import com.aurora.music.ui.playing.ChapterDialog
+import com.aurora.music.ui.playing.CommentWriter
 import com.aurora.music.data.SpokenPlayback
 import com.aurora.music.data.SpokenSeek
 import com.aurora.music.ui.theme.Motion
@@ -220,6 +221,7 @@ fun PlayerScreen(
     onImmersiveLyrics: (Boolean) -> Unit = {},
     fullscreen: Boolean = false,
     onFullscreenChange: (Boolean) -> Unit = {},
+    commentWriter: CommentWriter = rememberCommentWriter(),
     volume: Float = LocalPlayer.current.volume.collectAsState().value,
     onVolumeChange: (Float) -> Unit = LocalPlayer.current::setVolume,
     onToggleMute: () -> Unit = LocalPlayer.current::toggleMute,
@@ -763,8 +765,14 @@ fun PlayerScreen(
         val immersive by rememberUpdatedState(onImmersiveLyrics)
         val takesScreen = showLyrics || fullscreenActive
         LaunchedEffect(takesScreen) { immersive(takesScreen) }
-        if (showComments && comments.sources.isNotEmpty()) CommentsSheet(comments, playerAccent, state.positionSec, state.durationSec, focusComment,
-            onSeek = onSeek, onDismiss = { showComments = false; focusComment = null }, onPick = { focusComment = null })
+        val closeComments = { showComments = false; focusComment = null }
+        if (showComments) {
+            // a comment being written stays open over a song without any
+            if (!comments.checked || comments.sources.isNotEmpty() || commentWriter.draft.target != null)
+                CommentsSheet(song, comments, commentWriter, playerAccent, state.positionSec, state.durationSec, focusComment,
+                    onSeek = onSeek, onDismiss = { closeComments(); commentWriter.closed() }, onPick = { focusComment = null })
+            else LaunchedEffect(Unit) { closeComments() }
+        }
     }
     }
     }

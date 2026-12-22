@@ -1,6 +1,8 @@
 package com.aurora.music.ui.screens.player
 
 import com.aurora.music.ui.playing.ChapterDialog
+import com.aurora.music.ui.playing.CommentField
+import com.aurora.music.ui.playing.CommentWriter
 import com.aurora.music.ui.playing.SeekSlider
 import com.aurora.music.data.SpokenPlayback
 import com.aurora.music.data.SpokenSeek
@@ -148,6 +150,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.aurora.music.data.CommentFeed
+import com.aurora.music.data.CommentTarget
 import com.aurora.music.data.MockData
 import com.aurora.music.data.PlayerStyle
 import com.aurora.music.data.ServerType
@@ -210,7 +213,8 @@ fun PlayerScreen(
     djControl: (@Composable () -> Unit)? = null,
     djStage: (@Composable (Modifier) -> Unit)? = null,
     onOpenMix: () -> Unit = {},
-    onPostComment: (ServerType, String) -> Unit = { _, _ -> },
+    commentWriter: CommentWriter,
+    onPostComment: () -> Unit = {},
     onLikeComment: (ServerType, String, Boolean) -> Unit = { _, _, _ -> },
     onToggleComments: (Boolean) -> Unit = {},
     onLoadComments: (ServerType) -> Unit = {},
@@ -258,9 +262,14 @@ fun PlayerScreen(
     var portraitTabName by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
     var showComments by remember { mutableStateOf(false) }
     var focusComment by remember { mutableStateOf<String?>(null) }
-    if (showComments && state.commentSources.isNotEmpty()) CommentsSheet(state, focusComment, onDismiss = { showComments = false; focusComment = null },
-        onSeek = onSeek, onPost = onPostComment, onLoadMore = onLoadComments, onPick = { focusComment = null; onPickCommentSource(it) },
-        onLike = onLikeComment)
+    val closeComments = { showComments = false; focusComment = null }
+    if (showComments) {
+        // a comment being written stays open over a song without any
+        if (state.commentSources.isNotEmpty() || commentWriter.draft.target != null) CommentsSheet(state, commentWriter, focusComment,
+            onDismiss = { closeComments(); commentWriter.closed() }, onSeek = onSeek, onPost = onPostComment, onLoadMore = onLoadComments,
+            onPick = { focusComment = null; onPickCommentSource(it) }, onLike = onLikeComment)
+        else LaunchedEffect(Unit) { closeComments() }
+    }
     val panes = LocalPlayerPanes.current
     val playbackPosition = com.aurora.music.ui.components.LocalPlaybackPosition.current
     val skipBy = { seconds: Int ->
@@ -1716,9 +1725,9 @@ private fun CommentTrack(comments: List<com.aurora.music.model.TrackComment>, du
 // a fixed height keeps the sheet from resizing while rows load and scroll
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-private fun CommentsSheet(state: PlayerUiState, focusId: String?, onDismiss: () -> Unit, onSeek: (Float) -> Unit, onPost: (ServerType, String) -> Unit,
+private fun CommentsSheet(state: PlayerUiState, writer: CommentWriter, focusId: String?, onDismiss: () -> Unit, onSeek: (Float) -> Unit, onPost: () -> Unit,
     onLoadMore: (ServerType) -> Unit, onPick: (ServerType) -> Unit, onLike: (ServerType, String, Boolean) -> Unit) {
-    var draft by remember { mutableStateOf("") }
+    val playbackPosition = com.aurora.music.ui.components.LocalPlaybackPosition.current
     var pickedHere by remember(state.current.id) { mutableStateOf(false) }
     val postable = state.commentPostable
     // a comment opened from the waveform shows among the timed ones
@@ -1746,8 +1755,11 @@ private fun CommentsSheet(state: PlayerUiState, focusId: String?, onDismiss: () 
                 AnimatedVisibility(offered.size > 1, enter = fadeIn(Motion.enter()), exit = fadeOut(Motion.exit())) {
                     Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
                         offered.forEach { source ->
-                            androidx.compose.material3.FilterChip(source == shown, { pickedHere = true; onPick(source) },
-                                label = { Text(commentSourceName(source)) })
+                            androidx.compose.material3.FilterChip(source == shown, {
+                                pickedHere = true
+                                if (source in postable) writer.moveTo(CommentTarget.at(state.current, source, (playbackPosition.value * 1000).toLong()))
+                                onPick(source)
+                            }, label = { Text(commentSourceName(source)) })
                         }
                     }
                 }
@@ -1761,8 +1773,8 @@ private fun CommentsSheet(state: PlayerUiState, focusId: String?, onDismiss: () 
                         if (shown != null && shown in state.commentLikeable) ({ on -> onLike(shown, comment.id, on) }) else null)
                 }
                 // the next page loads as this row scrolls near; unkeyed, so the list keeps its place when a page lands above it
-                if (feed.hasMore) item {
-                    LaunchedEffect(shown, feed.next, feed.loaded) { shown?.let(onLoadMore) }
+                if (shown != null && feed.hasMore) item {
+                    LaunchedEffect(shown, feed.next, feed.loaded) { onLoadMore(shown) }
                     if (comments.isEmpty()) com.aurora.music.ui.components.LoadingState()
                     else Box(Modifier.fillMaxWidth().padding(Space.m), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
@@ -1772,12 +1784,9 @@ private fun CommentsSheet(state: PlayerUiState, focusId: String?, onDismiss: () 
                         appString(if (shown in postable) R.string.comments_empty else R.string.comments_none))
                 }
             }
-            if (shown != null && shown in postable) Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                androidx.compose.material3.OutlinedTextField(draft, { draft = it }, Modifier.weight(1f), singleLine = true,
-                    placeholder = { Text(if (shown.timedComments) appString(R.string.comment_hint, formatTime(com.aurora.music.ui.components.LocalPlaybackPosition.current.value.toInt()))
-                        else appString(R.string.comment_hint_untimed)) })
-                Spacer(Modifier.width(8.dp))
-                com.aurora.music.ui.theme.TextButton(onClick = { postedOnTop = !shown.timedComments; onPost(shown, draft); draft = "" }, enabled = draft.isNotBlank()) { Text(appString(R.string.comment_post)) }
+            CommentField(writer, state.current, shown?.takeIf { it in postable }, playbackPosition::value) {
+                postedOnTop = shown != null && !shown.timedComments && writer.draft.target?.sameAs(state.current, shown) == true
+                onPost()
             }
         }
     }

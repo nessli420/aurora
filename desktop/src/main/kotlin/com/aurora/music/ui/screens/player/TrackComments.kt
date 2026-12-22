@@ -41,9 +41,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import com.aurora.music.ui.theme.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -66,6 +64,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aurora.music.data.CommentFeed
+import com.aurora.music.data.CommentTarget
 import com.aurora.music.data.MergeFeatures
 import com.aurora.music.data.ServerType
 import com.aurora.music.data.commentSourceName
@@ -80,8 +79,13 @@ import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.components.EmptyState
 import com.aurora.music.ui.components.LoadingState
 import com.aurora.music.ui.components.formatTime
+import com.aurora.music.ui.playing.CommentField
+import com.aurora.music.ui.playing.CommentWriter
 import com.aurora.music.ui.theme.Motion
 import com.aurora.music.ui.theme.Space
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 @Stable
@@ -90,7 +94,8 @@ class TrackComments {
         internal set
     var feeds by mutableStateOf<Map<ServerType, CommentFeed>>(emptyMap())
         internal set
-    var failed by mutableStateOf(false)
+    // whether the services for this song are known yet
+    var checked by mutableStateOf(false)
         internal set
     var needsVerify by mutableStateOf(false)
         internal set
@@ -108,7 +113,7 @@ class TrackComments {
     // the timed ones along the waveform
     val list: List<TrackComment> get() = sources.firstOrNull { it.timedComments }?.let { feeds[it]?.comments }.orEmpty()
     val supported: Boolean get() = mayHaveComments(sources, feeds, postable)
-    internal var post: suspend (ServerType, String, Long) -> Unit = { _, _, _ -> }
+    internal var post: suspend (CommentTarget, String) -> Boolean = { _, _ -> false }
     internal var like: (ServerType, String, Boolean) -> Unit = { _, _, _ -> }
     internal var loadMore: (ServerType) -> Unit = {}
     var setEnabled: (Boolean) -> Unit = {}
@@ -145,20 +150,22 @@ fun rememberTrackComments(song: Song): TrackComments {
         state.postable = state.sources.filter { repository.canPostComments(song, it) }.toSet()
         state.likeable = state.sources.filter { repository.canLikeComments(song, it) }.toSet()
         state.enabled = features.comments
+        state.checked = true
         state.sources.filter { it.timedComments }.forEach(state.loadMore)
     }
     state.setEnabled = { on -> scope.launch { container.settingsStore.setMergeFeatures(features.copy(comments = on)) } }
-    // a timed comment is pinned to the moment the track is at; an untimed one goes on top
-    state.post = { source, body, atMs ->
-        val result = runCatching { repository.postComment(song, source, body, if (source.timedComments) atMs else -1L) }
+    // a timed comment is pinned to the moment it was started at; an untimed one goes on top
+    state.post = { (target, source, atMs), body ->
+        val result = runCatching { repository.postComment(target, source, body, atMs) }
+            .onFailure { if (it is CancellationException) throw it }
         val posted = result.getOrNull()
-        state.failed = posted == null
         state.needsVerify = result.exceptionOrNull() is com.aurora.music.data.remote.SoundCloudCheckException
-        if (posted != null) {
+        if (posted != null && target.id == song.id) {
             val feed = state.feeds[source] ?: CommentFeed(loaded = true)
             val list = if (source.timedComments) (feed.comments + posted).sortedBy { it.timestampMs } else listOf(posted) + feed.comments
             state.feeds += source to feed.copy(comments = list, missing = false)
         }
+        posted != null
     }
     // shows at once and goes back if the service refuses it
     state.like = { source, id, liked ->
@@ -176,6 +183,13 @@ fun rememberTrackComments(song: Song): TrackComments {
         }
     }
     return state
+}
+
+// kept by the window, so a comment on its way or one that failed outlives the player page
+@Composable
+fun rememberCommentWriter(): CommentWriter {
+    val container = LocalDesktopContainer.current
+    return remember(container) { CommentWriter(CoroutineScope(container.scope.coroutineContext + Dispatchers.Main.immediate)) }
 }
 
 // soundcloud-style: the comment just passed pops up, and every commenter sits along the timeline
@@ -220,9 +234,8 @@ fun CommentTrack(comments: List<TrackComment>, durationSec: Int, positionSec: Fl
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CommentsSheet(comments: TrackComments, accent: Color, positionSec: Float, durationSec: Int, focusId: String?,
+fun CommentsSheet(song: Song, comments: TrackComments, writer: CommentWriter, accent: Color, positionSec: Float, durationSec: Int, focusId: String?,
     onSeek: (Float) -> Unit, onDismiss: () -> Unit, onPick: () -> Unit = {}) {
-    var draft by remember { mutableStateOf("") }
     var pickedHere by remember(comments) { mutableStateOf(false) }
     val postable = comments.postable
     // a comment opened from the waveform shows among the timed ones
@@ -231,12 +244,12 @@ fun CommentsSheet(comments: TrackComments, accent: Color, positionSec: Float, du
     val offered = offeredCommentSources(comments.sources, comments.feeds, shown, postable)
     val feed = comments.feeds[shown] ?: CommentFeed()
     val rows = feed.comments
+    val more = if (shown == null) !comments.checked else feed.hasMore
     val list = remember(shown) { LazyListState() }
     // an untimed post lands on top, above where the list is anchored
     var postedOnTop by remember { mutableStateOf(false) }
     LaunchedEffect(rows.firstOrNull()?.id) { if (postedOnTop) { postedOnTop = false; list.animateScrollToItem(0) } }
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val scope = rememberCoroutineScope()
     // each service's first page loads as the sheet opens, so the switch offers only those with comments
     LaunchedEffect(comments, comments.sources) { comments.sources.filter { comments.feeds[it] == null }.forEach(comments.loadMore) }
     LaunchedEffect(focusId, rows.size) {
@@ -251,8 +264,12 @@ fun CommentsSheet(comments: TrackComments, accent: Color, positionSec: Float, du
                 AnimatedVisibility(offered.size > 1, enter = fadeIn(Motion.enter()), exit = fadeOut(Motion.exit())) {
                     Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
                         offered.forEach { source ->
-                            FilterChip(source == shown, { pickedHere = true; lastCommentPick = source; onPick() },
-                                label = { Text(commentSourceName(source)) }, modifier = Modifier.pointerHoverIcon(PointerIcon.Hand))
+                            FilterChip(source == shown, {
+                                pickedHere = true
+                                if (source in postable) writer.moveTo(CommentTarget.at(song, source, (positionSec * 1000).toLong()))
+                                lastCommentPick = source
+                                onPick()
+                            }, label = { Text(commentSourceName(source)) }, modifier = Modifier.pointerHoverIcon(PointerIcon.Hand))
                         }
                     }
                 }
@@ -266,7 +283,7 @@ fun CommentsSheet(comments: TrackComments, accent: Color, positionSec: Float, du
                         if (shown != null && shown in comments.likeable) ({ on -> comments.like(shown, comment.id, on) }) else null)
                 }
                 // the next page loads as this row scrolls near; unkeyed, so the list keeps its place when a page lands above it
-                if (feed.hasMore) item {
+                if (more) item {
                     LaunchedEffect(shown, feed.next, feed.loaded) { shown?.let(comments.loadMore) }
                     if (rows.isEmpty()) LoadingState()
                     else Box(Modifier.fillMaxWidth().padding(Space.m), contentAlignment = Alignment.Center) {
@@ -278,23 +295,16 @@ fun CommentsSheet(comments: TrackComments, accent: Color, positionSec: Float, du
             }
             // the last message stays up while the line folds away
             val problem = if (comments.likeFailed) R.string.comment_like_failed
-                else if (!comments.failed) null else if (comments.needsVerify) R.string.comment_needs_verify else R.string.comment_failed
+                else if (!writer.draft.failed) null else if (comments.needsVerify) R.string.comment_needs_verify else R.string.comment_failed
             val lastProblem = remember { intArrayOf(R.string.comment_failed) }
             problem?.let { lastProblem[0] = it }
             AnimatedVisibility(problem != null, enter = fadeIn(Motion.enter()) + expandVertically(Motion.enter()), exit = fadeOut(Motion.exit()) + shrinkVertically(Motion.exit())) {
                 Text(appString(problem ?: lastProblem[0]), color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
             }
-            if (shown != null && shown in postable) Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(draft, { draft = it }, Modifier.weight(1f), singleLine = true,
-                    placeholder = { Text(if (shown.timedComments) appString(R.string.comment_hint, formatTime(positionSec.toInt())) else appString(R.string.comment_hint_untimed)) })
-                Spacer(Modifier.width(8.dp))
-                TextButton(onClick = {
-                    val body = draft
-                    draft = ""
-                    postedOnTop = !shown.timedComments
-                    scope.launch { comments.post(shown, body, (positionSec * 1000).toLong()) }
-                }, enabled = draft.isNotBlank(), modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)) { Text(appString(R.string.comment_post)) }
+            CommentField(writer, song, shown?.takeIf { it in postable }, { positionSec }) {
+                postedOnTop = shown != null && !shown.timedComments && writer.draft.target?.sameAs(song, shown) == true
+                writer.post(comments.post)
             }
         }
     }

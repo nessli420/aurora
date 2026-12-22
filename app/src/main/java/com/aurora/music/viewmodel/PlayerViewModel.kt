@@ -1727,23 +1727,23 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { container.settingsStore.setMergeFeatures(mergeFeatures.copy(comments = on)) }
     }
 
-    // a timed comment is pinned to the moment the track is at; an untimed one goes on top
-    fun postComment(source: ServerType, body: String) {
-        val song = _state.value.current
-        val at = if (source.timedComments) (controller?.currentPosition ?: 0L).coerceAtLeast(0L) else -1L
-        viewModelScope.launch {
-            val result = runCatching { container.repository.postComment(song, source, body, at) }
-            val posted = result.getOrNull()
-            if (posted == null) {
-                val needsVerify = result.exceptionOrNull() is com.aurora.music.data.remote.SoundCloudCheckException
-                android.widget.Toast.makeText(getApplication(), appString(if (needsVerify) R.string.comment_needs_verify else R.string.comment_failed),
-                    if (needsVerify) android.widget.Toast.LENGTH_LONG else android.widget.Toast.LENGTH_SHORT).show()
-                return@launch
-            }
-            val feed = _state.value.commentFeeds[source] ?: CommentFeed(loaded = true)
-            val comments = if (source.timedComments) (feed.comments + posted).sortedBy { c -> c.timestampMs } else listOf(posted) + feed.comments
-            setCommentFeed(song, source, feed.copy(comments = comments, missing = false))
+    val commentWriter = com.aurora.music.ui.playing.CommentWriter(viewModelScope)
+
+    // a timed comment is pinned to the moment it was started at; an untimed one goes on top
+    fun postComment() = commentWriter.post { (song, source, at), body ->
+        val result = runCatching { container.repository.postComment(song, source, body, at) }
+            .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+        val posted = result.getOrNull()
+        if (posted == null) {
+            val needsVerify = result.exceptionOrNull() is com.aurora.music.data.remote.SoundCloudCheckException
+            android.widget.Toast.makeText(getApplication(), appString(if (needsVerify) R.string.comment_needs_verify else R.string.comment_failed),
+                if (needsVerify) android.widget.Toast.LENGTH_LONG else android.widget.Toast.LENGTH_SHORT).show()
+            return@post false
         }
+        val feed = _state.value.commentFeeds[source] ?: CommentFeed(loaded = true)
+        val comments = if (source.timedComments) (feed.comments + posted).sortedBy { c -> c.timestampMs } else listOf(posted) + feed.comments
+        setCommentFeed(song, source, feed.copy(comments = comments, missing = false))
+        true
     }
 
     // shows at once and goes back if the service refuses it

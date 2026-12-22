@@ -450,6 +450,7 @@ private fun Shell(
         }
     }
     var matchSong by remember { mutableStateOf<Song?>(null) }
+    val commentWriter = com.aurora.music.ui.screens.player.rememberCommentWriter()
     val hiddenSongs by container.trackChoices.hidden.collectAsStateWithLifecycle()
     LaunchedEffect(unsupportedAccount) {
         unsupportedAccount?.let { confirm("${it.typeLabel.localizedMediaType()}: ${appString(R.string.text_not_supported_on_this_device_a07536)}") }
@@ -1882,6 +1883,7 @@ private fun Shell(
                         onSplitChange = { split -> scope.launch { store.setTabletSetting(TabletSetting.PLAYER_SPLIT, split) } },
                         fullscreen = fullscreen,
                         onFullscreenChange = onFullscreenChange,
+                        commentWriter = commentWriter,
                         // full-screen lyrics and music videos take the whole screen too, and hand it back only if they took it
                         onImmersiveLyrics = { on ->
                             if (on && !fullscreen) {

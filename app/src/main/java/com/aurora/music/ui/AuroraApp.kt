@@ -2034,6 +2034,7 @@ fun AuroraApp() {
                     djControl = aiDjControl,
                     djStage = aiDjStage,
                     onOpenMix = { playerVM.setExpanded(false); mixQueue = playerState.queue.filterNot { it.id.startsWith("aurora-mix:") }; showMix = true },
+                    commentWriter = playerVM.commentWriter,
                     onPostComment = playerVM::postComment,
                     onLikeComment = playerVM::likeComment,
                     onToggleComments = playerVM::setCommentsEnabled,
