@@ -16,6 +16,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import retrofit2.HttpException
+import java.util.concurrent.ConcurrentHashMap
 
 class AudiobookshelfBackend(override val session: Session, private val localize: (Song) -> Song = { it }) : MediaBackend {
     private val client = AudiobookshelfClient(session)
@@ -28,6 +29,16 @@ class AudiobookshelfBackend(override val session: Session, private val localize:
     override suspend fun ping(): Boolean = client.me().string("id").isNotBlank()
 
     private suspend fun libraries() = api.libraries().rows("libraries").filter { it.string("mediaType") in setOf("book", "podcast") }
+
+    private class ItemPage(val items: List<Pair<String, Album?>>, val total: Int?)
+    // What every step of one walk through the songs needs again: which items there are, and the listener's places.
+    private class Walk(val libraries: List<String>) {
+        val pages = ConcurrentHashMap<Pair<String, Int>, ItemPage>()
+        @Volatile var progress: Map<Pair<String, String>, JsonObject>? = null
+        @Volatile var usedAt = System.nanoTime()
+    }
+    @Volatile private var walk: Walk? = null
+    private suspend fun newWalk() = Walk(libraries().map { it.string("id") })
 
     override suspend fun home(): HomeData {
         val shelves = linkedMapOf("book" to mutableListOf<HomeFeedItem>(), "podcast" to mutableListOf())
@@ -43,25 +54,25 @@ class AudiobookshelfBackend(override val session: Session, private val localize:
     }
 
     // The list endpoint returns summaries. Fetch audio files in batches only for items needed by the song list.
-    private suspend fun visitPages(visit: suspend (List<JsonObject>) -> Boolean) {
-        for (library in libraries()) {
-            var page = 0
+    private suspend fun visitPages(walk: Walk, visit: suspend (List<Album>) -> Boolean) {
+        for (library in walk.libraries) {
+            var number = 0
             val seen = hashSetOf<String>()
             do {
-                val response = api.items(library.string("id"), page++, PAGE_SIZE)
-                val rows = response.rows("results")
-                val fresh = rows.filter { it.string("id").isNotBlank() && seen.add(it.string("id")) }
+                val page = walk.pages.getOrPut(library to number) {
+                    val response = api.items(library, number, PAGE_SIZE)
+                    ItemPage(response.rows("results").map { it.string("id") to ShelfItem(it, client).album() }, response.string("total").toIntOrNull())
+                }
+                number++
+                val fresh = page.items.filter { (id, _) -> id.isNotBlank() && seen.add(id) }
                 if (fresh.isEmpty()) break
-                if (!visit(fresh)) return
-                val total = response.string("total").toIntOrNull()
-                if (total != null && seen.size >= total || total == null && rows.size < PAGE_SIZE) break
+                if (!visit(fresh.mapNotNull { it.second })) return
+                if (page.total != null && seen.size >= page.total || page.total == null && page.items.size < PAGE_SIZE) break
             } while (true)
         }
     }
 
-    override suspend fun allAlbums(): List<Album> = readPages { albums ->
-        visitPages { page -> albums += page.mapNotNull { ShelfItem(it, client).album() }; true }
-    }
+    override suspend fun allAlbums(): List<Album> = readPages { albums -> visitPages(newWalk()) { page -> albums.addAll(page); true } }
 
     override suspend fun allSongs(): List<Song> = songsPage(0, Int.MAX_VALUE)
     override suspend fun librarySongs(limit: Int): List<Song> = songsPage(0, limit)
@@ -69,9 +80,10 @@ class AudiobookshelfBackend(override val session: Session, private val localize:
         if (count <= 0 || offset < 0) return emptyList()
         val result = mutableListOf<Song>()
         var skip = offset
-        val progress = userProgress()
-        visitPages { page ->
-            val albums = page.mapNotNull { ShelfItem(it, client).album() }
+        // One that starts over always sees what is new on the server.
+        val walk = walk?.takeIf { offset > 0 && System.nanoTime() - it.usedAt < WALK_KEPT_NS } ?: newWalk().also { walk = it }
+        val progress = walk.progress ?: userProgress().also { if (it.isNotEmpty()) walk.progress = it }
+        visitPages(walk) { albums ->
             // Skip complete leading items by their server counts before expanding any media files.
             val needed = albums.dropWhile { album ->
                 if (album.songCount > 0 && skip >= album.songCount) {
@@ -91,6 +103,8 @@ class AudiobookshelfBackend(override val session: Session, private val localize:
             }
             true
         }
+        walk.usedAt = System.nanoTime()
+        if (result.size < count && this.walk === walk) this.walk = null
         return result
     }
 
@@ -182,6 +196,7 @@ class AudiobookshelfBackend(override val session: Session, private val localize:
     private suspend fun save(ref: ShelfTrackId, body: JsonObject) {
         val result = if (ref.episode.isEmpty()) api.bookProgress(ref.item, body) else api.episodeProgress(ref.item, ref.episode, body)
         if (!result.isSuccessful) throw HttpException(result)
+        walk?.progress = null
     }
 
     private suspend fun listenedToEnd(ref: ShelfTrackId): Boolean {
@@ -208,5 +223,6 @@ class AudiobookshelfBackend(override val session: Session, private val localize:
     private companion object {
         const val PAGE_SIZE = 100
         const val LATE_MS = 60_000L
+        const val WALK_KEPT_NS = 60_000_000_000L
     }
 }

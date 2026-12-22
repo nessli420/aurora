@@ -53,6 +53,22 @@ class AudiobookshelfBackendTest {
         }
     }
 
+    @Test fun oneWalkThroughTheSongsListsTheLibraryOnce() = withServer { source, _, requests ->
+        fun asked(path: String) = requests.count { it.requestUrl!!.encodedPath == "/shelf/api/$path" }
+        val lists = listOf("libraries", "me", "libraries/books/items", "libraries/shows/items")
+        val first = source.songsPage(0, 2)
+        val second = source.songsPage(2, 2)
+        assertEquals(3, (first + second).map { it.id }.distinct().size)
+        assertEquals(listOf(1, 1, 1, 1), lists.map(::asked))
+        // from the top again, and a book added meanwhile has to show up
+        assertEquals(first.map { it.id }, source.songsPage(0, 2).map { it.id })
+        assertEquals(listOf(2, 2, 2, 1), lists.map(::asked))
+        // a place that was just saved counts for the rest of the walk
+        source.setSpokenFinished(first.first().id, true)
+        source.songsPage(2, 2)
+        assertEquals(listOf(2, 3, 2, 2), lists.map(::asked))
+    }
+
     @Test fun aMergedLibraryGetsWhatASlowServerHasListedByThen() = withServer(slow = { it.requestUrl!!.encodedPath.endsWith("/shows/items") }) { source, _, _ ->
         assertEquals(listOf("River"), withContext(ListDeadline(700)) { source.allAlbums() }.map { it.title })
         assertEquals("on its own it takes the time it needs", listOf("River", "Backstage"), source.allAlbums().map { it.title })
