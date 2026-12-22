@@ -212,9 +212,9 @@ fun AuroraTheme(
     playingAccent: Color? = null,
     translucent: Boolean = false,
     glassLook: GlassLook = GlassLook(),
+    systemDark: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
-    val systemDark = isSystemInDarkTheme()
     // paper only comes in light, like the website's paper edition
     val paper = uiPrefs.themeStyle == ThemeStyle.PAPER
     val useDark = !paper && when (uiPrefs.themeMode) {

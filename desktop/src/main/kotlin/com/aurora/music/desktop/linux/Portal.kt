@@ -49,6 +49,23 @@ object PortalAccent {
     }
 }
 
+object PortalColorScheme {
+    private const val NAMESPACE = "org.freedesktop.appearance"
+    private const val KEY = "color-scheme"
+
+    fun dark(bus: DBusConnection? = SessionBus.connection()): Boolean? =
+        bus?.getRemoteObject(PORTAL_BUS, PORTAL_PATH, PortalSettings::class.java)?.let { ask(it) }
+
+    // 1 prefers dark, 2 prefers light and 0 has no preference, which desktops show as light
+    internal fun ask(settings: PortalSettings): Boolean? = runCatching { settings.ReadOne(NAMESPACE, KEY).value }
+        .recoverCatching {
+            // an older portal refuses at once; one that hangs would only do it again
+            if (it is NoReply) throw it
+            settings.Read(NAMESPACE, KEY).value.let { (it as? Variant<*>)?.value ?: it }
+        }
+        .getOrNull()?.let { (it as? Number)?.toInt() == 1 }
+}
+
 class SleepInhibitor(private val connection: () -> DBusConnection? = SessionBus::connection) {
     private var release: (() -> Unit)? = null
 

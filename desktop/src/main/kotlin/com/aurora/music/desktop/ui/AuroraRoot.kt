@@ -1,5 +1,6 @@
 package com.aurora.music.desktop.ui
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -8,6 +9,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -15,9 +17,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.aurora.music.data.TabletSetting
+import com.aurora.music.data.ThemeMode
 import com.aurora.music.data.ThemeStyle
 import com.aurora.music.data.UiPrefs
 import com.aurora.music.desktop.DesktopContainer
+import com.aurora.music.desktop.platform.SystemTheme
 import com.aurora.music.desktop.player.PlayerController
 import com.aurora.music.model.accent
 import com.aurora.music.ui.components.LocalCoverHover
@@ -57,9 +61,12 @@ fun AuroraRoot(
     val tint by rememberDominantColor(target.orEmpty(), if (hovered == null && playing != null) playing.accent else seed)
     // a cover without a palette falls back to the seed, which must stay exact rather than pass through readableAccent
     val playingAccent = tint.takeIf { it != seed }
+    val follow = uiPrefs.themeMode == ThemeMode.SYSTEM && LocalWindowShown.current
+    val atStart = isSystemInDarkTheme()
+    val systemDark by produceState(atStart, follow) { if (follow) SystemTheme.changes().collect { value = it } }
     CompositionLocalProvider(LocalDesktopContainer provides container, LocalPlayer provides player,
         com.aurora.music.ui.components.LocalAnimatedCovers provides container.animatedCovers, LocalCoverHover provides hover) {
-        AuroraTheme(uiPrefs, systemAccent, playingAccent, translucent, glassLook) {
+        AuroraTheme(uiPrefs, systemAccent, playingAccent, translucent, glassLook, systemDark) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val window = WindowLayout(maxWidth.value.toInt(), maxHeight.value.toInt())
                 val margin = uiPrefs.tabletPageMargin - TabletSetting.PAGE_MARGIN.default
