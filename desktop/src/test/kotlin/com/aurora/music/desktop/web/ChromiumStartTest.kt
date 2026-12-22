@@ -8,6 +8,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ChromiumStartTest {
@@ -29,5 +30,11 @@ class ChromiumStartTest {
     @Test fun aFinishedStartIsReady() = runBlocking {
         assertEquals("client", Chromium.reporting(status) { "client" })
         assertEquals(Chromium.Status.Ready, status.value)
+    }
+
+    @Test fun aQuitThatReachesTheBrowserClosesAurora() {
+        var quits = 0
+        assertTrue("the browser would close alone", BrowserQuit { quits++ }.onBeforeTerminate())
+        assertEquals(1, quits)
     }
 }

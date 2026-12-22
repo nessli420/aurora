@@ -27,6 +27,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import me.friwi.jcefmaven.CefAppBuilder
 import me.friwi.jcefmaven.EnumProgress
+import me.friwi.jcefmaven.MavenCefAppHandlerAdapter
 import org.cef.CefApp
 import org.cef.CefClient
 import org.cef.CefSettings
@@ -78,6 +79,7 @@ object Chromium {
     val installed: Boolean get() = root?.let { File(it, "runtime/install.lock").isFile } == true
 
     @Volatile private var gate: Job? = null
+    @Volatile var onQuit: () -> Unit = {}
 
     // cef initialises on the edt, so the first start waits for the window's first frame
     fun holdUntil(job: Job) {
@@ -98,6 +100,7 @@ object Chromium {
             val app = withContext(Dispatchers.IO) {
                 CefAppBuilder().apply {
                     setInstallDir(File(dir, "runtime"))
+                    if (HostPlatform.isMac) setAppHandler(BrowserQuit { onQuit() })
                     // the library checks no hash; files on maven central can't be replaced later, those on a release page can
                     setMirrors(mirrors.sortedByDescending { "repo.maven.apache.org" in it })
                     setProgressHandler { stage, value ->
@@ -279,6 +282,15 @@ object Chromium {
     private const val COOKIE_WAIT_MS = 1_500L
     private const val CLEANUP_MS = 4_000L
     private val wheelPixels = if (HostPlatform.isWindows) 100.0 else 53.0
+}
+
+// once the browser runs on macos, quitting from the menu or the dock and logging out reach it instead of awt.
+// left alone it would only close its own pages, and aurora would stay open
+internal class BrowserQuit(private val quit: () -> Unit) : MavenCefAppHandlerAdapter() {
+    override fun onBeforeTerminate(): Boolean {
+        quit()
+        return true
+    }
 }
 
 class WebPage internal constructor(val browser: CefBrowser, private val origins: Set<String>, internal val hidden: Boolean = false) {

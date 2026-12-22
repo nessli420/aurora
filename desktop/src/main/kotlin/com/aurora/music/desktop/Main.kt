@@ -238,6 +238,7 @@ fun main() {
                 quitRequests.add(response)
                 java.awt.EventQueue.invokeLater { quit() }
             }
+            com.aurora.music.desktop.web.Chromium.onQuit = ::quit
             if (supports(java.awt.Desktop.Action.APP_PREFERENCES)) desktop.setPreferencesHandler {
                 java.awt.EventQueue.invokeLater { show(); shortcuts.tryEmit(Shortcut.SETTINGS) }
             }
