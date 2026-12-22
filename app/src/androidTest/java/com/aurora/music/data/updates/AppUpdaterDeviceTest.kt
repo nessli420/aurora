@@ -30,16 +30,17 @@ class AppUpdaterDeviceTest {
     }
 
     @Test fun providerOnlySharesTheUpdateDirectory() {
-        val root = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)!!
-        val allowed = File(root, "updates/provider-test.apk").apply { parentFile!!.mkdirs(); writeText("test") }
+        val allowed = File(context.cacheDir, "updates/provider-test.apk").apply { parentFile!!.mkdirs(); writeText("test") }
+        // on android 8 to 10 other apps may write here, so nothing in it is offered to the installer
+        val download = File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "updates/Aurora.apk")
         try {
             val uri = FileProvider.getUriForFile(context, "${context.packageName}.updates", allowed)
             assertEquals("content", uri.scheme)
             assertEquals("application/vnd.android.package-archive", context.contentResolver.getType(uri))
             assertEquals("test", context.contentResolver.openInputStream(uri)!!.bufferedReader().use { it.readText() })
-            assertTrue(runCatching {
-                FileProvider.getUriForFile(context, "${context.packageName}.updates", File(root, "private.txt"))
-            }.isFailure)
+            listOf(File(context.cacheDir, "private.txt"), download).forEach { other ->
+                assertTrue(runCatching { FileProvider.getUriForFile(context, "${context.packageName}.updates", other) }.isFailure)
+            }
         } finally {
             allowed.delete()
         }

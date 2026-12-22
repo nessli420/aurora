@@ -48,6 +48,21 @@ data class AppUpdateState(
     } == true
 }
 
+// copies the download to where only aurora can write and checks that copy, so what was checked is what gets installed
+internal fun stageUpdate(download: File, copy: File, verify: (File) -> Unit) {
+    // an update nobody installs yet is staged at every start, and the copy of the last one is still good
+    if (copy.isFile && runCatching { verify(copy) }.isSuccess) return
+    copy.parentFile?.mkdirs()
+    copy.delete()
+    try {
+        if (download.isFile) download.copyTo(copy)
+        verify(copy)
+    } catch (e: Exception) {
+        copy.delete()
+        throw e
+    }
+}
+
 class AppUpdater(context: Context, base: OkHttpClient = OkHttpClient()) {
     val supportsReleaseUpdates = BuildConfig.SUPPORTS_RELEASE_UPDATES
     private val context = context.applicationContext
@@ -63,6 +78,8 @@ class AppUpdater(context: Context, base: OkHttpClient = OkHttpClient()) {
     private var lastCheck = 0L
     private var releaseJson: String? = null
     private val apkFile: File get() = File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "updates/Aurora.apk")
+    // before android 11 other apps may write to the folder above
+    private val checkedApk: File get() = File(context.cacheDir, "updates/Aurora.apk")
 
     init {
         val saved = prefs.getString("release", null)
@@ -168,11 +185,11 @@ class AppUpdater(context: Context, base: OkHttpClient = OkHttpClient()) {
     }
 
     fun installerIntent(): Intent? {
-        if (state.value.download != UpdateDownload.READY || !apkFile.isFile) {
+        if (state.value.download != UpdateDownload.READY || !checkedApk.isFile) {
             mutableState.update { it.copy(download = UpdateDownload.IDLE, error = appString(R.string.text_the_downloaded_update_is_missing_download_it_again_8a84fc)) }
             return null
         }
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.updates", apkFile)
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.updates", checkedApk)
         return Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
@@ -191,7 +208,13 @@ class AppUpdater(context: Context, base: OkHttpClient = OkHttpClient()) {
                 when (status.first) {
                     DownloadManager.STATUS_SUCCESSFUL -> {
                         mutableState.update { it.copy(download = UpdateDownload.VERIFYING, progress = 1f, waitingForNetwork = false) }
-                        withContext(Dispatchers.IO) { validateApk(release) }
+                        withContext(Dispatchers.IO) {
+                            try {
+                                stageUpdate(apkFile, checkedApk) { validateApk(release, it) }
+                            } catch (_: IOException) {
+                                error(appString(R.string.text_download_failed_check_your_connection_and_storage_then_try_again_3e9e00))
+                            }
+                        }
                         mutableState.update { it.copy(download = UpdateDownload.READY) }
                         return
                     }
@@ -212,7 +235,7 @@ class AppUpdater(context: Context, base: OkHttpClient = OkHttpClient()) {
     }
 
     @Suppress("DEPRECATION")
-    internal fun validateApk(release: AppRelease, file: File = apkFile) {
+    internal fun validateApk(release: AppRelease, file: File) {
         val asset = requireNotNull(release.apk)
         check(file.isFile && file.length() == asset.size) { appString(R.string.text_the_download_is_incomplete_please_try_again_96c9cd) }
         asset.sha256?.let { expected ->
@@ -246,5 +269,6 @@ class AppUpdater(context: Context, base: OkHttpClient = OkHttpClient()) {
         if (id != -1L) runCatching { downloads.remove(id) }
         prefs.edit().clear().commit()
         apkFile.delete()
+        checkedApk.delete()
     }
 }
