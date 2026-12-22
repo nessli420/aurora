@@ -191,6 +191,8 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
 
     private var sleepJob: Job? = null
     private var queueFillJob: Job? = null
+    // the library as it is without shuffle, once it is in the queue as a whole
+    private var libraryOrder: List<String>? = null
     private var volumeSave: Job? = null
     private var unmuteVolume = DesktopSettings.DEFAULT_UNMUTE_VOLUME
     private var queueGeneration = 0
@@ -1139,6 +1141,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     private fun cancelQueueFill() {
         queueFillJob?.cancel()
         queueFillJob = null
+        libraryOrder = null
     }
 
     // goes on through edits and shuffling, the engine knows where the songs belong
@@ -1259,6 +1262,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
             val mixed = _state.value.shuffle
             // shuffled since it started, so these go between the ones still to come
             if (mixed && !shuffle) engine.fill(more) else engine.append(if (mixed) more.shuffled() else more)
+            libraryOrder = following.order
             // turning shuffle off puts the whole library in order, not just the first few
             if (shuffle) { if (mixed) setDeliveredShuffle(following.order) else engine.setShuffle(ShuffleTarget.OFF, following.order) }
         }
@@ -1339,12 +1343,14 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         val dropped = DroppedSongs(_state.value.queue, hides)
         val before = engine.state.value
         val account = playingAccountKey
+        val loading = libraryOrder == null
         dropped.indices.asReversed().forEach(::removeFromQueue)
-        return { if (account == playingAccountKey && retiredEntries == null) putBack(dropped, before) }
+        return { if (account == playingAccountKey && retiredEntries == null) putBack(dropped, before, libraryOrder.takeIf { loading } ?: before.shuffleRestoreIds) }
     }
 
-    private fun putBack(dropped: DroppedSongs, before: EngineState) {
-        val now = engine.state.value.entries.map { it.song.id }
+    private fun putBack(dropped: DroppedSongs, before: EngineState, order: List<String>?) {
+        val state = engine.state.value
+        val now = state.entries.map { it.song.id }
         val missing = dropped.missingFrom(now).ifEmpty { return }
         // with nothing left playing, the queue goes on from where it was
         if (now.isEmpty()) replaceQueue(dropped.queue, before.index, before.positionMs, before.playWhenReady, origin)
@@ -1353,7 +1359,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
             missing.forEach { (index, songs) -> engine.insert(index, songs) }
         }
         // they are new to the queue, so it learns again where shuffle has to put them back
-        if (before.shuffle) engine.setShuffle(ShuffleTarget.ON, before.shuffleRestoreIds)
+        if (before.shuffle) engine.setShuffle(ShuffleTarget.ON, order?.let { dropped.placed(state.shuffleRestoreIds.orEmpty(), it) })
     }
 
     // drops only what's queued after the current track history stays

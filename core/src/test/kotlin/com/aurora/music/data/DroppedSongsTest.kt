@@ -34,6 +34,14 @@ class DroppedSongsTest {
     @Test fun aQueueThatWasEmptiedComesBackWhole() =
         assertEquals("abc", DroppedSongs(queue("abc")) { true }.undone(""))
 
+    @Test fun theOrderWithoutShuffleTakesThemBackWhereTheyBelong() {
+        // more of the library came in between
+        assertEquals(ids("abcdef"), DroppedSongs(queue("cad")) { it.id in "ac" }.placed(ids("bdef"), ids("abcdef")))
+        assertEquals(ids("abcdef"), DroppedSongs(queue("cad")) { it.id in "cd" }.placed(ids("abef"), ids("abcdef")))
+        assertEquals("one put in by hand stays behind its song", ids("abxc"), DroppedSongs(queue("bac")) { it.id == "b" }.placed(ids("axc"), ids("abc")))
+        assertEquals(ids("ba"), DroppedSongs(queue("ab")) { true }.placed(emptyList(), ids("ba")))
+    }
+
     @Test fun nothingHiddenMeansNothingToPutBack() {
         assertTrue(DroppedSongs(queue("abc")) { false }.missingFrom(ids("abc")).isEmpty())
         assertTrue(DroppedSongs(emptyList()) { true }.missingFrom(emptyList()).isEmpty())

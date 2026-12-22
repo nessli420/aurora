@@ -279,6 +279,18 @@ class DesktopPlayerQueueFillTest {
         assertEquals(playing, on { fake.state.value.current?.song?.id })
     }
 
+    @Test fun anUndoAfterTheLibraryArrivedKeepsItsOrder() {
+        val rest = CompletableDeferred<List<Song>>()
+        on { player.playSongs(SongQueue(List(100) { song("s$it") }) { rest.await() }, shuffle = true) }
+        val hidden = queued().last()
+        val undo = on { player.dropFromQueue { it.id == hidden } }
+        rest.complete(List(400) { song("s$it") })
+        awaitQueue(399)
+        on { undo() }
+        assertEquals(400, awaitQueue(400).size)
+        assertEquals(List(400) { "s$it" }, on { fake.state.value.shuffleRestoreIds })
+    }
+
     @Test fun aQueueEditedMeanwhileStillGetsTheOthers() {
         val rest = CompletableDeferred<List<Song>>()
         on { player.playSongs(SongQueue(List(4) { song("s$it") }) { rest.await() }) }

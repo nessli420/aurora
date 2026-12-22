@@ -17,4 +17,14 @@ class DroppedSongs(val queue: List<Song>, hides: (Song) -> Boolean) {
         }
         return runs
     }
+
+    /** [order] with these songs where [known] has them again, behind the one that comes before them there. */
+    fun placed(order: List<String>, known: List<String>): List<String> {
+        val back = indices.mapTo(HashSet()) { queue[it].id }
+        val there = order.toHashSet()
+        val behind = HashMap<String?, ArrayList<String>>()
+        var last: String? = null
+        for (id in known) if (id in there) last = id else if (id in back) behind.getOrPut(last) { ArrayList() } += id
+        return behind.remove(null).orEmpty() + order.flatMap { id -> listOf(id) + behind.remove(id).orEmpty() }
+    }
 }
