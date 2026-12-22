@@ -3,6 +3,7 @@ package com.aurora.music.ai
 import com.aurora.music.data.MusicRepository
 import com.aurora.music.data.PlayHistoryStore
 import com.aurora.music.data.isImportedSongId
+import com.aurora.music.data.qualifiesAsPlay
 import com.aurora.music.model.Song
 import com.aurora.music.util.AppLog
 import kotlinx.coroutines.CancellationException
@@ -93,7 +94,7 @@ class DjEngine(
             return Library(key, System.currentTimeMillis() - LIBRARY_TTL_MS + LIBRARY_RETRY_MS, old.songs, old.vocabulary).also { keep(from) { library = it } }
         }
         val songs = fetched.orEmpty()
-        val plays = history.snapshot().groupingBy { it.artist }.eachCount()
+        val plays = history.snapshot().filter { it.qualifiesAsPlay }.groupingBy { it.artist }.eachCount()
         val genres = songs.asSequence().flatMap { com.aurora.music.data.GenreText.split(it.genre) }
             .filter { it.length in 2..30 && DjKeywords.norm(it) !in NOT_GENRES }
             .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(30).map { it.key }
@@ -162,7 +163,9 @@ class DjEngine(
         val albumYears = if (intent.decades.isEmpty()) null else async { years() }
         val signals = DjSonic.signals(quietly(10_000, emptyMap()) { vectors() })
         val years = albumYears?.await().orEmpty()
-        val plays = history.snapshot().groupingBy { it.songId }.eachCount()
+        val events = history.snapshot()
+        val heard = events.mapTo(HashSet()) { it.songId }
+        val plays = events.filter { it.qualifiesAsPlay }.groupingBy { it.songId }.eachCount()
         val cached = library.await()
         val likedSongs = likedNow()
         val likedIds = likedSongs.mapTo(HashSet()) { it.id }
@@ -181,7 +184,7 @@ class DjEngine(
         for (s in found.flatten() + likedSongs + cached.songs + (seeded?.await().orEmpty())) if (s.id.isNotEmpty()) pool.putIfAbsent(s.id, s)
         val candidates = pool.values.filterNot(repository::isHidden).map { s ->
             val signal = signals[s.id]
-            DjCandidate(s, plays[s.id] ?: 0, s.liked || s.id in likedIds, years[s.albumId] ?: eraOf[s.id] ?: 0, signal?.energy, signal?.bpm ?: 0, signal?.vector, hits[s.id] ?: 0)
+            DjCandidate(s, plays[s.id] ?: 0, s.liked || s.id in likedIds, years[s.albumId] ?: eraOf[s.id] ?: 0, signal?.energy, signal?.bpm ?: 0, signal?.vector, hits[s.id] ?: 0, s.id in heard)
         }
         val previous = after?.let { a -> candidates.firstOrNull { it.song.id == a.id } ?: DjCandidate(a) }
         DjPicker.pick(intent, candidates, count, exclude + listOfNotNull(after?.id), previous).also {

@@ -42,6 +42,11 @@ class DjPickerTest {
         assertEquals(null, DjPicker.score(DjIntent(), c("x", title = "Rock Nonstop Party Mix", seconds = 0)))
     }
 
+    @Test fun aSkippedSongIsNotNew() {
+        val pool = (1..20).map { c("skipped$it").copy(heard = true) } + c("new")
+        assertEquals("new", DjPicker.pick(DjIntent(familiarity = DjFamiliarity.DISCOVER), pool, 1, random = rnd).single().id)
+    }
+
     @Test fun energyFollowsTheArc() {
         val pool = (0..19).map { c("$it", energy = it / 19f) }
         val picked = DjPicker.pick(DjIntent(energyStart = 1, energyEnd = 9), pool, 8, random = rnd)

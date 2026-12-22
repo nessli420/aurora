@@ -163,6 +163,20 @@ class DjEngineTest {
         assertEquals(3, seeds.size)
     }
 
+    @Test fun aSongThatIsAlwaysSkippedIsNoFavouriteAndNotNewEither() = runBlocking {
+        val day = 86_400_000L
+        val now = System.currentTimeMillis()
+        val rock = library.filter { it.genre == "Rock" }.take(6)
+        val (played, new) = rock.takeLast(2)
+        for (n in 8 downTo 1) {
+            rock.take(4).forEachIndexed { i, s -> history.recordListening(s, 2_000, now - n * day + i * 60_000) }
+            if (n <= 3) history.recordListening(played, 210_000, now - n * day + 600_000)
+        }
+        val dj = engineFor { Source(rock, starred = emptyList()) }
+        assertEquals(played.id, dj.pick(DjIntent(familiarity = DjFamiliarity.FAVOURITES), 1).single().id)
+        assertEquals(new.id, dj.pick(DjIntent(familiarity = DjFamiliarity.DISCOVER), 1).single().id)
+    }
+
     @Test fun djModeStartsRefillsSwitchesAndSteers() = runBlocking {
         val dj = DjMode(engine, CoroutineScope(SupervisorJob() + Dispatchers.Default))
         val queue = FakeQueue()

@@ -17,6 +17,8 @@ data class DjCandidate(
     val bpm: Int = 0,
     val vector: FloatArray? = null,
     val hits: Int = 0,
+    // a track that was only skipped has no plays, but it isn't new either
+    val heard: Boolean = plays > 0,
 )
 
 object DjPicker {
@@ -106,7 +108,7 @@ object DjPicker {
         val plays = minOf(c.plays, 30)
         when (intent.familiarity) {
             DjFamiliarity.FAVOURITES -> s += (if (c.liked) 3.0 else 0.0) + ln(1.0 + plays)
-            DjFamiliarity.DISCOVER -> s += if (plays == 0 && !c.liked) 2.5 else -ln(1.0 + plays) * 0.6 - (if (c.liked) 1.0 else 0.0)
+            DjFamiliarity.DISCOVER -> s += if (!c.heard && !c.liked) 2.5 else -ln(1.0 + plays) * 0.6 - (if (c.liked) 1.0 else 0.0)
             DjFamiliarity.MIX -> s += (if (c.liked) 1.0 else 0.0) + if (plays > 0) 0.5 else 0.0
         }
         if (c.bpm > 0) s += when (intent.tempo) {
