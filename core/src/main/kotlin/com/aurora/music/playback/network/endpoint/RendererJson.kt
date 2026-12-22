@@ -3,14 +3,37 @@ package com.aurora.music.playback.network.endpoint
 import com.google.gson.Gson
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import com.google.gson.stream.JsonReader
+import com.google.gson.stream.JsonToken
 import java.net.URI
 
 object RendererJson {
     val gson = Gson()
 
-    fun parse(bytes: ByteArray): JsonObject = try {
-        JsonParser.parseString(bytes.toString(Charsets.UTF_8)).asJsonObject
-    } catch (_: Exception) { throw RendererException("invalid_json", "Invalid request.") }
+    fun parse(bytes: ByteArray): JsonObject {
+        val text = bytes.toString(Charsets.UTF_8)
+        val value = try {
+            requireSimple(text)
+            JsonParser.parseString(text)
+        } catch (_: Exception) { null }
+        return value as? JsonObject ?: throw RendererException("invalid_json", "Invalid request.")
+    }
+
+    // gson reads any depth but converts and prints it recursively, so a few kilobytes of brackets overflow the stack;
+    // real messages are three levels deep and hold about 4,000 values
+    private fun requireSimple(text: String) {
+        val reader = JsonReader(text.reader()).apply { isLenient = true }
+        var count = 0
+        fun scan(depth: Int) {
+            require(depth <= 16 && ++count <= 16_384)
+            when (reader.peek()) {
+                JsonToken.BEGIN_OBJECT -> { reader.beginObject(); while (reader.hasNext()) { reader.nextName(); scan(depth + 1) }; reader.endObject() }
+                JsonToken.BEGIN_ARRAY -> { reader.beginArray(); while (reader.hasNext()) scan(depth + 1); reader.endArray() }
+                else -> reader.skipValue()
+            }
+        }
+        scan(0)
+    }
 
     fun command(value: JsonObject): RendererCommand {
         if (value.int("version") != RENDERER_PROTOCOL_VERSION) {

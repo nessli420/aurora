@@ -9,6 +9,9 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.HeldCertificate
 import org.junit.Assert.assertArrayEquals
@@ -17,6 +20,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.security.SecureRandom
+import javax.net.ssl.SSLContext
 
 class ConnectEndpointTest {
     private val held = HeldCertificate.Builder().ecdsa256().commonName("Aurora test").build()
@@ -96,6 +101,33 @@ class ConnectEndpointTest {
         }
         val status = ConnectStatus("id", "Desk", "linux", queue = tracks, volume = 0.4f, outputs = listOf(ConnectOption("o", "Out")))
         assertEquals(status, ConnectJson.status(ConnectJson.encode(status)).copy(total = 0))
+    }
+
+    @Test fun strangersCannotFeedThePairingRequest() {
+        val server = EndpointServer("Desk", { identity }, emptyList(), {}, noAds, { "127.0.0.1" }, "android", connect = FakeHost())
+        try {
+            val address = server.start(port = 0)
+            val trust = EndpointTls.pinnedTrust(address.fingerprint)
+            val tls = SSLContext.getInstance("TLSv1.2").apply { init(null, arrayOf(trust), SecureRandom()) }
+            val http = OkHttpClient.Builder().sslSocketFactory(tls.socketFactory, trust).hostnameVerifier { _, _ -> true }.build()
+            fun post(body: String): Pair<Int, String> = http.newCall(Request.Builder().url("${address.address}/v1/pair").post(body.toRequestBody()).build())
+                .execute().use { it.code to RendererJson.parse(it.body!!.bytes()).get("error").asString }
+            fun nested(levels: Int) = "[".repeat(levels) + "]".repeat(levels)
+            val flat = "[" + List(300_000) { "{}" }.joinToString(",") + "]"
+            listOf(nested(100_000), """{"version":[${nested(100_000)}]}""", flat, "{}").forEach { assertEquals(403 to "pairing_closed", post(it)) }
+            val code = server.beginPairing().code
+            listOf(nested(100_000), flat).forEach { assertEquals(400 to "invalid_request", post(it)) }
+            assertEquals(400 to "invalid_json", post(nested(2_000)))
+            assertEquals(400 to "invalid_request", post("""{"version":[1]}"""))
+            // the server still answers and none of it used up one of the five tries
+            RendererClient(address).use {
+                assertEquals("Desk", it.info().get("name").asString)
+                it.pair("Phone", code)
+            }
+            assertEquals("Phone", server.clients.value.single().name)
+            http.connectionPool.evictAll()
+            http.dispatcher.executorService.shutdown()
+        } finally { server.stop() }
     }
 
     @Test fun sessionFollowsTheHostAndSerializesCommands() = runBlocking {

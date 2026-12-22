@@ -86,4 +86,15 @@ class RendererProtocolTest {
             assertThrows(RendererException::class.java) { RendererJson.command(json) }
         }
     }
+
+    @Test fun nestedAndOversizedJsonIsRefusedBeforeAnythingReadsIt() {
+        val levels = 100_000
+        val nested = "[".repeat(levels) + "1" + "]".repeat(levels)
+        val flat = List(300_000) { "{}" }.joinToString(",")
+        listOf(nested, """{"version":$nested}""", """{"version":[$flat]}""", "[$flat]", "[]", "1", "null", "", "{").forEach { text ->
+            assertEquals("invalid_json", assertThrows(RendererException::class.java) { RendererJson.parse(text.toByteArray()) }.code)
+        }
+        val longest = ConnectCommand.Play(List(CONNECT_MAX_TRACKS) { ConnectTrack("s$it", "Title", "Artist", "Album", 200, "al", "ar") }, 499, 5_000, true)
+        assertEquals(longest, ConnectJson.command(RendererJson.parse(ConnectJson.encode(longest).toString().toByteArray())))
+    }
 }

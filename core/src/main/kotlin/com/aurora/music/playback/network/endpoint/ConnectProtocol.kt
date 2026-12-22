@@ -16,6 +16,7 @@ import kotlinx.coroutines.sync.withPermit
 
 const val CONNECT_PORT = 47801
 const val CONNECT_QUEUE_WINDOW = 300
+const val CONNECT_MAX_TRACKS = 500
 
 object ConnectSwitch { const val KEEP = 0; const val PAUSE = 1; const val MOVE = 2 }
 
@@ -104,7 +105,6 @@ interface ConnectHost {
 }
 
 object ConnectJson {
-    private const val MAX_TRACKS = 500
     const val MAX_ID = 2048
 
     fun encode(command: ConnectCommand): JsonObject = JsonObject().apply {
@@ -197,7 +197,7 @@ object ConnectJson {
 
     private fun tracks(value: JsonObject): List<ConnectTrack> {
         val items = value.getAsJsonArray("tracks") ?: invalid()
-        if (items.size() > MAX_TRACKS) invalid()
+        if (items.size() > CONNECT_MAX_TRACKS) invalid()
         return items.map { track(it.asJsonObject) }
     }
 

@@ -3,6 +3,7 @@ package com.aurora.music.playback.network.endpoint
 import com.aurora.music.playback.network.BoundedHttpServer
 import com.aurora.music.playback.network.HttpRequest
 import com.aurora.music.playback.network.HttpResponse
+import com.aurora.music.playback.network.endpoint.RendererJson.int
 import com.aurora.music.playback.network.endpoint.RendererJson.text
 import com.google.gson.JsonObject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -138,8 +139,11 @@ open class EndpointServer(
                 add("commands", RendererJson.gson.toJsonTree(listOf("queue", "playing", "seek", "volume", "route", "repeat", "reorder", "next", "previous", "stop")))
             })
             request.method == "POST" && path == "/v1/pair" -> {
+                // the one command that needs no token, so nothing in it is looked at unless a code is shown right now
+                if (pairingAuth.current() == null) throw RendererException("pairing_closed", "Open a new pairing code on the renderer.", 403)
+                if (request.body.size > 4_096) throw RendererException("invalid_request", "Invalid pairing request.")
                 val body = RendererJson.parse(request.body)
-                if (body.get("version")?.asInt != RENDERER_PROTOCOL_VERSION) {
+                if (body.int("version") != RENDERER_PROTOCOL_VERSION) {
                     throw RendererException("unsupported_version", "Update both Aurora devices.", 409)
                 }
                 val (controller, token) = try {
