@@ -16,7 +16,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.Role
@@ -28,6 +27,7 @@ import com.aurora.music.ui.playing.PlayingBars
 import com.aurora.music.R
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.playing.LocalQueuePlayback
+import com.aurora.music.ui.theme.onAccent
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.ui.theme.pressClickable
 
@@ -60,7 +60,7 @@ fun CollectionPlayButton(
         }
         return
     }
-    val ink = if (accent.luminance() > 0.6f) Color.Black else Color.White
+    val ink = onAccent(accent)
     Row(
         modifier
             .paperClip(RoundedCornerShape(50))

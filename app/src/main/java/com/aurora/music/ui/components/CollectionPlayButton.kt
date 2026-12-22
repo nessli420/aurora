@@ -18,7 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -33,6 +32,7 @@ import com.aurora.music.ui.theme.GlassColors
 import com.aurora.music.ui.theme.LocalGlassAmbient
 import com.aurora.music.ui.theme.glassIsDark
 import com.aurora.music.ui.theme.isGlassTheme
+import com.aurora.music.ui.theme.onAccent
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.ui.theme.pressClickable
 
@@ -59,7 +59,7 @@ fun CollectionPlayButton(
         else -> label
     }
     val pause = if (nowPlaying) appString(R.string.text_pause_781961) else null
-    val ink = if (accent.luminance() > 0.6f) Color.Black else Color.White
+    val ink = onAccent(accent)
     when {
         iconOnly -> Box(
             modifier.size(44.dp).paperClip(CircleShape).pressClickable(enabled, role = Role.Button, onClick = click)

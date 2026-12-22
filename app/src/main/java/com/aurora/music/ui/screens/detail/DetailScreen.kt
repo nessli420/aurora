@@ -237,7 +237,7 @@ fun DetailScreen(
     val accentInk = com.aurora.music.ui.theme.readableAccent(accentTarget, baseScheme.background.luminance() < 0.5f)
     com.aurora.music.ui.theme.ProvideContextAccent(accentInk)
     val albumScheme = if (likedSongs) baseScheme else remember(baseScheme, accentInk) {
-        baseScheme.copy(primary = accentInk, onPrimary = if (accentInk.luminance() > 0.5f) Color.Black else Color.White)
+        baseScheme.copy(primary = accentInk, onPrimary = com.aurora.music.ui.theme.onAccent(accentInk))
     }
     val headerArtwork: @Composable (Modifier, Dp) -> Unit = { modifier, corner ->
         if (likedSongs) LikedSongsArtwork(modifier, corner = corner)

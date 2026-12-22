@@ -2,17 +2,21 @@ package com.aurora.music.ui.components
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.Color
 import com.aurora.music.R
 import com.aurora.music.data.CollectionShuffle
 import com.aurora.music.data.QueueOrigin
 import com.aurora.music.data.UiPrefs
 import com.aurora.music.ui.playing.LocalQueuePlayback
 import com.aurora.music.ui.playing.QueuePlayback
+import com.aurora.music.ui.playing.contrast
 import com.aurora.music.ui.playing.DetailPlayback
 import com.aurora.music.ui.playing.rememberDetailPlayback
 import com.aurora.music.ui.library.Samples
 import com.aurora.music.ui.testing.EdtScene
 import com.aurora.music.ui.testing.differsFrom
+import com.aurora.music.ui.testing.region
+import com.aurora.music.ui.theme.AccentPresets
 import com.aurora.music.ui.theme.AuroraTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -44,6 +48,15 @@ class CollectionPlayButtonTest {
             }
             assertEquals(listOf(CollectionShuffle.SMART), starts)
             assertEquals(0, toggles)
+        }
+    }
+
+    @Test fun theButtonCanBeReadInEveryAccentColour() {
+        for (preset in AccentPresets) EdtScene(240, 60) {
+            AuroraTheme(UiPrefs()) { CollectionPlayButton(null, {}, accent = preset.seed) }
+        }.use { scene ->
+            val icon = scene.frame(600).region(28, 13, 48, 33).maxOf { contrast(Color(it), preset.seed) }
+            assertTrue("${preset.name} $icon", icon >= 3f)
         }
     }
 

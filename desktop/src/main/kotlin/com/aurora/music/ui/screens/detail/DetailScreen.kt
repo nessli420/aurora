@@ -283,7 +283,7 @@ fun DetailScreen(
     val baseScheme = MaterialTheme.colorScheme
     val accentInk = readableAccent(accentTarget, baseScheme.onBackground.luminance() > 0.5f)
     val albumScheme = remember(baseScheme, accentInk, isLikedCollection) {
-        if (isLikedCollection) baseScheme else baseScheme.copy(primary = accentInk, onPrimary = if (accentInk.luminance() > 0.5f) Color.Black else Color.White)
+        if (isLikedCollection) baseScheme else baseScheme.copy(primary = accentInk, onPrimary = com.aurora.music.ui.theme.onAccent(accentInk))
     }
 
     val listState = rememberLazyListState()

@@ -92,8 +92,8 @@ object GlassColors {
     fun card(dark: Boolean): Brush = if (dark) Brush.verticalGradient(listOf(Color.White.copy(alpha = .12f), Color.White.copy(alpha = .055f)))
     else Brush.verticalGradient(listOf(Color.White.copy(alpha = .78f), Color.White.copy(alpha = .56f)))
 
-    // light pages need a denser tint to keep the ink on it readable
-    fun accent(color: Color, dark: Boolean): Color = color.copy(alpha = if (dark) .66f else .88f)
+    // light pages and light accents need a denser tint to keep the ink on it readable
+    fun accent(color: Color, dark: Boolean): Color = color.copy(alpha = if (dark && onAccent(color) == Color.White) .66f else .88f)
 }
 
 // floating glass that bends and blurs whatever scrolls beneath it

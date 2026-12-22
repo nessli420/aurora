@@ -102,7 +102,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -950,7 +949,7 @@ private fun SongsTab(
             modifier = Modifier.weight(1f),
         )
         val accent = MaterialTheme.colorScheme.primary
-        val onAccent = if (com.aurora.music.ui.theme.isPaperTheme()) com.aurora.music.ui.theme.PaperTokens.ink else if (accent.luminance() > 0.6f) Color.Black else Color.White
+        val onAccent = MaterialTheme.colorScheme.onPrimary
         if (isGlassTheme()) {
             GlassAction(Icons.Filled.PlayArrow, appString(R.string.text_play_5d12bd), onClick = { onPlayAllSongs(false) }, enabled = songs.isNotEmpty())
             Spacer(Modifier.width(8.dp))

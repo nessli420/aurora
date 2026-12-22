@@ -70,12 +70,12 @@ import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastRoundToInt
 import androidx.compose.ui.util.lerp
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.ui.graphics.luminance
 import com.aurora.music.ui.theme.GlassColors
 import com.aurora.music.ui.theme.LocalGlassAmbient
 import com.aurora.music.ui.theme.glassIsDark
 import com.aurora.music.ui.theme.liquidGlass
 import com.aurora.music.ui.theme.liveGlassSupported
+import com.aurora.music.ui.theme.onAccent
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.emptyBackdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
@@ -356,7 +356,7 @@ fun GlassAction(
     accent: Color = MaterialTheme.colorScheme.primary,
     enabled: Boolean = true,
 ) {
-    val ink = if (accent.luminance() > .6f) Color.Black else Color.White
+    val ink = onAccent(accent)
     GlassButton(onClick, backdrop, modifier.alpha(if (enabled) 1f else .5f), surface = GlassColors.accent(accent, glassIsDark()), enabled = enabled) {
         Row(Modifier.padding(horizontal = 22.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, null, tint = ink, modifier = Modifier.size(20.dp))
