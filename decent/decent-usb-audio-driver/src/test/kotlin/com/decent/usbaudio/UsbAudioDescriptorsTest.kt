@@ -190,6 +190,25 @@ class UsbAudioDescriptorsTest {
         assertEquals(listOf(0), unit.muteTargets)
     }
 
+    @Test fun aFeatureUnitThatIsCutOffIsNotReadPastItsEnd() {
+        val report = UsbAudioDescriptors.parse(bytes(9, 2, 0, 0, 1, 1, 0, 0x80, 50, 9, 4, 0, 0, 0, 1, 1, 0, 0, 5, 0x24, 6, 1, 1))
+        assertTrue(report.formats.isEmpty())
+    }
+
+    @Test fun descriptorsThatEndTooEarlyNeverThrow() {
+        val uac1 = bytes(9, 2, 0, 0, 2, 1, 0, 0x80, 50, 9, 4, 0, 0, 0, 1, 1, 0, 0,
+            12, 0x24, 2, 1, 1, 1, 0, 2, 3, 0, 0, 0, 10, 0x24, 6, 2, 1, 1, 1, 2, 2, 0, 9, 0x24, 3, 3, 1, 3, 0, 2, 0,
+            9, 4, 1, 1, 1, 1, 2, 0, 0, 7, 0x24, 1, 1, 0, 1, 0, 11, 0x24, 2, 1, 2, 3, 24, 1, 0x80, 0xbb, 0, 7, 5, 1, 9, 0x20, 1, 1)
+        for (source in listOf(uac1, uac2(), uac2WithVolume())) {
+            var at = 0
+            while (at < source.size) {
+                // the last one claims to be this short, and nothing follows it
+                for (length in 0..source[at]) UsbAudioDescriptors.parse(source.copyOf(at + length).also { if (length > 0) it[at] = length.toByte() })
+                at += source[at]
+            }
+        }
+    }
+
     @Test fun monoTakesAStereoFormatOnlyWhenTheDacHasNoMonoOne() {
         val stereo = UsbAudioDescriptors.parse(uac2()).formats.single()
         val small = stereo.copy(alternateSetting = 2, validBits = 16, containerBytes = 2)

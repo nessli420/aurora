@@ -135,7 +135,7 @@ object UsbAudioDescriptors {
                 else -> null
             } ?: return null
             if (subtype != 6) return u(at + 3) to Entity(sources)
-            val (start, size) = if (protocol == 0x20) 5 to 4 else 6 to u(at + 5)
+            val (start, size) = if (protocol == 0x20) 5 to 4 else 6 to if (length > 5) u(at + 5) else 0
             if (size == 0) return u(at + 3) to Entity(sources)
             val channels = (length - start - 1) / size
             fun bits(channel: Int) = (0 until size).fold(0L) { value, i -> value or (u(at + start + channel * size + i).toLong() shl (8 * i)) }

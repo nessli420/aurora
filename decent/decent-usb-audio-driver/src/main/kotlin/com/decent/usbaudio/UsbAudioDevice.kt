@@ -95,7 +95,8 @@ class UsbAudioDevice private constructor(private val context: Context) {
         val conn = try { usbManager.openDevice(device) } catch (_: RuntimeException) { null }
             ?: run { lastFailure = "The USB device could not be opened."; return null }
         connection = conn; currentDevice = device
-        val report = UsbAudioDescriptors.parse(conn.rawDescriptors ?: ByteArray(0))
+        val report = runCatching { UsbAudioDescriptors.parse(conn.rawDescriptors ?: ByteArray(0)) }
+            .getOrDefault(UsbDescriptorReport(emptyList(), malformed = true))
         val config = ByteArray(1)
         val activeConfiguration = if (conn.controlTransfer(0x80, 8, 0, 0, config, 1, 500) == 1) config[0].toInt() and 255 else -1
         val speed = UsbAudioStream.nativeGetUsbSpeed(conn.fileDescriptor)
