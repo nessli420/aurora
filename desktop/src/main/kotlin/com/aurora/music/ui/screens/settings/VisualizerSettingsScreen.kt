@@ -46,11 +46,13 @@ import com.aurora.music.data.VisualizerPrefs
 import com.aurora.music.data.VisualizerStyle
 import com.aurora.music.data.VizColor
 import com.aurora.music.desktop.ui.LocalDesktopContainer
+import com.aurora.music.model.Song
+import com.aurora.music.model.accent
 import com.aurora.music.playback.SilenceWatch
 import com.aurora.music.playback.VisualizerController
 import com.aurora.music.ui.components.wheelScrollsHorizontally
 import com.aurora.music.ui.screens.visualizer.VisualizerCanvas
-import com.aurora.music.ui.screens.visualizer.VizColors
+import com.aurora.music.ui.screens.visualizer.visualizerColors
 import com.aurora.music.ui.screens.visualizer.label
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -58,6 +60,7 @@ import androidx.compose.animation.animateColorAsState
 import com.aurora.music.ui.theme.Motion
 import com.aurora.music.ui.theme.pressClickable
 import com.aurora.music.ui.theme.themedCorner
+import com.aurora.music.util.rememberDominantColor
 
 private val SWATCHES = listOf(
     0xFF7C4DFF, 0xFF00E5FF, 0xFF28D572, 0xFFFF5252, 0xFFFFC107,
@@ -65,7 +68,7 @@ private val SWATCHES = listOf(
 ).map { it.toInt() }
 
 @Composable
-fun VisualizerSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
+fun VisualizerSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit, song: Song? = null) {
     val container = LocalDesktopContainer.current
     val store = container.settingsStore
     val controller = container.visualizer
@@ -83,7 +86,7 @@ fun VisualizerSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit) 
     Column(Modifier.fillMaxWidth()) {
         SettingsTopBar(appString(R.string.text_visualizer_7177c7), onBack)
         SettingsList(contentPadding, state = listState) {
-            item { VisualizerPreview(prefs, controller) }
+            item { VisualizerPreview(prefs, controller, song) }
 
             item { SettingsSectionTitle(appString(R.string.text_style_99a0ef)) }
             item {
@@ -197,12 +200,10 @@ fun VisualizerSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit) 
 }
 
 @Composable
-private fun VisualizerPreview(prefs: VisualizerPrefs, controller: VisualizerController) {
-    val colors = when (prefs.colorSource) {
-        VizColor.CUSTOM -> VizColors(Color(prefs.primaryColor), Color(prefs.primaryColor))
-        VizColor.GRADIENT -> VizColors(Color(prefs.primaryColor), Color(prefs.secondaryColor))
-        else -> VizColors(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary)
-    }
+private fun VisualizerPreview(prefs: VisualizerPrefs, controller: VisualizerController, song: Song?) {
+    val primary = MaterialTheme.colorScheme.primary
+    val cover by rememberDominantColor(song?.artworkUrl.orEmpty(), song?.accent ?: primary)
+    val colors = visualizerColors(prefs, cover, primary, MaterialTheme.colorScheme.tertiary)
     // the picture moves without composing this again, so the hint has to look for itself
     var silent by remember { mutableStateOf(false) }
     val owner = LocalLifecycleOwner.current

@@ -13,7 +13,10 @@ import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
+import com.aurora.music.data.VisualizerPrefs
+import com.aurora.music.data.VizColor
 import com.aurora.music.playback.VisualizerController
+import com.aurora.music.ui.theme.readableAccent
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -24,6 +27,15 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 data class VizColors(val primary: Color, val secondary: Color)
+
+// the full screen and the preview in the settings share this, so the preview shows what one gets
+fun visualizerColors(prefs: VisualizerPrefs, cover: Color, primary: Color, tertiary: Color): VizColors = when (prefs.colorSource) {
+    VizColor.CUSTOM -> VizColors(Color(prefs.primaryColor), Color(prefs.primaryColor))
+    VizColor.GRADIENT -> VizColors(Color(prefs.primaryColor), Color(prefs.secondaryColor))
+    // the picture is on black in the light theme too
+    VizColor.ACCENT -> VizColors(readableAccent(primary, darkBackground = true), readableAccent(tertiary, darkBackground = true))
+    else -> VizColors(cover, lerp(cover, Color.White, 0.4f))
+}
 
 private fun mix(c: VizColors, t: Float): Color = lerp(c.primary, c.secondary, t.coerceIn(0f, 1f))
 

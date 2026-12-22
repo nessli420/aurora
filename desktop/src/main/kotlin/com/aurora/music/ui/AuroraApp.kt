@@ -1031,7 +1031,7 @@ private fun Shell(
             )
         }
         composable(Routes.SETTINGS_IMPULSES) { ConvolutionLibraryScreen(padding, player.signalPath, pop) }
-        composable(Routes.SETTINGS_VISUALIZER) { VisualizerSettingsScreen(padding, pop) }
+        composable(Routes.SETTINGS_VISUALIZER) { VisualizerSettingsScreen(padding, pop, playerState.current) }
         composable(Routes.SETTINGS_SOURCES) { SourcesSettingsScreen(padding, onBack = pop, onArtistSeparators = { nav.navigate(Routes.SETTINGS_ARTIST_SEPARATORS) },
             onHiddenSongs = { nav.navigate(Routes.SETTINGS_HIDDEN_SONGS) }) }
         composable(Routes.SETTINGS_HIDDEN_SONGS) { com.aurora.music.ui.screens.settings.HiddenSongsScreen(padding, onBack = pop) }

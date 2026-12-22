@@ -193,7 +193,7 @@ object VizBackground { const val BLACK = 0; const val GRADIENT = 1; const val AL
 
 data class VisualizerPrefs(
     val style: Int = VisualizerStyle.BARS,
-    val colorSource: Int = VizColor.ACCENT,
+    val colorSource: Int = VizColor.ALBUM_ART,
     val primaryColor: Int = 0xFF7C4DFF.toInt(),
     val secondaryColor: Int = 0xFF00E5FF.toInt(),
     val background: Int = VizBackground.GRADIENT,

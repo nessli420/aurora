@@ -121,7 +121,7 @@ internal class AppearanceSettingsStore(private val dataStore: DataStore<Preferen
 
     override suspend fun setVisualizer(v: VisualizerPrefs) = dataStore.edit { p ->
         p[Keys.VIZ_STYLE] = v.style
-        p[Keys.VIZ_COLOR_SOURCE] = v.colorSource
+        p[Keys.VIZ_COLOR_SOURCE] = storedVisualizerColor(v.colorSource)
         p[Keys.VIZ_PRIMARY] = v.primaryColor
         p[Keys.VIZ_SECONDARY] = v.secondaryColor
         p[Keys.VIZ_BACKGROUND] = v.background

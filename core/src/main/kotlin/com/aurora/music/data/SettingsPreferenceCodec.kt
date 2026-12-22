@@ -135,11 +135,23 @@ internal fun readPlaybackPrefs(p: Preferences): PlaybackPrefs =
         outputRatePolicy = decodeOutputPolicy(p[Keys.OUTPUT_RATE_POLICY]).getOrThrow(),
     )
 
+// accent used to show the cover just like album, and any change to the visualizer stored it. an old 0 therefore stays
+// the cover, and accent, now the theme's own colour, is stored under a new number
+private const val STORED_ACCENT = 4
+
+internal fun storedVisualizerColor(source: Int): Int = if (source == VizColor.ACCENT) STORED_ACCENT else source
+
+private fun readVisualizerColor(stored: Int): Int = when (stored) {
+    STORED_ACCENT -> VizColor.ACCENT
+    VizColor.ACCENT -> VizColor.ALBUM_ART
+    else -> stored
+}
+
 internal fun readVisualizerPrefs(p: Preferences): VisualizerPrefs {
     val d = VisualizerPrefs()
     return VisualizerPrefs(
         style = p[Keys.VIZ_STYLE] ?: d.style,
-        colorSource = p[Keys.VIZ_COLOR_SOURCE] ?: d.colorSource,
+        colorSource = p[Keys.VIZ_COLOR_SOURCE]?.let(::readVisualizerColor) ?: d.colorSource,
         primaryColor = p[Keys.VIZ_PRIMARY] ?: d.primaryColor,
         secondaryColor = p[Keys.VIZ_SECONDARY] ?: d.secondaryColor,
         background = p[Keys.VIZ_BACKGROUND] ?: d.background,

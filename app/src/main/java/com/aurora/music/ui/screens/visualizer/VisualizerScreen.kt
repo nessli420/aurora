@@ -50,7 +50,6 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -92,14 +91,7 @@ fun VisualizerScreen(state: PlayerUiState, onClose: () -> Unit) {
         controller.applyPrefs(prefs)
     }
 
-    val colors = remember(prefs.colorSource, prefs.primaryColor, prefs.secondaryColor, accent) {
-        when (prefs.colorSource) {
-            VizColor.CUSTOM -> VizColors(Color(prefs.primaryColor), Color(prefs.primaryColor))
-            VizColor.GRADIENT -> VizColors(Color(prefs.primaryColor), Color(prefs.secondaryColor))
-            VizColor.ALBUM_ART -> VizColors(accent, lerp(accent, Color.White, 0.4f))
-            else -> VizColors(accent, lerp(accent, Color.White, 0.35f))
-        }
-    }
+    val colors = visualizerColors(prefs, accent, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary)
     var controlsVisible by remember { mutableStateOf(true) }
     // Keep the picker position when AnimatedVisibility removes its content.
     val selectedStyle = prefs.style.coerceIn(0, VisualizerStyle.count - 1)

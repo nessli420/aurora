@@ -1101,7 +1101,7 @@ fun AuroraApp() {
                     com.aurora.music.ui.screens.settings.PresetRulesScreen(padding) { nav.popBackStack() }
                 }
                 composable(Routes.SETTINGS_VISUALIZER) {
-                    com.aurora.music.ui.screens.settings.VisualizerSettingsScreen(contentPadding = padding, onBack = { nav.popBackStack() })
+                    com.aurora.music.ui.screens.settings.VisualizerSettingsScreen(contentPadding = padding, onBack = { nav.popBackStack() }, song = playerState.current)
                 }
                 composable(Routes.SETTINGS_SONIC) {
                     com.aurora.music.ui.screens.settings.SonicSettingsScreen(contentPadding = padding, onBack = { nav.popBackStack() })

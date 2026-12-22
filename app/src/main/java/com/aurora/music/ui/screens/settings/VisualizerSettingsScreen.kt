@@ -48,11 +48,14 @@ import com.aurora.music.data.VisualizerStyle
 import com.aurora.music.data.label
 import com.aurora.music.data.VizBackground
 import com.aurora.music.data.VizColor
+import com.aurora.music.model.Song
+import com.aurora.music.model.accent
 import com.aurora.music.playback.SilenceWatch
 import com.aurora.music.ui.screens.visualizer.VisualizerCanvas
-import com.aurora.music.ui.screens.visualizer.VizColors
+import com.aurora.music.ui.screens.visualizer.visualizerColors
 import androidx.compose.animation.animateColorAsState
 import com.aurora.music.ui.theme.Motion
+import com.aurora.music.util.rememberDominantColor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -62,7 +65,7 @@ private val SWATCHES = listOf(
 ).map { it.toInt() }
 
 @Composable
-fun VisualizerSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
+fun VisualizerSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit, song: Song? = null) {
     val ctx = LocalContext.current
     val container = remember { (ctx.applicationContext as AuroraApplication).container }
     val store = container.settingsStore
@@ -83,7 +86,7 @@ fun VisualizerSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit) 
             Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 24.dp),
         ) {
-            item { VisualizerPreview(prefs) }
+            item { VisualizerPreview(prefs, song) }
 
             item { SettingsSectionTitle(appString(R.string.text_style_99a0ef)) }
             item {
@@ -193,15 +196,13 @@ fun VisualizerSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit) 
 }
 
 @Composable
-private fun VisualizerPreview(prefs: VisualizerPrefs) {
+private fun VisualizerPreview(prefs: VisualizerPrefs, song: Song?) {
     val ctx = LocalContext.current
     val container = remember { (ctx.applicationContext as AuroraApplication).container }
     val controller = container.visualizer
-    val colors = when (prefs.colorSource) {
-        VizColor.CUSTOM -> VizColors(Color(prefs.primaryColor), Color(prefs.primaryColor))
-        VizColor.GRADIENT -> VizColors(Color(prefs.primaryColor), Color(prefs.secondaryColor))
-        else -> VizColors(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary)
-    }
+    val primary = MaterialTheme.colorScheme.primary
+    val cover by rememberDominantColor(song?.artworkUrl.orEmpty(), song?.accent ?: primary)
+    val colors = visualizerColors(prefs, cover, primary, MaterialTheme.colorScheme.tertiary)
     // the picture moves without composing this again, so the hint has to look for itself
     var silent by remember { mutableStateOf(false) }
     val owner = LocalLifecycleOwner.current
