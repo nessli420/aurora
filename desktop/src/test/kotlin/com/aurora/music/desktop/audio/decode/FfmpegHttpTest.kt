@@ -276,15 +276,15 @@ class FfmpegHttpTest {
         val mp3 = TestAssets.file("gapless.mp3").readBytes()
         val folder = java.nio.file.Files.createTempDirectory("aurora-tls Zertifikate ü 音").toFile()
         fun held(name: String) = HeldCertificate.Builder().commonName(name).addSubjectAlternativeName(name).build()
-        fun open(certificate: HeldCertificate, trusted: File?): Pair<Throwable?, Int> = MockWebServer().use { server ->
+        fun open(certificate: HeldCertificate, trusted: File?, link: String = "localhost:%d/rest/stream.view?u=a&t=b&s=c", live: Boolean = false): Pair<Throwable?, Int> = MockWebServer().use { server ->
             server.useHttps(HandshakeCertificates.Builder().heldCertificate(certificate).build().sslSocketFactory(), false)
             server.dispatcher = object : Dispatcher() {
                 override fun dispatch(request: RecordedRequest) = MockResponse().setBody(Buffer().write(mp3))
             }
             server.start()
-            val url = "https://localhost:${server.port}/rest/stream.view?u=a&t=b&s=c"
+            val url = "https://" + link.format(server.port)
             val failure = runCatching {
-                FfmpegDecoder.open(url, HttpOptions(patient = false, certificates = trusted)).use { assertEquals(10_001 * 2, decodeAll(it).size) }
+                FfmpegDecoder.open(url, HttpOptions(patient = false, live = live, certificates = trusted)).use { assertEquals(10_001 * 2, decodeAll(it).size) }
             }.exceptionOrNull()
             failure to server.requestCount
         }
@@ -301,6 +301,12 @@ class FfmpegHttpTest {
             val (mismatch, sent) = open(other, trusted)
             assertTrue("$mismatch", mismatch is DecoderException)
             assertEquals(0, sent)
+            // small stations often sign their own, but one that wants a login or a key has to be the right one
+            for (public in listOf("listen/radio.mp3", "listen/club/320.mp3", "radio/8000/128.mp3", "live/club/1.mp3", "club/stream/1").map { "localhost:%d/$it" })
+                assertEquals(public, null, open(own, null, public, live = true).first)
+            for (private in listOf("localhost:%d/listen/radio.mp3?key=1", "me:secret@localhost:%d/listen/radio.mp3", "localhost:%d/live/me/secret/1.mp3", "localhost:%d/me/secret/1"))
+                assertEquals(private, 0, open(own, null, private, live = true).also { assertTrue("$it", it.first is DecoderException) }.second)
+            assertEquals(0, open(own, null, "localhost:%d/listen/radio.mp3").second)
         } finally { folder.deleteRecursively() }
     }
 

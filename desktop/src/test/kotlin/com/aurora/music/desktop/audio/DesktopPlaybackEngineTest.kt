@@ -1,5 +1,6 @@
 package com.aurora.music.desktop.audio
 
+import com.aurora.music.R
 import com.aurora.music.data.AudioPrefs
 import com.aurora.music.data.DspMode
 import com.aurora.music.desktop.audio.decode.RawServer
@@ -10,6 +11,7 @@ import com.aurora.music.desktop.natives.DeviceEvent
 import com.aurora.music.desktop.natives.DeviceKind
 import com.aurora.music.desktop.natives.OutputEncoding
 import com.aurora.music.desktop.natives.WasapiException
+import com.aurora.music.localization.appString
 import com.aurora.music.model.Song
 import com.aurora.music.model.SpokenPart
 import com.aurora.music.playback.VisualizerController
@@ -20,6 +22,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.tls.HandshakeCertificates
+import okhttp3.tls.HeldCertificate
+import okio.Buffer
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Test
@@ -478,6 +485,21 @@ class DesktopPlaybackEngineTest {
                 log.await { EngineEvent.Ended in it }
                 assertEquals("cut", log.all<EngineEvent.Failed>().single().entry?.song?.id)
             }
+        }
+    }
+
+    @Test fun onlyAStationMaySignItsOwnCertificate() {
+        val (file, _) = tone("own", 48_000, 16, 192_000) { frame, _ -> frame % 1_000 }
+        MockWebServer().use { server ->
+            val own = HeldCertificate.Builder().addSubjectAlternativeName("localhost").build()
+            server.useHttps(HandshakeCertificates.Builder().heldCertificate(own).build().sslSocketFactory(), false)
+            server.enqueue(MockResponse().setBody(Buffer().write(file.readBytes())))
+            server.start()
+            val engine = engine(FakeBackend(speed = 1.0))
+            engine.setQueue(listOf(Song("far", "Far", "Artist", "Album", "", 5, streamUrl = "https://localhost:${server.port}/far.wav")))
+            assertEquals(appString(R.string.server_certificate_untrusted), engine.await { it.error != null }.error?.message)
+            engine.setQueue(listOf(Song("radio:own", "Own FM", "", "", "", 0, streamUrl = "https://localhost:${server.port}/live")))
+            assertEquals(null, engine.await { it.isPlaying && it.current?.song?.id == "radio:own" }.error)
         }
     }
 

@@ -2,6 +2,7 @@ package com.aurora.music.desktop.audio
 
 import com.aurora.music.R
 import com.aurora.music.data.SpokenPlayback
+import com.aurora.music.data.remote.isUntrustedCertificate
 import com.aurora.music.desktop.audio.decode.DecoderException
 import com.aurora.music.desktop.audio.decode.DecoderInterruptedException
 import com.aurora.music.desktop.audio.decode.FfmpegDecoder
@@ -763,7 +764,9 @@ class DesktopPlaybackEngine(
 
     private fun loadFailed(entry: QueueEntry, cause: Throwable) {
         val kind = if (cause is UnsupportedStreamException) PlaybackFailure.Kind.UNSUPPORTED_SOURCE else PlaybackFailure.Kind.SOURCE_UNAVAILABLE
-        val failure = PlaybackFailure(kind, cause.message ?: appString(R.string.text_the_track_could_not_be_opened_5719af))
+        val untrusted = generateSequence(cause) { it.cause }.any { it.isUntrustedCertificate() }
+        val why = if (untrusted) appString(R.string.server_certificate_untrusted) else cause.message
+        val failure = PlaybackFailure(kind, why ?: appString(R.string.text_the_track_could_not_be_opened_5719af))
         failed(entry, failure)
         val next = nextPlayable(queue.indexOf(entry.uid))
         val book = entry.song.spokenPart?.itemId

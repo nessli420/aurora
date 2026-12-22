@@ -319,14 +319,20 @@ internal fun describe(source: String): String =
     else runCatching { URI(source).let { "${it.scheme}://${it.host}${it.rawPath.orEmpty()}" } }.getOrDefault("stream")
 
 internal fun inputOptions(source: String, http: HttpOptions): List<Pair<String, String>> =
-    if (isHttp(source)) httpOptions(http) else listOf("format_whitelist" to LOCAL_FORMATS)
+    if (isHttp(source)) httpOptions(source, http) else listOf("format_whitelist" to LOCAL_FORMATS)
 
-private fun httpOptions(http: HttpOptions): List<Pair<String, String>> = buildList {
+// iptv providers give out addresses like https://host/live/name/password/1234.ts, also without the first word. radio servers
+// number their streams too: /listen/station/320.mp3, /radio/8000/128.mp3 or /station/stream/1
+private val LOGIN_IN_PATH = Regex("[^:]+://[^/]+/(?:live/|(?!live/|listen/|radio/\\d+/))[^/]+/(?!stream/)[^/]+/\\d+(?:\\.\\w+)?")
+
+private fun httpOptions(source: String, http: HttpOptions): List<Pair<String, String>> = buildList {
     if (http.headers.isNotEmpty()) add("headers" to http.headers.entries.joinToString("") { "${it.key}: ${it.value}\r\n" })
     http.userAgent?.let { add("user_agent" to it) }
     add("rw_timeout" to (http.timeoutMs * 1000L).toString())
-    // ffmpeg would take any certificate; http links get the check too, since they may lead to https
-    add("tls_verify" to "1")
+    // ffmpeg would take any certificate; http links get the check too, since they may lead to https. small stations often
+    // sign their own, and an address without a login or key has nothing to keep from a stranger
+    val bare = http.headers.isEmpty() && source.none { it == '?' || it == '@' } && !LOGIN_IN_PATH.matches(source)
+    add("tls_verify" to if (http.live && bare) "0" else "1")
     (http.certificates ?: TrustedCertificates.file())?.let { add("ca_file" to it.path) }
     if (http.rangedRequests) add("request_size" to (4L shl 20).toString())
     if (http.reconnect) {
