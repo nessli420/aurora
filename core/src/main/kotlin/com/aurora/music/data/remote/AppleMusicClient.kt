@@ -76,6 +76,7 @@ class AppleMusicClient(
     private val onToken: suspend (String) -> Unit = {},
     private val country: () -> String = { Locale.getDefault().country },
     private val lookAgainMs: Long = 5_000,
+    private val pause: suspend (Long) -> Unit = { delay(it) },
 ) : AppleMusicTransport {
     private val http = http.newBuilder().callTimeout(30, TimeUnit.SECONDS).build()
     private val tokenLock = Mutex()
@@ -150,14 +151,15 @@ class AppleMusicClient(
         val user = session?.invoke()?.validate()
         var dev = token(null)
         var renewed = false
-        repeat(4) { attempt ->
+        repeat(TRIES) { attempt ->
             val request = Request.Builder().url((API + path).toHttpUrl())
                 .header("Authorization", "Bearer $dev").header("Origin", WEB).header("Referer", "$WEB/")
                 .header("Accept", "application/json").header("User-Agent", UA)
                 .apply { user?.let { header("media-user-token", it.userToken) } }
                 .method(method, if (method == "GET" || method == "DELETE" && payload == null) null else (payload ?: JsonObject()).toString().toRequestBody(JSON)).build()
+            var askedToWait: Long? = null
             val (code, body) = try {
-                http.answer(request) { it.code to it.body?.string().orEmpty() }
+                http.answer(request) { if (it.code == 429) askedToWait = it.retryAfterMs(); it.code to it.body?.string().orEmpty() }
             } catch (e: CancellationException) { throw e } catch (_: Exception) { throw IOException("Could not connect to Apple Music. Please retry.") }
             when {
                 code in 200..299 -> return@withContext if (body.isBlank()) JsonObject() else runCatching { JsonParser.parseString(body).asJsonObject }
@@ -169,7 +171,11 @@ class AppleMusicClient(
                 code == 403 -> throw if (user != null && "Invalid authentication" in body) MediaAccountExpiredException() else IOException("Apple Music did not allow this request.")
                 code == 400 && "\"40015\"" in body -> throw AppleMusicSubscriptionException()
                 code == 404 -> throw java.io.FileNotFoundException("Apple Music could not find this item.")
-                code == 429 -> delay(2_000L * (attempt + 1))
+                code == 429 -> {
+                    val wait = askedToWait ?: 2_000L * (attempt + 1)
+                    if (attempt == TRIES - 1 || wait > MAX_WAIT_MS) throw IOException("Apple Music is busy. Please retry.")
+                    pause(wait)
+                }
                 else -> throw IOException("Apple Music request failed ($code). Try again later.")
             }
         }
@@ -179,6 +185,8 @@ class AppleMusicClient(
     companion object {
         const val WEB = "https://music.apple.com"
         const val API = "https://amp-api.music.apple.com"
+        private const val TRIES = 4
+        private const val MAX_WAIT_MS = 15_000L
         private const val UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
         private val JWT = Regex("""eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+""")
         private val LANGUAGE = Regex("[?&]l=")

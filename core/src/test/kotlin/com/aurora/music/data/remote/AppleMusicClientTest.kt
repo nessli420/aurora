@@ -45,6 +45,26 @@ class AppleMusicClientTest {
         assertEquals(listOf("/v1/storefronts/aq"), asked)
     }
 
+    // the waits before apple music is given up as busy
+    private fun waits(retryAfter: String?): List<Long> = runBlocking {
+        val waits = mutableListOf<Long>()
+        val client = AppleMusicClient({ AppleMusicWebSession("login", "nl") }, answering { chain ->
+            when {
+                "storefronts" in chain.request().url.encodedPath -> chain.reply(200, store("nl"))
+                retryAfter == null -> chain.reply(429)
+                else -> chain.reply(429, "", "Retry-After" to retryAfter)
+            }
+        }, savedToken = { "token" }, pause = { waits += it })
+        try { client.get("/v1/me/library/songs?limit=100"); fail("answered") } catch (_: IOException) { }
+        waits
+    }
+
+    @Test fun aBusyAppleMusicIsLeftAloneAsLongAsItAsks() {
+        assertEquals(listOf(2_000L, 4_000L, 6_000L), waits(null))
+        assertEquals(listOf(3_000L, 3_000L, 3_000L), waits("3"))
+        assertEquals("nobody waits a minute for a page", emptyList<Long>(), waits("60"))
+    }
+
     @Test fun aRequestEndsWithTheWaitForIt() = runBlocking {
         val asked = CountDownLatch(1)
         val client = AppleMusicClient({ AppleMusicWebSession("login", "nl") }, silent(asked), savedToken = { "token" })
