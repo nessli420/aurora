@@ -13,6 +13,7 @@ class PlaylistMembershipEditorTest {
         var tracks = emptyList<Song>()
         var failRead = false
         var allowWrite = true
+        var reads = 0
         val writes = mutableListOf<String>()
         val backend = Proxy.newProxyInstance(MediaBackend::class.java.classLoader, arrayOf(MediaBackend::class.java)) { _, method, args ->
             when (method.name) {
@@ -22,7 +23,7 @@ class PlaylistMembershipEditorTest {
                 "getAcceptsForeignTracks" -> false
                 "playlistEntries" -> null
                 "playlistsForSong", "allPlaylists" -> listOf(Playlist("playlist", "Playlist", "", "", tracks.size))
-                "collectionTracks" -> { check(!failRead) { "Unavailable" }; tracks }
+                "collectionTracks" -> { reads++; check(!failRead) { "Unavailable" }; tracks }
                 "addToPlaylist", "removeFromPlaylist" -> {
                     assertEquals("playlist", args!![0])
                     assertEquals(listOf("song"), args[1])
@@ -51,6 +52,31 @@ class PlaylistMembershipEditorTest {
         editor.publishChanges()
         editor.publishChanges()
         assertEquals(listOf("playlist"), changes)
+    }
+
+    @Test fun aTapUsesTheReadBehindItsCheckMark() = runBlocking {
+        val source = Source()
+        val editor = PlaylistMembershipEditor(source.backend, "song")
+        editor.playlists()
+        assertFalse(editor.contains("playlist"))
+        assertTrue(editor.setIncluded("playlist", true))
+        assertTrue(editor.setIncluded("playlist", false))
+        assertEquals(1, source.reads)
+        assertEquals(listOf("addToPlaylist", "removeFromPlaylist"), source.writes)
+    }
+
+    @Test fun anAddThatArrivedWithoutAnAnswerIsNotRepeated() = runBlocking {
+        val source = Source()
+        val editor = PlaylistMembershipEditor(source.backend, "song")
+        editor.playlists()
+        assertFalse(editor.contains("playlist"))
+        source.allowWrite = false
+        assertFalse(editor.setIncluded("playlist", true))
+        source.tracks = listOf(source.song)
+        source.allowWrite = true
+        assertTrue(editor.setIncluded("playlist", true))
+        assertEquals(listOf("addToPlaylist"), source.writes)
+        assertEquals(listOf(source.song), source.tracks)
     }
 
     @Test fun failedReadNeverBecomesAnAddAndFailedWriteNeverPublishesSuccess() = runBlocking {
