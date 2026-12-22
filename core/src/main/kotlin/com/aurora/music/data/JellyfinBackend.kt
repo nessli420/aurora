@@ -259,7 +259,7 @@ class JellyfinBackend(
                 val tracks = items(mapOf("ParentId" to id, "IncludeItemTypes" to "Audio", "SortBy" to "ParentIndexNumber,IndexNumber,SortName", "Fields" to "MediaSources,Genres,DateCreated")).map { it.toSong() }
                 val typeLabel = releaseTypeLabel(inferReleaseType(tracks.size, tracks.sumOf { it.durationSec }))
                 DetailData(
-                    DetailInfo(a.Name ?: "Album", "${a.AlbumArtist ?: a.Artists?.firstOrNull() ?: ""} • ${a.ProductionYear ?: ""}", client.coverArtUrl(a.imageId()), accentArgbFor(a.Id), false, tracks.size, typeLabel),
+                    DetailInfo(a.Name ?: "Album", albumLine(a.AlbumArtist ?: a.Artists?.firstOrNull(), a.ProductionYear ?: 0), client.coverArtUrl(a.imageId()), accentArgbFor(a.Id), false, tracks.size, typeLabel),
                     tracks,
                 )
             }

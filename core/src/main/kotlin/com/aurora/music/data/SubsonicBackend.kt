@@ -350,7 +350,7 @@ class SubsonicBackend(
                 val a = c.api.getAlbum(id).response.album ?: return null
                 val songs = distinctAlbumTracks(a.song)
                 DetailData(
-                    DetailInfo(a.name, "${a.displayArtist ?: a.artist ?: ""} • ${a.year}", a.toModel().artworkUrl, accentArgbFor(a.id), false, songs.size, a.toModel().typeLabel),
+                    DetailInfo(a.name, albumLine(a.displayArtist ?: a.artist, a.year), a.toModel().artworkUrl, accentArgbFor(a.id), false, songs.size, a.toModel().typeLabel),
                     songs.map { it.toModel() },
                 )
             }

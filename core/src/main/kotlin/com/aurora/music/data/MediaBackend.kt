@@ -261,6 +261,10 @@ internal fun MediaBackend.streamedAt(song: Song, bitrate: Int): Song {
 internal fun <T> CoroutineScope.shelf(load: suspend () -> List<T>): Deferred<List<T>> =
     async { runCatching { load() }.getOrDefault(emptyList()) }
 
+// the line under an album's title; servers send no artist or a year of 0 for one without those tags
+internal fun albumLine(artist: String?, year: Int): String =
+    listOfNotNull(artist?.takeIf { it.isNotBlank() }, year.takeIf { it > 0 }?.toString()).joinToString(" • ")
+
 private const val ALBUM_PAGE = 500
 private const val ALBUM_CAP = 10_000
 // under the ai dj's 15 s and the merged fan-out's 20 s, either of which would lose every album

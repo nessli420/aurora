@@ -261,6 +261,22 @@ class ServerLibraryRequestsTest {
         }
     }
 
+    @Test fun anAlbumLineOnlyNamesWhatIsKnown() = runBlocking {
+        MockWebServer().use { server ->
+            var album = ""
+            server.answer { request ->
+                if (request.requestUrl!!.encodedPath == "/rest/getAlbum.view") ok(""""album":{"id":"a1","name":"Album"$album,"song":[]}""")
+                else json("""{"Id":"a1","Name":"Album"$album,"Items":[]}""")
+            }
+            suspend fun line(source: MediaBackend, fields: String): String { album = fields; return source.detail("album", "a1")!!.info.subtitle }
+            assertEquals("Burial • 2007", line(subsonic(server), ""","artist":"Burial","year":2007"""))
+            assertEquals("Burial", line(subsonic(server), ""","artist":"Burial""""))
+            assertEquals("2007", line(subsonic(server), ""","year":2007"""))
+            assertEquals("Burial • 2007", line(jellyfin(server), ""","AlbumArtist":"Burial","ProductionYear":2007"""))
+            assertEquals("Burial", line(jellyfin(server), ""","AlbumArtist":"Burial""""))
+        }
+    }
+
     @Test fun aPlaylistThatCountsMissingFilesIsStillComplete() = runBlocking {
         MockWebServer().use { server ->
             server.answer { ok(""""playlist":{"id":"p1","name":"Mix","songCount":3,"entry":[{"id":"1","title":"One"},{"id":"2","title":"Two"}]}""") }
