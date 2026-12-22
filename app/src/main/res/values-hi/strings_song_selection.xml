@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="selection_start">चुनें</string>
-    <string name="selection_count">%1$d चुने गए</string>
+    <string name="selection_count">चुने गए: %1$d</string>
     <string name="selection_all">सभी चुनें</string>
     <string name="selection_remove">प्लेलिस्ट से हटाएँ</string>
     <string name="selection_remove_title">%1$s हटाएँ?</string>
     <string name="selection_remove_body">इसे वापस नहीं लाया जा सकता।</string>
     <string name="selection_removed">हटाया गया: %1$s</string>
-    <string name="selection_removed_partly">%2$d में से %1$d ट्रैक हटाए गए। बाकी के लिए फिर कोशिश करें।</string>
+    <string name="selection_removed_partly">हटाए गए ट्रैक: %2$d में से %1$d। बाकी के लिए फिर कोशिश करें।</string>
     <string name="selection_remove_failed">ट्रैक हटाए नहीं जा सके। अपना कनेक्शन और संपादन की अनुमतियाँ जाँचें।</string>
     <string name="selection_added">%2$s में जोड़ा गया: %1$s</string>
-    <string name="selection_added_partly">%2$d में से %1$d ट्रैक %3$s में जोड़े गए</string>
+    <string name="selection_added_partly">%3$s में जोड़े गए ट्रैक: %2$d में से %1$d</string>
     <string name="selection_already">पहले से %1$s में है</string>
     <string name="selection_no_playlist">अभी कोई प्लेलिस्ट ये सभी ट्रैक नहीं रख सकती। इनसे एक नई प्लेलिस्ट बनाएँ।</string>
     <string name="suggest_title">सुझाए गए गाने</string>

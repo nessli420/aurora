@@ -7,10 +7,10 @@
     <string name="selection_remove_title">Rimuovere %1$s?</string>
     <string name="selection_remove_body">L’operazione non può essere annullata.</string>
     <string name="selection_removed">Rimossi: %1$s</string>
-    <string name="selection_removed_partly">Rimossi %1$d brani su %2$d. Riprova con gli altri.</string>
+    <string name="selection_removed_partly">Brani rimossi: %1$d su %2$d. Riprova con gli altri.</string>
     <string name="selection_remove_failed">Impossibile rimuovere i brani. Controlla la connessione e i permessi di modifica.</string>
     <string name="selection_added">%1$s: aggiunta a %2$s</string>
-    <string name="selection_added_partly">Aggiunti %1$d brani su %2$d a %3$s</string>
+    <string name="selection_added_partly">Brani aggiunti a %3$s: %1$d su %2$d</string>
     <string name="selection_already">Già in %1$s</string>
     <string name="selection_no_playlist">Nessuna playlist può ancora contenere tutti questi brani. Creane una nuova con questi.</string>
     <string name="suggest_title">Brani consigliati</string>

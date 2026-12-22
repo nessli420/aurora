@@ -7,10 +7,10 @@
     <string name="selection_remove_title">\u2067%1$s ہٹائیں؟\u2069</string>
     <string name="selection_remove_body">\u2067اسے واپس نہیں کیا جا سکتا۔\u2069</string>
     <string name="selection_removed">\u2067ہٹایا گیا: %1$s\u2069</string>
-    <string name="selection_removed_partly">\u2067%2$d میں سے %1$d ٹریکس ہٹا دیے گئے۔ باقی کے لیے دوبارہ کوشش کریں۔\u2069</string>
+    <string name="selection_removed_partly">\u2067ہٹائے گئے ٹریکس: %2$d میں سے %1$d۔ باقی کے لیے دوبارہ کوشش کریں۔\u2069</string>
     <string name="selection_remove_failed">\u2067ٹریکس ہٹائے نہیں جا سکے۔ اپنا کنکشن اور ترمیم کی اجازتیں چیک کریں۔\u2069</string>
     <string name="selection_added">\u2067%1$s کو %2$s میں شامل کر دیا گیا\u2069</string>
-    <string name="selection_added_partly">\u2067%2$d میں سے %1$d ٹریکس %3$s میں شامل کر دیے گئے\u2069</string>
+    <string name="selection_added_partly">\u2067%3$s میں شامل کیے گئے ٹریکس: %2$d میں سے %1$d\u2069</string>
     <string name="selection_already">\u2067پہلے سے %1$s میں ہے\u2069</string>
     <string name="selection_no_playlist">\u2067ابھی کوئی پلے لسٹ یہ تمام ٹریکس نہیں رکھ سکتی۔ ان سے ایک نئی پلے لسٹ بنائیں۔\u2069</string>
     <string name="suggest_title">\u2067تجویز کردہ گانے\u2069</string>

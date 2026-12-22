@@ -7,10 +7,10 @@
     <string name="selection_remove_title">¿Quitar %1$s?</string>
     <string name="selection_remove_body">Esta acción no se puede deshacer.</string>
     <string name="selection_removed">Quitado: %1$s</string>
-    <string name="selection_removed_partly">Se quitaron %1$d de %2$d canciones. Vuelve a intentarlo con el resto.</string>
+    <string name="selection_removed_partly">Canciones quitadas: %1$d de %2$d. Vuelve a intentarlo con el resto.</string>
     <string name="selection_remove_failed">No se pudieron quitar las canciones. Comprueba tu conexión y los permisos de edición.</string>
     <string name="selection_added">%1$s: añadido a %2$s</string>
-    <string name="selection_added_partly">Se añadieron %1$d de %2$d canciones a %3$s</string>
+    <string name="selection_added_partly">Canciones añadidas a %3$s: %1$d de %2$d</string>
     <string name="selection_already">Ya está en %1$s</string>
     <string name="selection_no_playlist">Ninguna lista admite todas estas canciones. Crea una nueva con ellas.</string>
     <string name="suggest_title">Canciones recomendadas</string>

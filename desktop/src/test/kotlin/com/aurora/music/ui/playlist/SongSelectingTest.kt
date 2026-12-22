@@ -29,6 +29,7 @@ import com.aurora.music.data.SuggestionShelf
 import com.aurora.music.desktop.DesktopContainer
 import com.aurora.music.desktop.closeAndJoin
 import com.aurora.music.desktop.platform.DesktopPaths
+import com.aurora.music.localization.AppStrings
 import com.aurora.music.model.Song
 import com.aurora.music.ui.components.SongRow
 import com.aurora.music.ui.library.Harness
@@ -95,6 +96,7 @@ class SongSelectingTest {
     private fun Harness.row(i: Int, keys: PointerKeyboardModifiers? = null) { click(150f, i * 56f + 28f, keys); settle(120).close() }
 
     @After fun close() {
+        AppStrings.setLocale("")
         if (container.isInitialized()) container.value.closeAndJoin()
         root.deleteRecursively()
     }
@@ -371,5 +373,19 @@ class SongSelectingTest {
         assertEquals("Removed 100 of 130 tracks. Try the rest again.", removedMessage(PlaylistWrite(100, complete = false), 130))
         assertTrue(removedMessage(PlaylistWrite(0, complete = false), 2).startsWith("Couldn’t remove"))
         assertEquals("every copy of it", "Removed 2 tracks", removedMessage(PlaylistWrite(1), 1, entries = 2))
+    }
+
+    @Test fun oneSongReadsRightInEveryLanguage() {
+        val partly = PlaylistWrite(1, complete = false)
+        for ((tag, texts) in mapOf(
+            "es" to listOf("Quitado: 1 pista", "Canciones quitadas: 1 de 3. Vuelve a intentarlo con el resto."),
+            "fr" to listOf("Retiré : 1 piste", "Titres retirés : 1 sur 3. Réessayez avec les autres."),
+            "it" to listOf("Rimossi: 1 brano", "Brani rimossi: 1 su 3. Riprova con gli altri."),
+            "hi" to listOf("हटाया गया: 1 ट्रैक", "हटाए गए ट्रैक: 3 में से 1। बाकी के लिए फिर कोशिश करें।"),
+            "ur" to listOf("ہٹایا گیا: 1 ٹریک", "ہٹائے گئے ٹریکس: 3 میں سے 1۔ باقی کے لیے دوبارہ کوشش کریں۔"),
+        )) {
+            AppStrings.setLocale(tag)
+            assertEquals(tag, texts, listOf(removedMessage(PlaylistWrite(1), 1), removedMessage(partly, 3)).map { it.filterNot { mark -> mark in '\u2066'..'\u2069' } })
+        }
     }
 }

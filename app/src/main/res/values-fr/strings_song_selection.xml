@@ -7,10 +7,10 @@
     <string name="selection_remove_title">Retirer %1$s ?</string>
     <string name="selection_remove_body">Cette action est irréversible.</string>
     <string name="selection_removed">Retiré : %1$s</string>
-    <string name="selection_removed_partly">%1$d titres sur %2$d retirés. Réessayez avec les autres.</string>
+    <string name="selection_removed_partly">Titres retirés : %1$d sur %2$d. Réessayez avec les autres.</string>
     <string name="selection_remove_failed">Impossible de retirer les titres. Vérifiez votre connexion et vos droits de modification.</string>
     <string name="selection_added">%1$s : ajout à %2$s</string>
-    <string name="selection_added_partly">%1$d titres sur %2$d ajoutés à %3$s</string>
+    <string name="selection_added_partly">Titres ajoutés à %3$s : %1$d sur %2$d</string>
     <string name="selection_already">Déjà dans %1$s</string>
     <string name="selection_no_playlist">Aucune playlist ne peut encore contenir tous ces titres. Créez-en une nouvelle avec eux.</string>
     <string name="suggest_title">Titres recommandés</string>
