@@ -226,8 +226,15 @@ class AudioCacheTest {
         val song = song("e1", "/rest/stream.view")
         assertEquals(page, String(fetch(cache.resolve(song, upstream(song)).url)))
         failing = false
-        assertArrayEquals(audio, fetch(cache.resolve(song, upstream(song)).url))
-        awaitCached(cache, 1)
+        // a play right after the failed copy may still go past the cache
+        val deadline = System.currentTimeMillis() + 10_000
+        var url = cache.resolve(song, upstream(song)).url
+        while (!url.startsWith("file:") && System.currentTimeMillis() < deadline) {
+            assertArrayEquals(audio, fetch(url))
+            Thread.sleep(25)
+            url = cache.resolve(song, upstream(song)).url
+        }
+        assertArrayEquals(audio, File(java.net.URI(url)).readBytes())
         cache.close()
     }
 
