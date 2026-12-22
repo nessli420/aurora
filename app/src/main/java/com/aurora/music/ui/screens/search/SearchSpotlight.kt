@@ -80,7 +80,6 @@ import com.aurora.music.util.accentFor
 
 private const val PREVIEW_SONGS = 4
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SearchSpotlight(p: SearchParts) {
     val colors = MaterialTheme.colorScheme
@@ -122,18 +121,23 @@ internal fun SearchSpotlight(p: SearchParts) {
                 p.Toggle()
                 IconPill(p.endIcon, p.endLabel, p.onEnd)
             }
-            // centred, and wrapped onto a second line rather than run off the edge
-            if (p.hasChoices) FlowRow(
-                Modifier.fillMaxWidth().padding(horizontal = gutter),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) { p.Choices { label, selected, onClick -> Pill(label, selected, onClick) } }
+            if (p.hasSources) Pills(gutter) { p.Sources { label, selected, onClick -> Pill(label, selected, onClick) } }
+            if (p.hasResults) Pills(gutter) { p.Sections { label, selected, onClick -> Pill(label, selected, onClick) } }
         }
         p.Refine(Modifier.padding(horizontal = gutter))
         SearchProgress(p)
         SearchPanes(p, Modifier.weight(1f), idle = { Idle(p, it, gutter, tablet, clock) }, results = { Results(p, it, gutter, tablet, clock) })
     }
 }
+
+// centred, and wrapped onto a second line rather than run off the edge
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Pills(gutter: Dp, pills: @Composable () -> Unit) = FlowRow(
+    Modifier.fillMaxWidth().padding(horizontal = gutter),
+    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+    verticalArrangement = Arrangement.spacedBy(8.dp),
+) { pills() }
 
 @Composable
 private fun Pill(label: String, selected: Boolean, onClick: () -> Unit) {

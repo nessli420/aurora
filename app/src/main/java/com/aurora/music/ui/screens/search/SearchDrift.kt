@@ -76,7 +76,11 @@ import com.aurora.music.util.accentFor
 
 private const val PREVIEW_SONGS = 4
 
+// wrapped onto a second line rather than run off the edge
 @OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Tabs(tabs: @Composable () -> Unit) = FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(22.dp)) { tabs() }
+
 @Composable
 internal fun SearchDrift(p: SearchParts) {
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -92,11 +96,10 @@ internal fun SearchDrift(p: SearchParts) {
         }
         Headline(p, driftType(MaterialTheme.typography.displayLarge, if (tablet) 1.6f else 1.2f), Modifier.padding(start = DriftGutter, end = DriftGutter, top = 6.dp).rise(clock, 0))
         SearchProgress(p, Modifier.padding(horizontal = DriftGutter))
-        // wrapped onto a second line rather than run off the edge
-        if (p.hasChoices) FlowRow(
-            Modifier.padding(top = 6.dp).rise(clock, 1).fillMaxWidth().padding(horizontal = DriftGutter),
-            horizontalArrangement = Arrangement.spacedBy(22.dp),
-        ) { p.Choices { label, selected, onClick -> DriftTab(label, selected, onClick = onClick) } }
+        if (p.hasSources || p.hasResults) Column(Modifier.padding(top = 6.dp).rise(clock, 1).padding(horizontal = DriftGutter)) {
+            if (p.hasSources) Tabs { p.Sources { label, selected, onClick -> DriftTab(label, selected, onClick = onClick) } }
+            if (p.hasResults) Tabs { p.Sections { label, selected, onClick -> DriftTab(label, selected, onClick = onClick) } }
+        }
         p.Refine(Modifier.padding(horizontal = DriftGutter))
         SearchPanes(p, Modifier.weight(1f), idle = { Idle(p, it, tablet, clock) }, results = { Results(p, it, tablet, clock) })
     }

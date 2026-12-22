@@ -189,7 +189,7 @@ internal class SearchParts(
     val hasQuery: Boolean get() = state.query.isNotEmpty()
     val hasResults: Boolean get() = pane.kind == Pane.RESULTS
     val refreshing: Boolean get() = state.loading && hasResults
-    val hasChoices: Boolean get() = hasResults || state.sources.size > 1
+    val hasSources: Boolean get() = state.sources.size > 1
     val endIcon: ImageVector get() = if (hasQuery) Icons.Filled.Close else Icons.Filled.Mic
     val endLabel: String get() = appString(if (hasQuery) R.string.text_clear_719ea3 else R.string.text_voice_search_9df53f)
     val onEnd: () -> Unit get() = { if (hasQuery) onQuery("") else onVoice() }
@@ -253,11 +253,13 @@ private fun SearchParts.Found(song: Song, modifier: Modifier, row: @Composable (
 }
 
 @Composable
-internal fun SearchParts.Choices(choice: @Composable (label: String, selected: Boolean, onClick: () -> Unit) -> Unit) {
-    if (hasResults) {
-        val on = filterFor(state.results)
-        filters(state.results).forEach { f -> choice(f.label, f == on) { onFilter(f) } }
-    } else state.sources.forEach { s -> choice(s.label, s.id == state.selectedSource) { onSelectSource(s.id) } }
+internal fun SearchParts.Sources(choice: @Composable (label: String, selected: Boolean, onClick: () -> Unit) -> Unit) =
+    state.sources.forEach { s -> choice(s.label, s.id == state.selectedSource) { onSelectSource(s.id) } }
+
+@Composable
+internal fun SearchParts.Sections(choice: @Composable (label: String, selected: Boolean, onClick: () -> Unit) -> Unit) {
+    val on = filterFor(state.results)
+    filters(state.results).forEach { f -> choice(f.label, f == on) { onFilter(f) } }
 }
 
 @Composable
