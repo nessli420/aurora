@@ -82,15 +82,15 @@ class ScrobbleQueueTest {
         q.flush()
         eventually { q.loginRefused.value }
         Thread.sleep(150)
-        assertEquals(listOf("a"), attempts.toList())
+        assertEquals(listOf("a", "b"), attempts.toList())
         assertEquals(3, q.size)
         assertEquals(3, queue(file, ready = { false }) { SubmitResult.SENT }.size)
 
         // the next listen asks once more, in case the service has changed its mind
         q.add(listen("d"))
-        eventually { attempts.size == 2 }
+        eventually { attempts.size == 4 }
         Thread.sleep(150)
-        assertEquals(listOf("a", "a"), attempts.toList())
+        assertEquals(listOf("a", "b", "a", "b"), attempts.toList())
         assertEquals(4, q.size)
 
         login.set("new")
@@ -114,6 +114,18 @@ class ScrobbleQueueTest {
         answer.complete(SubmitResult.UNAUTHORIZED)
         eventually { q.size == 0 }
         assertEquals(listOf("a", "a"), attempts.toList())
+        assertFalse(q.loginRefused.value)
+    }
+
+    @Test fun aListenThatIsRefusedByItselfDoesNotHoldUpTheOthers() {
+        val sent = CopyOnWriteArrayList<String>()
+        val q = queue { if (it.title == "odd") SubmitResult.UNAUTHORIZED else { sent += it.title; SubmitResult.SENT } }
+        q.add(listen("odd"))
+        eventually { q.loginRefused.value }
+        assertEquals(1, q.size)
+        q.add(listen("a")); q.add(listen("b"))
+        eventually { q.flush(); q.size == 0 }
+        assertEquals(listOf("a", "b"), sent.toList())
         assertFalse(q.loginRefused.value)
     }
 

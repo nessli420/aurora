@@ -79,18 +79,24 @@ class ScrobbleQueue(
     // returns the login that was refused, null when nothing is left to send
     private suspend fun drain(): Int? {
         var failures = 0
+        var odd: PendingScrobble? = null
         while (ready()) {
             val current = login.get()
             val next = synchronized(items) { items.firstOrNull() } ?: return null
             // last.fm and listenbrainz refuse listens this old
             val result = if (nowSec() - next.startedAtSec > MAX_AGE_SEC) SubmitResult.REJECTED else send(next)
-            when (result) {
-                SubmitResult.RETRY -> {
+            when {
+                result == SubmitResult.RETRY -> {
                     delay(retryDelaysMs[minOf(failures, retryDelaysMs.lastIndex)])
                     failures++
                 }
-                SubmitResult.UNAUTHORIZED -> synchronized(items) {
-                    if (current == login.get()) { _loginRefused.value = true; return current }
+                // it can also be something about this listen, which shows when the one after it gets through
+                result == SubmitResult.UNAUTHORIZED && next != odd -> {
+                    val other = synchronized(items) { items.getOrNull(1) }?.takeIf { send(it) == SubmitResult.SENT }
+                    synchronized(items) {
+                        if (other == null && current == login.get()) { _loginRefused.value = true; return current }
+                        if (other != null) { odd = next; _loginRefused.value = false; items.remove(other); save() }
+                    }
                 }
                 else -> {
                     failures = 0
