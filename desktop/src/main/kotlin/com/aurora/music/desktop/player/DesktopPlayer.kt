@@ -1085,7 +1085,6 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
                     if (active) {
                         repeatBefore = _state.value.repeat
                         setRepeat(RepeatMode.OFF)
-                        engine.setShuffle(ShuffleTarget.OFF)
                     } else {
                         repeatBefore?.let(::setRepeat)
                         repeatBefore = null
