@@ -235,10 +235,10 @@ private fun CalibrationEditor(profile: ListeningProfile?, edit: CalibrationEdit,
                             runCatching {
                                 fun number(value: String, label: String) = parseDecimal(value) ?: error(appString(R.string.text_enter_3ffccb, (label)))
                                 ListeningMath.validate(ListeningProfile(edit.profileId ?: UUID.randomUUID().toString(), name,
-                                    edit.routeKey, edit.routeLabel, number(sensitivity, "sensitivity"), SensitivityUnit.entries[unit],
-                                    number(impedance, "impedance"), number(voltage, appString(R.string.text_dac_voltage_e5b76c)), gainName, number(gain, "gain"),
+                                    edit.routeKey, edit.routeLabel, number(sensitivity, appString(R.string.text_sensitivity_031cfc)), SensitivityUnit.entries[unit],
+                                    number(impedance, appString(R.string.text_impedance_ohms_3727d3)), number(voltage, appString(R.string.text_dac_voltage_e5b76c)), gainName, number(gain, appString(R.string.text_additional_gain_db_b50044)),
                                     number(hardware, appString(R.string.text_hardware_attenuation_bd288e)), ListeningMath.parseVolumeCurve(curve), provenance,
-                                    number(uncertainty, "uncertainty"), requireNotNull(volumeMaximum) { appString(R.string.text_the_android_volume_range_is_unavailable_577138) }))
+                                    number(uncertainty, appString(R.string.text_estimated_uncertainty_db_99228f)), requireNotNull(volumeMaximum) { appString(R.string.text_the_android_volume_range_is_unavailable_577138) }))
                             }.onSuccess(::save).onFailure { error = it.message ?: appString(R.string.text_check_the_calibration_values_c16359) }
                         }, modifier = Modifier.fillMaxWidth()) { Text(appString(R.string.text_save_calibration_a1068b)) }
                     }
