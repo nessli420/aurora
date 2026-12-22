@@ -48,6 +48,8 @@ class ResumePoints(dir: File, private val persist: (File, ByteArray) -> Unit = :
     private val file = File(dir, "resume_points.json")
     private val gson = Gson()
     private val lock = Any()
+    // a snapshot is taken in write order, so an older one can't land on top of a newer one
+    private val writeLock = Any()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val points: MutableMap<String, ResumePoint> = load()
     private var pendingFlush: Job? = null
@@ -103,12 +105,14 @@ class ResumePoints(dir: File, private val persist: (File, ByteArray) -> Unit = :
     }
 
     fun flushNow() {
-        val snapshot = synchronized(lock) {
-            if (!dirty) return
-            dirty = false
-            HashMap(points)
+        synchronized(writeLock) {
+            val snapshot = synchronized(lock) {
+                if (!dirty) return
+                dirty = false
+                HashMap(points)
+            }
+            runCatching { persist(file, gson.toJson(snapshot).toByteArray(Charsets.UTF_8)) }.onFailure { dirty = true }
         }
-        runCatching { persist(file, gson.toJson(snapshot).toByteArray(Charsets.UTF_8)) }.onFailure { dirty = true }
     }
 
     private companion object {

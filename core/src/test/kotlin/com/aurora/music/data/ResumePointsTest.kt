@@ -8,6 +8,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import java.nio.file.Files
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.concurrent.thread
 
 class ResumePointsTest {
     private val root: File = Files.createTempDirectory("aurora-resume").toFile()
@@ -41,6 +45,26 @@ class ResumePointsTest {
         val booksOnly = PlaybackPrefs(resumePodcasts = false, resumeLongTracks = true)
         assertFalse(LongForm.resumes("podcast:ep1", 50 * 60, booksOnly))
         assertTrue(LongForm.resumes("plex-book", 45 * 60, booksOnly))
+    }
+
+    @Test fun aSlowWriteNeverLandsOnTopOfANewerPosition() {
+        val writing = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val slow = AtomicBoolean(true)
+        val points = ResumePoints(root) { file, bytes ->
+            if (slow.getAndSet(false)) { writing.countDown(); release.await() }
+            persistBackupFileAtomically(file, bytes)
+        }
+        points.record("podcast:ep1", 100, 1800)
+        val first = thread { points.flushNow() }
+        assertTrue(writing.await(10, TimeUnit.SECONDS))
+        points.record("podcast:ep1", 200, 1800)
+        val second = thread { points.flushNow() }
+        second.join(300)
+        release.countDown()
+        first.join()
+        second.join()
+        assertEquals(200, ResumePoints(root).positionSec("podcast:ep1"))
     }
 
     @Test fun aPointSurvivesARestartAndFinishedOrBarelyStartedOnesAreForgotten() {
