@@ -40,6 +40,8 @@ class ConnectSession(
     @Volatile private var tag: String? = null
     @Volatile private var commands = 0L
     private val sending = Mutex()
+    // the device the music is still on, until this one has it
+    @Volatile private var origin: ConnectSession? = null
     private val job: Job = scope.launch { poll() }
 
     // the clock only runs while the other device is answering
@@ -110,8 +112,11 @@ class ConnectSession(
     // move hands the queue over, pause only when the other device has nothing of its own queued;
     // coming straight from another device, the queue to move is the one over there
     suspend fun handOff(behaviour: Int, play: ConnectCommand.Play?, from: ConnectSession? = null): Boolean {
-        val source = from?.takeIf { behaviour == ConnectSwitch.MOVE && it.takeover() != null }
+        origin = from?.leave()
         try {
+            val source = origin?.takeIf { behaviour == ConnectSwitch.MOVE }
+            // picked again before the music had left it
+            if (source?.peer?.id == peer.id) return true
             if (behaviour == ConnectSwitch.KEEP || (source == null && play == null)) return true
             val remote = withTimeoutOrNull(lostAfterMs) { status.filterNotNull().first() } ?: return true
             if (behaviour == ConnectSwitch.PAUSE && remote.queue.isNotEmpty()) return true
@@ -119,7 +124,17 @@ class ConnectSession(
             if (!send(source?.takeover() ?: play ?: return true)) return false
             source?.send(ConnectCommand.Playing(false))
             return true
-        } finally { from?.close() }
+        } finally {
+            origin?.close()
+            origin = null
+        }
+    }
+
+    // a device left before it answered gets nothing any more, so the music is still where it was to come from
+    private fun leave(): ConnectSession? {
+        if (mutableStatus.value != null) return this
+        close()
+        return origin.also { origin = null }
     }
 
     private fun takeover(): ConnectCommand.Play? = mutableStatus.value?.takeIf { it.current != null }?.let {

@@ -4,6 +4,7 @@ import com.aurora.music.playback.network.BoundedHttpServer
 import com.aurora.music.playback.network.HttpRequest
 import com.aurora.music.playback.network.HttpResponse
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -29,6 +30,7 @@ import org.junit.Test
 import java.net.InetAddress
 import java.security.SecureRandom
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
 import javax.net.ssl.SSLContext
 
 class ConnectEndpointTest {
@@ -45,9 +47,10 @@ class ConnectEndpointTest {
     private class FakeHost : ConnectHost {
         @Volatile var state = ConnectStatus(queue = listOf(ConnectTrack("a", "One"), ConnectTrack("b", "Two")), durationMs = 200_000,
             outputs = listOf(ConnectOption("spk", "Speakers")), presets = listOf(ConnectOption("p1", "Warm")))
-        val executed = mutableListOf<ConnectCommand>()
+        val executed = CopyOnWriteArrayList<ConnectCommand>()
         @Volatile var playable = true
-        override fun status() = state
+        @Volatile var answers = CountDownLatch(0)
+        override fun status(): ConnectStatus { answers.await(); return state }
         override fun execute(command: ConnectCommand) {
             if (command is ConnectCommand.Play && !playable) throw RendererException("not_available", "Those songs aren't available on that device.", 409)
             executed += command
@@ -61,6 +64,15 @@ class ConnectEndpointTest {
             }
         }
         override fun artwork(id: String): ByteArray? = if (id == "a") byteArrayOf(1, 2, 3) else null
+    }
+
+    // one more device in the house, already paired with this one
+    private inner class Room(name: String) : AutoCloseable {
+        private val own = newIdentity()
+        val host = FakeHost()
+        private val server = EndpointServer(name, { own }, emptyList(), {}, noAds, { "127.0.0.1" }, "windows", connect = host)
+        val paired = RendererClient(server.start(port = 0)).use { it.pair("Phone", server.beginPairing().code) }
+        override fun close() = server.stop()
     }
 
     @Test fun pairedControllerDrivesTheHostSessionAndLongPollWakesOnChange() = runBlocking {
@@ -281,7 +293,7 @@ class ConnectEndpointTest {
         try {
             val port = server.start(port = 0).address.substringAfterLast(':').toInt()
             val changes = kotlinx.coroutines.channels.Channel<EndpointAddress>(4)
-            scope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { server.followNetwork(everyMs = 50) { changes.send(it) } }
+            scope.launch(start = CoroutineStart.UNDISPATCHED) { server.followNetwork(everyMs = 50) { changes.send(it) } }
             delay(300)
             assertEquals(listOf(port), announced)
             hosts.set(emptyList())
@@ -398,6 +410,58 @@ class ConnectEndpointTest {
             assertEquals(listOf<ConnectCommand>(here), kitchen.executed)
             assertTrue(livingRoom.executed.isEmpty())
         } finally { scope.cancel(); first.stop(); second.stop() }
+    }
+
+    @Test fun movingOnFromADeviceThatNeverAnsweredTakesTheMusicFromWhereItStillPlays() = runBlocking {
+        val scope = CoroutineScope(coroutineContext + SupervisorJob())
+        val here = ConnectCommand.Play(listOf(ConnectTrack("mine", "Left on this device")), 0, 9_000, false)
+        val living = Room("Living room")
+        val study = Room("Study")
+        val off = PairedRenderer("off", "Bedroom", "https://127.0.0.1:1", "ab".repeat(32), "client", "t".repeat(43))
+        try {
+            living.host.state = living.host.state.copy(index = 1, positionMs = 60_000, playing = true)
+            // the bedroom is picked first, but nobody answers there
+            suspend fun throughTheBedroom(to: PairedRenderer): Boolean {
+                val playing = ConnectSession(living.paired, scope)
+                withTimeout(15_000) { playing.status.first { it != null } }
+                val silent = ConnectSession(off, scope)
+                scope.launch(start = CoroutineStart.UNDISPATCHED) { silent.handOff(ConnectSwitch.MOVE, here, playing) }
+                return ConnectSession(to, scope).use { it.handOff(ConnectSwitch.MOVE, here, silent) }
+            }
+            // back where the music is, there is nothing to move
+            assertTrue(throughTheBedroom(living.paired))
+            assertTrue(living.host.executed.isEmpty())
+            assertTrue(throughTheBedroom(study.paired))
+            val moved = study.host.executed.single() as ConnectCommand.Play
+            assertEquals(living.host.state.queue, moved.tracks)
+            assertTrue(moved.playing && moved.positionMs in 60_000..90_000)
+            assertEquals(listOf<ConnectCommand>(ConnectCommand.Playing(false)), living.host.executed)
+        } finally { scope.cancel(); living.close(); study.close() }
+    }
+
+    @Test fun aDeviceLeftBeforeItAnsweredStaysQuiet() = runBlocking {
+        val scope = CoroutineScope(coroutineContext + SupervisorJob())
+        val here = ConnectCommand.Play(listOf(ConnectTrack("mine", "Playing on this device")), 0, 9_000, true)
+        val slow = Room("Bedroom")
+        val study = Room("Study")
+        try {
+            listOf(slow, study).forEach { it.host.answers = CountDownLatch(1) }
+            val left = ConnectSession(slow.paired, scope)
+            scope.launch(start = CoroutineStart.UNDISPATCHED) { left.handOff(ConnectSwitch.MOVE, here) }
+            delay(300)
+            ConnectSession(study.paired, scope).use { picked ->
+                val moving = async(start = CoroutineStart.UNDISPATCHED) { picked.handOff(ConnectSwitch.MOVE, here.copy(playing = false), left) }
+                slow.host.answers.countDown()
+                delay(1_000)
+                study.host.answers.countDown()
+                assertTrue(withTimeout(15_000) { moving.await() })
+            }
+            assertEquals("mine", (study.host.executed.single() as ConnectCommand.Play).tracks.single().id)
+            assertTrue(slow.host.executed.isEmpty())
+        } finally {
+            listOf(slow, study).forEach { it.host.answers.countDown() }
+            scope.cancel(); slow.close(); study.close()
+        }
     }
 
     @Test fun aLostDeviceDoesNotStartTheMusicHere() = runBlocking {
