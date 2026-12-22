@@ -58,6 +58,12 @@ class PlaylistImportTest {
         assertEquals(listOf(ImportTrack("b", "a")), PlaylistFiles.read("list.txt", "a$spaces-${spaces}b".toByteArray()).tracks)
     }
 
+    @Test(timeout = 5_000) fun namesWithLongGapsAreSearchedForQuickly() {
+        val gap = " ".repeat(60_000)
+        val track = PlaylistFiles.read("list.csv", "Title,Artist\nc${gap}d,a${gap}b".toByteArray()).tracks.single()
+        assertEquals("a b c d", PlaylistMatcher.query(track))
+    }
+
     @Test fun linksFromEveryAppAreRecognised() {
         val links = PlaylistLinks(OkHttpClient())
         fun check(url: String, service: PlaylistLinks.Service, kind: String, id: String) {

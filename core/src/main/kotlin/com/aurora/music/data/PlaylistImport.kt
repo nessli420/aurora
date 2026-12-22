@@ -161,8 +161,12 @@ object PlaylistFiles {
             ext == "xspf" || trimmed.startsWith("<?xml") && trimmed.contains("<trackList", ignoreCase = true) -> xspf(text, base)
             else -> table(text, base)
         }
-        return ImportedPlaylist(name.ifBlank { base }, tracks.filter { it.title.isNotBlank() })
+        return ImportedPlaylist(name.ifBlank { base }, tracks.filter { it.title.isNotBlank() }
+            .map { it.copy(title = it.title.replace(GAP, " "), artist = it.artist.replace(GAP, " ")) })
     }
+
+    // the patterns that compare names start over at each space of a long run too
+    private val GAP = Regex("\\s{2,}")
 
     // cut by hand: a pattern looks for the end again from every opening tag, which takes minutes when a file never closes them
     private fun cut(text: String, name: String, from: Int = 0): IntRange? {
