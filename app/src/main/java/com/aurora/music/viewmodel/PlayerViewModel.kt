@@ -156,6 +156,8 @@ data class PlayerUiState(
     val durationSec: Int get() = if (isLive) 0 else timelineDurationSec.takeIf { it > 0 } ?: current.durationSec
     val skipButtons: Boolean get() = longFormSkipButtons && !isMix && !isLive &&
         com.aurora.music.data.LongForm.skips(current.id, maxOf(current.durationSec, durationSec), current.genre)
+    // left on from music it would start a chapter over each time it ends, so its button stays beside the skips until it is off
+    val repeatLeftOn: Boolean get() = skipButtons && repeat != RepeatMode.OFF
     fun progressAt(positionSec: Float): Float = if (durationSec == 0) 0f else (positionSec / durationSec).coerceIn(0f, 1f)
     val supportsComments: Boolean get() = mayHaveComments(commentSources, commentFeeds, commentPostable)
     val isCurrentLiked: Boolean get() = likedIds.contains(current.id)

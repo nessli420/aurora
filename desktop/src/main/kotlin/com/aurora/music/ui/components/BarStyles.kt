@@ -128,7 +128,7 @@ private fun ConsoleDock(
         val roomy = maxWidth >= 760.dp
         val showExpand = maxWidth >= 1400.dp
         val volumeWidth = if (maxWidth >= 1100.dp) 140.dp else 104.dp
-        val trailing = DockButton * ((if (modes) 2 else 0) + (if (roomy) 4 else 2) + (if (showExpand) 1 else 0)) + (if (roomy) volumeWidth else 0.dp)
+        val trailing = DockButton * ((if (modes) 2 else if (state.repeatLeftOn) 1 else 0) + (if (roomy) 4 else 2) + (if (showExpand) 1 else 0)) + (if (roomy) volumeWidth else 0.dp)
         val center = (if (state.skipButtons) 288.dp else 176.dp) + (if (roomy && progress) 120.dp else 0.dp)
         val side = maxOf(trailing, (maxWidth - 32.dp - center) / 2)
         val lead = maxWidth - 32.dp - center - side
@@ -155,10 +155,8 @@ private fun ConsoleDock(
                 }
             }
             Row(Modifier.width(side), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                if (modes) {
-                    DockShuffle(state, onToggleShuffle)
-                    DockRepeat(state, onCycleRepeat)
-                }
+                if (modes) DockShuffle(state, onToggleShuffle)
+                if (modes || state.repeatLeftOn) DockRepeat(state, onCycleRepeat)
                 PaneToggle(PlayerPane.LYRICS, Icons.Filled.Lyrics, openPane == PlayerPane.LYRICS) { onPane(PlayerPane.LYRICS) }
                 if (!djMode) PaneToggle(PlayerPane.QUEUE, Icons.AutoMirrored.Filled.QueueMusic, openPane == PlayerPane.QUEUE) { onPane(PlayerPane.QUEUE) }
                 if (roomy) DockIcon(Icons.Filled.Speaker, appString(R.string.text_output_device_709178), onOpenOutput)
@@ -218,16 +216,14 @@ private fun DriftDock(
             if (!djMode) PaneToggle(PlayerPane.QUEUE, Icons.AutoMirrored.Filled.QueueMusic, openPane == PlayerPane.QUEUE) { onPane(PlayerPane.QUEUE) }
             if (wide) VolumeControl(volume, onVolumeChange, onToggleMute, 88.dp)
             Box {
-                val held = openPane == PlayerPane.LYRICS || modes && (state.shuffle || state.repeat != RepeatMode.OFF)
+                val held = openPane == PlayerPane.LYRICS || modes && (state.shuffle || state.repeat != RepeatMode.OFF) || state.repeatLeftOn
                 IconButton(onClick = { more = true }) {
                     Icon(Icons.Filled.MoreHoriz, appString(R.string.text_more_4bab2d), tint = if (held) colors.primary else colors.onSurfaceVariant)
                 }
                 DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
                     Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (modes) {
-                            DockShuffle(state, onToggleShuffle)
-                            DockRepeat(state, onCycleRepeat)
-                        }
+                        if (modes) DockShuffle(state, onToggleShuffle)
+                        if (modes || state.repeatLeftOn) DockRepeat(state, onCycleRepeat)
                         PaneToggle(PlayerPane.LYRICS, Icons.Filled.Lyrics, openPane == PlayerPane.LYRICS) { more = false; onPane(PlayerPane.LYRICS) }
                         DockIcon(Icons.Filled.Speaker, appString(R.string.text_output_device_709178)) { more = false; onOpenOutput() }
                         DockIcon(Icons.Filled.OpenInFull, appString(R.string.tablet_open_now_playing)) { more = false; onExpand() }

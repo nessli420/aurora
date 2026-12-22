@@ -281,7 +281,8 @@ internal fun DockTransport(
 ) {
     val colors = MaterialTheme.colorScheme
     val scale = LocalUiPrefs.current.tabletDockScale
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    val leftOn = modes && state.repeatLeftOn
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (leftOn) 0.dp else 8.dp)) {
         if (state.skipButtons) IconButton(onClick = { skipBy(state, -LongForm.SKIP_SEC, onSeek) }) {
             Icon(Icons.Filled.Replay10, appString(R.string.skip_back_seconds, LongForm.SKIP_SEC), modifier = Modifier.size(22.dp), tint = colors.onSurface)
         } else if (modes && !djMode) DockShuffle(state, onToggleShuffle)
@@ -303,6 +304,7 @@ internal fun DockTransport(
         if (state.skipButtons) IconButton(onClick = { skipBy(state, LongForm.SKIP_SEC, onSeek) }) {
             Icon(Icons.Filled.Forward10, appString(R.string.skip_forward_seconds, LongForm.SKIP_SEC), modifier = Modifier.size(22.dp), tint = colors.onSurface)
         } else if (modes && !djMode) DockRepeat(state, onCycleRepeat)
+        if (leftOn) DockRepeat(state, onCycleRepeat)
     }
 }
 

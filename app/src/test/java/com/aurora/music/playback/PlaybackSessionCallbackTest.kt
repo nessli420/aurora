@@ -3,8 +3,10 @@ package com.aurora.music.playback
 import android.view.KeyEvent
 import androidx.media3.common.Player
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PlaybackSessionCallbackTest {
@@ -41,5 +43,15 @@ class PlaybackSessionCallbackTest {
         assertThrows(IllegalStateException::class.java) { picks.checkLatest(slow) }
         // a repeated check of the one that counts still passes
         picks.checkLatest(quick)
+    }
+
+    @Test fun repeatLeftOnFromMusicCanBeTurnedOffDuringAPodcast() {
+        val repeat = PlaybackService.CMD_REPEAT
+        for (mode in listOf(Player.REPEAT_MODE_ONE, Player.REPEAT_MODE_ALL)) {
+            assertTrue(repeat in PlaybackSessionCallback.buttons(skips = true, repeatMode = mode, finishes = true))
+        }
+        assertFalse(repeat in PlaybackSessionCallback.buttons(skips = true, repeatMode = Player.REPEAT_MODE_OFF, finishes = true))
+        assertEquals(listOf(PlaybackService.CMD_SHUFFLE, repeat),
+            PlaybackSessionCallback.buttons(skips = false, repeatMode = Player.REPEAT_MODE_OFF, finishes = false))
     }
 }

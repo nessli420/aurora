@@ -778,6 +778,17 @@ fun PlayerScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val shuffle = CollectionShuffle.from(state.shuffle, state.smartShuffle)
+                val repeat: @Composable () -> Unit = {
+                    Icon(
+                        imageVector = if (state.repeat == RepeatMode.ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat,
+                        contentDescription = appString(R.string.text_repeat_659eba),
+                        tint = animateColorAsState(if (state.repeat != RepeatMode.OFF) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            Motion.state(), label = "repeatTint").value,
+                        modifier = Modifier.size(44.dp).paperClip(CircleShape).clickable(onClick = onCycleRepeat).padding(8.dp),
+                    )
+                }
+                // six buttons still fit on a narrow phone
+                val step = if (state.repeatLeftOn) 48.dp else 56.dp
                 if (state.skipButtons) Icon(
                     Icons.Filled.Replay10, appString(R.string.skip_back_seconds, com.aurora.music.data.LongForm.SKIP_SEC),
                     tint = MaterialTheme.colorScheme.onSurface,
@@ -792,7 +803,7 @@ fun PlayerScreen(
                 Icon(
                     Icons.Filled.SkipPrevious, appString(R.string.text_previous_50f942),
                     tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(56.dp).paperClip(CircleShape).clickable(onClick = onPrevious).padding(6.dp),
+                    modifier = Modifier.size(step).paperClip(CircleShape).clickable(onClick = onPrevious).padding(6.dp),
                 )
                 if (glassStyle) com.aurora.music.ui.components.glass.GlassButton(
                     onClick = onTogglePlay, backdrop = glassBackdrop, modifier = if (styled) play else Modifier.size(68.dp), tint = playerAccent,
@@ -812,19 +823,14 @@ fun PlayerScreen(
                 Icon(
                     Icons.Filled.SkipNext, appString(R.string.text_next_bc9819),
                     tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(56.dp).paperClip(CircleShape).clickable(onClick = onNext).padding(6.dp),
+                    modifier = Modifier.size(step).paperClip(CircleShape).clickable(onClick = onNext).padding(6.dp),
                 )
                 if (state.skipButtons) Icon(
                     Icons.Filled.Forward10, appString(R.string.skip_forward_seconds, com.aurora.music.data.LongForm.SKIP_SEC),
                     tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(44.dp).paperClip(CircleShape).clickable { skipBy(com.aurora.music.data.LongForm.SKIP_SEC) }.padding(8.dp),
-                ) else if (djControl != null) Spacer(Modifier.size(44.dp)) else Icon(
-                    imageVector = if (state.repeat == RepeatMode.ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat,
-                    contentDescription = appString(R.string.text_repeat_659eba),
-                    tint = animateColorAsState(if (state.repeat != RepeatMode.OFF) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        Motion.state(), label = "repeatTint").value,
-                    modifier = Modifier.size(44.dp).paperClip(CircleShape).clickable(onClick = onCycleRepeat).padding(8.dp),
-                )
+                ) else if (djControl != null) Spacer(Modifier.size(44.dp)) else repeat()
+                if (state.repeatLeftOn) repeat()
             }
         }
         // a layout with its own lyrics and queue views shows the sleep timer in their place, as tablets do

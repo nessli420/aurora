@@ -268,21 +268,28 @@ internal class PlaybackSessionCallback(
         private const val TAPS_MS = 1_000L
 
         /** The buttons beside play. Podcasts and books [skips] a few seconds where music has shuffle and repeat, as in the player. */
-        fun customLayout(active: Player, skips: Boolean, finishes: Boolean): List<CommandButton> = buildList {
-            if (skips) {
-                add(button(CommandButton.ICON_SKIP_BACK_10, appString(R.string.skip_back_seconds, LongForm.SKIP_SEC), CMD_SKIP_BACK))
-                add(button(CommandButton.ICON_SKIP_FORWARD_10, appString(R.string.skip_forward_seconds, LongForm.SKIP_SEC), CMD_SKIP_FORWARD))
-            } else {
-                add(button(if (active.shuffleModeEnabled) CommandButton.ICON_SHUFFLE_ON else CommandButton.ICON_SHUFFLE_OFF,
-                    appString(R.string.text_shuffle_5b772b), CMD_SHUFFLE))
-                add(button(when (active.repeatMode) {
+        fun customLayout(active: Player, skips: Boolean, finishes: Boolean): List<CommandButton> = buttons(skips, active.repeatMode, finishes).map {
+            when (it) {
+                CMD_SKIP_BACK -> button(CommandButton.ICON_SKIP_BACK_10, appString(R.string.skip_back_seconds, LongForm.SKIP_SEC), it)
+                CMD_SKIP_FORWARD -> button(CommandButton.ICON_SKIP_FORWARD_10, appString(R.string.skip_forward_seconds, LongForm.SKIP_SEC), it)
+                CMD_SHUFFLE -> button(if (active.shuffleModeEnabled) CommandButton.ICON_SHUFFLE_ON else CommandButton.ICON_SHUFFLE_OFF,
+                    appString(R.string.text_shuffle_5b772b), it)
+                CMD_REPEAT -> button(when (active.repeatMode) {
                     Player.REPEAT_MODE_ONE -> CommandButton.ICON_REPEAT_ONE
                     Player.REPEAT_MODE_ALL -> CommandButton.ICON_REPEAT_ALL
                     else -> CommandButton.ICON_REPEAT_OFF
-                }, appString(R.string.text_repeat_659eba), CMD_REPEAT))
+                }, appString(R.string.text_repeat_659eba), it)
+                else -> button(CommandButton.ICON_CHECK_CIRCLE_UNFILLED, appString(R.string.spoken_mark_finished), it)
             }
-            if (finishes) add(button(CommandButton.ICON_CHECK_CIRCLE_UNFILLED, appString(R.string.spoken_mark_finished), CMD_FINISH_SPOKEN))
         }
+
+        /** The commands behind [customLayout]. Repeat left on from music would start a chapter over each time it ends, so it can always be turned off. */
+        fun buttons(skips: Boolean, repeatMode: Int, finishes: Boolean): List<String> = listOfNotNull(
+            if (skips) CMD_SKIP_BACK else CMD_SHUFFLE,
+            CMD_SKIP_FORWARD.takeIf { skips },
+            CMD_REPEAT.takeIf { !skips || repeatMode != Player.REPEAT_MODE_OFF },
+            CMD_FINISH_SPOKEN.takeIf { finishes },
+        )
 
         private fun button(icon: Int, name: String, command: String): CommandButton =
             CommandButton.Builder(icon).setDisplayName(name).setSessionCommand(SessionCommand(command, Bundle.EMPTY)).build()

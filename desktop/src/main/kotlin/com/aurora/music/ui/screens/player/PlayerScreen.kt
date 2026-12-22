@@ -584,6 +584,15 @@ fun PlayerScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val shuffle = CollectionShuffle.from(state.shuffle, state.smartShuffle)
+                val repeat: @Composable () -> Unit = {
+                    Icon(
+                        imageVector = if (state.repeat == RepeatMode.ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat,
+                        contentDescription = appString(R.string.text_repeat_659eba),
+                        tint = animateColorAsState(if (state.repeat != RepeatMode.OFF) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            Motion.state(), label = "repeatTint").value,
+                        modifier = Modifier.size(44.dp).paperClip(CircleShape).clickable(onClick = onCycleRepeat).pointerHoverIcon(PointerIcon.Hand).padding(8.dp),
+                    )
+                }
                 if (state.skipButtons) Icon(
                     Icons.Filled.Replay10, appString(R.string.skip_back_seconds, LongForm.SKIP_SEC),
                     tint = MaterialTheme.colorScheme.onSurface,
@@ -619,13 +628,8 @@ fun PlayerScreen(
                     Icons.Filled.Forward10, appString(R.string.skip_forward_seconds, LongForm.SKIP_SEC),
                     tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(44.dp).paperClip(CircleShape).clickable { skipBy(LongForm.SKIP_SEC) }.pointerHoverIcon(PointerIcon.Hand).padding(8.dp),
-                ) else if (djControl != null) Spacer(Modifier.size(44.dp)) else Icon(
-                    imageVector = if (state.repeat == RepeatMode.ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat,
-                    contentDescription = appString(R.string.text_repeat_659eba),
-                    tint = animateColorAsState(if (state.repeat != RepeatMode.OFF) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        Motion.state(), label = "repeatTint").value,
-                    modifier = Modifier.size(44.dp).paperClip(CircleShape).clickable(onClick = onCycleRepeat).pointerHoverIcon(PointerIcon.Hand).padding(8.dp),
-                )
+                ) else if (djControl != null) Spacer(Modifier.size(44.dp)) else repeat()
+                if (state.repeatLeftOn) repeat()
             }
         }
         val utilities: @Composable (Dp) -> Unit = { volumeWidth ->
