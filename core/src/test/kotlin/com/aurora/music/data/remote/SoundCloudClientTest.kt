@@ -1,5 +1,8 @@
 package com.aurora.music.data.remote
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.Interceptor
@@ -14,6 +17,8 @@ import org.junit.Assert.fail
 import org.junit.Test
 import java.io.IOException
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 internal fun Interceptor.Chain.reply(code: Int, body: String = "", vararg headers: Pair<String, String>): Response =
     Response.Builder().request(request()).protocol(Protocol.HTTP_1_1).code(code).message("fixture")
@@ -30,6 +35,36 @@ internal fun silent(asked: CountDownLatch) = answering { chain ->
 
 class SoundCloudClientTest {
     private val old = "o".repeat(32)
+    private val site = AtomicInteger()
+
+    // a site that gives this id, and an api that takes nothing but an id it likes. all of the first calls arrive before any is refused
+    private fun http(gives: String, takes: String, together: Int): OkHttpClient {
+        val arrived = CountDownLatch(together)
+        return answering { chain ->
+            val url = chain.request().url
+            when {
+                url.host == "soundcloud.com" -> { site.incrementAndGet(); chain.reply(200, """<script src="https://a-v2.sndcdn.com/assets/app.js">""") }
+                url.host == "a-v2.sndcdn.com" -> chain.reply(200, """client_id:"$gives"""")
+                url.queryParameter("client_id") == takes -> chain.reply(200, """{"ok":true}""")
+                else -> { arrived.countDown(); arrived.await(5, TimeUnit.SECONDS); chain.reply(401) }
+            }
+        }
+    }
+
+    @Test fun callsRefusedTogetherLookTheClientIdUpOnce() = runBlocking {
+        val fresh = "f".repeat(32)
+        val client = SoundCloudClient(null, http = http(gives = fresh, takes = fresh, together = 3), savedClientId = { old })
+        val answers = List(3) { async(Dispatchers.IO) { client.get("/tracks/$it") } }.awaitAll()
+        assertTrue(answers.all { it.asJsonObject.get("ok").asBoolean })
+        assertEquals(1, site.get())
+    }
+
+    @Test fun theSameIdAgainIsNotLookedUpByEveryCall() = runBlocking {
+        val client = SoundCloudClient(null, http = http(gives = old, takes = "none", together = 3), savedClientId = { old })
+        val answers = List(3) { async(Dispatchers.IO) { runCatching { client.get("/tracks/$it") } } }.awaitAll()
+        assertTrue(answers.all { it.exceptionOrNull() is IOException })
+        assertEquals(1, site.get())
+    }
 
     @Test fun whatSoundCloudRefusesIsToldApartFromAFailure() = runBlocking {
         suspend fun failure(code: Int): Exception {

@@ -53,14 +53,26 @@ class SoundCloudClient(
     private val http = http.newBuilder().callTimeout(30, TimeUnit.SECONDS).build()
     private val idLock = Mutex()
     private val loginLock = Mutex()
-    @Volatile private var clientId = ""
+    private var clientId = ""
+    private var foundAt: Long? = null
     @Volatile private var current: SoundCloudWebSession? = null
     private fun auth() = session?.let { (current ?: it()).validate() }
 
-    private suspend fun clientId(refresh: Boolean): String = idLock.withLock {
-        if (!refresh && clientId.isBlank()) clientId = savedClientId()
-        if (refresh || clientId.isBlank()) clientId = scrapeClientId().also { onClientId(it) }
-        clientId
+    private suspend fun clientId(): String = idLock.withLock {
+        if (clientId.isBlank()) clientId = savedClientId()
+        if (clientId.isBlank()) newClientId() else clientId
+    }
+
+    // one look at the site does for all calls that were under way before it. a 403 is seldom about the id, so it looks again only now and then
+    private suspend fun clientIdAfter(sent: Long, code: Int): String = idLock.withLock {
+        val since = if (code == 401) sent else System.nanoTime() - ID_GAP_NS
+        if (foundAt?.let { it - since > 0 } == true) clientId else newClientId()
+    }
+
+    private suspend fun newClientId(): String = scrapeClientId().also {
+        clientId = it
+        foundAt = System.nanoTime()
+        onClientId(it)
     }
 
     private suspend fun scrapeClientId(): String {
@@ -91,8 +103,11 @@ class SoundCloudClient(
         auth()?.let { if (it.expiresAt - System.currentTimeMillis() / 1000 < 300) refreshLogin(it.token) }
         val payload = form?.entries?.joinToString("&") { "${java.net.URLEncoder.encode(it.key, "UTF-8")}=${java.net.URLEncoder.encode(it.value, "UTF-8")}" }
             ?.let { it to FORM } ?: body?.let { it.toString() to JSON }
-        attempt(base, false, method, payload, prompt) ?: attempt(base, true, method, payload, prompt)
-            ?: (auth()?.let { if (refreshLogin(it.token)) attempt(base, false, method, payload, prompt) else null })
+        val id = clientId()
+        val sent = System.nanoTime()
+        val first = attempt(base, id, false, method, payload, prompt)
+        first.answer ?: attempt(base, clientIdAfter(sent, first.code), true, method, payload, prompt).answer
+            ?: (auth()?.let { if (refreshLogin(it.token)) attempt(base, clientId(), false, method, payload, prompt).answer else null })
             ?: throw if (session == null) IOException("Sign in to SoundCloud to do this.") else MediaAccountExpiredException()
     }
 
@@ -112,10 +127,13 @@ class SoundCloudClient(
         true
     }
 
-    private suspend fun attempt(base: HttpUrl, refresh: Boolean, method: String, payload: Pair<String, String>?, prompt: Boolean): JsonElement? {
+    // no answer when the client id or the login was turned down
+    private class Attempt(val answer: JsonElement?, val code: Int)
+
+    private suspend fun attempt(base: HttpUrl, clientId: String, again: Boolean, method: String, payload: Pair<String, String>?, prompt: Boolean): Attempt {
         val auth = auth()
         val origin = auth?.origin ?: WEB
-        val url = base.newBuilder().setQueryParameter("client_id", clientId(refresh)).build()
+        val url = base.newBuilder().setQueryParameter("client_id", clientId).build()
         var retryAfterMs: Long? = null
         val (code, text) = if (method != "GET" && browser != null && auth != null) browser.fetch(origin, method, url.toString(), auth.token, payload?.first, payload?.second ?: JSON, prompt)
         else {
@@ -135,19 +153,20 @@ class SoundCloudClient(
         if (method != "GET" && code !in 200..299) com.aurora.music.util.AppLog.d("SoundCloud", "$method ${base.encodedPath} -> $code ${text.take(120)}")
         // a fresh client id won't pass the bot check either, and asking again would open its window a second time
         if (code == 403 && "captcha-delivery.com" in text) throw SoundCloudCheckException()
-        if (code == 401 || (code == 403 && !refresh)) return null
+        if (code == 401 || (code == 403 && !again)) return Attempt(null, code)
         if (code == 403) throw SoundCloudRefusedException("SoundCloud did not allow this request. Please try again.")
         if (code == 404 || code == 410) throw SoundCloudRefusedException("SoundCloud could not find this item.", gone = true)
         if (code == 429) throw SoundCloudRateLimitException(retryAfterMs)
         if (code == 400 || code == 422) throw SoundCloudRefusedException("SoundCloud request failed ($code). Try again later.")
         if (code !in 200..299) throw IOException("SoundCloud request failed ($code). Try again later.")
-        if (text.isBlank()) return JsonNull.INSTANCE
-        return runCatching { JsonParser.parseString(text) }.getOrElse { throw IOException("SoundCloud returned an unreadable response.") }
+        if (text.isBlank()) return Attempt(JsonNull.INSTANCE, code)
+        return Attempt(runCatching { JsonParser.parseString(text) }.getOrElse { throw IOException("SoundCloud returned an unreadable response.") }, code)
     }
 
     companion object {
         const val WEB = "https://soundcloud.com"
         const val API = "https://api-v2.soundcloud.com"
+        private const val ID_GAP_NS = 5 * 60_000_000_000L
         private const val JSON = "application/json"
         private const val FORM = "application/x-www-form-urlencoded; charset=UTF-8"
         // the mobile user agent is redirected to m.soundcloud.com, whose page carries no asset list
