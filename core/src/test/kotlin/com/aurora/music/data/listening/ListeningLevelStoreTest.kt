@@ -36,6 +36,19 @@ class ListeningLevelStoreTest {
         assertTrue(store.saveProfile(ListeningLevelsTest.profile(), before).isFailure)
     }
 
+    @Test fun headphonesPluggedInAgainWhileTheEditorWasOpenTakeTheCalibration() = runBlocking {
+        val (store, routes) = fixture()
+        val key = routes.current.route.key!!
+        routes.publish(ProcessingRoute())
+        assertTrue(store.saveProfile(ListeningLevelsTest.profile(), key).isFailure)
+        routes.publish(ListeningLevelsTest.route())
+        store.observe(observation(routes))
+        assertTrue(store.saveProfile(ListeningLevelsTest.profile(), "another output").isFailure)
+        assertTrue(store.state.value.profiles.isEmpty())
+        store.saveProfile(ListeningLevelsTest.profile(), key).getOrThrow()
+        assertEquals(key, store.state.value.profiles.single().routeKey)
+    }
+
     @Test fun historyIsOptInThrottledAndSkipsPrivateSessions() = runBlocking {
         val (store, routes) = fixture()
         store.saveProfile(ListeningLevelsTest.profile(), routes.current).getOrThrow()

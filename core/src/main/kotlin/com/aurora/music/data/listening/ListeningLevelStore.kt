@@ -65,6 +65,10 @@ class ListeningLevelStore(private val file: File, private val routes: Processing
         mutable.value.copy(profiles = profiles)
     }
 
+    /** for an editor that stays open: the same headphones plugged in again are still the same output */
+    suspend fun saveProfile(profile: ListeningProfile, routeKey: String): Result<Unit> =
+        saveProfile(profile, routes.current.takeIf { it.route.key == routeKey } ?: RouteObservation())
+
     fun confirm(profileId: String, expected: RouteObservation): Result<Unit> = runCatching {
         synchronized(lock) {
             requireExpectedRoute(expected)

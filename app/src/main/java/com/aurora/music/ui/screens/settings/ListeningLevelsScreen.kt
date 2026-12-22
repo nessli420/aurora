@@ -13,6 +13,8 @@ import com.aurora.music.ui.theme.TextButton
 import com.aurora.music.ui.theme.OutlinedButton
 import com.aurora.music.ui.theme.Button
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -48,7 +50,7 @@ fun ListeningLevelsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var busy by remember { mutableStateOf(false) }
-    var editing by remember { mutableStateOf<Pair<ListeningProfile?, RouteObservation>?>(null) }
+    var editing by rememberSaveable(stateSaver = calibrationEditSaver) { mutableStateOf<CalibrationEdit?>(null) }
     var confirming by remember { mutableStateOf<Pair<ListeningProfile, RouteObservation>?>(null) }
     var clearHistory by remember { mutableStateOf(false) }
     val bindable = route.route.key != null && route.route.kind == ProcessingRouteKind.ANDROID &&
@@ -93,7 +95,7 @@ fun ListeningLevelsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
                     volumeStep?.let { Text(appString(R.string.text_android_volume_step_b09bf1, (it), (volumeMaximum ?: appString(R.string.text_unknown_bc7819))), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodySmall) }
                     if (!bindable) Text(appString(R.string.text_play_through_an_identifiable_headphone_output_to_bind_a_calibrati_2c66fd),
                         Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodySmall)
-                    Button(onClick = { editing = null to route }, enabled = bindable && !busy,
+                    Button(onClick = { editing = CalibrationEdit(null, route.route.key.orEmpty(), route.route.label) }, enabled = bindable && !busy,
                         modifier = Modifier.padding(horizontal = 20.dp)) { Text(appString(R.string.text_add_calibration_d9508f)) }
                 }
                 state.error?.let { item { Text(it, Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.error) } }
@@ -107,7 +109,7 @@ fun ListeningLevelsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 TextButton(enabled = !busy && bindable && profile.routeKey == route.route.key,
                                     onClick = { confirming = profile to route }) { Text(appString(R.string.text_use_1d4d43)) }
-                                TextButton(enabled = !busy && bindable, onClick = { editing = profile to route }) { Text(appString(R.string.text_edit_bind_e977d1)) }
+                                TextButton(enabled = !busy && bindable, onClick = { editing = CalibrationEdit(profile.id, route.route.key.orEmpty(), route.route.label) }) { Text(appString(R.string.text_edit_bind_e977d1)) }
                                 TextButton(enabled = !busy, onClick = { perform { store.removeProfile(profile.id) } }) { Text(appString(R.string.text_remove_e96390)) }
                             }
                         }
@@ -145,11 +147,9 @@ fun ListeningLevelsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = contentPadding.calculateBottomPadding() + 8.dp))
     }
-    editing?.let { (profile, expected) ->
-        CalibrationEditor(profile, expected, volumeMaximum, onDismiss = { editing = null }, onSave = { saved ->
-            editing = null
-            perform { store.saveProfile(saved, expected) }
-        })
+    editing?.let { edit ->
+        CalibrationEditor(state.profiles.firstOrNull { it.id == edit.profileId }, edit, volumeMaximum, onDismiss = { editing = null },
+            onSave = { store.saveProfile(it, edit.routeKey) })
     }
     confirming?.let { (profile, expected) ->
         AlertDialog(onDismissRequest = { confirming = null }, title = { Text(appString(R.string.text_confirm_hardware_d8779b),
@@ -171,32 +171,50 @@ fun ListeningLevelsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
         dismissButton = { TextButton(onClick = { clearHistory = false }) { Text(appString(R.string.text_cancel_77dfd2)) } })
 }
 
+private data class CalibrationEdit(val profileId: String?, val routeKey: String, val routeLabel: String)
+
+private val calibrationEditSaver = listSaver<CalibrationEdit?, String?>(
+    save = { edit -> if (edit == null) emptyList() else listOf(edit.profileId, edit.routeKey, edit.routeLabel) },
+    restore = { (profileId, routeKey, routeLabel) -> CalibrationEdit(profileId, routeKey.orEmpty(), routeLabel.orEmpty()) },
+)
+
 @Composable
-private fun CalibrationEditor(profile: ListeningProfile?, expected: RouteObservation, currentVolumeMaximum: Int?, onDismiss: () -> Unit, onSave: (ListeningProfile) -> Unit) {
-    val volumeMaximum = remember { currentVolumeMaximum }
-    var name by remember { mutableStateOf(profile?.name.orEmpty()) }
-    var sensitivity by remember { mutableStateOf(profile?.sensitivityDb?.toString().orEmpty()) }
-    var unit by remember { mutableStateOf(profile?.sensitivityUnit ?: SensitivityUnit.DB_PER_VOLT) }
-    var impedance by remember { mutableStateOf(profile?.impedanceOhms?.toString().orEmpty()) }
-    var voltage by remember { mutableStateOf(profile?.fullScaleVrms?.toString().orEmpty()) }
-    var gainName by remember { mutableStateOf(profile?.gainSetting.orEmpty()) }
-    var gain by remember { mutableStateOf(profile?.gainDb?.toString().orEmpty()) }
-    var hardware by remember { mutableStateOf(profile?.hardwareAttenuationDb?.toString().orEmpty()) }
-    var curve by remember { mutableStateOf(profile?.takeIf { it.volumeMaximum == volumeMaximum }?.volumeCurve
+private fun CalibrationEditor(profile: ListeningProfile?, edit: CalibrationEdit, currentVolumeMaximum: Int?, onDismiss: () -> Unit,
+    onSave: suspend (ListeningProfile) -> Result<Unit>) {
+    val openedMaximum by rememberSaveable { mutableStateOf(currentVolumeMaximum) }
+    val volumeMaximum = openedMaximum ?: currentVolumeMaximum
+    var name by rememberSaveable { mutableStateOf(profile?.name.orEmpty()) }
+    var sensitivity by rememberSaveable { mutableStateOf(profile?.sensitivityDb?.toString().orEmpty()) }
+    var unit by rememberSaveable { mutableIntStateOf((profile?.sensitivityUnit ?: SensitivityUnit.DB_PER_VOLT).ordinal) }
+    var impedance by rememberSaveable { mutableStateOf(profile?.impedanceOhms?.toString().orEmpty()) }
+    var voltage by rememberSaveable { mutableStateOf(profile?.fullScaleVrms?.toString().orEmpty()) }
+    var gainName by rememberSaveable { mutableStateOf(profile?.gainSetting.orEmpty()) }
+    var gain by rememberSaveable { mutableStateOf(profile?.gainDb?.toString().orEmpty()) }
+    var hardware by rememberSaveable { mutableStateOf(profile?.hardwareAttenuationDb?.toString().orEmpty()) }
+    var curve by rememberSaveable { mutableStateOf(profile?.takeIf { it.volumeMaximum == volumeMaximum }?.volumeCurve
         ?.joinToString("\n") { "${it.index}=${it.attenuationDb}" }.orEmpty()) }
-    var provenance by remember { mutableStateOf(profile?.provenance.orEmpty()) }
-    var uncertainty by remember { mutableStateOf(profile?.uncertaintyDb?.toString().orEmpty()) }
+    var provenance by rememberSaveable { mutableStateOf(profile?.provenance.orEmpty()) }
+    var uncertainty by rememberSaveable { mutableStateOf(profile?.uncertaintyDb?.toString().orEmpty()) }
     var error by remember { mutableStateOf<String?>(null) }
+    var saving by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    fun save(entered: ListeningProfile) {
+        saving = true; error = null
+        scope.launch {
+            try { onSave(entered).onSuccess { onDismiss() }.onFailure { error = it.message ?: appString(R.string.text_could_not_save_listening_settings_22937b) } }
+            finally { saving = false }
+        }
+    }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize()) {
                 SettingsTopBar(appString(R.string.text_headphone_calibration_6fc5b1), onDismiss)
                 LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    item { Text(expected.route.label, style = MaterialTheme.typography.titleMedium) }
+                    item { Text(edit.routeLabel, style = MaterialTheme.typography.titleMedium) }
                     item { CalibrationField(name, { name = it.take(80) }, appString(R.string.text_headphone_name_3e45cb)) }
                     item { CalibrationField(sensitivity, { sensitivity = it }, appString(R.string.text_sensitivity_031cfc), numeric = true) }
-                    item { SegmentedRow(appString(R.string.text_sensitivity_unit_e9d12c), SensitivityUnit.entries.map { it.label }, unit.ordinal) { unit = SensitivityUnit.entries[it] } }
+                    item { SegmentedRow(appString(R.string.text_sensitivity_unit_e9d12c), SensitivityUnit.entries.map { it.label }, unit) { unit = it } }
                     item { CalibrationField(impedance, { impedance = it }, appString(R.string.text_impedance_ohms_3727d3), numeric = true) }
                     item { CalibrationField(voltage, { voltage = it }, appString(R.string.text_dac_output_v_rms_full_scale_sine_28c8da), numeric = true) }
                     item { CalibrationField(gainName, { gainName = it.take(80) }, appString(R.string.text_dac_gain_setting_4940ab)) }
@@ -213,15 +231,15 @@ private fun CalibrationEditor(profile: ListeningProfile?, expected: RouteObserva
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     error?.let { item { Text(it, color = MaterialTheme.colorScheme.error) } }
                     item {
-                        Button(onClick = {
+                        Button(enabled = !saving, onClick = {
                             runCatching {
                                 fun number(value: String, label: String) = parseDecimal(value) ?: error(appString(R.string.text_enter_3ffccb, (label)))
-                                ListeningMath.validate(ListeningProfile(profile?.id ?: UUID.randomUUID().toString(), name,
-                                    expected.route.key, expected.route.label, number(sensitivity, "sensitivity"), unit,
+                                ListeningMath.validate(ListeningProfile(edit.profileId ?: UUID.randomUUID().toString(), name,
+                                    edit.routeKey, edit.routeLabel, number(sensitivity, "sensitivity"), SensitivityUnit.entries[unit],
                                     number(impedance, "impedance"), number(voltage, appString(R.string.text_dac_voltage_e5b76c)), gainName, number(gain, "gain"),
                                     number(hardware, appString(R.string.text_hardware_attenuation_bd288e)), ListeningMath.parseVolumeCurve(curve), provenance,
                                     number(uncertainty, "uncertainty"), requireNotNull(volumeMaximum) { appString(R.string.text_the_android_volume_range_is_unavailable_577138) }))
-                            }.onSuccess(onSave).onFailure { error = it.message ?: appString(R.string.text_check_the_calibration_values_c16359) }
+                            }.onSuccess(::save).onFailure { error = it.message ?: appString(R.string.text_check_the_calibration_values_c16359) }
                         }, modifier = Modifier.fillMaxWidth()) { Text(appString(R.string.text_save_calibration_a1068b)) }
                     }
                     item { Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars)) }

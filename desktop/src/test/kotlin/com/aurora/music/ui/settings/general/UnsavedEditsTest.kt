@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.test.ComposeUiTest
@@ -15,16 +16,22 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.runInternalSkikoComposeUiTest
+import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import com.aurora.music.R
 import com.aurora.music.data.ArtistSeparator
 import com.aurora.music.data.ArtistSeparators
 import com.aurora.music.data.SeparatorMatch
+import com.aurora.music.data.listening.ListeningObservation
+import com.aurora.music.data.routes.OutputDeviceCategory
+import com.aurora.music.data.routes.ProcessingRoute
+import com.aurora.music.data.routes.ProcessingRouteKind
 import com.aurora.music.data.tuning.TuningProject
 import com.aurora.music.data.tuning.TuningProjectCodec
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.auth.AccountEnvironment
 import com.aurora.music.ui.screens.settings.ArtistSeparatorsScreen
+import com.aurora.music.ui.screens.settings.ListeningLevelsScreen
 import com.aurora.music.ui.screens.settings.TuningProjectsScreen
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -157,4 +164,46 @@ class UnsavedEditsTest {
         } finally { folder.deleteRecursively() }
     }
 
+    @Test fun aRefusedCalibrationStaysInItsEditor() {
+        val output = ProcessingRoute(ProcessingRouteKind.ANDROID, "android:22:" + "a".repeat(64), "DAC", category = OutputDeviceCategory.USB)
+        AccountEnvironment().use { environment ->
+            val levels = environment.container.listeningLevels
+            val routes = environment.container.settingsStore.processingRoutes
+            fun play() {
+                routes.publish(output)
+                levels.observe(ListeningObservation(routes.current, playing = true, postDsp = null, downstreamGain = null, volumeIndex = 10,
+                    volumeMuted = false, pathSupported = true, volumeMaximum = 15))
+            }
+            play()
+            environment.show({
+                val holder = rememberSaveableStateHolder()
+                if (shown) holder.SaveableStateProvider("levels") { ListeningLevelsScreen(padding, onBack = {}) }
+            }) {
+                val save = appString(R.string.text_save_calibration_a1068b)
+                press(appString(R.string.text_add_calibration_d9508f))
+                mapOf(R.string.text_headphone_name_3e45cb to "Studio", R.string.text_sensitivity_031cfc to "98,5",
+                    R.string.text_impedance_ohms_3727d3 to "32", R.string.text_dac_output_v_rms_full_scale_sine_28c8da to "1,25",
+                    R.string.text_dac_gain_setting_4940ab to "Low", R.string.text_additional_gain_db_b50044 to "0",
+                    R.string.text_hardware_attenuation_db_a52110 to "0", R.string.levels_desktop_hardware_points to "10=-3,5",
+                    R.string.text_calibration_source_50c2e0 to "Data sheet", R.string.text_estimated_uncertainty_db_99228f to "4",
+                ).forEach { (label, text) -> onNodeWithText(appString(label)).performTextReplacement(text) }
+
+                routes.publish(ProcessingRoute())
+                press(save)
+                waitUntilExactlyOneExists(hasText("A stable headphone output must be playing."), 10_000)
+                leaveAndReturn()
+                onNodeWithText("Studio").assertExists()
+                onNodeWithText("1,25").assertExists()
+
+                play()
+                press(save)
+                waitUntilDoesNotExist(hasText(save), 10_000)
+                val profile = levels.state.value.profiles.single()
+                assertEquals("Studio", profile.name)
+                assertEquals(98.5, profile.sensitivityDb, 0.0)
+                assertEquals(-3.5, profile.volumeCurve.single().attenuationDb, 0.0)
+                assertEquals(output.key, profile.routeKey)
+            }
+        }
+    }
 }
