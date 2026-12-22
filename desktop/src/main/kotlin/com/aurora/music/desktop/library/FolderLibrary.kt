@@ -335,7 +335,7 @@ class FolderLibrary(
         val folderArt = HashMap<String, String>()
         val ids = songIds(entries.map { it.path })
         val whole = entries.map { it to song(it, ids.getValue(it.path), folderArt) }
-        val parts = CueSheets.split(whole.map { it.second }, sheets.groupBy({ CueSheets.dirKey(File(it.path).parent.orEmpty()) }) { CueSheets.parse(it.text) })
+        val parts = CueSheets.split(whole.map { it.second }, sheets.groupBy({ CueSheets.dirKey(File(it.path).parent.orEmpty()) }) { CueSheets.parse(it.text) }, byTitle = true)
         val split = parts.mapTo(HashSet()) { it.whole.id }
         val trackOf = whole.filter { it.second.id in split }.associate { it.second.id to it.first }
         val built = (whole.filter { it.second.id !in split } + parts.map { part ->

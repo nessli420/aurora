@@ -118,7 +118,12 @@ class CueSheetTest {
         val songs = listOf(whole.copy(path = "/m/a/whole.flac"))
         val parts = CueSheets.split(songs, mapOf(CueSheets.dirKey("/m/a") to listOf(CueSheets.parse(twice))))
         assertEquals(listOf("One", "Two", "Three"), parts.map { it.song.title })
-        assertEquals(listOf("${whole.id}-cue-1", "${whole.id}-cue-2", "${whole.id}-cue-1-3"), parts.map { it.song.id })
+        assertEquals(listOf("${whole.id}-cue-1-1", "${whole.id}-cue-2", "${whole.id}-cue-1"), parts.map { it.song.id })
+        // the third track starts after the end, so it isn't there to take the name
+        val short = CueSheets.split(songs.map { it.copy(durationSec = 90) }, mapOf(CueSheets.dirKey("/m/a") to listOf(CueSheets.parse(twice))))
+        assertEquals(listOf("${whole.id}-cue-1", "${whole.id}-cue-2"), short.map { it.song.id })
+        val sheet = mapOf(CueSheets.dirKey("/m/a") to listOf(CueSheets.parse(twice.replace("One", "zebra"))))
+        assertEquals(listOf("${whole.id}-cue-1", "${whole.id}-cue-2", "${whole.id}-cue-1-3"), CueSheets.split(songs, sheet, byTitle = true).map { it.song.id })
     }
 
     @Test fun clipUrlsRoundTripAndPlainUrlsAreNotClips() {

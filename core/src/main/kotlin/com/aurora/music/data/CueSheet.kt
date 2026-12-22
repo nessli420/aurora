@@ -119,8 +119,9 @@ object CueSheets {
 
     fun isCue(name: String) = name.endsWith(".cue", ignoreCase = true)
 
-    // a file whose sheet lists two or more tracks is replaced by those tracks; sheets that only name split files change nothing
-    fun split(songs: List<Song>, sheets: Map<String, List<CueSheet>>): List<CuePart> {
+    // a file whose sheet lists two or more tracks is replaced by those tracks; sheets that only name split files change nothing.
+    // [byTitle] is for an app that lists them by title and not in the order of the sheet
+    fun split(songs: List<Song>, sheets: Map<String, List<CueSheet>>, byTitle: Boolean = false): List<CuePart> {
         if (sheets.isEmpty()) return emptyList()
         val byDir = songs.filter { it.path.isNotBlank() }.groupBy { dirKey(parent(it.path)) }
         val parts = ArrayList<CuePart>()
@@ -132,26 +133,29 @@ object CueSheets {
                 if (tracks.size < 2) continue
                 val whole = match(name, sheet.files.size, audio) ?: continue
                 if (!used.add(whole.id)) continue
-                parts += tracks(whole, sheet, tracks, dir)
+                parts += tracks(whole, sheet, tracks, dir, byTitle)
             }
         }
         return parts
     }
 
-    private fun tracks(whole: Song, sheet: CueSheet, tracks: List<CueTrack>, dir: String): List<CuePart> {
+    private fun tracks(whole: Song, sheet: CueSheet, tracks: List<CueTrack>, dir: String, byTitle: Boolean): List<CuePart> {
         val lengthMs = whole.durationSec * 1000L
         val sameAlbum = sheet.title.isBlank() || sheet.title.equals(whole.album, ignoreCase = true)
         val albumId = if (sameAlbum) whole.albumId
             else "local-cue-album-" + UUID.nameUUIDFromBytes("$dir\u0000${sheet.title.lowercase(Locale.ROOT)}".toByteArray(Charsets.UTF_8))
-        val numbers = HashSet<Int>()
+        fun beyond(track: CueTrack) = lengthMs > 0 && track.startMs >= lengthMs
+        fun title(track: CueTrack) = track.title.ifBlank { "Track ${track.number}" }
+        // a sheet for two discs can start over at 1. the last one listed has the plain id, as it was the one playlists played when all shared it
+        val listed = tracks.indices.filterNot { beyond(tracks[it]) }
+        val last = (if (byTitle) listed.sortedBy { title(tracks[it]).lowercase() } else listed).associateBy { tracks[it].number }
         return tracks.mapIndexedNotNull { index, track ->
-            if (lengthMs > 0 && track.startMs >= lengthMs) return@mapIndexedNotNull null
+            if (beyond(track)) return@mapIndexedNotNull null
             val end = tracks.getOrNull(index + 1)?.startMs
-            // a sheet for two discs can start over at 1
-            val id = "${whole.id}-cue-${track.number}" + if (numbers.add(track.number)) "" else "-${index + 1}"
+            val id = "${whole.id}-cue-${track.number}" + if (last[track.number] == index) "" else "-${index + 1}"
             val song = whole.copy(
                 id = id,
-                title = track.title.ifBlank { "Track ${track.number}" },
+                title = title(track),
                 artist = track.performer.ifBlank { sheet.performer }.ifBlank { whole.artist },
                 album = sheet.title.ifBlank { whole.album },
                 albumId = albumId,
