@@ -787,8 +787,10 @@ class PlaybackService : MediaLibraryService() {
                     else -> null
                 }
                 if (reason != null) return refuse(reason)
-                if (batch.ordered && active === player) shuffleQueue.fill(batch.items, token, batch.prepend, batch.more)
-                else active.addToList(if (batch.ordered && active.shuffleModeEnabled) batch.items.shuffled() else batch.items, batch.prepend, listed)
+                val speaker = networkPlayer
+                if (!batch.ordered) active.addToList(batch.items, batch.prepend, listed)
+                else if (speaker != null) speaker.fill(batch.items, batch.prepend, listed)
+                else shuffleQueue.fill(batch.items, token, batch.prepend, batch.more)
                 return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
             }
             CMD_EXIT_MIX -> stopMix()
@@ -797,7 +799,7 @@ class PlaybackService : MediaLibraryService() {
             else if (remotePlayer != null) remotePlayer!!.setShuffle(extras.getInt("target", -1))
             else if (networkPlayer != null) {
                 if (extras.getBoolean("delivered")) networkPlayer!!.adoptShuffle(extras.getStringArrayList("order"))
-                else networkPlayer!!.shuffle(extras.getInt("target", -1), extras.getStringArrayList("order"))
+                else networkPlayer!!.shuffle(extras.getInt("target", -1), extras.getStringArrayList("order"), extras.getStringArrayList("drop").orEmpty())
             } else if (mixPlayer != null) {
                 return Futures.immediateFuture(SessionResult(androidx.media3.session.SessionError.ERROR_NOT_SUPPORTED))
             } else {

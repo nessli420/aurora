@@ -80,8 +80,7 @@ internal class LocalShuffleQueue(private val live: () -> ExoPlayer) {
         waiting.clear()
         val player = live()
         val order = originalOrder ?: return player.addToList(songs, before, listed)
-        val ahead = QueueFill.ahead(player.mediaItemCount, player.currentMediaItemIndex) { listed(player.getMediaItemAt(it)) } ?: return
-        player.replaceMediaItems(ahead.first, ahead.last + 1, QueueFill.mix(ahead.map(player::getMediaItemAt), songs))
+        player.mixIntoList(songs, listed)
         val ids = songs.map { it.mediaId }
         originalOrder = if (before) ids + order else order + ids
     }

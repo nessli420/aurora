@@ -34,6 +34,12 @@ internal fun Player.addToList(items: List<MediaItem>, before: Boolean, listed: (
     if (at != null) addMediaItems(at, items)
 }
 
+/** The same for a queue that is shuffled by now: they go in between the songs still to come. */
+internal fun Player.mixIntoList(items: List<MediaItem>, listed: (MediaItem) -> Boolean) {
+    val ahead = QueueFill.ahead(mediaItemCount, currentMediaItemIndex) { listed(getMediaItemAt(it)) } ?: return
+    replaceMediaItems(ahead.first, ahead.last + 1, QueueFill.mix(ahead.map(::getMediaItemAt), items))
+}
+
 /** Marked as added by autoplay, which holds wherever the queue goes from here. */
 internal fun MediaItem.asAutoplayPick(): MediaItem = withExtras { putBoolean(AUTOPLAY_PICK, true) }
 

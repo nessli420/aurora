@@ -5,10 +5,15 @@ import androidx.media3.common.DeviceInfo
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.test.platform.app.InstrumentationRegistry
 import com.aurora.music.R
+import com.aurora.music.playback.PlaybackService
+import com.aurora.music.playback.addToList
 import com.aurora.music.playback.network.endpoint.RendererException
+import com.aurora.music.playback.queueToken
+import com.aurora.music.playback.withExtras
 import kotlinx.coroutines.*
 import org.junit.Assert.*
 import org.junit.Test
@@ -659,6 +664,73 @@ class NetworkQueuePlayerDeviceTest {
                 assertNull(onMain { player.playerError })
                 assertEquals(1, receiver.loads)
                 assertEquals(0, receiver.pauses)
+            } finally { player.shutdown(); onMain { player.release() } }
+        }
+    }
+
+    private fun ofList(songs: IntRange) = songs.map { song -> item("s$song").withExtras { putString(PlaybackService.QUEUE_TOKEN, "list") } }
+    private val isOfList = { item: MediaItem -> item.queueToken() == "list" }
+    private fun Player.ids() = List(mediaItemCount) { getMediaItemAt(it).mediaId }
+
+    @Test fun shuffleOnAReceiverMixesTheWholeListWhileItLoadsAndGoesBackToItsOrder() = runBlocking {
+        fixture { server, file ->
+            val player = onMain { NetworkQueuePlayer(FakeReceiver(), { shared(server, file) }) { _, _, _ -> } }
+            try {
+                onMain {
+                    player.setMediaItems(ofList(0..119), 60, 0)
+                    player.shuffle(1, null)
+                    assertEquals(0, player.currentMediaItemIndex)
+                    assertEquals("s60", player.currentMediaItem?.mediaId)
+                    assertTrue("the songs before it are mixed in too", player.ids().drop(1).take(60).count { it.drop(1).toInt() < 60 } in 1..59)
+                    player.addMediaItem(1, item("next"))
+                    player.fill(ofList(120..239), before = false, isOfList)
+                    player.fill(ofList(240..299), before = false, isOfList)
+                    player.addMediaItem(item("pick"))
+                    assertEquals(listOf("s60", "next"), player.ids().take(2))
+                    assertTrue("what came later is mixed in", player.ids().drop(2).take(100).count { it.drop(1).toInt() >= 120 } > 25)
+                    assertEquals(List(300) { "s$it" }, player.shuffleRestoreIds)
+                    player.shuffle(0, null, drop = listOf("pick"))
+                    assertEquals(List(61) { "s$it" } + "next" + List(239) { "s${61 + it}" }, player.ids())
+                    assertEquals(60, player.currentMediaItemIndex)
+                    assertFalse(player.shuffleModeEnabled)
+                }
+            } finally { player.shutdown(); onMain { player.release() } }
+        }
+    }
+
+    @Test fun aListThatStartsShuffledOnAReceiverKnowsItsOrderBeforeAllOfItIsThere() = runBlocking {
+        fixture { server, file ->
+            val player = onMain { NetworkQueuePlayer(FakeReceiver(), { shared(server, file) }) { _, _, _ -> } }
+            try {
+                onMain {
+                    val mixed = ofList(0..299).shuffled()
+                    player.setMediaItems(mixed.take(120))
+                    player.adoptShuffle(List(300) { "s$it" })
+                    mixed.drop(120).chunked(120).forEach { player.addToList(it, before = false, isOfList) }
+                    assertEquals(mixed.map { it.mediaId }, player.ids())
+                    player.shuffle(-1, null)
+                    assertEquals(List(300) { "s$it" }, player.ids())
+                    assertEquals(mixed.first().mediaId, player.currentMediaItem?.mediaId)
+                }
+            } finally { player.shutdown(); onMain { player.release() } }
+        }
+    }
+
+    @Test fun aReceiverWithItsOwnQueueFollowsAShuffleThatIsStillLoading() = runBlocking {
+        fixture { server, file ->
+            val receiver = FakeQueueReceiver()
+            val player = onMain { NetworkQueuePlayer(receiver, { shared(server, file) }) { _, _, _ -> } }
+            fun entries() = List(player.mediaItemCount) { player.currentTimeline.getWindow(it, Timeline.Window()).uid }
+            try {
+                onMain { player.setMediaItems(ofList(0..9), 4, 0); player.play() }
+                awaitMain { player.playbackState == Player.STATE_READY }
+                onMain { player.shuffle(1, null); player.fill(ofList(10..19), before = false, isOfList) }
+                awaitMain("the songs that came later") { receiver.ids.size == 20 && receiver.ids == entries() }
+                assertEquals("s4", onMain { player.currentMediaItem?.mediaId })
+                onMain { player.shuffle(0, null) }
+                assertEquals(List(20) { "s$it" }, onMain { player.ids() })
+                awaitMain("the list in order over there") { receiver.ids == entries() && receiver.index == 4 }
+                assertEquals("nothing was sent twice", 1, receiver.loads)
             } finally { player.shutdown(); onMain { player.release() } }
         }
     }

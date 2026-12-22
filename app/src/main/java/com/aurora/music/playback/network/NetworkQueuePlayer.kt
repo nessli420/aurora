@@ -10,8 +10,12 @@ import androidx.media3.common.Player
 import androidx.media3.common.SimpleBasePlayer
 import androidx.media3.common.util.UnstableApi
 import com.aurora.music.R
+import com.aurora.music.playback.LocalShuffleQueue
 import com.aurora.music.playback.PlaybackRecovery
+import com.aurora.music.playback.addToList
+import com.aurora.music.playback.mixIntoList
 import com.aurora.music.playback.network.endpoint.RendererException
+import com.aurora.music.playback.queueToken
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
@@ -136,12 +140,13 @@ class NetworkQueuePlayer(
     // it was paused for a song that is still on its way
     private var stalled = false
     private val absent: Boolean get() = stalled || queue.getOrNull(index)?.uid in waiting
+    // the ids of its songs in the order they had before shuffle, also of those that are still to come
     private var original: List<String>? = null
     var processingDescription: String = "Preparing audio"
         private set
     var stopConfirmed: Boolean = true
         private set
-    val shuffleRestoreIds: List<String>? get() = original?.mapNotNull { uid -> queue.firstOrNull { it.uid == uid }?.item?.mediaId }
+    val shuffleRestoreIds: List<String>? get() = original
 
     // a paused receiver is polled slowly until a local play wakes the loop
     private val pollWake = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
@@ -590,16 +595,21 @@ class NetworkQueuePlayer(
 
     private fun sendPlaying() = command { if (!absent) retried { receiver.playing(wanted) } }
 
-    fun shuffle(target: Int, suppliedOrder: List<String>?) {
+    /** As on the phone: a queue that comes with its [suppliedOrder] is mixed already, and the songs to [drop] leave before it goes back to that. */
+    fun shuffle(target: Int, suppliedOrder: List<String>?, drop: Collection<String> = emptyList()) {
         val enable = when (target) { 1 -> true; 0 -> false; else -> original == null }
         val current = queue.getOrNull(index)
-        if (enable && original == null) {
-            original = suppliedOrder?.let(::uidsIn) ?: queue.map { it.uid }
-            val before = queue.take(index + 1)
-            queue = (before + queue.drop(index + 1).shuffled()).toMutableList()
-        } else if (!enable) (suppliedOrder?.let(::uidsIn) ?: original)?.let { order ->
-            val places = order.withIndex().associate { (place, uid) -> uid to place }
-            queue = queue.sortedBy { places[it.uid] ?: Int.MAX_VALUE }.toMutableList()
+        if (drop.isNotEmpty()) {
+            val leaving = drop.toHashSet()
+            queue = queue.filterIndexedTo(ArrayList()) { i, entry -> i <= index || entry.item.mediaId !in leaving }
+        }
+        if (enable && suppliedOrder != null) original = suppliedOrder
+        else if (enable && original == null) {
+            original = queue.map { it.item.mediaId }
+            if (current != null) queue = (listOf(current) + queue.filterIndexed { i, _ -> i != index }.shuffled()).toMutableList()
+        } else if (!enable) (suppliedOrder ?: original)?.let { order ->
+            val now = queue
+            queue = LocalShuffleQueue.restoredOrder(now.map { it.item.mediaId }, order, index) { now[it].item.queueToken() == null }.mapTo(ArrayList(), now::get)
             original = null
         }
         index = queue.indexOf(current).coerceAtLeast(0)
@@ -609,15 +619,17 @@ class NetworkQueuePlayer(
 
     fun adoptShuffle(restoreIds: List<String>?) {
         if (refusing) return
-        original = restoreIds?.let(::uidsIn)
+        original = restoreIds
         invalidateState()
     }
 
-    // the queue in the order of these ids, with whatever they don't name behind them
-    private fun uidsIn(ids: List<String>): List<String> {
-        val left = queue.groupByTo(HashMap(), { it.item.mediaId }, { it.uid })
-        val named = ids.mapNotNull { left[it]?.removeFirstOrNull() }
-        return named + (queue.map { it.uid } - named.toSet())
+    /** Takes in more songs of a list that is still loading, in the list's own order. */
+    fun fill(items: List<MediaItem>, before: Boolean, listed: (MediaItem) -> Boolean) {
+        val order = original ?: return addToList(items, before, listed)
+        // adding them at the end cuts off or turns down what doesn't fit
+        if (queue.size + items.size <= limit) mixIntoList(items, listed) else addToList(items.shuffled(), before, listed)
+        val ids = items.map { it.mediaId }
+        original = if (before) ids + order else order + ids
     }
 
     override fun getState(): State {
