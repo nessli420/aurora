@@ -27,11 +27,11 @@ class DesktopUpdaterTest {
     private val installer = ByteArray(3 * 1024 * 1024) { (it * 31).toByte() }
     private val sha = MessageDigest.getInstance("SHA-256").digest(installer).joinToString("") { "%02x".format(it) }
 
-    private fun release(tag: String, digest: String = "sha256:$sha", host: String = "github.com") = """
+    private fun release(tag: String, digest: String? = "sha256:$sha", host: String = "github.com") = """
         {"tag_name":"$tag","draft":false,"prerelease":false,"assets":[
           {"name":"Aurora-3.0.0.apk","size":10,"browser_download_url":"https://github.com/nessli420/aurora/releases/download/$tag/Aurora-3.0.0.apk"},
           {"name":"Aurora-3.0.0.exe","size":20,"browser_download_url":"https://github.com/nessli420/aurora/releases/download/$tag/Aurora-3.0.0.exe"},
-          {"name":"Aurora-3.0.0.msi","size":${installer.size},"digest":"$digest",
+          {"name":"Aurora-3.0.0.msi","size":${installer.size},"digest":${digest?.let { "\"$it\"" }},
            "browser_download_url":"https://$host/nessli420/aurora/releases/download/$tag/Aurora-3.0.0.msi"},
           {"name":"aurora-deb.zip","size":30,"browser_download_url":"https://github.com/nessli420/aurora/releases/download/$tag/aurora-deb.zip"}]}
     """.trimIndent()
@@ -62,6 +62,16 @@ class DesktopUpdaterTest {
         val state = updater(release("V3.0.0", host = "example.com")).apply { checkForUpdate() }.awaitChecked()
         assertNotNull(state.error)
         assertNull(state.installer)
+    }
+
+    @Test fun anInstallerWithoutAChecksumIsLeftToTheReleasePage() {
+        val updater = updater(release("V3.0.0", digest = null)).apply { checkForUpdate() }
+        val state = updater.awaitChecked()
+        assertTrue("the release itself is still announced", state.updateAvailable)
+        assertNull(state.installer)
+        assertNull(state.error)
+        updater.downloadUpdate()
+        assertEquals(UpdateDownload.IDLE, updater.state.value.download)
     }
 
     @Test fun downloadsVerifyAndHandOverToTheInstaller() = runBlocking {

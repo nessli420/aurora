@@ -32,7 +32,7 @@ import java.util.concurrent.TimeUnit
 
 enum class UpdateDownload { IDLE, DOWNLOADING, VERIFYING, READY }
 
-data class InstallerAsset(val name: String, val url: String, val size: Long, val sha256: String?)
+data class InstallerAsset(val name: String, val url: String, val size: Long, val sha256: String)
 
 data class DesktopUpdateState(
     val release: AppRelease? = null,
@@ -193,19 +193,17 @@ class DesktopUpdater(
     companion object {
         internal fun verify(file: File, asset: InstallerAsset) {
             check(file.isFile && file.length() == asset.size) { appString(R.string.text_the_download_is_incomplete_please_try_again_96c9cd) }
-            asset.sha256?.let { expected ->
-                val digest = MessageDigest.getInstance("SHA-256")
-                file.inputStream().buffered().use { input ->
-                    val buffer = ByteArray(64 * 1024)
-                    while (true) {
-                        val count = input.read(buffer)
-                        if (count < 0) break
-                        digest.update(buffer, 0, count)
-                    }
+            val digest = MessageDigest.getInstance("SHA-256")
+            file.inputStream().buffered().use { input ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    digest.update(buffer, 0, count)
                 }
-                val actual = digest.digest().joinToString("") { "%02x".format(it) }
-                check(actual.equals(expected, ignoreCase = true)) { appString(R.string.text_the_download_could_not_be_verified_please_try_again_95c71d) }
             }
+            val actual = digest.digest().joinToString("") { "%02x".format(it) }
+            check(actual.equals(asset.sha256, ignoreCase = true)) { appString(R.string.text_the_download_could_not_be_verified_please_try_again_95c71d) }
         }
 
         // the msi upgrades the per-user install in place; the exe is the fallback
@@ -222,10 +220,10 @@ class DesktopUpdater(
                 uri.path.startsWith("/nessli420/aurora/releases/download/$tag/")) { "The installer is not from Aurora's releases." }
             val size = asset.get("size")?.asLong ?: 0
             require(size in 1..(1L shl 31)) { "The release installer is empty." }
-            val digest = asset.string("digest")
-            val sha256 = digest?.removePrefix("sha256:")?.also { hash ->
-                require(digest.startsWith("sha256:") && hash.matches(Regex("[a-fA-F0-9]{64}"))) { "Invalid installer checksum." }
-            }
+            // an installer nobody can check is left to the release page
+            val digest = asset.string("digest") ?: return null
+            val sha256 = digest.removePrefix("sha256:")
+            require(digest.startsWith("sha256:") && sha256.matches(Regex("[a-fA-F0-9]{64}"))) { "Invalid installer checksum." }
             return InstallerAsset(name, url, size, sha256)
         }
 
