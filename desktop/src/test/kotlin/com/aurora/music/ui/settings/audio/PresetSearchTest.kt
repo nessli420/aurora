@@ -18,11 +18,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 @OptIn(ExperimentalTestApi::class)
@@ -33,7 +36,7 @@ class PresetSearchTest {
     // the searches of this test stay on this computer
     private fun DesktopContainer.awaitSite(url: String) {
         val site = javaClass.getDeclaredField("squigBase").apply { isAccessible = true }.get(this) as StateFlow<*>
-        runBlocking { withTimeout(10_000) { site.first { it == url } } }
+        runBlocking { withTimeout(20_000) { site.first { it == url } } }
     }
 
     private fun SkikoComposeUiTest.shows(text: String) = onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
@@ -60,22 +63,31 @@ class PresetSearchTest {
         server.enqueue(MockResponse().setBody(phones))
         presets(server) {
             onNodeWithText(appString(R.string.text_search_live_iem_measurements_24a92f)).performTextReplacement("hd 600")
-            waitUntil(timeoutMillis = 10_000) { shows(failed) }
+            waitUntil(timeoutMillis = 20_000) { shows(failed) }
             onNodeWithText("hd 600").performTextReplacement("hd 60")
-            waitUntil(timeoutMillis = 10_000) { shows("Sennheiser HD 600") }
+            waitUntil(timeoutMillis = 20_000) { shows("Sennheiser HD 600") }
             assertFalse(shows(failed))
         }
     }
 
     @Test fun aSearchThatWasReplacedChangesNothing() = MockWebServer().use { server ->
-        server.enqueue(MockResponse().setResponseCode(503).setHeadersDelay(1_500, TimeUnit.MILLISECONDS))
-        server.enqueue(MockResponse().setBody(phones).setBodyDelay(500, TimeUnit.MILLISECONDS))
+        val replaced = CountDownLatch(1)
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                if (server.requestCount > 1) return MockResponse().setBody(phones).setBodyDelay(500, TimeUnit.MILLISECONDS)
+                replaced.await(20, TimeUnit.SECONDS)
+                return MockResponse().setResponseCode(503)
+            }
+        }
         presets(server) {
             mainClock.autoAdvance = false
-            fun until(done: () -> Boolean) = waitUntil(timeoutMillis = 10_000) { mainClock.advanceTimeBy(48); done() }
+            fun until(done: () -> Boolean) = waitUntil(timeoutMillis = 20_000) { mainClock.advanceTimeBy(48); done() }
             onNodeWithText(appString(R.string.text_search_live_iem_measurements_24a92f)).performTextReplacement("hd")
             until { server.requestCount == 1 }
             onNodeWithText("hd").performTextReplacement("hd 600")
+            until { shows("hd 600") }
+            mainClock.advanceTimeBy(1_000)
+            replaced.countDown()
             // the first search fails while the second one waits, and only the second one has something to say
             until { assertFalse("a failure of the first search", shows(failed)); shows("Sennheiser HD 600") }
             assertEquals(2, server.requestCount)

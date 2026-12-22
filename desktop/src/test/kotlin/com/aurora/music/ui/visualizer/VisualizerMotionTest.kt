@@ -132,7 +132,6 @@ class VisualizerMotionTest {
         val quiet = at(600f, 0.6f)
         val louder = at(600f + 1 / 60f, 0.8f)
         val difference = louder.differenceTo(quiet)
-        println("nebula: $difference")
         assertTrue("the clouds jumped ($difference)", difference < 0.1f)
         var later = louder
         for (i in 2..1_200) later = at(600f + i / 60f, 0.6f)

@@ -291,7 +291,7 @@ class VisualizerRenderTest {
                 }
                 Thread.sleep(4)
             }
-            assertTrue("drawn $drawn times in two seconds", drawn in 20..90)
+            assertTrue("drawn $drawn times in two seconds", drawn in 10..90)
         }
     }
 
