@@ -216,6 +216,6 @@ class DetailedListeningRecorder(private val sink: DetailedPlaySink, private val 
         const val MIN_MS = 1_000L
         const val SAVE_EVERY_MS = 15_000L
         const val END_MS = 4_000L
-        val EXCLUDED = listOf("radio:", "podcast:", "aurora-mix:")
+        val EXCLUDED = listOf("radio:", "podcast:", "aurora-mix:", RECEIVED_PREFIX)
     }
 }

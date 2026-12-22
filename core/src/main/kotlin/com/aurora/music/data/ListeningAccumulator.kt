@@ -26,7 +26,7 @@ class ListeningAccumulator(private val playHistory: PlayHistoryStore) {
         if (newSession || !playing || !allowed) flush()
         if (newSession || !allowed) playHistory.endListeningSession()
         if (!newSession && wasPlaying && playing && allowed && id.isNotBlank() &&
-            !id.startsWith("radio:") && !id.startsWith("podcast:") && !id.startsWith("aurora-mix:")) {
+            !id.startsWith("radio:") && !id.startsWith("podcast:") && !id.startsWith("aurora-mix:") && !id.startsWith(RECEIVED_PREFIX)) {
             pendingMs += elapsed
             if (pendingMs >= 5000) flush()
         }

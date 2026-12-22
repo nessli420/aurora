@@ -18,9 +18,9 @@ object Autoplay {
     // recent plays the picks are built from, so they follow the session rather than only its last song
     const val SEEDS = 3
 
-    /** A song autoplay can follow: stations, episodes, mixes and dj speech have nothing to be similar to. */
+    /** A song autoplay can follow: stations, episodes, mixes and dj speech have nothing to be similar to, and another device's queue is not ours to go on with. */
     fun follows(song: Song): Boolean = song.id.isNotEmpty() && song.spokenPart == null && !song.isRadio() && !song.isPodcast() &&
-        !song.id.startsWith("aurora-mix:") && !song.id.startsWith(com.aurora.music.ai.DJ_SPEECH_PREFIX)
+        !song.id.startsWith("aurora-mix:") && !song.id.startsWith(RECEIVED_PREFIX) && !song.id.startsWith(com.aurora.music.ai.DJ_SPEECH_PREFIX)
 
     // Each Smart Shuffle group plays two queued songs followed by one discovery.
     const val SMART_STRIDE = 2

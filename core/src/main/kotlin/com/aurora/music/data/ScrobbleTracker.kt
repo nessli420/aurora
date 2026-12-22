@@ -36,7 +36,7 @@ class ScrobbleTracker(private val nowPlaying: (Song) -> Unit, private val scrobb
 
     // stations and episodes aren't library tracks, and what another aurora device sends is scrobbled over there
     private fun counts(song: Song) = song.id.isNotEmpty() && !song.isRadio() && !song.isPodcast() &&
-        !song.id.startsWith("aurora-mix:") && !song.id.startsWith("aurora-renderer:")
+        !song.id.startsWith("aurora-mix:") && !song.id.startsWith(RECEIVED_PREFIX)
 
     private companion object {
         const val HEARD_MS = 30_000L

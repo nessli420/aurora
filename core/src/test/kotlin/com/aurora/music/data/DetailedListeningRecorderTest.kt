@@ -84,6 +84,7 @@ class DetailedListeningRecorderTest {
     fun radioAndMixesAreIgnored() {
         play(track("radio:station", 0), 0, 30)
         play(track("aurora-mix:1", 0), 0, 30)
+        play(track("aurora-renderer:1", 0), 0, 30)
         recorder.finish()
         assertTrue(saved.isEmpty())
     }

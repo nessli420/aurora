@@ -45,6 +45,7 @@ class ListeningAccumulatorTest {
 
     @Test fun excludedSourcesAndPrivateSessionsAreNotRecorded() {
         play(song("podcast:episode"), 0, 8)
+        play(song("aurora-renderer:sent"), 0, 8)
         accumulator.allowed = false
         play(song("b"), 0, 8)
         accumulator.finish()

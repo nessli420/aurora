@@ -15,7 +15,8 @@ class AutoplayTest {
         assertEquals(listOf("3", "1"), Autoplay.seeds(played).map { it.id })
     }
 
-    @Test fun stationsEpisodesAndMixesAreNotFollowed() {
+    @Test fun stationsEpisodesMixesAndSongsFromAnotherDeviceAreNotFollowed() {
+        assertFalse(Autoplay.follows(song("aurora-renderer:1")))
         assertFalse(Autoplay.follows(song("radio:fm")))
         assertFalse(Autoplay.follows(song("podcast:ep")))
         assertFalse(Autoplay.follows(song("aurora-mix:1")))
