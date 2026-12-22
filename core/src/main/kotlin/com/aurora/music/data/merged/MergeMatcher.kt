@@ -103,8 +103,14 @@ internal class MergeMatcher(
         }.awaitAll().filterNotNull()
     }
 
-    fun dedupAlbums(all: List<Album>): List<Album> =
-        all.distinctBy { TrackMatch.key(it.artist, it.title) }
+    // the first source that has an album lists it; two of the same name on one source are two albums
+    fun dedupAlbums(all: List<Album>): List<Album> {
+        val owners = HashMap<String, String>()
+        return all.distinctBy { it.id }.filter { album ->
+            val source = album.id.substringBefore(SEP, "")
+            owners.getOrPut(TrackMatch.key(album.artist, album.title)) { source } == source
+        }
+    }
 
     fun dedupArtists(all: List<Artist>): List<Artist> =
         all.distinctBy { TrackMatch.identity(it.name) }.filter { it.name.isNotBlank() }

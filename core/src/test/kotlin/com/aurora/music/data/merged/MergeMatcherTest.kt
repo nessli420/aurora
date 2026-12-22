@@ -42,10 +42,15 @@ class MergeMatcherTest {
     }
 
     @Test fun dedupAlbumsKeepsTheFirstAndArtistsDropBlankNames() {
-        val albums = listOf(Album("a1", "Title", "Artist", "", 2020, 10), Album("a2", "title", "ARTIST", "", 2021, 12))
-        assertEquals(listOf("a1"), matcher.dedupAlbums(albums).map { it.id })
+        val albums = listOf(Album("one\u0001a1", "Title", "Artist", "", 2020, 10), Album("two\u0001a2", "title", "ARTIST", "", 2021, 12))
+        assertEquals(listOf("one\u0001a1"), matcher.dedupAlbums(albums).map { it.id })
         val artists = listOf(Artist("blank", "", "", 0), Artist("b1", "Beyoncé", "", 0), Artist("b2", "beyonce", "", 0))
         assertEquals(listOf("b1"), matcher.dedupArtists(artists).map { it.id })
+    }
+
+    @Test fun twoAlbumsOfTheSameNameOnOneSourceBothStay() {
+        val albums = listOf("one\u0001a1", "one\u0001a2", "two\u0001a1").map { Album(it, "Weezer", "Weezer", "", 1994, 10) }
+        assertEquals(listOf("one\u0001a1", "one\u0001a2"), matcher.dedupAlbums(albums).map { it.id })
     }
 
     @Test fun mergeHomesWrapsPerSourceSkipsMissingHomesAndNeverDedupsPlaylists() {
