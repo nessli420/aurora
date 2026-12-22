@@ -236,8 +236,8 @@ class DesktopConnect(private val container: DesktopContainer, private val local:
             val songs = container.repository.resolveConnectTracks(status.queue)
             val start = songs.indexOfFirst { it.id == status.current?.id }.coerceAtLeast(0)
             if (songs.isNotEmpty() && remote == null) {
-                local.playFromConnect(songs, start, if (songs[start].id == status.current?.id) position else 0, status.playing)
-                old.session.send(ConnectCommand.Playing(false))
+                local.playFromConnect(songs, start, if (songs[start].id == status.current?.id) position else 0, old.session.resumesHere)
+                if (!old.session.lost.value) old.session.send(ConnectCommand.Playing(false))
             }
         }
         old.close(); old.session.close()

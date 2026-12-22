@@ -33,6 +33,8 @@ class ConnectSession(
     @Volatile var errorCode: String? = null
         private set
     val name: String get() = mutableStatus.value?.name?.ifBlank { null } ?: peer.name
+    // once the connection is lost nobody knows whether the music still runs over there, so it must not start here as well
+    val resumesHere: Boolean get() = mutableStatus.value?.playing == true && !mutableLost.value
     @Volatile private var receivedAt = 0L
     @Volatile private var tag: String? = null
     @Volatile private var commands = 0L

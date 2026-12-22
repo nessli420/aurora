@@ -282,6 +282,24 @@ class ConnectEndpointTest {
         } finally { scope.cancel(); server.stop() }
     }
 
+    @Test fun aLostDeviceDoesNotStartTheMusicHere() = runBlocking {
+        val host = FakeHost()
+        host.state = host.state.copy(playing = true)
+        val server = EndpointServer("Desk", { identity }, emptyList(), {}, noAds, { "127.0.0.1" }, "windows", connect = host)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        try {
+            val paired = RendererClient(server.start(port = 0)).use { it.pair("Phone", server.beginPairing().code) }
+            ConnectSession(paired, scope, lostAfterMs = 1_500).use { session ->
+                withTimeout(15_000) { session.connected.first { it } }
+                assertTrue(session.resumesHere)
+                server.stop()
+                withTimeout(30_000) { session.lost.first { it } }
+                assertTrue(session.status.value!!.playing)
+                assertFalse(session.resumesHere)
+            }
+        } finally { scope.cancel(); server.stop() }
+    }
+
     @Test fun sessionFollowsTheHostAndSerializesCommands() = runBlocking {
         val host = FakeHost()
         val server = EndpointServer("Desk", { identity }, emptyList(), {}, noAds, { "127.0.0.1" }, "linux", connect = host)

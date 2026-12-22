@@ -913,8 +913,8 @@ class PlaybackService : MediaLibraryService() {
                     shuffleQueue.replace(songs.map { songMediaItem(it, container.repository) }, start,
                         if (songs[start].id == remote.current?.id) position else 0)
                     player.prepare()
-                    player.playWhenReady = remote.playing
-                    old.session.send(ConnectCommand.Playing(false))
+                    player.playWhenReady = old.session.resumesHere
+                    if (!old.session.lost.value) old.session.send(ConnectCommand.Playing(false))
                 }
             }
             old.release()
