@@ -15,19 +15,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.graphics.asComposeImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aurora.music.data.AnimatedCover
 import com.aurora.music.desktop.video.VideoPlayer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
+import org.jetbrains.skia.AnimationDisposalMode
 import org.jetbrains.skia.Bitmap
+import org.jetbrains.skia.Canvas
 import org.jetbrains.skia.Codec
+import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.Data
-import org.jetbrains.skia.Image as SkiaImage
 
 data class CoverKey(val album: String, val artist: String, val path: String = "") {
     companion object {
@@ -71,23 +72,69 @@ private fun CoverVideo(cover: AnimatedCover, modifier: Modifier) {
 private fun CoverAnimation(cover: AnimatedCover, modifier: Modifier) {
     var frame by remember { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(cover.file) {
-        val codec = withContext(Dispatchers.IO) { runCatching { Codec.makeFromData(Data.makeFromBytes(cover.file.readBytes())) }.getOrNull() } ?: return@LaunchedEffect
-        val bitmap = Bitmap().apply { allocPixels(codec.imageInfo) }
-        val durations = codec.framesInfo.map { it.duration.coerceAtLeast(20) }
-        if (durations.isEmpty()) {
-            codec.readPixels(bitmap, 0)
-            frame = SkiaImage.makeFromBitmap(bitmap).toComposeImageBitmap()
-            return@LaunchedEffect
-        }
-        var index = 0
-        while (isActive) {
-            withContext(Dispatchers.Default) { codec.readPixels(bitmap, index) }
-            frame = SkiaImage.makeFromBitmap(bitmap).toComposeImageBitmap()
-            delay(durations[index].toLong())
-            index = (index + 1) % durations.size
+        val frames = withContext(Dispatchers.IO) { runCatching { CoverFrames(cover.file.readBytes()) }.getOrNull() } ?: return@LaunchedEffect
+        try {
+            var due = System.nanoTime()
+            while (true) {
+                val next = withContext(Dispatchers.Default) { runCatching { frames.next() }.getOrNull() } ?: break
+                frame = next.image
+                if (frames.still) break
+                due = maxOf(due + next.millis * 1_000_000L, System.nanoTime())
+                delay((due - System.nanoTime()) / 1_000_000)
+            }
+        } finally {
+            frames.close()
         }
     }
     Faded(frame, modifier)
+}
+
+// the frames come out in a few bitmaps that take turns: a fresh native image per frame piled up gigabytes between collections
+internal class CoverFrames(bytes: ByteArray) : AutoCloseable {
+    class Frame(val image: ImageBitmap, val millis: Int)
+
+    private val codec = Data.makeFromBytes(bytes).use { Codec.makeFromData(it) }
+    private val frames = codec.framesInfo
+    private val info = codec.imageInfo.withColorAlphaType(ColorAlphaType.PREMUL) // later frames may be see-through when the first is not
+    private val decoded = bitmap()
+    private val ring = arrayOfNulls<Bitmap>(3)
+    private var count = maxOf(frames.size, 1)
+    private var index = 0
+    private var slot = 0
+
+    val still: Boolean get() = count == 1
+
+    /** The next frame of the loop, null when not even the first is whole. A damaged file loops over what comes before the damage. */
+    fun next(): Frame? {
+        if (!decode(index)) {
+            count = index
+            index = 0
+            if (count == 0 || !decode(0)) return null
+        }
+        val out = ring[slot] ?: bitmap().also { ring[slot] = it }
+        slot = (slot + 1) % ring.size
+        Canvas(out).use { it.writePixels(decoded, 0, 0) }
+        val millis = frames.getOrNull(index)?.duration ?: 0
+        index = (index + 1) % count
+        return Frame(out.asComposeImageBitmap(), millis.coerceAtLeast(20))
+    }
+
+    // the bitmap still holds the frame before, without which skia would decode every frame this one builds on again
+    private fun decode(index: Int): Boolean = try {
+        if (index > 0 && frames[index - 1].disposalMethod != AnimationDisposalMode.RESTORE_PREVIOUS) codec.readPixels(decoded, index, index - 1)
+        else codec.readPixels(decoded, index)
+        true
+    } catch (_: Exception) {
+        false
+    }
+
+    private fun bitmap() = Bitmap().apply { check(allocPixels(info)) }
+
+    // the bitmaps of the ring may still be on screen
+    override fun close() {
+        decoded.close()
+        codec.close()
+    }
 }
 
 @Composable
