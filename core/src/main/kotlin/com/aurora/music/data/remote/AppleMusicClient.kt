@@ -1,6 +1,7 @@
 package com.aurora.music.data.remote
 
 import com.aurora.music.data.MediaAccountExpiredException
+import com.aurora.music.data.attempt
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import kotlinx.coroutines.CancellationException
@@ -74,12 +75,14 @@ class AppleMusicClient(
     private val savedToken: suspend () -> String = { "" },
     private val onToken: suspend (String) -> Unit = {},
     private val country: () -> String = { Locale.getDefault().country },
+    private val lookAgainMs: Long = 5_000,
 ) : AppleMusicTransport {
     private val http = http.newBuilder().callTimeout(30, TimeUnit.SECONDS).build()
     private val tokenLock = Mutex()
     @Volatile private var token = ""
     @Volatile private var guestStorefront = ""
     @Volatile private var language: String? = null
+    @Volatile private var lookFailedAt: Long? = null
 
     // a token another call already replaced isn't fetched again
     private suspend fun token(stale: String?): String = tokenLock.withLock {
@@ -101,21 +104,38 @@ class AppleMusicClient(
         it.body?.string().orEmpty()
     }
 
+    // the store and its languages are looked up once. when apple doesn't answer, a fallback does until the next try
+    private suspend fun <T : Any> look(block: suspend () -> T): T? {
+        if (lookFailedAt?.let { System.nanoTime() - it < lookAgainMs * 1_000_000 } == true) return null
+        return attempt(null) { block() }.also { if (it == null) lookFailedAt = System.nanoTime() }
+    }
+
     override suspend fun storefront(): String {
         session?.let { return it().validate().storefront }
         if (guestStorefront.isBlank()) {
             val local = country().lowercase()
-            guestStorefront = local.takeIf { it.matches(AppleMusicWebSession.STOREFRONT) && runCatching { request("/v1/storefronts/$it") }.isSuccess } ?: "us"
+            guestStorefront = if (!local.matches(AppleMusicWebSession.STOREFRONT)) "us" else look {
+                try { request("/v1/storefronts/$local"); local } catch (_: java.io.FileNotFoundException) { "us" }
+            } ?: return "us"
         }
         return guestStorefront
     }
 
+    private suspend fun language(): String {
+        language?.let { return it }
+        val store = storefront()
+        val tag = look {
+            val attributes = request("/v1/storefronts/$store").array("data").first().asJsonObject.obj("attributes")
+            languageFor(attributes.array("supportedLanguageTags").map { it.asString }, Locale.getDefault()).orEmpty()
+        } ?: return ""
+        // a store that only stands in may lack the listener's language
+        if (session != null || store == guestStorefront) language = tag
+        return tag
+    }
+
     // apple answers in the storefront's own language unless asked for another it carries, such as en-GB in the netherlands
     override suspend fun get(path: String): JsonObject {
-        val tag = language ?: runCatching {
-            val attributes = request("/v1/storefronts/${storefront()}").array("data").first().asJsonObject.obj("attributes")
-            languageFor(attributes.array("supportedLanguageTags").map { it.asString }, Locale.getDefault()).orEmpty()
-        }.getOrDefault("").also { language = it }
+        val tag = language()
         return request(if (tag.isBlank() || LANGUAGE.containsMatchIn(path)) path else path + (if ('?' in path) '&' else '?') + "l=" + tag)
     }
 
