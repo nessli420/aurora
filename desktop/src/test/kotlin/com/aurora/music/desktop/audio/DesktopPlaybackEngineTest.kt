@@ -3,6 +3,8 @@ package com.aurora.music.desktop.audio
 import com.aurora.music.data.AudioPrefs
 import com.aurora.music.data.DspMode
 import com.aurora.music.desktop.audio.decode.RawServer
+import com.aurora.music.desktop.audio.decode.loudThenQuiet
+import com.aurora.music.desktop.audio.decode.sendFile
 import com.aurora.music.desktop.natives.AudioDevice
 import com.aurora.music.desktop.natives.DeviceEvent
 import com.aurora.music.desktop.natives.DeviceKind
@@ -251,6 +253,26 @@ class DesktopPlaybackEngineTest {
         for (k in 0..fade step 101) assertEquals(0.5f - 0.25f * k / fade, left[start + k], 1e-4f)
         assertTrue(left.copyOfRange(0, start + 1).all { it == 0.5f })
         assertTrue(left.copyOfRange(end, left.size).all { it == 0.25f })
+    }
+
+    @Test fun aGuessedLengthNeverCutsASongShortWithACrossfade() {
+        val bare = loudThenQuiet(File.createTempFile("aurora-bare", ".aac"), 12)
+        val (next, _) = tone("next", 48_000, 16, 96_000) { _, _ -> 8_192 }
+        try {
+            RawServer { request, out -> out.sendFile(request, bare.readBytes()) }.use { server ->
+                // the server knows the real length, of a file here nobody does
+                val streamed = tracks.song(bare).copy(streamUrl = "${server.base}/bare.aac", durationSec = 12)
+                for (song in listOf(streamed, tracks.song(bare))) {
+                    val engine = engine(FakeBackend(speed = 8.0), EngineConfig(crossfadeMs = 1_000))
+                    EventLog(engine).use { log ->
+                        engine.setQueue(listOf(song, tracks.song(next)))
+                        log.await(20_000) { EngineEvent.Ended in it }
+                        val left = log.transitions().last { it.reason == TransitionReason.AUTO }.endPositionMs!!
+                        assertTrue("${song.streamUrl} was left at $left", left in 10_900..11_100)
+                    }
+                }
+            }
+        } finally { bare.delete() }
     }
 
     @Test fun aSongToFallAsleepToIsHeardToItsEnd() {

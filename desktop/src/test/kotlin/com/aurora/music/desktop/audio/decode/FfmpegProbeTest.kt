@@ -3,6 +3,7 @@ package com.aurora.music.desktop.audio.decode
 import com.aurora.music.desktop.platform.HostPlatform
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -73,6 +74,25 @@ class FfmpegProbeTest {
         assertNull(probe.cover)
         assertNull(probe.tags.title)
         assertEquals("opus", probe.info.codec)
+    }
+
+    @Test fun aBareFileThatStartsLoudIsAsLongAsItReallyIs() {
+        val file = loudThenQuiet(File(temp.root, "bare.aac"), 12)
+        val probe = FfmpegDecoder.probe(file).info
+        assertEquals(12_000.0, probe.durationMs.toDouble(), 100.0)
+        assertFalse(probe.durationGuessed)
+        RawServer { request, out -> out.sendFile(request, file.readBytes()) }.use { server ->
+            // over the network only the guess is to be had, and all of it plays just the same
+            val streamed = FfmpegDecoder.open("${server.base}/bare.aac").use { decoder ->
+                assertTrue("${decoder.info}", decoder.info.durationGuessed && decoder.info.durationMs < 9_000)
+                decodeAll(decoder)
+            }
+            val local = FfmpegDecoder.open(file.path).use { decoder ->
+                assertEquals(probe.durationMs, decoder.info.durationMs)
+                decodeAll(decoder)
+            }
+            assertArrayEquals(streamed, local, 0.0)
+        }
     }
 
     @Test fun aManifestThatPosesAsASongOpensNothing() {

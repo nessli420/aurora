@@ -19,6 +19,8 @@ data class StreamInfo(
     val bitrate: Long,
     val durationMs: Long,
     val seekable: Boolean,
+    // worked out from the file's size and the bit rate it starts with
+    val durationGuessed: Boolean = false,
 )
 
 data class AudioTags(

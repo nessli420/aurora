@@ -25,7 +25,10 @@ internal class OpenTrack(val entry: QueueEntry, val decoder: FfmpegDecoder, val 
     val info: StreamInfo = decoder.info
     val tags: AudioTags = decoder.tags
     val rate: Int = info.sampleRate
-    val durationMs: Long = info.durationMs.takeIf { it > 0 } ?: (entry.song.durationSec * 1000L).takeIf { it > 0 } ?: -1
+    private val statedMs = entry.song.durationSec * 1000L
+    // a guess doesn't end a song that is known to last longer
+    val durationMs: Long = info.durationMs.takeIf { it > 0 && !(info.durationGuessed && it < statedMs - 2_000) }
+        ?: statedMs.takeIf { it > 0 } ?: -1
     val durationFrames: Long = if (durationMs > 0) durationMs * rate / 1000 else -1
     val live: Boolean = entry.song.isStation() && durationMs <= 0
     val precision: SamplePrecision = info.sampleFormat.let { format ->

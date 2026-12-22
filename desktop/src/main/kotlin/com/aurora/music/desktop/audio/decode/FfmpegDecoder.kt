@@ -64,7 +64,8 @@ class FfmpegDecoder private constructor(
     private val clipStart = (clip?.startMs ?: 0L) * rate / 1000
     private val clipEnd = clip?.endMs?.let { it * rate / 1000 } ?: mp4End()
     val info: StreamInfo = if (clip == null) input.info else input.info.copy(
-        durationMs = ((clip.endMs ?: input.info.durationMs.takeIf { it > 0 } ?: clip.startMs) - clip.startMs).coerceAtLeast(0))
+        durationMs = ((clip.endMs ?: input.info.durationMs.takeIf { it > 0 } ?: clip.startMs) - clip.startMs).coerceAtLeast(0),
+        durationGuessed = clip.endMs == null && input.info.durationGuessed)
     val tags: AudioTags get() = input.tags
     val decoderName: String = codec.codec().name().string
     // what a live stream says it is playing, read as it plays

@@ -9,14 +9,21 @@ import org.bytedeco.ffmpeg.avutil.AVDictionary
 import org.bytedeco.ffmpeg.avutil.AVDictionaryEntry
 import org.bytedeco.ffmpeg.global.avcodec.AV_CODEC_PROP_LOSSLESS
 import org.bytedeco.ffmpeg.global.avcodec.av_get_bits_per_sample
+import org.bytedeco.ffmpeg.global.avcodec.av_packet_alloc
+import org.bytedeco.ffmpeg.global.avcodec.av_packet_free
+import org.bytedeco.ffmpeg.global.avcodec.av_packet_unref
 import org.bytedeco.ffmpeg.global.avcodec.avcodec_descriptor_get
 import org.bytedeco.ffmpeg.global.avcodec.avcodec_get_name
 import org.bytedeco.ffmpeg.global.avformat.AVIO_SEEKABLE_NORMAL
 import org.bytedeco.ffmpeg.global.avformat.AVFMTCTX_UNSEEKABLE
+import org.bytedeco.ffmpeg.global.avformat.AVFMT_DURATION_FROM_BITRATE
+import org.bytedeco.ffmpeg.global.avformat.AVSEEK_FLAG_BACKWARD
+import org.bytedeco.ffmpeg.global.avformat.AVSEEK_FLAG_BYTE
 import org.bytedeco.ffmpeg.global.avformat.AV_DISPOSITION_ATTACHED_PIC
 import org.bytedeco.ffmpeg.global.avformat.av_demuxer_iterate
 import org.bytedeco.ffmpeg.global.avformat.av_find_best_stream
 import org.bytedeco.ffmpeg.global.avformat.av_read_frame
+import org.bytedeco.ffmpeg.global.avformat.av_seek_frame
 import org.bytedeco.ffmpeg.global.avformat.avformat_alloc_context
 import org.bytedeco.ffmpeg.global.avformat.avformat_close_input
 import org.bytedeco.ffmpeg.global.avformat.avformat_find_stream_info
@@ -193,6 +200,8 @@ internal class FfmpegInput(source: String, http: HttpOptions, val interrupt: Ato
             format.duration() != AV_NOPTS_VALUE && format.duration() > 0 -> format.duration() / 1000
             else -> -1L
         }
+        val guessed = format.duration_estimation_method() == AVFMT_DURATION_FROM_BITRATE
+        val countedMs = if (guessed && !overHttp) countedMs() else null
         return StreamInfo(
             codec = avcodec_get_name(parameters.codec_id()).string,
             container = format.iformat().name().string,
@@ -200,9 +209,50 @@ internal class FfmpegInput(source: String, http: HttpOptions, val interrupt: Ato
             channels = parameters.ch_layout().nb_channels(),
             sampleFormat = sampleFormat(),
             bitrate = parameters.bit_rate().takeIf { it > 0 } ?: format.bit_rate().coerceAtLeast(0),
-            durationMs = durationMs,
+            durationMs = countedMs ?: durationMs,
             seekable = if (segmented) durationMs > 0 && seeksByTime() else format.pb()?.let { it.seekable() and AVIO_SEEKABLE_NORMAL != 0 } == true,
+            durationGuessed = guessed && countedMs == null,
         )
+    }
+
+    // a bare aac file or an old mp3 doesn't say how long it is, and a guess from its first seconds can be minutes off,
+    // so its packets are counted. A constant bit rate shows in packets of one size and needs no counting
+    private fun countedMs(): Long? {
+        if (avio_size(format.pb()) > COUNTED_BYTES) return null
+        val packet = av_packet_alloc()
+        var ticks = 0L
+        var packets = 0
+        var smallest = Int.MAX_VALUE
+        var largest = 0
+        try {
+            while (true) {
+                val result = io { av_read_frame(format, packet) }
+                if (result < 0) {
+                    if (result != AVERROR_EOF) ticks = 0
+                    break
+                }
+                if (packet.stream_index() == streamIndex) {
+                    ticks += packet.duration()
+                    smallest = minOf(smallest, packet.size())
+                    largest = maxOf(largest, packet.size())
+                    packets++
+                }
+                av_packet_unref(packet)
+                if (packets == CONSTANT_PACKETS && largest - smallest <= 1) {
+                    ticks = 0
+                    break
+                }
+            }
+        } finally {
+            av_packet_free(packet)
+        }
+        if (interrupt.get()) throw DecoderInterruptedException()
+        val start = stream.start_time().takeIf { it != AV_NOPTS_VALUE } ?: 0L
+        if (io { av_seek_frame(format, streamIndex, start, AVSEEK_FLAG_BACKWARD) } < 0) {
+            ok(io { av_seek_frame(format, -1, 0, AVSEEK_FLAG_BYTE) }) { "Could not read $description" }
+        }
+        val timeBase = stream.time_base()
+        return (ticks * 1000 * timeBase.num() / timeBase.den()).takeIf { it > 0 }
     }
 
     // hls and dash read through their own playlists, so the byte reader says no, yet they seek by time to the right segment.
@@ -341,6 +391,8 @@ internal fun parseTags(all: Map<String, String>): AudioTags {
 
 private const val SEGMENT_READ_NANOS = 20_000_000_000L
 private const val MP3_TIME_BASE = 14_112_000
+private const val COUNTED_BYTES = 100L shl 20
+private const val CONSTANT_PACKETS = 200
 
 // these open other files and addresses that are named inside, whatever the file itself is called; one that a stranger made
 // must not send ffmpeg anywhere

@@ -2,6 +2,7 @@ package com.aurora.music.desktop.audio.decode
 
 import kotlin.math.PI
 import kotlin.math.sin
+import kotlin.random.Random
 import org.bytedeco.ffmpeg.avcodec.AVCodecContext
 import org.bytedeco.ffmpeg.avformat.AVFormatContext
 import org.bytedeco.ffmpeg.avformat.AVIOContext
@@ -42,7 +43,8 @@ import org.bytedeco.javacpp.Pointer
 import java.io.File
 
 // two seconds of a 440 Hz tone, encoded the way youtube and most stores serve their audio
-internal fun encodedTone(file: File, muxer: String, vararg encoders: String): File {
+internal fun encodedTone(file: File, muxer: String, vararg encoders: String, seconds: Int = 2,
+    sample: (Long) -> Double = { 0.3 * sin(2 * PI * 440 * it / 48_000) }): File {
     val codec = encoders.firstNotNullOfOrNull { avcodec_find_encoder_by_name(it) } ?: error("no encoder")
     val rate = 48_000
     val formats = codec.sample_fmts()
@@ -79,10 +81,10 @@ internal fun encodedTone(file: File, muxer: String, vararg encoders: String): Fi
         }
     }
     var pts = 0L
-    while (pts < 2L * rate) {
+    while (pts < seconds.toLong() * rate) {
         av_frame_make_writable(frame)
         val count = frame.nb_samples()
-        val samples = FloatArray(count) { i -> (0.3 * sin(2 * PI * 440 * (pts + i) / rate)).toFloat() }
+        val samples = FloatArray(count) { i -> sample(pts + i).toFloat() }
         if (sampleFormat == AV_SAMPLE_FMT_FLTP) for (channel in 0 until 2) FloatPointer(frame.data(channel)).put(samples, 0, count)
         else FloatPointer(frame.data(0)).put(FloatArray(count * 2) { samples[it / 2] }, 0, count * 2)
         frame.pts(pts)
@@ -99,4 +101,11 @@ internal fun encodedTone(file: File, muxer: String, vararg encoders: String): Fi
     avio_closep(output.pb())
     avformat_free_context(output)
     return file
+}
+
+// a bare aac file whose size and first seconds suggest that it is over long before its real end
+internal fun loudThenQuiet(file: File, seconds: Int): File {
+    FfmpegRuntime.init()
+    val noise = Random(7)
+    return encodedTone(file, "adts", "aac", seconds = seconds) { if (it < 2 * 48_000) noise.nextDouble(-0.5, 0.5) else 0.0 }
 }
