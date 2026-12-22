@@ -713,7 +713,8 @@ private fun Shell(
     var showAiDjSheet by remember { mutableStateOf(false) }
     val aiDjSpoken by store.aiDjSpoken.collectAsStateWithLifecycle(true)
     val holdAiDj: () -> Unit = {
-        if (container.aiDjVoiceModels.model() == null) showAiDjSheet = true
+        if (com.aurora.music.data.AiDjDevice.unsupported != null) confirm(appString(R.string.ai_dj_model_unsupported_desktop))
+        else if (container.aiDjVoiceModels.model() == null) showAiDjSheet = true
         else if (!player.aiDjListen()) confirm(appString(R.string.ai_dj_mic_denied))
     }
     val aiDjControl: (@Composable () -> Unit)? = if (aiDjState?.active == true) ({
@@ -727,7 +728,7 @@ private fun Shell(
         state = aiDjState,
         spoken = aiDjSpoken,
         speakerModels = container.aiDjSpeakerModels.takeIf { com.aurora.music.ai.speakerLanguage(com.aurora.music.localization.AppStrings.locale.language) != null },
-        voiceModels = container.aiDjVoiceModels,
+        voiceModels = container.aiDjVoiceModels.takeIf { com.aurora.music.data.AiDjDevice.unsupported == null },
         onSteer = player::steerAiDj,
         onSwitch = player::switchAiDj,
         onStop = player::stopAiDj,

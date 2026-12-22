@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_dj_model_unsupported_desktop" formatted="false">"\u2067یہ کمپیوٹر بنیادی چناؤ استعمال کرتا ہے۔ AI ماڈل کو AVX2 والا پروسیسر درکار ہے۔\u2069"</string>
+</resources>

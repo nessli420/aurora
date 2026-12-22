@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aurora.music.R
 import com.aurora.music.ai.DjIntent
+import com.aurora.music.data.AiDjDevice
 import com.aurora.music.desktop.DesktopContainer
 import com.aurora.music.localization.appString
 import com.aurora.music.model.Song
@@ -32,7 +33,7 @@ class AiPlaylistViewModel(private val container: DesktopContainer) : ViewModel()
     private val _state = MutableStateFlow(UiState())
     val state: StateFlow<UiState> = _state.asStateFlow()
     val model = container.aiDjModels.state
-    val unsupported: String? get() = null
+    val unsupported: String? get() = AiDjDevice.unsupported
     private var job: Job? = null
 
     init { viewModelScope.launch { runCatching { container.aiDj.vocabulary() } } }

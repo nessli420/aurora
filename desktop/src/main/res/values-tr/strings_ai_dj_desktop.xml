@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_dj_model_unsupported_desktop" formatted="false">"Bu bilgisayar temel seçiciyi kullanır. Yapay zekâ modeli, AVX2 destekli bir işlemci gerektirir."</string>
+</resources>

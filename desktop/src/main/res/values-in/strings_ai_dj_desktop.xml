@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_dj_model_unsupported_desktop" formatted="false">"Komputer ini memakai pemilih dasar. Model AI butuh prosesor dengan AVX2."</string>
+</resources>

@@ -284,9 +284,13 @@ private fun AiDjModelRow(
     ask: Ask,
     onDownload: () -> Unit,
     onDelete: suspend () -> Unit,
+    unsupported: Boolean = false,
 ) {
     val model by store.state.collectAsStateWithLifecycle()
     when {
+        // what was downloaded before can still be deleted
+        unsupported && bytes == 0L && model != com.aurora.music.ai.DjModelState.Ready ->
+            StorageRow(Icons.Filled.AutoAwesome, title, appString(R.string.ai_dj_model_unsupported_desktop), null)
         model == com.aurora.music.ai.DjModelState.Ready -> {
             val delete = appString(R.string.storage_delete)
             StorageRow(Icons.Filled.AutoAwesome, title, storageDetail(bytes, store.spec.name), delete,
@@ -355,11 +359,11 @@ private fun AnalysisSettings(usage: StorageUsage, working: Set<String>, perform:
         SettingsRowDivider()
         AiDjModelRow(container.aiDjModels, appString(R.string.ai_dj_model), "ai_dj", usage.aiDjModel,
             appString(R.string.ai_dj_model_missing, storageSize(com.aurora.music.ai.DjModelStore.BYTES)), working, perform, ask,
-            container::downloadAiDjModel, container::deleteAiDjModel)
+            container::downloadAiDjModel, container::deleteAiDjModel, unsupported = com.aurora.music.data.AiDjDevice.unsupported != null)
         SettingsRowDivider()
         AiDjModelRow(container.aiDjVoiceModels, appString(R.string.ai_dj_voice_model), "ai_dj_voice", usage.aiDjVoiceModel,
             appString(R.string.ai_dj_voice_missing, storageSize(com.aurora.music.ai.DjModelStore.WHISPER.bytes)), working, perform, ask,
-            container::downloadAiDjVoiceModel, container::deleteAiDjVoiceModel)
+            container::downloadAiDjVoiceModel, container::deleteAiDjVoiceModel, unsupported = com.aurora.music.data.AiDjDevice.unsupported != null)
         SettingsRowDivider()
         AiDjModelRow(container.aiDjSpeakerModels, appString(R.string.ai_dj_speaker_model), "ai_dj_speaker", usage.aiDjSpeakerModel,
             appString(R.string.ai_dj_speaker_missing, storageSize(com.aurora.music.ai.DjModelStore.SPEAKER.bytes)), working, perform, ask,

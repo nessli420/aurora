@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_dj_model_unsupported_desktop" formatted="false">"Dieser Computer nutzt den einfachen Auswähler. Das KI-Modell braucht einen Prozessor mit AVX2."</string>
+</resources>

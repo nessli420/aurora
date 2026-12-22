@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_dj_model_unsupported_desktop" formatted="false">"Este ordenador usa el selector básico. El modelo de IA necesita un procesador con AVX2."</string>
+</resources>

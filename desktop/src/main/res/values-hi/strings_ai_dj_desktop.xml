@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_dj_model_unsupported_desktop" formatted="false">"यह कंप्यूटर बेसिक पिकर इस्तेमाल करता है। AI मॉडल को AVX2 वाला प्रोसेसर चाहिए।"</string>
+</resources>

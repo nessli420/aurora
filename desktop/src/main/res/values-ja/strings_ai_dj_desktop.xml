@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_dj_model_unsupported_desktop" formatted="false">"このコンピューターではベーシック選曲を使います。AI モデルには AVX2 対応の CPU が必要です。"</string>
+</resources>

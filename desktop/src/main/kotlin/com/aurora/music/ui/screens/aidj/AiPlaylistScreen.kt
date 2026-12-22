@@ -220,7 +220,7 @@ private fun AiDjModelCard(vm: AiPlaylistViewModel) {
             val muted = MaterialTheme.colorScheme.onSurfaceVariant
             when {
                 unsupported != null -> {
-                    Text(appString(R.string.ai_dj_model_unsupported), style = MaterialTheme.typography.bodySmall, color = muted)
+                    Text(appString(R.string.ai_dj_model_unsupported_desktop), style = MaterialTheme.typography.bodySmall, color = muted)
                     Text(appString(R.string.ai_dj_basic), style = MaterialTheme.typography.bodySmall, color = muted)
                 }
                 model == DjModelState.Ready -> Text(appString(R.string.ai_dj_model_ready, storageSize(DjModelStore.BYTES)), style = MaterialTheme.typography.bodySmall, color = muted)

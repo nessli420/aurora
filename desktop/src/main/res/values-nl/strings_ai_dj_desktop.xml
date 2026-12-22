@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_dj_model_unsupported_desktop" formatted="false">"Deze computer gebruikt de basiskiezer. Het AI-model heeft een processor met AVX2 nodig."</string>
+</resources>

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_dj_model_unsupported_desktop" formatted="false">"这台电脑使用基础选曲器。AI 模型需要支持 AVX2 的处理器。"</string>
+</resources>

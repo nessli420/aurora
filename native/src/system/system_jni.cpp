@@ -1,5 +1,6 @@
 #include "jni_support.h"
 #include <windows.h>
+#include <intrin.h>
 #include <wincrypt.h>
 #include <dpapi.h>
 #include <dwmapi.h>
@@ -175,6 +176,20 @@ Java_com_aurora_music_desktop_natives_SystemNative_windowTaskbarIdentity(JNIEnv*
 JNIEXPORT jboolean JNICALL
 Java_com_aurora_music_desktop_natives_SystemNative_allowForeground(JNIEnv*, jobject, jlong pid) {
     return AllowSetForegroundWindow(static_cast<DWORD>(pid)) ? JNI_TRUE : JNI_FALSE;
+}
+
+// what the ai library is built for: avx2, fma, f16c and bmi2, with registers the system saves
+JNIEXPORT jboolean JNICALL
+Java_com_aurora_music_desktop_natives_SystemNative_hasAvx2(JNIEnv*, jobject) {
+    int info[4];
+    __cpuid(info, 0);
+    if (info[0] < 7) return JNI_FALSE;
+    __cpuid(info, 1);
+    constexpr int needed = 1 << 12 | 1 << 27 | 1 << 29;
+    if ((info[2] & needed) != needed || (_xgetbv(0) & 6) != 6) return JNI_FALSE;
+    __cpuidex(info, 7, 0);
+    constexpr int extended = 1 << 5 | 1 << 8;
+    return (info[1] & extended) == extended ? JNI_TRUE : JNI_FALSE;
 }
 
 JNIEXPORT jbyteArray JNICALL
