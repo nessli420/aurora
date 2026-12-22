@@ -45,7 +45,7 @@ class SearchController(private val scope: CoroutineScope, private val backend: S
     private var job: Job? = null
 
     private class Answer(val source: String, val text: String, val results: SearchResults)
-    // what catalogues said lately, newest last; stepping back a letter asks nothing
+    // what catalogues said lately, the one shown last at the end; stepping back a letter asks nothing
     private val answers = ArrayDeque<Answer>()
     // the last phrase looked up online, so reading more files does not ask for it again
     private var heard: Pair<String, List<LyricMatch>>? = null
@@ -224,11 +224,13 @@ class SearchController(private val scope: CoroutineScope, private val backend: S
             .filter { it.isNotBlank() }.joinToString(" ")
         // spotify was asked for the years itself and leaves them out of its web answers
         fun shown(r: SearchResults) = query.narrow(if (query.lyrics != null) SearchResults(songs = r.songs) else r, trustYears = type == ServerType.SPOTIFY)
-        val known = answers.lastOrNull { it.source == source && it.text == text }
+        val known = answers.lastOrNull { it.source == source && it.text == text }?.also { answers.remove(it); answers.addLast(it) }
         val answer = known ?: run {
             // until the answer is in, what is already here is cut down to what still matches
             answers.lastOrNull { it.source == source }?.takeIf { query.lyrics == null && !longForm }?.let { last ->
-                show(withContext(work) { shown(matching(query, last.results)) }, loading = true)
+                val left = withContext(work) { shown(matching(query, last.results)) }
+                // only the catalogue understands a misspelt word, so its answer stays while that word goes on
+                if (left != SearchResults() || !text.startsWith(last.text)) show(left, loading = true)
             }
             delay(PAUSE_MS)
             Answer(source, text, backend.ask(text, source)).also { currentCoroutineContext().ensureActive(); remember(it) }

@@ -273,6 +273,26 @@ class SearchControllerTest {
         assertEquals(listOf("remote abba"), search.titles)
     }
 
+    @Test fun aMisspeltWordKeepsItsAnswerWhileItGoesOn() = runTest {
+        val search = controller("discovery")
+        fake.answer = { SearchResults(listOf(song("Bohemian Rhapsody"))) }
+        search.onQuery("bohemain"); advanceUntilIdle()
+        search.onQuery("bohemain r"); runCurrent()
+        assertEquals(listOf("Bohemian Rhapsody"), search.titles)
+        assertTrue(search.state.value.loading)
+    }
+
+    @Test fun aLetterTakenBackStartsFromWhatIsOnScreen() = runTest {
+        val search = controller("discovery")
+        fake.answer = { text -> SearchResults(if (text == "blu") listOf(song("Blue"), song("Blur")) else listOf(song(text))) }
+        search.onQuery("blu"); advanceUntilIdle()
+        search.onQuery("blue"); advanceUntilIdle()
+        search.onQuery("blu"); runCurrent()
+        search.onQuery("blur"); runCurrent()
+        assertEquals(listOf("Blur"), search.titles)
+        assertEquals(listOf("blu", "blue"), fake.asked)
+    }
+
     @Test fun aRecentSearchComesBackTheWayItWasMade() = runTest {
         val search = controller("library")
         search.setFilters(SearchFilters(1980..1989, 0..239)); search.onQuery("blue")
