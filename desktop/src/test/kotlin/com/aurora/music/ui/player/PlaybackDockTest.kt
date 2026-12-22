@@ -15,6 +15,7 @@ import com.aurora.music.data.ThemeMode
 import com.aurora.music.data.ThemeStyle
 import com.aurora.music.data.UiPrefs
 import com.aurora.music.desktop.player.PlayerUiState
+import com.aurora.music.desktop.player.RepeatMode
 import com.aurora.music.desktop.ui.LocalPlayer
 import com.aurora.music.ui.components.StyledDock
 import com.aurora.music.ui.screens.player.PlayerPane
@@ -126,6 +127,18 @@ class PlaybackDockTest {
             scene.click(1208f, 58f)
             assertEquals(listOf("mute", "mute"), rec.events)
             assertEquals(0.65f, rec.volume, 0.001f)
+        }
+    }
+
+    @Test fun repeatLeftOnFromMusicCanBeTurnedOffDuringAPodcast() {
+        val podcast = PlayerFixtures.playing.copy(current = PlayerFixtures.playing.current.copy(id = "podcast:1"))
+        for ((style, x, y) in listOf(Triple(BarStyle.CLASSIC, 840f, 46f), Triple(BarStyle.CONSOLE, 1008f, 66f))) for (repeat in RepeatMode.entries) {
+            val rec = Recorder()
+            dock("dock-podcast-$style-$repeat", 1440, podcast.copy(repeat = repeat), rec, style = style).use { scene ->
+                scene.shot()
+                scene.click(x, y)
+            }
+            assertEquals("bar $style, repeat $repeat", repeat != RepeatMode.OFF, "repeat" in rec.events)
         }
     }
 

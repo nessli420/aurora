@@ -27,6 +27,7 @@ import com.aurora.music.data.ThemeStyle
 import com.aurora.music.data.UiPrefs
 import com.aurora.music.desktop.platform.desktopFileUri
 import com.aurora.music.desktop.player.PlayerUiState
+import com.aurora.music.desktop.player.RepeatMode
 import com.aurora.music.desktop.video.VideoPlayer
 import com.aurora.music.localization.appString
 import com.aurora.music.model.accent
@@ -142,6 +143,20 @@ class PlayerScreenTest {
             }
         }
         assertEquals(listOf("seek"), rec.events)
+    }
+
+    @Test fun repeatLeftOnFromMusicCanBeTurnedOffDuringAPodcast() {
+        val podcast = PlayerFixtures.playing.copy(current = PlayerFixtures.playing.current.copy(id = "podcast:1"))
+        for (repeat in listOf(RepeatMode.ALL, RepeatMode.OFF)) {
+            val rec = Recorder()
+            PlayerScene("player-podcast-$repeat", 1440, 900) { Player(podcast.copy(repeat = repeat), rec) }.use { scene ->
+                scene.click(LYRICS_BUTTON, 36f)
+                scene.shot()
+                listOf(176f, 370f, 564f).forEach { scene.click(it, 780f) }
+            }
+            assertEquals(repeat != RepeatMode.OFF, "repeat" in rec.events)
+            assertEquals("back and forward", if (repeat == RepeatMode.OFF) 2 else 1, rec.events.count { it == "seek" })
+        }
     }
 
     @Test fun theQueueButtonOpensAndClosesTheSidePane() {
