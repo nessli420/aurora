@@ -2,6 +2,7 @@ package com.aurora.music.ui.screens.auth
 
 import com.aurora.music.localization.appString
 import com.aurora.music.R
+import com.aurora.music.data.WebLogin
 
 import android.annotation.SuppressLint
 import android.os.Message
@@ -47,8 +48,7 @@ internal fun WebView.secure(popups: Boolean) {
 internal fun WebSignInDialog(
     state: AuthUiState,
     start: String,
-    hosts: List<String>,
-    domain: String,
+    site: WebLogin,
     waiting: String,
     onClose: () -> Unit,
     onConnect: (String) -> Unit,
@@ -136,7 +136,7 @@ internal fun WebSignInDialog(
                                 }
                             }
                             // start signed out so a different account can be added
-                            clearCookies(hosts, domain) { if (browser === this) { cleared = true; loadUrl(start) } }
+                            site.clear { if (browser === this) { cleared = true; loadUrl(start) } }
                         }
                     })
                     popup?.let { window -> AndroidView(modifier = Modifier.fillMaxSize(), factory = { window }) }
@@ -144,20 +144,4 @@ internal fun WebSignInDialog(
             }
         }
     }
-}
-
-/** Leave other embedded sign-ins (such as Google for YouTube Music) alone. */
-private fun clearCookies(hosts: List<String>, domain: String, onCleared: () -> Unit) {
-    val cookies = CookieManager.getInstance()
-    val operations = hosts.flatMap { host ->
-        cookies.getCookie("https://$host").orEmpty().split(';').mapNotNull { part ->
-            part.substringBefore('=').trim().takeIf { it.isNotEmpty() }
-        }.flatMap { name ->
-            val expired = "$name=; Path=/; Max-Age=0; Secure"
-            listOf("https://$host" to expired, "https://$host" to "$expired; Domain=$domain")
-        }
-    }
-    if (operations.isEmpty()) { onCleared(); return }
-    var pending = operations.size
-    operations.forEach { (url, value) -> cookies.setCookie(url, value) { if (--pending == 0) { cookies.flush(); onCleared() } } }
 }

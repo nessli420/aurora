@@ -12,6 +12,7 @@ import com.aurora.music.ui.theme.Button
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.aurora.music.data.WebLogin
 import com.aurora.music.data.remote.AppleMusicClient
 import com.aurora.music.data.remote.AppleMusicWebSession
 import com.aurora.music.viewmodel.AuthUiState
@@ -32,8 +33,7 @@ fun AppleMusicStep(state: AuthUiState, onConnect: (String) -> Unit, onGuest: () 
             Text(appString(R.string.apple_music_details), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
-    if (browserOpen) WebSignInDialog(state, AppleMusicWebSession.LOGIN_URL, listOf("music.apple.com", "authorize.music.apple.com", "idmsa.apple.com", "apple.com"),
-        ".apple.com", appString(R.string.apple_music_waiting), { browserOpen = false }, onConnect) {
+    if (browserOpen) WebSignInDialog(state, AppleMusicWebSession.LOGIN_URL, WebLogin.APPLE_MUSIC, appString(R.string.apple_music_waiting), { browserOpen = false }, onConnect) {
         AppleMusicWebSession.fromCookies(CookieManager.getInstance().getCookie(AppleMusicClient.WEB).orEmpty())?.let { it.userToken to it.encode() }
     }
 }

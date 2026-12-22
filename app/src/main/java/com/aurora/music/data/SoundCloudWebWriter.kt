@@ -78,6 +78,9 @@ class SoundCloudWebWriter(context: Context) : SoundCloudBrowser {
         }
     }
 
+    /** Closes the page, which would go on with the login it was opened with. Main thread. */
+    fun signOut() { main.removeCallbacks(idle); close() }
+
     fun cancelCaptcha() { solved?.complete(false) }
 
     private suspend fun request(page: Page, method: String, url: String, token: String, body: String?, contentType: String): Pair<Int, String> {

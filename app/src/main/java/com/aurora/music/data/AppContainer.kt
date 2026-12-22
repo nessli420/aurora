@@ -802,7 +802,19 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
                 SpotifyWebPlayer.clearCookies()
             }
         }
+        if (!session.isGuest) WebLogin.of(session.type)?.let { forgetWebLogin(it) }
         if (backend?.session?.let { accountKey(it) } == accountKey(session)) signOut()
+    }
+
+    // the app's browser stays signed in by itself. another account of the service still needs what the bot check knows it by
+    private suspend fun forgetWebLogin(site: WebLogin) {
+        val others = settingsStore.savedSessions.first().any { it.type == site.type && !it.isGuest }
+        withContext(Dispatchers.Main) {
+            runCatching {
+                if (site == WebLogin.SOUNDCLOUD && !others) soundcloudWriter.signOut()
+                site.clear(keep = if (others) setOf(WebLogin.BOT_CHECK_COOKIE) else emptySet())
+            }.onFailure { com.aurora.music.util.AppLog.w("Accounts", "The web login could not be cleared", it) }
+        }
     }
 
     private companion object {

@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.aurora.music.data.WebLogin
 import com.aurora.music.data.remote.SoundCloudWebSession
 import com.aurora.music.viewmodel.AuthUiState
 
@@ -40,8 +41,7 @@ fun SoundCloudStep(state: AuthUiState, onConnect: (String) -> Unit, onGuest: () 
 
 @Composable
 private fun SoundCloudBrowser(state: AuthUiState, onClose: () -> Unit, onConnect: (String) -> Unit) =
-    WebSignInDialog(state, SoundCloudWebSession.LOGIN_URL, listOf("soundcloud.com", "m.soundcloud.com", "secure.soundcloud.com", "api-auth.soundcloud.com"),
-        ".soundcloud.com", appString(R.string.soundcloud_waiting), onClose, onConnect) { agent ->
+    WebSignInDialog(state, SoundCloudWebSession.LOGIN_URL, WebLogin.SOUNDCLOUD, appString(R.string.soundcloud_waiting), onClose, onConnect) { agent ->
         // the mobile site keeps its login in its own host cookies, so read whichever site signed in
         SoundCloudWebSession.ORIGINS.map { SoundCloudWebSession(CookieManager.getInstance().getCookie(it).orEmpty(), agent, it) }
             .firstOrNull { it.token.isNotBlank() }?.let { it.token to it.encode() }
