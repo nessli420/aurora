@@ -222,6 +222,30 @@ class AppleMusicBackendTest {
         withTimeout(5_000) { while (backend.heldListings > 0) delay(10) }
     }
 
+    @Test fun favouriteAlbumsKeepTheirHeart() = runBlocking {
+        fun album(id: String) = """{"id":"l.$id","type":"library-albums","attributes":{"name":"Album $id","artistName":"TV Girl"},"relationships":{"catalog":{"data":[{"id":"$id","type":"albums","attributes":{"name":"Album $id"}}]}}}"""
+        var albumsAnswer = true
+        val sent = mutableListOf<Sent>()
+        fun backend() = writable(active = true, sent) { path ->
+            when {
+                path.startsWith("/v1/me/library/playlists?") -> """{"data":[{"id":"p.FAV","type":"library-playlists","attributes":{"name":"Favourite Songs","tags":["favorited"]}}]}"""
+                path.startsWith("/v1/me/library/playlists/p.FAV/tracks?") -> """{"data":[${librarySong("i.1", "One", "11")}]}"""
+                path.startsWith("/v1/me/library/albums?") -> """{"data":[${album("70")},${album("71")}]}"""
+                path == "/v1/catalog/nl?ids[albums]=70,71&fields[albums]=personalRating" -> if (!albumsAnswer) throw IOException("busy")
+                    else """{"data":[${listOf("70", "71").joinToString(",") { """{"id":"$it","type":"albums","attributes":{"personalRating":${if (it == "70") 1 else 0}}}""" }}]}"""
+                else -> error(path)
+            }
+        }
+        val backend = backend()
+        assertEquals(setOf("11", "70"), backend.starredIds())
+        // taps count at once and until apple's own answer agrees
+        backend.setStarred("71", true, "album")
+        backend.setStarred("70", false, "album")
+        assertEquals(setOf("11", "71"), backend.starredIds())
+        albumsAnswer = false
+        assertEquals("an album list that fails doesn't take the songs' hearts along", setOf("11"), backend().starredIds())
+    }
+
     @Test fun favouritesAreTheSongsRatedOne() = runBlocking {
         val backend = signedIn(active = true) { path ->
             assertTrue(path.startsWith("/v1/catalog/nl?ids[songs]=1,2,3&fields[songs]=personalRating"))

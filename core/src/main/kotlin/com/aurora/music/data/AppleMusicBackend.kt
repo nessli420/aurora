@@ -14,8 +14,10 @@ import com.aurora.music.util.accentArgbFor
 import com.google.gson.JsonObject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.net.URLEncoder
@@ -39,6 +41,8 @@ class AppleMusicBackend(
     // apple lists a new playlist, and drops a deleted one, a few seconds late
     private val createdPlaylists = ConcurrentHashMap<String, Pair<Long, Playlist>>()
     private val deletedPlaylists = ConcurrentHashMap<String, Long>()
+    @Volatile private var ratedAlbums: Pair<Long, Set<String>>? = null
+    private val albumChanges = ConcurrentHashMap<String, Boolean>()
 
     private fun remember(list: List<Song>) = list.map(localize).onEach { songs[it.id] = it }
     private suspend fun catalog(path: String) = api.get("/v1/catalog/${api.storefront()}/$path")
@@ -150,16 +154,39 @@ class AppleMusicBackend(
         ?: favorites()?.let { songsOf("/v1/me/library/playlists/${it.string("id")}/tracks?limit=100&include=catalog") }.orEmpty().map { it.copy(liked = true) }
     override suspend fun starredCount(): Int = device()?.count(session.type) ?: starredSongs().size
     override suspend fun starredIds(): Set<String> = device()?.let { d -> d.ids(session.type) + d.likedCollections(session.type).map { it.substringAfter(':') } }
-        ?: starredSongs().mapTo(HashSet()) { it.id }
+        ?: coroutineScope {
+            val albums = async { favoriteAlbums() }
+            starredSongs().mapTo(HashSet()) { it.id } + albums.await()
+        }
 
-    // a favourite is a catalogue song the account rated 1
     override suspend fun likedSongIds(ids: List<String>): Set<String> {
         device()?.let { return it.ids(session.type).intersect(ids.toSet()) }
-        if (!subscribed()) return emptySet()
-        return ids.filter { it.matches(CATALOG_ID) }.distinct().chunked(100).flatMap { chunk ->
-            api.get("/v1/catalog/${api.storefront()}?ids[songs]=${chunk.joinToString(",")}&fields[songs]=personalRating").data()
-                .filter { it.obj("attributes").string("personalRating") == "1" }.map { it.string("id") }
+        return if (subscribed()) rated("songs", ids) else emptySet()
+    }
+
+    // a favourite is what the account rated 1, and apple tells for up to a hundred catalogue entries at a time
+    private suspend fun rated(type: String, ids: List<String>): Set<String> = coroutineScope {
+        ids.filter { it.matches(CATALOG_ID) }.distinct().chunked(100).chunked(PARALLEL).flatMap { groups ->
+            groups.map { group ->
+                async {
+                    api.get("/v1/catalog/${api.storefront()}?ids[$type]=${group.joinToString(",")}&fields[$type]=personalRating").data()
+                        .filter { it.obj("attributes").string("personalRating") == "1" }.map { it.string("id") }
+                }
+            }.awaitAll().flatten()
         }.toSet()
+    }
+
+    // favourite songs have a playlist, albums nothing of the kind, so now and then apple is asked about those in the library.
+    // what was changed here counts until its answer agrees; without an answer the last one stays
+    private suspend fun favoriteAlbums(): Set<String> {
+        val known = ratedAlbums
+        if (known == null || System.nanoTime() - known.first > RATED_NS) attempt(Unit) {
+            // the hearts of the songs wait for this one
+            val found = withTimeoutOrNull(RATED_WAIT_MS) { rated("albums", allAlbums().map { it.id }) }
+            ratedAlbums = System.nanoTime() to (found ?: known?.second.orEmpty())
+            if (found != null) albumChanges.entries.removeIf { (id, liked) -> (id in found) == liked }
+        }
+        return ratedAlbums?.second.orEmpty().filterNotTo(HashSet()) { albumChanges[it] == false } + albumChanges.filterValues { it }.keys
     }
 
     override suspend fun songFor(id: String): Song? {
@@ -277,11 +304,8 @@ class AppleMusicBackend(
     override suspend fun followsOnServer(artistId: String) = subscribed()
     override suspend fun followedArtists(): List<Artist> {
         if (!subscribed()) return emptyList()
-        val artists = allArtists().filter { it.id.matches(CATALOG_ID) }
-        val favourite = artists.map { it.id }.distinct().chunked(100).flatMap { chunk ->
-            api.get("/v1/catalog/${api.storefront()}?ids[artists]=${chunk.joinToString(",")}&fields[artists]=personalRating").data()
-                .filter { it.obj("attributes").string("personalRating") == "1" }.map { it.string("id") }
-        }.toSet()
+        val artists = allArtists()
+        val favourite = rated("artists", artists.map { it.id })
         return artists.filter { it.id in favourite }
     }
 
@@ -294,6 +318,7 @@ class AppleMusicBackend(
         }
         if (!subscribed()) return false
         change(if (starred) "POST" else "DELETE", "/v1/me/favorites?ids[${resourceType(kind, id)}]=$id")
+        if (kind == "album") albumChanges[id] = starred
         return true
     }
 
@@ -397,6 +422,8 @@ class AppleMusicBackend(
         private const val PAGE = 100
         private const val PARALLEL = 4
         private const val PENDING_NS = 120_000_000_000L
+        private const val RATED_NS = 15 * 60_000_000_000L
+        private const val RATED_WAIT_MS = 20_000L
         private const val SONGS = "/v1/me/library/songs?limit=100&include=catalog"
         // apple leaves a playlist's tags out unless asked, and favorite songs is only known by its tag
         private const val PLAYLISTS = "/v1/me/library/playlists?limit=100&extend=tags"
