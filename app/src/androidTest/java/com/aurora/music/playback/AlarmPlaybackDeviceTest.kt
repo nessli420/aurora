@@ -398,7 +398,10 @@ class AlarmPlaybackDeviceTest {
             val vm = main { ViewModelProvider(context.applicationContext as AuroraApplication)[PlayerViewModel::class.java] }
             main { controller.setMediaItem(own(fixture)) }
             await("the view model follows the player") { vm.state.value.current.id == OWN }
-            try { check(fixture, controller, vm) } finally { main { vm.stopPlayback() } }
+            try { check(fixture, controller, vm) } finally {
+                // shuffle outlives the queue, and would be on in the next test as well
+                main { if (vm.state.value.smartShuffle) vm.toggleShuffle(); vm.stopPlayback() }
+            }
         }
     }
 

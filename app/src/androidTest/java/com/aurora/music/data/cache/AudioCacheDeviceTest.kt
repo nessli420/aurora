@@ -194,14 +194,13 @@ class AudioCacheDeviceTest {
             read(factory, cache.prepare(item(provider = "provider:" + "c".repeat(64))))
             cache.refresh()
             val repository = MusicRepository({ null }, downloads, offlineProvider = { true }, cachedSongsProvider = { cache.songs.value })
-            val songs = repository.allSongs()
-            assertEquals(2, songs.size)
-            assertEquals(2, songs.map { it.id }.distinct().size)
-            assertTrue(songs.all { repository.songFor(it.id) != null })
-            assertEquals(2, repository.search("fixture").songs.size)
+            val ids = cache.songs.value.map { "cached:${it.streamUrl.substringAfter("://")}" }
+            assertEquals(2, ids.distinct().size)
+            val songs = ids.map { checkNotNull(repository.songFor(it)) }
+            assertEquals("only what was downloaded is in the offline library", 0, repository.allSongs().size)
             downloads.downloadSong(songs.first())
             withTimeout(5000) { downloads.states.first { it[songs.first().id] == com.aurora.music.data.DownloadState.Done } }
-            assertEquals("Saving a cache entry must not duplicate the offline row", 2, repository.allSongs().size)
+            assertEquals(1, repository.allSongs().size)
             val promoted = File(downloads.get(songs.first().id)!!.audioPath)
             cache.clear()
             assertEquals(1, repository.allSongs().size)
@@ -415,8 +414,8 @@ class AudioCacheDeviceTest {
                 com.aurora.music.data.ServerType.AUDIOBOOKSHELF)
             val http = okhttp3.OkHttpClient.Builder().addNetworkInterceptor(
                 com.aurora.music.data.remote.AudiobookshelfMediaAccess { listOf(reader) }).build()
-            val source = com.aurora.music.playback.StreamFailover().factory(DefaultDataSource.Factory(context),
-                androidx.media3.datasource.okhttp.OkHttpDataSource.Factory(http))
+            val source = com.aurora.music.playback.StreamFailover().factory(DefaultDataSource.Factory(context), DefaultDataSource.Factory(context),
+                accountMedia = androidx.media3.datasource.okhttp.OkHttpDataSource.Factory(http))
             play(source, item(com.aurora.music.data.remote.AudiobookshelfClient(reader).mediaUrl("book", "123")))
             assertTrue(server.requestCount > 0)
         }

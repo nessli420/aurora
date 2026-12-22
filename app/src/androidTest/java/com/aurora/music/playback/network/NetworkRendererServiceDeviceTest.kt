@@ -181,7 +181,7 @@ class NetworkRendererServiceDeviceTest {
                 val longer = connected.command(RendererCommand.Reorder(listOf("network-three", "network-two")))
                 assertEquals(listOf("network-three", "network-two"), longer.queue.map { it.id })
                 assertEquals("the playing song goes on", 1, longer.queueIndex)
-                assertTrue(kotlin.math.abs(beforeReorder - longer.positionMs) <= 100)
+                assertTrue(kotlin.math.abs(removed.positionMs - longer.positionMs) <= 100)
                 assertEquals(listOf("network-two"), connected.command(RendererCommand.Reorder(listOf("network-two"))).queue.map { it.id })
                 assertEquals(1, cacheDirectory.listFiles().orEmpty().size)
             }
