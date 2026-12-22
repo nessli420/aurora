@@ -167,6 +167,7 @@ import com.aurora.music.ui.components.PageSection
 import com.aurora.music.ui.components.SongListHeader
 import com.aurora.music.ui.components.SongRow
 import com.aurora.music.ui.offline.DownloadedLibraryTab
+import com.aurora.music.ui.offline.offlineDetail
 import com.aurora.music.ui.layout.LocalPageGutter
 import com.aurora.music.ui.layout.PageMetrics
 import com.aurora.music.ui.theme.LocalUiPrefs
@@ -490,7 +491,7 @@ fun LibraryScreen(
                 onAddToQueue, onRemoveDownload, onOpenDetail, onEditTags, serverTagEditing,
             ) { collections ->
                 val rows = remember(collections) {
-                    collections.map { LibRow(it.title, it.subtitle, it.coverUrl, it.accent, it.id, it.kind) }
+                    collections.map { LibRow(it.title, it.offlineDetail(), it.coverUrl, it.accent, it.id, it.kind) }
                 }
                 RowsContent(rows, emptyList(), layout, cardMin, LibrarySort.ALPHABETICAL, bottom, actions, open)
             }

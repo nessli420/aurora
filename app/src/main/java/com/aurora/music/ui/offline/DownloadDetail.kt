@@ -3,6 +3,7 @@ package com.aurora.music.ui.offline
 import com.aurora.music.R
 import com.aurora.music.data.DetailData
 import com.aurora.music.data.DownloadManager
+import com.aurora.music.data.DownloadRow
 import com.aurora.music.data.MusicRepository
 import com.aurora.music.data.OfflineTrackState
 import com.aurora.music.localization.appPlural
@@ -23,6 +24,9 @@ internal fun downloadSong(repository: MusicRepository, manager: DownloadManager,
         else -> appString(R.string.text_downloading_7f12a1, song.title)
     }
 }
+
+// an unfinished album or playlist says how much of it plays offline
+internal fun DownloadRow.offlineDetail(): String = if (saved < total) appString(R.string.playlist_offline_count, saved, total) else subtitle
 
 /** The header and overflow menu share a download request for the same playlist or Liked Songs view. */
 internal suspend fun downloadDetail(

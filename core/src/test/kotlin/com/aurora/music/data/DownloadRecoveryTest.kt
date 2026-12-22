@@ -3,6 +3,7 @@ package com.aurora.music.data
 import com.aurora.music.model.Song
 import com.google.gson.Gson
 import com.google.gson.JsonParser
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -22,6 +23,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.io.IOException
+import java.net.SocketTimeoutException
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -44,12 +46,13 @@ class DownloadRecoveryTest {
     }.build()
 
     private fun manager(dir: File, http: OkHttpClient, allowed: MutableStateFlow<Boolean?> = MutableStateFlow(true),
+                        account: () -> Session = { session }, pauses: List<Long> = listOf(1L, 1L),
                         persist: (File, ByteArray) -> Unit = ::persistBackupFileAtomically) = DownloadManager(dir, { it }, { null },
-        streamUrlProvider = { id, _, _ -> "${session.server}/stream/$id" },
-        currentServerIdProvider = { session.server },
-        playbackSourceProvider = { identity },
+        streamUrlProvider = { id, _, _ -> "${account().server}/stream/$id" },
+        currentServerIdProvider = { account().server },
+        playbackSourceProvider = { PlaybackSourceIdentity.fromSession(account(), "") },
         copyCached = { _, file, _ -> file.writeBytes(audio) },
-        httpProvider = { http }, networkAllowed = { allowed }, persist = persist)
+        httpProvider = { http }, networkAllowed = { allowed }, persist = persist, retryPauses = pauses)
 
     private fun song(id: String, url: String = "https://music.example/stream/$id") = Song(id, "Song $id", "Artist", "Album", "", 100, streamUrl = url)
 
@@ -59,6 +62,74 @@ class DownloadRecoveryTest {
         val until = System.currentTimeMillis() + 10_000
         while (!check() && System.currentTimeMillis() < until) Thread.sleep(10)
         assertTrue(check())
+    }
+
+    @Test fun aShortConnectionLossDoesNotEndASong() = runBlocking {
+        val downloads = manager(folder.newFolder(), server { _, call ->
+            if (call == 1) throw SocketTimeoutException("timeout")
+            if (call == 2) Answer(ByteArray(0), code = 503) else Answer(audio)
+        })
+        assertTrue(downloads.downloadSong(song("a")))
+        downloads.await("a", DownloadState.Done)
+        assertEquals(listOf("a", "a", "a"), calls)
+        assertArrayEquals(audio, File(downloads.get("a")!!.audioPath).readBytes())
+    }
+
+    @Test fun aSongTheServerRefusesIsAskedForOnce() = runBlocking {
+        val dir = folder.newFolder()
+        val http = server { _, _ -> Answer(ByteArray(0), code = 404) }
+        val downloads = manager(dir, http)
+        assertTrue(downloads.downloadSong(song("a")))
+        downloads.await("a", DownloadState.Failed)
+        assertEquals(listOf("a"), calls)
+        downloads.flushNow()
+        manager(dir, http).resumeDownloads()
+        Thread.sleep(200)
+        assertEquals(listOf("a"), calls)
+    }
+
+    @Test fun aSourceThatStaysAwayCostsItsOtherSongsOneTryAndAllOfThemComeBackLater() = runBlocking {
+        var online = false
+        val downloads = manager(folder.newFolder(), server { _, _ -> if (online) Answer(audio) else throw SocketTimeoutException("timeout") })
+        assertTrue(downloads.downloadSong(song("a")))
+        downloads.await("a", DownloadState.Failed)
+        assertEquals(3, calls.size)
+        assertTrue(downloads.downloadSong(song("b")))
+        downloads.await("b", DownloadState.Failed)
+        assertEquals(4, calls.size)
+        online = true
+        downloads.resumeDownloads()
+        withTimeout(10_000) { downloads.downloads.first { it.keys == setOf("a", "b") } }
+        assertEquals(6, calls.size)
+    }
+
+    @Test fun whatWasAskedForGoesOnAfterARestart() = runBlocking {
+        val dir = folder.newFolder()
+        val waiting = manager(dir, server { _, _ -> Answer(audio) }, MutableStateFlow(false))
+        assertTrue(waiting.downloadSong(song("single", "https://music.example/stream/single?t=login-token")))
+        assertTrue(waiting.downloadCollection("album", "album", "Album", "", "", listOf(song("one").copy(trackNumber = 7), song("two"))))
+        assertTrue(waiting.downloadCollection("gone", "playlist", "Gone", "", "", listOf(song("removed"))))
+        waiting.removeCollection("gone")
+        waiting.flushNow()
+        assertTrue(calls.isEmpty())
+        assertFalse("a login must not be stored", "login-token" in File(dir, "unfinished.json").readText())
+
+        var account = session.copy(username = "somebody else")
+        val reopened = manager(dir, server { _, _ -> Answer(audio) }, account = { account })
+        reopened.resumeDownloads()
+        Thread.sleep(200)
+        assertTrue("another account must not fetch them", calls.isEmpty())
+        account = session
+        reopened.resumeDownloads()
+        withTimeout(10_000) { reopened.downloads.first { it.keys == setOf("single", "one", "two") } }
+        assertEquals(setOf("single", "one", "two"), calls.toSet())
+        assertEquals(7, reopened.get("one")!!.trackNumber)
+        assertEquals(identity.providerId, reopened.get("one")!!.playbackSource?.providerId)
+
+        waitFor { !File(dir, "unfinished.json").exists() }
+        manager(dir, server { _, _ -> Answer(audio) }).resumeDownloads()
+        Thread.sleep(200)
+        assertEquals(3, calls.size)
     }
 
     @Test fun aRestartOnlyRemovesWhatWasLeftHalfDone() = runBlocking {
@@ -160,6 +231,17 @@ class DownloadRecoveryTest {
             downloads.await(id, DownloadState.Done)
             assertArrayEquals(audio, File(downloads.get(id)!!.audioPath).readBytes())
         }
+    }
+
+    @Test fun aSourceThatTimesOutFailsInsteadOfStartingOverForGood() = runBlocking {
+        val tries = AtomicInteger()
+        val downloads = DownloadManager(folder.newFolder(), { it }, { null }, copyExtension = { _, _, _ ->
+            tries.incrementAndGet()
+            runBlocking { withTimeout(1) { delay(10_000) } }
+        }, retryPauses = listOf(1L, 1L))
+        assertTrue(downloads.downloadSong(song("a", "aurora-extension://plugin/a")))
+        downloads.await("a", DownloadState.Failed)
+        assertEquals(1, tries.get())
     }
 
     @Test fun aLongListSharesItsIndexWrites() = runBlocking {

@@ -3,6 +3,7 @@ package com.aurora.music.ui.offline
 import com.aurora.music.R
 import com.aurora.music.data.DetailData
 import com.aurora.music.data.DownloadManager
+import com.aurora.music.data.DownloadRow
 import com.aurora.music.data.DownloadState
 import com.aurora.music.data.MusicRepository
 import com.aurora.music.localization.appString
@@ -57,5 +58,11 @@ class DownloadDetailTest {
         listOf("a", "b").forEach { awaitDone(it) }
         held = "Only over Wi-Fi"
         assertEquals(appString(R.string.text_already_downloaded_8acc8a), downloadDetail(repository, manager, "album", "al", page, null) { held })
+    }
+
+    @Test fun anUnfinishedAlbumSaysHowMuchOfItPlaysOffline() {
+        val row = DownloadRow("al", "album", "Album", "Artist", "", 0, saved = 3, total = 12)
+        assertEquals(appString(R.string.playlist_offline_count, 3, 12), row.offlineDetail())
+        assertEquals("Artist", row.copy(saved = 12).offlineDetail())
     }
 }

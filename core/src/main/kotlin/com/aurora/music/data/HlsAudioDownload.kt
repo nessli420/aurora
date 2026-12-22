@@ -23,9 +23,9 @@ object HlsAudioDownload {
             base = base.resolve(variant) ?: throw IOException("Bad stream link")
             playlist = text(http, base.toString())
         }
-        if (Regex("#EXT-X-KEY:.*METHOD=(?!NONE)").containsMatchIn(playlist)) throw IOException("This stream is protected and can't be saved")
+        if (Regex("#EXT-X-KEY:.*METHOD=(?!NONE)").containsMatchIn(playlist)) throw RefusedDownloadException("This stream is protected and can't be saved")
         val init = Regex("""#EXT-X-MAP:.*URI="([^"]+)"""").find(playlist)?.groupValues?.get(1)?.let { base.resolve(it) }
-            ?: throw IOException("Unsupported stream format")
+            ?: throw RefusedDownloadException("Unsupported stream format")
         val segments = playlist.lines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }
             .map { base.resolve(it) ?: throw IOException("Bad segment link") }
         if (segments.isEmpty()) throw IOException("Empty stream")
@@ -103,7 +103,7 @@ object HlsAudioDownload {
     private fun text(http: Call.Factory, url: String) = String(bytes(http, url), Charsets.UTF_8)
 
     private fun bytes(http: Call.Factory, url: String): ByteArray = http.newCall(Request.Builder().url(url).build()).execute().use {
-        if (!it.isSuccessful) throw IOException("HTTP ${it.code}")
+        if (!it.isSuccessful) throw refusal(it.code)
         it.body?.bytes() ?: throw IOException("empty body")
     }
 }

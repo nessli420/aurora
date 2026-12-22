@@ -186,6 +186,17 @@ class DownloadedLibraryTest {
         assertEquals(listOf("Zulu", "Alpha"), repo.detail("album", "record")!!.tracks.map { it.id })
     }
 
+    @Test fun anUnfinishedAlbumSaysHowMuchOfItIsOnTheDevice() = runBlocking {
+        val dir = folder.newFolder("unfinished")
+        val gone = entry("gone", "", dir).also { File(it.audioPath).delete() }
+        File(dir, "index.json").writeText(Gson().toJson(listOf(entry("a", "", dir), entry("b", "", dir), gone)))
+        File(dir, "collections.json").writeText(Gson().toJson(listOf(
+            DownloadedCollection("part", "album", "Part", "Artist", "", listOf("a", "b", "missing", "a", "gone"), "http://server"),
+            DownloadedCollection("whole", "playlist", "Whole", "", "", listOf("a", "b", "a"), "http://server"))))
+        val rows = MusicRepository({ null }, DownloadManager(dir, { "file://$it" }, { null }), offlineProvider = { true }).downloadedLibrary().collections
+        assertEquals(listOf("part" to (2 to 4), "whole" to (2 to 2)), rows.map { it.id to (it.saved to it.total) })
+    }
+
     @Test fun downloadsListsAllSavedSongsAndKeepsAlbumsAndPlaylistsAvailableSeparately() = runBlocking {
         val dir = folder.newFolder("downloads")
         File(dir, "index.json").writeText(Gson().toJson(listOf(

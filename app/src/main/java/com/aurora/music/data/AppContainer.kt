@@ -165,7 +165,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
         streamUrlProvider = { id, bitrate, lossless -> backend?.streamUrl(id, bitrate, lossless) },
         downloadBitrateProvider = { downloadBitrate },
         currentServerIdProvider = { currentServerId() },
-        resolveSentinel = ::resolveYtSentinel,
+        resolveSentinel = { connectionLosses.orThrow { resolveYtSentinel(it) } },
         playbackSourceProvider = { song -> backend?.playbackSourceIdentity(song) },
         playbackCollectionProvider = { kind, id, name -> repository.playbackCollectionIdentity(kind, id)?.copy(name = name) },
         copyExtension = extensions::copyAudio,
@@ -406,8 +406,10 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     val discord = DiscordRpc(appContext, settingsStore, scope)
 
     val trackChoices = TrackChoices(appContext.filesDir)
+    private val connectionLosses = com.aurora.music.data.remote.LossWatch()
     val youtubeResolver by lazy {
-        com.aurora.music.playback.YoutubeResolver(http, java.io.File(appContext.cacheDir, "youtube-streams.json")) { trackChoices.matchFor(it)?.youtubeId }
+        com.aurora.music.playback.YoutubeResolver(http.newBuilder().apply { interceptors().add(0, connectionLosses) }.build(),
+            java.io.File(appContext.cacheDir, "youtube-streams.json")) { trackChoices.matchFor(it)?.youtubeId }
     }
     val youtubeMusicCredentials = WebCredentials.youtubeMusic(appContext)
     val spotifyCredentials = WebCredentials.spotify(appContext)
@@ -644,6 +646,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     private suspend fun onAccountChanged(session: Session?) {
         recomputeOffline()
         playlistAutoDownloads.refresh()
+        downloadManager.resumeDownloads()
         sonicEngine.cancel()
         withContext(Dispatchers.IO) { sonicStore.selectAccount(session?.accountKey().orEmpty()) }
         if (session != null) prefetchLocalIndex()
@@ -669,7 +672,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
         scope.launch { followMediaStore() }
         scope.launch {
             kotlinx.coroutines.flow.combine(playlistNetworkAllowed, offline, libraryReload) { allowed, offline, _ -> allowed == true && !offline }
-                .collect { if (it) playlistAutoDownloads.refresh() }
+                .collect { if (it) { playlistAutoDownloads.refresh(); downloadManager.resumeDownloads() } }
         }
         scope.launch {
             kotlinx.coroutines.flow.combine(settingsStore.session, settingsStore.autoDownloadPlaylists,

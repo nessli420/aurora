@@ -393,6 +393,7 @@ fun AuroraApp() {
                 if (likesResumeDue(likesPulledAt, android.os.SystemClock.elapsedRealtime(), container.sessionReady.value, container.offline.value)) pullLikes()
                 container.networkOutput.restoreReceiver()
                 container.playlistAutoDownloads.refresh()
+                container.downloadManager.resumeDownloads()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)

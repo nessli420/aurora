@@ -160,7 +160,10 @@ class DesktopContainer(
     val guestLikes = com.aurora.music.data.GuestLikes(paths.local)
     val spotifyWeb = com.aurora.music.desktop.web.SpotifyWebBridge(java.io.File(paths.local, "web"))
     val trackChoices = com.aurora.music.data.TrackChoices(paths.local)
-    val youtubeResolver by lazy { com.aurora.music.desktop.youtube.YoutubeResolver(http) { trackChoices.matchFor(it)?.youtubeId } }
+    private val connectionLosses = com.aurora.music.data.remote.LossWatch()
+    val youtubeResolver by lazy {
+        com.aurora.music.desktop.youtube.YoutubeResolver(http.newBuilder().apply { interceptors().add(0, connectionLosses) }.build()) { trackChoices.matchFor(it)?.youtubeId }
+    }
 
     init {
         com.aurora.music.desktop.web.Chromium.configure(java.io.File(paths.local, "chromium"))
@@ -280,7 +283,7 @@ class DesktopContainer(
         streamUrlProvider = { id, bitrate, lossless -> backend?.streamUrl(id, bitrate, lossless) },
         downloadBitrateProvider = { downloadBitrate },
         currentServerIdProvider = { currentServerId() },
-        resolveSentinel = { youtubeResolver.resolveSentinel(it) },
+        resolveSentinel = { connectionLosses.orThrow { youtubeResolver.resolveSentinel(it) } },
         playbackSourceProvider = { song -> backend?.playbackSourceIdentity(song) },
         playbackCollectionProvider = { kind, id, name -> repository.playbackCollectionIdentity(kind, id)?.copy(name = name) },
         downloadUrlResolverProvider = { backend?.let { source -> { id, bitrate, lossless -> source.downloadUrl(id, bitrate, lossless) } } },
@@ -476,6 +479,7 @@ class DesktopContainer(
 
     private suspend fun onAccountChanged(session: Session?) {
         recomputeOffline()
+        downloadManager.resumeDownloads()
         sonicEngine.cancel()
         withContext(Dispatchers.IO) { sonicStore.selectAccount(session?.accountKey().orEmpty()) }
         if (session != null && settingsStore.sonicAutoAnalyze.first()) sonicEngine.scan()
@@ -508,10 +512,11 @@ class DesktopContainer(
                 offlineToggle = it
                 recomputeOffline()
                 playlistAutoDownloads.refresh()
+                if (!it) downloadManager.resumeDownloads()
             }
         }
         scope.launch {
-            libraryReload.drop(1).collect { playlistAutoDownloads.refresh() }
+            libraryReload.drop(1).collect { playlistAutoDownloads.refresh(); downloadManager.resumeDownloads() }
         }
         scope.launch {
             settingsStore.preferLocalSources.collect { on ->

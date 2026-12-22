@@ -120,6 +120,7 @@ import com.aurora.music.ui.artwork.LikedSongsArtwork
 import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.components.SongRow
 import com.aurora.music.ui.offline.DownloadedLibraryTab
+import com.aurora.music.ui.offline.offlineDetail
 import com.aurora.music.util.accentFor
 import com.aurora.music.viewmodel.LibraryUiState
 import kotlinx.coroutines.Dispatchers
@@ -494,7 +495,7 @@ fun LibraryScreen(
                 onAddToQueue, onRemoveDownload, onOpenDetail, onEditTags, serverTagEditing,
             ) { collections ->
                 val rows = remember(collections) {
-                    collections.map { LibRow(it.title, it.subtitle, it.coverUrl, it.accent, it.id, it.kind) }
+                    collections.map { LibRow(it.title, it.offlineDetail(), it.coverUrl, it.accent, it.id, it.kind) }
                 }
                 RowsContent(rows, layout, libColumns, LibrarySort.ALPHABETICAL, bottom, actions) { r -> onOpenDetail(r.kind, r.id) }
             }

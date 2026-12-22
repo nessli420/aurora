@@ -111,6 +111,9 @@ data class DownloadRow(
     val subtitle: String,
     val coverUrl: String,
     val accentArgb: Long,
+    // the songs that are on the device, and all the album or playlist lists
+    val saved: Int = 0,
+    val total: Int = 0,
 )
 
 data class DownloadedLibrary(val songs: List<Song> = emptyList(), val collections: List<DownloadRow> = emptyList())
@@ -383,7 +386,12 @@ class MusicRepository(
             selected == null || col.trackIds.any(ids::contains) ||
                 col.trackIds.none(downloadManager.downloads.value::containsKey) && DownloadSource.of(null, col.serverId) == selected
         }
-        val colRows = collections.map { DownloadRow(it.id, it.kind, it.title, it.subtitle, fileUri(it.coverPath), accentArgbFor(it.id)) }
+        val everywhere = downloadManager.downloads.value
+        val colRows = collections.map { col ->
+            val tracks = col.trackIds.distinct()
+            DownloadRow(col.id, col.kind, col.title, col.subtitle, fileUri(col.coverPath), accentArgbFor(col.id),
+                saved = tracks.count { it in ids || everywhere[it]?.hasAudioFile() == true }, total = tracks.size)
+        }
         val recordedTracks = collections.flatMap { it.trackIds }.toSet()
         val colIds = collections.map { it.id }.toSet()
         val inferred = visible
