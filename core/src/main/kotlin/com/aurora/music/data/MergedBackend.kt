@@ -80,6 +80,8 @@ class MergedBackend(
     }
     fun holds(id: String): Boolean = router.unwrap(id) != null
 
+    val sourceViews: List<String> get() = router.namespaces
+
     private val views = HashMap<String, MediaBackend>()
 
     // views reuse the same namespaced ids, so anything they hand out still routes through this backend
@@ -90,6 +92,7 @@ class MergedBackend(
                 val picked = when (view) {
                     "library" -> if (ownLibrary) sources.filterNot(router::isCatalogue) else emptyList()
                     LOCAL_HOME_FEED -> sources.filterNot(router::isCatalogue)
+                    in router.namespaces -> listOf(sources[router.namespaces.indexOf(view)])
                     else -> listOfNotNull(sources.getOrNull(router.catalogueFor(view)))
                 }
                 if (picked.isEmpty()) this else MergedBackend(picked, session, priority, downloads, catalogueMatch, nested = true, downUntil = downUntil)

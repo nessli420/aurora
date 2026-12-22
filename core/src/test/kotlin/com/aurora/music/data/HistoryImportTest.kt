@@ -421,9 +421,11 @@ class HistoryImportTest {
         assertThrows(IOException::class.java) { HistoryExports.readAll(listOf("export.zip" to { ByteArrayInputStream(zip) as InputStream }), maxText = csv.length - 1L) }
     }
 
-    private class Shelf(val songs: List<Song>, val stuckFrom: Int = Int.MAX_VALUE, val atOnce: Int = Int.MAX_VALUE) : MediaBackend by (Proxy.newProxyInstance(MediaBackend::class.java.classLoader,
+    private class Shelf(val songs: List<Song>, val stuckFrom: Int = Int.MAX_VALUE, val atOnce: Int = Int.MAX_VALUE, name: String = "shelf") : MediaBackend by (Proxy.newProxyInstance(MediaBackend::class.java.classLoader,
         arrayOf(MediaBackend::class.java)) { _, method, _ -> throw UnsupportedOperationException(method.name) } as MediaBackend) {
-        override val session = Session("https://shelf.invalid", "shelf", "salt", "token", ServerType.SUBSONIC, "user-shelf")
+        override val session = Session("https://$name.invalid", name, "salt", "token", ServerType.SUBSONIC, "user-$name")
+        override fun libraryView(view: String) = this
+        override fun distinct(results: SearchResults) = results
         override fun playbackSourceIdentity(song: Song): PlaybackSourceIdentity? = null
         override suspend fun starredSongs() = emptyList<Song>()
         // spotify answers this with a short preview
@@ -447,6 +449,16 @@ class HistoryImportTest {
         assertEquals(setOf("s500", "s5500"), linked(Shelf(songs), 60_000))
         assertEquals(setOf("s500", "s5500"), linked(Shelf(songs, atOnce = 300), 60_000))
         assertEquals(setOf("s500", "imported:artist|song 05500"), linked(Shelf(songs, stuckFrom = 1_000), 1_000))
+
+        // each server of a combined library sends pages of its own size, and one that hangs leaves the other's songs
+        val parts = songs.chunked(3_000)
+        fun together(vararg shelves: Shelf) = MergedBackend(shelves.toList(), shelves[0].session)
+        fun Shelf.id(song: Int) = mergeNamespace(session) + "\u0001s$song"
+        val few = Shelf(parts[0], atOnce = 300, name = "few")
+        val whole = Shelf(parts[1], name = "whole")
+        assertEquals(setOf(few.id(500), whole.id(5_500)), linked(together(few, whole), 60_000))
+        val stuck = Shelf(parts[1], stuckFrom = 1_000, name = "stuck")
+        assertEquals(setOf(few.id(500), "imported:artist|song 05500"), linked(together(few, stuck), 1_000))
     }
 
     @Test fun importedEndingsCountInInsightsNextToAurorasOwn() {

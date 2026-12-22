@@ -217,6 +217,9 @@ class MusicRepository(
         return offlineSources(::LibraryViewChoice).let { if (it.isEmpty()) it else listOf(allLibraryView) + it }
     }
 
+    // one view for each source of a merged library, to page every one at its own pace
+    val sourceViews: List<String?> get() = (backend as? MergedBackend)?.takeUnless { offline }?.sourceViews ?: listOf(null)
+
     // null is the whole backend; a view narrows a composite one to the library the user picked
     private fun viewOf(view: String?): MediaBackend? = backend?.let { b -> if (view == null) b else b.libraryView(view) }
 

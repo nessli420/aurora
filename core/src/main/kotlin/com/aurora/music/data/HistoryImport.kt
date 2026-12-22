@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.InputStream
 import java.util.EnumMap
@@ -322,20 +323,22 @@ class HistoryImporter(
 
     // the whole library page by page; whatever arrived before the time ran out or a page failed still counts
     private suspend fun library(): List<Song> {
-        val songs = LinkedHashMap<String, Song>()
-        withTimeoutOrNull(libraryMs) {
-            var offset = 0
-            while (true) {
-                val page = try { repository.songsPage(offset, PAGE) }
-                    catch (e: CancellationException) { throw e } catch (_: Exception) { break }
-                val before = songs.size
-                page.forEach { if (it.id.isNotEmpty()) songs.putIfAbsent(it.id, it) }
-                if (songs.size == before) break
-                // some servers send fewer than asked for
-                offset += minOf(page.size, PAGE)
-            }
+        val sources = repository.sourceViews.associateWith { LinkedHashMap<String, Song>() }
+        withTimeoutOrNull(libraryMs) { coroutineScope { sources.forEach { (view, songs) -> launch { read(view, songs) } } } }
+        return repository.distinct(SearchResults(sources.values.flatMap { it.values })).songs
+    }
+
+    private suspend fun read(view: String?, songs: LinkedHashMap<String, Song>) {
+        var offset = 0
+        while (true) {
+            val page = try { repository.songsPage(offset, PAGE, view) }
+                catch (e: CancellationException) { throw e } catch (_: Exception) { return }
+            val before = songs.size
+            page.forEach { if (it.id.isNotEmpty()) songs.putIfAbsent(it.id, it) }
+            if (songs.size == before) return
+            // some servers send fewer than asked for
+            offset += minOf(page.size, PAGE)
         }
-        return songs.values.toList()
     }
 
     // some servers refuse more at once, and youtube and soundcloud read their whole list again for every page
