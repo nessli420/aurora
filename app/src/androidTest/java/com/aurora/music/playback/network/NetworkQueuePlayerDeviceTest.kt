@@ -372,6 +372,32 @@ class NetworkQueuePlayerDeviceTest {
         }
     }
 
+    @Test fun thePhoneIsKeptAwakeWhileTheReceiverNeedsItAndNoLonger() = runBlocking {
+        fixture { server, file ->
+            val receiver = FakeReceiver()
+            val awake = mutableListOf<Boolean>()
+            val player = onMain { NetworkQueuePlayer(receiver, { shared(server, file) }, keepAwake = { awake += it }) { _, _, _ -> } }
+            try {
+                onMain { player.setMediaItems(listOf(item("first"), item("second"))); player.play() }
+                awaitMain { player.playbackState == Player.STATE_READY && receiver.playing }
+                assertEquals(listOf(true), onMain { awake.toList() })
+                onMain { player.pause() }
+                awaitMain("let go after a pause") { awake == listOf(true, false) }
+                onMain { player.play(); receiver.finished = true }
+                awaitMain("second song") { receiver.loaded.size == 2 && player.playbackState == Player.STATE_READY }
+                assertEquals("held from one song to the next", listOf(true, false, true), onMain { awake.toList() })
+                onMain { receiver.finished = true }
+                awaitMain("let go at the end") { player.playbackState == Player.STATE_ENDED && !awake.last() }
+                onMain { player.play() }
+                awaitMain("held again") { receiver.loaded.size == 3 && player.playbackState == Player.STATE_READY && awake.last() }
+                onMain { receiver.statusAction = { throw NetworkOutputException("Test receiver gone.") } }
+                awaitMain("let go after a failure") { player.playerError != null && !awake.last() }
+            } finally { player.shutdown(); onMain { player.release() } }
+            assertFalse(awake.last())
+        }
+        onMain { NetworkAwake(InstrumentationRegistry.getInstrumentation().targetContext).let { awake -> repeat(2) { awake(true); awake(true); awake(false); awake(false) } } }
+    }
+
     @Test fun aMissedAnswerOrARefusedCommandDoesNotEndTheSession() = runBlocking {
         fixture { server, file ->
             val receiver = FakeReceiver()

@@ -1003,6 +1003,7 @@ class PlaybackService : MediaLibraryService() {
         val processed = target != NetworkTarget.Cast || container.networkOutput.state.value.processedCast
         networkOriginalStream = !processed || receiver.kind == "Aurora"
         val remote = NetworkQueuePlayer(receiver, render = { item -> networkMedia.prepare(item, receiver, processed) },
+            keepAwake = com.aurora.music.playback.network.NetworkAwake(this),
             skipped = { item -> container.report(com.aurora.music.localization.appString(com.aurora.music.R.string.playback_song_skipped,
                 item.mediaMetadata.title?.toString().orEmpty())) },
             notice = { container.report(com.aurora.music.localization.appString(it)) }) { preparing, detail, error ->
