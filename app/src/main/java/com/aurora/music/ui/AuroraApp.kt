@@ -1449,7 +1449,7 @@ fun AuroraApp() {
                         androidx.compose.runtime.LaunchedEffect(searchState.results.songs) {
                             // results change on every letter, and asking about likes can cost a request
                             kotlinx.coroutines.delay(400)
-                            playerVM.checkLiked(searchState.results.songs)
+                            playerVM.checkLiked(searchState.results.songs.take(com.aurora.music.search.SearchIndex.SONGS))
                         }
                         SearchScreen(
                             contentPadding = inner,

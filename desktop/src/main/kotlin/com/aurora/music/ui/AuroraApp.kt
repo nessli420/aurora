@@ -1403,7 +1403,7 @@ private fun Shell(
                                 LaunchedEffect(searchState.results.songs) {
                                     // results change on every letter, and asking about likes can cost a request
                                     kotlinx.coroutines.delay(400)
-                                    player.checkLiked(searchState.results.songs)
+                                    player.checkLiked(searchState.results.songs.take(com.aurora.music.search.SearchIndex.SONGS))
                                 }
                                 SearchScreen(
                                     contentPadding = inner,

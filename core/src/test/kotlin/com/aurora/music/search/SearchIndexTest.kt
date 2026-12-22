@@ -113,6 +113,17 @@ class SearchIndexTest {
         assertEquals(emptyList<Song>(), index.search(SearchQuery.parse("queen year:1980"), found).songs)
     }
 
+    @Test fun aServersReasonForASongOfYoursCountsToo() {
+        val nocturne = song("Nocturne", year = 1990)
+        val index = index(nocturne, song("Halo"))
+        // found by its composer, which no name here has
+        val found = SearchResults(listOf(nocturne))
+        assertEquals(listOf("Nocturne"), index.search(SearchQuery.parse("chopin"), found).songs.map { it.title })
+        assertEquals(listOf("Nocturne"), index.search(SearchQuery.parse("chopin year:1990"), found).songs.map { it.title })
+        assertTrue(index.search(SearchQuery.parse("chopin year:1980"), found).songs.isEmpty())
+        assertEquals(listOf("Halo", "Nocturne"), index.search(SearchQuery.parse("halo"), SearchResults(listOf(nocturne, nocturne))).songs.map { it.title })
+    }
+
     @Test fun signsBetweenNamesDontHideASong() {
         val index = index(song("Bohemian Rhapsody", "Queen", "A Night at the Opera"), song("Bohemian Rhapsody - Live Aid", "Queen", "Live Aid"), song("2 + 2 = 5", "Radiohead"),
             song("+", "Ed Sheeran"), song("Shape of You", "Ed Sheeran", "÷"), song("Sing", "Ed Sheeran", "x"), song("Dog Days Are Over", "Florence + The Machine"),
@@ -161,6 +172,14 @@ class SearchIndexTest {
         assertEquals(listOf("Old"), old.songs.map { it.title })
         assertEquals(listOf("Old Album"), old.albums.map { it.title })
         assertEquals(listOf("Short"), index.titles("length:<3"))
+    }
+
+    @Test fun aFilterOnItsOwnListsAllItFits() {
+        val index = SearchIndex(List(250) { song("Song $it", year = 1994) }, List(90) { album("Album $it", year = 1994) })
+        val all = index.search(SearchQuery.parse("year:1990s"))
+        assertEquals(250, all.songs.size)
+        assertEquals(90, all.albums.size)
+        assertEquals(SearchIndex.SONGS, index.titles("song year:1990s").size)
     }
 
     @Test fun anApostropheIsNothingToSearchFor() {

@@ -199,22 +199,27 @@ class SearchIndex(val songs: List<Song>, val albums: List<Album>, val artists: L
         val enough = if (typos) WordIndex.ENOUGH else 0
         val fresh = found?.let { r ->
             val albumIds = albums.mapTo(HashSet()) { it.id }; val artistIds = artists.mapTo(HashSet()) { it.id }; val playlistIds = playlists.mapTo(HashSet()) { it.id }
-            SearchIndex(r.songs.filter { it.id !in ids }, r.albums.filter { it.id !in albumIds }, r.artists.filter { it.id !in artistIds },
-                r.playlists.filter { it.id !in playlistIds }, albums.filter { it.year > 0 }.associate { it.id to it.year })
+            SearchIndex(r.songs.filter { it.id !in ids }.distinctBy { it.id }, r.albums.filter { it.id !in albumIds }.distinctBy { it.id },
+                r.artists.filter { it.id !in artistIds }.distinctBy { it.id }, r.playlists.filter { it.id !in playlistIds }.distinctBy { it.id },
+                albums.filter { it.year > 0 }.associate { it.id to it.year })
         }
-        fun <T> merged(limit: Int, pick: SearchIndex.() -> List<Ranked<T>>, rest: SearchIndex.() -> List<T>): List<T> {
+        val answered = found?.let { query.narrow(it) }
+        fun <T> merged(most: Int, id: (T) -> String, pick: SearchIndex.() -> List<Ranked<T>>, all: SearchResults.() -> List<T>): List<T> {
+            // a year or length on its own lists everything it fits, in the library's order
+            val limit = if (query.terms.isEmpty()) Int.MAX_VALUE else most
             val own = pick()
-            if (fresh == null) return own.take(limit).map { it.item }
-            val more = fresh.pick()
+            val more = fresh?.pick().orEmpty()
+            val ranked = (if (more.isEmpty()) own else (own + more).sortedByDescending { it.score }).take(limit).map { it.item }
+            if (answered == null || ranked.size == limit) return ranked
             // the server had its reasons for one that doesn't match here, such as a composer, so it still shows, last
-            val unmatched = if (query.narrows) emptyList() else fresh.rest() - more.mapTo(HashSet()) { it.item }
-            return ((if (more.isEmpty()) own else (own + more).sortedByDescending { it.score }).map { it.item } + unmatched).take(limit)
+            val listed = ranked.mapTo(HashSet(), id)
+            return (ranked + answered.all().filter { listed.add(id(it)) }).take(limit)
         }
         return SearchResults(
-            songs = merged(SONGS, { rankedSongs(query, enough) }, { songs }),
-            albums = if (query.seconds != null) emptyList() else merged(ALBUMS, { rankedAlbums(query, enough) }, { albums }),
-            artists = if (query.narrows) emptyList() else merged(ARTISTS, { artistWords.search(query.terms, query.typed, { true }, { _, _ -> false }, enough).map { Ranked(artists[it.item], it.score) } }, { artists }),
-            playlists = if (query.narrows) emptyList() else merged(PLAYLISTS, { playlistWords.search(query.terms, query.typed, { true }, { _, _ -> false }, enough).map { Ranked(playlists[it.item], it.score) } }, { playlists }),
+            songs = merged(SONGS, { it.id }, { rankedSongs(query, enough) }, { songs }),
+            albums = if (query.seconds != null) emptyList() else merged(ALBUMS, { it.id }, { rankedAlbums(query, enough) }, { albums }),
+            artists = if (query.narrows) emptyList() else merged(ARTISTS, { it.id }, { artistWords.search(query.terms, query.typed, { true }, { _, _ -> false }, enough).map { Ranked(artists[it.item], it.score) } }, { artists }),
+            playlists = if (query.narrows) emptyList() else merged(PLAYLISTS, { it.id }, { playlistWords.search(query.terms, query.typed, { true }, { _, _ -> false }, enough).map { Ranked(playlists[it.item], it.score) } }, { playlists }),
         )
     }
 
