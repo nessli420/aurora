@@ -14,6 +14,9 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import com.aurora.music.R
+import com.aurora.music.data.RadioNowPlaying
+import com.aurora.music.desktop.player.PlayerUiState
+import com.aurora.music.desktop.player.shown
 import com.aurora.music.localization.appString
 import com.aurora.music.model.Song
 import com.aurora.music.ui.auth.AccountEnvironment
@@ -28,12 +31,12 @@ class QueueRowsTest {
     private val up = appString(R.string.nav_move_up)
     private val down = appString(R.string.nav_move_down)
 
-    private fun queue(songs: List<Song>, playing: Int, test: ComposeUiTest.() -> Unit) = AccountEnvironment().use { environment ->
+    private fun queue(songs: List<Song>, playing: Int, heard: Song? = null, test: ComposeUiTest.() -> Unit) = AccountEnvironment().use { environment ->
         runSkikoComposeUiTest(size = Size(480f, 900f)) {
             setContent {
                 environment.Content {
                     QueueContent(songs, playing, true, onJump = {}, onRemove = {}, onMove = { from, to -> moves += from to to },
-                        editable = editable, modifier = Modifier.fillMaxSize())
+                        editable = editable, modifier = Modifier.fillMaxSize(), heard = heard)
                 }
             }
             test()
@@ -53,5 +56,17 @@ class QueueRowsTest {
         runOnIdle { editable = false }
         waitForIdle()
         assertEquals(emptyList<String>(), actions("Gravity").map { it.label })
+    }
+
+    @Test fun aStationIsListedWithTheSongItPlays() {
+        val station = Song("radio:7", "Night FM", "Radio", "", "", 0)
+        val state = PlayerUiState(current = station, radioNowPlaying = RadioNowPlaying("Velvet Skyline", "Mara Quinn"))
+        queue(listOf(station), 0, state.shown) {
+            onNodeWithText("Velvet Skyline").assertExists()
+        }
+        // one that belongs to the song before is not shown over the next
+        queue(PlayerFixtures.queue.take(1), 0, state.shown) {
+            onNodeWithText("Paper Planes").assertExists()
+        }
     }
 }

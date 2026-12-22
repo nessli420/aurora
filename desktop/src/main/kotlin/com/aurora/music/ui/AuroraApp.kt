@@ -126,6 +126,7 @@ import com.aurora.music.data.accountKey
 import com.aurora.music.desktop.player.PlayerController
 import com.aurora.music.desktop.player.PlayerUiState
 import com.aurora.music.desktop.player.settledState
+import com.aurora.music.desktop.player.shown
 import com.aurora.music.desktop.ui.FilePickers
 import com.aurora.music.desktop.ui.LocalDesktopContainer
 import com.aurora.music.desktop.ui.LocalPlayer
@@ -748,6 +749,7 @@ private fun Shell(
                 modifier = modifier.padding(horizontal = 4.dp),
                 autoplayFrom = playerState.autoplayFrom,
                 smartPicks = playerState.smartPicks,
+                heard = playerState.shown,
             )
             PlayerPane.RELATED -> com.aurora.music.ui.screens.player.RelatedPane(
                 playerState.current,

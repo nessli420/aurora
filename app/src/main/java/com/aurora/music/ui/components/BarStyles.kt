@@ -98,6 +98,7 @@ import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.ui.theme.paperSquare
 import com.aurora.music.util.MotionTokens
 import com.aurora.music.viewmodel.PlayerUiState
+import com.aurora.music.viewmodel.shown
 
 @Composable
 fun activeBarStyle(): Int = LocalUiPrefs.current.bars
@@ -407,7 +408,7 @@ internal fun Modifier.dockSurface(style: Int, state: PlayerUiState): Modifier {
 @Composable
 private fun TrackText(state: PlayerUiState, modifier: Modifier, artist: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
     val title = if (LocalUiPrefs.current.miniStyle == MiniStyle.PROMINENT) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall
-    TrackLabel(state.current, modifier) { track ->
+    TrackLabel(state.shown, modifier) { track ->
         MarqueeText(track.title, title, MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, paused = state.expanded)
         MarqueeText(track.artist, MaterialTheme.typography.bodySmall, artist, paused = state.expanded)
     }

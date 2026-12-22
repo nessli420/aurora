@@ -66,6 +66,7 @@ import com.aurora.music.ui.theme.LocalUiPrefs
 import com.aurora.music.ui.theme.auroraPanel
 import com.aurora.music.ui.theme.liquidGlass
 import com.aurora.music.viewmodel.PlayerUiState
+import com.aurora.music.viewmodel.shown
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 import com.aurora.music.model.accent
@@ -127,8 +128,8 @@ fun PlaybackDock(
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f, fill = false)) {
-                        MarqueeText(song.title, MaterialTheme.typography.titleSmall, colors.onSurface, fontWeight = FontWeight.Bold, paused = state.expanded)
-                        MarqueeText(song.artist, MaterialTheme.typography.bodySmall, colors.onSurfaceVariant, paused = state.expanded)
+                        MarqueeText(state.shown.title, MaterialTheme.typography.titleSmall, colors.onSurface, fontWeight = FontWeight.Bold, paused = state.expanded)
+                        MarqueeText(state.shown.artist, MaterialTheme.typography.bodySmall, colors.onSurfaceVariant, paused = state.expanded)
                     }
                     if (bars == BarStyle.CONSOLE && roomy) FormatChip(song, Modifier.padding(start = 12.dp))
                 }

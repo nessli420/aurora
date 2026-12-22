@@ -104,8 +104,11 @@ fun QueueContent(
     autoplayFrom: Int = -1,
     // songs shuffle with autoplay mixed in among yours, marked with its sign
     smartPicks: Set<String> = emptySet(),
+    // the playing song as the dock names it: a station's shows the song it announces
+    heard: Song? = null,
 ) {
     val current = queue.getOrNull(currentIndex)
+    val named = heard?.takeIf { it.id == current?.id } ?: current
     val startIdx = (currentIndex + 1).coerceAtLeast(0)
     val upcoming = (startIdx until queue.size).toList()
     val autoplay = autoplayFrom.takeIf { it in upcoming }
@@ -134,7 +137,7 @@ fun QueueContent(
     }
 
     Column(modifier) {
-        if (current != null) {
+        if (current != null && named != null) {
             Row(
                 Modifier.fillMaxWidth().padding(vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -144,8 +147,8 @@ fun QueueContent(
                 Column(Modifier.weight(1f)) {
                     Eyebrow(appString(R.string.text_now_playing_586fa7), accent)
                     Spacer(Modifier.height(2.dp))
-                    Text(current.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(current.artist, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(named.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(named.artist, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 PlayingBars(if (isPlaying) accent else MaterialTheme.colorScheme.onSurfaceVariant, Modifier.padding(end = 4.dp).size(22.dp))
             }

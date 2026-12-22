@@ -112,6 +112,7 @@ fun QueueScreen(
     // songs shuffle with autoplay mixed in among yours, marked with its sign
     smartPicks: Set<String> = emptySet(),
     onUndo: (() -> Unit)? = null,
+    heard: Song? = null,
 ) {
     val cover = MaterialTheme.colorScheme.cover
     var locked by remember { mutableStateOf(false) }
@@ -138,7 +139,7 @@ fun QueueScreen(
                 queue = queue, currentIndex = currentIndex, isPlaying = isPlaying,
                 onJump = onJump, onRemove = onRemove, onMove = onMove, onClear = onClear,
                 onSaveAsPlaylist = onSaveAsPlaylist, onOpenMix = onOpenMix, editable = editable, onUndo = onUndo,
-                onClose = onClose, onLockChange = { locked = it }, autoplayFrom = autoplayFrom, smartPicks = smartPicks,
+                onClose = onClose, onLockChange = { locked = it }, autoplayFrom = autoplayFrom, smartPicks = smartPicks, heard = heard,
                 modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 880.dp).fillMaxSize()
                     .windowInsetsPadding(WindowInsets.systemBars).padding(horizontal = 16.dp),
             )
@@ -167,8 +168,11 @@ fun QueueContent(
     onUndo: (() -> Unit)? = null,
     autoplayFrom: Int = -1,
     smartPicks: Set<String> = emptySet(),
+    // the playing song as the mini player names it: a station's shows the song it announces
+    heard: Song? = null,
 ) {
     val current = queue.getOrNull(currentIndex)
+    val named = heard?.takeIf { it.id == current?.id } ?: current
     val startIdx = (currentIndex + 1).coerceAtLeast(0)
     // index math instead of queue-sized lists so long queues don't allocate per recomposition
     val upcomingCount = (queue.size - startIdx).coerceAtLeast(0)
@@ -233,7 +237,7 @@ fun QueueContent(
                     Spacer(Modifier.width(8.dp))
                     Text(if (editable) appString(R.string.text_open_mix_studio_9ddf16) else appString(R.string.text_edit_mix_in_studio_5e8df8))
                 }
-                if (current != null) {
+                if (current != null && named != null) {
                     Row(
                         Modifier.fillMaxWidth().then(if (glass) Modifier.padding(vertical = 8.dp).glassCard(MaterialTheme.shapes.medium, accent).padding(10.dp)
                             else Modifier.padding(vertical = 14.dp)),
@@ -244,8 +248,8 @@ fun QueueContent(
                         Column(Modifier.weight(1f)) {
                             Eyebrow(appString(R.string.text_now_playing_586fa7), accent)
                             Spacer(Modifier.height(2.dp))
-                            Text(current.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(current.artist, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(named.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(named.artist, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         PlayingBars(accent, Modifier.padding(end = 4.dp).size(22.dp), animated = isPlaying)
                     }

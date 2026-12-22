@@ -150,6 +150,7 @@ import com.aurora.music.ui.whatsnew.WhatsNewTour
 import com.aurora.music.viewmodel.AuthViewModel
 import com.aurora.music.viewmodel.DetailViewModel
 import com.aurora.music.viewmodel.HomeViewModel
+import com.aurora.music.viewmodel.shown
 import com.aurora.music.data.current
 import com.aurora.music.ui.screens.library.playlistCountLabel
 import com.aurora.music.viewmodel.LibraryViewModel
@@ -753,6 +754,7 @@ fun AuroraApp() {
                 editable = !playerState.isMix,
                 autoplayFrom = playerState.autoplayFrom,
                 smartPicks = playerState.smartPicks,
+                heard = playerState.shown,
                 showTitle = false,
                 showActions = false,
                 modifier = modifier.padding(horizontal = 4.dp),
@@ -2077,6 +2079,7 @@ fun AuroraApp() {
                     shown = showQueue,
                     autoplayFrom = playerState.autoplayFrom,
                     smartPicks = playerState.smartPicks,
+                    heard = playerState.shown,
                 )
             }
             }
