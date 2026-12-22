@@ -68,7 +68,8 @@ import java.util.Date
 
 private sealed interface ImportPhase {
     data object Idle : ImportPhase
-    data class Reading(val progress: HistoryScanProgress?) : ImportPhase
+    // each reading reports into its own card, so a cancelled one can't bring it back
+    class Reading : ImportPhase { var progress by mutableStateOf<HistoryScanProgress?>(null) }
     data class Ready(val preview: HistoryImportPreview) : ImportPhase
     data object Saving : ImportPhase
 }
@@ -88,18 +89,22 @@ fun HistoryImportScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isEmpty()) return@rememberLauncherForActivityResult
-        phase = ImportPhase.Reading(null)
+        val reading = ImportPhase.Reading()
+        job?.cancel()
+        phase = reading
         job = scope.launch {
-            try {
-                val sources = uris.map { uri -> source(context, uri) }
-                val preview = importer.scan(sources) { phase = ImportPhase.Reading(it) }
-                phase = ImportPhase.Ready(preview)
+            val preview = try {
+                importer.scan(uris.map { uri -> source(context, uri) }) { reading.progress = it }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                phase = ImportPhase.Idle
-                toast(appString(R.string.history_import_unreadable))
+                null
+            } catch (_: OutOfMemoryError) {
+                null
             }
+            if (phase !== reading) return@launch
+            phase = preview?.let(ImportPhase::Ready) ?: ImportPhase.Idle
+            if (preview == null) toast(appString(R.string.history_import_unreadable))
         }
     }
 
@@ -121,9 +126,15 @@ fun HistoryImportScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
                             is ImportPhase.Ready -> PreviewBlock(current.preview, insights.enabled, onCancel = { phase = ImportPhase.Idle }) {
                                 phase = ImportPhase.Saving
                                 scope.launch {
-                                    val added = runCatching { importer.commit(current.preview) }
+                                    val result = try {
+                                        appPlural(R.plurals.history_import_plays, importer.commit(current.preview))
+                                    } catch (e: CancellationException) {
+                                        throw e
+                                    } catch (_: Exception) {
+                                        appString(R.string.history_import_unreadable)
+                                    }
                                     phase = ImportPhase.Idle
-                                    toast(added.fold({ appPlural(R.plurals.history_import_plays, it) }, { appString(R.string.history_import_unreadable) }))
+                                    toast(result)
                                 }
                             }
                         }
@@ -160,8 +171,15 @@ fun HistoryImportScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
                 TextButton(onClick = {
                     undoing = null
                     scope.launch {
-                        runCatching { importer.undo(record.origin) }
-                        toast(appString(R.string.history_import_undone))
+                        val result = try {
+                            importer.undo(record.origin)
+                            R.string.history_import_undone
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            R.string.storage_clear_failed
+                        }
+                        toast(appString(result))
                     }
                 }) { Text(appString(R.string.history_import_undo), color = MaterialTheme.colorScheme.error) }
             },

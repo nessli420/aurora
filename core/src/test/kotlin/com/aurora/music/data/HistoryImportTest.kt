@@ -1,17 +1,24 @@
 package com.aurora.music.data
 
 import com.aurora.music.model.Song
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import java.lang.reflect.Proxy
 import java.nio.file.Files
@@ -355,6 +362,65 @@ class HistoryImportTest {
         assertTrue(details.rows.isEmpty())
     }
 
+    @Test fun anImportThatWasLeftHalfwayStillReachesTheDetails() = runBlocking {
+        val store = PlayHistoryStore(root)
+        val added = CompletableDeferred<Unit>()
+        val leave = CompletableDeferred<Unit>()
+        val details = FakeDetails { added.complete(Unit); leave.await() }
+        var refreshed = 0
+        val importer = HistoryImporter(store, MusicRepository({ null }, DownloadManager(root, { it }, { null })), { details }, { true }, { refreshed++ })
+        val preview = plan(read("spotify-extended/Streaming_History_Audio_2019-2024_0.json"))
+        var answer = -1
+        val page = launch(Dispatchers.Default) { answer = importer.commit(preview) }
+        added.await()
+        page.cancel()
+        leave.complete(Unit)
+        page.join()
+        assertEquals(7, store.snapshot().size)
+        assertEquals(7, details.rows.size)
+        assertEquals(7, answer)
+        assertEquals(1, refreshed)
+    }
+
+    @Test fun aCancelledImportStopsReadingAndReportingAtOnce() = runBlocking {
+        val row = "{\"ts\":\"2024-03-01T21:07:42Z\",\"ms_played\":1000,\"master_metadata_track_name\":\"A\",\"master_metadata_album_artist_name\":\"B\"},".toByteArray()
+        val endless = object : InputStream() {
+            private var sent = -1
+            override fun read(): Int { sent++; return if (sent == 0) '['.code else row[(sent - 1) % row.size].toInt() }
+        }
+        val started = CompletableDeferred<Unit>()
+        var reports = 0
+        val reading = async(Dispatchers.IO) {
+            HistoryExports.read(listOf(ExportSource("Streaming_History_Audio.json") { endless })) { reports++; started.complete(Unit) }
+        }
+        started.await()
+        reading.cancel()
+        withTimeout(5_000) { reading.join() }
+        val before = reports
+        Thread.sleep(300)
+        assertEquals(before, reports)
+    }
+
+    @Test fun filesThatNeverEndARowOrUnpackIntoTooMuchAreRefused() {
+        fun endless(start: String) = object : InputStream() {
+            private var at = 0
+            override fun read(): Int = if (at < start.length) start[at++].code else 'x'.code
+            override fun read(b: ByteArray, off: Int, len: Int): Int { for (i in 0 until len) b[off + i] = read().toByte(); return len }
+        }
+        assertThrows(IOException::class.java) { HistoryExports.readAll(listOf("plays.csv" to { endless("Song Name,\"") })) }
+        assertThrows(IOException::class.java) { HistoryExports.readAll(listOf("plays.html" to { endless("<div class=\"outer-cell") })) }
+        val csv = "Date Played,Hours,Track Description\n" + "20240401,18,A - B\n".repeat(50_000)
+        val zip = ByteArrayOutputStream().also { out ->
+            ZipOutputStream(out).use { z ->
+                // pictures and videos of a takeout may be as large as they like
+                z.putNextEntry(ZipEntry("video.mp4")); z.write(ByteArray(3_000_000)); z.closeEntry()
+                z.putNextEntry(ZipEntry("plays.csv")); z.write(csv.toByteArray()); z.closeEntry()
+            }
+        }.toByteArray()
+        HistoryExports.readAll(listOf("export.zip" to { ByteArrayInputStream(zip) as InputStream }), maxText = csv.length.toLong())
+        assertThrows(IOException::class.java) { HistoryExports.readAll(listOf("export.zip" to { ByteArrayInputStream(zip) as InputStream }), maxText = csv.length - 1L) }
+    }
+
     private class Shelf(val songs: List<Song>, val stuckFrom: Int = Int.MAX_VALUE) : MediaBackend by (Proxy.newProxyInstance(MediaBackend::class.java.classLoader,
         arrayOf(MediaBackend::class.java)) { _, method, _ -> throw UnsupportedOperationException(method.name) } as MediaBackend) {
         override val session = Session("https://shelf.invalid", "shelf", "salt", "token", ServerType.SUBSONIC, "user-shelf")
@@ -422,11 +488,11 @@ class HistoryImportTest {
         assertTrue(read.plays[0].artist === read.plays[300].artist)
     }
 
-    private class FakeDetails : DetailedListeningRepository {
+    private class FakeDetails(private val importing: suspend () -> Unit = {}) : DetailedListeningRepository {
         val rows = LinkedHashMap<String, DetailedPlay>()
         override fun save(play: DetailedPlay) { rows[play.id] = play }
         override suspend fun summary() = InsightsSummary(rows.size)
-        override suspend fun importHistory(events: List<PlayEvent>): Int = events.mapNotNull { it.toImportedPlay("android") }.onEach { rows[it.id] = it }.size
+        override suspend fun importHistory(events: List<PlayEvent>): Int = importing().let { events }.mapNotNull { it.toImportedPlay("android") }.onEach { rows[it.id] = it }.size
         override suspend fun removeHistory(events: List<PlayEvent>) { events.forEach { rows.remove(it.importedPlayId) } }
         override suspend fun clear() = rows.clear()
         override suspend fun plays(from: Long, to: Long) = rows.values.filter { it.startedAt in from until to }

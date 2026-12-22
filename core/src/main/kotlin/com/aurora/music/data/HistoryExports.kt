@@ -6,10 +6,12 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.google.gson.stream.JsonReader
 import com.google.gson.stream.JsonToken
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import java.io.BufferedInputStream
 import java.io.FilterInputStream
+import java.io.IOException
 import java.io.InputStream
 import java.io.InputStreamReader
 import java.io.Reader
@@ -27,19 +29,23 @@ class ExportRead(val plays: List<ExportedPlay>, val skipped: Map<ImportSkip, Int
 object HistoryExports {
     private const val MAX_DEPTH = 3
     private const val PROGRESS_EVERY_NS = 150_000_000L
+    // far more than any real export holds, so a damaged or hostile file ends in an error and not in full memory
+    private const val MAX_TEXT = 4L shl 30
+    internal const val MAX_ROW = 1 shl 20
 
     suspend fun read(sources: List<ExportSource>, progress: (HistoryScanProgress) -> Unit = {}): ExportRead {
-        val c = Collector(sources.sumOf { it.size ?: 0L }, progress)
+        val context = currentCoroutineContext()
+        val c = Collector(sources.sumOf { it.size ?: 0L }, progress, MAX_TEXT) { context.ensureActive() }
         for (source in sources) {
-            currentCoroutineContext().ensureActive()
+            context.ensureActive()
             source.open().use { raw -> readAny(source.name, Counting(raw, c), c, 0) }
         }
-        c.report(force = true)
+        c.done()
         return c.finish()
     }
 
-    fun readAll(files: List<Pair<String, () -> InputStream>>): ExportRead {
-        val c = Collector(0L) {}
+    fun readAll(files: List<Pair<String, () -> InputStream>>, maxText: Long = MAX_TEXT): ExportRead {
+        val c = Collector(0L, {}, maxText) {}
         files.forEach { (name, open) -> open().use { readAny(name, it, c, 0) } }
         return c.finish()
     }
@@ -54,9 +60,9 @@ object HistoryExports {
         when {
             base.startsWith("._") || "__macosx/" in lower -> Unit
             head.size >= 2 && head[0] == 'P'.code.toByte() && head[1] == 'K'.code.toByte() -> if (depth < MAX_DEPTH) readZip(stream, c, depth + 1)
-            lower.endsWith(".json") -> readJson(name, stream, c)
-            lower.endsWith(".csv") -> readCsv(name, stream, c)
-            lower.endsWith(".html") || lower.endsWith(".htm") -> readHtml(name, stream, c)
+            lower.endsWith(".json") -> readJson(name, Unpacked(stream, c), c)
+            lower.endsWith(".csv") -> readCsv(name, Unpacked(stream, c), c)
+            lower.endsWith(".html") || lower.endsWith(".htm") -> readHtml(name, Unpacked(stream, c), c)
         }
     }
 
@@ -72,7 +78,8 @@ object HistoryExports {
     // spotify's, apple's and google's json files are arrays of small objects; any other file is left alone
     private fun readJson(name: String, input: InputStream, c: Collector) {
         val reader = JsonReader(InputStreamReader(input, Charsets.UTF_8))
-        if (runCatching { reader.peek() }.getOrNull() != JsonToken.BEGIN_ARRAY) return
+        val first = try { reader.peek() } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
+        if (first != JsonToken.BEGIN_ARRAY) return
         reader.beginArray()
         val video = "streaming_history_video" in name.lowercase(Locale.ROOT)
         var kind: JsonKind? = null
@@ -263,13 +270,15 @@ object HistoryExports {
     private fun JsonObject.long(key: String): Long? = get(key)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asLong
     private fun JsonObject.bool(key: String): Boolean? = get(key)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }?.asBoolean
 
-    private class Collector(val total: Long, val progress: (HistoryScanProgress) -> Unit) {
+    // check throws once the import was cancelled
+    private class Collector(val total: Long, val progress: (HistoryScanProgress) -> Unit, val maxText: Long, val check: () -> Unit) {
         val plays = ArrayList<ExportedPlay>()
         val skipped = EnumMap<ImportSkip, Int>(ImportSkip::class.java)
         val files = ArrayList<String>()
         val apple = AppleArtists()
         val worded = ArrayList<ExportedPlay>()
         var bytes = 0L
+        private var unpacked = 0L
         private var rows = 0
         private var last = 0L
         private val strings = HashMap<String, String>()
@@ -279,11 +288,24 @@ object HistoryExports {
         fun play(p: ExportedPlay) { plays += p }
         fun skip(reason: ImportSkip) { skipped.merge(reason, 1, Int::plus) }
 
-        fun report(force: Boolean = false) {
+        fun unpacked(count: Int) {
+            unpacked += count
+            if (unpacked > maxText) throw IOException("the files unpack into more than $maxText bytes")
+            check()
+        }
+
+        private fun report() {
             val now = System.nanoTime()
-            if (!force && now - last < PROGRESS_EVERY_NS) return
+            if (now - last < PROGRESS_EVERY_NS) return
             last = now
+            check()
             progress(HistoryScanProgress(bytes, total, rows))
+        }
+
+        // the library may still be loading, for which there is no measure
+        fun done() {
+            check()
+            progress(HistoryScanProgress(bytes, 0, rows))
         }
 
         fun finish(): ExportRead {
@@ -314,8 +336,14 @@ object HistoryExports {
     private const val JOIN_GAP_MS = 6 * 3_600_000L
 
     private class Counting(input: InputStream, private val c: Collector) : FilterInputStream(input) {
-        override fun read(): Int = super.read().also { if (it >= 0) c.bytes++ }
-        override fun read(b: ByteArray, off: Int, len: Int): Int = super.read(b, off, len).also { if (it > 0) c.bytes += it }
+        override fun read(): Int = super.read().also { c.check(); if (it >= 0) c.bytes++ }
+        override fun read(b: ByteArray, off: Int, len: Int): Int = super.read(b, off, len).also { c.check(); if (it > 0) c.bytes += it }
+    }
+
+    // what the parsers get, unlike the videos and pictures a takeout holds as well
+    private class Unpacked(input: InputStream, private val c: Collector) : FilterInputStream(input) {
+        override fun read(): Int = super.read().also { if (it >= 0) c.unpacked(1) }
+        override fun read(b: ByteArray, off: Int, len: Int): Int = super.read(b, off, len).also { if (it > 0) c.unpacked(it) }
     }
 
     // rfc 4180: quoted fields may hold commas, doubled quotes and line breaks
@@ -328,16 +356,16 @@ object HistoryExports {
             val fields = ArrayList<String>()
             val field = StringBuilder()
             var quoted = false
-            var any = false
+            var length = 0
             while (true) {
                 val ch = input.read()
                 if (ch < 0) {
                     done = true
-                    if (!any) return null
+                    if (length == 0) return null
                     fields += field.toString()
                     return fields
                 }
-                any = true
+                if (++length > MAX_ROW) throw IOException("a row without an end")
                 val c = ch.toChar()
                 if (quoted) {
                     if (c == '"') {
@@ -403,6 +431,7 @@ internal object YouTubeHtml {
                 start = next
             }
             pending.delete(0, start)
+            if (pending.length > HistoryExports.MAX_ROW) throw IOException("an entry without an end")
         }
         if (pending.startsWith(CELL)) onCell(pending.toString())
     }

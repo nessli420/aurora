@@ -4,6 +4,7 @@ import com.aurora.music.model.Song
 import com.aurora.music.util.TrackMatch
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withTimeoutOrNull
@@ -203,14 +204,16 @@ object HistoryImports {
         withContext(Dispatchers.Default) { plan(read.plays, read.skipped, read.files, history(), songs, importedAt) }
     }
 
-    suspend fun commit(preview: HistoryImportPreview, store: PlayHistoryStore, details: DetailedListeningRepository?): Int {
-        val added = withContext(Dispatchers.Default) { store.addImported(preview.plays) }
-        if (details != null && added.isNotEmpty()) details.importHistory(added)
-        return added.size
-    }
+    // both steps or none: whoever cancels halfway must not leave plays the detailed statistics never hear of
+    suspend fun commit(preview: HistoryImportPreview, store: PlayHistoryStore, details: DetailedListeningRepository?): Int =
+        withContext(NonCancellable + Dispatchers.Default) {
+            val added = store.addImported(preview.plays)
+            if (details != null && added.isNotEmpty()) details.importHistory(added)
+            added.size
+        }
 
     suspend fun undo(origin: String, store: PlayHistoryStore, details: DetailedListeningRepository?): Int =
-        withContext(Dispatchers.Default) {
+        withContext(NonCancellable + Dispatchers.Default) {
             val removed = store.removeImport(origin)
             if (details != null && removed.isNotEmpty()) {
                 // earlier versions could import one play twice, and the copy that stays needs its details
@@ -304,10 +307,14 @@ class HistoryImporter(
         HistoryImports.scan(sources, store::snapshot, { songs.await() }, clock(), progress)
     }
 
-    suspend fun commit(preview: HistoryImportPreview): Int =
+    // both go on when the page that asked is left, so its answer is always the real one
+    suspend fun commit(preview: HistoryImportPreview): Int = withContext(NonCancellable) {
         HistoryImports.commit(preview, store, if (detailsOn()) details() else null).also { if (it > 0) changed() }
+    }
 
-    suspend fun undo(origin: String): Int = HistoryImports.undo(origin, store, details()).also { if (it > 0) changed() }
+    suspend fun undo(origin: String): Int = withContext(NonCancellable) {
+        HistoryImports.undo(origin, store, details()).also { if (it > 0) changed() }
+    }
 
     private suspend fun liked(): List<Song> = try {
         withTimeoutOrNull(60_000) { repository.starredSongs() }.orEmpty()
