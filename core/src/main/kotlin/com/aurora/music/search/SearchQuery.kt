@@ -1,6 +1,7 @@
 package com.aurora.music.search
 
 import com.aurora.music.data.SearchResults
+import com.aurora.music.model.Album
 import com.aurora.music.model.Song
 
 // the filters picked beside the search field; the same can be typed as year:, length: and lyrics:
@@ -32,12 +33,16 @@ class SearchQuery private constructor(
     // as a name is filed, so one typed the way it is written counts as exact
     internal val typed: String = SearchText.words(text).joinToString(" ")
 
-    fun fits(song: Song, year: Int = song.year): Boolean = (years == null || year in years) && (seconds == null || song.durationSec in seconds)
+    // unknown is stored as 0, which is no year before 1950 and no length under three minutes
+    fun fits(song: Song, year: Int = song.year): Boolean = inYears(year) && (seconds == null || song.durationSec > 0 && song.durationSec in seconds)
+    // albums have no length to go by
+    fun fits(album: Album): Boolean = seconds == null && inYears(album.year)
+    private fun inYears(year: Int) = years == null || year > 0 && year in years
 
     // drops what is outside the year and length asked for; an unknown one can't be vouched for, so it goes too unless [trustYears]
     fun narrow(r: SearchResults, trustYears: Boolean = false): SearchResults = if (!narrows) r else SearchResults(
-        songs = r.songs.filter { fits(it, if (trustYears && it.year == 0) years?.first ?: 0 else it.year) },
-        albums = if (seconds != null) emptyList() else r.albums.filter { years == null || it.year in years || trustYears && it.year == 0 },
+        songs = r.songs.filter { fits(it, if (trustYears && it.year == 0) years?.last ?: 0 else it.year) },
+        albums = r.albums.filter { fits(if (trustYears && it.year == 0) it.copy(year = years?.last ?: 0) else it) },
         lyricLines = r.lyricLines,
     )
 

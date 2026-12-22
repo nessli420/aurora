@@ -154,6 +154,15 @@ class SearchIndexTest {
         assertTrue(index.titles("방턴소년단").isEmpty())
     }
 
+    @Test fun unknownYearsAndLengthsPassNoFilter() {
+        val index = SearchIndex(listOf(song("Undated"), song("Old", year = 1948), song("Unmeasured", seconds = 0), song("Short", seconds = 90)),
+            listOf(album("Undated Album"), album("Old Album", year = 1948)))
+        val old = index.search(SearchQuery.parse("year:<1950"))
+        assertEquals(listOf("Old"), old.songs.map { it.title })
+        assertEquals(listOf("Old Album"), old.albums.map { it.title })
+        assertEquals(listOf("Short"), index.titles("length:<3"))
+    }
+
     @Test fun anApostropheIsNothingToSearchFor() {
         assertTrue(library.titles("'").isEmpty())
         assertEquals(listOf("Thunderstruck"), library.titles("' year:1990"))

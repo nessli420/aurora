@@ -309,7 +309,7 @@ class MusicRepository(
     private fun offlineAlbums(view: String? = null): List<Album> = offlineSongs(view).filter { it.albumId.isNotBlank() }
         .groupBy { it.playbackSource?.providerId to it.albumId }.map { (_, songs) ->
             val first = songs.first()
-            Album(first.playbackSource?.albumId ?: first.albumId, first.album, first.artist, first.artworkUrl, 0, songs.size,
+            Album(first.playbackSource?.albumId ?: first.albumId, first.album, first.artist, first.artworkUrl, songs.maxOf { it.year }, songs.size,
                 durationSec = songs.sumOf { it.durationSec })
         }.sortedBy { it.title }
 
@@ -380,7 +380,7 @@ class MusicRepository(
         .groupBy { it.albumId }
         .map { (albumId, songs) ->
             val first = songs.first()
-            Album(id = albumId, title = first.album.ifBlank { "Album" }, artist = first.artist, artworkUrl = first.toSong(downloadManager.fileUri).artworkUrl, year = 0, songCount = songs.size, durationSec = songs.sumOf { it.durationSec })
+            Album(id = albumId, title = first.album.ifBlank { "Album" }, artist = first.artist, artworkUrl = first.toSong(downloadManager.fileUri).artworkUrl, year = songs.maxOf { it.year }, songCount = songs.size, durationSec = songs.sumOf { it.durationSec })
         }
         .sortedBy { it.title }
 

@@ -1,6 +1,7 @@
 package com.aurora.music.search
 
 import com.aurora.music.data.SearchResults
+import com.aurora.music.model.Album
 import com.aurora.music.model.Song
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -88,6 +89,18 @@ class SearchQueryTest {
         assertEquals(listOf("a"), q.narrow(SearchResults(songs)).songs.map { it.id })
         assertEquals(listOf("a", "b"), q.narrow(SearchResults(songs), trustYears = true).songs.map { it.id })
         assertTrue(SearchQuery.parse("x").narrow(SearchResults(songs)).songs.size == 3)
+    }
+
+    @Test fun lessThanDoesNotTakeWhatIsUnknown() {
+        val songs = listOf(Song("undated", "A", "", "", "", 200), Song("unmeasured", "B", "", "", "", 0, year = 1970), Song("fits", "C", "", "", "", 100, year = 1970))
+        val albums = listOf(Album("undated", "A", "", "", 0, 1), Album("fits", "C", "", "", 1970, 1))
+        val before = SearchQuery.parse("year:<1980")
+        assertEquals(listOf("unmeasured", "fits"), before.narrow(SearchResults(songs, albums)).songs.map { it.id })
+        assertEquals(listOf("fits"), before.narrow(SearchResults(songs, albums)).albums.map { it.id })
+        // spotify was asked for the years itself
+        assertEquals(listOf("undated", "unmeasured", "fits"), before.narrow(SearchResults(songs, albums), trustYears = true).songs.map { it.id })
+        assertEquals(2, before.narrow(SearchResults(songs, albums), trustYears = true).albums.size)
+        assertEquals(listOf("fits"), SearchQuery.parse("length:<3").narrow(SearchResults(songs)).songs.map { it.id })
     }
 
     @Test fun signsAloneAreNothingTyped() {

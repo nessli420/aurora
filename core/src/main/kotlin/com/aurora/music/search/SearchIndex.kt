@@ -227,7 +227,7 @@ class SearchIndex(val songs: List<Song>, val albums: List<Album>, val artists: L
     }
 
     private fun rankedAlbums(query: SearchQuery, enough: Int): List<Ranked<Album>> {
-        val accepts = { i: Int -> query.years == null || albums[i].year in query.years }
+        val accepts = { i: Int -> query.fits(albums[i]) }
         if (query.terms.isEmpty()) return albums.indices.filter(accepts).map { Ranked(albums[it], 0f) }
         return albumWords.search(query.terms, query.typed, accepts, { i, term -> term.years?.contains(albums[i].year) == true }, enough)
             .map { Ranked(albums[it.item], it.score) }

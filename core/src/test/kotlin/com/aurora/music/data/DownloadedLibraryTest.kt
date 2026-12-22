@@ -99,6 +99,15 @@ class DownloadedLibraryTest {
         assertEquals(listOf("alpha", "zulu"), repo.songsPage(0, 10).map { it.id })
     }
 
+    @Test fun offlineAlbumsKeepTheYearOfTheirSongs() = runBlocking {
+        val dir = folder.newFolder()
+        val tracks = listOf(entry("one", "record", dir), entry("two", "record", dir).copy(year = 1994), entry("three", "undated", dir))
+        File(dir, "index.json").writeText(Gson().toJson(tracks))
+        val repo = MusicRepository({ null }, DownloadManager(dir, { it }, { null }), offlineProvider = { true })
+        assertEquals(mapOf("record" to 1994, "undated" to 0), repo.allAlbums().associate { it.id to it.year })
+        assertEquals(1994, repo.search("album record").albums.single().year)
+    }
+
     @Test fun individuallyDownloadedSubsonicTracksFollowDiscAndTrackNumbers() = runBlocking {
         MockWebServer().use { server ->
             val trackList = listOf(Triple("Zulu", 1, 1), Triple("Middle", 1, 2), Triple("Alpha", 2, 1))
