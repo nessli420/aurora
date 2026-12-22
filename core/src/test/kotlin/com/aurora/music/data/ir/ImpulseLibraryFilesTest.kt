@@ -199,6 +199,33 @@ class ImpulseLibraryFilesTest {
         assertTrue(ImpulseLibraryFiles.preview(validated, true).isFailure)
     }
 
+    @Test fun minimumPhaseCopyFromAnotherMachineIsAcceptedDespiteItsLastBits() {
+        val random = kotlin.random.Random(3)
+        val source = floats(FloatArray(256) { (random.nextFloat() - .5f) * (256 - it) / 256 }, 1)
+        for (normalization in ImpulseNormalization.entries) {
+            val copy = ImpulseLibraryFiles.prepare(imported(source), File(folder.root, "$normalization.wav"),
+                ImpulsePreparation(0, 256, normalization, minimumPhase = true)).getOrThrow()
+            val samples = ImpulseResponse.loadWavResult(File(copy.prepared!!.path)).getOrThrow().preciseLeft
+            val loudest = samples.indices.maxBy { kotlin.math.abs(samples[it]) }
+            fun changed(index: Int, change: (Float) -> Float): ImpulseLibraryEntry {
+                val file = folder.newFile()
+                val bytes = File(copy.prepared.path).readBytes()
+                val data = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+                val at = bytes.size - samples.size * 4 + index * 4
+                assertEquals(samples[index].toFloat(), data.getFloat(at), 0f)
+                data.putFloat(at, change(data.getFloat(at)))
+                file.writeBytes(bytes)
+                val peak = ImpulseResponse.loadWavResult(file).getOrThrow().preciseLeft.maxOf { kotlin.math.abs(it) }
+                return copy.copy(prepared = copy.prepared.copy(path = file.canonicalPath,
+                    sha256 = java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) },
+                    metadata = copy.prepared.metadata.copy(peak = peak)))
+            }
+            for (index in listOf(loudest, 100)) ImpulseLibraryFiles.validateAsset(changed(index, Math::nextUp), true).getOrThrow()
+            assertEquals("The prepared copy does not match its source and trim.",
+                ImpulseLibraryFiles.validateAsset(changed(100) { it + .001f }, true).exceptionOrNull()?.message)
+        }
+    }
+
     @Test fun waveformBinsRetainExtremaAndCoverEverySample() {
         val source = floats(floatArrayOf(.1f, -.2f, .3f, -.4f, .5f), 1)
         val entry = imported(source)

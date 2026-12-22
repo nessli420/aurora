@@ -107,8 +107,7 @@ class BandlimitedResampler(val sourceRate: Int, val targetRate: Int, private val
                 require(it.size <= PrecisionConvolver.MAX_IR_FRAMES) { "Impulse response is too long at the selected rate." }
             }
             val padding = impulsePadding(sourceRate, targetRate)
-            val frames = ((source.size + 2L * padding) * targetRate.toDouble() / sourceRate).roundToLong()
-            require(frames <= PrecisionConvolver.MAX_IR_FRAMES) { "Impulse response is too long at the selected rate." }
+            require(impulseFrames(source.size, sourceRate, targetRate) <= PrecisionConvolver.MAX_IR_FRAMES) { "Impulse response is too long at the selected rate." }
             val padded = DoubleArray(source.size + 2 * padding)
             source.copyInto(padded, padding)
             val result = resample(padded, sourceRate, targetRate)
@@ -119,6 +118,10 @@ class BandlimitedResampler(val sourceRate: Int, val targetRate: Int, private val
             }
             return result
         }
+
+        /** the length [resampleImpulse] gives an impulse, padding included. */
+        fun impulseFrames(frames: Int, sourceRate: Int, targetRate: Int): Long =
+            ((frames + 2L * impulsePadding(sourceRate, targetRate)) * targetRate.toDouble() / sourceRate).roundToLong()
 
         fun impulsePadding(sourceRate: Int, targetRate: Int): Int {
             if (sourceRate == targetRate) return 0

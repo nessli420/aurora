@@ -10,7 +10,6 @@ import java.nio.ByteOrder
 import java.security.MessageDigest
 import java.util.UUID
 import kotlin.math.abs
-import kotlin.math.roundToLong
 
 object ImpulseLibraryFiles {
     const val NORMALIZED_PEAK = 0.8912509381337456
@@ -58,8 +57,7 @@ object ImpulseLibraryFiles {
         ImpulseLibraryCodec.validateMetadata(metadata)
         require(targetSampleRate in 8_000..768_000) { "Invalid output sample rate." }
         require(blockSize in 16..4096 && blockSize and (blockSize - 1) == 0) { "Invalid convolution block size." }
-        val padding = BandlimitedResampler.impulsePadding(metadata.sampleRate, targetSampleRate)
-        val frames = ((metadata.frames + 2L * padding) * targetSampleRate.toDouble() / metadata.sampleRate).roundToLong().coerceAtLeast(1)
+        val frames = BandlimitedResampler.impulseFrames(metadata.frames, metadata.sampleRate, targetSampleRate).coerceAtLeast(1)
         val partitions = ((frames + blockSize - 1) / blockSize).toInt()
         val paths = if (metadata.channels == 4) 4 else 2
         return ImpulseResourceEstimate(targetSampleRate, frames, frames <= ImpulseLibraryCodec.MAX_PREPARED_FRAMES,
@@ -81,9 +79,12 @@ object ImpulseLibraryFiles {
         require(loaded.metadata == expectedMetadata) { "Impulse metadata does not match its file." }
         if (variant != null) {
             val expected = preparedSamples(selected(entry, false), variant.preparation)
-            require(expected.metadata == loaded.metadata && expected.delayFrames == loaded.impulse.alignmentFrames && expected.channels.zip(loaded.impulse.matrixChannels()).all {
-                (a, b) -> a.contentEquals(b)
-            }) { "The prepared copy does not match its source and trim." }
+            // minimum phase goes through ln, exp, sin and cos, whose last bits differ between a phone and a computer
+            val tolerance = if (variant.preparation.minimumPhase) loaded.metadata.peak * 1e-6 else 0.0
+            require(abs(expected.metadata.peak - loaded.metadata.peak) <= tolerance && expected.metadata.copy(peak = loaded.metadata.peak) == loaded.metadata &&
+                expected.delayFrames == loaded.impulse.alignmentFrames && expected.channels.zip(loaded.impulse.matrixChannels()).all { (a, b) ->
+                    a.size == b.size && a.indices.all { abs(a[it] - b[it]) <= tolerance }
+                }) { "The prepared copy does not match its source and trim." }
         }
         return loaded
     }
