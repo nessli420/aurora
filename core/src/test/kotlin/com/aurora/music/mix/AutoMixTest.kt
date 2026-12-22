@@ -46,6 +46,29 @@ class AutoMixTest {
         val incoming = (next.cueInSec - b.beatOffset) * b.bpm / 60
         return max(abs(outgoing - round(outgoing)), abs(incoming - round(incoming)))
     }
+    private fun exact(bpm: Float) = analysis(bpm).copy(lastBeat = (.12 + floor(179 * bpm / 60) * 60 / bpm).toFloat())
+    @Test fun aSongAtHalfOrTwiceTheTempoIsMatchedToo() {
+        val songs = listOf(song("a"), song("b"))
+        for ((first, second) in listOf(140f to 71f, 64f to 126f)) {
+            val data = mapOf("a" to exact(first), "b" to exact(second))
+            val clip = AutoMixPlanner.plan("Half", songs, data).clips[1]
+            assertEquals(if (first > second) first / 2 / second else first * 2 / second, clip.speed, .001f)
+            assertTrue(clip.transitionNote, clip.transitionNote.contains("tempo matched"))
+            assertTrue(apart(AutoMixPlanner.plan("Half", songs, data), data) < .01f)
+        }
+        val other = mapOf("a" to exact(120f), "b" to exact(90f))
+        assertEquals(1f, AutoMixPlanner.plan("Other", songs, other).clips[1].speed, 0f)
+    }
+    @Test fun halfTheTempoFromAnEarlierVersionIsNoMatch() {
+        val songs = listOf(song("a"), song("b"))
+        for ((first, second) in listOf(analysis(61.2f) to analysis(125f), analysis(61.2f) to exact(125f), exact(125f) to analysis(61.2f))) {
+            val clip = AutoMixPlanner.plan("Rough", songs, mapOf("a" to first, "b" to second)).clips[1]
+            assertEquals("Short smooth fade · different tempos", clip.transitionNote)
+            assertEquals(1f, clip.speed, 0f)
+        }
+        val alike = AutoMixPlanner.plan("Alike", songs, mapOf("a" to analysis(124f), "b" to exact(126f))).clips[1]
+        assertEquals(124f / 126, alike.speed, .001f)
+    }
     @Test fun aTransitionCutShortStillStartsOnTheBeat() {
         val short = listOf(song("a"), song("b")).map { it.copy(durationSec = 20) }
         val data = short.associate { it.id to analysis(100f).copy(seconds = 20f, audibleEnd = 20f, lastBeat = 19.77f) }

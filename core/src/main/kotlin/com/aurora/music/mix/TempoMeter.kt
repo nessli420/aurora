@@ -18,6 +18,9 @@ object TempoMeter {
     private const val WINDOW_SEC = 12.0
     private const val HOP_SEC = 3.0
 
+    /** The pace at which a song of [bpm] goes along with one of [other], beat on beat or with every second beat. */
+    fun pace(bpm: Float, other: Float): Float = (other / bpm).let { same -> listOf(same, same / 2, same * 2).minBy { abs(ln(it)) } }
+
     fun measure(loudness: List<Float>, sliceSec: Double): Tempo {
         if (loudness.size * sliceSec < 10) return Tempo(0f, 0f)
         val mean = loudness.average().coerceAtLeast(1e-9)

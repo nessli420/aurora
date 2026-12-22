@@ -242,7 +242,7 @@ class MixViewModel(app: Application) : AndroidViewModel(app) {
         val previous = state.value.project.clips.getOrNull(index - 1) ?: return
         val bpm = state.value.analyses[clip.song.id]?.bpm ?: return
         val reference = state.value.analyses[previous.song.id]?.bpm ?: return
-        if (bpm > 0 && reference > 0) updateClip(clip.copy(speed = (reference * previous.speed / bpm).coerceIn(0.5f, 2f)))
+        if (bpm > 0 && reference > 0) updateClip(clip.copy(speed = TempoMeter.pace(bpm, reference * previous.speed).coerceIn(0.5f, 2f)))
     }
     fun alignTransition(clip: MixClip, bars: Int) {
         val index = state.value.project.clips.indexOfFirst { it.id == clip.id }

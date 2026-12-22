@@ -19,7 +19,12 @@ object AutoMixPlanner {
             val out = (a?.audibleEnd ?: duration).coerceIn(max(cue + .1f, duration - 12), duration)
             var speed = 1f
             val reliable = a != null && b != null && a.bpm > 0 && b.bpm > 0 && a.confidence >= .15f && b.confidence >= .15f
-            val ratio = if (reliable) b!!.bpm * previous!!.speed / a!!.bpm else 1f
+            val ratio = when {
+                !reliable -> 1f
+                // twice the tempo often only means that an earlier version got one of them wrong, and their beats would never meet
+                a!!.rough || b!!.rough -> b!!.bpm * previous!!.speed / a.bpm
+                else -> TempoMeter.pace(a.bpm, b.bpm * previous!!.speed)
+            }
             val compatibleTempo = reliable && ratio in .94f..1.06f
             if (tempoMatch && compatibleTempo) speed = ratio.coerceIn(.94f, 1.06f)
             if (compatibleTempo && tempoMatch) {

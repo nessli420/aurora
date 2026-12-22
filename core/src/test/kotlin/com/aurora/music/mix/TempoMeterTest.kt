@@ -113,4 +113,10 @@ class TempoMeterTest {
         )
         for ((name, loudness) in quiet) assertEquals(name, 0f, TempoMeter.measure(loudness, 0.02).bpm, 0f)
     }
+
+    @Test fun songsGoAlongAtTheSameHalfOrTwiceThePace() {
+        assertEquals(124f / 126f, TempoMeter.pace(126f, 124f), 0.0001f)
+        assertEquals(70f / 71f, TempoMeter.pace(71f, 140f), 0.0001f)
+        assertEquals(142f / 140f, TempoMeter.pace(140f, 71f), 0.0001f)
+    }
 }
