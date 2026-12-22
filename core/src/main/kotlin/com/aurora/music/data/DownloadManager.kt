@@ -20,6 +20,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
@@ -396,6 +398,9 @@ class DownloadManager(
 
     private val _states = MutableStateFlow<Map<String, DownloadState>>(emptyMap())
     val states: StateFlow<Map<String, DownloadState>> = _states.asStateFlow()
+    private val batch = DownloadBatch()
+    /** How many songs failed, each time everything that was asked for is through. For one collector on the main thread. */
+    val batchEnds: Flow<Int> = states.mapNotNull(batch::ended)
 
     init {
         scope.launch { _downloads.value; _collections.value; moveIntoFolders(); dropMissingFiles() }

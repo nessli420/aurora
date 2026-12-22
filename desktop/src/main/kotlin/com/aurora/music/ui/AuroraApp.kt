@@ -232,6 +232,7 @@ import com.aurora.music.viewmodel.loadErrorText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
@@ -500,13 +501,8 @@ private fun Shell(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    var hadActiveDownloads by remember { mutableStateOf(false) }
-    LaunchedEffect(activeDownloads) {
-        if (activeDownloads > 0) {
-            hadActiveDownloads = true
-        } else if (hadActiveDownloads) {
-            hadActiveDownloads = false
-            val failed = container.downloadManager.states.value.values.count { it is DownloadState.Failed }
+    LaunchedEffect(container) {
+        container.downloadManager.batchEnds.collectLatest { failed ->
             snackbarHostState.showSnackbar(
                 if (failed > 0) appString(R.string.text_download_finished_failed_21e6b1, failed) else appString(R.string.text_download_complete_95efb3),
                 duration = SnackbarDuration.Short,

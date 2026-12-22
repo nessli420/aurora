@@ -161,6 +161,7 @@ import com.aurora.music.viewmodel.loadErrorText
 import com.aurora.music.data.AutoDownloadPlaylist
 import com.aurora.music.data.accountKey
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -412,14 +413,8 @@ fun AuroraApp() {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    // announce when a batch finishes active falls back to zero
-    var hadActiveDownloads by remember { mutableStateOf(false) }
-    androidx.compose.runtime.LaunchedEffect(activeDownloads) {
-        if (activeDownloads > 0) {
-            hadActiveDownloads = true
-        } else if (hadActiveDownloads) {
-            hadActiveDownloads = false
-            val failed = container.downloadManager.states.value.values.count { it is com.aurora.music.data.DownloadState.Failed }
+    androidx.compose.runtime.LaunchedEffect(container) {
+        container.downloadManager.batchEnds.collectLatest { failed ->
             snackbarHostState.showSnackbar(
                 if (failed > 0) appString(R.string.text_download_finished_failed_21e6b1, (failed)) else appString(R.string.text_download_complete_95efb3),
                 duration = androidx.compose.material3.SnackbarDuration.Short,
