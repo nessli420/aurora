@@ -1,6 +1,6 @@
 package com.aurora.music.data
 
-import com.google.gson.Gson
+import com.aurora.music.data.remote.ServerLinks
 import com.google.gson.reflect.TypeToken
 import java.io.File
 import java.util.UUID
@@ -32,7 +32,7 @@ private data class LocalState(
 
 class LocalStore(filesDir: File) {
     private val file = File(filesDir, "local_store.json")
-    private val gson = Gson()
+    private val gson = ServerLinks.gson
     private val lock = Any()
     private var revision = 0L
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

@@ -5,7 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import com.aurora.music.data.*
 import com.aurora.music.data.SettingsKeys as Keys
-import com.google.gson.Gson
+import com.aurora.music.data.remote.ServerLinks
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -46,7 +46,7 @@ interface CollectionSettings {
 }
 
 internal class CollectionSettingsStore(private val dataStore: DataStore<Preferences>) : CollectionSettings {
-    private val gson = Gson()
+    private val gson = ServerLinks.gson
 
     override val pins: Flow<List<Pin>> = dataStore.data.map { it[Keys.PINS] }.distinctUntilChanged().map { parsePins(it) }.flowOn(Dispatchers.Default)
 

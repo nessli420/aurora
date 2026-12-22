@@ -1,11 +1,14 @@
 package com.aurora.music.data
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import com.aurora.music.data.artwork.ArtworkUrls
+import com.aurora.music.data.remote.ServerLinks
 import com.google.gson.Gson
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.*
@@ -13,6 +16,7 @@ import org.junit.Test
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.file.Files
+import java.util.Base64
 import java.util.zip.ZipInputStream
 
 class BackupCredentialsTest {
@@ -67,6 +71,59 @@ class BackupCredentialsTest {
         val prefs = store.exportPrefs()
         assertEquals("SECRET-token", prefs.strings["token"])
         assertEquals("SECRET-discord", prefs.strings["discord_token"])
+    }
+
+    // covers and songs of a server had the login in their address, and older versions saved them that way
+    private val signedCover = "https://music.example/rest/getCoverArt.view?id=1&size=600&u=alice&t=SECRET-link&s=SECRET-link&v=1.16.1&c=Aurora&f=json"
+    private val signedSong = "https://jelly.example/Audio/1/universal?UserId=1&MaxStreamingBitrate=192000&ApiKey=SECRET-link"
+    private val oldSettings = mapOf(
+        "library_pins" to Gson().toJson(listOf(Pin("1", "album", "Album", "Artist", signedCover, "server"), Pin("2", "album", "Other", "Artist", ArtworkUrls.subsonicCover(signedCover, "Artist", "Other"), "server"))),
+        "followed_artists" to Gson().toJson(listOf(FollowedArtist("account", "PLEX", false, "3", "Artist", "https://plex.example/library/metadata/3/thumb?X-Plex-Token=SECRET-link", 1))),
+        "radio_favorites" to """[{"name":"Station","url":"https://radio.example/live?api_key=OWN-key"}]""")
+    private val oldPlaylists = """{"playlists":[{"id":"local-pl-1","title":"Mine","trackIds":["s1\u00011"],"foreign":[""" +
+        Gson().toJson(SavedTrack(id = "s1\u00011", title = "Song", artworkUrl = signedCover, streamUrl = signedSong)) + "]}]}"
+    private val oldHistory = listOf(PlayEvent("1", "Song", "Artist", "Album", "1", "1", signedCover, 200, 2L),
+        PlayEvent("2", "Song", "Artist", "Album", "1", "1", ArtworkUrls.subsonicCover(signedCover, "Artist", "Album"), 200, 1L))
+
+    private fun assertNoLogin(text: String) {
+        assertFalse(text, "SECRET" in text)
+        for (wrapped in Regex("artwork/v\\d/([A-Za-z0-9_-]+)").findAll(text)) {
+            val inside = String(Base64.getUrlDecoder().decode(wrapped.groupValues[1]))
+            assertFalse(inside, "SECRET" in inside)
+        }
+    }
+
+    @Test fun exportedArchiveHasNoLoginInTheAddressesOfCoversAndSongs() = runBlocking {
+        val folder = File(directory, "old").apply { mkdirs() }
+        File(folder, "local_store.json").writeText(oldPlaylists)
+        File(folder, "play_history.json").writeText(Gson().toJson(oldHistory))
+        store.importPrefs(PrefsBackup(strings = oldSettings))
+        val old = BackupManager(store, LocalStore(folder), PlayHistoryStore(folder), folder, folder)
+        val archive = ByteArrayOutputStream().also { old.exportArchive(1L, it).getOrThrow() }.toByteArray()
+        entries(archive).values.forEach(::assertNoLogin)
+        assertNoLogin(old.export(1L))
+        val exported = entries(archive).values.joinToString()
+        for (kept in listOf("rest/getCoverArt.view?id", "Audio/1/universal", "library/metadata/3/thumb", "OWN-key")) assertTrue(kept, kept in exported)
+    }
+
+    @Test fun anOlderBackupLosesTheLoginsInItsAddressesAndTheDeviceKeepsItsAccounts() = runBlocking {
+        store.importPrefs(PrefsBackup(strings = mapOf("server" to "https://music.example", "username" to "alice", "token" to "DEVICE-token")))
+        val backup = ByteArrayOutputStream().also {
+            BackupArchive.write(AuroraBackup(2, 1L, PrefsBackup(strings = oldSettings), oldPlaylists, oldHistory), it)
+        }.toByteArray()
+        assertTrue(entries(backup).values.any { "SECRET" in it })
+        manager.importArchive(backup.inputStream()).getOrThrow()
+        assertEquals("DEVICE-token", store.exportPrefs().strings["token"])
+        for (name in listOf("aurora_settings.preferences_pb", "local_store.json", "play_history.json"))
+            assertNoLogin(File(directory, name).readText(Charsets.ISO_8859_1))
+        assertEquals(listOf("Album", "Other"), store.pins.first().map { it.title })
+        val account = Session("https://music.example", "alice", "new-salt", "new-token")
+        for (cover in listOf(store.pins.first()[0].coverUrl, PlayHistoryStore(directory).snapshot()[0].artworkUrl, LocalStore(directory).playlists()[0].foreign!![0].artworkUrl!!))
+            assertTrue(cover, "&u=alice&t=new-token&s=new-salt&" in ServerLinks.withLogin(cover, listOf(account)))
+    }
+
+    private fun entries(archive: ByteArray): Map<String, String> = ZipInputStream(archive.inputStream()).use { zip ->
+        generateSequence { zip.nextEntry }.associate { it.name to zip.readBytes().toString(Charsets.UTF_8) }
     }
 
     private suspend fun archive(includeSignIns: Boolean) =

@@ -1,9 +1,9 @@
 package com.aurora.music.data
 
+import com.aurora.music.data.remote.ServerLinks
 import com.aurora.music.model.SpokenPart
 import com.aurora.music.model.Song
 import com.aurora.music.util.accentArgbFor
-import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -81,7 +81,7 @@ class QueueStore(filesDir: File, private val persist: (File, ByteArray) -> Unit 
     private val file = File(filesDir, "queue_state.json")
     // index and position saved alone since the last full write, so playback doesn't rewrite every account's queue
     private val positionsFile = File(filesDir, "queue_positions.json")
-    private val gson = Gson()
+    private val gson = ServerLinks.gson
     private val lock = Any()
     // serializing a big queue takes long, so writes queue here instead of blocking save() on the ui thread
     private val writeLock = Any()

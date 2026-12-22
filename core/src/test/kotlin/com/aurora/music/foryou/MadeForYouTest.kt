@@ -20,6 +20,7 @@ import com.aurora.music.data.SearchResults
 import com.aurora.music.data.ServerType
 import com.aurora.music.data.Session
 import com.aurora.music.data.SettingsStore
+import com.aurora.music.data.remote.ServerLinks
 import com.aurora.music.model.Album
 import com.aurora.music.model.Artist
 import com.aurora.music.model.Playlist
@@ -326,6 +327,24 @@ class MadeForYouTest {
         restarted.refresh()
         assertTrue("a library change builds again", w.source.asked > asked)
         assertEquals("and the same day gives the same mixes", built, restarted.mixes.value.map { it.id to it.songs.map { s -> s.id } })
+    }
+
+    @Test fun mixesKeptByAnOlderVersionLoseTheServersLogin() = runBlocking {
+        val w = World()
+        w.made.refresh()
+        val signed = "https://mixes.invalid/rest/getCoverArt.view?id=1&u=listener&t=SECRET&s=SALT&v=1.16.1&c=Aurora&f=json"
+        val files = listOf(File(w.dir, "made-for-you.json"), File(w.dir, "made-for-you-tiles.json"))
+        for (file in files) file.writeText(file.readText().replace(Regex("https://faces\\.invalid/[^\"]+"), signed)).also { assertTrue("SECRET" in file.readText()) }
+
+        val restarted = w.service()
+        restarted.refresh()
+        val covers = restarted.mixes.value.map { it.art }
+        assertFalse(covers.any { "SECRET" in it })
+        assertTrue("the cover is still the server's", covers.any { ServerLinks.needsLogin(it) && "id=1" in it })
+
+        restarted.invalidate()
+        restarted.refresh()
+        for (file in files) assertFalse(file.name, "SECRET" in file.readText())
     }
 
     @Test fun theRowIsThereFromItsTilesBeforeTheSessionOrTheTracks() = runBlocking {

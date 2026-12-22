@@ -9,12 +9,12 @@ import com.aurora.music.data.MusicRepository
 import com.aurora.music.data.PlayHistoryStore
 import com.aurora.music.data.SavedTrack
 import com.aurora.music.data.persistBackupFileAtomically
+import com.aurora.music.data.remote.ServerLinks
 import com.aurora.music.data.toSavedTrack
 import com.aurora.music.model.DetailInfo
 import com.aurora.music.model.Song
 import com.aurora.music.util.AppLog
 import com.aurora.music.util.accentArgbFor
-import com.google.gson.Gson
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -109,7 +109,7 @@ class MadeForYou(
     private val born = System.currentTimeMillis()
     @Volatile private var previewed = false
 
-    private val gson = Gson()
+    private val gson = ServerLinks.gson
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val background = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val lock = Mutex()

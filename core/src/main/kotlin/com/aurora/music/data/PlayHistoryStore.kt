@@ -1,5 +1,6 @@
 package com.aurora.music.data
 
+import com.aurora.music.data.remote.ServerLinks
 import com.aurora.music.model.Song
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
@@ -261,11 +262,12 @@ class PlayHistoryStore(filesDir: File) {
 
     private fun load(): List<PlayEvent> = runCatching {
         if (!file.exists()) return@runCatching emptyList<PlayEvent>()
-        // pooled while parsing because copy() throws on a gson null, and a failed load wipes the history
+        // pooled while parsing because copy() throws on a gson null, and a failed load wipes the history.
+        // covers saved by older versions lose their server login here, once for all plays of an album
         val strings = gson.getAdapter(String::class.java)
         val pool = HashMap<String, String>()
         val pooling = GsonBuilder().registerTypeAdapter(String::class.java, object : TypeAdapter<String>() {
-            override fun read(reader: JsonReader): String? = strings.read(reader)?.let { value -> pool.getOrPut(value) { value } }
+            override fun read(reader: JsonReader): String? = strings.read(reader)?.let { value -> pool.getOrPut(value) { ServerLinks.withoutLogin(value) } }
             override fun write(out: JsonWriter, value: String?) = strings.write(out, value)
         }).create()
         pooling.fromJson<List<PlayEvent>>(file.readText(), EVENTS_TYPE)?.map(::withoutBrowsePrefix) ?: emptyList()

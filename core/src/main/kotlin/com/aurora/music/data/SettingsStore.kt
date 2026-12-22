@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.aurora.music.data.SettingsKeys as Keys
+import com.aurora.music.data.remote.ServerLinks
 import com.aurora.music.data.settings.AccountSettings
 import com.aurora.music.data.settings.AccountSettingsStore
 import com.aurora.music.data.settings.AppearanceSettings
@@ -63,7 +64,8 @@ class SettingsStore private constructor(
         val strings = HashMap<String, String>(); val ints = HashMap<String, Int>(); val longs = HashMap<String, Long>()
         val booleans = HashMap<String, Boolean>(); val floats = HashMap<String, Float>(); val sets = HashMap<String, List<String>>()
         for ((k, v) in p.asMap()) when (v) {
-            is String -> strings[k.name] = v
+            // pins, stations and follows kept covers with a server login in older versions
+            is String -> strings[k.name] = ServerLinks.withoutLogins(v)
             is Int -> ints[k.name] = v
             is Long -> longs[k.name] = v
             is Boolean -> booleans[k.name] = v
@@ -90,7 +92,7 @@ class SettingsStore private constructor(
             require(names.distinct().size == names.size) { "Backup contains preference keys with conflicting types." }
             require(b.floats.values.all { it.isFinite() }) { "Backup contains invalid numeric preferences." }
             val replacement = mutablePreferencesOf()
-            b.strings.forEach { (k, v) -> replacement[stringPreferencesKey(k)] = v }
+            b.strings.forEach { (k, v) -> replacement[stringPreferencesKey(k)] = ServerLinks.withoutLogins(v) }
             b.ints.forEach { (k, v) -> replacement[intPreferencesKey(k)] = v }
             b.longs.forEach { (k, v) -> replacement[longPreferencesKey(k)] = v }
             b.booleans.forEach { (k, v) -> replacement[booleanPreferencesKey(k)] = v }

@@ -3,8 +3,8 @@ package com.aurora.music.mix
 import android.content.Context
 import android.util.AtomicFile
 import com.aurora.music.data.SavedTrack
+import com.aurora.music.data.remote.ServerLinks
 import com.aurora.music.data.toSavedTrack
-import com.google.gson.Gson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -14,7 +14,7 @@ import java.io.File
 /** Explicit, versioned JSON defaults avoid Gson's missing-field/null constructor bypass. */
 class MixStore(context: Context) {
     private val directory = File(context.filesDir, "mixes").apply { mkdirs() }
-    private val gson = Gson()
+    private val gson = ServerLinks.gson
     private fun file(account: String) = AtomicFile(File(directory, account.toByteArray().let {
         java.security.MessageDigest.getInstance("SHA-256").digest(it).joinToString("") { b -> "%02x".format(b) }
     } + ".json"))

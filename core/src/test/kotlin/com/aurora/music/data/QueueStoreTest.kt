@@ -1,5 +1,7 @@
 package com.aurora.music.data
 
+import com.aurora.music.data.remote.ServerLinks
+import com.google.gson.Gson
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -41,6 +43,18 @@ class QueueStoreTest {
         store.requestFlush()
         Thread.sleep(100)
         assertEquals(1, writes.get())
+    }
+
+    @Test fun aQueueSavedWithTheServersLoginInItsAddressesLosesIt() {
+        val signed = "https://music.example/rest/stream.view?id=a&u=alice&t=SECRET&s=SECRET&v=1.16.1&c=Aurora&f=json"
+        file.writeText(Gson().toJson(mapOf("alice" to queue("a").let { it.copy(tracks = listOf(it.tracks!![0].copy(streamUrl = signed, artworkUrl = signed))) })))
+        val store = QueueStore(root)
+        val track = store.get("alice")!!.tracks!!.single()
+        assertEquals(ServerLinks.withoutLogin(signed) to track.streamUrl, track.streamUrl to track.artworkUrl)
+        store.save("bob", queue("x"))
+        store.flushNow()
+        assertFalse("SECRET" in file.readText())
+        assertEquals(track, QueueStore(root).get("alice")!!.tracks!!.single())
     }
 
     @Test fun aMovedPositionWritesOnlyTheSmallFileUntilTheQueueChanges() {

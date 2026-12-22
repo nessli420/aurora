@@ -2,9 +2,9 @@ package com.aurora.music.data
 
 import com.aurora.music.data.ir.ImpulseLibraryCodec
 import com.aurora.music.data.ir.ImpulseLibraryFiles
+import com.aurora.music.data.remote.ServerLinks
 import com.aurora.music.data.rules.PresetRuleCodec
 import com.aurora.music.data.rules.PresetRuleSessionCodec
-import com.google.gson.Gson
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.stream.JsonReader
@@ -34,7 +34,7 @@ object BackupArchive {
     const val IR_PATH_KEY = "dsp_conv_path"
     const val ACTIVE_RACK_IR_KEY = "processing_active_rack_impulses_v1"
     private const val PREFIX = "aurora-ir:"
-    private val gson = Gson()
+    private val gson = ServerLinks.gson
     private val hashPattern = Regex("[0-9a-f]{64}")
 
     class Imported internal constructor(val backup: AuroraBackup, val assets: Map<String, File>,

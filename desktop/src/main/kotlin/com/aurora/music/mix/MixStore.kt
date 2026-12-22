@@ -2,9 +2,9 @@ package com.aurora.music.mix
 
 import com.aurora.music.data.SavedTrack
 import com.aurora.music.data.persistBackupFileAtomically
+import com.aurora.music.data.remote.ServerLinks
 import com.aurora.music.data.toSavedTrack
 import com.aurora.music.data.toSong
-import com.google.gson.Gson
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
@@ -15,7 +15,7 @@ import java.io.File
 /** Explicit, versioned JSON defaults avoid Gson's missing-field/null constructor bypass. */
 class MixStore(root: File) {
     private val directory = File(root, "mixes").apply { mkdirs() }
-    private val gson = Gson()
+    private val gson = ServerLinks.gson
     private fun file(account: String) = File(directory, java.security.MessageDigest.getInstance("SHA-256").digest(account.toByteArray())
         .joinToString("") { "%02x".format(it) } + ".json")
 
