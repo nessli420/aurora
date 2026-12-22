@@ -59,7 +59,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
             .addNetworkInterceptor(AudiobookshelfMediaAccess(::storedSessions)).addNetworkInterceptor(serverMedia).build()
     }
 
-    val settingsStore = SettingsStore(appContext) { _sourceErrors.tryEmit(appContext.getString(com.aurora.music.R.string.settings_not_saved)) }
+    val settingsStore = SettingsStore(appContext) { _sourceErrors.tryEmit(com.aurora.music.localization.appString(com.aurora.music.R.string.settings_not_saved)) }
     val folderGrants = LibraryFolderGrants(appContext, settingsStore)
     // ui reads only, so a first frame starts from stored values; logic keeps reading settingsStore
     val uiPrefs = settingsStore.uiPrefs.stateIn(scope, SharingStarted.Eagerly, UiPrefs())
@@ -74,7 +74,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     private val mirrorSpotify = settingsStore.playbackPrefs.map { it.mirrorSpotify }.stateIn(scope, SharingStarted.Eagerly, false)
     private val preferSoundCloud = settingsStore.playbackPrefs.map { it.preferSoundCloud }.stateIn(scope, SharingStarted.Eagerly, false)
     val playbackReports = PlaybackReportDispatcher(scope, allowed = { playbackReportingAllowed.value }) {
-        _sourceErrors.tryEmit(appContext.getString(com.aurora.music.R.string.playback_history_sync_failed))
+        _sourceErrors.tryEmit(com.aurora.music.localization.appString(com.aurora.music.R.string.playback_history_sync_failed))
     }
 
     val audioCache = com.aurora.music.data.cache.AudioCache(appContext, settingsStore, offline = { offlineFlag }, signed = serverMedia::signed)
