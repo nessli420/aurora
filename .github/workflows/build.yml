@@ -129,11 +129,11 @@ jobs:
           mkdir -p keystore
           echo "$KEYSTORE_BASE64" | base64 --decode > keystore/aurora-release.jks
 
+      # no gradle cache, because builds without the key fill it
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
-          cache: gradle
 
       - name: Build signed APK
         run: |
