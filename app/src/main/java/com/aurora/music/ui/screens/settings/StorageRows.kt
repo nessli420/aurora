@@ -69,6 +69,7 @@ internal fun StorageRow(
     enabled: Boolean = true,
     working: Boolean = false,
     destructive: Boolean = false,
+    onDelete: (() -> Unit)? = null,
     onAction: () -> Unit = {},
 ) {
     RowScaffold(icon, title, detail, onClick = null) {
@@ -78,8 +79,11 @@ internal fun StorageRow(
                 busy -> Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
                 }
-                action != null -> TextButton(onClick = onAction, enabled = enabled) {
-                    Text(action, color = if (destructive && enabled) MaterialTheme.colorScheme.error else Color.Unspecified)
+                action != null -> Column(horizontalAlignment = Alignment.End) {
+                    TextButton(onClick = onAction, enabled = enabled) {
+                        Text(action, color = if (destructive && enabled) MaterialTheme.colorScheme.error else Color.Unspecified)
+                    }
+                    if (onDelete != null) TextButton(onClick = onDelete) { Text(appString(R.string.storage_delete), color = MaterialTheme.colorScheme.error) }
                 }
             }
         }

@@ -15,6 +15,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.file.Files
 import java.security.MessageDigest
+import java.util.concurrent.TimeUnit
 
 class DjSpeakerTest {
     @Test fun languagesItCannotReadFallBack() {
@@ -83,6 +84,27 @@ class DjSpeakerTest {
             assertEquals(DjModelState.Failed(DjModelStore.FAIL_CHECKSUM), store.state.value)
             assertNotNull(dir.listFiles())
             assertNull(store.model())
+        } finally {
+            server.shutdown()
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test fun aCancelledDownloadIsKeptUntilItIsDeleted() = runBlocking {
+        val body = "x".repeat(6_000_000)
+        val server = MockWebServer()
+        server.enqueue(MockResponse().setBody(body).throttleBody(250_000, 250, TimeUnit.MILLISECONDS))
+        server.start()
+        val dir = Files.createTempDirectory("dj-model").toFile()
+        try {
+            val store = DjModelStore(dir, OkHttpClient(), DjModelSpec("test", listOf(part("a.bin", body, server.url("/a").toString()))))
+            store.download()
+            withTimeout(20_000) { while (store.state.value !is DjModelState.Downloading) delay(10) }
+            store.cancel()
+            withTimeout(20_000) { while (store.state.value != DjModelState.Missing) delay(10) }
+            assertTrue("${store.bytes()}", store.bytes() in 2_000_000 until body.length)
+            store.delete {}
+            assertEquals(0L, store.bytes())
         } finally {
             server.shutdown()
             dir.deleteRecursively()

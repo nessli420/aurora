@@ -38,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -301,10 +302,14 @@ private fun AiDjModelRow(
                 appString(R.string.ai_dj_model_cancel)) { store.cancel() }
         }
         model == com.aurora.music.ai.DjModelState.Verifying -> StorageRow(Icons.Filled.AutoAwesome, title, appString(R.string.ai_dj_model_verifying), null, working = true)
-        else -> StorageRow(Icons.Filled.AutoAwesome, title,
-            (model as? com.aurora.music.ai.DjModelState.Failed)?.let { com.aurora.music.ui.screens.aidj.aiDjFailure(it.reason) }
-                ?: missing,
-            appString(R.string.ai_dj_model_download)) { onDownload() }
+        else -> {
+            // what a cancelled download got so far is kept, the next one goes on from there
+            val left by produceState(bytes, model, bytes, key in working) { value = withContext(Dispatchers.IO) { store.bytes() } }
+            StorageRow(Icons.Filled.AutoAwesome, title,
+                storageDetail(left, (model as? com.aurora.music.ai.DjModelState.Failed)?.let { com.aurora.music.ui.screens.aidj.aiDjFailure(it.reason) } ?: missing),
+                appString(R.string.ai_dj_model_download), working = key in working,
+                onDelete = if (left > 0) ({ perform(key, R.string.storage_cleared) { onDelete(); true } }) else null) { onDownload() }
+        }
     }
 }
 

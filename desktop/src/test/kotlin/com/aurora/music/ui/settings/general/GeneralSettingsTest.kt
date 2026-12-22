@@ -8,10 +8,14 @@ import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.aurora.music.R
@@ -49,6 +53,8 @@ import com.aurora.music.ui.screens.settings.PlaybackSettingsScreen
 import com.aurora.music.ui.screens.settings.SettingsScreen
 import com.aurora.music.ui.screens.settings.SourcesSettingsScreen
 import com.aurora.music.ui.screens.settings.StorageSettingsScreen
+import com.aurora.music.ui.screens.settings.storageDetail
+import com.aurora.music.ui.screens.settings.storageSize
 import com.aurora.music.ui.testing.differsFrom
 import com.aurora.music.ui.testing.distinctColors
 import com.aurora.music.ui.testing.inkRows
@@ -217,6 +223,23 @@ class GeneralSettingsTest {
 
     @Test fun storageListsDesktopFolders() {
         GeneralSettingsScene("storage") { StorageSettingsScreen(padding, onBack = {}) }.use { assertTrue(it.shot().distinctColors() > 20) }
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test fun aCancelledModelDownloadCanBeDeleted() {
+        AccountEnvironment().use { environment ->
+            val models = File(environment.container.paths.local, "ai-dj-model").apply { mkdirs() }
+            File(models, "model.gguf.part").writeBytes(ByteArray(3_000_000))
+            runSkikoComposeUiTest(size = Size(840f, 900f)) {
+                setContent { environment.Content { StorageSettingsScreen(padding, onBack = {}) } }
+                val delete = hasText(appString(R.string.storage_delete)) and hasClickAction() and isEnabled()
+                waitUntil(timeoutMillis = 10_000) { onAllNodes(delete).fetchSemanticsNodes().size == 1 }
+                onNodeWithText(storageDetail(3_000_000, appString(R.string.ai_dj_model_missing, storageSize(com.aurora.music.ai.DjModelStore.BYTES)))).assertExists()
+                onNode(delete).performScrollTo().performClick()
+                waitUntil(timeoutMillis = 10_000) { onAllNodes(delete).fetchSemanticsNodes().isEmpty() }
+                assertEquals(0, models.listFiles().orEmpty().size)
+            }
+        }
     }
 
     @OptIn(ExperimentalTestApi::class)
