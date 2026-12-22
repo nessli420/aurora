@@ -2,6 +2,7 @@ package com.aurora.music.playback
 
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import com.aurora.music.ai.DJ_SPEECH_PREFIX
 import com.aurora.music.ai.DjMode
 import com.aurora.music.data.MusicRepository
 import com.aurora.music.model.Song
@@ -50,6 +51,11 @@ internal class AiDjPlaybackQueue(
     override fun pause() = live().pause()
 
     override fun play() = live().play()
+
+    override fun dropLines() {
+        val p = live()
+        for (i in p.mediaItemCount - 1 downTo p.currentMediaItemIndex + 1) if (p.getMediaItemAt(i).mediaId.startsWith(DJ_SPEECH_PREFIX)) p.removeMediaItem(i)
+    }
 
     private var owner: Player? = null
     private val listener = object : Player.Listener {

@@ -131,6 +131,7 @@ class DjEngineTest {
         override var playing = true
         override fun pause() { playing = false }
         override fun play() { playing = true }
+        override fun dropLines() { items.subList(index + 1, items.size).removeAll { it.isDjSpeech() } }
     }
 
     private suspend fun DjMode.settle() = withTimeout(10_000) { do delay(20) while (state.value.busy) }
@@ -362,8 +363,91 @@ class DjEngineTest {
 
     private suspend fun started(dj: DjMode, queue: FakeQueue) {
         var ok: Boolean? = null
-        dj.start(queue, { queue.items += it }, { ok = it })
+        // as the players do it: the set replaces the queue, and the change is reported
+        dj.start(queue, { dj.replacedBy(it); queue.items += it }, { ok = it })
         withTimeout(10_000) { while (ok == null) delay(20) }
+        assertTrue(dj.state.value.active)
+        dj.onQueueChanged(queue)
+    }
+
+    @Test fun otherMusicEndsTheDjEvenWithASongItPlaced() = runBlocking {
+        val dj = DjMode(engine, CoroutineScope(SupervisorJob() + Dispatchers.Default), FakeVoice())
+        val queue = FakeQueue()
+        started(dj, queue)
+        dj.replacedBy(library.take(2) + queue.items[1])
+        assertFalse(dj.state.value.active)
+        // and while its first set is still being picked, that set stays away
+        var played: List<Song>? = null
+        dj.start(queue, { played = it }, {})
+        dj.replacedBy(library.take(1))
+        delay(500)
+        assertFalse(dj.state.value.active)
+        assertEquals(null, played)
+    }
+
+    @Test fun stoppingTakesTheLinesStillToComeAlong() = runBlocking {
+        val dj = DjMode(engine, CoroutineScope(SupervisorJob() + Dispatchers.Default), FakeVoice())
+        val queue = FakeQueue()
+        started(dj, queue)
+        queue.index = queue.items.size - 2
+        dj.onQueueChanged(queue)
+        dj.settle()
+        assertTrue(queue.upcoming.any { it.isDjSpeech() })
+        val songs = queue.upcoming.filterNot { it.isDjSpeech() }
+        dj.stop()
+        assertEquals(songs, queue.upcoming)
+        assertTrue(queue.playing)
+    }
+
+    @Test fun stoppingWhileARequestIsWorkedOutLetsTheMusicGoOn() = runBlocking {
+        val asked = CompletableDeferred<Unit>()
+        val ears = object : DjEars {
+            override fun start() = true
+            override suspend fun stop(): String { asked.complete(Unit); awaitCancellation() }
+        }
+        val dj = DjMode(engine, CoroutineScope(SupervisorJob() + Dispatchers.Default), FakeVoice(), ears)
+        val queue = FakeQueue()
+        started(dj, queue)
+        assertTrue(dj.startListening(queue))
+        dj.stopListening(queue)
+        withTimeout(10_000) { asked.await() }
+        assertFalse(queue.playing)
+        dj.stop()
+        assertTrue(queue.playing)
+    }
+
+    @Test fun aHoldBeforeTheFirstSetChangesNothing() = runBlocking {
+        val ears = FakeEars("play some portishead")
+        val dj = DjMode(engine, CoroutineScope(SupervisorJob() + Dispatchers.Default), FakeVoice(), ears)
+        val queue = FakeQueue()
+        var ok: Boolean? = null
+        dj.start(queue, { queue.items += it }, { ok = it })
+        assertTrue(dj.startListening(queue))
+        assertFalse(ears.open || dj.state.value.listening)
+        dj.stopListening(queue)
+        withTimeout(10_000) { while (ok == null) delay(20) }
+        assertEquals(true, ok)
+    }
+
+    @Test fun aPauseWhileTheNextSetIsPickedStays() = runBlocking {
+        val voice = FakeVoice()
+        val dj = DjMode(engine, CoroutineScope(SupervisorJob() + Dispatchers.Default), voice)
+        val queue = FakeQueue()
+        started(dj, queue)
+        dj.switchUp(queue)
+        queue.pause()
+        dj.settle()
+        assertTrue(voice.moments.last() is DjMoment.Switch)
+        assertFalse(queue.playing)
+        // asked for with the music paused, it starts
+        dj.switchUp(queue)
+        dj.settle()
+        assertTrue(queue.playing)
+    }
+
+    @Test fun onlyTheWholePhraseSwitches() {
+        listOf("next", "skip", "next song please", "skip this one", "play something else", "ok switch it up now").forEach { assertTrue(it, DjMode.asksToSwitch(it)) }
+        listOf("play radiohead next", "skip the slow songs", "something else by radiohead", "").forEach { assertFalse(it, DjMode.asksToSwitch(it)) }
     }
 
     @Test fun holdingPausesMusicAndAVoiceRequestSteers() = runBlocking {

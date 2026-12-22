@@ -1041,6 +1041,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         if (leaveMixThen { playAll(songs, startIndex, collection, origin, resumeWholeItem) }) return
         val c = controller ?: return
         if (songs.isEmpty()) return
+        aiDj.replacedBy(songs)
         container.haptic()
         rememberReplacedQueue(c)
         smartShuffle = false
@@ -1410,6 +1411,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         if (leaveMixThen { shufflePlay(songs, collection, origin, picked, smart) }) return
         val c = controller ?: return
         if (songs.isEmpty()) return
+        aiDj.replacedBy(songs)
         rememberReplacedQueue(c)
         playingAccountKey = container.currentAccountKey()
         val contextual = songs.map { container.withDownload(it).copy(playbackCollection = collection) }

@@ -83,6 +83,7 @@ class DjLatencyTest {
         override fun playInstead(songs: List<Song>) {}
         override fun pause() {}
         override fun play() {}
+        override fun dropLines() {}
     }
 
     private fun newEngine(source: MediaBackend, releaseMs: Long = 60_000) =

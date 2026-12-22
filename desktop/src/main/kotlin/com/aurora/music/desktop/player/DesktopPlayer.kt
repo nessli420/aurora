@@ -1000,6 +1000,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         }
         if (songs.isEmpty()) return
         starts++
+        aiDj?.replacedBy(songs)
         if (offerUndo) rememberReplacedQueue() else undo.clear()
         smartShuffle = false
         pendingShuffleOrder = null
@@ -1040,6 +1041,10 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
             if (count - 1 > current) engine.remove(current + 1, count)
             engine.append(songs)
             if (!ended) engine.seekTo(current + 1, 0)
+        }
+        override fun dropLines() {
+            val s = engine.state.value
+            for (i in s.entries.lastIndex downTo s.index + 1) if (s.entries[i].song.id.startsWith(com.aurora.music.ai.DJ_SPEECH_PREFIX)) engine.remove(i, i + 1)
         }
     }
 
@@ -1196,6 +1201,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         if (kept.size != songs.size) return shufflePlay(kept, collection, origin, picked, smart)
         if (songs.isEmpty()) return
         starts++
+        aiDj?.replacedBy(songs)
         rememberReplacedQueue()
         smartShuffle = smart
         playingAccountKey = deps.accountKey()

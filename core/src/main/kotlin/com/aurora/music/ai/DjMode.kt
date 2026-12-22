@@ -47,6 +47,8 @@ class DjMode(
         fun playInstead(songs: List<Song>)
         fun pause()
         fun play()
+        /** Takes the dj's own lines out of what is still to come. */
+        fun dropLines()
     }
 
     companion object {
@@ -56,7 +58,12 @@ class DjMode(
         private const val BACKGROUND_MS = 150_000L
         private const val WAITING_SET_MS = 12_000L
         private const val MAX_RETRY_MS = 300_000L
-        private val SWITCH_WORDS = listOf("switch it up", "change it up", "something else", "something different", "next", "skip")
+        private val SWITCH_WORDS = setOf("switch it up", "change it up", "something else", "something different", "next", "skip")
+        private val AROUND_SWITCH = setOf("please", "now", "ok", "okay", "hey", "dj", "just", "play", "go", "to", "the", "this", "that", "one", "song", "track", "me")
+
+        // "play radiohead next" asks for radiohead, so nothing else may be in it
+        internal fun asksToSwitch(words: String): Boolean = words in SWITCH_WORDS ||
+            words.split(' ').filterNot { it in AROUND_SWITCH }.joinToString(" ") in SWITCH_WORDS
     }
 
     private val _state = MutableStateFlow(State())
@@ -71,6 +78,9 @@ class DjMode(
     private var starting = false
     private var resumeAfterListening = false
     private var job: Job? = null
+    private var queue: Queue? = null
+    // the songs of the first set as they went to the player
+    private var handed: List<String> = emptyList()
 
     private fun remember(set: DjSet) = set.songs.forEach { sets[it.id] = set; placed[it.id] = it }
 
@@ -118,6 +128,8 @@ class DjMode(
 
     fun start(queue: Queue, play: (List<Song>) -> Unit, onResult: (Boolean) -> Unit) {
         job?.cancel()
+        this.queue = queue
+        handed = emptyList()
         // set now: the old session's tracks could match the old queue and end starting early
         session = DjSession()
         forget()
@@ -130,7 +142,7 @@ class DjMode(
                 engine.nextSet(session, queue.current, budgetMs = WAITING_SET_MS)
             } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
             if (set == null) {
-                stop()
+                end()
                 onResult(false)
                 return@launch
             }
@@ -139,18 +151,35 @@ class DjMode(
             val fact = engine.memory.nextFact(stats)
             val intro = speak(DjMoment.Welcome(set, stats.takeIf { fact != null }, fact, engine.memory.nextTurn()), set)
             _state.update { it.copy(segment = set.segment, artist = set.artist, busy = false) }
-            play(listOfNotNull(intro) + set.songs)
+            val first = listOfNotNull(intro) + set.songs
+            handed = first.map { it.id }
+            play(first)
             // the player can still report on the old queue for a moment, so starting ends when it reports this one
-            grace = scope.launch { delay(startGraceMs); if (starting) stop() }
+            grace = scope.launch { delay(startGraceMs); if (starting) end() }
             // only now, the old queue may still be about to play one of its lines
             scope.launch(Dispatchers.IO) { voice?.clear(intro?.id) }
             onResult(true)
         }
     }
 
+    // the music goes on, without the lines still to come
     fun stop() {
+        val waiting = resumeAfterListening && _state.value.let { it.listening || it.thinking }
+        end()
+        val queue = queue ?: return
+        queue.dropLines()
+        if (waiting && !queue.playing && queue.current != null) queue.play()
+    }
+
+    /** The listener started [songs]: anything but the set the dj has just handed over ends it. */
+    fun replacedBy(songs: List<Song>) {
+        if (_state.value.active && (!starting || songs.map { it.id } != handed)) end()
+    }
+
+    private fun end() {
         job?.cancel()
         starting = false
+        resumeAfterListening = false
         forget()
         engine.djRunning(false)
         if (_state.value.listening) scope.launch { runCatching { ears?.stop() } }
@@ -161,24 +190,31 @@ class DjMode(
     fun switchUp(queue: Queue) {
         if (!_state.value.active) return
         _state.update { it.copy(intent = null, prompt = "") }
-        work(thinking = true) { runSwitch(queue) }
+        resumeAfterListening = false
+        val wasPlaying = queue.playing
+        work(thinking = true) { runSwitch(queue, wasPlaying) }
     }
 
-    private suspend fun runSwitch(queue: Queue): Boolean {
+    // a pause while the next songs were being picked stays one
+    private fun Queue.goOn(wasPlaying: Boolean) { if (!wasPlaying || playing) play() }
+
+    private suspend fun runSwitch(queue: Queue, wasPlaying: Boolean): Boolean {
         val set = engine.nextSet(session, queue.current, budgetMs = WAITING_SET_MS) ?: return false
         remember(set)
         val line = speak(DjMoment.Switch(set, engine.memory.nextTurn()), set)
         queue.playInstead(listOfNotNull(line) + set.songs)
-        queue.play()
+        queue.goOn(wasPlaying)
         return true
     }
 
     fun steer(text: String, queue: Queue) {
         if (text.isBlank() || !_state.value.active) return
-        work(thinking = true) { runSteer(text, queue) }
+        resumeAfterListening = false
+        val wasPlaying = queue.playing
+        work(thinking = true) { runSteer(text, queue, wasPlaying) }
     }
 
-    private suspend fun runSteer(text: String, queue: Queue): Boolean {
+    private suspend fun runSteer(text: String, queue: Queue, wasPlaying: Boolean): Boolean {
         val next = engine.interpret(text, _state.value.intent ?: DjIntent())
         val songs = engine.pick(next.intent, BATCH, session.placed.toSet(), queue.current)
             // in a small library everything may have had its turn already
@@ -189,14 +225,18 @@ class DjMode(
         if (songs.isEmpty()) return false
         val line = speak(DjMoment.Steered(text.trim(), engine.memory.nextTurn()))
         queue.playInstead(listOfNotNull(line) + songs)
-        queue.play()
+        queue.goOn(wasPlaying)
         return true
     }
 
-    // hold on the player button: the music waits while the mic is open
+    // hold on the player button: the music waits while the mic is open. false is a microphone that can't be used
     fun startListening(queue: Queue): Boolean {
         val ears = ears ?: return false
-        if (!_state.value.active || !ears.start()) return false
+        if (!_state.value.active) return false
+        // there is nothing to change yet, and a request would call the first set off
+        if (starting) return true
+        if (!ears.start()) return false
+        this.queue = queue
         // the request still being worked out paused the music, and this one replaces it
         resumeAfterListening = queue.playing || (resumeAfterListening && _state.value.thinking)
         if (resumeAfterListening) queue.pause()
@@ -208,18 +248,20 @@ class DjMode(
         val ears = ears ?: return
         if (!_state.value.listening) return
         _state.update { it.copy(listening = false) }
+        val wasPlaying = queue.playing
         work(thinking = true) {
             val text = ears.stop()
             val words = DjKeywords.norm(text)
             val ok = when {
                 text.isBlank() -> { _state.update { it.copy(missed = true) }; true }
-                words.split(' ').size <= 5 && SWITCH_WORDS.any { " $words ".contains(" $it ") } -> {
+                asksToSwitch(words) -> {
                     _state.update { it.copy(intent = null, prompt = "") }
-                    runSwitch(queue)
+                    runSwitch(queue, wasPlaying)
                 }
-                else -> runSteer(text, queue)
+                else -> runSteer(text, queue, wasPlaying)
             }
             if (resumeAfterListening && !queue.playing) queue.play()
+            resumeAfterListening = false
             ok
         }
     }
@@ -228,14 +270,15 @@ class DjMode(
     fun onQueueChanged(queue: Queue) {
         val s = _state.value
         if (!s.active) return
-        val current = queue.current ?: run { if (!starting) stop(); return }
+        this.queue = queue
+        val current = queue.current ?: run { if (!starting) end(); return }
         if (starting) {
             if (current.id !in session.placed) return
             starting = false
             grace?.cancel()
         }
         val upcoming = queue.upcoming
-        if (current.id !in session.placed && upcoming.none { it.id in session.placed }) { stop(); return }
+        if (current.id !in session.placed && upcoming.none { it.id in session.placed }) { end(); return }
         val speech = speeches[current.id]
         if (speech != s.speech) _state.update { it.copy(speech = speech) }
         sets[current.id]?.let { set ->
