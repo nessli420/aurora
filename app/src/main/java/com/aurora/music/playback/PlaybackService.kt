@@ -861,7 +861,8 @@ class PlaybackService : MediaLibraryService() {
         // the place it was left at is saved on the way out, for when the server can't be reached
         if (next != null) active.seekToDefaultPosition(next) else active.pause()
         scope.launch {
-            val song = Song(item.mediaId, item.mediaMetadata.queuedTitle(), item.mediaMetadata.queuedArtist(), "", "", 0, spokenPart = part)
+            val song = Song(item.mediaId, item.mediaMetadata.queuedTitle(), item.mediaMetadata.queuedArtist(), "", "", 0,
+                albumId = item.mediaMetadata.extras?.getString("aurora.albumId").orEmpty(), spokenPart = part)
             val done = try { container.repository.setSpokenFinished(song, true) }
                 catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { false }
             if (!done) {
