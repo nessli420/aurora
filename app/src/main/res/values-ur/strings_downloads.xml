@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="download_needs_wifi">Wi-Fi سے جڑیں یا “%2$s” میں “%1$s” آن کریں۔</string>
-    <string name="downloads_kept_listed">ڈاؤن لوڈ کیے گئے البم یا پلے لسٹ کے گانے رکھے گئے ہیں۔</string>
-    <string name="ai_dj_model_delete_message">اس سے %1$s جگہ خالی ہوگی۔ آپ اسے کسی بھی وقت دوبارہ ڈاؤن لوڈ کر سکتے ہیں۔</string>
+    <string name="download_needs_wifi">\u2067Wi-Fi سے جڑیں یا “%2$s” میں “%1$s” آن کریں۔\u2069</string>
+    <string name="downloads_kept_listed">\u2067ڈاؤن لوڈ کیے گئے البم یا پلے لسٹ کے گانے رکھے گئے ہیں۔\u2069</string>
+    <string name="ai_dj_model_delete_message">\u2067اس سے %1$s جگہ خالی ہوگی۔ آپ اسے کسی بھی وقت دوبارہ ڈاؤن لوڈ کر سکتے ہیں۔\u2069</string>
 </resources>

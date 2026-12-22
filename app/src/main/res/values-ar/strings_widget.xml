@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_style_title">"نمط الأداة"</string>
-    <string name="widget_layout_card">"بطاقة"</string>
-    <string name="widget_layout_cover">"غلاف"</string>
-    <string name="widget_theme_wallpaper">"خلفية الشاشة"</string>
-    <string name="widget_theme_album">"ألوان الألبوم"</string>
-    <string name="widget_opacity">"عتامة الخلفية"</string>
+    <string name="widget_style_title">"\u2067نمط الأداة\u2069"</string>
+    <string name="widget_layout_card">"\u2067بطاقة\u2069"</string>
+    <string name="widget_layout_cover">"\u2067غلاف\u2069"</string>
+    <string name="widget_theme_wallpaper">"\u2067خلفية الشاشة\u2069"</string>
+    <string name="widget_theme_album">"\u2067ألوان الألبوم\u2069"</string>
+    <string name="widget_opacity">"\u2067عتامة الخلفية\u2069"</string>
 </resources>

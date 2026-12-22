@@ -1,24 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="import_title">"استيراد قائمة تشغيل"</string>
-    <string name="import_hint">"الصق رابطًا من Spotify أو Apple Music أو YouTube Music أو SoundCloud أو Deezer أو Tidal، أو اختر ملفًا مُصدَّرًا من أي تطبيق. الأغاني الموجودة لديك تُشغَّل من مكتبتك، والباقي من YouTube Music أو SoundCloud."</string>
-    <string name="import_link">"رابط قائمة التشغيل"</string>
-    <string name="import_start">"استيراد"</string>
-    <string name="import_file">"اختيار ملف"</string>
-    <string name="import_reading">"جارٍ قراءة قائمة التشغيل…"</string>
-    <string name="import_matching">"جارٍ البحث عن الأغاني · %1$d من %2$d"</string>
-    <string name="import_saving">"جارٍ حفظ قائمة التشغيل…"</string>
-    <string name="import_count">"أُضيفت %1$d من %2$d أغنية"</string>
-    <string name="import_from_library">"مكتبتك"</string>
-    <string name="import_not_found">"غير موجودة"</string>
-    <string name="import_own_only">"أُضيفت الأغاني الموجودة على هذا الخادم فقط. فعّل دمج كل المصادر لإكمال الباقي من YouTube Music وSoundCloud."</string>
-    <string name="import_limited">"تعرض روابط Spotify أول 100 أغنية فقط. صدّر قائمة التشغيل إلى ملف لإحضار الباقي."</string>
-    <string name="import_open">"فتح قائمة التشغيل"</string>
-    <string name="import_done">"تم"</string>
-    <string name="import_failed_unsupported">"هذا الرابط ليس من تطبيق مدعوم."</string>
-    <string name="import_failed_unreadable">"تعذّرت قراءة قائمة التشغيل. تأكد من أنها عامة."</string>
-    <string name="import_failed_empty">"لم يُعثر على أغانٍ في قائمة التشغيل هذه."</string>
-    <string name="import_failed_offline">"يحتاج الاستيراد إلى اتصال بالإنترنت."</string>
-    <string name="import_failed_save">"تعذّر حفظ قائمة التشغيل."</string>
-    <string name="import_card_hint">"من Spotify وApple Music وملف وغيرها"</string>
+    <string name="import_title">"\u2067استيراد قائمة تشغيل\u2069"</string>
+    <string name="import_hint">"\u2067الصق رابطًا من Spotify أو Apple Music أو YouTube Music أو SoundCloud أو Deezer أو Tidal، أو اختر ملفًا مُصدَّرًا من أي تطبيق. الأغاني الموجودة لديك تُشغَّل من مكتبتك، والباقي من YouTube Music أو SoundCloud.\u2069"</string>
+    <string name="import_link">"\u2067رابط قائمة التشغيل\u2069"</string>
+    <string name="import_start">"\u2067استيراد\u2069"</string>
+    <string name="import_file">"\u2067اختيار ملف\u2069"</string>
+    <string name="import_reading">"\u2067جارٍ قراءة قائمة التشغيل…\u2069"</string>
+    <string name="import_matching">"\u2067جارٍ البحث عن الأغاني · %1$d من %2$d\u2069"</string>
+    <string name="import_saving">"\u2067جارٍ حفظ قائمة التشغيل…\u2069"</string>
+    <string name="import_count">"\u2067أُضيفت %1$d من %2$d أغنية\u2069"</string>
+    <string name="import_from_library">"\u2067مكتبتك\u2069"</string>
+    <string name="import_not_found">"\u2067غير موجودة\u2069"</string>
+    <string name="import_own_only">"\u2067أُضيفت الأغاني الموجودة على هذا الخادم فقط. فعّل دمج كل المصادر لإكمال الباقي من YouTube Music وSoundCloud.\u2069"</string>
+    <string name="import_limited">"\u2067تعرض روابط Spotify أول 100 أغنية فقط. صدّر قائمة التشغيل إلى ملف لإحضار الباقي.\u2069"</string>
+    <string name="import_open">"\u2067فتح قائمة التشغيل\u2069"</string>
+    <string name="import_done">"\u2067تم\u2069"</string>
+    <string name="import_failed_unsupported">"\u2067هذا الرابط ليس من تطبيق مدعوم.\u2069"</string>
+    <string name="import_failed_unreadable">"\u2067تعذّرت قراءة قائمة التشغيل. تأكد من أنها عامة.\u2069"</string>
+    <string name="import_failed_empty">"\u2067لم يُعثر على أغانٍ في قائمة التشغيل هذه.\u2069"</string>
+    <string name="import_failed_offline">"\u2067يحتاج الاستيراد إلى اتصال بالإنترنت.\u2069"</string>
+    <string name="import_failed_save">"\u2067تعذّر حفظ قائمة التشغيل.\u2069"</string>
+    <string name="import_card_hint">"\u2067من Spotify وApple Music وملف وغيرها\u2069"</string>
 </resources>

@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="merge_options">"ضم کرنے کے اختیارات"</string>
-    <string name="merge_options_summary">"تمام ذرائع میں کینوس، میوزک ویڈیوز اور تبصرے"</string>
-    <string name="merge_canvas">"Spotify کینوس"</string>
-    <string name="merge_canvas_summary">"پلیئر کے پیچھے Spotify کے دہرائے جانے والے مناظر"</string>
-    <string name="merge_videos">"YouTube میوزک ویڈیوز"</string>
-    <string name="merge_videos_summary">"ویڈیو بٹن پر YouTube کی میوزک ویڈیوز"</string>
-    <string name="merge_comments">"SoundCloud تبصرے"</string>
-    <string name="merge_comments_summary">"ویوفارم کے ساتھ SoundCloud کے وقت والے تبصرے"</string>
-    <string name="merge_youtube_comments">"YouTube تبصرے"</string>
-    <string name="merge_youtube_comments_summary">"مکمل تبصروں کے منظر میں گانے کی YouTube ویڈیو کے تبصرے"</string>
-    <string name="merge_on_songs_from">"ان ذرائع کے گانوں پر دکھائیں"</string>
-    <string name="home_all_sources">"تمام ذرائع"</string>
-    <string name="home_hold_switch">"تمام ذرائع اور اپنی موسیقی کے درمیان بدلنے کے لیے دبائے رکھیں"</string>
+    <string name="merge_options">"\u2067ضم کرنے کے اختیارات\u2069"</string>
+    <string name="merge_options_summary">"\u2067تمام ذرائع میں کینوس، میوزک ویڈیوز اور تبصرے\u2069"</string>
+    <string name="merge_canvas">"\u2067Spotify کینوس\u2069"</string>
+    <string name="merge_canvas_summary">"\u2067پلیئر کے پیچھے Spotify کے دہرائے جانے والے مناظر\u2069"</string>
+    <string name="merge_videos">"\u2067YouTube میوزک ویڈیوز\u2069"</string>
+    <string name="merge_videos_summary">"\u2067ویڈیو بٹن پر YouTube کی میوزک ویڈیوز\u2069"</string>
+    <string name="merge_comments">"\u2067SoundCloud تبصرے\u2069"</string>
+    <string name="merge_comments_summary">"\u2067ویوفارم کے ساتھ SoundCloud کے وقت والے تبصرے\u2069"</string>
+    <string name="merge_youtube_comments">"\u2067YouTube تبصرے\u2069"</string>
+    <string name="merge_youtube_comments_summary">"\u2067مکمل تبصروں کے منظر میں گانے کی YouTube ویڈیو کے تبصرے\u2069"</string>
+    <string name="merge_on_songs_from">"\u2067ان ذرائع کے گانوں پر دکھائیں\u2069"</string>
+    <string name="home_all_sources">"\u2067تمام ذرائع\u2069"</string>
+    <string name="home_hold_switch">"\u2067تمام ذرائع اور اپنی موسیقی کے درمیان بدلنے کے لیے دبائے رکھیں\u2069"</string>
 </resources>

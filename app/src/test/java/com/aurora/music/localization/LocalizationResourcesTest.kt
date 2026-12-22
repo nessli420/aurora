@@ -41,6 +41,23 @@ class LocalizationResourcesTest {
         }
     }
 
+    // without the marks a text that starts with a number, a name or a sign is put in the wrong order
+    @Test fun arabicAndUrduTextsCarryTheirDirection() {
+        val marks = listOf("\\u2067", "\\u2069", "\u2067", "\u2069")
+        for (resources in listOf("src/main/res", "../desktop/src/main/res")) for (language in listOf("values-ar", "values-ur")) {
+            for (file in File(resources, language).listFiles()!!.filter { it.extension == "xml" }) {
+                val document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
+                for (tag in listOf("string", "item")) {
+                    val nodes = document.getElementsByTagName(tag)
+                    for (index in 0 until nodes.length) {
+                        val text = nodes.item(index).textContent
+                        if (text.any { it in '\u0600'..'\u06ff' }) assertTrue("$language/${file.name}: $text", marks.any { it in text })
+                    }
+                }
+            }
+        }
+    }
+
     @Test fun translatedResourcesAreCompleteAndKeepFormatArguments() {
         fun strings(directory: String) = File("src/main/res/$directory").listFiles()!!.filter { it.extension == "xml" }.flatMap { file ->
             val nodes = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).getElementsByTagName("string")

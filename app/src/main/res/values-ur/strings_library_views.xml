@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="library_switch_view">"\u2067لائبریری کو %1$s پر بدلیں\u2069"</string>
-    <string name="liked_sources_title">"ان ذرائع سے پسندیدہ گانے"</string>
-    <string name="liked_sources_open">"کھولیں"</string>
-    <string name="liked_sources_choose">"ذرائع منتخب کریں"</string>
+    <string name="liked_sources_title">"\u2067ان ذرائع سے پسندیدہ گانے\u2069"</string>
+    <string name="liked_sources_open">"\u2067کھولیں\u2069"</string>
+    <string name="liked_sources_choose">"\u2067ذرائع منتخب کریں\u2069"</string>
 </resources>

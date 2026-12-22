@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="cue_add_folder">"CUE فائلوں کا فولڈر شامل کریں"</string>
-    <string name="cue_folder_summary">"ایک فائل میں محفوظ البمز کو ٹریکس میں تقسیم کرنے کے لیے ‎.cue فائلوں والا فولڈر منتخب کریں۔"</string>
-    <string name="cue_folder_failed">"یہ فولڈر شامل نہیں ہو سکا۔"</string>
-    <string name="cue_folder_remove_failed">"یہ فولڈر ہٹایا نہیں جا سکا۔"</string>
+    <string name="cue_add_folder">"\u2067CUE فائلوں کا فولڈر شامل کریں\u2069"</string>
+    <string name="cue_folder_summary">"\u2067ایک فائل میں محفوظ البمز کو ٹریکس میں تقسیم کرنے کے لیے ‎.cue فائلوں والا فولڈر منتخب کریں۔\u2069"</string>
+    <string name="cue_folder_failed">"\u2067یہ فولڈر شامل نہیں ہو سکا۔\u2069"</string>
+    <string name="cue_folder_remove_failed">"\u2067یہ فولڈر ہٹایا نہیں جا سکا۔\u2069"</string>
 </resources>

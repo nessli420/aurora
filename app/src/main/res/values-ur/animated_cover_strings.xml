@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="animated_covers_title">متحرک کور</string>
-    <string name="animated_covers_toggle">متحرک کور</string>
-    <string name="animated_covers_toggle_desc">ناؤ پلیئنگ اور البم صفحات پر متحرک آرٹ ورک دکھائیں۔</string>
-    <string name="animated_covers_folder">کور فولڈر</string>
-    <string name="animated_covers_folder_none">سیٹ نہیں</string>
-    <string name="animated_covers_help">فائلوں کا نام البم کے مطابق رکھیں، جیسے “فنکار - البم.mp4” یا “البم.webp”۔ اس فولڈر میں رکھی گئی مقامی موسیقی اپنے ٹریکس کے ساتھ cover.mp4 یا cover.webp بھی استعمال کر سکتی ہے۔</string>
-    <string name="animated_covers_remove">فولڈر ہٹائیں</string>
+    <string name="animated_covers_title">\u2067متحرک کور\u2069</string>
+    <string name="animated_covers_toggle">\u2067متحرک کور\u2069</string>
+    <string name="animated_covers_toggle_desc">\u2067ناؤ پلیئنگ اور البم صفحات پر متحرک آرٹ ورک دکھائیں۔\u2069</string>
+    <string name="animated_covers_folder">\u2067کور فولڈر\u2069</string>
+    <string name="animated_covers_folder_none">\u2067سیٹ نہیں\u2069</string>
+    <string name="animated_covers_help">\u2067فائلوں کا نام البم کے مطابق رکھیں، جیسے “فنکار - البم.mp4” یا “البم.webp”۔ اس فولڈر میں رکھی گئی مقامی موسیقی اپنے ٹریکس کے ساتھ cover.mp4 یا cover.webp بھی استعمال کر سکتی ہے۔\u2069</string>
+    <string name="animated_covers_remove">\u2067فولڈر ہٹائیں\u2069</string>
 </resources>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="guest_name">"ضيف"</string>
-    <string name="guest_continue">"المتابعة دون تسجيل الدخول"</string>
-    <string name="guest_detail">"تصفّح وابحث وشغّل دون حساب. تبقى الإعجابات على هذا الجهاز حتى تسجّل الدخول؛ أما التعليقات وقوائم التشغيل فتحتاج إلى حساب."</string>
+    <string name="guest_name">"\u2067ضيف\u2069"</string>
+    <string name="guest_continue">"\u2067المتابعة دون تسجيل الدخول\u2069"</string>
+    <string name="guest_detail">"\u2067تصفّح وابحث وشغّل دون حساب. تبقى الإعجابات على هذا الجهاز حتى تسجّل الدخول؛ أما التعليقات وقوائم التشغيل فتحتاج إلى حساب.\u2069"</string>
 </resources>

@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="playlist_offline">آف لائن سننے کے لیے تیار</string>
-    <string name="playlist_offline_count">%2$d میں سے %1$d آف لائن دستیاب ہیں</string>
-    <string name="playlist_offline_device_count">اس آلے پر دستیاب: %1$d</string>
-    <string name="playlist_offline_liked_go_online">اپنے تمام پسندیدہ گانے چیک کرنے کے لیے انٹرنیٹ سے جڑیں۔</string>
-    <string name="playlist_offline_checking">گانوں کی جانچ ہو رہی ہے…</string>
-    <string name="playlist_offline_missing">ابھی ڈاؤن لوڈ نہیں ہوا</string>
-    <string name="playlist_offline_downloading">ڈاؤن لوڈ ہو رہا ہے</string>
-    <string name="playlist_offline_failed">ڈاؤن لوڈ ناکام ہو گیا</string>
-    <string name="playlist_offline_unavailable">اس ماخذ سے دستیاب نہیں</string>
-    <string name="playlist_offline_unlisted">اس ماخذ سے غیر دستیاب گانے: %1$d</string>
-    <string name="playlist_offline_unchecked">جن گانوں کی جانچ باقی ہے: %1$d</string>
-    <string name="playlist_offline_check_again">دوبارہ چیک کریں</string>
-    <string name="playlist_offline_download_missing">باقی گانے ڈاؤن لوڈ کریں</string>
-    <string name="playlist_offline_stop">ڈاؤن لوڈ روکیں</string>
-    <string name="playlist_offline_network">ایسے نیٹ ورک سے جڑیں جس پر ڈاؤن لوڈ کی اجازت ہو۔</string>
-    <string name="playlist_offline_none_downloadable">باقی گانوں میں سے کوئی بھی اس ماخذ سے ڈاؤن لوڈ نہیں کیا جا سکتا۔</string>
+    <string name="playlist_offline">\u2067آف لائن سننے کے لیے تیار\u2069</string>
+    <string name="playlist_offline_count">\u2067%2$d میں سے %1$d آف لائن دستیاب ہیں\u2069</string>
+    <string name="playlist_offline_device_count">\u2067اس آلے پر دستیاب: %1$d\u2069</string>
+    <string name="playlist_offline_liked_go_online">\u2067اپنے تمام پسندیدہ گانے چیک کرنے کے لیے انٹرنیٹ سے جڑیں۔\u2069</string>
+    <string name="playlist_offline_checking">\u2067گانوں کی جانچ ہو رہی ہے…\u2069</string>
+    <string name="playlist_offline_missing">\u2067ابھی ڈاؤن لوڈ نہیں ہوا\u2069</string>
+    <string name="playlist_offline_downloading">\u2067ڈاؤن لوڈ ہو رہا ہے\u2069</string>
+    <string name="playlist_offline_failed">\u2067ڈاؤن لوڈ ناکام ہو گیا\u2069</string>
+    <string name="playlist_offline_unavailable">\u2067اس ماخذ سے دستیاب نہیں\u2069</string>
+    <string name="playlist_offline_unlisted">\u2067اس ماخذ سے غیر دستیاب گانے: %1$d\u2069</string>
+    <string name="playlist_offline_unchecked">\u2067جن گانوں کی جانچ باقی ہے: %1$d\u2069</string>
+    <string name="playlist_offline_check_again">\u2067دوبارہ چیک کریں\u2069</string>
+    <string name="playlist_offline_download_missing">\u2067باقی گانے ڈاؤن لوڈ کریں\u2069</string>
+    <string name="playlist_offline_stop">\u2067ڈاؤن لوڈ روکیں\u2069</string>
+    <string name="playlist_offline_network">\u2067ایسے نیٹ ورک سے جڑیں جس پر ڈاؤن لوڈ کی اجازت ہو۔\u2069</string>
+    <string name="playlist_offline_none_downloadable">\u2067باقی گانوں میں سے کوئی بھی اس ماخذ سے ڈاؤن لوڈ نہیں کیا جا سکتا۔\u2069</string>
 </resources>

@@ -104,15 +104,15 @@
     <string name="update_desktop_install_failed" formatted="false">"\u2067تعذّر تشغيل المثبّت. يمكنك أيضًا تنزيل التحديث من GitHub.\u2069"</string>
     <string name="update_desktop_install_note" formatted="false">"\u2067يُغلق Aurora أثناء تشغيل المثبّت. افتحه مجددًا عند انتهاء الإعداد.\u2069"</string>
     <string name="youtube_download_open_folder" formatted="false">"\u2067فتح مجلد التنزيلات\u2069"</string>
-    <string name="player_fullscreen" formatted="false">"ملء الشاشة"</string>
-    <string name="player_exit_fullscreen" formatted="false">"الخروج من ملء الشاشة"</string>
-    <string name="window_minimize" formatted="false">"تصغير"</string>
-    <string name="window_maximize" formatted="false">"تكبير"</string>
-    <string name="window_restore" formatted="false">"استعادة"</string>
-    <string name="window_system_title_bar" formatted="false">"شريط عنوان النظام"</string>
-    <string name="window_system_title_bar_summary" formatted="false">"استخدام إطار النافذة الخاص بسطح المكتب بدلاً من إطار Aurora. يُطبَّق بعد إعادة تشغيل Aurora."</string>
-    <string name="discord_not_running_desktop" formatted="false">"Discord لا يعمل"</string>
-    <string name="discord_without_app_desktop" formatted="false">"بدون تطبيق Discord"</string>
-    <string name="discord_without_app_summary_desktop" formatted="false">"مطلوب فقط عندما لا يعمل تطبيق Discord على هذا الكمبيوتر"</string>
+    <string name="player_fullscreen" formatted="false">"\u2067ملء الشاشة\u2069"</string>
+    <string name="player_exit_fullscreen" formatted="false">"\u2067الخروج من ملء الشاشة\u2069"</string>
+    <string name="window_minimize" formatted="false">"\u2067تصغير\u2069"</string>
+    <string name="window_maximize" formatted="false">"\u2067تكبير\u2069"</string>
+    <string name="window_restore" formatted="false">"\u2067استعادة\u2069"</string>
+    <string name="window_system_title_bar" formatted="false">"\u2067شريط عنوان النظام\u2069"</string>
+    <string name="window_system_title_bar_summary" formatted="false">"\u2067استخدام إطار النافذة الخاص بسطح المكتب بدلاً من إطار Aurora. يُطبَّق بعد إعادة تشغيل Aurora.\u2069"</string>
+    <string name="discord_not_running_desktop" formatted="false">"\u2067Discord لا يعمل\u2069"</string>
+    <string name="discord_without_app_desktop" formatted="false">"\u2067بدون تطبيق Discord\u2069"</string>
+    <string name="discord_without_app_summary_desktop" formatted="false">"\u2067مطلوب فقط عندما لا يعمل تطبيق Discord على هذا الكمبيوتر\u2069"</string>
     <string name="whats_new_radio_body_desktop" formatted="false">"\u2067تعرض المحطات التي ترسل عناوين الأغاني الآن الأغنية والفنان في المشغّل. انقر على العنوان للعثور على الأغنية وحفظها في قائمة تشغيل.\u2069"</string>
 </resources>

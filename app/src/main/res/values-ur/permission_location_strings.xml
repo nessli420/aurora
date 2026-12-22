@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="perm_location">مقام</string>
-    <string name="perm_location_desc">تفصیلی اعداد و شمار میں جگہیں اور سننے کا نقشہ</string>
-    <string name="perm_location_background">ہر وقت مقام</string>
-    <string name="perm_location_background_desc">Aurora کے بیک گراؤنڈ میں ہونے پر بھی ریکارڈ کرتا ہے کہ گانے کہاں چلے</string>
+    <string name="perm_location">\u2067مقام\u2069</string>
+    <string name="perm_location_desc">\u2067تفصیلی اعداد و شمار میں جگہیں اور سننے کا نقشہ\u2069</string>
+    <string name="perm_location_background">\u2067ہر وقت مقام\u2069</string>
+    <string name="perm_location_background_desc">\u2067Aurora کے بیک گراؤنڈ میں ہونے پر بھی ریکارڈ کرتا ہے کہ گانے کہاں چلے\u2069</string>
 </resources>

@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="lyrics_settings_summary">"المزامنة والترجمة والمصادر المفضلة"</string>
-    <string name="lyrics_sources_title">"مصادر كلمات الأغاني"</string>
-    <string name="lyrics_sources_desc">"يسأل Aurora هذه المصادر بالترتيب. يفوز أول مصدر بكلمات متزامنة، وإلا فأول مصدر بأي كلمات."</string>
-    <string name="lyrics_source_own">"المصدر الأصلي للأغنية"</string>
-    <string name="lyrics_source_own_desc">"كلمات يوفرها خادمك أو خدمتك"</string>
-    <string name="lyrics_source_spotify_desc">"مطابقة على Spotify أثناء الدمج"</string>
-    <string name="lyrics_source_lrclib_desc">"قاعدة كلمات عامة"</string>
-    <string name="merge_lyrics">"كلمات Spotify"</string>
-    <string name="merge_lyrics_summary">"كلمات متزامنة من Spotify لأغاني أي مصدر"</string>
+    <string name="lyrics_settings_summary">"\u2067المزامنة والترجمة والمصادر المفضلة\u2069"</string>
+    <string name="lyrics_sources_title">"\u2067مصادر كلمات الأغاني\u2069"</string>
+    <string name="lyrics_sources_desc">"\u2067يسأل Aurora هذه المصادر بالترتيب. يفوز أول مصدر بكلمات متزامنة، وإلا فأول مصدر بأي كلمات.\u2069"</string>
+    <string name="lyrics_source_own">"\u2067المصدر الأصلي للأغنية\u2069"</string>
+    <string name="lyrics_source_own_desc">"\u2067كلمات يوفرها خادمك أو خدمتك\u2069"</string>
+    <string name="lyrics_source_spotify_desc">"\u2067مطابقة على Spotify أثناء الدمج\u2069"</string>
+    <string name="lyrics_source_lrclib_desc">"\u2067قاعدة كلمات عامة\u2069"</string>
+    <string name="merge_lyrics">"\u2067كلمات Spotify\u2069"</string>
+    <string name="merge_lyrics_summary">"\u2067كلمات متزامنة من Spotify لأغاني أي مصدر\u2069"</string>
 </resources>

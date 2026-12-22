@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="eq_custom">"حسبِ منشا"</string>
-    <string name="eq_slider_count">"سلائیڈرز"</string>
-    <string name="eq_fewer_sliders">"کم سلائیڈرز"</string>
-    <string name="eq_more_sliders">"زیادہ سلائیڈرز"</string>
-    <string name="eq_simple_layers">"یہاں %1$s سلائیڈرز، اور ان کے اوپر ایڈوانسڈ کے %2$s بینڈز۔"</string>
+    <string name="eq_custom">"\u2067حسبِ منشا\u2069"</string>
+    <string name="eq_slider_count">"\u2067سلائیڈرز\u2069"</string>
+    <string name="eq_fewer_sliders">"\u2067کم سلائیڈرز\u2069"</string>
+    <string name="eq_more_sliders">"\u2067زیادہ سلائیڈرز\u2069"</string>
+    <string name="eq_simple_layers">"\u2067یہاں %1$s سلائیڈرز، اور ان کے اوپر ایڈوانسڈ کے %2$s بینڈز۔\u2069"</string>
 </resources>

@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="appearance_themes">"تھیمز"</string>
-    <string name="appearance_themes_summary">"تھیم کا انداز، لائٹ یا ڈارک موڈ اور ایکسنٹ رنگ"</string>
-    <string name="appearance_layouts">"لے آؤٹس"</string>
-    <string name="appearance_layouts_summary">"ہوم، لائبریری، بارز اور پلیئر کی ترتیب"</string>
-    <string name="appearance_text">"متن"</string>
-    <string name="appearance_text_summary">"ٹائپ فیس اور فونٹ کا سائز"</string>
-    <string name="appearance_player_summary">"سیک بار، آرٹ ورک اور منی پلیئر"</string>
-    <string name="appearance_home_library">"ہوم اور لائبریری"</string>
-    <string name="appearance_home_library_summary">"ہوم کے حصے اور لائبریری گرڈ"</string>
+    <string name="appearance_themes">"\u2067تھیمز\u2069"</string>
+    <string name="appearance_themes_summary">"\u2067تھیم کا انداز، لائٹ یا ڈارک موڈ اور ایکسنٹ رنگ\u2069"</string>
+    <string name="appearance_layouts">"\u2067لے آؤٹس\u2069"</string>
+    <string name="appearance_layouts_summary">"\u2067ہوم، لائبریری، بارز اور پلیئر کی ترتیب\u2069"</string>
+    <string name="appearance_text">"\u2067متن\u2069"</string>
+    <string name="appearance_text_summary">"\u2067ٹائپ فیس اور فونٹ کا سائز\u2069"</string>
+    <string name="appearance_player_summary">"\u2067سیک بار، آرٹ ورک اور منی پلیئر\u2069"</string>
+    <string name="appearance_home_library">"\u2067ہوم اور لائبریری\u2069"</string>
+    <string name="appearance_home_library_summary">"\u2067ہوم کے حصے اور لائبریری گرڈ\u2069"</string>
 </resources>

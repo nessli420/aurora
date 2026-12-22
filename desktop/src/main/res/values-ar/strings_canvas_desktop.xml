@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="canvas_double_click" formatted="false">"انقر نقرًا مزدوجًا لعرض Canvas"</string>
+    <string name="canvas_double_click" formatted="false">"\u2067انقر نقرًا مزدوجًا لعرض Canvas\u2069"</string>
 </resources>

@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="settings_not_saved">"تعذّر حفظ إعداداتك. قد تكون مساحة التخزين ممتلئة."</string>
+    <string name="settings_not_saved">"\u2067تعذّر حفظ إعداداتك. قد تكون مساحة التخزين ممتلئة.\u2069"</string>
 </resources>

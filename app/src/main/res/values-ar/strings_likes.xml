@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="like_failed">"تعذّر حفظ الإعجاب. حاول مرة أخرى."</string>
-    <string name="like_on">"إعجاب على"</string>
-    <string name="like_now_playing">"قيد التشغيل الآن"</string>
-    <string name="like_no_match">"لا يوجد تطابق"</string>
-    <string name="like_guest">"سجّل الدخول للإعجاب"</string>
-    <string name="like_more_sources">"إعجاب على مصادر أخرى"</string>
+    <string name="like_failed">"\u2067تعذّر حفظ الإعجاب. حاول مرة أخرى.\u2069"</string>
+    <string name="like_on">"\u2067إعجاب على\u2069"</string>
+    <string name="like_now_playing">"\u2067قيد التشغيل الآن\u2069"</string>
+    <string name="like_no_match">"\u2067لا يوجد تطابق\u2069"</string>
+    <string name="like_guest">"\u2067سجّل الدخول للإعجاب\u2069"</string>
+    <string name="like_more_sources">"\u2067إعجاب على مصادر أخرى\u2069"</string>
 </resources>

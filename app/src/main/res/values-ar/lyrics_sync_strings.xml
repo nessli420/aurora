@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="lyrics_settings_title">كلمات الأغاني</string>
-    <string name="lyrics_sync_label">كلمات متزامنة</string>
-    <string name="lyrics_sync_line">سطرًا بسطر</string>
-    <string name="lyrics_sync_word">كلمة بكلمة</string>
-    <string name="lyrics_sync_vocals">اتباع الصوت</string>
-    <string name="lyrics_sync_line_desc">يبرز السطر كاملًا أثناء غنائه.</string>
-    <string name="lyrics_sync_word_desc">يملأ كل كلمة وفق توقيتات الأسطر وإيقاع الأغنية.</string>
-    <string name="lyrics_sync_vocals_desc">يحلل الأغنية على جهازك لمعرفة أين يبدأ الغناء ويتوقف مؤقتًا وينتهي، ثم يضبط توقيت كل كلمة وفقًا لذلك. يُستخدم وضع كلمة بكلمة حتى يكتمل التحليل. لا تُحلَّل الأغاني المتدفقة إلا عبر Wi-Fi.</string>
+    <string name="lyrics_settings_title">\u2067كلمات الأغاني\u2069</string>
+    <string name="lyrics_sync_label">\u2067كلمات متزامنة\u2069</string>
+    <string name="lyrics_sync_line">\u2067سطرًا بسطر\u2069</string>
+    <string name="lyrics_sync_word">\u2067كلمة بكلمة\u2069</string>
+    <string name="lyrics_sync_vocals">\u2067اتباع الصوت\u2069</string>
+    <string name="lyrics_sync_line_desc">\u2067يبرز السطر كاملًا أثناء غنائه.\u2069</string>
+    <string name="lyrics_sync_word_desc">\u2067يملأ كل كلمة وفق توقيتات الأسطر وإيقاع الأغنية.\u2069</string>
+    <string name="lyrics_sync_vocals_desc">\u2067يحلل الأغنية على جهازك لمعرفة أين يبدأ الغناء ويتوقف مؤقتًا وينتهي، ثم يضبط توقيت كل كلمة وفقًا لذلك. يُستخدم وضع كلمة بكلمة حتى يكتمل التحليل. لا تُحلَّل الأغاني المتدفقة إلا عبر Wi-Fi.\u2069</string>
 </resources>

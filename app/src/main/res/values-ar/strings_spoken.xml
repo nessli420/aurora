@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="spoken_audiobook">"كتاب صوتي"</string>
-    <string name="spoken_chapters">"الفصول"</string>
-    <string name="spoken_chapter_number">"الفصل %1$d"</string>
-    <string name="spoken_audiobooks">"الكتب الصوتية"</string>
-    <string name="spoken_open_audiobook">"فتح الكتاب الصوتي"</string>
-    <string name="spoken_open_podcast">"فتح البودكاست"</string>
+    <string name="spoken_audiobook">"\u2067كتاب صوتي\u2069"</string>
+    <string name="spoken_chapters">"\u2067الفصول\u2069"</string>
+    <string name="spoken_chapter_number">"\u2067الفصل %1$d\u2069"</string>
+    <string name="spoken_audiobooks">"\u2067الكتب الصوتية\u2069"</string>
+    <string name="spoken_open_audiobook">"\u2067فتح الكتاب الصوتي\u2069"</string>
+    <string name="spoken_open_podcast">"\u2067فتح البودكاست\u2069"</string>
 </resources>

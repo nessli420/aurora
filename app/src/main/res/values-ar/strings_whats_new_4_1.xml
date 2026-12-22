@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="whats_new_offline_title">"جاهزة بلا إنترنت"</string>
-    <string name="whats_new_offline_body">"افتح ⋮ في قائمة تشغيل أو في الأغاني المفضلة لمعرفة ما حُفظ. يمكنك تنزيل الأغاني الناقصة وإيقاف التنزيل واستئنافه لاحقًا."</string>
-    <string name="whats_new_liked_artwork">"أصبح غلاف «الأغاني المعجب بها» قلبًا يتلوّن بألوان المظهر الذي تختاره."</string>
-    <string name="whats_new_home_greeting">"أصبحت التحية في الصفحة الرئيسية أكبر وأسهل قراءةً."</string>
-    <string name="whats_new_windows_name">"يظهر اسم التطبيق الآن في Windows وعلى شريط المهام باسم Aurora."</string>
-    <string name="whats_new_find_playing">"ينقلك خيار العرض في قائمة التشغيل مباشرةً إلى الأغنية التي تستمع إليها."</string>
-    <string name="whats_new_undo_queue">"يمكنك التراجع عن استبدال قائمة الانتظار لاستعادة القائمة السابقة."</string>
-    <string name="whats_new_library_all_body">"اختر «الكل» في مكتبتك لعرض الأغاني وقوائم التشغيل والألبومات والفنانين من كل مصادرك في مكان واحد."</string>
-    <string name="whats_new_soundcloud_body">"اختر SoundCloud في البحث لتصفّح مجموعات الدي جي والبودكاست. تتحدّث إعجاباتك فور الضغط على القلب."</string>
-    <string name="whats_new_recaps_title">"ملخّصات الاستماع"</string>
-    <string name="whats_new_recaps_body">"استعد ذكريات شهرك أو عامك الموسيقي مع قصص الملخّصات في إحصاءات الاستماع."</string>
-    <string name="whats_new_sd_folder_body">"اختر مجلد موسيقى على بطاقة SD. يستطيع Aurora العثور على ملفات FLAC وتشغيلها حتى لو لم يفهرسها Android بعد."</string>
-    <string name="whats_new_android_auto">"يمكن لـ Android Auto بدء التشغيل أو استئناف قائمة الانتظار المحفوظة حتى عندما يكون Aurora مغلقًا."</string>
-    <string name="whats_new_album_order">"تحتفظ الألبومات المنزّلة من Navidrome بترتيب مساراتها الأصلي عند الاستماع بلا اتصال."</string>
-    <string name="whats_new_playlist_autosave">"فعّل التنزيل التلقائي من قائمة ⋮ في قائمة التشغيل لحفظ المسارات الجديدة فور إضافتها."</string>
-    <string name="whats_new_seek">"افتح قائمة ⋮ في المشغّل للرجوع أو التقدّم ١٠ ثوانٍ."</string>
-    <string name="whats_new_playing_indicator">"تشير الأشرطة المتحركة إلى الأغنية قيد التشغيل."</string>
-    <string name="whats_new_panes">"اسحب الفاصل في مكتبتك لتغيير حجم اللوحتين بسلاسة."</string>
+    <string name="whats_new_offline_title">"\u2067جاهزة بلا إنترنت\u2069"</string>
+    <string name="whats_new_offline_body">"\u2067افتح ⋮ في قائمة تشغيل أو في الأغاني المفضلة لمعرفة ما حُفظ. يمكنك تنزيل الأغاني الناقصة وإيقاف التنزيل واستئنافه لاحقًا.\u2069"</string>
+    <string name="whats_new_liked_artwork">"\u2067أصبح غلاف «الأغاني المعجب بها» قلبًا يتلوّن بألوان المظهر الذي تختاره.\u2069"</string>
+    <string name="whats_new_home_greeting">"\u2067أصبحت التحية في الصفحة الرئيسية أكبر وأسهل قراءةً.\u2069"</string>
+    <string name="whats_new_windows_name">"\u2067يظهر اسم التطبيق الآن في Windows وعلى شريط المهام باسم Aurora.\u2069"</string>
+    <string name="whats_new_find_playing">"\u2067ينقلك خيار العرض في قائمة التشغيل مباشرةً إلى الأغنية التي تستمع إليها.\u2069"</string>
+    <string name="whats_new_undo_queue">"\u2067يمكنك التراجع عن استبدال قائمة الانتظار لاستعادة القائمة السابقة.\u2069"</string>
+    <string name="whats_new_library_all_body">"\u2067اختر «الكل» في مكتبتك لعرض الأغاني وقوائم التشغيل والألبومات والفنانين من كل مصادرك في مكان واحد.\u2069"</string>
+    <string name="whats_new_soundcloud_body">"\u2067اختر SoundCloud في البحث لتصفّح مجموعات الدي جي والبودكاست. تتحدّث إعجاباتك فور الضغط على القلب.\u2069"</string>
+    <string name="whats_new_recaps_title">"\u2067ملخّصات الاستماع\u2069"</string>
+    <string name="whats_new_recaps_body">"\u2067استعد ذكريات شهرك أو عامك الموسيقي مع قصص الملخّصات في إحصاءات الاستماع.\u2069"</string>
+    <string name="whats_new_sd_folder_body">"\u2067اختر مجلد موسيقى على بطاقة SD. يستطيع Aurora العثور على ملفات FLAC وتشغيلها حتى لو لم يفهرسها Android بعد.\u2069"</string>
+    <string name="whats_new_android_auto">"\u2067يمكن لـ Android Auto بدء التشغيل أو استئناف قائمة الانتظار المحفوظة حتى عندما يكون Aurora مغلقًا.\u2069"</string>
+    <string name="whats_new_album_order">"\u2067تحتفظ الألبومات المنزّلة من Navidrome بترتيب مساراتها الأصلي عند الاستماع بلا اتصال.\u2069"</string>
+    <string name="whats_new_playlist_autosave">"\u2067فعّل التنزيل التلقائي من قائمة ⋮ في قائمة التشغيل لحفظ المسارات الجديدة فور إضافتها.\u2069"</string>
+    <string name="whats_new_seek">"\u2067افتح قائمة ⋮ في المشغّل للرجوع أو التقدّم ١٠ ثوانٍ.\u2069"</string>
+    <string name="whats_new_playing_indicator">"\u2067تشير الأشرطة المتحركة إلى الأغنية قيد التشغيل.\u2069"</string>
+    <string name="whats_new_panes">"\u2067اسحب الفاصل في مكتبتك لتغيير حجم اللوحتين بسلاسة.\u2069"</string>
 </resources>

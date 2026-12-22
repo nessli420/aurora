@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="map_title">سننے کا نقشہ</string>
-    <string name="map_song_subtitle">مقام والے %1$s پلے</string>
-    <string name="map_empty">یہاں ابھی مقام والا کوئی پلے نہیں۔</string>
-    <string name="map_plays_here">یہاں %1$s پلے</string>
-    <string name="map_show_on_map">دکھائیں کہ آپ نے کہاں سنا</string>
-    <string name="insights_location_history">مقام کی تاریخ</string>
-    <string name="insights_location_history_toggle">محفوظ کریں کہ آپ کہاں سنتے ہیں</string>
-    <string name="insights_location_history_desc">نقشے کے لیے ہر پلے کا درست مقام رکھتا ہے</string>
-    <string name="insights_location_history_guide">ہر پلے وہ درست جگہ رکھتا ہے جہاں وہ چلا، تاکہ آپ اسے نقشے پر دیکھ سکیں۔ یہ اسی فون پر رہتا ہے، کبھی اپ لوڈ نہیں ہوتا اور بیک اپ میں شامل نہیں ہوتا۔ آپ اسے کسی بھی وقت یہاں یا نقشے سے حذف کر سکتے ہیں۔</string>
-    <string name="insights_location_count">%1$s پلے میں مقام موجود ہے</string>
-    <string name="insights_open_map">نقشہ کھولیں</string>
-    <string name="insights_delete_locations">مقام کی تاریخ حذف کریں</string>
-    <string name="insights_delete_locations_body">اس سے آپ کے پلے سے تمام محفوظ مقامات حذف ہو جائیں گے۔ پلے اور آپ کے اعداد و شمار باقی رہیں گے۔</string>
+    <string name="map_title">\u2067سننے کا نقشہ\u2069</string>
+    <string name="map_song_subtitle">\u2067مقام والے %1$s پلے\u2069</string>
+    <string name="map_empty">\u2067یہاں ابھی مقام والا کوئی پلے نہیں۔\u2069</string>
+    <string name="map_plays_here">\u2067یہاں %1$s پلے\u2069</string>
+    <string name="map_show_on_map">\u2067دکھائیں کہ آپ نے کہاں سنا\u2069</string>
+    <string name="insights_location_history">\u2067مقام کی تاریخ\u2069</string>
+    <string name="insights_location_history_toggle">\u2067محفوظ کریں کہ آپ کہاں سنتے ہیں\u2069</string>
+    <string name="insights_location_history_desc">\u2067نقشے کے لیے ہر پلے کا درست مقام رکھتا ہے\u2069</string>
+    <string name="insights_location_history_guide">\u2067ہر پلے وہ درست جگہ رکھتا ہے جہاں وہ چلا، تاکہ آپ اسے نقشے پر دیکھ سکیں۔ یہ اسی فون پر رہتا ہے، کبھی اپ لوڈ نہیں ہوتا اور بیک اپ میں شامل نہیں ہوتا۔ آپ اسے کسی بھی وقت یہاں یا نقشے سے حذف کر سکتے ہیں۔\u2069</string>
+    <string name="insights_location_count">\u2067%1$s پلے میں مقام موجود ہے\u2069</string>
+    <string name="insights_open_map">\u2067نقشہ کھولیں\u2069</string>
+    <string name="insights_delete_locations">\u2067مقام کی تاریخ حذف کریں\u2069</string>
+    <string name="insights_delete_locations_body">\u2067اس سے آپ کے پلے سے تمام محفوظ مقامات حذف ہو جائیں گے۔ پلے اور آپ کے اعداد و شمار باقی رہیں گے۔\u2069</string>
 </resources>

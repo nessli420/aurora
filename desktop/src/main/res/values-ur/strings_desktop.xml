@@ -104,15 +104,15 @@
     <string name="update_desktop_install_failed" formatted="false">"\u2067انسٹالر شروع نہیں ہو سکا۔ آپ اپ ڈیٹ GitHub سے بھی ڈاؤن لوڈ کر سکتے ہیں۔\u2069"</string>
     <string name="update_desktop_install_note" formatted="false">"\u2067انسٹالر چلنے کے دوران Aurora بند ہو جاتا ہے۔ سیٹ اپ مکمل ہونے پر اسے دوبارہ کھولیں۔\u2069"</string>
     <string name="youtube_download_open_folder" formatted="false">"\u2067ڈاؤن لوڈ فولڈر کھولیں\u2069"</string>
-    <string name="player_fullscreen" formatted="false">"پوری اسکرین"</string>
-    <string name="player_exit_fullscreen" formatted="false">"پوری اسکرین سے باہر نکلیں"</string>
-    <string name="window_minimize" formatted="false">"چھوٹا کریں"</string>
-    <string name="window_maximize" formatted="false">"بڑا کریں"</string>
-    <string name="window_restore" formatted="false">"بحال کریں"</string>
-    <string name="window_system_title_bar" formatted="false">"سسٹم ٹائٹل بار"</string>
-    <string name="window_system_title_bar_summary" formatted="false">"Aurora کے بجائے اپنے ڈیسک ٹاپ کا ونڈو فریم استعمال کریں۔ Aurora دوبارہ شروع کرنے کے بعد لاگو ہوتا ہے۔"</string>
-    <string name="discord_not_running_desktop" formatted="false">"Discord نہیں چل رہا"</string>
-    <string name="discord_without_app_desktop" formatted="false">"Discord ایپ کے بغیر"</string>
-    <string name="discord_without_app_summary_desktop" formatted="false">"صرف تب ضروری ہے جب اس کمپیوٹر پر Discord ایپ نہ چل رہی ہو"</string>
+    <string name="player_fullscreen" formatted="false">"\u2067پوری اسکرین\u2069"</string>
+    <string name="player_exit_fullscreen" formatted="false">"\u2067پوری اسکرین سے باہر نکلیں\u2069"</string>
+    <string name="window_minimize" formatted="false">"\u2067چھوٹا کریں\u2069"</string>
+    <string name="window_maximize" formatted="false">"\u2067بڑا کریں\u2069"</string>
+    <string name="window_restore" formatted="false">"\u2067بحال کریں\u2069"</string>
+    <string name="window_system_title_bar" formatted="false">"\u2067سسٹم ٹائٹل بار\u2069"</string>
+    <string name="window_system_title_bar_summary" formatted="false">"\u2067Aurora کے بجائے اپنے ڈیسک ٹاپ کا ونڈو فریم استعمال کریں۔ Aurora دوبارہ شروع کرنے کے بعد لاگو ہوتا ہے۔\u2069"</string>
+    <string name="discord_not_running_desktop" formatted="false">"\u2067Discord نہیں چل رہا\u2069"</string>
+    <string name="discord_without_app_desktop" formatted="false">"\u2067Discord ایپ کے بغیر\u2069"</string>
+    <string name="discord_without_app_summary_desktop" formatted="false">"\u2067صرف تب ضروری ہے جب اس کمپیوٹر پر Discord ایپ نہ چل رہی ہو\u2069"</string>
     <string name="whats_new_radio_body_desktop" formatted="false">"\u2067جو اسٹیشن گانوں کے نام بھیجتے ہیں وہ اب پلیئر میں گانا اور فنکار دکھاتے ہیں۔ گانا تلاش کرنے اور اسے کسی پلے لسٹ میں محفوظ کرنے کے لیے عنوان پر کلک کریں۔\u2069"</string>
 </resources>

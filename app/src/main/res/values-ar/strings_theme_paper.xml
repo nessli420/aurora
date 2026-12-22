@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="theme_paper_name">"ورق"</string>
-    <string name="theme_paper_description">"auroraplayer.lol، كتطبيق"</string>
-    <string name="theme_paper_detail">"ورق وحبر · لمسة وردية · إطارات رفيعة · حواف مربعة · خط Archivo"</string>
-    <string name="theme_paper_light_only">"سمة الورق فاتحة فقط، مثل الموقع."</string>
-    <string name="whats_new_paper_title">"سمة الورق"</string>
-    <string name="whats_new_paper_body">"سمة جديدة مأخوذة من auroraplayer.lol: ورق دافئ وحبر وإطارات رفيعة وحواف مربعة وخطوط الموقع نفسها. فاتحة فقط. اخترها من المظهر."</string>
-    <string name="whats_new_paper_icon_title">"أيقونة تطبيق الورق"</string>
-    <string name="whats_new_paper_icon_body">"أيقونة متناسقة للشاشة الرئيسية: حرف A بلون الورق على مربع وردي. اخترها من أيقونة التطبيق في المظهر."</string>
+    <string name="theme_paper_name">"\u2067ورق\u2069"</string>
+    <string name="theme_paper_description">"\u2067auroraplayer.lol، كتطبيق\u2069"</string>
+    <string name="theme_paper_detail">"\u2067ورق وحبر · لمسة وردية · إطارات رفيعة · حواف مربعة · خط Archivo\u2069"</string>
+    <string name="theme_paper_light_only">"\u2067سمة الورق فاتحة فقط، مثل الموقع.\u2069"</string>
+    <string name="whats_new_paper_title">"\u2067سمة الورق\u2069"</string>
+    <string name="whats_new_paper_body">"\u2067سمة جديدة مأخوذة من auroraplayer.lol: ورق دافئ وحبر وإطارات رفيعة وحواف مربعة وخطوط الموقع نفسها. فاتحة فقط. اخترها من المظهر.\u2069"</string>
+    <string name="whats_new_paper_icon_title">"\u2067أيقونة تطبيق الورق\u2069"</string>
+    <string name="whats_new_paper_icon_body">"\u2067أيقونة متناسقة للشاشة الرئيسية: حرف A بلون الورق على مربع وردي. اخترها من أيقونة التطبيق في المظهر.\u2069"</string>
 </resources>

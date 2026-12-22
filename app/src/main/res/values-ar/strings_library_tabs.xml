@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="library_tabs_customize">"تخصيص علامات التبويب"</string>
-    <string name="library_tabs_hint">"أعد ترتيب علامات التبويب وأخفِ ما لا تستخدمه. تفتح المكتبة على أول علامة تبويب."</string>
-    <string name="library_tabs_move_up">"نقل %1$s لأعلى"</string>
-    <string name="library_tabs_move_down">"نقل %1$s لأسفل"</string>
+    <string name="library_tabs_customize">"\u2067تخصيص علامات التبويب\u2069"</string>
+    <string name="library_tabs_hint">"\u2067أعد ترتيب علامات التبويب وأخفِ ما لا تستخدمه. تفتح المكتبة على أول علامة تبويب.\u2069"</string>
+    <string name="library_tabs_move_up">"\u2067نقل %1$s لأعلى\u2069"</string>
+    <string name="library_tabs_move_down">"\u2067نقل %1$s لأسفل\u2069"</string>
 </resources>

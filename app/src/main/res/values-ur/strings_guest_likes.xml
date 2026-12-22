@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="guest_likes_title">"اپنی پسند %1$s میں شامل کریں؟"</string>
-    <string name="guest_likes_body">"آپ نے %2$s سے سائن آؤٹ رہتے ہوئے %1$s پسند کیے۔ جب تک آپ انہیں شامل نہیں کرتے، یہ اسی آلے پر محفوظ رہیں گے۔"</string>
-    <string name="guest_likes_add">"شامل کریں"</string>
-    <string name="guest_likes_later">"ابھی نہیں"</string>
-    <string name="guest_likes_added">"%1$s آپ کی %2$s پسند میں شامل کر دیے گئے"</string>
-    <string name="guest_likes_left">"%1$s شامل نہیں ہو سکے۔ Aurora بعد میں دوبارہ پوچھے گا۔"</string>
-    <string name="guest_sign_in">"سائن ان کریں"</string>
-    <string name="guest_likes_held">"%2$s کے لیے %1$s قطار میں ہیں۔ پیش رفت سیٹنگز ← اکاؤنٹس میں دیکھیں۔"</string>
-    <string name="guest_library_title">"اپنی پسند اور پلے لسٹس %1$s میں شامل کریں؟"</string>
-    <string name="guest_library_body">"سبسکرپشن کے بغیر محفوظ کیے گئے %1$s اس ڈیوائس پر رہیں گے جب تک آپ انہیں اپنے %2$s اکاؤنٹ میں شامل نہیں کرتے۔"</string>
-    <string name="guest_library_added">"آپ کی پسند اور پلے لسٹس %1$s میں شامل کر دی گئیں"</string>
+    <string name="guest_likes_title">"\u2067اپنی پسند %1$s میں شامل کریں؟\u2069"</string>
+    <string name="guest_likes_body">"\u2067آپ نے %2$s سے سائن آؤٹ رہتے ہوئے %1$s پسند کیے۔ جب تک آپ انہیں شامل نہیں کرتے، یہ اسی آلے پر محفوظ رہیں گے۔\u2069"</string>
+    <string name="guest_likes_add">"\u2067شامل کریں\u2069"</string>
+    <string name="guest_likes_later">"\u2067ابھی نہیں\u2069"</string>
+    <string name="guest_likes_added">"\u2067%1$s آپ کی %2$s پسند میں شامل کر دیے گئے\u2069"</string>
+    <string name="guest_likes_left">"\u2067%1$s شامل نہیں ہو سکے۔ Aurora بعد میں دوبارہ پوچھے گا۔\u2069"</string>
+    <string name="guest_sign_in">"\u2067سائن ان کریں\u2069"</string>
+    <string name="guest_likes_held">"\u2067%2$s کے لیے %1$s قطار میں ہیں۔ پیش رفت سیٹنگز ← اکاؤنٹس میں دیکھیں۔\u2069"</string>
+    <string name="guest_library_title">"\u2067اپنی پسند اور پلے لسٹس %1$s میں شامل کریں؟\u2069"</string>
+    <string name="guest_library_body">"\u2067سبسکرپشن کے بغیر محفوظ کیے گئے %1$s اس ڈیوائس پر رہیں گے جب تک آپ انہیں اپنے %2$s اکاؤنٹ میں شامل نہیں کرتے۔\u2069"</string>
+    <string name="guest_library_added">"\u2067آپ کی پسند اور پلے لسٹس %1$s میں شامل کر دی گئیں\u2069"</string>
 </resources>

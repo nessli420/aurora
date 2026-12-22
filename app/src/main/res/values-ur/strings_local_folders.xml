@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="local_folders_copy_report">"اسکین رپورٹ کاپی کریں"</string>
-    <string name="local_folders_report_copied">"اسکین رپورٹ کاپی ہو گئی"</string>
-    <string name="local_folders_grant_access">"رسائی کی اجازت دیں"</string>
-    <string name="local_folders_title">"موسیقی کے فولڈر"</string>
-    <string name="local_folders_whole">"پورا آلہ"</string>
-    <string name="local_folders_whole_summary">"اس آلے پر موجود تمام موسیقی فائلیں"</string>
-    <string name="local_folders_chosen">"صرف منتخب فولڈر"</string>
-    <string name="local_folders_chosen_summary">"صرف آپ کے منتخب کردہ فولڈرز کی موسیقی"</string>
-    <string name="local_folders_add">"فولڈر شامل کریں"</string>
-    <string name="local_folders_exclude">"فولڈر خارج کریں"</string>
-    <string name="local_folders_exclude_summary">"خارج کیے گئے فولڈر دونوں موڈز میں چھوڑ دیے جاتے ہیں۔ Aurora جو گانے Music/Aurora میں محفوظ کرتا ہے وہ برقرار رہتے ہیں جب تک آپ اسی فولڈر کو خارج نہ کریں۔"</string>
-    <string name="local_folders_unsupported">"آلے کی اسٹوریج یا SD کارڈ پر کوئی فولڈر منتخب کریں۔"</string>
+    <string name="local_folders_copy_report">"\u2067اسکین رپورٹ کاپی کریں\u2069"</string>
+    <string name="local_folders_report_copied">"\u2067اسکین رپورٹ کاپی ہو گئی\u2069"</string>
+    <string name="local_folders_grant_access">"\u2067رسائی کی اجازت دیں\u2069"</string>
+    <string name="local_folders_title">"\u2067موسیقی کے فولڈر\u2069"</string>
+    <string name="local_folders_whole">"\u2067پورا آلہ\u2069"</string>
+    <string name="local_folders_whole_summary">"\u2067اس آلے پر موجود تمام موسیقی فائلیں\u2069"</string>
+    <string name="local_folders_chosen">"\u2067صرف منتخب فولڈر\u2069"</string>
+    <string name="local_folders_chosen_summary">"\u2067صرف آپ کے منتخب کردہ فولڈرز کی موسیقی\u2069"</string>
+    <string name="local_folders_add">"\u2067فولڈر شامل کریں\u2069"</string>
+    <string name="local_folders_exclude">"\u2067فولڈر خارج کریں\u2069"</string>
+    <string name="local_folders_exclude_summary">"\u2067خارج کیے گئے فولڈر دونوں موڈز میں چھوڑ دیے جاتے ہیں۔ Aurora جو گانے Music/Aurora میں محفوظ کرتا ہے وہ برقرار رہتے ہیں جب تک آپ اسی فولڈر کو خارج نہ کریں۔\u2069"</string>
+    <string name="local_folders_unsupported">"\u2067آلے کی اسٹوریج یا SD کارڈ پر کوئی فولڈر منتخب کریں۔\u2069"</string>
 </resources>

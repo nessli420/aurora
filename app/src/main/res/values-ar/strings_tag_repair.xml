@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="tag_repair_title">"إصلاح الأغنية؟"</string>
-    <string name="tag_repair_body">"أُغلق Aurora أثناء حفظ وسوم %1$s، لذلك ينقص جزء من الملف. ما زال الملف الكامل محفوظًا لدى Aurora. سيطلب Android إذنك لكتابته من جديد."</string>
-    <string name="tag_repair_confirm">"إصلاح"</string>
+    <string name="tag_repair_title">"\u2067إصلاح الأغنية؟\u2069"</string>
+    <string name="tag_repair_body">"\u2067أُغلق Aurora أثناء حفظ وسوم %1$s، لذلك ينقص جزء من الملف. ما زال الملف الكامل محفوظًا لدى Aurora. سيطلب Android إذنك لكتابته من جديد.\u2069"</string>
+    <string name="tag_repair_confirm">"\u2067إصلاح\u2069"</string>
 </resources>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="tag_repair_title">"گانا ٹھیک کریں؟"</string>
-    <string name="tag_repair_body">"%1$s کے ٹیگز محفوظ کرتے وقت Aurora بند ہو گیا، اس لیے فائل کا کچھ حصہ غائب ہے۔ مکمل فائل اب بھی Aurora کے پاس ہے۔ اسے واپس لکھنے کے لیے Android آپ سے اجازت مانگے گا۔"</string>
-    <string name="tag_repair_confirm">"ٹھیک کریں"</string>
+    <string name="tag_repair_title">"\u2067گانا ٹھیک کریں؟\u2069"</string>
+    <string name="tag_repair_body">"\u2067%1$s کے ٹیگز محفوظ کرتے وقت Aurora بند ہو گیا، اس لیے فائل کا کچھ حصہ غائب ہے۔ مکمل فائل اب بھی Aurora کے پاس ہے۔ اسے واپس لکھنے کے لیے Android آپ سے اجازت مانگے گا۔\u2069"</string>
+    <string name="tag_repair_confirm">"\u2067ٹھیک کریں\u2069"</string>
 </resources>

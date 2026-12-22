@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="discovery_explore">"دریافت کریں"</string>
-    <string name="discovery_explore_failed">"دریافت لوڈ نہیں ہو سکا۔ اپنا کنکشن چیک کر کے دوبارہ کوشش کریں۔"</string>
-    <string name="discovery_related">"متعلقہ"</string>
-    <string name="discovery_related_empty">"YouTube Music میں اس گانے سے متعلق کچھ نہیں ہے۔"</string>
-    <string name="discovery_start_radio" formatted="false">"ریڈیو شروع کریں"</string>
+    <string name="discovery_explore">"\u2067دریافت کریں\u2069"</string>
+    <string name="discovery_explore_failed">"\u2067دریافت لوڈ نہیں ہو سکا۔ اپنا کنکشن چیک کر کے دوبارہ کوشش کریں۔\u2069"</string>
+    <string name="discovery_related">"\u2067متعلقہ\u2069"</string>
+    <string name="discovery_related_empty">"\u2067YouTube Music میں اس گانے سے متعلق کچھ نہیں ہے۔\u2069"</string>
+    <string name="discovery_start_radio" formatted="false">"\u2067ریڈیو شروع کریں\u2069"</string>
 </resources>

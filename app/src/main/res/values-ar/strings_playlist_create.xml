@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="playlist_saved_to">"يُحفظ في %1$s"</string>
-    <string name="playlist_save_to">"الحفظ في"</string>
-    <string name="playlist_description_optional">"الوصف (اختياري)"</string>
-    <string name="playlist_local_hint">"تضم أغاني من كل المصادر المدمجة"</string>
-    <string name="playlist_smart_hint">"تمتلئ تلقائيًا وفق القواعد التي تحددها"</string>
+    <string name="playlist_saved_to">"\u2067يُحفظ في %1$s\u2069"</string>
+    <string name="playlist_save_to">"\u2067الحفظ في\u2069"</string>
+    <string name="playlist_description_optional">"\u2067الوصف (اختياري)\u2069"</string>
+    <string name="playlist_local_hint">"\u2067تضم أغاني من كل المصادر المدمجة\u2069"</string>
+    <string name="playlist_smart_hint">"\u2067تمتلئ تلقائيًا وفق القواعد التي تحددها\u2069"</string>
 </resources>

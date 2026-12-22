@@ -10,6 +10,6 @@
     <string name="music_haptics_texture">"⁧ملمس الجهير⁩"</string>
     <string name="music_haptics_texture_summary">"⁧اهتزاز ناعم تحت نغمات الجهير الممتدة⁩"</string>
     <string name="music_haptics_timing">"⁧التوقيت⁩"</string>
-    <string name="music_haptics_timing_value">"%1$s مللي ثانية"</string>
+    <string name="music_haptics_timing_value">"\u2067%1$s مللي ثانية\u2069"</string>
     <string name="music_haptics_note">"⁧يعمل مع الموسيقى المشغّلة على هذا الهاتف ويتبع قوة اهتزاز الوسائط في هاتفك. غيّر التوقيت إذا بدت النقرات مبكرة أو متأخرة، مثلًا عبر البلوتوث.⁩"</string>
 </resources>

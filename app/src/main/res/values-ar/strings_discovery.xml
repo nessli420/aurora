@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="discovery_explore">"استكشاف"</string>
-    <string name="discovery_explore_failed">"تعذر تحميل الاستكشاف. تحقق من اتصالك وحاول مرة أخرى."</string>
-    <string name="discovery_related">"ذات صلة"</string>
-    <string name="discovery_related_empty">"لا يوجد في YouTube Music شيء ذو صلة بهذه الأغنية."</string>
-    <string name="discovery_start_radio" formatted="false">"بدء راديو"</string>
+    <string name="discovery_explore">"\u2067استكشاف\u2069"</string>
+    <string name="discovery_explore_failed">"\u2067تعذر تحميل الاستكشاف. تحقق من اتصالك وحاول مرة أخرى.\u2069"</string>
+    <string name="discovery_related">"\u2067ذات صلة\u2069"</string>
+    <string name="discovery_related_empty">"\u2067لا يوجد في YouTube Music شيء ذو صلة بهذه الأغنية.\u2069"</string>
+    <string name="discovery_start_radio" formatted="false">"\u2067بدء راديو\u2069"</string>
 </resources>

@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="playlist_offline">جاهزة بلا إنترنت</string>
-    <string name="playlist_offline_count">متاح بلا إنترنت: %1$d من %2$d</string>
-    <string name="playlist_offline_device_count">متاح على هذا الجهاز: %1$d</string>
-    <string name="playlist_offline_liked_go_online">اتصل بالإنترنت للتحقق من قائمة الأغاني التي أعجبتك بالكامل.</string>
-    <string name="playlist_offline_checking">جارٍ فحص المقاطع…</string>
-    <string name="playlist_offline_missing">لم يُنزّل بعد</string>
-    <string name="playlist_offline_downloading">جارٍ التنزيل</string>
-    <string name="playlist_offline_failed">فشل التنزيل</string>
-    <string name="playlist_offline_unavailable">غير متاح من هذا المصدر</string>
-    <string name="playlist_offline_unlisted">عدد المقاطع غير المتاحة من هذا المصدر: %1$d</string>
-    <string name="playlist_offline_unchecked">عدد المقاطع المتبقية للفحص: %1$d</string>
-    <string name="playlist_offline_check_again">إعادة الفحص</string>
-    <string name="playlist_offline_download_missing">تنزيل المقاطع الناقصة</string>
-    <string name="playlist_offline_stop">إيقاف التنزيل</string>
-    <string name="playlist_offline_network">اتصل بالإنترنت عبر شبكة يُسمح بالتنزيل منها.</string>
-    <string name="playlist_offline_none_downloadable">لا يمكن تنزيل أيّ من المقاطع الناقصة من هذا المصدر.</string>
+    <string name="playlist_offline">\u2067جاهزة بلا إنترنت\u2069</string>
+    <string name="playlist_offline_count">\u2067متاح بلا إنترنت: %1$d من %2$d\u2069</string>
+    <string name="playlist_offline_device_count">\u2067متاح على هذا الجهاز: %1$d\u2069</string>
+    <string name="playlist_offline_liked_go_online">\u2067اتصل بالإنترنت للتحقق من قائمة الأغاني التي أعجبتك بالكامل.\u2069</string>
+    <string name="playlist_offline_checking">\u2067جارٍ فحص المقاطع…\u2069</string>
+    <string name="playlist_offline_missing">\u2067لم يُنزّل بعد\u2069</string>
+    <string name="playlist_offline_downloading">\u2067جارٍ التنزيل\u2069</string>
+    <string name="playlist_offline_failed">\u2067فشل التنزيل\u2069</string>
+    <string name="playlist_offline_unavailable">\u2067غير متاح من هذا المصدر\u2069</string>
+    <string name="playlist_offline_unlisted">\u2067عدد المقاطع غير المتاحة من هذا المصدر: %1$d\u2069</string>
+    <string name="playlist_offline_unchecked">\u2067عدد المقاطع المتبقية للفحص: %1$d\u2069</string>
+    <string name="playlist_offline_check_again">\u2067إعادة الفحص\u2069</string>
+    <string name="playlist_offline_download_missing">\u2067تنزيل المقاطع الناقصة\u2069</string>
+    <string name="playlist_offline_stop">\u2067إيقاف التنزيل\u2069</string>
+    <string name="playlist_offline_network">\u2067اتصل بالإنترنت عبر شبكة يُسمح بالتنزيل منها.\u2069</string>
+    <string name="playlist_offline_none_downloadable">\u2067لا يمكن تنزيل أيّ من المقاطع الناقصة من هذا المصدر.\u2069</string>
 </resources>

@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="appearance_themes">"السمات"</string>
-    <string name="appearance_themes_summary">"نمط السمة، الوضع الفاتح أو الداكن ولون التمييز"</string>
-    <string name="appearance_layouts">"التخطيطات"</string>
-    <string name="appearance_layouts_summary">"طريقة ترتيب الرئيسية والمكتبة والأشرطة والمشغّل"</string>
-    <string name="appearance_text">"النص"</string>
-    <string name="appearance_text_summary">"نوع الخط وحجمه"</string>
-    <string name="appearance_player_summary">"شريط التقدم والغلاف والمشغّل المصغّر"</string>
-    <string name="appearance_home_library">"الرئيسية والمكتبة"</string>
-    <string name="appearance_home_library_summary">"أقسام الرئيسية وشبكة المكتبة"</string>
+    <string name="appearance_themes">"\u2067السمات\u2069"</string>
+    <string name="appearance_themes_summary">"\u2067نمط السمة، الوضع الفاتح أو الداكن ولون التمييز\u2069"</string>
+    <string name="appearance_layouts">"\u2067التخطيطات\u2069"</string>
+    <string name="appearance_layouts_summary">"\u2067طريقة ترتيب الرئيسية والمكتبة والأشرطة والمشغّل\u2069"</string>
+    <string name="appearance_text">"\u2067النص\u2069"</string>
+    <string name="appearance_text_summary">"\u2067نوع الخط وحجمه\u2069"</string>
+    <string name="appearance_player_summary">"\u2067شريط التقدم والغلاف والمشغّل المصغّر\u2069"</string>
+    <string name="appearance_home_library">"\u2067الرئيسية والمكتبة\u2069"</string>
+    <string name="appearance_home_library_summary">"\u2067أقسام الرئيسية وشبكة المكتبة\u2069"</string>
 </resources>

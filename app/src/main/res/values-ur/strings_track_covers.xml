@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="track_covers_title">"ہر گانے کا الگ کور"</string>
-    <string name="track_covers_desc">"پورے البم کے ایک کور کے بجائے ہر گانے کا اپنا شامل کور دکھائیں۔ صرف اس آلے کی موسیقی کے لیے۔"</string>
+    <string name="track_covers_title">"\u2067ہر گانے کا الگ کور\u2069"</string>
+    <string name="track_covers_desc">"\u2067پورے البم کے ایک کور کے بجائے ہر گانے کا اپنا شامل کور دکھائیں۔ صرف اس آلے کی موسیقی کے لیے۔\u2069"</string>
 </resources>

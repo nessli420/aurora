@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="long_form_title">"پوڈکاسٹ اور آڈیو بکس"</string>
-    <string name="resume_podcasts">"پوڈکاسٹ دوبارہ شروع کریں"</string>
-    <string name="resume_podcasts_hint">"ہر قسط وہیں سے شروع ہوتی ہے جہاں آپ نے چھوڑی تھی"</string>
-    <string name="resume_long_tracks">"لمبے ٹریک دوبارہ شروع کریں"</string>
-    <string name="resume_long_tracks_hint">"آڈیو بکس اور 20 منٹ سے لمبی ہر چیز وہیں سے شروع ہوتی ہے جہاں آپ نے چھوڑی تھی"</string>
-    <string name="long_form_skip_buttons">"اسکپ بٹن"</string>
-    <string name="long_form_skip_buttons_hint">"پوڈکاسٹ اور لمبے ٹریکس کے لیے شفل اور ریپیٹ کی جگہ 10 سیکنڈ کے اسکپ بٹن دکھائیں"</string>
-    <string name="skip_back_seconds">"%1$d سیکنڈ پیچھے"</string>
-    <string name="skip_forward_seconds">"%1$d سیکنڈ آگے"</string>
+    <string name="long_form_title">"\u2067پوڈکاسٹ اور آڈیو بکس\u2069"</string>
+    <string name="resume_podcasts">"\u2067پوڈکاسٹ دوبارہ شروع کریں\u2069"</string>
+    <string name="resume_podcasts_hint">"\u2067ہر قسط وہیں سے شروع ہوتی ہے جہاں آپ نے چھوڑی تھی\u2069"</string>
+    <string name="resume_long_tracks">"\u2067لمبے ٹریک دوبارہ شروع کریں\u2069"</string>
+    <string name="resume_long_tracks_hint">"\u2067آڈیو بکس اور 20 منٹ سے لمبی ہر چیز وہیں سے شروع ہوتی ہے جہاں آپ نے چھوڑی تھی\u2069"</string>
+    <string name="long_form_skip_buttons">"\u2067اسکپ بٹن\u2069"</string>
+    <string name="long_form_skip_buttons_hint">"\u2067پوڈکاسٹ اور لمبے ٹریکس کے لیے شفل اور ریپیٹ کی جگہ 10 سیکنڈ کے اسکپ بٹن دکھائیں\u2069"</string>
+    <string name="skip_back_seconds">"\u2067%1$d سیکنڈ پیچھے\u2069"</string>
+    <string name="skip_forward_seconds">"\u2067%1$d سیکنڈ آگے\u2069"</string>
 </resources>

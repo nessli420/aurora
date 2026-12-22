@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="playlist_folder">فولڈر</string>
-    <string name="playlist_folder_new">نیا فولڈر</string>
-    <string name="playlist_folder_name">فولڈر کا نام</string>
-    <string name="playlist_folder_untitled">بے نام فولڈر</string>
-    <string name="playlist_folder_rename">فولڈر کا نام بدلیں</string>
-    <string name="playlist_folder_delete">فولڈر حذف کریں</string>
-    <string name="playlist_folder_delete_message">“%1$s” حذف کریں؟ اس کی پلے لسٹس آپ کی لائبریری میں رہیں گی اور ایک درجہ اوپر چلی جائیں گی۔</string>
-    <string name="playlist_folder_move">فولڈر میں منتقل کریں</string>
-    <string name="playlist_folder_none">کوئی فولڈر نہیں</string>
-    <string name="playlist_folder_failed">فولڈر اپ ڈیٹ نہیں ہو سکا۔ اپنا کنکشن چیک کریں، پھر دوبارہ کوشش کریں۔</string>
+    <string name="playlist_folder">\u2067فولڈر\u2069</string>
+    <string name="playlist_folder_new">\u2067نیا فولڈر\u2069</string>
+    <string name="playlist_folder_name">\u2067فولڈر کا نام\u2069</string>
+    <string name="playlist_folder_untitled">\u2067بے نام فولڈر\u2069</string>
+    <string name="playlist_folder_rename">\u2067فولڈر کا نام بدلیں\u2069</string>
+    <string name="playlist_folder_delete">\u2067فولڈر حذف کریں\u2069</string>
+    <string name="playlist_folder_delete_message">\u2067“%1$s” حذف کریں؟ اس کی پلے لسٹس آپ کی لائبریری میں رہیں گی اور ایک درجہ اوپر چلی جائیں گی۔\u2069</string>
+    <string name="playlist_folder_move">\u2067فولڈر میں منتقل کریں\u2069</string>
+    <string name="playlist_folder_none">\u2067کوئی فولڈر نہیں\u2069</string>
+    <string name="playlist_folder_failed">\u2067فولڈر اپ ڈیٹ نہیں ہو سکا۔ اپنا کنکشن چیک کریں، پھر دوبارہ کوشش کریں۔\u2069</string>
 </resources>

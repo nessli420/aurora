@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="repost">"إعادة النشر"</string>
-    <string name="repost_remove">"إزالة إعادة النشر"</string>
-    <string name="repost_done">"تمت إعادة النشر"</string>
-    <string name="repost_removed">"تمت إزالة إعادة النشر"</string>
-    <string name="repost_failed">"تعذّر تغيير إعادة النشر. حاول مرة أخرى."</string>
+    <string name="repost">"\u2067إعادة النشر\u2069"</string>
+    <string name="repost_remove">"\u2067إزالة إعادة النشر\u2069"</string>
+    <string name="repost_done">"\u2067تمت إعادة النشر\u2069"</string>
+    <string name="repost_removed">"\u2067تمت إزالة إعادة النشر\u2069"</string>
+    <string name="repost_failed">"\u2067تعذّر تغيير إعادة النشر. حاول مرة أخرى.\u2069"</string>
 </resources>

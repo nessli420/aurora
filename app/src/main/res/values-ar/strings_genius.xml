@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="genius_meanings">"معاني الكلمات"</string>
-    <string name="genius_meanings_desc">"ما تعنيه الأسطر والقصة وراء كل أغنية، من Genius. يرسل عنوان الأغنية والفنان إلى genius.com"</string>
-    <string name="genius_explain">"اشرح هذا السطر"</string>
-    <string name="genius_about">"عن هذه الأغنية"</string>
-    <string name="genius_view">"عرض على Genius"</string>
-    <string name="genius_by">"بواسطة %1$s"</string>
-    <string name="genius_verified">"موثّق من الفنان"</string>
-    <string name="genius_attribution">"المعاني من Genius"</string>
+    <string name="genius_meanings">"\u2067معاني الكلمات\u2069"</string>
+    <string name="genius_meanings_desc">"\u2067ما تعنيه الأسطر والقصة وراء كل أغنية، من Genius. يرسل عنوان الأغنية والفنان إلى genius.com\u2069"</string>
+    <string name="genius_explain">"\u2067اشرح هذا السطر\u2069"</string>
+    <string name="genius_about">"\u2067عن هذه الأغنية\u2069"</string>
+    <string name="genius_view">"\u2067عرض على Genius\u2069"</string>
+    <string name="genius_by">"\u2067بواسطة %1$s\u2069"</string>
+    <string name="genius_verified">"\u2067موثّق من الفنان\u2069"</string>
+    <string name="genius_attribution">"\u2067المعاني من Genius\u2069"</string>
 </resources>

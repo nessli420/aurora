@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="layout_classic">"کلاسک"</string>
-    <string name="layout_spotlight">"اسپاٹ لائٹ"</string>
-    <string name="layout_console">"کنسول"</string>
-    <string name="layout_drift">"ڈرفٹ"</string>
-    <string name="layout_hint">"ہوم اور لائبریری کی ترتیب۔ کلاسک اصل لے آؤٹ ہے۔"</string>
-    <string name="bars_title">"بارز"</string>
-    <string name="bars_hint">"منی پلیئر اور نیویگیشن بار۔ کلاسک اصل ہے۔"</string>
-    <string name="bars_match_title">"لے آؤٹ کے مطابق"</string>
-    <string name="bars_match_hint">"بارز اوپر منتخب کردہ لے آؤٹ کی پیروی کرتی ہیں۔"</string>
-    <string name="search_top_result">"بہترین نتیجہ"</string>
-    <string name="search_own_title">"تلاش کے لیے الگ لے آؤٹ"</string>
-    <string name="search_own_hint">"تلاش ہوم اور لائبریری کی پیروی کے بجائے اپنا لے آؤٹ استعمال کرتی ہے۔"</string>
+    <string name="layout_classic">"\u2067کلاسک\u2069"</string>
+    <string name="layout_spotlight">"\u2067اسپاٹ لائٹ\u2069"</string>
+    <string name="layout_console">"\u2067کنسول\u2069"</string>
+    <string name="layout_drift">"\u2067ڈرفٹ\u2069"</string>
+    <string name="layout_hint">"\u2067ہوم اور لائبریری کی ترتیب۔ کلاسک اصل لے آؤٹ ہے۔\u2069"</string>
+    <string name="bars_title">"\u2067بارز\u2069"</string>
+    <string name="bars_hint">"\u2067منی پلیئر اور نیویگیشن بار۔ کلاسک اصل ہے۔\u2069"</string>
+    <string name="bars_match_title">"\u2067لے آؤٹ کے مطابق\u2069"</string>
+    <string name="bars_match_hint">"\u2067بارز اوپر منتخب کردہ لے آؤٹ کی پیروی کرتی ہیں۔\u2069"</string>
+    <string name="search_top_result">"\u2067بہترین نتیجہ\u2069"</string>
+    <string name="search_own_title">"\u2067تلاش کے لیے الگ لے آؤٹ\u2069"</string>
+    <string name="search_own_hint">"\u2067تلاش ہوم اور لائبریری کی پیروی کے بجائے اپنا لے آؤٹ استعمال کرتی ہے۔\u2069"</string>
 </resources>

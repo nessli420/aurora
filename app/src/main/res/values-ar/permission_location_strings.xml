@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="perm_location">الموقع</string>
-    <string name="perm_location_desc">الأماكن وخريطة الاستماع في الإحصاءات المفصّلة</string>
-    <string name="perm_location_background">الموقع طوال الوقت</string>
-    <string name="perm_location_background_desc">يسجّل مكان التشغيل أثناء عمل Aurora في الخلفية</string>
+    <string name="perm_location">\u2067الموقع\u2069</string>
+    <string name="perm_location_desc">\u2067الأماكن وخريطة الاستماع في الإحصاءات المفصّلة\u2069</string>
+    <string name="perm_location_background">\u2067الموقع طوال الوقت\u2069</string>
+    <string name="perm_location_background_desc">\u2067يسجّل مكان التشغيل أثناء عمل Aurora في الخلفية\u2069</string>
 </resources>

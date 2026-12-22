@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="settings_search_hint">"ترتیبات میں تلاش کریں"</string>
-    <string name="settings_search_clear">"تلاش صاف کریں"</string>
-    <string name="settings_search_empty">"“%1$s” سے ملتی کوئی ترتیب نہیں"</string>
+    <string name="settings_search_hint">"\u2067ترتیبات میں تلاش کریں\u2069"</string>
+    <string name="settings_search_clear">"\u2067تلاش صاف کریں\u2069"</string>
+    <string name="settings_search_empty">"\u2067“%1$s” سے ملتی کوئی ترتیب نہیں\u2069"</string>
 </resources>

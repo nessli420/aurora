@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="map_title">خريطة الاستماع</string>
-    <string name="map_song_subtitle">%1$s تشغيل مع موقع</string>
-    <string name="map_empty">لا توجد تشغيلات بموقع هنا بعد.</string>
-    <string name="map_plays_here">%1$s تشغيل هنا</string>
-    <string name="map_show_on_map">إظهار مكان استماعك</string>
-    <string name="insights_location_history">سجل المواقع</string>
-    <string name="insights_location_history_toggle">حفظ مكان استماعك</string>
-    <string name="insights_location_history_desc">يحفظ الموقع الدقيق لكل تشغيل لعرضه على الخريطة</string>
-    <string name="insights_location_history_guide">يحتفظ كل تشغيل بالمكان الدقيق الذي شُغّل فيه لتراه على الخريطة. تبقى البيانات على هذا الهاتف ولا تُرفع أبدًا ولا تدخل في النسخ الاحتياطية. يمكنك حذفها من هنا أو من الخريطة في أي وقت.</string>
-    <string name="insights_location_count">%1$s تشغيل لديه موقع</string>
-    <string name="insights_open_map">فتح الخريطة</string>
-    <string name="insights_delete_locations">حذف سجل المواقع</string>
-    <string name="insights_delete_locations_body">سيؤدي ذلك إلى حذف كل المواقع المحفوظة من تشغيلاتك. تبقى التشغيلات وإحصاءاتك كما هي.</string>
+    <string name="map_title">\u2067خريطة الاستماع\u2069</string>
+    <string name="map_song_subtitle">\u2067%1$s تشغيل مع موقع\u2069</string>
+    <string name="map_empty">\u2067لا توجد تشغيلات بموقع هنا بعد.\u2069</string>
+    <string name="map_plays_here">\u2067%1$s تشغيل هنا\u2069</string>
+    <string name="map_show_on_map">\u2067إظهار مكان استماعك\u2069</string>
+    <string name="insights_location_history">\u2067سجل المواقع\u2069</string>
+    <string name="insights_location_history_toggle">\u2067حفظ مكان استماعك\u2069</string>
+    <string name="insights_location_history_desc">\u2067يحفظ الموقع الدقيق لكل تشغيل لعرضه على الخريطة\u2069</string>
+    <string name="insights_location_history_guide">\u2067يحتفظ كل تشغيل بالمكان الدقيق الذي شُغّل فيه لتراه على الخريطة. تبقى البيانات على هذا الهاتف ولا تُرفع أبدًا ولا تدخل في النسخ الاحتياطية. يمكنك حذفها من هنا أو من الخريطة في أي وقت.\u2069</string>
+    <string name="insights_location_count">\u2067%1$s تشغيل لديه موقع\u2069</string>
+    <string name="insights_open_map">\u2067فتح الخريطة\u2069</string>
+    <string name="insights_delete_locations">\u2067حذف سجل المواقع\u2069</string>
+    <string name="insights_delete_locations_body">\u2067سيؤدي ذلك إلى حذف كل المواقع المحفوظة من تشغيلاتك. تبقى التشغيلات وإحصاءاتك كما هي.\u2069</string>
 </resources>

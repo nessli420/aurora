@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mix_tempo_strong">"قابلِ اعتماد"</string>
-    <string name="mix_tempo_tentative">"غیر یقینی"</string>
+    <string name="mix_tempo_strong">"\u2067قابلِ اعتماد\u2069"</string>
+    <string name="mix_tempo_tentative">"\u2067غیر یقینی\u2069"</string>
     <string name="mix_stem_in_use">"\u2067یہ ٹریک ابھی چل رہا ہے۔ مکس روک کر دوبارہ کوشش کریں۔\u2069"</string>
 </resources>

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_style_title">"ویجیٹ کا انداز"</string>
-    <string name="widget_layout_card">"کارڈ"</string>
-    <string name="widget_layout_cover">"کور"</string>
-    <string name="widget_theme_wallpaper">"وال پیپر"</string>
-    <string name="widget_theme_album">"البم کے رنگ"</string>
-    <string name="widget_opacity">"پس منظر کی غیر شفافیت"</string>
+    <string name="widget_style_title">"\u2067ویجیٹ کا انداز\u2069"</string>
+    <string name="widget_layout_card">"\u2067کارڈ\u2069"</string>
+    <string name="widget_layout_cover">"\u2067کور\u2069"</string>
+    <string name="widget_theme_wallpaper">"\u2067وال پیپر\u2069"</string>
+    <string name="widget_theme_album">"\u2067البم کے رنگ\u2069"</string>
+    <string name="widget_opacity">"\u2067پس منظر کی غیر شفافیت\u2069"</string>
 </resources>

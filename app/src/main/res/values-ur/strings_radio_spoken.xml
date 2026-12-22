@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="track_sort_released">"ریلیز کی تاریخ"</string>
-    <string name="spoken_mark_finished">"مکمل کے طور پر نشان زد کریں"</string>
-    <string name="spoken_mark_unfinished">"نامکمل کے طور پر نشان زد کریں"</string>
-    <string name="spoken_finished">"مکمل"</string>
-    <string name="spoken_mark_failed">"سرور اپ ڈیٹ نہیں ہو سکا۔ اپنا کنکشن چیک کریں اور دوبارہ کوشش کریں۔"</string>
-    <string name="spoken_on_your_server">"آپ کے سرور پر"</string>
-    <string name="spoken_audiobooks_empty">"Audiobookshelf کی آڈیو بکس یہاں دکھائی دیں گی۔"</string>
-    <string name="radio_find_song">"یہ گانا تلاش کریں"</string>
-    <string name="whats_new_radio_title">"دیکھیں ریڈیو پر کیا چل رہا ہے"</string>
-    <string name="whats_new_radio_body">"جو اسٹیشن گانوں کے نام بھیجتے ہیں وہ اب پلیئر اور اطلاع میں گانا اور فنکار دکھاتے ہیں۔ گانا تلاش کرنے اور اسے کسی پلے لسٹ میں محفوظ کرنے کے لیے عنوان پر ٹیپ کریں۔"</string>
+    <string name="track_sort_released">"\u2067ریلیز کی تاریخ\u2069"</string>
+    <string name="spoken_mark_finished">"\u2067مکمل کے طور پر نشان زد کریں\u2069"</string>
+    <string name="spoken_mark_unfinished">"\u2067نامکمل کے طور پر نشان زد کریں\u2069"</string>
+    <string name="spoken_finished">"\u2067مکمل\u2069"</string>
+    <string name="spoken_mark_failed">"\u2067سرور اپ ڈیٹ نہیں ہو سکا۔ اپنا کنکشن چیک کریں اور دوبارہ کوشش کریں۔\u2069"</string>
+    <string name="spoken_on_your_server">"\u2067آپ کے سرور پر\u2069"</string>
+    <string name="spoken_audiobooks_empty">"\u2067Audiobookshelf کی آڈیو بکس یہاں دکھائی دیں گی۔\u2069"</string>
+    <string name="radio_find_song">"\u2067یہ گانا تلاش کریں\u2069"</string>
+    <string name="whats_new_radio_title">"\u2067دیکھیں ریڈیو پر کیا چل رہا ہے\u2069"</string>
+    <string name="whats_new_radio_body">"\u2067جو اسٹیشن گانوں کے نام بھیجتے ہیں وہ اب پلیئر اور اطلاع میں گانا اور فنکار دکھاتے ہیں۔ گانا تلاش کرنے اور اسے کسی پلے لسٹ میں محفوظ کرنے کے لیے عنوان پر ٹیپ کریں۔\u2069"</string>
     <string name="whats_new_audiobookshelf_title">"Audiobookshelf"</string>
-    <string name="whats_new_audiobookshelf_body">"اپنے Audiobookshelf سرور کی آڈیو بکس اور پوڈکاسٹس سننے کے لیے اسے اکاؤنٹس میں شامل کریں۔ کتابوں کو آپ کی لائبریری میں آڈیو بکس کا اپنا شیلف ملتا ہے، پروگرام پوڈکاسٹس میں نئی قسط سے شروع ہو کر دکھائی دیتے ہیں، اور کسی بھی کتاب یا قسط کو اس کے مینو سے مکمل کے طور پر نشان زد کیا جا سکتا ہے۔"</string>
+    <string name="whats_new_audiobookshelf_body">"\u2067اپنے Audiobookshelf سرور کی آڈیو بکس اور پوڈکاسٹس سننے کے لیے اسے اکاؤنٹس میں شامل کریں۔ کتابوں کو آپ کی لائبریری میں آڈیو بکس کا اپنا شیلف ملتا ہے، پروگرام پوڈکاسٹس میں نئی قسط سے شروع ہو کر دکھائی دیتے ہیں، اور کسی بھی کتاب یا قسط کو اس کے مینو سے مکمل کے طور پر نشان زد کیا جا سکتا ہے۔\u2069"</string>
     <string name="car_liked">\u2067پسندیدہ گانے\u2069</string>
-    <string name="whats_new_car_title">"Android Auto میں مزید"</string>
-    <string name="whats_new_car_body">"ریڈیو، پوڈکاسٹس اور آڈیو بکس کی اب Android Auto میں اپنی جگہ ہے۔ کتابیں اور قسطیں وہیں سے شروع ہوتی ہیں جہاں آپ نے چھوڑی تھیں، ساتھ ہی اسکپ بٹن بھی ہیں۔ Audiobookshelf والی کتابوں اور قسطوں کو مکمل کے طور پر نشان زد بھی کیا جا سکتا ہے۔"</string>
+    <string name="whats_new_car_title">"\u2067Android Auto میں مزید\u2069"</string>
+    <string name="whats_new_car_body">"\u2067ریڈیو، پوڈکاسٹس اور آڈیو بکس کی اب Android Auto میں اپنی جگہ ہے۔ کتابیں اور قسطیں وہیں سے شروع ہوتی ہیں جہاں آپ نے چھوڑی تھیں، ساتھ ہی اسکپ بٹن بھی ہیں۔ Audiobookshelf والی کتابوں اور قسطوں کو مکمل کے طور پر نشان زد بھی کیا جا سکتا ہے۔\u2069"</string>
     <plurals name="spoken_book_count">
         <item quantity="one">\u2067%1$d کتاب\u2069</item>
         <item quantity="other">\u2067%1$d کتابیں\u2069</item>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="network_queue_full">ریسیور ایک وقت میں زیادہ سے زیادہ 100 گانے اور 512 MB لیتا ہے</string>
-    <string name="network_queue_long">قطار اس ریسیور کے لیے بہت لمبی ہے</string>
+    <string name="network_queue_full">\u2067ریسیور ایک وقت میں زیادہ سے زیادہ 100 گانے اور 512 MB لیتا ہے\u2069</string>
+    <string name="network_queue_long">\u2067قطار اس ریسیور کے لیے بہت لمبی ہے\u2069</string>
 </resources>

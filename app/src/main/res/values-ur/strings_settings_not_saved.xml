@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="settings_not_saved">"آپ کی ترتیبات محفوظ نہیں ہو سکیں۔ شاید اسٹوریج بھر گئی ہے۔"</string>
+    <string name="settings_not_saved">"\u2067آپ کی ترتیبات محفوظ نہیں ہو سکیں۔ شاید اسٹوریج بھر گئی ہے۔\u2069"</string>
 </resources>

@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="long_form_title">"البودكاست والكتب الصوتية"</string>
-    <string name="resume_podcasts">"استئناف البودكاست"</string>
-    <string name="resume_podcasts_hint">"تستأنف كل حلقة من حيث توقفت"</string>
-    <string name="resume_long_tracks">"استئناف المقاطع الطويلة"</string>
-    <string name="resume_long_tracks_hint">"تستأنف الكتب الصوتية وكل ما يزيد عن 20 دقيقة من حيث توقفت"</string>
-    <string name="long_form_skip_buttons">"أزرار التخطي"</string>
-    <string name="long_form_skip_buttons_hint">"إظهار أزرار تخطٍّ لمدة 10 ثوانٍ بدلًا من التشغيل العشوائي والتكرار للبودكاست والمقاطع الطويلة"</string>
-    <string name="skip_back_seconds">"رجوع %1$d ثانية"</string>
-    <string name="skip_forward_seconds">"تقديم %1$d ثانية"</string>
+    <string name="long_form_title">"\u2067البودكاست والكتب الصوتية\u2069"</string>
+    <string name="resume_podcasts">"\u2067استئناف البودكاست\u2069"</string>
+    <string name="resume_podcasts_hint">"\u2067تستأنف كل حلقة من حيث توقفت\u2069"</string>
+    <string name="resume_long_tracks">"\u2067استئناف المقاطع الطويلة\u2069"</string>
+    <string name="resume_long_tracks_hint">"\u2067تستأنف الكتب الصوتية وكل ما يزيد عن 20 دقيقة من حيث توقفت\u2069"</string>
+    <string name="long_form_skip_buttons">"\u2067أزرار التخطي\u2069"</string>
+    <string name="long_form_skip_buttons_hint">"\u2067إظهار أزرار تخطٍّ لمدة 10 ثوانٍ بدلًا من التشغيل العشوائي والتكرار للبودكاست والمقاطع الطويلة\u2069"</string>
+    <string name="skip_back_seconds">"\u2067رجوع %1$d ثانية\u2069"</string>
+    <string name="skip_forward_seconds">"\u2067تقديم %1$d ثانية\u2069"</string>
 </resources>

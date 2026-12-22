@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="guest_name">"مہمان"</string>
-    <string name="guest_continue">"سائن ان کیے بغیر جاری رکھیں"</string>
-    <string name="guest_detail">"اکاؤنٹ کے بغیر براؤز کریں، تلاش کریں اور چلائیں۔ سائن ان کرنے تک پسند اسی آلے پر رہتی ہیں؛ تبصروں اور پلے لسٹس کے لیے اکاؤنٹ درکار ہے۔"</string>
+    <string name="guest_name">"\u2067مہمان\u2069"</string>
+    <string name="guest_continue">"\u2067سائن ان کیے بغیر جاری رکھیں\u2069"</string>
+    <string name="guest_detail">"\u2067اکاؤنٹ کے بغیر براؤز کریں، تلاش کریں اور چلائیں۔ سائن ان کرنے تک پسند اسی آلے پر رہتی ہیں؛ تبصروں اور پلے لسٹس کے لیے اکاؤنٹ درکار ہے۔\u2069"</string>
 </resources>

@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="song_menu_more">"گانے کے اختیارات"</string>
-    <string name="song_menu_source">"پلے بیک ماخذ"</string>
-    <string name="song_menu_open_album">"یہ البم کھولیں"</string>
-    <string name="song_menu_open_single">"یہ سنگل کھولیں"</string>
-    <string name="song_menu_open_ep">"یہ EP کھولیں"</string>
-    <string name="song_menu_play_from">"یہاں سے چلائیں"</string>
-    <string name="song_menu_open_in">"یہاں کھولیں"</string>
-    <string name="song_menu_open_elsewhere">"دوسرے ماخذ سے کھولیں"</string>
-    <string name="song_menu_copy_link">"لنک کاپی کریں"</string>
-    <string name="song_menu_copy_link_from">"یہاں سے لنک کاپی کریں"</string>
-    <string name="song_link_copied">"%1$s لنک کاپی ہو گیا"</string>
-    <string name="song_menu_rematch">"غلط گانا؟ دوسرا چنیں"</string>
-    <string name="match_hint_source">"“%1$s” کی جگہ چلنے والا گانا چنیں۔"</string>
-    <string name="match_search_source">"درست گانا تلاش کریں"</string>
-    <string name="match_failed_source">"تلاش نہیں ہو سکی۔ اپنا کنکشن چیک کریں اور دوبارہ کوشش کریں۔"</string>
-    <string name="match_none_source">"کوئی گانا نہیں ملا۔"</string>
+    <string name="song_menu_more">"\u2067گانے کے اختیارات\u2069"</string>
+    <string name="song_menu_source">"\u2067پلے بیک ماخذ\u2069"</string>
+    <string name="song_menu_open_album">"\u2067یہ البم کھولیں\u2069"</string>
+    <string name="song_menu_open_single">"\u2067یہ سنگل کھولیں\u2069"</string>
+    <string name="song_menu_open_ep">"\u2067یہ EP کھولیں\u2069"</string>
+    <string name="song_menu_play_from">"\u2067یہاں سے چلائیں\u2069"</string>
+    <string name="song_menu_open_in">"\u2067یہاں کھولیں\u2069"</string>
+    <string name="song_menu_open_elsewhere">"\u2067دوسرے ماخذ سے کھولیں\u2069"</string>
+    <string name="song_menu_copy_link">"\u2067لنک کاپی کریں\u2069"</string>
+    <string name="song_menu_copy_link_from">"\u2067یہاں سے لنک کاپی کریں\u2069"</string>
+    <string name="song_link_copied">"\u2067%1$s لنک کاپی ہو گیا\u2069"</string>
+    <string name="song_menu_rematch">"\u2067غلط گانا؟ دوسرا چنیں\u2069"</string>
+    <string name="match_hint_source">"\u2067“%1$s” کی جگہ چلنے والا گانا چنیں۔\u2069"</string>
+    <string name="match_search_source">"\u2067درست گانا تلاش کریں\u2069"</string>
+    <string name="match_failed_source">"\u2067تلاش نہیں ہو سکی۔ اپنا کنکشن چیک کریں اور دوبارہ کوشش کریں۔\u2069"</string>
+    <string name="match_none_source">"\u2067کوئی گانا نہیں ملا۔\u2069"</string>
 </resources>

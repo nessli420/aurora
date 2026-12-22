@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="song_menu_more">"خيارات الأغنية"</string>
-    <string name="song_menu_source">"مصدر التشغيل"</string>
-    <string name="song_menu_open_album">"فتح هذا الألبوم"</string>
-    <string name="song_menu_open_single">"فتح هذه الأغنية المنفردة"</string>
-    <string name="song_menu_open_ep">"فتح هذا الـ EP"</string>
-    <string name="song_menu_play_from">"التشغيل من"</string>
-    <string name="song_menu_open_in">"الفتح في"</string>
-    <string name="song_menu_open_elsewhere">"الفتح من مصدر آخر"</string>
-    <string name="song_menu_copy_link">"نسخ الرابط"</string>
-    <string name="song_menu_copy_link_from">"نسخ الرابط من"</string>
-    <string name="song_link_copied">"تم نسخ رابط %1$s"</string>
-    <string name="song_menu_rematch">"أغنية خاطئة؟ اختر أخرى"</string>
-    <string name="match_hint_source">"اختر الأغنية التي ستُشغَّل بدلًا من “%1$s”."</string>
-    <string name="match_search_source">"ابحث عن الأغنية الصحيحة"</string>
-    <string name="match_failed_source">"تعذّر البحث. تحقق من اتصالك وحاول مرة أخرى."</string>
-    <string name="match_none_source">"لم يتم العثور على أغانٍ."</string>
+    <string name="song_menu_more">"\u2067خيارات الأغنية\u2069"</string>
+    <string name="song_menu_source">"\u2067مصدر التشغيل\u2069"</string>
+    <string name="song_menu_open_album">"\u2067فتح هذا الألبوم\u2069"</string>
+    <string name="song_menu_open_single">"\u2067فتح هذه الأغنية المنفردة\u2069"</string>
+    <string name="song_menu_open_ep">"\u2067فتح هذا الـ EP\u2069"</string>
+    <string name="song_menu_play_from">"\u2067التشغيل من\u2069"</string>
+    <string name="song_menu_open_in">"\u2067الفتح في\u2069"</string>
+    <string name="song_menu_open_elsewhere">"\u2067الفتح من مصدر آخر\u2069"</string>
+    <string name="song_menu_copy_link">"\u2067نسخ الرابط\u2069"</string>
+    <string name="song_menu_copy_link_from">"\u2067نسخ الرابط من\u2069"</string>
+    <string name="song_link_copied">"\u2067تم نسخ رابط %1$s\u2069"</string>
+    <string name="song_menu_rematch">"\u2067أغنية خاطئة؟ اختر أخرى\u2069"</string>
+    <string name="match_hint_source">"\u2067اختر الأغنية التي ستُشغَّل بدلًا من “%1$s”.\u2069"</string>
+    <string name="match_search_source">"\u2067ابحث عن الأغنية الصحيحة\u2069"</string>
+    <string name="match_failed_source">"\u2067تعذّر البحث. تحقق من اتصالك وحاول مرة أخرى.\u2069"</string>
+    <string name="match_none_source">"\u2067لم يتم العثور على أغانٍ.\u2069"</string>
 </resources>

@@ -44,7 +44,7 @@
     <string name="text_8_000_768_000_hz_277a0d" formatted="false">"8,000–768,000 Hz"</string>
     <string name="text_a_desktop_classic_reimagined_18633f" formatted="false">"\u2067كلاسيكية سطح المكتب بروح جديدة\u2069"</string>
     <string name="text_a_higher_ranked_rule_takes_precedence_ae1995" formatted="false">"\u2067تأخذ القاعدة ذات الترتيب الأعلى الأولوية.\u2069"</string>
-    <string name="text_a_home_for_your_music_20a46f" formatted="false">"\u2067بيت\nلموسيقاك.\u2069"</string>
+    <string name="text_a_home_for_your_music_20a46f" formatted="false">"\u2067بيت\u2069\n\u2067لموسيقاك.\u2069"</string>
     <string name="text_a_little_analogue_soul_a0d7ac" formatted="false">"\u2067لمسة من الروح التناظرية\u2069"</string>
     <string name="text_a_matching_file_in_your_device_s_music_library_691446" formatted="false">"\u2067ملف مطابق في مكتبة الموسيقى على جهازك\u2069"</string>
     <string name="text_a_separated_track_was_cleared_from_cache_select_vocals_or_backing_0aa5dc" formatted="false">"\u2067أُزيل مقطع مفصول من الذاكرة المؤقتة. اختر الغناء أو المرافقة مجددًا لتجهيزه.\u2069"</string>
@@ -140,7 +140,7 @@
     <string name="text_amount_43dc85" formatted="false">"\u2067المقدار\u2069"</string>
     <string name="text_analysis_failed_you_can_still_mix_manually_adb74e" formatted="false">"\u2067فشل التحليل. لا يزال بإمكانك المزج يدويًا.\u2069"</string>
     <string name="text_analysis_reads_the_audio_stream_and_keeps_a_waveform_and_tempo_es_6995bf" formatted="false">"\u2067يقرأ التحليل بث الصوت ويحتفظ بشكل الموجة وتقدير الإيقاع. لا حاجة إلى تنزيل محفوظ.\u2069"</string>
-    <string name="text_analysis_uses_network_data_and_takes_time_on_large_libraries_comp_a41cc1" formatted="false">"يستخدم التحليل بيانات الشبكة ويستغرق وقتًا مع المكتبات الكبيرة. تُحفظ المقاطع المكتملة؛ "</string>
+    <string name="text_analysis_uses_network_data_and_takes_time_on_large_libraries_comp_a41cc1" formatted="false">"\u2067يستخدم التحليل بيانات الشبكة ويستغرق وقتًا مع المكتبات الكبيرة. تُحفظ المقاطع المكتملة؛ \u2069"</string>
     <string name="text_analyze_0e524d" formatted="false">"\u2067تحليل\u2069"</string>
     <string name="text_analyze_each_track_to_reveal_its_waveform_here_b126f7" formatted="false">"\u2067حلّل كل مقطع لإظهار شكل موجته هنا.\u2069"</string>
     <string name="text_analyze_library_afcfa4" formatted="false">"\u2067تحليل المكتبة\u2069"</string>
@@ -1317,7 +1317,7 @@
     <string name="text_on_e0049a" formatted="false">"\u2067مفعّل\u2069"</string>
     <string name="text_on_this_device_a7f962" formatted="false">"\u2067على هذا الجهاز\u2069"</string>
     <string name="text_on_wi_fi_bb6180" formatted="false">"\u2067على Wi-Fi\u2069"</string>
-    <string name="text_on_your_device_streams_are_read_from_your_server_without_adding_d_4dfc77" formatted="false">"تُقرأ البثوث من خادمك دون إضافة تنزيلات. "</string>
+    <string name="text_on_your_device_streams_are_read_from_your_server_without_adding_d_4dfc77" formatted="false">"\u2067تُقرأ البثوث من خادمك دون إضافة تنزيلات. \u2069"</string>
     <string name="text_one_gain_for_all_paths_f4bd76" formatted="false">"\u2067كسب واحد لكل المسارات.\u2069"</string>
     <string name="text_one_index_db_pair_per_line_0_relative_to_full_output_unlisted_ste_64e7c8">"\u2067زوج index=dB واحد في كل سطر (0–%1$s)، نسبةً إلى الخرج الكامل. تبقى الخطوات غير المدرجة غير متاحة.\u2069"</string>
     <string name="text_one_sided_chance_probability_56287c">"\u2067احتمال الصدفة أحادي الجانب: %1$s\u2069"</string>
@@ -1453,7 +1453,7 @@
     <string name="text_podcast_bafb6e" formatted="false">"\u2067بودكاست\u2069"</string>
     <string name="text_podcasts_fd52b4" formatted="false">"\u2067البودكاست\u2069"</string>
     <string name="text_points_d46e78">"\u2067النقاط: %1$s · %2$s–%3$s\u2069"</string>
-    <string name="text_points_ee82a2">"\u2067%1$s · النقاط: %2$s\n%3$s–%4$s\u2069"</string>
+    <string name="text_points_ee82a2">"\u2067%1$s · النقاط: %2$s\u2069\n\u2067%3$s–%4$s\u2069"</string>
     <string name="text_policy_bb9cf1" formatted="false">"\u2067السياسة\u2069"</string>
     <string name="text_popular_9bc2c5" formatted="false">"\u2067الشائع\u2069"</string>
     <string name="text_popular_worldwide_b0f24f" formatted="false">"\u2067الشائع عالميًا\u2069"</string>
@@ -1985,7 +1985,7 @@
     <string name="text_top_artists_by_plays_a34fe4" formatted="false">"\u2067أفضل الفنانين · حسب مرات التشغيل\u2069"</string>
     <string name="text_top_songs_ad7864" formatted="false">"\u2067أفضل الأغاني\u2069"</string>
     <string name="text_top_songs_by_plays_6be796" formatted="false">"\u2067أفضل الأغاني · حسب مرات التشغيل\u2069"</string>
-    <string name="text_total_bands_boost_db_cut_db_2d77f8">"\u2067إجمالي النطاقات: %1$s · %2$s\n%3$s–%4$s · تعزيز ≤ %5$s dB · خفض ≤ %6$s dB\u2069"</string>
+    <string name="text_total_bands_boost_db_cut_db_2d77f8">"\u2067إجمالي النطاقات: %1$s · %2$s\u2069\n\u2067%3$s–%4$s · تعزيز ≤ %5$s dB · خفض ≤ %6$s dB\u2069"</string>
     <string name="text_total_listening_all_artists_a37e88" formatted="false">"\u2067إجمالي الاستماع · كل الفنانين\u2069"</string>
     <string name="text_total_parametric_band_budget_6a6f38" formatted="false">"\u2067إجمالي ميزانية النطاقات البارامترية\u2069"</string>
     <string name="text_track_4c2135" formatted="false">"\u2067رقم المقطع\u2069"</string>
@@ -2161,7 +2161,7 @@
     <string name="text_your_library_played_through_youtube_a53b5e" formatted="false">"\u2067مكتبتك، تُشغَّل عبر YouTube\u2069"</string>
     <string name="text_your_listening_days_bf7f7d" formatted="false">"\u2067أيام استماعك\u2069"</string>
     <string name="text_your_listening_recap_2d4efe" formatted="false">"\u2067ملخّص استماعك\u2069"</string>
-    <string name="text_your_listening_revisited_9ea31f" formatted="false">"\u2067استماعك،\nمن جديد.\u2069"</string>
+    <string name="text_your_listening_revisited_9ea31f" formatted="false">"\u2067استماعك،\u2069\n\u2067من جديد.\u2069"</string>
     <string name="text_your_media_library_77d854" formatted="false">"\u2067مكتبة الوسائط\u2069"</string>
     <string name="text_your_mixes_7e74f6" formatted="false">"\u2067مزيجاتك\u2069"</string>
     <string name="text_your_music_and_settings_stay_in_place_f17937">"\u2067%1$s · تبقى موسيقاك وإعداداتك كما هي.\u2069"</string>
@@ -2183,5 +2183,5 @@
     <string name="video_fullscreen_enter">\u2067ملء الشاشة\u2069</string>
     <string name="video_fullscreen_exit">\u2067الخروج من ملء الشاشة\u2069</string>
     <string name="video_match_not_found">\u2067لا يتوفر فيديو مطابق على YouTube لهذه الأغنية.\u2069</string>
-    <string name="server_radio_stations">"محطات الخادم"</string>
+    <string name="server_radio_stations">"\u2067محطات الخادم\u2069"</string>
 </resources>

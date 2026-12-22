@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="downloaded_collections_tab">"المجموعات"</string>
-    <string name="track_sort_button">"ترتيب الأغاني"</string>
-    <string name="track_sort_heading">"الترتيب حسب"</string>
-    <string name="track_sort_custom">"ترتيب مخصص"</string>
-    <string name="track_sort_title">"العنوان"</string>
-    <string name="track_sort_artist">"الفنان"</string>
-    <string name="track_sort_album">"الألبوم"</string>
-    <string name="track_sort_recent">"المضافة مؤخرًا"</string>
-    <string name="track_sort_duration">"المدة"</string>
-    <string name="track_sort_ascending">"تصاعدي"</string>
-    <string name="track_sort_descending">"تنازلي"</string>
-    <string name="whats_new_sort_title">"رتّب أي قائمة تشغيل"</string>
-    <string name="whats_new_sort_body">"اضغط على رمز القمع في قائمة تشغيل أو الأغاني المفضلة للترتيب حسب العنوان أو الفنان أو الألبوم أو تاريخ الإضافة أو المدة. اضغط على الخيار نفسه مرة أخرى لعكسه. تتذكر كل قائمة تشغيل ترتيبها."</string>
+    <string name="downloaded_collections_tab">"\u2067المجموعات\u2069"</string>
+    <string name="track_sort_button">"\u2067ترتيب الأغاني\u2069"</string>
+    <string name="track_sort_heading">"\u2067الترتيب حسب\u2069"</string>
+    <string name="track_sort_custom">"\u2067ترتيب مخصص\u2069"</string>
+    <string name="track_sort_title">"\u2067العنوان\u2069"</string>
+    <string name="track_sort_artist">"\u2067الفنان\u2069"</string>
+    <string name="track_sort_album">"\u2067الألبوم\u2069"</string>
+    <string name="track_sort_recent">"\u2067المضافة مؤخرًا\u2069"</string>
+    <string name="track_sort_duration">"\u2067المدة\u2069"</string>
+    <string name="track_sort_ascending">"\u2067تصاعدي\u2069"</string>
+    <string name="track_sort_descending">"\u2067تنازلي\u2069"</string>
+    <string name="whats_new_sort_title">"\u2067رتّب أي قائمة تشغيل\u2069"</string>
+    <string name="whats_new_sort_body">"\u2067اضغط على رمز القمع في قائمة تشغيل أو الأغاني المفضلة للترتيب حسب العنوان أو الفنان أو الألبوم أو تاريخ الإضافة أو المدة. اضغط على الخيار نفسه مرة أخرى لعكسه. تتذكر كل قائمة تشغيل ترتيبها.\u2069"</string>
 </resources>

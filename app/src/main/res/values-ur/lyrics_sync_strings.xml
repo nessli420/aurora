@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="lyrics_settings_title">بول</string>
-    <string name="lyrics_sync_label">ہم وقت بول</string>
-    <string name="lyrics_sync_line">سطر بہ سطر</string>
-    <string name="lyrics_sync_word">لفظ بہ لفظ</string>
-    <string name="lyrics_sync_vocals">آواز کے ساتھ</string>
-    <string name="lyrics_sync_line_desc">گاتے وقت پوری سطر کو نمایاں کرتا ہے۔</string>
-    <string name="lyrics_sync_word_desc">سطروں کے اوقات اور گانے کی رفتار کے مطابق ہر لفظ بھرتا ہے۔</string>
-    <string name="lyrics_sync_vocals_desc">آپ کے آلے پر گانے کا تجزیہ کر کے معلوم کرتا ہے کہ گانا کہاں شروع ہوتا، رکتا اور ختم ہوتا ہے، پھر ہر لفظ کا وقت اسی کے مطابق رکھتا ہے۔ تجزیہ تیار ہونے تک لفظ بہ لفظ ٹائمنگ دکھائی جاتی ہے۔ اسٹریم کیے گئے گانوں کا تجزیہ صرف وائی فائی پر ہوتا ہے۔</string>
+    <string name="lyrics_settings_title">\u2067بول\u2069</string>
+    <string name="lyrics_sync_label">\u2067ہم وقت بول\u2069</string>
+    <string name="lyrics_sync_line">\u2067سطر بہ سطر\u2069</string>
+    <string name="lyrics_sync_word">\u2067لفظ بہ لفظ\u2069</string>
+    <string name="lyrics_sync_vocals">\u2067آواز کے ساتھ\u2069</string>
+    <string name="lyrics_sync_line_desc">\u2067گاتے وقت پوری سطر کو نمایاں کرتا ہے۔\u2069</string>
+    <string name="lyrics_sync_word_desc">\u2067سطروں کے اوقات اور گانے کی رفتار کے مطابق ہر لفظ بھرتا ہے۔\u2069</string>
+    <string name="lyrics_sync_vocals_desc">\u2067آپ کے آلے پر گانے کا تجزیہ کر کے معلوم کرتا ہے کہ گانا کہاں شروع ہوتا، رکتا اور ختم ہوتا ہے، پھر ہر لفظ کا وقت اسی کے مطابق رکھتا ہے۔ تجزیہ تیار ہونے تک لفظ بہ لفظ ٹائمنگ دکھائی جاتی ہے۔ اسٹریم کیے گئے گانوں کا تجزیہ صرف وائی فائی پر ہوتا ہے۔\u2069</string>
 </resources>

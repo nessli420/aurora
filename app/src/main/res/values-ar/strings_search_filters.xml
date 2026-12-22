@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="search_filters">"عوامل تصفية البحث"</string>
+    <string name="search_filters">"\u2067عوامل تصفية البحث\u2069"</string>
     <string name="search_typed_hint">"يمكنك كتابتها أيضًا: \u2066year:1994  year:90s  length:3-5  lyrics:…\u2069"</string>
-    <string name="search_note_album_years">"لا يذكر %1$s سنة الأغنية، لذلك لا تعثر السنة هنا إلا على الألبومات."</string>
-    <string name="search_note_length">"لا يستطيع %1$s البحث حسب المدة. هذا يصفّي النتائج التي يرسلها فقط."</string>
-    <string name="search_note_no_lyrics">"لا يستطيع %1$s البحث في كلمات الأغاني. اختر مصدرًا آخر."</string>
-    <string name="search_note_lyrics_its_way">"يحدد %1$s الكلمات المطابقة، لذلك قد تظهر أغانٍ أخرى أيضًا."</string>
-    <string name="search_note_needs_words">"اكتب شيئًا أيضًا. لا يستطيع %1$s عرض الأغاني حسب السنة أو المدة وحدها."</string>
-    <string name="search_note_lyrics_genius">"يبحث في الكلمات المحفوظة على هذا الجهاز، ثم يرسل العبارة إلى genius.com. يعثر فقط على الأغاني الموجودة في مكتبتك."</string>
-    <string name="search_note_lyrics_saved">"أنت غير متصل، لذلك يشمل البحث الكلمات المحفوظة على هذا الجهاز فقط."</string>
-    <string name="whats_new_find_songs_title">"البحث حسب السنة أو المدة أو كلمات الأغنية"</string>
-    <string name="whats_new_find_songs_body">"افتح عوامل التصفية في شريط البحث للعثور على أغنية حسب سنتها أو مدتها أو سطر من كلماتها. وتظهر نتائج مكتبتك الآن أثناء الكتابة، حتى مع وجود خطأ إملائي."</string>
+    <string name="search_note_album_years">"\u2067لا يذكر %1$s سنة الأغنية، لذلك لا تعثر السنة هنا إلا على الألبومات.\u2069"</string>
+    <string name="search_note_length">"\u2067لا يستطيع %1$s البحث حسب المدة. هذا يصفّي النتائج التي يرسلها فقط.\u2069"</string>
+    <string name="search_note_no_lyrics">"\u2067لا يستطيع %1$s البحث في كلمات الأغاني. اختر مصدرًا آخر.\u2069"</string>
+    <string name="search_note_lyrics_its_way">"\u2067يحدد %1$s الكلمات المطابقة، لذلك قد تظهر أغانٍ أخرى أيضًا.\u2069"</string>
+    <string name="search_note_needs_words">"\u2067اكتب شيئًا أيضًا. لا يستطيع %1$s عرض الأغاني حسب السنة أو المدة وحدها.\u2069"</string>
+    <string name="search_note_lyrics_genius">"\u2067يبحث في الكلمات المحفوظة على هذا الجهاز، ثم يرسل العبارة إلى genius.com. يعثر فقط على الأغاني الموجودة في مكتبتك.\u2069"</string>
+    <string name="search_note_lyrics_saved">"\u2067أنت غير متصل، لذلك يشمل البحث الكلمات المحفوظة على هذا الجهاز فقط.\u2069"</string>
+    <string name="whats_new_find_songs_title">"\u2067البحث حسب السنة أو المدة أو كلمات الأغنية\u2069"</string>
+    <string name="whats_new_find_songs_body">"\u2067افتح عوامل التصفية في شريط البحث للعثور على أغنية حسب سنتها أو مدتها أو سطر من كلماتها. وتظهر نتائج مكتبتك الآن أثناء الكتابة، حتى مع وجود خطأ إملائي.\u2069"</string>
 </resources>

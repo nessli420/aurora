@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mix_tempo_strong">"موثوق"</string>
-    <string name="mix_tempo_tentative">"غير مؤكد"</string>
+    <string name="mix_tempo_strong">"\u2067موثوق\u2069"</string>
+    <string name="mix_tempo_tentative">"\u2067غير مؤكد\u2069"</string>
     <string name="mix_stem_in_use">"\u2067هذا المقطع قيد التشغيل. أوقف المزيج وحاول مرة أخرى.\u2069"</string>
 </resources>

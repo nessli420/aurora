@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="like_failed">"یہ پسند محفوظ نہیں ہو سکی۔ دوبارہ کوشش کریں۔"</string>
-    <string name="like_on">"یہاں پسند کریں"</string>
-    <string name="like_now_playing">"ابھی چل رہا ہے"</string>
-    <string name="like_no_match">"کوئی مماثلت نہیں ملی"</string>
-    <string name="like_guest">"پسند کرنے کے لیے سائن ان کریں"</string>
-    <string name="like_more_sources">"دوسرے ذرائع پر پسند کریں"</string>
+    <string name="like_failed">"\u2067یہ پسند محفوظ نہیں ہو سکی۔ دوبارہ کوشش کریں۔\u2069"</string>
+    <string name="like_on">"\u2067یہاں پسند کریں\u2069"</string>
+    <string name="like_now_playing">"\u2067ابھی چل رہا ہے\u2069"</string>
+    <string name="like_no_match">"\u2067کوئی مماثلت نہیں ملی\u2069"</string>
+    <string name="like_guest">"\u2067پسند کرنے کے لیے سائن ان کریں\u2069"</string>
+    <string name="like_more_sources">"\u2067دوسرے ذرائع پر پسند کریں\u2069"</string>
 </resources>

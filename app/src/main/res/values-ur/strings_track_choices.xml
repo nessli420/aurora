@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="match_change">"مماثل ماخذ تبدیل کریں"</string>
-    <string name="match_hint">"“%1$s” کے لیے چلنے والی YouTube ویڈیو منتخب کریں۔ Aurora اسے ہر جگہ یاد رکھتا ہے جہاں یہ ٹریک آتا ہے۔"</string>
-    <string name="match_search">"YouTube پر تلاش کریں"</string>
-    <string name="match_failed">"YouTube پر تلاش نہیں ہو سکی۔ اپنا کنکشن چیک کریں اور دوبارہ کوشش کریں۔"</string>
-    <string name="match_none">"کوئی ویڈیو نہیں ملی۔"</string>
-    <string name="match_chosen">"منتخب"</string>
-    <string name="match_reset">"خودکار مماثلت پر واپس جائیں"</string>
-    <string name="match_reset_done">"خودکار مماثلت پر واپس"</string>
-    <string name="match_saved">"اب “%1$s” چل رہا ہے"</string>
-    <string name="hide_song">"گانا چھپائیں"</string>
-    <string name="hide_song_undo">"گانا دکھائیں"</string>
-    <string name="hide_song_hidden">"چھپا ہوا"</string>
+    <string name="match_change">"\u2067مماثل ماخذ تبدیل کریں\u2069"</string>
+    <string name="match_hint">"\u2067“%1$s” کے لیے چلنے والی YouTube ویڈیو منتخب کریں۔ Aurora اسے ہر جگہ یاد رکھتا ہے جہاں یہ ٹریک آتا ہے۔\u2069"</string>
+    <string name="match_search">"\u2067YouTube پر تلاش کریں\u2069"</string>
+    <string name="match_failed">"\u2067YouTube پر تلاش نہیں ہو سکی۔ اپنا کنکشن چیک کریں اور دوبارہ کوشش کریں۔\u2069"</string>
+    <string name="match_none">"\u2067کوئی ویڈیو نہیں ملی۔\u2069"</string>
+    <string name="match_chosen">"\u2067منتخب\u2069"</string>
+    <string name="match_reset">"\u2067خودکار مماثلت پر واپس جائیں\u2069"</string>
+    <string name="match_reset_done">"\u2067خودکار مماثلت پر واپس\u2069"</string>
+    <string name="match_saved">"\u2067اب “%1$s” چل رہا ہے\u2069"</string>
+    <string name="hide_song">"\u2067گانا چھپائیں\u2069"</string>
+    <string name="hide_song_undo">"\u2067گانا دکھائیں\u2069"</string>
+    <string name="hide_song_hidden">"\u2067چھپا ہوا\u2069"</string>
 </resources>

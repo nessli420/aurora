@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="merge_options">"خيارات الدمج"</string>
-    <string name="merge_options_summary">"كانفاس وفيديوهات موسيقية وتعليقات عبر المصادر"</string>
-    <string name="merge_canvas">"كانفاس Spotify"</string>
-    <string name="merge_canvas_summary">"مقاطع متكررة من Spotify خلف المشغل"</string>
-    <string name="merge_videos">"فيديوهات YouTube الموسيقية"</string>
-    <string name="merge_videos_summary">"فيديوهات موسيقية من YouTube عبر زر الفيديو"</string>
-    <string name="merge_comments">"تعليقات SoundCloud"</string>
-    <string name="merge_comments_summary">"تعليقات SoundCloud المؤقتة على طول الموجة"</string>
-    <string name="merge_youtube_comments">"تعليقات YouTube"</string>
-    <string name="merge_youtube_comments_summary">"تعليقات فيديو الأغنية على YouTube في عرض التعليقات الكامل"</string>
-    <string name="merge_on_songs_from">"إظهار على أغاني"</string>
-    <string name="home_all_sources">"كل المصادر"</string>
-    <string name="home_hold_switch">"اضغط مطولًا للتبديل بين كل المصادر وموسيقاك الخاصة"</string>
+    <string name="merge_options">"\u2067خيارات الدمج\u2069"</string>
+    <string name="merge_options_summary">"\u2067كانفاس وفيديوهات موسيقية وتعليقات عبر المصادر\u2069"</string>
+    <string name="merge_canvas">"\u2067كانفاس Spotify\u2069"</string>
+    <string name="merge_canvas_summary">"\u2067مقاطع متكررة من Spotify خلف المشغل\u2069"</string>
+    <string name="merge_videos">"\u2067فيديوهات YouTube الموسيقية\u2069"</string>
+    <string name="merge_videos_summary">"\u2067فيديوهات موسيقية من YouTube عبر زر الفيديو\u2069"</string>
+    <string name="merge_comments">"\u2067تعليقات SoundCloud\u2069"</string>
+    <string name="merge_comments_summary">"\u2067تعليقات SoundCloud المؤقتة على طول الموجة\u2069"</string>
+    <string name="merge_youtube_comments">"\u2067تعليقات YouTube\u2069"</string>
+    <string name="merge_youtube_comments_summary">"\u2067تعليقات فيديو الأغنية على YouTube في عرض التعليقات الكامل\u2069"</string>
+    <string name="merge_on_songs_from">"\u2067إظهار على أغاني\u2069"</string>
+    <string name="home_all_sources">"\u2067كل المصادر\u2069"</string>
+    <string name="home_hold_switch">"\u2067اضغط مطولًا للتبديل بين كل المصادر وموسيقاك الخاصة\u2069"</string>
 </resources>

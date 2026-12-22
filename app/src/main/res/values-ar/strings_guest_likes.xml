@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="guest_likes_title">"هل تضيف إعجاباتك إلى %1$s؟"</string>
-    <string name="guest_likes_body">"أعجبك %1$s أثناء عدم تسجيل الدخول إلى %2$s. وهي محفوظة على هذا الجهاز حتى تضيفها."</string>
-    <string name="guest_likes_add">"أضفها"</string>
-    <string name="guest_likes_later">"ليس الآن"</string>
-    <string name="guest_likes_added">"تمت إضافة %1$s إلى إعجاباتك في %2$s"</string>
-    <string name="guest_likes_left">"تعذّرت إضافة %1$s. سيسألك Aurora مرة أخرى لاحقًا."</string>
-    <string name="guest_sign_in">"تسجيل الدخول"</string>
-    <string name="guest_likes_held">"%1$s في انتظار المزامنة مع %2$s. تابع التقدم في الإعدادات ← الحسابات."</string>
-    <string name="guest_library_title">"هل تريد إضافة إعجاباتك وقوائم التشغيل إلى %1$s؟"</string>
-    <string name="guest_library_body">"تبقى العناصر التي حفظتها دون اشتراك (%1$s) على هذا الجهاز حتى تضيفها إلى حسابك في %2$s."</string>
-    <string name="guest_library_added">"تمت إضافة إعجاباتك وقوائم التشغيل إلى %1$s"</string>
+    <string name="guest_likes_title">"\u2067هل تضيف إعجاباتك إلى %1$s؟\u2069"</string>
+    <string name="guest_likes_body">"\u2067أعجبك %1$s أثناء عدم تسجيل الدخول إلى %2$s. وهي محفوظة على هذا الجهاز حتى تضيفها.\u2069"</string>
+    <string name="guest_likes_add">"\u2067أضفها\u2069"</string>
+    <string name="guest_likes_later">"\u2067ليس الآن\u2069"</string>
+    <string name="guest_likes_added">"\u2067تمت إضافة %1$s إلى إعجاباتك في %2$s\u2069"</string>
+    <string name="guest_likes_left">"\u2067تعذّرت إضافة %1$s. سيسألك Aurora مرة أخرى لاحقًا.\u2069"</string>
+    <string name="guest_sign_in">"\u2067تسجيل الدخول\u2069"</string>
+    <string name="guest_likes_held">"\u2067%1$s في انتظار المزامنة مع %2$s. تابع التقدم في الإعدادات ← الحسابات.\u2069"</string>
+    <string name="guest_library_title">"\u2067هل تريد إضافة إعجاباتك وقوائم التشغيل إلى %1$s؟\u2069"</string>
+    <string name="guest_library_body">"\u2067تبقى العناصر التي حفظتها دون اشتراك (%1$s) على هذا الجهاز حتى تضيفها إلى حسابك في %2$s.\u2069"</string>
+    <string name="guest_library_added">"\u2067تمت إضافة إعجاباتك وقوائم التشغيل إلى %1$s\u2069"</string>
 </resources>

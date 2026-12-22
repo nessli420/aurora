@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="canvas_double_click" formatted="false">"Canvas کے لیے ڈبل کلک کریں"</string>
+    <string name="canvas_double_click" formatted="false">"\u2067Canvas کے لیے ڈبل کلک کریں\u2069"</string>
 </resources>

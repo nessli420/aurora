@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="follow">"متابعة"</string>
-    <string name="following">"تتابعه"</string>
-    <string name="unfollow">"إلغاء المتابعة"</string>
-    <string name="follow_on">"متابعة على %1$s"</string>
-    <string name="following_on">"تتابعه على %1$s"</string>
-    <string name="follow_in_aurora">"متابعة في Aurora"</string>
-    <string name="following_in_aurora">"تتابعه في Aurora"</string>
-    <string name="follow_failed">"تعذّر حفظ المتابعة. حاول مرة أخرى."</string>
-    <string name="followed_artists">"الفنانون الذين تتابعهم"</string>
-    <string name="followed_artists_empty">"يظهر هنا الفنانون الذين تتابعهم."</string>
-    <string name="follows_move_title">"متابعة على %1$s؟"</string>
-    <string name="follows_move_body">"احتفظ Aurora بـ %1$s بينما لم يتمكن %2$s من ذلك. هل تريد متابعتهم على %2$s الآن؟"</string>
-    <string name="follows_move_confirm">"متابعتهم"</string>
-    <string name="follows_moved">"تمت المتابعة على %2$s: %1$s"</string>
-    <string name="follows_move_left">"تعذّرت المتابعة حتى الآن: %1$s؛ يحتفظ بهم Aurora مؤقتًا"</string>
+    <string name="follow">"\u2067متابعة\u2069"</string>
+    <string name="following">"\u2067تتابعه\u2069"</string>
+    <string name="unfollow">"\u2067إلغاء المتابعة\u2069"</string>
+    <string name="follow_on">"\u2067متابعة على %1$s\u2069"</string>
+    <string name="following_on">"\u2067تتابعه على %1$s\u2069"</string>
+    <string name="follow_in_aurora">"\u2067متابعة في Aurora\u2069"</string>
+    <string name="following_in_aurora">"\u2067تتابعه في Aurora\u2069"</string>
+    <string name="follow_failed">"\u2067تعذّر حفظ المتابعة. حاول مرة أخرى.\u2069"</string>
+    <string name="followed_artists">"\u2067الفنانون الذين تتابعهم\u2069"</string>
+    <string name="followed_artists_empty">"\u2067يظهر هنا الفنانون الذين تتابعهم.\u2069"</string>
+    <string name="follows_move_title">"\u2067متابعة على %1$s؟\u2069"</string>
+    <string name="follows_move_body">"\u2067احتفظ Aurora بـ %1$s بينما لم يتمكن %2$s من ذلك. هل تريد متابعتهم على %2$s الآن؟\u2069"</string>
+    <string name="follows_move_confirm">"\u2067متابعتهم\u2069"</string>
+    <string name="follows_moved">"\u2067تمت المتابعة على %2$s: %1$s\u2069"</string>
+    <string name="follows_move_left">"\u2067تعذّرت المتابعة حتى الآن: %1$s؛ يحتفظ بهم Aurora مؤقتًا\u2069"</string>
 </resources>

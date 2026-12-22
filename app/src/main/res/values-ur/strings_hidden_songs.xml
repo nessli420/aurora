@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="hidden_songs_title">"چھپائے گئے گانے"</string>
-    <string name="hidden_songs_summary">"چھپائے گئے گانے ہر فہرست میں ہلکے دکھائی دیتے ہیں اور ہر ذریعے پر چلاتے وقت چھوڑ دیے جاتے ہیں"</string>
-    <string name="hidden_songs_empty">"کچھ بھی چھپا ہوا نہیں۔ کسی بھی فہرست میں گانے کے مینو سے اسے چھپائیں۔"</string>
-    <string name="hidden_songs_done">"“%1$s” ہر جگہ چھپا دیا گیا"</string>
-    <string name="block_artist">"فنکار کو بلاک کریں"</string>
-    <string name="unblock_artist">"فنکار کو ان بلاک کریں"</string>
-    <string name="blocked_artist_done">"“%1$s” کو ہر جگہ بلاک کر دیا گیا"</string>
-    <string name="blocked_artists_title">"بلاک کیے گئے فنکار"</string>
+    <string name="hidden_songs_title">"\u2067چھپائے گئے گانے\u2069"</string>
+    <string name="hidden_songs_summary">"\u2067چھپائے گئے گانے ہر فہرست میں ہلکے دکھائی دیتے ہیں اور ہر ذریعے پر چلاتے وقت چھوڑ دیے جاتے ہیں\u2069"</string>
+    <string name="hidden_songs_empty">"\u2067کچھ بھی چھپا ہوا نہیں۔ کسی بھی فہرست میں گانے کے مینو سے اسے چھپائیں۔\u2069"</string>
+    <string name="hidden_songs_done">"\u2067“%1$s” ہر جگہ چھپا دیا گیا\u2069"</string>
+    <string name="block_artist">"\u2067فنکار کو بلاک کریں\u2069"</string>
+    <string name="unblock_artist">"\u2067فنکار کو ان بلاک کریں\u2069"</string>
+    <string name="blocked_artist_done">"\u2067“%1$s” کو ہر جگہ بلاک کر دیا گیا\u2069"</string>
+    <string name="blocked_artists_title">"\u2067بلاک کیے گئے فنکار\u2069"</string>
 </resources>

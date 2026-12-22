@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="hidden_songs_title">"الأغاني المخفية"</string>
-    <string name="hidden_songs_summary">"تظهر الأغاني المخفية باهتة في كل قائمة ويتم تخطيها عند التشغيل، في كل مصدر"</string>
-    <string name="hidden_songs_empty">"لا شيء مخفي. أخفِ أغنية من قائمتها في أي قائمة."</string>
-    <string name="hidden_songs_done">"تم إخفاء «%1$s» في كل مكان"</string>
-    <string name="block_artist">"حظر الفنان"</string>
-    <string name="unblock_artist">"إلغاء حظر الفنان"</string>
-    <string name="blocked_artist_done">"تم حظر «%1$s» في كل مكان"</string>
-    <string name="blocked_artists_title">"الفنانون المحظورون"</string>
+    <string name="hidden_songs_title">"\u2067الأغاني المخفية\u2069"</string>
+    <string name="hidden_songs_summary">"\u2067تظهر الأغاني المخفية باهتة في كل قائمة ويتم تخطيها عند التشغيل، في كل مصدر\u2069"</string>
+    <string name="hidden_songs_empty">"\u2067لا شيء مخفي. أخفِ أغنية من قائمتها في أي قائمة.\u2069"</string>
+    <string name="hidden_songs_done">"\u2067تم إخفاء «%1$s» في كل مكان\u2069"</string>
+    <string name="block_artist">"\u2067حظر الفنان\u2069"</string>
+    <string name="unblock_artist">"\u2067إلغاء حظر الفنان\u2069"</string>
+    <string name="blocked_artist_done">"\u2067تم حظر «%1$s» في كل مكان\u2069"</string>
+    <string name="blocked_artists_title">"\u2067الفنانون المحظورون\u2069"</string>
 </resources>

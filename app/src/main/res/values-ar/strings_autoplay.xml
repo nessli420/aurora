@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="playlist_shuffle_off">"التشغيل العشوائي متوقف"</string>
-    <string name="playlist_shuffle_on">"التشغيل العشوائي مفعّل"</string>
-    <string name="autoplay_title">"التشغيل التلقائي"</string>
-    <string name="autoplay_detail">"عند انتهاء قائمة الانتظار، تابع تشغيل أغانٍ تشبه ما كنت تستمع إليه"</string>
-    <string name="autoplay_heading">"التشغيل التلقائي"</string>
-    <string name="autoplay_heading_detail">"أغانٍ تشبه ما كنت تشغّله"</string>
-    <string name="whats_new_autoplay_title">"التشغيل التلقائي يُبقي الموسيقى مستمرة"</string>
-    <string name="whats_new_autoplay_body">"عندما توشك قائمة الانتظار على الانتهاء، يضيف Aurora أغاني تشبه ما كنت تشغّله مباشرةً في القائمة. الأغاني التي تضيفها بنفسك تُشغَّل أولاً. يمكنك إيقافه من إعدادات التشغيل. اضغط على زر الخلط مرة ثانية لمزج الاقتراحات بين أغانيك المخلوطة."</string>
-    <string name="shuffle_autoplay">"خلط مع التشغيل التلقائي"</string>
+    <string name="playlist_shuffle_off">"\u2067التشغيل العشوائي متوقف\u2069"</string>
+    <string name="playlist_shuffle_on">"\u2067التشغيل العشوائي مفعّل\u2069"</string>
+    <string name="autoplay_title">"\u2067التشغيل التلقائي\u2069"</string>
+    <string name="autoplay_detail">"\u2067عند انتهاء قائمة الانتظار، تابع تشغيل أغانٍ تشبه ما كنت تستمع إليه\u2069"</string>
+    <string name="autoplay_heading">"\u2067التشغيل التلقائي\u2069"</string>
+    <string name="autoplay_heading_detail">"\u2067أغانٍ تشبه ما كنت تشغّله\u2069"</string>
+    <string name="whats_new_autoplay_title">"\u2067التشغيل التلقائي يُبقي الموسيقى مستمرة\u2069"</string>
+    <string name="whats_new_autoplay_body">"\u2067عندما توشك قائمة الانتظار على الانتهاء، يضيف Aurora أغاني تشبه ما كنت تشغّله مباشرةً في القائمة. الأغاني التي تضيفها بنفسك تُشغَّل أولاً. يمكنك إيقافه من إعدادات التشغيل. اضغط على زر الخلط مرة ثانية لمزج الاقتراحات بين أغانيك المخلوطة.\u2069"</string>
+    <string name="shuffle_autoplay">"\u2067خلط مع التشغيل التلقائي\u2069"</string>
 </resources>

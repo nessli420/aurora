@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="local_folders_copy_report">"نسخ تقرير الفحص"</string>
-    <string name="local_folders_report_copied">"تم نسخ تقرير الفحص"</string>
-    <string name="local_folders_grant_access">"منح إذن الوصول"</string>
-    <string name="local_folders_title">"مجلدات الموسيقى"</string>
-    <string name="local_folders_whole">"الجهاز بالكامل"</string>
-    <string name="local_folders_whole_summary">"كل ملفات الموسيقى على هذا الجهاز"</string>
-    <string name="local_folders_chosen">"المجلدات المختارة فقط"</string>
-    <string name="local_folders_chosen_summary">"الموسيقى الموجودة في المجلدات التي تختارها فقط"</string>
-    <string name="local_folders_add">"إضافة مجلد"</string>
-    <string name="local_folders_exclude">"استبعاد مجلد"</string>
-    <string name="local_folders_exclude_summary">"تُتخطّى المجلدات المستبعدة في الوضعين. تبقى الأغاني التي يحفظها Aurora في Music/Aurora ما لم تستبعد هذا المجلد نفسه."</string>
-    <string name="local_folders_unsupported">"اختر مجلدًا في مساحة تخزين الجهاز أو بطاقة SD."</string>
+    <string name="local_folders_copy_report">"\u2067نسخ تقرير الفحص\u2069"</string>
+    <string name="local_folders_report_copied">"\u2067تم نسخ تقرير الفحص\u2069"</string>
+    <string name="local_folders_grant_access">"\u2067منح إذن الوصول\u2069"</string>
+    <string name="local_folders_title">"\u2067مجلدات الموسيقى\u2069"</string>
+    <string name="local_folders_whole">"\u2067الجهاز بالكامل\u2069"</string>
+    <string name="local_folders_whole_summary">"\u2067كل ملفات الموسيقى على هذا الجهاز\u2069"</string>
+    <string name="local_folders_chosen">"\u2067المجلدات المختارة فقط\u2069"</string>
+    <string name="local_folders_chosen_summary">"\u2067الموسيقى الموجودة في المجلدات التي تختارها فقط\u2069"</string>
+    <string name="local_folders_add">"\u2067إضافة مجلد\u2069"</string>
+    <string name="local_folders_exclude">"\u2067استبعاد مجلد\u2069"</string>
+    <string name="local_folders_exclude_summary">"\u2067تُتخطّى المجلدات المستبعدة في الوضعين. تبقى الأغاني التي يحفظها Aurora في Music/Aurora ما لم تستبعد هذا المجلد نفسه.\u2069"</string>
+    <string name="local_folders_unsupported">"\u2067اختر مجلدًا في مساحة تخزين الجهاز أو بطاقة SD.\u2069"</string>
 </resources>
