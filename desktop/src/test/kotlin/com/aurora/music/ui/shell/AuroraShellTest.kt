@@ -6,17 +6,23 @@ import com.aurora.music.data.Session
 import com.aurora.music.desktop.ui.Shortcut
 import com.aurora.music.localization.AppStrings
 import com.aurora.music.localization.appString
+import com.aurora.music.mix.MixCommand
+import com.aurora.music.mix.MixPlaybackState
 import com.aurora.music.navigation.Routes
 import com.aurora.music.ui.testing.edt
 import com.aurora.music.ui.testing.region
 import com.aurora.music.ui.whatsnew.WhatsNewCatalog
 import com.aurora.music.ui.whatsnew.WhatsNewLauncher
 import kotlin.math.abs
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -200,6 +206,19 @@ class AuroraShellTest {
             scene.awaitRoute(Routes.HOME)
             scene.press(Shortcut.SEEK_FORWARD)
             assertEquals((64f + 5f) / 214f, scene.player.seekedTo!!, 0.001f)
+        }
+    }
+
+    @Test fun theSpaceBarBelongsToAMixThatPlays() {
+        localScene("mix-space").use { scene ->
+            scene.awaitRoute(Routes.HOME)
+            val mix = scene.container.mixController
+            val sent = scene.container.scope.async(start = CoroutineStart.UNDISPATCHED) { mix.commands.first() }
+            mix.state.value = MixPlaybackState("mix", playing = true)
+            scene.settle(200)
+            scene.press(Shortcut.PLAY_PAUSE)
+            assertEquals(MixCommand.Toggle, runBlocking { withTimeout(10_000) { sent.await() } })
+            assertFalse("togglePlay" in scene.player.calls)
         }
     }
 

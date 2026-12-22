@@ -330,6 +330,7 @@ class DesktopContainer(
         com.aurora.music.mix.MixAnalyzer(paths.local, ::sourceFor) { account, id, vector -> sonicStore.put(id, vector, account) }
     }
     val mixController = com.aurora.music.mix.MixController()
+    val mixControls = com.aurora.music.desktop.player.MixControls(mixController, scope)
     val animatedCovers = com.aurora.music.data.AnimatedCovers(settingsStore, scope)
     val youTubeDownloader by lazy {
         com.aurora.music.desktop.youtube.YouTubeDownloader(youtubeResolver, { settingsStore.youTubeDownloadPrefs.first() }, http,

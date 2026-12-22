@@ -21,8 +21,8 @@ fun ApplicationScope.AppTray(icon: Painter, player: PlayerController, onShow: ()
         onAction = onShow,
         menu = {
             Item(appString(R.string.text_play_pause_14a1d0), enabled = state.hasTrack, onClick = player::togglePlay)
-            Item(appString(R.string.text_next_bc9819), enabled = state.hasTrack, onClick = player::next)
-            Item(appString(R.string.text_previous_50f942), enabled = state.hasTrack, onClick = player::previous)
+            Item(appString(R.string.text_next_bc9819), enabled = state.hasTrack && !state.isMix, onClick = player::next)
+            Item(appString(R.string.text_previous_50f942), enabled = state.hasTrack && !state.isMix, onClick = player::previous)
             Separator()
             Item(appString(R.string.text_show_d97d1e), onClick = onShow)
             Item(appString(R.string.text_close_bbfa77), onClick = onQuit)

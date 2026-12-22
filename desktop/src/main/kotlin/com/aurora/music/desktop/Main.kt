@@ -115,6 +115,7 @@ fun main() {
     val player = DesktopPlayer(DesktopPlaybackEngine(resolver = container.streamResolver), container.playerDependencies())
     container.mixService.attach(player, container.scope)
     val connect = com.aurora.music.desktop.connect.DesktopConnect(container, player)
+    val controlled = container.mixControls.over(connect.active)
     AppLog.d(TAG, "Player built${since()}")
     val shortcuts = MutableSharedFlow<Shortcut>(extraBufferCapacity = 8)
     val raises = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
@@ -266,8 +267,8 @@ fun main() {
         }
 
         if (trayAvailable && !quitting && (!HostPlatform.isWindows || frameReady || !visible)) {
-            val controlled by connect.active.collectAsState()
-            AppTray(icon, controlled, onShow = ::show, onQuit = ::quit)
+            val inTray by controlled.collectAsState()
+            AppTray(icon, inTray, onShow = ::show, onQuit = ::quit)
         }
 
         Window(
@@ -299,7 +300,7 @@ fun main() {
                 val handle = window.windowHandle
                 windowHandle = handle
                 // creating the system media session waits on winrt, so it stays off the reveal
-                launch(Dispatchers.IO) { player.mediaControls.attach(handle, connect.active) { raises.tryEmit(Unit) } }
+                launch(Dispatchers.IO) { player.mediaControls.attach(handle, controlled) { raises.tryEmit(Unit) } }
                 AppLog.d(TAG, "Window shown${since()}")
                 withFrameNanos { }
                 AppLog.d(TAG, "First frame${since()}")

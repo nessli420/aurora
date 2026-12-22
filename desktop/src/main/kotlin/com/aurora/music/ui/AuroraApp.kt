@@ -683,7 +683,7 @@ private fun Shell(
             }
         }
         when (shortcut) {
-            Shortcut.PLAY_PAUSE -> if (hasTrack) player.togglePlay()
+            Shortcut.PLAY_PAUSE -> container.mixControls.togglePlay(player)
             Shortcut.PREVIOUS -> if (hasTrack) player.previous()
             Shortcut.NEXT -> if (hasTrack) player.next()
             Shortcut.SEEK_BACK -> seekBy(-1)
