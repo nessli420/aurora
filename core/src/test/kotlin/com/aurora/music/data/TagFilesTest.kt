@@ -1,5 +1,6 @@
 package com.aurora.music.data
 
+import com.aurora.music.model.Song
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -116,6 +117,13 @@ class TagFilesTest {
         TagFiles.edit(file, before, before, artwork(better))
         assertEquals(1, tagOf(file).artworkList.size)
         assertArrayEquals(better, tagOf(file).firstArtwork.binaryData)
+    }
+
+    @Test fun noServerCanEditASongThatOnlyTheDeviceHas() {
+        val song = Song("7", "Title", "Artist", "Album", "", 180)
+        assertTrue(song.inNamespace(Session.local()).onlyOnDevice())
+        assertFalse(song.inNamespace(Session("https://music.example", "me", "", "token", ServerType.JELLYFIN, userId = "u1")).onlyOnDevice())
+        assertFalse(song.onlyOnDevice())
     }
 
     @Test fun aSaveAndItsRefreshOutliveThePage() = runTest {

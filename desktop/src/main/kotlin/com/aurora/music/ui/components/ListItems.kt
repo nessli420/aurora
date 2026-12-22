@@ -95,6 +95,7 @@ import androidx.compose.ui.unit.round
 import androidx.compose.ui.unit.sp
 import com.aurora.music.R
 import com.aurora.music.data.ThemeStyle
+import com.aurora.music.data.onlyOnDevice
 import com.aurora.music.localization.appString
 import com.aurora.music.localization.localizedMediaType
 import com.aurora.music.model.Album
@@ -295,7 +296,7 @@ fun SongRow(
                 onClick = { close(); onGoToArtist() },
                 leadingIcon = { Icon(Icons.Filled.Person, null) },
             )
-            if (onEditTags != null && (song.streamUrl.startsWith("file:") && com.aurora.music.data.CueClip.of(song.streamUrl) == null || serverTagEditing)) DropdownMenuItem(
+            if (onEditTags != null && (song.streamUrl.startsWith("file:") && com.aurora.music.data.CueClip.of(song.streamUrl) == null || serverTagEditing && !song.onlyOnDevice())) DropdownMenuItem(
                 text = { Text(appString(R.string.text_edit_tags_d8a5fc)) },
                 onClick = { close(); onEditTags() },
                 leadingIcon = { Icon(Icons.Filled.Edit, null) },

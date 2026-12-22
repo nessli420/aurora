@@ -75,6 +75,7 @@ import com.aurora.music.ui.screens.player.PlaybackSourceMenuItems
 import com.aurora.music.ui.screens.player.SongMenuPage
 import com.aurora.music.ui.screens.player.SongPageMenu
 import com.aurora.music.data.ThemeStyle
+import com.aurora.music.data.onlyOnDevice
 import com.aurora.music.ui.theme.LocalUiPrefs
 import com.aurora.music.ui.theme.auroraPanel
 import com.aurora.music.ui.theme.glassCard
@@ -307,7 +308,7 @@ fun SongRow(
                             leadingIcon = { Icon(Icons.Filled.Download, null) },
                         )
                         // tag edit only on files android lets us change or backends with metadata write
-                        if (onEditTags != null && (com.aurora.music.data.tagFileOf(song) != null || serverTagEditing)) DropdownMenuItem(
+                        if (onEditTags != null && (com.aurora.music.data.tagFileOf(song) != null || serverTagEditing && !song.onlyOnDevice())) DropdownMenuItem(
                             text = { Text(appString(R.string.text_edit_tags_d8a5fc)) },
                             onClick = { menuOpen = false; onEditTags() },
                             leadingIcon = { Icon(Icons.Filled.Edit, null) },

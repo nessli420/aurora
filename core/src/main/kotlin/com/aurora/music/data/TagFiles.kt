@@ -1,5 +1,6 @@
 package com.aurora.music.data
 
+import com.aurora.music.model.Song
 import com.aurora.music.util.AppLog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -25,6 +26,11 @@ suspend fun saveTags(app: CoroutineScope, write: suspend () -> Boolean, refresh:
         }
     }
 }
+
+private val DEVICE_NAMESPACE = mergeNamespace(Session.local()) + MERGE_NAMESPACE_SEP
+
+// a song of a merged library that no server has, so none can change its tags
+fun Song.onlyOnDevice(): Boolean = id.startsWith(DEVICE_NAMESPACE)
 
 object TagFiles {
     private const val LENGTH_TOLERANCE_SEC = 0.5
