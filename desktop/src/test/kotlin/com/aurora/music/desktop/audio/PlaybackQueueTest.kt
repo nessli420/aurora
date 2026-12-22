@@ -139,6 +139,18 @@ class PlaybackQueueTest {
         assertEquals("x", queue.current?.song?.id)
     }
 
+    @Test fun anotherVersionOfASongTakesOverItsPlaceInTheList() {
+        val queue = queue("a", "b", "c", "d", start = 1)
+        queue.setShuffle(ShuffleTarget.ON)
+        queue.insert(1, listOf(song("x")))
+        queue.renew(0)
+        queue.renew(1)
+        queue.replace(2, song(queue[2].song.id).copy(streamUrl = "file:///other.flac"))
+        queue.setShuffle(ShuffleTarget.OFF)
+        assertEquals(listOf("a", "b", "x", "c", "d"), queue.ids())
+        assertEquals("b", queue.current?.song?.id)
+    }
+
     @Test fun aListThatArrivesLateLeavesPickedSongsWhereTheyAre() {
         val queue = queue("a", "c", start = 1)
         // a song of the list among them, before the list's own is there

@@ -109,15 +109,23 @@ class PlaybackQueue(private val random: Random = Random.Default) {
     fun replace(at: Int, song: Song) {
         require(at in items.indices) { "Queue index out of range" }
         val old = items[at]
-        items[at] = if (old.song.streamUrl == song.streamUrl) old.copy(song = song) else entry(song)
+        if (old.song.streamUrl == song.streamUrl) items[at] = old.copy(song = song) else exchange(at, song)
         changed()
     }
 
     // the same song as a new entry, so nothing already opened for it is reused and its stream is looked up again
     fun renew(at: Int) {
         require(at in items.indices) { "Queue index out of range" }
-        items[at] = entry(items[at].song)
+        exchange(at, items[at].song)
         changed()
+    }
+
+    // the new entry also takes over the old one's place in the list
+    private fun exchange(at: Int, song: Song) {
+        val old = items[at].uid
+        val new = entry(song).also { items[at] = it }.uid
+        if (added.remove(old)) added += new
+        original = original?.map { if (it == old) new else it }
     }
 
     fun clear() {
