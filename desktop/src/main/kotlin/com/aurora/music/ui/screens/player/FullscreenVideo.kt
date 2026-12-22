@@ -28,7 +28,6 @@ import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -58,6 +57,8 @@ import com.aurora.music.desktop.player.PlayerUiState
 import com.aurora.music.desktop.video.VideoPlayer
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.components.formatTime
+import com.aurora.music.ui.playing.SeekSlider
+import com.aurora.music.ui.playing.rememberSeekThumb
 import kotlinx.coroutines.delay
 
 // a headless toolkit can't make cursors, so the pointer just stays visible there
@@ -126,15 +127,14 @@ internal fun FullscreenMusicVideo(
                     .padding(horizontal = 32.dp, vertical = 20.dp),
             ) {
                 if (state.durationSec > 0) {
-                    Slider(
-                        value = state.progress.coerceIn(0f, 1f),
-                        onValueChange = { seeking = true; wake(); onSeek(it) },
-                        onValueChangeFinished = { seeking = false },
+                    val thumb = rememberSeekThumb(state.current.id, state.progress)
+                    SeekSlider(
+                        thumb, state.progress, { wake(); onSeek(it) }, Modifier.fillMaxWidth().pointerHoverIcon(PointerIcon.Hand),
                         colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = accent, inactiveTrackColor = Color.White.copy(alpha = .3f)),
-                        modifier = Modifier.fillMaxWidth().pointerHoverIcon(PointerIcon.Hand),
+                        onDragging = { seeking = it; if (it) wake() },
                     )
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(formatTime(state.positionSec.toInt()), color = Color.White.copy(alpha = .8f), style = MaterialTheme.typography.labelMedium)
+                        Text(formatTime(thumb.held?.let { (it * state.durationSec).toInt() } ?: state.positionSec.toInt()), color = Color.White.copy(alpha = .8f), style = MaterialTheme.typography.labelMedium)
                         Text(formatTime(state.durationSec), color = Color.White.copy(alpha = .8f), style = MaterialTheme.typography.labelMedium)
                     }
                 }

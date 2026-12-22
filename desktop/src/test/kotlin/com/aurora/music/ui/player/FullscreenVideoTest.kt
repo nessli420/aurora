@@ -1,6 +1,16 @@
 package com.aurora.music.ui.player
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.runSkikoComposeUiTest
+import com.aurora.music.R
 import com.aurora.music.desktop.video.VideoPlayer
+import com.aurora.music.localization.appString
+import com.aurora.music.ui.auth.AccountEnvironment
 import com.aurora.music.ui.screens.player.FullscreenMusicVideo
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -34,6 +44,31 @@ class FullscreenVideoTest {
             }
         }
         assertEquals(listOf("exit", "audio", "play"), events)
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test fun aDragOnTheSeekBarSeeksOnce() {
+        val seeks = mutableListOf<Float>()
+        missingVideo().use { video ->
+            AccountEnvironment().use { environment ->
+                runSkikoComposeUiTest(size = Size(1280f, 720f)) {
+                    setContent {
+                        environment.Content {
+                            FullscreenMusicVideo(video, PlayerFixtures.playing, Color.Magenta, onAudio = {}, onExit = {}, onVideoQualityChange = {},
+                                onTogglePlay = {}, onPrevious = {}, onNext = {}, onSeek = { seeks += it })
+                        }
+                    }
+                    onNodeWithContentDescription(appString(R.string.tablet_seek)).performMouseInput {
+                        moveTo(Offset(width * 0.3f, center.y))
+                        press()
+                        for (step in 1..8) moveBy(Offset(width * 0.05f, 0f), delayMillis = 40)
+                        release()
+                    }
+                    waitForIdle()
+                }
+            }
+        }
+        assertEquals(0.7f, seeks.single(), 0.02f)
     }
 
     // the idle timer and the double-click wait run on real time, so these waits are real

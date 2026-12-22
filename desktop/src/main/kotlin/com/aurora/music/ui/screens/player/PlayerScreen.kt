@@ -11,6 +11,7 @@ import com.aurora.music.ui.theme.pressClickable
 import com.aurora.music.ui.theme.likePop
 import com.aurora.music.ui.components.PlayPauseIcon
 import com.aurora.music.ui.playing.PlayingBars
+import com.aurora.music.ui.playing.SeekSlider
 import com.aurora.music.ui.components.MarqueeText
 import com.aurora.music.data.LongForm
 import com.aurora.music.ui.theme.paperClip
@@ -83,6 +84,7 @@ import androidx.compose.material.icons.filled.Replay10
 import com.aurora.music.data.CollectionShuffle
 import com.aurora.music.ui.playing.icon
 import com.aurora.music.ui.playing.labelRes
+import com.aurora.music.ui.playing.rememberSeekThumb
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Speed
@@ -98,7 +100,6 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.animation.core.tween
@@ -1132,14 +1133,12 @@ internal fun SeekBar(
             return@Column
         }
         if (seekStyle == SeekStyle.BAR) {
-            Slider(
-                value = progress.coerceIn(0f, 1f),
-                onValueChange = onSeek,
-                valueRange = 0f..1f,
+            val thumb = rememberSeekThumb(seed, progress)
+            SeekSlider(
+                thumb, progress, onSeek, Modifier.fillMaxWidth(),
                 colors = SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent, inactiveTrackColor = track),
-                modifier = Modifier.fillMaxWidth(),
             )
-            SeekTimecodes(positionSec, durationSec)
+            SeekTimecodes(positionSec, durationSec, thumb.held)
         } else {
             Waveform(
                 progress = progress,

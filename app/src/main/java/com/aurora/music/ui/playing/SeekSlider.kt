@@ -1,0 +1,89 @@
+package com.aurora.music.ui.playing
+
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderColors
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.aurora.music.R
+import com.aurora.music.localization.appString
+import kotlinx.coroutines.delay
+import kotlin.math.abs
+
+private const val LANDING_MS = 1_500L
+
+/** Where a seek slider stands on its own: under the finger, then where it was let go until playback is there. */
+@Stable
+internal class SeekThumb {
+    private var dragged by mutableStateOf<Float?>(null)
+    private var from = 0f
+    var landing by mutableStateOf<Float?>(null)
+        private set
+    val dragging: Boolean get() = dragged != null
+
+    /** Null while it follows playback. */
+    val held: Float? get() = dragged ?: landing
+
+    fun drag(to: Float) { dragged = to }
+
+    /** The place to seek to; [progress] is where playback still is. */
+    fun drop(progress: Float): Float? = dragged?.also { landing = it; from = progress; dragged = null }
+
+    fun cancel() { dragged = null }
+
+    fun follow(progress: Float) {
+        val at = landing ?: return
+        if (at == from || progress >= at - 0.002f && abs(progress - at) < abs(progress - from)) landing = null
+    }
+
+    fun settle() { landing = null }
+}
+
+@Composable
+internal fun rememberSeekThumb(track: Any?, progress: Float): SeekThumb {
+    val thumb = remember(track) { SeekThumb() }
+    LaunchedEffect(thumb, progress) { thumb.follow(progress) }
+    LaunchedEffect(thumb, thumb.landing) {
+        if (thumb.landing != null) { delay(LANDING_MS); thumb.settle() }
+    }
+    return thumb
+}
+
+/** Seeks once, when the thumb is let go, instead of at every step on the way. */
+@Composable
+internal fun SeekSlider(
+    thumb: SeekThumb,
+    progress: Float,
+    onSeek: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    label: String = appString(R.string.tablet_seek),
+    colors: SliderColors = SliderDefaults.colors(),
+    onDragging: (Boolean) -> Unit = {},
+) {
+    // the next song ends the drag, so letting go doesn't move that one
+    key(thumb) {
+        val report by rememberUpdatedState(onDragging)
+        LaunchedEffect(thumb.dragging) { report(thumb.dragging) }
+        DisposableEffect(Unit) { onDispose { thumb.cancel(); report(false) } }
+        Slider(
+            value = (thumb.held ?: progress).coerceIn(0f, 1f),
+            onValueChange = thumb::drag,
+            modifier = modifier.semantics { contentDescription = label },
+            enabled = enabled,
+            onValueChangeFinished = { thumb.drop(progress)?.let(onSeek) },
+            colors = colors,
+        )
+    }
+}

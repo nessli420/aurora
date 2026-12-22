@@ -51,6 +51,8 @@ import java.util.Locale
 import kotlin.math.*
 import kotlinx.coroutines.launch
 import com.aurora.music.model.accent
+import com.aurora.music.ui.playing.SeekSlider
+import com.aurora.music.ui.playing.rememberSeekThumb
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -107,11 +109,11 @@ fun MixScreen(vm: MixViewModel, queue: List<Song>, onClose: () -> Unit) {
             bottomBar = {
                 Surface(tonalElevation = 3.dp) {
                     Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
-                        Slider(value = position.coerceIn(0f, project.durationSec.coerceAtLeast(1f)), onValueChange = vm::seek,
-                            enabled = active, valueRange = 0f..project.durationSec.coerceAtLeast(1f),
-                            modifier = Modifier.semantics { contentDescription = appString(R.string.text_mix_playhead_dc2dd4) })
+                        val length = project.durationSec.coerceAtLeast(1f)
+                        val playhead = rememberSeekThumb(project.id to active, position / length)
+                        SeekSlider(playhead, position / length, { vm.seek(it * length) }, enabled = active, label = appString(R.string.text_mix_playhead_dc2dd4))
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(time(position), style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
+                            Text(time(playhead.held?.times(length) ?: position), style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
                             IconButton(onClick = vm::stop, enabled = active) { Icon(Icons.Default.Stop, appString(R.string.text_stop_mix_and_return_to_queue_eeb40f)) }
                             FilledIconButton(onClick = { if (active && playback.error == null) vm.toggle() else vm.play(position) }, enabled = project.clips.size >= 2 && !state.busy && !state.building,
                                 modifier = Modifier.size(56.dp).semantics { contentDescription = if (active && playback.playing) appString(R.string.text_pause_mix_cf2e8e) else appString(R.string.text_play_mix_7ae7ed) }) {

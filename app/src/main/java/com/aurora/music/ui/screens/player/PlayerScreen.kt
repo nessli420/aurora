@@ -1,6 +1,7 @@
 package com.aurora.music.ui.screens.player
 
 import com.aurora.music.ui.playing.ChapterDialog
+import com.aurora.music.ui.playing.SeekSlider
 import com.aurora.music.data.SpokenPlayback
 import com.aurora.music.data.SpokenSeek
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -22,7 +23,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -80,6 +80,7 @@ import androidx.compose.material.icons.filled.Replay10
 import com.aurora.music.data.CollectionShuffle
 import com.aurora.music.ui.playing.icon
 import com.aurora.music.ui.playing.labelRes
+import com.aurora.music.ui.playing.rememberSeekThumb
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Speed
@@ -109,7 +110,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.animation.core.tween
@@ -1397,8 +1397,7 @@ private fun FullscreenMusicVideo(
                     seekStyle = SeekStyle.BAR,
                     waveBars = 0,
                     onSeek = { registerInteraction(); onSeek(it) },
-                    onInteraction = registerInteraction,
-                    onSeekingChanged = { seeking = it },
+                    onSeekingChanged = { seeking = it; if (it) registerInteraction() },
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { registerInteraction(); onPrevious() }) {
@@ -1601,7 +1600,6 @@ internal fun SeekBar(
     seekStyle: Int,
     waveBars: Int,
     onSeek: (Float) -> Unit,
-    onInteraction: () -> Unit = {},
     onSeekingChanged: (Boolean) -> Unit = {},
     comments: List<com.aurora.music.model.TrackComment> = emptyList(),
     onOpenComment: (String) -> Unit = {},
@@ -1611,23 +1609,6 @@ internal fun SeekBar(
     val position = com.aurora.music.ui.components.LocalPlaybackPosition.current.value
     val positionSec = position.toInt()
     val progress = if (durationSec == 0) 0f else (position / durationSec).coerceIn(0f, 1f)
-    val sliderInteractionSource = remember { MutableInteractionSource() }
-    val currentOnInteraction by rememberUpdatedState(onInteraction)
-    val currentOnSeekingChanged by rememberUpdatedState(onSeekingChanged)
-    LaunchedEffect(sliderInteractionSource) {
-        sliderInteractionSource.interactions.collect { interaction ->
-            when (interaction) {
-                is PressInteraction.Press -> {
-                    currentOnInteraction()
-                    currentOnSeekingChanged(true)
-                }
-                is PressInteraction.Release, is PressInteraction.Cancel -> {
-                    currentOnInteraction()
-                    currentOnSeekingChanged(false)
-                }
-            }
-        }
-    }
     Column {
         if (durationSec <= 0) {
             Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1641,19 +1622,16 @@ internal fun SeekBar(
         }
         CommentTrack(comments, durationSec, position, accent, onOpenComment)
         if (seekStyle == SeekStyle.BAR) {
+            val thumb = rememberSeekThumb(seed, progress)
             Box(contentAlignment = Alignment.Center) {
                 if (glassTrack) Box(Modifier.fillMaxWidth().height(16.dp).glassChip())
-                Slider(
-                    value = progress.coerceIn(0f, 1f),
-                    onValueChange = { onInteraction(); onSeek(it) },
-                    onValueChangeFinished = onInteraction,
-                    valueRange = 0f..1f,
+                SeekSlider(
+                    thumb, progress, onSeek, Modifier.fillMaxWidth(),
                     colors = SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent, inactiveTrackColor = if (glassTrack) Color.Transparent else track),
-                    interactionSource = sliderInteractionSource,
-                    modifier = Modifier.fillMaxWidth(),
+                    onDragging = onSeekingChanged,
                 )
             }
-            SeekTimecodes(positionSec, durationSec)
+            SeekTimecodes(positionSec, durationSec, thumb.held)
         } else {
             Waveform(
                 progress = progress,
