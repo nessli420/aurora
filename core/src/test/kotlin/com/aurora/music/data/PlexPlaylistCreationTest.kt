@@ -4,6 +4,7 @@ import com.aurora.music.data.remote.PlexClient
 import com.aurora.music.data.remote.testClientInfo
 import com.aurora.music.model.Album
 import com.aurora.music.model.Artist
+import com.aurora.music.model.DetailInfo
 import com.aurora.music.model.Playlist
 import com.aurora.music.model.Song
 import kotlinx.coroutines.CancellationException
@@ -20,6 +21,7 @@ class PlexPlaylistCreationTest {
         val created = mutableListOf<String>()
         val added = mutableListOf<List<String>>()
         val deleted = mutableListOf<String>()
+        var held = 0
         var allowAdd = true
         var preferRadio = false
         val radioSeeds = mutableListOf<String>()
@@ -54,7 +56,8 @@ class PlexPlaylistCreationTest {
         override suspend fun updatePlaylist(id: String, name: String?, comment: String?) = true
         override suspend fun deletePlaylist(id: String) = deleted.add(id)
         override suspend fun setStarred(id: String, starred: Boolean, kind: String) = true
-        override suspend fun detail(kind: String, id: String): DetailData? = null
+        override suspend fun detail(kind: String, id: String): DetailData? =
+            if (kind == "playlist") DetailData(DetailInfo("Playlist", "", "", 0, false, held, "Playlist"), emptyList()) else null
         override suspend fun serverLyrics(song: Song): Lyrics? = null
         override fun streamUrl(songId: String, maxBitrate: Int, lossless: Boolean) = ""
         override fun coverArtUrl(id: String, size: Int) = ""
@@ -89,6 +92,9 @@ class PlexPlaylistCreationTest {
         source.allowAdd = false
         assertNull(source.createPlaylistWithId("Failed", tracks))
         assertEquals("no empty playlist stays behind", listOf("900"), source.deleted)
+        source.held = 40
+        assertNull(source.createPlaylistWithId("Failed", tracks))
+        assertEquals("one that was there before does", listOf("900"), source.deleted)
     }
 
     @Test fun mergedCreationRejectsEveryForeignTrackBeforeAnyPlaylistIsCreated() = runBlocking {

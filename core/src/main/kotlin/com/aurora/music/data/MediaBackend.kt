@@ -130,9 +130,12 @@ interface MediaBackend {
     suspend fun createPlaylistWithId(name: String, trackIds: List<String>): String? {
         if (name.isBlank()) return null
         val id = createPlaylistWithId(name.trim()) ?: return null
-        if (writeInBatches(trackIds) { addToPlaylist(id, it) } == trackIds.size) return id
-        // the listener hears that nothing was saved, and trying again must not leave another half behind
-        attempt(false) { deletePlaylist(id) }
+        val added = writeInBatches(trackIds) { addToPlaylist(id, it) }
+        if (added == trackIds.size) return id
+        // the listener hears that nothing was saved, and trying again must not leave another half behind. some servers
+        // answer with the playlist that already has this name, though, and one that holds more than was just added stays
+        val held = attempt(null) { detail("playlist", id) }?.info?.songCount
+        if (held != null && held <= added) attempt(false) { deletePlaylist(id) }
         return null
     }
 

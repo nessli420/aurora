@@ -68,15 +68,31 @@ class SubsonicPlaylistCreationTest {
             server.enqueue(json("""{"subsonic-response":{"status":"ok","playlist":{"id":"created","name":"Queue"}}}"""))
             server.enqueue(json("""{"subsonic-response":{"status":"ok"}}"""))
             server.enqueue(MockResponse().setResponseCode(414))
+            server.enqueue(holding(queue.take(100)))
             server.enqueue(json("""{"subsonic-response":{"status":"ok"}}"""))
             server.start()
             assertNull(backend(server).createPlaylistWithId("Queue", queue))
-            assertEquals(4, server.requestCount)
-            repeat(3) { server.takeRequest() }
+            assertEquals(5, server.requestCount)
+            repeat(4) { server.takeRequest() }
             val last = server.takeRequest().requestUrl!!
             assertEquals("/rest/deletePlaylist.view" to "created", last.encodedPath to last.queryParameter("id"))
         }
     }
+
+    // ampache answers with the one it already has
+    @Test fun aPlaylistOfThatNameFromBeforeIsNeverDeleted() = runBlocking {
+        for (answer in listOf(holding(queue.takeLast(40)), MockResponse().setResponseCode(503))) MockWebServer().use { server ->
+            server.enqueue(json("""{"subsonic-response":{"status":"ok","playlist":{"id":"created","name":"Queue","songCount":40}}}"""))
+            server.enqueue(MockResponse().setResponseCode(414))
+            server.enqueue(answer)
+            server.start()
+            assertNull(backend(server).createPlaylistWithId("Queue", queue))
+            assertEquals(3, server.requestCount)
+        }
+    }
+
+    private fun holding(songs: List<String>) = json("""{"subsonic-response":{"status":"ok","playlist":{"id":"created","name":"Queue","songCount":${songs.size},
+        "entry":[${songs.joinToString(",") { """{"id":"$it","title":"$it"}""" }}]}}}""")
 
     @Test fun successfulCreationWithAnIdDoesNotNeedAFallbackLookup() = runBlocking {
         MockWebServer().use { server ->
