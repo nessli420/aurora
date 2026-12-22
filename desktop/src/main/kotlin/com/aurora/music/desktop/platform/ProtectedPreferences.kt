@@ -33,8 +33,12 @@ class ProtectedPreferencesSerializer(
     private val scrub: (Preferences) -> Preferences = Preferences::withoutCredentials,
     private val vault: CredentialVault? = if (HostPlatform.isWindows) null else CredentialVault.system,
 ) : OkioSerializer<Preferences> {
+    // what a save left in the file, and what it stands for while nothing can seal the sign-ins
+    private class Unsealed(val written: Preferences, val meant: Preferences, val unopened: String?)
+
+    // the save before the last one too, because the last may have failed before it reached the file
     @Volatile
-    private var unsealed: Pair<Preferences, Preferences>? = null
+    private var unsealed = emptyList<Unsealed>()
 
     // sign-ins a locked keyring kept shut, written back until new ones are sealed
     @Volatile
@@ -52,7 +56,11 @@ class ProtectedPreferencesSerializer(
         if (!isProtected(bytes)) {
             unreadable = null
             val stored = parse(bytes)
-            unsealed?.takeIf { it.first == stored }?.let { return it.second }
+            unsealed.lastOrNull { it.written == stored }?.let { saved ->
+                unsealed = listOf(saved)
+                unopened = saved.unopened
+                return saved.meant
+            }
             val blob = stored[VAULTED]
             val opened = blob?.let { runCatching { vault?.open(Base64.getDecoder().decode(it)) }.getOrNull() }
             unopened = blob.takeIf { opened == null }
@@ -72,11 +80,10 @@ class ProtectedPreferencesSerializer(
         unreadable = null
         val sealed = seal(serialize(t))
         if (sealed != null) {
-            unsealed = null
             sink.write(sealed)
         } else {
             val written = vaulted(t)
-            unsealed = written to t
+            unsealed = unsealed.takeLast(1) + Unsealed(written, t, unopened)
             sink.write(serialize(written))
         }
         // datastore syncs the file before it empties this buffer

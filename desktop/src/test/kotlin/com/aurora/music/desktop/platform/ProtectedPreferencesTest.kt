@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.preferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.aurora.music.data.ServerType
 import com.aurora.music.data.Session
+import com.aurora.music.data.settingsDataStore
 import com.aurora.music.desktop.auth.AccountAuthenticator
 import com.google.gson.Gson
 import kotlinx.coroutines.CoroutineScope
@@ -35,6 +36,7 @@ import okio.Path.Companion.toOkioPath
 import okio.Sink
 import okio.buffer
 import java.io.File
+import java.io.IOException
 import java.nio.file.AccessDeniedException
 import java.nio.file.FileSystemException
 
@@ -98,6 +100,26 @@ class ProtectedPreferencesTest {
             assertNull(restarted[token])
             assertEquals("light", restarted[theme])
         }
+    }
+
+    @Test fun savesThatFailKeepTheSignInsOnlyMemoryHolds() = runBlocking {
+        val theme = stringPreferencesKey("ui_theme")
+        var full = false
+        val disk = object : ForwardingFileSystem(FileSystem.SYSTEM) {
+            override fun atomicMove(source: Path, target: Path) {
+                if (full) throw IOException("There is not enough space on the disk")
+                super.atomicMove(source, target)
+            }
+        }
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val store = settingsDataStore(file, scope, disk, ProtectedPreferencesSerializer(protect = null, vault = null))
+        store.edit { it[token] = "secret-token-42"; it[theme] = "dark" }
+        full = true
+        repeat(2) { attempt -> assertTrue(runCatching { store.edit { it[theme] = "light $attempt" } }.isFailure) }
+        full = false
+        store.edit { it[theme] = "system" }
+        assertEquals(listOf("secret-token-42", "system"), store.data.first().let { listOf(it[token], it[theme]) })
+        scope.coroutineContext.job.cancelAndJoin()
     }
 
     @Test fun theLocalLibrarySessionIsKeptWithoutASecureStore() {
