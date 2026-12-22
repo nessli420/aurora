@@ -43,6 +43,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -458,10 +459,11 @@ fun DetailScreen(
     val genres = remember(tracks, isSongMix) {
         if (isSongMix) tracks.flatMap { com.aurora.music.data.GenreText.split(it.genre) }.distinctBy { it.lowercase() }.sortedBy { it.lowercase() } else emptyList()
     }
-    val genreShown = genreFilter?.let { g -> tracks.filter { com.aurora.music.data.GenreText.matches(it.genre, g) } } ?: tracks
     val filtering = searchOpen && query.isNotBlank()
-    val shown = if (!filtering) genreShown
-        else genreShown.filter { it.title.contains(query, true) || it.artist.contains(query, true) }
+    val found = com.aurora.music.ui.searching.rememberSongsFound(tracks, if (searchOpen) query else "")
+    val shown = remember(found, genreFilter) {
+        genreFilter?.let { g -> found.filter { com.aurora.music.data.GenreText.matches(it.genre, g) } } ?: found
+    }
     val positions = remember(tracks) { tracks.withIndex().associate { it.value.id to it.index + 1 } }
     fun numberOf(i: Int) = if (shown === tracks) i + 1 else positions[shown[i].id]
 
@@ -555,7 +557,7 @@ fun DetailScreen(
                     leadingIcon = { Icon(Icons.Filled.Search, null, tint = MaterialTheme.colorScheme.primary) },
                     trailingIcon = {
                         if (query.isNotEmpty()) Icon(Icons.Filled.Close, appString(R.string.text_clear_719ea3),
-                            modifier = Modifier.size(40.dp).paperClip(CircleShape).clickable { query = "" }.pointerHoverIcon(PointerIcon.Hand).padding(8.dp))
+                            modifier = Modifier.size(40.dp).paperClip(CircleShape).clickable { query = ""; searchFocus.requestFocus() }.pointerHoverIcon(PointerIcon.Hand).padding(8.dp))
                     },
                     singleLine = true,
                     shape = com.aurora.music.ui.theme.paperSquare(RoundedCornerShape(themedCorner(14.dp))),
@@ -586,7 +588,7 @@ fun DetailScreen(
                             .paperClip(RoundedCornerShape(50))
                             .background(chipFill)
                             .border(1.dp, chipLine, com.aurora.music.ui.theme.paperSquare(RoundedCornerShape(50)))
-                            .clickable { genreFilter = genre }
+                            .selectable(selected, role = Role.Tab) { genreFilter = genre }
                             .pointerHoverIcon(PointerIcon.Hand)
                             .padding(horizontal = 14.dp, vertical = 7.dp),
                     )

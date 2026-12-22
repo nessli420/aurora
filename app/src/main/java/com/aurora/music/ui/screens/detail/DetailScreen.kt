@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -237,10 +238,9 @@ fun DetailScreen(
         if (isSongMix) tracks.flatMap { com.aurora.music.data.GenreText.split(it.genre) }
             .distinctBy { it.lowercase() }.sortedWith(String.CASE_INSENSITIVE_ORDER) else emptyList()
     }
-    val shown = remember(tracks, genreFilter, query, searchOpen) {
-        val genreShown = genreFilter?.let { g -> tracks.filter { com.aurora.music.data.GenreText.matches(it.genre, g) } } ?: tracks
-        if (query.isBlank() || !searchOpen) genreShown
-        else genreShown.filter { it.title.contains(query, true) || it.artist.contains(query, true) }
+    val found = com.aurora.music.ui.searching.rememberSongsFound(tracks, if (searchOpen) query else "")
+    val shown = remember(found, genreFilter) {
+        genreFilter?.let { g -> found.filter { com.aurora.music.data.GenreText.matches(it.genre, g) } } ?: found
     }
     val allDownloaded = remember(tracks, downloadedIds) { tracks.isNotEmpty() && tracks.all { downloadedIds.contains(it.id) } }
     val albumShelves = remember(data.albums) { data.albums.partition { it.typeLabel == "EP" || it.typeLabel == "Single" } }
@@ -606,7 +606,7 @@ fun DetailScreen(
                                 .then(if (glass) Modifier.glassCard(CircleShape, if (selected) accent else Color.Unspecified)
                                     else Modifier.paperClip(RoundedCornerShape(50)).background(chipFill)
                                         .border(1.dp, chipLine, com.aurora.music.ui.theme.paperSquare(RoundedCornerShape(50))))
-                                .clickable { genreFilter = if (i == 0) null else label }
+                                .selectable(selected, role = Role.Tab) { genreFilter = if (i == 0) null else label }
                                 .padding(horizontal = 14.dp, vertical = 7.dp),
                         )
                     }
