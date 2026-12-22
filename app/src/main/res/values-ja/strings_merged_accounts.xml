@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sources_one_spotify">"ライブラリに含められる Spotify アカウントは一度に 1 つだけです。"</string>
+</resources>

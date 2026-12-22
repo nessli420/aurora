@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sources_one_spotify">"音乐库中同一时间只能包含一个 Spotify 账号。"</string>
+</resources>

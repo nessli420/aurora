@@ -56,9 +56,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aurora.music.data.DEFAULT_SOURCE_PRIORITY
-import com.aurora.music.data.MERGE_NONE
 import com.aurora.music.data.ServerType
+import com.aurora.music.data.accountDetails
 import com.aurora.music.data.accountKey
+import com.aurora.music.data.mergeKeysAfter
+import com.aurora.music.data.mergedAccounts
 import com.aurora.music.desktop.ui.FilePickers
 import com.aurora.music.desktop.ui.LocalDesktopContainer
 import kotlinx.coroutines.Dispatchers
@@ -97,7 +99,8 @@ fun SourcesSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onA
     val unified by store.unifiedLibrary.collectAsStateWithLifecycle(initialValue = false)
     val mergeKeys by store.mergeSources.collectAsStateWithLifecycle(initialValue = emptySet())
     val mergeLocal by store.mergeLocal.collectAsStateWithLifecycle(initialValue = true)
-    val activeLocal = store.session.collectAsStateWithLifecycle(initialValue = null).value?.type == ServerType.LOCAL
+    val active by store.session.collectAsStateWithLifecycle(initialValue = null)
+    val activeLocal = active?.type == ServerType.LOCAL
     val saved by store.savedSessions.collectAsStateWithLifecycle(initialValue = emptyList())
     val catalogue by store.catalogueMatch.collectAsStateWithLifecycle(initialValue = com.aurora.music.data.CatalogueMatchPrefs())
 
@@ -191,27 +194,24 @@ fun SourcesSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onA
                         style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(start = 20.dp, top = 10.dp, bottom = 4.dp),
                     )
-                    val noneSelected = mergeKeys == setOf(MERGE_NONE)
-                    fun merged(s: com.aurora.music.data.Session) = !noneSelected && (mergeKeys.isEmpty() || s.accountKey() in mergeKeys)
+                    val merged = mergedAccounts(servers, mergeKeys, active)
+                    val details = accountDetails(servers)
                     val deviceIn = mergeLocal || activeLocal
                     // the merge always keeps one source, and the active local account keeps the device
-                    val serversIn = servers.count(::merged)
                     SourceRow(appString(R.string.text_on_this_device_a7f962), appString(R.string.text_local_files_f4a889), included = deviceIn,
-                        toggleable = !activeLocal && (!deviceIn || serversIn > 0)) { scope.launch { store.setMergeLocal(!deviceIn) } }
-                    servers.forEach { s ->
-                        val key = s.accountKey()
-                        val included = merged(s)
-                        SourceRow(s.typeLabel.localizedMediaType(), s.server.removePrefix("http://").removePrefix("https://"), included = included,
-                            toggleable = deviceIn || !included || serversIn > 1) {
-                            val current = when {
-                                noneSelected -> emptySet()
-                                mergeKeys.isEmpty() -> servers.map { it.accountKey() }.toSet()   // empty means all make explicit
-                                else -> mergeKeys
-                            }
-                            val next = if (key in current) current - key else current + key
-                            // empty re-reads as all so persist none-sentinel for local only
-                            scope.launch { store.setMergeSources(if (next.isEmpty()) setOf(MERGE_NONE) else next) }
+                        toggleable = !activeLocal && (!deviceIn || merged.isNotEmpty())) { scope.launch { store.setMergeLocal(!deviceIn) } }
+                    servers.forEachIndexed { i, s ->
+                        val included = s in merged
+                        SourceRow(s.typeLabel.localizedMediaType(), details[i], included = included, toggleable = deviceIn || !included || merged.size > 1) {
+                            scope.launch { store.setMergeSources(mergeKeysAfter(s, servers, mergeKeys, active)) }
                         }
+                    }
+                    if (servers.count { it.type == ServerType.SPOTIFY } > 1) {
+                        Text(
+                            appString(R.string.sources_one_spotify),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                        )
                     }
                     if (servers.isEmpty()) {
                         Text(

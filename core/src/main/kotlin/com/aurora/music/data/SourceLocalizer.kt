@@ -98,17 +98,8 @@ class SourceLocalizer(
         build: (Session) -> MediaBackend?,
         withDevice: Boolean = true,
     ): MergedBackend {
-        // empty = all eligible servers MERGE_NONE sentinel = local files only
-        val serverSessions = if (mergeKeys == setOf(MERGE_NONE)) emptyList() else (saved + session)
-            .filter { eligible(it) && it.type.supportsMergedLibrary && it.type != ServerType.LOCAL }
-            .filter { mergeKeys.isEmpty() || it.accountKey() in mergeKeys }
-            .distinctBy { it.accountKey() }
-            .let { all ->
-                // spotify accounts share one web player page, so only one of them takes part
-                val spotify = all.filter { it.type == ServerType.SPOTIFY }
-                val kept = spotify.firstOrNull { it.accountKey() == session.accountKey() } ?: spotify.firstOrNull()
-                all.filter { it.type != ServerType.SPOTIFY || it == kept }
-            }
+        val servers = (saved + session).filter { eligible(it) && it.type.supportsMergedLibrary && it.type != ServerType.LOCAL }.distinctBy { it.accountKey() }
+        val serverSessions = mergedAccounts(servers, mergeKeys, session)
         val others = serverSessions.mapNotNull(build)
         // the device's own playlists always take part; its files only when picked, or when nothing else is left
         val device = withDevice || session.type == ServerType.LOCAL || others.isEmpty()
