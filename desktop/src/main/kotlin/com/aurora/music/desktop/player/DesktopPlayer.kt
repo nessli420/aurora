@@ -483,6 +483,8 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     private fun trackResume(s: EngineState) {
         val points = deps.resumePoints ?: return
         val song = s.current?.song ?: return
+        // it may be a new queue that starts with the same episode
+        if (song.id == resumeId) resumeContext = smartContext
         if (song.spokenPart != null && s.phase != EnginePhase.READY &&
             s.phase != EnginePhase.ENDED) return
         val duration = maxOf(song.durationSec, (s.durationMs.coerceAtLeast(0) / 1000).toInt())
@@ -496,12 +498,19 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
             resumePart = song.spokenPart
             resumeContext = smartContext
             resumeSavedAt = uptime()
+            resumeFinished = false
+            resumeDurationSec = duration
             if (s.positionMs <= RESUME_START_MS) {
+                // the place is kept from here on, or leaving again before it is reached would save the last item's for this one
                 if (resumePart == null) {
                     if (com.aurora.music.data.LongForm.resumes(song.id, duration, playbackPrefs))
-                        points.positionSec(song.id)?.let { engine.seekTo(it * 1000L); return }
-                } else if (movedOn) SpokenPlayback.entering(s.entries.size, s.index, left, points, playbackPrefs) { s.entries[it].song.spokenPart }
-                    ?.let { engine.seekTo(it.index, it.positionMs); return }
+                        points.positionSec(song.id)?.let { resumePositionMs = it * 1000L; engine.seekTo(resumePositionMs); return }
+                } else if (movedOn) SpokenPlayback.entering(s.entries.size, s.index, left, points, playbackPrefs) { s.entries[it].song.spokenPart }?.let {
+                    resumePart = s.entries[it.index].song.spokenPart
+                    resumePositionMs = it.positionMs
+                    engine.seekTo(it.index, it.positionMs)
+                    return
+                }
             }
         }
         resumePositionMs = s.positionMs

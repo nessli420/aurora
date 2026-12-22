@@ -110,6 +110,41 @@ class DesktopPlayerTest {
         assertEquals(0L, engine.state.value.positionMs)
     }
 
+    @Test fun aQueueStartedAgainOnTheSameEpisodeStillGoesOnInTheNextOne() {
+        fun episode(id: String, resumeMs: Long?) = song(id).copy(spokenPart =
+            com.aurora.music.model.SpokenPart(id, 0, 60_000, resumeMs = resumeMs, isPodcast = true, totalDurationMs = 60_000))
+        val engine = FakeEngine()
+        val player = player(engine)
+        val queue = listOf(episode("one", null), episode("two", 20_000))
+        repeat(2) { on { player.playAll(queue, 0) }; settle() }
+        on { engine.next() }
+        waitFor { engine.state.value.let { it.current?.song?.id == "two" && it.positionMs == 20_000L } }
+    }
+
+    @Test fun anEpisodeLeftBeforeItsPlaceWasReachedKeepsThatPlace() {
+        fun episode(id: String) = song(id).copy(spokenPart =
+            com.aurora.music.model.SpokenPart(id, 0, 60_000, isPodcast = true, totalDurationMs = 60_000))
+        fun followed(id: String) = song("podcast:$id").copy(durationSec = 1_800)
+        val points = container.resumePoints
+        points.recordSpoken(episode("two").spokenPart!!, 20_000)
+        points.record("podcast:two", 900, 1_800)
+        for (queue in listOf(listOf(episode("one"), episode("two"), episode("three")), listOf(followed("one"), followed("two"), followed("three")))) {
+            val engine = FakeEngine()
+            // a seek takes a moment to arrive
+            val player = player(object : PlaybackEngine by engine {
+                override fun seekTo(index: Int, positionMs: Long) = Unit
+                override fun seekTo(positionMs: Long) = Unit
+            })
+            on { player.playAll(queue, 0) }
+            on { engine.at(50_000) }
+            settle()
+            repeat(2) { on { engine.next() }; settle() }
+            assertEquals(queue[2].id, engine.state.value.current?.song?.id)
+        }
+        assertEquals(20_000L, points.spokenPositionMs(episode("two").spokenPart!!))
+        assertEquals(900, points.positionSec("podcast:two"))
+    }
+
     @Test fun anEpisodeThatPlayedToItsEndStartsOver() {
         fun episode(id: String) = song(id).copy(spokenPart = com.aurora.music.model.SpokenPart(id, 0, 60_000, isPodcast = true, totalDurationMs = 60_000))
         for (eventFirst in listOf(true, false)) {
