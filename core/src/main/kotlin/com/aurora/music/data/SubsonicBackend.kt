@@ -149,17 +149,20 @@ class SubsonicBackend(
     // navidrome returns the whole library for an empty search3 query
     override suspend fun librarySongs(limit: Int): List<Song> = songsPage(0, limit)
 
-    override suspend fun songsPage(offset: Int, count: Int): List<Song> =
-        cataloguePage(offset, count).ifEmpty { if (offset == 0) allSongs() else emptyList() }
-
-    private suspend fun cataloguePage(offset: Int, count: Int): List<Song> = fetchSongs {
-        c.api.search3("", artistCount = 0, albumCount = 0, songCount = count, songOffset = offset).response.searchResult3?.song
+    // random songs stand in where the server lists nothing for the empty query, not where the request failed
+    override suspend fun songsPage(offset: Int, count: Int): List<Song> {
+        val page = cataloguePage(offset, count) ?: return emptyList()
+        return page.ifEmpty { if (offset == 0) allSongs() else emptyList() }
     }
 
-    private suspend fun fetchSongs(request: suspend () -> List<SongDto>?): List<Song> = try {
-        request().orEmpty().filter { it.id.isNotBlank() && !it.isDir }.map { it.toModel() }
-    } catch (e: CancellationException) { throw e }
-      catch (_: Exception) { emptyList() }
+    // null when the request failed
+    private suspend fun cataloguePage(offset: Int, count: Int): List<Song>? = attempt(null) {
+        c.api.search3("", artistCount = 0, albumCount = 0, songCount = count, songOffset = offset).response.searchResult3?.song.toSongs()
+    }
+
+    private suspend fun fetchSongs(request: suspend () -> List<SongDto>?): List<Song> = attempt(emptyList()) { request().toSongs() }
+
+    private fun List<SongDto>?.toSongs(): List<Song> = orEmpty().filter { it.id.isNotBlank() && !it.isDir }.map { it.toModel() }
 
     override suspend fun starredSongs(): List<Song> = runCatching {
         starred2().response.starred2?.song?.map { it.toModel() }.orEmpty()
@@ -285,7 +288,7 @@ class SubsonicBackend(
         val seen = HashSet<String>()
         var offset = 0
         while (true) {
-            val page = cataloguePage(offset, 200)
+            val page = cataloguePage(offset, 200).orEmpty()
             val fresh = page.filter { seen.add(it.id) }
             if (fresh.isEmpty()) return emptyList() // Some servers ignore the offset.
             val playable = fresh.filter(eligible)

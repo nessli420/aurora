@@ -226,4 +226,27 @@ class ServerLibraryRequestsTest {
         }
     }
 
+    @Test fun aFailedFirstPageIsNotFilledWithRandomSongs() = runBlocking {
+        MockWebServer().use { server ->
+            val failing = AtomicBoolean(true)
+            val listed = AtomicBoolean(true)
+            val seen = server.answer { request ->
+                when (request.requestUrl!!.encodedPath) {
+                    "/rest/search3.view" -> if (failing.get()) MockResponse().setResponseCode(503)
+                        else ok(""""searchResult3":{"song":[${if (listed.get()) """{"id":"s1","title":"First"}""" else ""}]}""")
+                    "/rest/getRandomSongs.view" -> ok(""""randomSongs":{"song":[{"id":"r1","title":"Random"}]}""")
+                    else -> MockResponse().setResponseCode(404)
+                }
+            }
+            val source = subsonic(server)
+            assertTrue(source.songsPage(0, 200).isEmpty())
+            assertEquals(listOf("/rest/search3.view"), seen.map { it.requestUrl!!.encodedPath })
+            failing.set(false)
+            assertEquals(listOf("s1"), source.songsPage(0, 200).map { it.id })
+            listed.set(false)
+            assertEquals("a server that lists nothing for an empty query", listOf("r1"), source.songsPage(0, 200).map { it.id })
+            assertTrue(source.songsPage(200, 200).isEmpty())
+        }
+    }
+
 }
