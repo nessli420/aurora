@@ -9,6 +9,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -31,6 +33,24 @@ class VisualizerControllerTest {
     }
 
     private fun tone(at: Int, hz: Double = 937.5) = 0.5 * sin(2 * PI * hz * at / 48_000)
+
+    // two channels of the same tone; 937.5 hz fits a whole number of times into the 2048 samples that are looked at
+    private fun toneBytes(encoding: Int, frames: Int = 4_096): ByteBuffer {
+        val bytes = when (encoding) { PcmConstants.ENCODING_PCM_16BIT -> 2; PcmConstants.ENCODING_PCM_24BIT -> 3; else -> 4 }
+        val buffer = ByteBuffer.allocate(frames * 2 * bytes).order(ByteOrder.LITTLE_ENDIAN)
+        repeat(frames) { i ->
+            repeat(2) {
+                val v = tone(i)
+                if (encoding == PcmConstants.ENCODING_PCM_FLOAT) buffer.putFloat(v.toFloat())
+                else {
+                    val whole = (v * (1L shl (bytes * 8 - 1))).toLong()
+                    repeat(bytes) { b -> buffer.put((whole shr (b * 8)).toByte()) }
+                }
+            }
+        }
+        buffer.flip()
+        return buffer
+    }
 
     private class Source(var playing: Boolean = true, val sample: (Int) -> Double) : VisualizerController.MonoSource {
         private var position = 0
@@ -76,6 +96,25 @@ class VisualizerControllerTest {
         visualizer.pause(true)
         visualizer.pause(false)
         assertFalse("no screen left", visualizer.active)
+    }
+
+    @Test fun thePictureSettlesWhenThePlayerPauses() = visualizer { visualizer ->
+        visualizer.start()
+        val bytes = toneBytes(PcmConstants.ENCODING_PCM_16BIT)
+        eventually("nothing heard") { visualizer.pushPcm(bytes, PcmConstants.ENCODING_PCM_16BIT, 2, 48_000); visualizer.frame.bands.max() > 0.2f }
+        eventually("the last moment before the pause stayed", 5_000) { visualizer.frame.level == 0f && visualizer.frame.bands.max() < 0.01f }
+    }
+
+    @Test fun startsWithoutTheMomentItWasStoppedAt() = visualizer { visualizer ->
+        visualizer.start()
+        val bytes = toneBytes(PcmConstants.ENCODING_PCM_16BIT)
+        eventually("nothing heard") { visualizer.pushPcm(bytes, PcmConstants.ENCODING_PCM_16BIT, 2, 48_000); visualizer.frame.level > 0.1f }
+        visualizer.stop()
+        visualizer.start()
+        repeat(100) {
+            assertEquals(0f, visualizer.frame.level)
+            Thread.sleep(2)
+        }
     }
 
     @Test fun barsFallAtTheSamePaceAtEveryFrameRate() {

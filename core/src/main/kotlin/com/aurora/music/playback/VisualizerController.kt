@@ -51,6 +51,7 @@ class VisualizerController(private val scope: CoroutineScope) {
     private val ringMask = ringSize - 1
     private val ring = FloatArray(ringSize)
     @Volatile private var writeIdx = 0
+    @Volatile private var fedAt = 0L
     @Volatile private var sampleRate = 48000
 
     @Volatile var active = false
@@ -88,6 +89,8 @@ class VisualizerController(private val scope: CoroutineScope) {
         val wanted = users > 0 && !paused
         if (wanted == active) return
         if (wanted) {
+            // whatever is left in here was played before the picture went away
+            ring.fill(0f)
             active = true
             job = scope.launch(Dispatchers.Default) { analyseLoop() }
         } else {
@@ -116,6 +119,7 @@ class VisualizerController(private val scope: CoroutineScope) {
             }
         }
         writeIdx = w
+        fedAt = System.nanoTime()
     }
 
     // absolute indexing leaves the buffer position untouched for the real sink
@@ -160,9 +164,10 @@ class VisualizerController(private val scope: CoroutineScope) {
             else -> return // skip rather than mis-scale
         }
         writeIdx = w
+        fedAt = System.nanoTime()
     }
 
-    private suspend fun analyseLoop() {
+    private suspend fun CoroutineScope.analyseLoop() {
         var n = fftSize
         var fft = Fft(n)
         var re = FloatArray(n)
@@ -175,7 +180,7 @@ class VisualizerController(private val scope: CoroutineScope) {
         var due = System.nanoTime()
         var last = due - FRAME_NANOS
 
-        while (scope.isActive && active) {
+        while (isActive) {
           val now = System.nanoTime()
           // the motion is tuned for 60 passes a second; counted in those, it is as quick at every frame rate
           val steps = ((now - last).toFloat() / FRAME_NANOS).coerceIn(0f, 6f)
@@ -194,6 +199,8 @@ class VisualizerController(private val scope: CoroutineScope) {
                 if (got in 1 until n) java.util.Arrays.fill(samp, got, n, 0f)
                 else if (got <= 0) java.util.Arrays.fill(samp, 0f)
                 if (got > 0) sampleRate = src.sampleRate()
+            } else if (now - fedAt > QUIET_NANOS) {
+                java.util.Arrays.fill(samp, 0f) // paused or stopped, the last beat isn't playing any more
             } else {
                 val end = writeIdx
                 var idx = (end - n) and ringMask
@@ -266,12 +273,15 @@ class VisualizerController(private val scope: CoroutineScope) {
             for (b in 0 until bassBands) bass += smoothed[b]
             bass /= bassBands
 
-            frame.bands = smoothed.copyOf()
-            frame.peaks = peaks.copyOf()
-            frame.wave = wave
-            frame.rms = sqrt(rmsAcc / n).coerceIn(0f, 1f)
-            frame.bass = bass.coerceIn(0f, 1f)
-            frame.level = levelMax
+            synchronized(lock) {
+                if (!isActive) return // stopped during this pass, the cleared picture stays clear
+                frame.bands = smoothed.copyOf()
+                frame.peaks = peaks.copyOf()
+                frame.wave = wave
+                frame.rms = sqrt(rmsAcc / n).coerceIn(0f, 1f)
+                frame.bass = bass.coerceIn(0f, 1f)
+                frame.level = levelMax
+            }
 
           } catch (_: Throwable) {
               // a visualizer frame must never crash the app
@@ -287,5 +297,7 @@ class VisualizerController(private val scope: CoroutineScope) {
 
     private companion object {
         const val FRAME_NANOS = 1_000_000_000L / 60
+        // samples arrive in much shorter blocks, a gap this long is a pause
+        const val QUIET_NANOS = 300_000_000L
     }
 }

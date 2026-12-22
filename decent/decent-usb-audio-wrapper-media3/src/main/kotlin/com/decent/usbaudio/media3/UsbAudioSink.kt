@@ -215,7 +215,8 @@ class UsbAudioSink(
      *  local files decode in C++ and never reach handleBuffer, so they're polled instead). */
     fun readNativePcm(out: FloatArray): Int {
         val e = nativeEngine
-        return if (e != null && e.isRunning) e.readVisualizer(out) else 0
+        // a paused engine keeps running and would go on handing out the same moment
+        return if (e != null && isPlaying && e.isRunning) e.readVisualizer(out) else 0
     }
     val nativeEngineActive: Boolean get() = nativeEngine?.isRunning == true
     val nativeEngineSampleRate: Int get() = currentSampleRate
@@ -267,7 +268,7 @@ class UsbAudioSink(
     private val QUEUE_BACKPRESSURE_THRESHOLD = 16
 
     /** Tracks ExoPlayer's play/pause state so seek-while-paused doesn't auto-resume. */
-    private var isPlaying = false
+    @Volatile private var isPlaying = false
 
     /** [startUs]: first timestamp of a song that waits for the engine to finish */
     private data class PendingConfiguration(val format: Format, val bufferSize: Int, val channels: IntArray?, var startUs: Long = C.TIME_UNSET)
