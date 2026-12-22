@@ -5,9 +5,12 @@ import com.aurora.music.data.remote.SubsonicClient
 import com.aurora.music.data.remote.testClientInfo
 import com.aurora.music.model.Song
 import com.google.gson.JsonParser
-import kotlinx.coroutines.TimeoutCancellationException
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -229,8 +232,10 @@ class ServerPlaybackReportingTest {
             MockWebServer().use { server ->
                 server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
                 val backend: MediaBackend = if (type == ServerType.SUBSONIC) subsonic(server) else jellyfin(server)
-                val error = runCatching { withTimeout(500L) { backend.reportPlayback(report()) } }.exceptionOrNull()
-                assertTrue(error is TimeoutCancellationException)
+                val reporting = async(Dispatchers.IO) { backend.reportPlayback(report()) }
+                withContext(Dispatchers.IO) { assertNotNull(server.takeRequest(30, TimeUnit.SECONDS)) }
+                reporting.cancel()
+                assertTrue(runCatching { reporting.await() }.exceptionOrNull() is CancellationException)
                 assertEquals(1, server.requestCount)
             }
         }

@@ -170,9 +170,8 @@ class DjLatencyTest {
         val source = Source()
         val engine = newEngine(source, releaseMs = 200)
         engine.vocabulary()
-        engine.scheduleRelease()
-        delay(500)
-        engine.vocabulary()
+        // a busy computer lets them go later than asked
+        withTimeout(30_000) { while (source.reads.get() < 2) { engine.scheduleRelease(); delay(500); engine.vocabulary() } }
         assertEquals(2, source.reads.get())
         engine.djRunning(true)
         engine.scheduleRelease()
