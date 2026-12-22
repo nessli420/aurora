@@ -1,5 +1,8 @@
 package com.aurora.music.data
 
+import java.io.File
+import java.nio.file.Files
+
 enum class YouTubeDownloadFormat(val extension: String, val mimeType: String) {
     OPUS("opus", "audio/ogg"),
     M4A("m4a", "audio/mp4"),
@@ -47,6 +50,23 @@ object YouTubeDownloads {
             album = lines[2],
             year = released ?: uploadYear?.toString().orEmpty(),
         )
+    }
+
+    // libraries list every file that is called like a song, so it gets its name, or the next free one, only when all of it is there
+    fun save(file: File, directory: File, name: String, copy: (File, File) -> Unit = { from, to -> from.copyTo(to, overwrite = true) }): File {
+        val part = File(directory, ".${file.name}.part")
+        try {
+            copy(file, part)
+            return synchronized(this) {
+                val target = generateSequence(0) { it + 1 }
+                    .map { File(directory, if (it == 0) name else "${name.substringBeforeLast('.')} ($it).${name.substringAfterLast('.')}") }
+                    .first { !it.exists() }
+                retryWhileInUse { Files.move(part.toPath(), target.toPath()) }
+                target
+            }
+        } finally {
+            part.delete()
+        }
     }
 
     fun fileName(tags: YouTubeTrackTags, format: YouTubeDownloadFormat): String {

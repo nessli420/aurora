@@ -3,9 +3,16 @@ package com.aurora.music.data
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertThrows
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.io.IOException
 
 class YouTubeDownloadsTest {
+    @get:Rule val temp = TemporaryFolder()
+
     private val options = listOf(
         YouTubeAudioOption("opus-50", YouTubeDownloadFormat.OPUS, 51),
         YouTubeAudioOption("opus-70", YouTubeDownloadFormat.OPUS, 68),
@@ -45,6 +52,24 @@ class YouTubeDownloadsTest {
         assertEquals(YouTubeTrackTags("Live Session", "Some Channel", "", "2019"),
             YouTubeDownloads.tags(" Live Session ", "Some Channel", "A normal description\nwith lines", 2019))
         assertEquals(YouTubeTrackTags("Song", "Artist"), YouTubeDownloads.tags("Song", "Artist - Topic", "", null))
+    }
+
+    @Test fun onlyACompleteSongGetsItsName() {
+        val song = temp.newFile("abc.m4a").apply { writeText("all of it") }
+        val music = temp.newFolder("Music")
+        assertThrows(IOException::class.java) {
+            YouTubeDownloads.save(song, music, "Artist - Song.m4a") { _, to -> to.writeText("half"); throw IOException("disk full") }
+        }
+        assertEquals(emptyList<String>(), music.list()!!.toList())
+        val saved = List(2) {
+            YouTubeDownloads.save(song, music, "Artist - Song.m4a") { from, to ->
+                from.copyTo(to)
+                assertEquals("still being copied", it, music.list()!!.count { name -> name.endsWith(".m4a") })
+            }
+        }
+        assertEquals(listOf("Artist - Song.m4a", "Artist - Song (1).m4a"), saved.map { it.name })
+        assertEquals(saved.toSet(), music.listFiles()!!.toSet())
+        assertEquals(listOf("all of it", "all of it"), saved.map(File::readText))
     }
 
     @Test fun fileNamesAreSafeForSharedStorage() {

@@ -130,11 +130,7 @@ class YouTubeDownloader(
     private suspend fun publish(file: File, name: String): File {
         val directory = destination().apply { mkdirs() }
         check(directory.isDirectory) { "Could not create ${directory.path}" }
-        var target = File(directory, name)
-        var copy = 1
-        while (target.exists()) target = File(directory, "${name.substringBeforeLast('.')} (${copy++}).${name.substringAfterLast('.')}")
-        file.copyTo(target)
-        return target
+        return YouTubeDownloads.save(file, directory, name)
     }
 
     private fun cover(url: String): ByteArray? {

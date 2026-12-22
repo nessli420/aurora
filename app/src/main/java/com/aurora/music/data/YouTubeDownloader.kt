@@ -174,11 +174,8 @@ class YouTubeDownloader(
     private fun publish(file: File, name: String, format: YouTubeDownloadFormat) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             val directory = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), FOLDER).apply { mkdirs() }
-            var target = File(directory, name)
-            var copy = 1
-            while (target.exists()) target = File(directory, "${name.substringBeforeLast('.')} (${copy++}).${format.extension}")
-            file.copyTo(target)
-            MediaScannerConnection.scanFile(context, arrayOf(target.absolutePath), arrayOf(format.mimeType), null)
+            val saved = YouTubeDownloads.save(file, directory, name)
+            MediaScannerConnection.scanFile(context, arrayOf(saved.absolutePath), arrayOf(format.mimeType), null)
             return
         }
         val content = context.contentResolver
