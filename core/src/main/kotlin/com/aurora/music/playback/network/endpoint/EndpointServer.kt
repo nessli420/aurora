@@ -6,6 +6,7 @@ import com.aurora.music.playback.network.HttpResponse
 import com.aurora.music.playback.network.endpoint.RendererJson.int
 import com.aurora.music.playback.network.endpoint.RendererJson.text
 import com.google.gson.JsonObject
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -77,7 +78,7 @@ open class EndpointServer(
             listener = listener()
             listener.start(port = 0)
         }
-        val address = EndpointAddress("https://${if (':' in host) "[$host]" else host}:$actualPort", fingerprint)
+        val address = address(host, actualPort, fingerprint)
         server = listener
         generation++
         endpointAddress = address
@@ -115,6 +116,34 @@ open class EndpointServer(
         pairingAuth.revoke(id)
         responses.keys.removeAll { it.startsWith("$id:") }
         mutableClients.value = pairingAuth.clients()
+    }
+
+    private fun address(host: String, port: Int, fingerprint: String) =
+        EndpointAddress("https://${if (':' in host) "[$host]" else host}:$port", fingerprint)
+
+    // an announcement stays on the network it was made on, so a laptop that moves has to make it again
+    suspend fun followNetwork(everyMs: Long = 20_000, onChange: suspend (EndpointAddress) -> Unit) {
+        var known = reachable().toSet()
+        while (true) {
+            delay(everyMs)
+            val current = reachable().toSet()
+            if (current == known) continue
+            known = current
+            if (current.isNotEmpty()) announceAgain()?.let { onChange(it) }
+        }
+    }
+
+    private fun announceAgain(): EndpointAddress? {
+        val (port, address) = synchronized(this) {
+            val port = server?.port ?: return null
+            val host = runCatching(defaultHost).getOrNull() ?: return null
+            port to address(host, port, endpointAddress?.fingerprint ?: return null).also { endpointAddress = it }
+        }
+        // this takes seconds, so it runs outside the lock and is taken back when the server was stopped meanwhile
+        advertiser.start(name, rendererId, port, connect != null)
+        if (synchronized(this) { endpointAddress != null }) return address
+        advertiser.stop()
+        return null
     }
 
     // every address this device answers on, so a controller paired at home also finds it over tailscale

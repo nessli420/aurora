@@ -10,6 +10,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import okhttp3.OkHttpClient
@@ -250,6 +251,35 @@ class ConnectEndpointTest {
         assertNull(ConnectPairing.moved(known, listOf(found("192.168.1.9"), found("192.168.1.5")), probe))
         assertNull(ConnectPairing.moved(known, listOf(found("192.168.1.9").copy(id = "other")), probe))
         assertTrue(probed.isEmpty())
+    }
+
+    @Test fun theAnnouncementFollowsTheDeviceToAnotherNetwork() = runBlocking {
+        val announced = java.util.concurrent.CopyOnWriteArrayList<Int>()
+        val ads = object : EndpointAdvertiser {
+            override fun start(name: String, id: String, port: Int, connect: Boolean) { announced += port }
+            override fun stop() = Unit
+        }
+        val hosts = java.util.concurrent.atomic.AtomicReference(listOf("192.168.1.5"))
+        val server = EndpointServer("Desk", { identity }, emptyList(), {}, ads, { hosts.get().first() }, "windows", connect = FakeHost(), reachable = { hosts.get() })
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        try {
+            val port = server.start(port = 0).address.substringAfterLast(':').toInt()
+            val changes = kotlinx.coroutines.channels.Channel<EndpointAddress>(4)
+            scope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { server.followNetwork(everyMs = 50) { changes.send(it) } }
+            delay(300)
+            assertEquals(listOf(port), announced)
+            hosts.set(emptyList())
+            delay(300)
+            assertEquals(listOf(port), announced)
+            hosts.set(listOf("10.0.0.8", "100.101.102.103"))
+            assertEquals("https://10.0.0.8:$port", withTimeout(5_000) { changes.receive() }.address)
+            assertEquals(listOf(port, port), announced)
+            assertEquals(listOf("https://10.0.0.8:$port", "https://100.101.102.103:$port"), server.addresses())
+            server.stop()
+            hosts.set(listOf("10.0.0.9"))
+            delay(300)
+            assertEquals(2, announced.size)
+        } finally { scope.cancel(); server.stop() }
     }
 
     @Test fun sessionFollowsTheHostAndSerializesCommands() = runBlocking {

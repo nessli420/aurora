@@ -87,6 +87,12 @@ class DesktopConnect(private val container: DesktopContainer, private val local:
             serverJobs = listOf(
                 scope.launch { candidate.clients.collect { clients -> mutable.update { it.copy(controllers = clients) } } },
                 scope.launch { candidate.pairing.collect { window -> mutable.update { it.copy(pairing = window) } } },
+                scope.launch(Dispatchers.IO) {
+                    candidate.followNetwork { address ->
+                        val addresses = candidate.addresses()
+                        withContext(Dispatchers.Main) { if (server === candidate) mutable.update { it.copy(address = address, addresses = addresses) } }
+                    }
+                },
             )
         } catch (e: CancellationException) { throw e }
         catch (e: Exception) {
