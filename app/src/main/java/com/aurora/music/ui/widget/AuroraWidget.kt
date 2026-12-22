@@ -60,6 +60,7 @@ import com.aurora.music.R
 import com.aurora.music.playback.NowPlaying
 import com.aurora.music.playback.NowPlayingBus
 import com.aurora.music.playback.NowPlayingStore
+import com.aurora.music.playback.PlaybackActions
 import com.aurora.music.playback.PlaybackService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -240,10 +241,7 @@ private fun Titles(np: NowPlaying, colors: WidgetColors, modifier: GlanceModifie
 @OptIn(UnstableApi::class)
 private fun Controls(np: NowPlaying, tint: ColorProvider) {
     val context = LocalContext.current
-    fun action(name: String) = actionStartService(
-        Intent(context, PlaybackService::class.java).setAction(name),
-        isForegroundService = true,
-    )
+    fun action(name: String) = actionStartService(PlaybackActions.intent(context, name), isForegroundService = true)
     Row(verticalAlignment = Alignment.CenterVertically) {
         ControlIcon(android.R.drawable.ic_media_previous, appString(R.string.text_previous_50f942), tint) {
             GlanceModifier.clickable(action(PlaybackService.ACTION_PREV))

@@ -65,10 +65,11 @@ class AlarmReceiver : BroadcastReceiver() {
         if (intent.action == ACTION_FIRE) {
             // start playback within the alarm-triggered fgs exemption window
             runCatching {
-                val svc = Intent(appContext, PlaybackService::class.java).setAction(PlaybackService.ACTION_ALARM)
-                ContextCompat.startForegroundService(appContext, svc)
+                ContextCompat.startForegroundService(appContext, PlaybackActions.intent(appContext, PlaybackService.ACTION_ALARM))
             }
         }
+        // widgets placed before the update still hold buttons without the key
+        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) WidgetBridge.refresh(appContext)
         val pending = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {

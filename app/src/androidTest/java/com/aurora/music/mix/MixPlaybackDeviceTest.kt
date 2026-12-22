@@ -19,6 +19,7 @@ import androidx.media3.session.SessionToken
 import com.aurora.music.AuroraApplication
 import com.aurora.music.MainActivity
 import com.aurora.music.model.Song
+import com.aurora.music.playback.PlaybackActions
 import com.aurora.music.playback.PlaybackService
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -400,7 +401,7 @@ class MixPlaybackDeviceTest {
                 app.container.mixController.pendingProject = project
                 app.container.mixController.pendingPosition = 0f
                 app.container.mixController.pendingTracklist = false
-                context.startService(android.content.Intent(context, PlaybackService::class.java).setAction(PlaybackService.ACTION_MIX))
+                context.startService(PlaybackActions.intent(context, PlaybackService.ACTION_MIX))
             }
             await("session switched to mix") { main { c.currentMediaItem?.mediaId?.startsWith("aurora-mix:") == true && c.isPlaying } }
             assertEquals(project.id, app.container.mixController.activeProject?.id)
@@ -441,7 +442,7 @@ class MixPlaybackDeviceTest {
                 app.container.mixController.pendingProject = project
                 app.container.mixController.pendingPosition = 0f
                 app.container.mixController.pendingTracklist = true
-                context.startService(android.content.Intent(context, PlaybackService::class.java).setAction(PlaybackService.ACTION_MIX))
+                context.startService(PlaybackActions.intent(context, PlaybackService.ACTION_MIX))
             }
             await("normal player receives collection mix") { vm.state.value.current.id == songs[0].id && vm.state.value.isPlaying }
             main {

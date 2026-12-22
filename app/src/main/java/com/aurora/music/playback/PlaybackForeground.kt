@@ -35,9 +35,9 @@ internal class PlaybackForeground(
         notificationManager.createNotificationChannel(NotificationChannel("aurora_receiver", "Aurora Receiver", NotificationManager.IMPORTANCE_LOW))
         val open = android.app.PendingIntent.getActivity(service, 91, android.content.Intent(service, com.aurora.music.MainActivity::class.java),
             android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE)
-        val stop = android.app.PendingIntent.getService(service, 92, android.content.Intent(service, PlaybackService::class.java).setAction(ACTION_RECEIVER_STOP),
+        val stop = android.app.PendingIntent.getService(service, 92, PlaybackActions.intent(service, ACTION_RECEIVER_STOP),
             android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE)
-        val transport = android.app.PendingIntent.getService(service, 93, android.content.Intent(service, PlaybackService::class.java).setAction(ACTION_PLAY_PAUSE),
+        val transport = android.app.PendingIntent.getService(service, 93, PlaybackActions.intent(service, ACTION_PLAY_PAUSE),
             android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE)
         val builder = androidx.core.app.NotificationCompat.Builder(service, "aurora_receiver")
             .setSmallIcon(com.aurora.music.R.drawable.ic_aurora_logo).setContentTitle("Aurora Receiver")
@@ -84,6 +84,13 @@ internal class PlaybackForeground(
         if (!receiverForeground) service.stopForeground(Service.STOP_FOREGROUND_REMOVE)
     }
 
+    /** A start that is ignored may have promised android a notification, and breaking that promise ends the app. */
+    fun answerIgnoredStart() {
+        if (alarmForeground || service.isPlaybackOngoing) return
+        holdAlarmForeground()
+        releaseAlarmForeground()
+    }
+
     fun postAlarmNotification() {
         val nm = service.getSystemService(NotificationManager::class.java) ?: return
         if (android.os.Build.VERSION.SDK_INT >= 26) {
@@ -95,7 +102,7 @@ internal class PlaybackForeground(
         val fsIntent = android.content.Intent(service, AlarmActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
         val fsPending = android.app.PendingIntent.getActivity(service, 1, fsIntent, piFlags)
         val dismissPending = android.app.PendingIntent.getService(
-            service, 2, android.content.Intent(service, PlaybackService::class.java).setAction(ACTION_ALARM_DISMISS), piFlags,
+            service, 2, PlaybackActions.intent(service, ACTION_ALARM_DISMISS), piFlags,
         )
         val notif = androidx.core.app.NotificationCompat.Builder(service, "aurora_alarm")
             .setSmallIcon(com.aurora.music.R.drawable.ic_launcher_monochrome)

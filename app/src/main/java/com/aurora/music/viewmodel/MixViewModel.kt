@@ -4,7 +4,6 @@ import com.aurora.music.localization.appString
 import com.aurora.music.R
 
 import android.app.Application
-import android.content.Intent
 import androidx.annotation.OptIn
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -13,6 +12,7 @@ import com.aurora.music.AuroraApplication
 import com.aurora.music.data.accountKey
 import com.aurora.music.mix.*
 import com.aurora.music.model.Song
+import com.aurora.music.playback.PlaybackActions
 import com.aurora.music.playback.PlaybackService
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
@@ -261,7 +261,7 @@ class MixViewModel(app: Application) : AndroidViewModel(app) {
         container.mixController.pendingProject = project
         container.mixController.pendingPosition = fromSec
         container.mixController.pendingTracklist = tracklist
-        getApplication<Application>().startService(Intent(getApplication(), PlaybackService::class.java).setAction(PlaybackService.ACTION_MIX))
+        getApplication<Application>().startService(PlaybackActions.intent(getApplication(), PlaybackService.ACTION_MIX))
     }
     fun toggle() { container.mixController.commands.tryEmit(MixCommand.Toggle) }
     fun seek(seconds: Float) { container.mixController.commands.tryEmit(MixCommand.Seek(seconds)) }

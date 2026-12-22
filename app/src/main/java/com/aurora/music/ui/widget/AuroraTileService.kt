@@ -3,7 +3,6 @@ package com.aurora.music.ui.widget
 import com.aurora.music.localization.appString
 import com.aurora.music.R
 
-import android.content.Intent
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.service.quicksettings.Tile
@@ -13,6 +12,7 @@ import androidx.core.content.ContextCompat
 import androidx.media3.common.util.UnstableApi
 import com.aurora.music.playback.NowPlaying
 import com.aurora.music.playback.NowPlayingStore
+import com.aurora.music.playback.PlaybackActions
 import com.aurora.music.playback.PlaybackService
 
 class AuroraTileService : TileService() {
@@ -23,8 +23,7 @@ class AuroraTileService : TileService() {
     override fun onClick() {
         val np = NowPlayingStore.read(this)
         runCatching {
-            val intent = Intent(this, PlaybackService::class.java).setAction(PlaybackService.ACTION_PLAY_PAUSE)
-            ContextCompat.startForegroundService(this, intent)
+            ContextCompat.startForegroundService(this, PlaybackActions.intent(this, PlaybackService.ACTION_PLAY_PAUSE))
         }
         // optimistic flip next render reconciles
         render(playingOverride = !np.isPlaying)

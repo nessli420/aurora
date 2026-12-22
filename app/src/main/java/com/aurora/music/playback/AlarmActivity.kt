@@ -3,7 +3,6 @@ package com.aurora.music.playback
 import com.aurora.music.localization.appString
 import com.aurora.music.R
 
-import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -73,7 +72,7 @@ class AlarmActivity : ComponentActivity() {
     @OptIn(UnstableApi::class)
     private fun dismiss(disableDaily: Boolean) {
         runCatching {
-            startService(Intent(this, PlaybackService::class.java).setAction(PlaybackService.ACTION_ALARM_DISMISS))
+            startService(PlaybackActions.intent(this, PlaybackService.ACTION_ALARM_DISMISS))
         }
         if (disableDaily) {
             val store = (application as AuroraApplication).container.settingsStore

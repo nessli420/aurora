@@ -86,8 +86,8 @@ class NetworkOutputManager(private val context: Context) {
         val active = host
         if (active != null) { action(active); return }
         pending = action
-        val intent = Intent(context, com.aurora.music.playback.PlaybackService::class.java)
-        if (foreground) intent.action = "com.aurora.music.action.RECEIVER_START"
+        val intent = if (foreground) com.aurora.music.playback.PlaybackActions.intent(context, com.aurora.music.playback.PlaybackService.ACTION_RECEIVER_START)
+            else Intent(context, com.aurora.music.playback.PlaybackService::class.java)
         try {
             if (foreground) ContextCompat.startForegroundService(context, intent) else context.startService(intent)
         } catch (_: Exception) { pending = null; update { it.copy(error = "Open Aurora before starting network playback.") } }

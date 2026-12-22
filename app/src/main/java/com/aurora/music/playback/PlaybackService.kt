@@ -983,6 +983,10 @@ class PlaybackService : MediaLibraryService() {
     }
 
     override fun onStartCommand(intent: android.content.Intent?, flags: Int, startId: Int): Int {
+        if (!PlaybackActions.accepts(this, intent)) {
+            foreground.answerIgnoredStart()
+            return START_NOT_STICKY
+        }
         val transport = mediaSession?.player ?: player
         when (intent?.action) {
             ACTION_RECEIVER_START -> foreground.setReceiverForeground(true)

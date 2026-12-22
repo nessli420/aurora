@@ -54,7 +54,7 @@ class AlarmPlaybackDeviceTest {
     }
 
     private fun send(action: String) = main {
-        context.startService(Intent(context, PlaybackService::class.java).setAction(action))
+        context.startService(PlaybackActions.intent(context, action))
     }
 
     @Test fun alarmActionStartsLocalMusicAndDismissKeepsItStopped() = withFixture { fixture, controller ->
@@ -73,6 +73,21 @@ class AlarmPlaybackDeviceTest {
         assertFalse(context.getSystemService(NotificationManager::class.java).activeNotifications.any {
             it.notification.channelId == "aurora_alarm"
         })
+    }
+
+    @Test fun anotherAppCanNeitherDismissNorSetOffTheAlarm() = withFixture { fixture, controller ->
+        // the names of the actions are known to everybody, the key is not
+        fun stranger(action: String) = main { context.startForegroundService(Intent(context, PlaybackService::class.java).setAction(action)) }
+        send(PlaybackService.ACTION_ALARM)
+        await("alarm fixture plays") { main { controller.currentMediaItem?.mediaId == fixture.song.id && controller.isPlaying } }
+        stranger(PlaybackService.ACTION_ALARM_DISMISS)
+        SystemClock.sleep(800)
+        main { assertTrue(controller.isPlaying); assertEquals(1, controller.mediaItemCount) }
+        send(PlaybackService.ACTION_ALARM_DISMISS)
+        await("alarm dismissed") { main { !controller.playWhenReady && controller.mediaItemCount == 0 } }
+        stranger(PlaybackService.ACTION_ALARM)
+        // as long as android waits before it ends an app that was started in the foreground and shows nothing
+        assertStoppedFor(controller, 31_000)
     }
 
     @Test fun theAlarmGivesBackTheQueueAndTheRepeatModeItFound() = withFixture { fixture, controller ->
