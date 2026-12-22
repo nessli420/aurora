@@ -200,6 +200,27 @@ class AppStringsTest {
         assertTrue(appPlural(R.plurals.track_count, 2).contains("المقاطع"))
     }
 
+    @Test fun arabicCountsUseTheirOwnForms() {
+        AppStrings.setLocale("ar")
+        // without the number, whose digits are arabic ones too
+        fun ending(count: Int) = appPlural(R.plurals.history_import_plays, count).substringAfter(' ')
+        assertEquals("تشغيلان", ending(2))
+        listOf(3, 10, 103, 110).forEach { assertEquals("$it", "تشغيلات", ending(it)) }
+        listOf(11, 99, 111).forEach { assertEquals("$it", "تشغيلًا", ending(it)) }
+        listOf(0, 1, 100, 102, 200).forEach { assertEquals("$it", "تشغيل", ending(it)) }
+    }
+
+    @Test fun nothingIsSingularInFrenchBrazilianPortugueseAndHindi() {
+        AppStrings.setLocale("fr")
+        assertEquals("0 piste", appPlural(R.plurals.track_count, 0))
+        AppStrings.setLocale("pt-BR")
+        assertEquals("0 faixa", appPlural(R.plurals.track_count, 0))
+        AppStrings.setLocale("pt-PT")
+        assertEquals("0 faixas", appPlural(R.plurals.track_count, 0))
+        AppStrings.setLocale("hi")
+        assertEquals(appPlural(R.plurals.storage_searches, 1).replace('1', '0'), appPlural(R.plurals.storage_searches, 0))
+    }
+
     @Test fun rejectsIdsOfTheWrongType() {
         assertThrows(IllegalArgumentException::class.java) { appString(R.plurals.track_count) }
         assertThrows(IllegalArgumentException::class.java) { appPlural(R.string.app_name, 1) }

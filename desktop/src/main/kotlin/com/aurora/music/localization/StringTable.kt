@@ -38,6 +38,16 @@ internal class StringTable(val locale: Locale) {
                 n % 10 in 2..4 && n % 100 !in 12..14 -> FEW
                 else -> MANY
             }
+            "ar" -> when {
+                n == 0 -> ZERO
+                n == 1 -> ONE
+                n == 2 -> TWO
+                n % 100 in 3..10 -> FEW
+                n % 100 in 11..99 -> MANY
+                else -> OTHER
+            }
+            // zero is singular here, though not in portugal
+            "fr", "hi", "pt" -> if (n == 1 || n == 0 && locale.country != "PT") ONE else OTHER
             else -> if (n == 1) ONE else OTHER
         }
     }
@@ -54,7 +64,9 @@ internal class StringTable(val locale: Locale) {
     private companion object {
         const val STRING_BASE = 0x7f010000
         const val PLURALS_BASE = 0x7f020000
+        const val ZERO = 0
         const val ONE = 1
+        const val TWO = 2
         const val FEW = 3
         const val MANY = 4
         const val OTHER = 5
