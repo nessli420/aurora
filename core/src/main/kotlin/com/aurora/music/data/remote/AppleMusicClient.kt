@@ -23,6 +23,8 @@ import java.util.concurrent.TimeUnit
 
 // apple keeps a library, history, ratings and lyrics only for subscribers
 class AppleMusicSubscriptionException : IOException("Apple Music needs a subscription for this.")
+// asking again right away would only make the wait longer
+class AppleMusicBusyException : IOException("Apple Music is busy. Please retry.")
 
 interface AppleMusicTransport {
     // a /v1/ path on apple's api, or a next link from an earlier page
@@ -173,13 +175,13 @@ class AppleMusicClient(
                 code == 404 -> throw java.io.FileNotFoundException("Apple Music could not find this item.")
                 code == 429 -> {
                     val wait = askedToWait ?: 2_000L * (attempt + 1)
-                    if (attempt == TRIES - 1 || wait > MAX_WAIT_MS) throw IOException("Apple Music is busy. Please retry.")
+                    if (attempt == TRIES - 1 || wait > MAX_WAIT_MS) throw AppleMusicBusyException()
                     pause(wait)
                 }
                 else -> throw IOException("Apple Music request failed ($code). Try again later.")
             }
         }
-        throw IOException("Apple Music is busy. Please retry.")
+        throw AppleMusicBusyException()
     }
 
     companion object {

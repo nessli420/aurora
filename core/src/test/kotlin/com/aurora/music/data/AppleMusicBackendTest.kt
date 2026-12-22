@@ -1,5 +1,6 @@
 package com.aurora.music.data
 
+import com.aurora.music.data.remote.AppleMusicBusyException
 import com.aurora.music.data.remote.AppleMusicClient
 import com.aurora.music.data.remote.AppleMusicTransport
 import com.aurora.music.data.remote.AppleMusicWebSession
@@ -210,6 +211,13 @@ class AppleMusicBackendTest {
         assertEquals(1, asked.count { it.endsWith("&offset=0") })
         assertEquals(1, asked.count { it.endsWith("&offset=100") })
         assertEquals(2, asked.count { it.endsWith("&offset=200") })
+    }
+
+    @Test fun aLibraryIsNotAskedForAgainWhileAppleIsBusy() = runBlocking {
+        val asked = mutableListOf<String>()
+        val backend = signedIn(active = true, asked) { throw AppleMusicBusyException() }
+        try { backend.allSongs(); fail("busy") } catch (_: AppleMusicBusyException) { }
+        assertEquals(1, asked.count { it.startsWith("/v1/me/library/songs?") })
     }
 
     @Test fun aLibraryDoesNotStayInMemory() = runBlocking {

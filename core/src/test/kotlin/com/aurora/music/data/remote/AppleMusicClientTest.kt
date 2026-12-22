@@ -55,7 +55,7 @@ class AppleMusicClientTest {
                 else -> chain.reply(429, "", "Retry-After" to retryAfter)
             }
         }, savedToken = { "token" }, pause = { waits += it })
-        try { client.get("/v1/me/library/songs?limit=100"); fail("answered") } catch (_: IOException) { }
+        try { client.get("/v1/me/library/songs?limit=100"); fail("answered") } catch (_: AppleMusicBusyException) { }
         waits
     }
 
