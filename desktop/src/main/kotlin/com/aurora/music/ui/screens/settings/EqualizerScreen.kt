@@ -104,6 +104,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.collectAsState
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.math.roundToInt
 import com.aurora.music.ui.theme.themedCorner
@@ -368,10 +369,10 @@ private fun AutoEqPanel(prefs: AudioPrefs, store: SettingsStore, scope: Coroutin
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
+            ensureActive() // the search for a longer word has taken over
             searchFailed = true
-        } finally {
-            searching = false
         }
+        searching = false
     }
 
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {

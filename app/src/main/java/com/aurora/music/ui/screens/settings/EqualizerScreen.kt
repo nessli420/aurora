@@ -108,6 +108,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.math.roundToInt
@@ -384,10 +385,10 @@ private fun AutoEqPanel(container: AppContainer, prefs: AudioPrefs, store: Setti
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (_: Exception) {
+            ensureActive() // the search for a longer word has taken over
             searchFailed = true
-        } finally {
-            searching = false
         }
+        searching = false
     }
 
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
