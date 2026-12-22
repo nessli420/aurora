@@ -16,6 +16,7 @@ import com.aurora.music.localization.appString
 import com.aurora.music.model.Song
 import com.aurora.music.playback.*
 import com.aurora.music.data.DspMode
+import com.aurora.music.data.ReverbPrefs
 import com.aurora.music.playback.chain.activeFor
 import com.aurora.music.playback.chain.applyDsp
 import com.google.common.util.concurrent.Futures
@@ -28,7 +29,7 @@ data class MixAudioConfig(val params: DspParams = DspParams(), val mode: Int = D
     val convolutionGain: Float = 0f, val audioSessionId: Int = 0, val replayGain: Int = 0,
     val rack: com.aurora.music.data.ProcessingRack? = null,
     val rackImpulses: Map<String, ImpulseResponse> = emptyMap(), val tpdfDither: Boolean = false,
-    val relativeVolume: Double = 1.0, val noiseShaping: Boolean = false)
+    val relativeVolume: Double = 1.0, val noiseShaping: Boolean = false, val reverb: ReverbPrefs = ReverbPrefs())
 
 /** Whether playback comes back after another app has had its say. A second interruption takes nothing away from that. */
 internal fun resumesAfterLoss(playing: Boolean, waiting: Boolean, change: Int) = (playing || waiting) && change != AudioManager.AUDIOFOCUS_LOSS
@@ -206,6 +207,7 @@ class MixPlayer(
         val engine = deck.globalProcessor.engine
         engine.applyDsp(config.params, config.mode, config.mono, config.convolution, config.convolutionGain)
         engine.setRackImpulses(config.rackImpulses)
+        engine.reverbSettings = config.reverb
         engine.relativeVolume = config.relativeVolume
         deck.globalProcessor.tpdfDither = config.tpdfDither
         deck.globalProcessor.noiseShaping = config.noiseShaping

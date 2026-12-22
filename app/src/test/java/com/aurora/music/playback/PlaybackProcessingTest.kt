@@ -3,6 +3,7 @@ package com.aurora.music.playback
 import com.aurora.music.data.AudioPrefs
 import com.aurora.music.data.DspMode
 import com.aurora.music.data.ProcessingRack
+import com.aurora.music.data.ReverbPrefs
 import com.aurora.music.playback.chain.applyDsp
 import com.aurora.music.playback.chain.dspParams
 import kotlinx.coroutines.CoroutineScope
@@ -41,6 +42,13 @@ class PlaybackProcessingTest {
         processing.lastAudioPrefs = AudioPrefs(dspMode = DspMode.OFF)
         processing.apply()
         assertEquals(listOf("pushMix", "refresh"), calls)
+    }
+
+    @Test fun aMixHearsTheReverbAndEveryChangeToIt() {
+        val hall = ReverbPrefs(enabled = true, mix = 0.4f)
+        processing.setReverb(hall)
+        assertEquals(listOf("pushMix"), calls)
+        assertEquals(hall, processing.mixAudioConfig(1.0, 0, 0).reverb)
     }
 
     @Test fun mixConfigPassesValuesThroughAndOnlyCarriesAnEnabledCustomRack() {

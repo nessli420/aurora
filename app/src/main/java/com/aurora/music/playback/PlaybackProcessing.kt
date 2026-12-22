@@ -91,6 +91,7 @@ internal class PlaybackProcessing(
     fun setReverb(prefs: com.aurora.music.data.ReverbPrefs) {
         reverbPrefs = prefs
         (precisionChains + compatibilityChains).forEach { it.reverbSettings = prefs }
+        pushMix()
     }
 
     fun setRelativeVolume(volume: Double) {
@@ -103,5 +104,5 @@ internal class PlaybackProcessing(
         convolutionGain = lastAudioPrefs?.dspConvMakeupDb ?: 0f, audioSessionId = audioSessionId,
         replayGain = replayGain, rack = lastRack?.takeIf { it.enabled && lastAudioPrefs?.dspMode == DspMode.CUSTOM },
         rackImpulses = rackImpulses, tpdfDither = outputRatePolicy.tpdfDither, relativeVolume = volume,
-        noiseShaping = outputRatePolicy.noiseShaping == true)
+        noiseShaping = outputRatePolicy.noiseShaping == true, reverb = reverbPrefs)
 }
