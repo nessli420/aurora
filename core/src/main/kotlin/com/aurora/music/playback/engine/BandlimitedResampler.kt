@@ -3,7 +3,8 @@ package com.aurora.music.playback.engine
 import kotlin.math.*
 
 class BandlimitedResampler(val sourceRate: Int, val targetRate: Int, private val channels: Int = 2) {
-    init { require(sourceRate in 8_000..768_000 && targetRate in 8_000..768_000 && channels in 1..4) }
+    // the source rate is already scaled by the playback speed here, so it can lie below any file's
+    init { require(sourceRate in 2_000..768_000 && targetRate in 8_000..768_000 && channels in 1..4) }
     private val cutoff = minOf(1.0, targetRate.toDouble() / sourceRate) * 0.94
     val lookaheadFrames = ceil(32.0 / cutoff).toInt()
     private val taps = lookaheadFrames * 2 + 1

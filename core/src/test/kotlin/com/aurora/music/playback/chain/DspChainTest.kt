@@ -55,6 +55,16 @@ class DspChainTest {
         assertTrue(chain.report().resampling)
     }
 
+    @Test fun lowRateFilesPlaySlowlyToo() {
+        for ((rate, speed) in listOf(8_000 to 0.5, 8_000 to 0.25, 11_025 to 0.7)) {
+            val chain = DspChain()
+            chain.configure(ChainFormat(rate, 48_000, speed = speed))
+            val output = stream(chain, DoubleArray(rate * 2) { sin(it / 2 * 0.1) * 0.5 }, 200, 500)
+            assertEquals(48_000 / speed, output.size / 2.0, 20.0)
+            assertEquals(0.5, (output.size / 4 until output.size * 3 / 4).maxOf { kotlin.math.abs(output[it]) }, 0.01)
+        }
+    }
+
     @Test fun drainedChainReconfiguresToANewRateAndFlushDropsPendingAudio() {
         val chain = DspChain()
         chain.configure(ChainFormat(44_100, 48_000))

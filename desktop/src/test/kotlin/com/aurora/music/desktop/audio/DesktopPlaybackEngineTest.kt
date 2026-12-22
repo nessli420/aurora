@@ -503,7 +503,7 @@ class DesktopPlaybackEngineTest {
     }
 
     @Test fun ratesTheChainCannotPlayAreSkippedAsUnsupported() {
-        val (low, _) = tone("phone", 8_000, 16, 800) { frame, _ -> frame }
+        val (low, _) = tone("phone", 4_000, 16, 400) { frame, _ -> frame }
         val (a, _) = tone("ok1", 48_000, 16, 45_000) { frame, _ -> frame % 1_000 }
         val (c, _) = tone("ok2", 48_000, 16, 2_400) { frame, _ -> -frame }
         val backend = FakeBackend(speed = 8.0)
@@ -519,6 +519,19 @@ class DesktopPlaybackEngineTest {
             assertEquals("ok1" to "ok2", log.transitions().last().let { it.from?.song?.id to it.to?.song?.id })
         }
         assertNull(engine.await { it.phase == EnginePhase.ENDED }.error)
+    }
+
+    @Test fun lowRateFilesPlayAtHalfSpeedToo() {
+        val (voice, _) = tone("voice", 8_000, 16, 800) { frame, _ -> frame }
+        val backend = FakeBackend()
+        val engine = engine(backend)
+        engine.setSpeed(0.5f)
+        EventLog(engine).use { log ->
+            engine.setQueue(listOf(tracks.song(voice)))
+            log.await { EngineEvent.Ended in it }
+            assertEquals(emptyList<EngineEvent.Failed>(), log.all<EngineEvent.Failed>())
+        }
+        assertEquals(9_600 * 2, backend.last.heardFloats().size)
     }
 
     @Test fun sampleRateChangesAreResampledInSharedMode() {

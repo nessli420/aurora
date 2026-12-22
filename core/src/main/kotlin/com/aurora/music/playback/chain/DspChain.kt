@@ -23,7 +23,7 @@ data class ChainFormat(
 ) {
     init {
         require(sourceRate in 8_000..768_000 && outputRate in 8_000..768_000) { "Unsupported chain sample rate" }
-        require(speed in 0.25..4.0 && resampleRate in 8_000..768_000) { "Unsupported playback speed" }
+        require(speed in 0.25..4.0 && resampleRate in 2_000..768_000) { "Unsupported playback speed" }
     }
 
     val resampleRate: Int get() = if (speed == 1.0) sourceRate else (sourceRate * speed).roundToInt()
