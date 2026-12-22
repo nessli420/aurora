@@ -113,4 +113,11 @@ class DjPickerTest {
         assertEquals(156, s.getValue("loud").bpm)
         assertFalse("bad" in s)
     }
+
+    @Test fun aChapterOfABookIsNoSong() {
+        val song = c("a", genre = "Rock")
+        val chapter = song.copy(song = song.song.copy(id = "b", title = "Chapter 17", spokenPart = com.aurora.music.model.SpokenPart("book", startMs = 0, durationMs = 200_000)))
+        assertEquals(listOf("a"), DjPicker.pick(DjIntent(), listOf(chapter, song), 5).map { it.id })
+        assertEquals(null, DjPicker.score(DjIntent(), chapter))
+    }
 }

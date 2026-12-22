@@ -84,6 +84,8 @@ object DjPicker {
         val genre = named.genre
         val artist = named.artist
         val title = named.title
+        // a chapter of a book is no song, and playing one moves the place the listener is at
+        if (c.song.spokenPart != null) return null
         if (wants.avoid.any { matches(genre, it) || matches(artist, it) }) return null
         if (c.song.durationSec in 1..59 || c.song.durationSec > 1200 || longForm(c.song, title, artist)) return null
         var s = 0.0
