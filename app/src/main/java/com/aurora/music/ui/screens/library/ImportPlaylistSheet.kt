@@ -86,7 +86,8 @@ internal fun ImportPlaylistSheet(importer: PlaylistImporter, onOpen: (String) ->
     var result by remember { mutableStateOf<ImportResult?>(null) }
     var failure by remember { mutableStateOf<ImportFailure?>(null) }
     val busy = progress != null
-    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = { !busy || it != SheetValue.Hidden })
+    // reads the state itself: a captured busy would be a new check each time, and a new check starts the sheet over
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = { progress == null || it != SheetValue.Hidden })
     val fallback = appString(R.string.text_imported_playlist_37a186)
 
     fun run(block: suspend ((ImportProgress) -> Unit) -> ImportResult) {
@@ -157,13 +158,17 @@ internal fun ImportPlaylistSheet(importer: PlaylistImporter, onOpen: (String) ->
                         Text(appString(failureText(f)), color = colors.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp))
                     }
                 }
-                Row(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(onClick = { pickFile.launch(arrayOf("*/*")) }, enabled = !busy, shape = com.aurora.music.ui.theme.paperSquare(RoundedCornerShape(18.dp)),
+                // the import runs in this sheet's scope, so leaving stops it; a playlist half written is seen through
+                if (busy) OutlinedButton(onClick = onDismiss, enabled = progress != ImportProgress.Saving, shape = com.aurora.music.ui.theme.paperSquare(RoundedCornerShape(18.dp)),
+                    modifier = Modifier.fillMaxWidth().padding(top = 20.dp).height(54.dp)) {
+                    Text(appString(R.string.text_cancel_77dfd2), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                } else Row(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedButton(onClick = { pickFile.launch(arrayOf("*/*")) }, shape = com.aurora.music.ui.theme.paperSquare(RoundedCornerShape(18.dp)),
                         modifier = Modifier.weight(1f).height(54.dp)) {
                         Icon(Icons.Outlined.FileOpen, null, modifier = Modifier.size(18.dp))
                         Text(appString(R.string.import_file), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp))
                     }
-                    Button(onClick = start, enabled = link.isNotBlank() && !busy, shape = com.aurora.music.ui.theme.paperSquare(RoundedCornerShape(18.dp)),
+                    Button(onClick = start, enabled = link.isNotBlank(), shape = com.aurora.music.ui.theme.paperSquare(RoundedCornerShape(18.dp)),
                         modifier = Modifier.weight(1f).height(54.dp)) {
                         Text(appString(R.string.import_start), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }

@@ -1,6 +1,10 @@
 package com.aurora.music.data
 
 import com.aurora.music.model.Song
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
@@ -134,6 +138,19 @@ class PlaylistImportTest {
         assertNull(LocalCatalogIndex.findFile(index, "Elsewhere/03 Parklife.mp3"))
         assertNull(LocalCatalogIndex.findFile(index, "One/01 Intro.mp3"))
         assertEquals("e", LocalCatalogIndex.findFile(index, "file:///sdcard/Music/Another/One/01%20Intro.mp3")?.id)
+    }
+
+    @Test fun anImportStoppedWhileItSearchesLeavesNoPlaylist() = runBlocking {
+        val local = localLibrary(emptyList())
+        val repository = MusicRepository({ local }, DownloadManager(temp.newFolder("dl"), { "file://$it" }, { null }), mapping = kotlin.coroutines.EmptyCoroutineContext)
+        val asked = CompletableDeferred<Unit>()
+        val running = launch {
+            repository.importTracks(ImportedPlaylist("Mine", listOf(ImportTrack("One", "Band"))),
+                listOf(ImportStage(ImportSource.YOUTUBE_MUSIC) { asked.complete(Unit); awaitCancellation() }))
+        }
+        asked.await()
+        running.cancelAndJoin()
+        assertTrue(local.allPlaylists().isEmpty())
     }
 
     @Test fun aLinkFindsYourOwnCopyByArtistAndTitle() = runBlocking {

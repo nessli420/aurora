@@ -156,7 +156,8 @@ fun ImportPlaylistDialog(importer: PlaylistImporter, onOpen: (String) -> Unit, o
             else TextButton(onClick = { onDismiss(); onOpen(done.playlistId) }) { Text(appString(R.string.import_open)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !busy) { Text(appString(if (done == null) R.string.text_cancel_77dfd2 else R.string.import_done)) }
+            // the import runs in this dialog's scope, so leaving stops it; a playlist half written is seen through
+            TextButton(onClick = onDismiss, enabled = progress != ImportProgress.Saving) { Text(appString(if (done == null) R.string.text_cancel_77dfd2 else R.string.import_done)) }
         },
     )
 }
