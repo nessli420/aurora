@@ -128,6 +128,7 @@ import com.aurora.music.ui.artwork.LikedSongsArtwork
 import com.aurora.music.ui.components.CoverKey
 import com.aurora.music.ui.components.Eyebrow
 import com.aurora.music.ui.components.LottieLoader
+import com.aurora.music.ui.components.NameField
 import com.aurora.music.ui.components.PageSection
 import com.aurora.music.ui.components.ReflowingRow
 import com.aurora.music.ui.components.SectionHeader
@@ -870,12 +871,24 @@ private fun EditPlaylistDialog(initialName: String, initialDesc: String, onSave:
     var saving by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    fun save() {
+        if (name.isBlank() || saving) return
+        saving = true
+        failed = false
+        scope.launch {
+            try {
+                if (onSave(name.trim(), desc.trim())) onDismiss() else failed = true
+            } finally {
+                saving = false
+            }
+        }
+    }
     androidx.compose.material3.AlertDialog(containerColor = com.aurora.music.ui.theme.solidColors().surfaceContainerHigh, 
         onDismissRequest = { if (!saving) onDismiss() },
         title = { Text(appString(R.string.text_edit_playlist_1528d5), fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
             Column {
-                androidx.compose.material3.OutlinedTextField(value = name, onValueChange = { name = it; failed = false }, label = { Text(appString(R.string.text_name_709a23)) }, singleLine = true, enabled = !saving)
+                NameField(name, { name = it; failed = false }, appString(R.string.text_name_709a23), ::save, enabled = !saving)
                 Spacer(Modifier.height(10.dp))
                 androidx.compose.material3.OutlinedTextField(value = desc, onValueChange = { desc = it; failed = false }, label = { Text(appString(R.string.text_description_55f8eb)) }, enabled = !saving)
                 AnimatedVisibility(failed) {
@@ -885,17 +898,7 @@ private fun EditPlaylistDialog(initialName: String, initialDesc: String, onSave:
             }
         },
         confirmButton = {
-            com.aurora.music.ui.theme.TextButton(onClick = {
-                saving = true
-                failed = false
-                scope.launch {
-                    try {
-                        if (onSave(name.trim(), desc.trim())) onDismiss() else failed = true
-                    } finally {
-                        saving = false
-                    }
-                }
-            }, enabled = name.isNotBlank() && !saving) {
+            com.aurora.music.ui.theme.TextButton(onClick = ::save, enabled = name.isNotBlank() && !saving) {
                 Text(appString(if (saving) R.string.playlist_saving else R.string.text_save_efc007))
             }
         },

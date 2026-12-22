@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import com.aurora.music.ui.components.NameField
 import com.aurora.music.ui.theme.Motion
 import com.aurora.music.ui.theme.paperClip
 import androidx.compose.foundation.clickable
@@ -33,7 +34,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import com.aurora.music.ui.theme.TextButton
 import androidx.compose.runtime.Composable
@@ -171,7 +171,7 @@ fun ConnectPairDialog(name: String, key: String, onPair: (String) -> Unit, onDis
                 Text(appString(R.string.connect_device_key, key), style = MaterialTheme.typography.titleMedium)
                 Text(appString(R.string.connect_device_key_help), style = MaterialTheme.typography.bodySmall)
                 Text(appString(R.string.connect_enter_code, name), style = MaterialTheme.typography.bodyMedium)
-                OutlinedTextField(code, { code = it.filter(Char::isDigit).take(6) }, label = { Text(appString(R.string.text_pairing_code_309e30)) }, singleLine = true)
+                NameField(code, { code = it.filter(Char::isDigit).take(6) }, appString(R.string.text_pairing_code_309e30), onDone = { if (code.length == 6) onPair(code) })
             }
         },
         confirmButton = { TextButton(onClick = { onPair(code) }, enabled = code.length == 6) { Text(appString(R.string.text_pair_2537f8)) } },

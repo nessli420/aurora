@@ -22,7 +22,6 @@ import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.aurora.music.R
 import com.aurora.music.localization.appString
 import com.aurora.music.data.PlaylistFolder
+import com.aurora.music.ui.components.NameField
 import com.aurora.music.ui.theme.Motion
 import com.aurora.music.ui.theme.TextButton
 import com.aurora.music.ui.theme.paperClip
@@ -68,7 +68,7 @@ internal fun FolderPromptDialog(prompt: FolderPrompt, tree: PlaylistFolder?, edi
         is FolderPrompt.Rename -> FolderNameDialog(appString(R.string.playlist_folder_rename), prompt.name, appString(R.string.text_save_efc007), onDismiss) { edits.rename(prompt.id, it) }
         is FolderPrompt.Delete -> FolderEditDialog(
             appString(R.string.playlist_folder_delete), appString(R.string.text_delete_f6fdbe), onDismiss,
-            body = { Text(appString(R.string.playlist_folder_delete_message, folderName(prompt.name))) },
+            body = { _, _ -> Text(appString(R.string.playlist_folder_delete_message, folderName(prompt.name))) },
         ) { edits.delete(prompt.id) }
         is FolderPrompt.Move -> MoveToFolderDialog(tree ?: return, prompt.from, onDismiss) { edits.move(prompt.playlistId, it) }
     }
@@ -80,9 +80,8 @@ internal fun folderName(name: String): String = name.ifBlank { appString(R.strin
 @Composable
 private fun FolderNameDialog(title: String, initial: String, confirm: String, onDismiss: () -> Unit, onSave: suspend (String) -> Boolean) {
     var name by remember { mutableStateOf(initial) }
-    FolderEditDialog(title, confirm, onDismiss, ready = name.isNotBlank() && name.trim() != initial.trim(), body = { saving ->
-        OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(appString(R.string.playlist_folder_name)) },
-            singleLine = true, enabled = !saving, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth())
+    FolderEditDialog(title, confirm, onDismiss, ready = name.isNotBlank() && name.trim() != initial.trim(), body = { saving, save ->
+        NameField(name, { name = it }, appString(R.string.playlist_folder_name), save, Modifier.fillMaxWidth(), enabled = !saving, shape = RoundedCornerShape(16.dp))
     }) { onSave(name.trim()) }
 }
 
@@ -93,18 +92,24 @@ private fun FolderEditDialog(
     confirm: String,
     onDismiss: () -> Unit,
     ready: Boolean = true,
-    body: @Composable (saving: Boolean) -> Unit,
+    body: @Composable (saving: Boolean, save: () -> Unit) -> Unit,
     onConfirm: suspend () -> Boolean,
 ) {
     var saving by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    fun save() {
+        if (!ready || saving) return
+        saving = true
+        failed = false
+        scope.launch { try { if (onConfirm()) onDismiss() else failed = true } finally { saving = false } }
+    }
     AlertDialog(containerColor = com.aurora.music.ui.theme.solidColors().surfaceContainerHigh,
         onDismissRequest = { if (!saving) onDismiss() },
         title = { Text(title, fontWeight = FontWeight.Bold) },
         text = {
             Column {
-                body(saving)
+                body(saving, ::save)
                 AnimatedVisibility(failed, enter = fadeIn(Motion.enter()) + expandVertically(Motion.enter()), exit = fadeOut(Motion.exit()) + shrinkVertically(Motion.exit())) {
                     Text(appString(R.string.playlist_folder_failed), color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
@@ -112,11 +117,7 @@ private fun FolderEditDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = {
-                saving = true
-                failed = false
-                scope.launch { try { if (onConfirm()) onDismiss() else failed = true } finally { saving = false } }
-            }, enabled = ready && !saving) { Text(if (saving) appString(R.string.playlist_saving) else confirm) }
+            TextButton(onClick = ::save, enabled = ready && !saving) { Text(if (saving) appString(R.string.playlist_saving) else confirm) }
         },
         dismissButton = { TextButton(onClick = onDismiss, enabled = !saving) { Text(appString(R.string.text_cancel_77dfd2)) } },
     )
@@ -126,7 +127,7 @@ private fun FolderEditDialog(
 private fun MoveToFolderDialog(tree: PlaylistFolder, from: String, onDismiss: () -> Unit, onMove: suspend (String) -> Boolean) {
     var picked by remember { mutableStateOf(from) }
     val choices = remember(tree) { listOf(Triple("", "", -1)) + tree.allFolders().map { (f, depth) -> Triple(f.id, f.name, depth) } }
-    FolderEditDialog(appString(R.string.playlist_folder_move), appString(R.string.playlist_folder_move), onDismiss, ready = picked != from, body = { saving ->
+    FolderEditDialog(appString(R.string.playlist_folder_move), appString(R.string.playlist_folder_move), onDismiss, ready = picked != from, body = { saving, _ ->
         LazyColumn(Modifier.heightIn(max = 360.dp)) {
             items(choices.size) { i ->
                 val (id, name, depth) = choices[i]

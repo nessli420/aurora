@@ -7,19 +7,25 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.dp
@@ -208,6 +214,32 @@ class LibraryRowsTest {
         runOnIdle { state = state.copy(sort = LibrarySort.ALPHABETICAL) }
         waitForIdle()
         onNodeWithText("Song 100").assertIsDisplayed()
+    }
+
+    private fun ComposeUiTest.typed(text: String) {
+        val field = onNode(hasSetTextAction() and isFocused())
+        if (text.isNotEmpty()) field.performTextInput(text)
+        field.performKeyInput { pressKey(Key.Enter) }
+        waitForIdle()
+    }
+
+    @Test fun aNameIsTypedAndConfirmedWithoutTheMouse() = library {
+        val label = appString(R.string.text_playlist_name_544f75)
+        onNodeWithContentDescription(appString(R.string.text_create_playlist_62c988)).performClick()
+        typed("")
+        onNodeWithText(label).assertExists()
+        typed("Night bus")
+        onNodeWithText(label).assertDoesNotExist()
+        assertEquals(listOf("Night bus"), named)
+
+        runOnIdle { state = state.copy(playlistFolders = PlaylistFolder("", "", listOf(PlaylistFolderEntry.Folder(PlaylistFolder("f1", "Road trips"))))) }
+        onNodeWithText("Road trips").performMouseInput { rightClick() }
+        onNodeWithText(appString(R.string.playlist_folder_rename)).performClick()
+        typed("")
+        assertEquals(listOf("Night bus"), named)
+        // the keyboard goes on behind the name
+        typed(" 2")
+        assertEquals(listOf("Night bus", "f1 Road trips 2"), named)
     }
 
     @Test fun sortingByCreatorGoesByNameWhereThereIsNone() {

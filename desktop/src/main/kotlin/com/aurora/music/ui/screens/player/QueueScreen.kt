@@ -53,7 +53,6 @@ import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import com.aurora.music.ui.theme.TextButton
 import androidx.compose.runtime.Composable
@@ -83,6 +82,7 @@ import androidx.compose.ui.unit.dp
 import com.aurora.music.model.Song
 import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.components.Eyebrow
+import com.aurora.music.ui.components.NameField
 import com.aurora.music.ui.components.formatTime
 import java.awt.Cursor
 import com.aurora.music.util.edgeScrollStep
@@ -415,16 +415,12 @@ private fun QueueTrackRow(
 @Composable
 private fun SaveQueueDialog(onSave: (String) -> Unit, onDismiss: () -> Unit) {
     var name by remember { mutableStateOf("") }
+    val save = { if (name.isNotBlank()) onSave(name.trim()) }
     AlertDialog(containerColor = com.aurora.music.ui.theme.solidColors().surfaceContainerHigh, 
         onDismissRequest = onDismiss,
         title = { Text(appString(R.string.text_save_queue_as_playlist_7f09d8), fontWeight = FontWeight.Bold) },
-        text = {
-            OutlinedTextField(
-                value = name, onValueChange = { name = it },
-                label = { Text(appString(R.string.text_playlist_name_544f75)) }, singleLine = true,
-            )
-        },
-        confirmButton = { TextButton(onClick = { if (name.isNotBlank()) onSave(name.trim()) }, enabled = name.isNotBlank()) { Text(appString(R.string.text_save_efc007)) } },
+        text = { NameField(name, { name = it }, appString(R.string.text_playlist_name_544f75), save) },
+        confirmButton = { TextButton(onClick = save, enabled = name.isNotBlank()) { Text(appString(R.string.text_save_efc007)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(appString(R.string.text_cancel_77dfd2)) } },
     )
 }

@@ -68,6 +68,7 @@ import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import com.aurora.music.ui.components.EmptyState
+import com.aurora.music.ui.components.NameField
 import com.aurora.music.ui.playlist.LocalSelectableSongs
 import com.aurora.music.ui.playlist.PickMark
 import com.aurora.music.ui.playlist.SongPicking
@@ -162,11 +163,12 @@ fun AiPlaylistScreen(
 
     if (saving) {
         var name by remember { mutableStateOf(state.intent?.title?.ifBlank { null } ?: state.prompt.take(40)) }
+        val save = { if (name.isNotBlank()) { saving = false; vm.save(name, onMessage) } }
         AlertDialog(
             onDismissRequest = { saving = false },
             title = { Text(appString(R.string.ai_dj_save), maxLines = 2, overflow = TextOverflow.Ellipsis) },
-            text = { OutlinedTextField(name, { name = it }, singleLine = true, label = { Text(appString(R.string.ai_dj_playlist_name)) }) },
-            confirmButton = { TextButton(onClick = { saving = false; vm.save(name, onMessage) }, enabled = name.isNotBlank()) { Text(appString(R.string.ai_dj_save)) } },
+            text = { NameField(name, { name = it }, appString(R.string.ai_dj_playlist_name), save) },
+            confirmButton = { TextButton(onClick = save, enabled = name.isNotBlank()) { Text(appString(R.string.ai_dj_save)) } },
             dismissButton = { TextButton(onClick = { saving = false }) { Text(appString(R.string.ai_dj_model_cancel)) } },
         )
     }

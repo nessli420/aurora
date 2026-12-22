@@ -46,6 +46,7 @@ import com.aurora.music.mix.*
 import com.aurora.music.model.Song
 import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.components.EmptyState
+import com.aurora.music.ui.components.NameField
 import com.aurora.music.ui.components.chipScroll
 import com.aurora.music.ui.theme.Motion
 import com.aurora.music.viewmodel.MixViewModel
@@ -285,9 +286,10 @@ fun MixScreen(vm: MixViewModel, queue: List<Song>, onClose: () -> Unit) {
     }
     if (rename) {
         var name by remember { mutableStateOf(project.name) }
+        val done = { vm.edit { it.copy(name = name) }; rename = false }
         AlertDialog(containerColor = com.aurora.music.ui.theme.solidColors().surfaceContainerHigh, onDismissRequest = { rename = false }, title = { Text(appString(R.string.text_name_your_mix_039c07)) },
-            text = { OutlinedTextField(name, { name = it }, label = { Text(appString(R.string.text_mix_name_dff04e)) }, singleLine = true) },
-            confirmButton = { TextButton(onClick = { vm.edit { it.copy(name = name) }; rename = false }) { Text(appString(R.string.text_done_e9b450)) } },
+            text = { NameField(name, { name = it }, appString(R.string.text_mix_name_dff04e), done) },
+            confirmButton = { TextButton(onClick = done) { Text(appString(R.string.text_done_e9b450)) } },
             dismissButton = { TextButton(onClick = { rename = false }) { Text(appString(R.string.text_cancel_77dfd2)) } })
     }
     if (replace != null || newConfirm) AlertDialog(containerColor = com.aurora.music.ui.theme.solidColors().surfaceContainerHigh, onDismissRequest = { replace = null; newConfirm = false },

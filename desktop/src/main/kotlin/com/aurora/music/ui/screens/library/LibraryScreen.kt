@@ -165,6 +165,7 @@ import com.aurora.music.ui.components.AdaptiveShelf
 import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.artwork.LikedSongsArtwork
 import com.aurora.music.ui.components.EmptyState
+import com.aurora.music.ui.components.NameField
 import com.aurora.music.ui.components.PageHeader
 import com.aurora.music.ui.components.PageSection
 import com.aurora.music.ui.components.SongListHeader
@@ -1398,18 +1399,24 @@ private fun CreatePlaylistDialog(
     var saving by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    fun create() {
+        if (name.isBlank() || saving) return
+        saving = true
+        failed = false
+        scope.launch {
+            try {
+                if (onCreate(name.trim(), description.trim(), target.takeIf { targets.size > 1 })) onDismiss() else failed = true
+            } finally {
+                saving = false
+            }
+        }
+    }
     AlertDialog(containerColor = com.aurora.music.ui.theme.solidColors().surfaceContainerHigh, 
         onDismissRequest = { if (!saving) onDismiss() },
         title = { Text(appString(R.string.text_new_playlist_a5474a), fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
             Column {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it; failed = false },
-                    label = { Text(appString(R.string.text_playlist_name_544f75)) },
-                    singleLine = true,
-                    enabled = !saving,
-                )
+                NameField(name, { name = it; failed = false }, appString(R.string.text_playlist_name_544f75), ::create, enabled = !saving)
                 OutlinedTextField(
                     value = description,
                     onValueChange = { description = it },
@@ -1450,17 +1457,7 @@ private fun CreatePlaylistDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = {
-                saving = true
-                failed = false
-                scope.launch {
-                    try {
-                        if (onCreate(name.trim(), description.trim(), target.takeIf { targets.size > 1 })) onDismiss() else failed = true
-                    } finally {
-                        saving = false
-                    }
-                }
-            }, enabled = name.isNotBlank() && !saving) {
+            TextButton(onClick = ::create, enabled = name.isNotBlank() && !saving) {
                 Text(appString(if (saving) R.string.playlist_creating else R.string.text_create_6e157c))
             }
         },
