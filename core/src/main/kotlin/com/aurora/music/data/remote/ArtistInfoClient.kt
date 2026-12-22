@@ -1,14 +1,16 @@
 package com.aurora.music.data.remote
 
+import com.aurora.music.data.artwork.CoverSearchRateLimit
 import com.google.gson.Gson
 import com.google.gson.JsonObject
+import com.google.gson.JsonParseException
 import com.google.gson.annotations.SerializedName
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import java.io.IOException
 import java.net.URLDecoder
 import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
@@ -23,6 +25,8 @@ data class ArtistInfo(
     val wikipediaUrl: String = "",
     val mbid: String = "",
     val found: Boolean = false,
+    // false when wikipedia could not be asked, so it is worth another try soon
+    val complete: Boolean = true,
 )
 
 // nullable per gson rule
@@ -52,7 +56,7 @@ private data class WikiImage(val source: String? = "")
 private data class WikiContentUrls(val desktop: WikiPage? = null)
 private data class WikiPage(val page: String? = "")
 
-class ArtistInfoClient(base: OkHttpClient = OkHttpClient()) {
+class ArtistInfoClient(base: OkHttpClient = OkHttpClient(), private val beforeSearch: suspend () -> Unit = { CoverSearchRateLimit.awaitTurn() }) {
     private val http = base.newBuilder()
         .addInterceptor { chain ->
             chain.proceed(chain.request().newBuilder().header("User-Agent", USER_AGENT).build())
@@ -62,11 +66,13 @@ class ArtistInfoClient(base: OkHttpClient = OkHttpClient()) {
         .build()
     private val gson = Gson()
 
+    // throws when musicbrainz can't be asked, which says nothing about the artist
     suspend fun lookup(artistName: String): ArtistInfo = withContext(Dispatchers.IO) {
         val name = artistName.trim()
         if (name.isBlank()) return@withContext ArtistInfo(name = artistName, found = false)
 
         val searchUrl = "https://musicbrainz.org/ws/2/artist?query=artist:%22${enc(name)}%22&fmt=json&limit=1"
+        beforeSearch()
         val search = getJson(searchUrl, MbArtistSearch::class.java)
         val artist = search?.artists?.firstOrNull()
             ?: return@withContext ArtistInfo(name = name, found = false)
@@ -82,8 +88,7 @@ class ArtistInfoClient(base: OkHttpClient = OkHttpClient()) {
             .take(6)
         val years = formatYears(artist.lifeSpan)
 
-        // space out for ~1 req/s limit
-        delay(1100)
+        beforeSearch()
         val full = getJson("https://musicbrainz.org/ws/2/artist/$mbid?inc=url-rels&fmt=json", MbArtistFull::class.java)
         val rels = full?.relations.orEmpty()
         val wikipediaUrl = rels.firstOrNull { it.type.equals("wikipedia", true) }?.url?.resource?.takeIf { it.isNotBlank() }
@@ -92,17 +97,20 @@ class ArtistInfoClient(base: OkHttpClient = OkHttpClient()) {
         var bio = ""
         var image = ""
         var pageUrl = ""
+        var failed = false
+        // where wikipedia is blocked the tags and years are still worth showing
+        fun <T> optional(ask: () -> T?): T? = try { ask() } catch (_: IOException) { failed = true; null }
 
-        val wikiSummary = wikipediaUrl?.let { summaryFromWikipediaUrl(it) }
+        val wikiSummary = wikipediaUrl?.let { url -> optional { summaryFromWikipediaUrl(url) } }
         if (wikiSummary != null) {
             bio = wikiSummary.extract.orEmpty()
             image = wikiSummary.originalimage?.source?.takeIf { it.isNotBlank() } ?: wikiSummary.thumbnail?.source.orEmpty()
             pageUrl = wikiSummary.contentUrls?.desktop?.page ?: wikipediaUrl.orEmpty()
         }
         if (bio.isBlank() && wikidataUrl != null) {
-            val (wTitle, p18) = resolveWikidata(wikidataUrl)
+            val (wTitle, p18) = optional { resolveWikidata(wikidataUrl) } ?: (null to null)
             if (!wTitle.isNullOrBlank()) {
-                summaryFromWikipediaTitle("en", wTitle)?.let { s ->
+                optional { summaryFromWikipediaTitle("en", wTitle) }?.let { s ->
                     bio = s.extract.orEmpty()
                     if (image.isBlank()) image = s.originalimage?.source?.takeIf { it.isNotBlank() } ?: s.thumbnail?.source.orEmpty()
                     pageUrl = s.contentUrls?.desktop?.page ?: pageUrl
@@ -122,15 +130,17 @@ class ArtistInfoClient(base: OkHttpClient = OkHttpClient()) {
             wikipediaUrl = pageUrl,
             mbid = mbid,
             found = found,
+            complete = !failed || bio.isNotBlank(),
         )
     }
 
-    private fun <T> getJson(url: String, type: Class<T>): T? = runCatching {
+    // null when there is no such page
+    private fun <T> getJson(url: String, type: Class<T>): T? =
         http.newCall(Request.Builder().url(url).build()).execute().use { resp ->
-            if (!resp.isSuccessful) return null
-            gson.fromJson(resp.body?.string(), type)
+            if (resp.code == 404) return null
+            if (!resp.isSuccessful) throw IOException("Artist info HTTP ${resp.code}")
+            try { gson.fromJson(resp.body?.string(), type) } catch (e: JsonParseException) { throw IOException(e) }
         }
-    }.getOrNull()
 
     private fun summaryFromWikipediaUrl(url: String): WikiSummary? {
         val host = url.toHttpUrlOrNull()?.host ?: return null

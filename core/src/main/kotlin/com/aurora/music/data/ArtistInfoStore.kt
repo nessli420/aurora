@@ -28,7 +28,7 @@ class ArtistInfoStore(filesDir: File, private val clock: () -> Long = { System.c
     private fun key(name: String) = name.trim().lowercase()
 
     private fun Entry.expired(): Boolean {
-        val ttl = if (info.found) FRESH_MS else MISS_MS
+        val ttl = if (info.found && info.complete) FRESH_MS else MISS_MS
         return clock() - fetchedAtMs > ttl
     }
 
