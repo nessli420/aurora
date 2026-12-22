@@ -75,8 +75,10 @@ class LikeLedger(private val sources: suspend () -> List<MediaBackend>, private 
         return activeSession()?.let { mergeNamespace(it) to id }
     }
 
+    // an account can like one of two songs that are alike, so on its own account a song goes by its id. only a copy that was
+    // kept while playing has an id its account doesn't know
     private fun likes(key: String, account: Account, song: Song, title: String, owner: Pair<String, String>?) =
-        owner?.first == key && account.has(owner.second) || account.matchesAny(song, title)
+        if (owner?.first == key && !song.id.startsWith("cached:")) account.has(owner.second) else account.matchesAny(song, title)
 
     fun likedAnywhere(song: Song, title: String = recordingKey(song.title)): Boolean {
         val owner = owner(song.id)
@@ -161,10 +163,8 @@ class LikeLedger(private val sources: suspend () -> List<MediaBackend>, private 
             val copy = copyOf(song)?.takeIf { it.first == key }
             val id = owner?.second ?: copy?.second ?: twin(source, key, song)?.id ?: return false
             listOf(plain.copy(id = id))
-        } else {
-            val matched = accounts[key]?.matches(song, recordingKey(song.title)).orEmpty()
-            (listOfNotNull(owner?.let { plain.copy(id = it.second) }) + matched).distinctBy { it.id }
-        }
+        } else if (owner != null) listOf(plain.copy(id = owner.second))
+        else accounts[key]?.matches(song, recordingKey(song.title)).orEmpty()
         val applied = record(key, targets, liked)
         val ok = targets.all { attempt(false) { source.setStarred(it.id, liked, "song") } }
         if (!ok) revert(key, applied)

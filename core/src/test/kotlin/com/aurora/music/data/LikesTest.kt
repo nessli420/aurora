@@ -151,6 +151,78 @@ class LikesTest {
         until { red.id in likes.likedIds.value }
         assertFalse(likes.ledger.likedAnywhere(song("x", "Blue Hour", "Someone Else", 200)))
         assertFalse(likes.ledger.likedAnywhere(song("y", "Blue Hour", "The Band", 260)))
+        assertTrue("a guest's song too", likes.ledger.likedAnywhere(blue.copy(id = idOf(soundcloud, "sc1"))))
+    }
+
+    // two uploads of one track, both on the same account
+    private val uploads = listOf(song("11", "Days", "Band", 199), song("33", "Days", "Band", 199))
+    private fun cloud(vararg liked: String) = Account("cloud", ServerType.SOUNDCLOUD, uploads, liked.toList())
+    private fun likesOf(library: MediaBackend) = Likes(scope, MusicRepository({ library }, DownloadManager(dir, { "file://$it" }, { null }))) { _, _ -> }
+
+    @Test fun takingBackOneOfTwoAlikeLikesOfAnAccountLeavesTheOther() = test {
+        for (alone in listOf(true, false)) {
+            val cloud = cloud("11", "33")
+            val likes = likesOf(if (alone) cloud else MergedBackend(listOf(navidrome, cloud), navidrome.session))
+            val (first, second) = if (alone) uploads else uploads.map { it.copy(id = idOf(cloud, it.id)) }
+            likes.refresh()
+            likes.check(listOf(first, second))
+            until { likes.ledger.likedOn(mergeNamespace(cloud.session), first) == true && likes.likedIds.value == setOf(first.id, second.id) }
+
+            likes.toggle(first)
+            until { cloud.calls.isNotEmpty() }
+            delay(50)
+            assertEquals(listOf("unlike 11"), cloud.calls)
+            assertEquals(setOf(second.id), likes.likedIds.value)
+            // and after the likes were read again
+            val read = likes.ledger.revision.value
+            likes.refresh(restart = true)
+            until { likes.ledger.revision.value > read }
+            delay(50)
+            assertEquals(setOf(second.id), likes.likedIds.value)
+        }
+    }
+
+    @Test fun anAlikeSongCanBeLikedTooAndKeepsALikeThatIsStillOnItsWay() = test {
+        val cloud = cloud("11")
+        val likes = likesOf(cloud)
+        likes.refresh()
+        likes.check(uploads)
+        until { likes.ledger.likedOn(mergeNamespace(cloud.session), uploads[0]) == true }
+        val lookup = CompletableDeferred<Unit>()
+        cloud.lookup = lookup
+        likes.toggle(uploads[1])
+        until { cloud.calls.isNotEmpty() }
+        likes.toggle(uploads[0])
+        until { cloud.calls.size > 1 }
+        lookup.complete(Unit)
+        delay(50)
+        assertEquals(listOf("like 33", "unlike 11"), cloud.calls)
+        assertEquals(setOf("33"), cloud.liked)
+        assertEquals(setOf("33"), likes.likedIds.value)
+    }
+
+    @Test fun onAnotherAccountASongStillGoesByItsName() = test {
+        val cloud = cloud("11", "33")
+        val likes = likesOf(MergedBackend(listOf(navidrome, cloud), navidrome.session))
+        val copy = song(idOf(navidrome, "n3"), "Days", "Band", 200)
+        likes.refresh()
+        likes.check(listOf(copy))
+        until { copy.id in likes.likedIds.value }
+        val there = likes.options(copy).first { it.key == mergeNamespace(cloud.session) }
+        assertTrue(there.liked)
+        // its entry in the menu only empties when every one of them is taken back
+        assertFalse(likes.set(copy, there, false).first { it.key == there.key }.liked)
+        assertEquals(listOf("unlike 11", "unlike 33"), cloud.calls)
+        until { copy.id !in likes.likedIds.value }
+    }
+
+    // it has an id of its own, which its account doesn't know
+    @Test fun aCopyThatWasKeptWhilePlayingHasTheHeartOfItsSong() = test {
+        spotify.liked.clear()
+        navidrome.liked += "n1"
+        loaded(navidrome)
+        assertTrue(likes.ledger.likedAnywhere(blue.copy(id = "cached:n1")))
+        assertEquals(true, likes.ledger.likedOn(mergeNamespace(navidrome.session), blue.copy(id = "cached:n1")))
     }
 
     @Test fun aTapUnlikesOnlyOnThePlayingSourceAndTheHeartStaysForTheOtherAccount() = test {

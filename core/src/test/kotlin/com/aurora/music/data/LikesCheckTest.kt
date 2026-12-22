@@ -25,8 +25,8 @@ private fun unsupported(): MediaBackend = Proxy.newProxyInstance(MediaBackend::c
 } as MediaBackend
 
 class LikesCheckTest {
-    private class Source : MediaBackend by unsupported() {
-        override val session = Session("https://one.invalid", "one", "salt", "token", ServerType.SUBSONIC, "user-one")
+    private class Source(name: String = "one") : MediaBackend by unsupported() {
+        override val session = Session("https://$name.invalid", name, "salt", "token", ServerType.SUBSONIC, "user-$name")
         override val signedIn = true
         @Volatile var asked = 0
         @Volatile var gate: CompletableDeferred<Unit>? = null
@@ -112,7 +112,9 @@ class LikesCheckTest {
     @Test fun theFirstSongsOfAVeryLongListShowALikeFromAnotherAccount() = runBlocking(dispatcher) {
         val songs = (0 until 6_000).map { song("s$it") }
         // the other account's copy has its own id
-        source.starred = listOf(song("other").copy(title = songs[0].title), song("last").copy(title = songs.last().title))
+        val other = Source("two").apply { starred = listOf(song("other").copy(title = songs[0].title), song("last").copy(title = songs.last().title)) }
+        val repository = MusicRepository({ source }, DownloadManager(dir, { "file://$it" }, { null }), likeSourcesProvider = { listOf(source, other) }, mapping = EmptyCoroutineContext)
+        val likes = Likes(scope, repository) { _, _ -> }
         likes.refresh()
         likes.checkList(songs)
         likes.checkVisible(likeWindow(songs, 0))
