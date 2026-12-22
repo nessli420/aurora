@@ -2,11 +2,18 @@ package com.aurora.music.ui.searching
 
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import com.aurora.music.R
+import com.aurora.music.localization.AppStrings
+import com.aurora.music.localization.appString
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.text.Bidi
 
 class SearchFieldTest {
+    @After fun reset() = AppStrings.setLocale("")
+
     private val told = mutableListOf<String>()
     private fun FieldText.type(text: String, caret: Int) = type(TextFieldValue(text, TextRange(caret))) { told += it }
 
@@ -39,5 +46,19 @@ class SearchFieldTest {
         field.selectAll()
         assertEquals(TextRange(0, 6), field.value.selection)
         assertEquals(listOf("queens"), told)
+    }
+
+    @Test fun theExamplesReadLeftToRightInEveryLanguage() {
+        for (tag in listOf("ar", "ur")) {
+            AppStrings.setLocale(tag)
+            val hint = appString(R.string.search_typed_hint)
+            val from = hint.indexOf("year:1994")
+            val to = hint.indexOf("lyrics:…") + "lyrics:…".length
+            assertTrue(tag, from > 0 && to > from)
+            val bidi = Bidi(hint, Bidi.DIRECTION_RIGHT_TO_LEFT)
+            val run = (0 until bidi.runCount).first { from in bidi.getRunStart(it) until bidi.getRunLimit(it) }
+            assertTrue("$tag: the examples are torn apart", to <= bidi.getRunLimit(run))
+            assertEquals("$tag: left to right", 0, bidi.getRunLevel(run) % 2)
+        }
     }
 }

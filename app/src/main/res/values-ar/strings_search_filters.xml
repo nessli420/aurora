@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="search_filters">"عوامل تصفية البحث"</string>
-    <string name="search_typed_hint">"يمكنك كتابتها أيضًا: year:1994  year:90s  length:3-5  lyrics:…"</string>
+    <string name="search_typed_hint">"يمكنك كتابتها أيضًا: \u2066year:1994  year:90s  length:3-5  lyrics:…\u2069"</string>
     <string name="search_note_album_years">"لا يذكر %1$s سنة الأغنية، لذلك لا تعثر السنة هنا إلا على الألبومات."</string>
     <string name="search_note_length">"لا يستطيع %1$s البحث حسب المدة. هذا يصفّي النتائج التي يرسلها فقط."</string>
     <string name="search_note_no_lyrics">"لا يستطيع %1$s البحث في كلمات الأغاني. اختر مصدرًا آخر."</string>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="search_filters">"تلاش کے فلٹر"</string>
-    <string name="search_typed_hint">"انہیں لکھا بھی جا سکتا ہے: year:1994  year:90s  length:3-5  lyrics:…"</string>
+    <string name="search_typed_hint">"انہیں لکھا بھی جا سکتا ہے: \u2066year:1994  year:90s  length:3-5  lyrics:…\u2069"</string>
     <string name="search_note_album_years">"%1$s گانے کا سال نہیں بتاتا، اس لیے یہاں سال سے صرف البم ملتے ہیں۔"</string>
     <string name="search_note_length">"%1$s دورانیے سے تلاش نہیں کر سکتا۔ یہ صرف اس کے بھیجے ہوئے نتائج کو محدود کرتا ہے۔"</string>
     <string name="search_note_no_lyrics">"%1$s بول میں تلاش نہیں کر سکتا۔ کوئی اور ذریعہ چنیں۔"</string>
