@@ -448,8 +448,8 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
         backend = { backend }, setBackend = { backend = it },
         rememberRestored = { if (runCatching { settingsStore.savedSessions.first().lastOrNull() }.getOrNull() != it) settingsStore.addSavedSession(it) },
         rememberApplied = { settingsStore.addSavedSession(it) }, onAccountChanged = ::onAccountChanged, forgetLibrary = ::forgetAiDjLibrary,
-        // single build so read the stored spotify client id instead of racing its collector
-        beforeRebuild = { if (it?.type == ServerType.SPOTIFY) spotifyClientIdValue = settingsStore.spotifyClientId.first() })
+        // single build so read the stored spotify client id instead of racing its collector; the account may also be merged in
+        beforeRebuild = { spotifyClientIdValue = settingsStore.spotifyClientId.first() })
 
     val sessionReady: StateFlow<Boolean?> = sessions.sessionReady
     val accountEpoch: StateFlow<Int> = sessions.accountEpoch
