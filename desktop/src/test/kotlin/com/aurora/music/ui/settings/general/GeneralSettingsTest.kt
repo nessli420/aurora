@@ -152,6 +152,8 @@ class GeneralSettingsTest {
             PlaybackSettingsScreen(padding, onBack = {}, onOpenOutput = {}, onOpenLoudness = {}, onOpenEq = {})
         }.use { it.shot() }
         val localOnly = GeneralSettingsScene("playback-local", height = 1400, seed = {
+            // whoever starts to read while datastore saves can miss the change, so the container reads first
+            sessionReady.first { it != null }
             settingsStore.saveSession(local)
             withTimeout(10_000) { while (!isLocal) delay(10) }
         }) {
