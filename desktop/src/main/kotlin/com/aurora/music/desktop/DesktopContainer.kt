@@ -95,7 +95,8 @@ class DesktopContainer(
     fun report(message: String) { _sourceErrors.tryEmit(message) }
 
     private fun storedSessions() = runBlocking { settingsStore.savedSessions.first() }
-    val serverMedia = ServerMediaAccess(::storedSessions) { sessionsOf(backend) }
+    // every cover asks for the accounts, so they come from memory once they are read
+    val serverMedia = ServerMediaAccess({ savedSessions.value.ifEmpty { settingsStore.savedSessions.first() } }) { sessionsOf(backend) }
 
     val http: OkHttpClient by lazy { AuroraHttp.base.newBuilder().connectTimeout(10, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS)
         .addInterceptor(com.aurora.music.data.remote.YouTubeServers())
@@ -111,6 +112,7 @@ class DesktopContainer(
     }
 
     val settingsStore = SettingsStore(protectedPreferencesStore(paths.settingsFile, storageScope), paths.roaming, paths.staging, ::tellNotSaved)
+    private val savedSessions = settingsStore.savedSessions.stateIn(scope, SharingStarted.Eagerly, emptyList())
     val desktopSettings = DesktopSettings(preferencesStore(paths.desktopSettingsFile, storageScope).keepingOldValues(::tellNotSaved))
 
     private fun tellNotSaved() {
@@ -282,7 +284,6 @@ class DesktopContainer(
         runCatching { runBlocking { artworkRepository.open(request) { it.readBytes() } } }.getOrNull()?.inputStream()
     } ?: openDesktopUri(uri)
 
-    private val savedSessions = settingsStore.savedSessions.stateIn(scope, SharingStarted.Eagerly, emptyList())
     private val downloadsAllowed = settingsStore.offlineMode.map<Boolean, Boolean?> { !it }.stateIn(scope, SharingStarted.Eagerly, null)
 
     val downloadManager: DownloadManager = DownloadManager(
@@ -401,7 +402,7 @@ class DesktopContainer(
         ArtworkRepository(paths.artwork, ::openDesktopUri, SkiaArtworkImages,
             offline = { offlineToggle == true }, enabled = { settingsStore.artworkLookupEnabled.first() },
             separators = { settingsStore.artistSeparators.first() },
-            client = com.aurora.music.data.artwork.CoverArtClient(artworkHttp), http = artworkHttp)
+            client = com.aurora.music.data.artwork.CoverArtClient(artworkHttp), http = artworkHttp, signed = serverMedia::sign)
     }
     // keeps the startup trim, the storage page reads its total once
     init { scope.launch(Dispatchers.IO) { artworkRepository } }

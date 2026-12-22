@@ -37,6 +37,7 @@ class ArtworkRepository(
     private val separators: suspend () -> com.aurora.music.data.ArtistSeparators,
     private val client: CoverArtClient = CoverArtClient(),
     private val http: OkHttpClient = OkHttpClient.Builder().connectTimeout(8, TimeUnit.SECONDS).readTimeout(10, TimeUnit.SECONDS).build(),
+    private val signed: suspend (String) -> String = { it },
 ) {
     private val gate = Semaphore(3)
     // lookups hold gate through the 1.1 s musicbrainz limit, server covers must not queue behind them
@@ -56,6 +57,7 @@ class ArtworkRepository(
             val image = File(root, "$key.img")
             val miss = File(root, "$key.miss")
             val match = File(root, "match-${request.matchKey}.img")
+            if (!image.isFile) takeOver(request, key)
             val serverArt = request.original?.takeIf { request.plain || ArtworkUrls.isServerArt(it) }
             val version = synchronized(storage) { generation }
             // A newly embedded local cover takes precedence over an older metadata match.
@@ -142,6 +144,14 @@ class ArtworkRepository(
                     throw FileNotFoundException("No matching cover art")
                 }
             }
+        }
+    }
+
+    // older versions named a server's cover by its address with the login inside
+    private suspend fun takeOver(request: ArtworkRequest, key: String) {
+        val former = request.original?.let { cover -> signed(cover).takeIf { it != cover } }?.let { request.copy(original = it).key } ?: return
+        synchronized(storage) {
+            for (kind in listOf("img", "fresh", "placeholder")) File(root, "$former.$kind").let { if (it.isFile) it.renameTo(File(root, "$key.$kind")) }
         }
     }
 

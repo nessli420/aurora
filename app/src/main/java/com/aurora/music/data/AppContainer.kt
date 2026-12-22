@@ -56,7 +56,8 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     val sourceErrors = _sourceErrors.asSharedFlow()
 
     private fun storedSessions(): List<Session> = runBlocking { settingsStore.savedSessions.first() }
-    val serverMedia = com.aurora.music.data.remote.ServerMediaAccess(::storedSessions) { com.aurora.music.data.remote.sessionsOf(backend) }
+    // every cover and every song of a queue asks for the accounts, so they come from memory once they are read
+    val serverMedia = com.aurora.music.data.remote.ServerMediaAccess({ savedSessions.value.ifEmpty { settingsStore.savedSessions.first() } }) { com.aurora.music.data.remote.sessionsOf(backend) }
 
     val http: okhttp3.OkHttpClient by lazy {
         com.aurora.music.data.remote.AuroraHttp.base.newBuilder().addInterceptor(com.aurora.music.data.remote.YouTubeServers())
@@ -576,7 +577,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
         appContext::openUri, com.aurora.music.data.artwork.AndroidArtworkImages,
         offline = { offlineToggle || !networkUp }, enabled = { settingsStore.artworkLookupEnabled.first() },
         separators = { settingsStore.artistSeparators.first() },
-        client = com.aurora.music.data.artwork.CoverArtClient(artworkHttp), http = artworkHttp)
+        client = com.aurora.music.data.artwork.CoverArtClient(artworkHttp), http = artworkHttp, signed = serverMedia::sign)
     val coverThumbnails = com.aurora.music.data.artwork.CoverThumbnails(java.io.File(appContext.cacheDir, "cover-thumbnails"), artworkRepository)
     val animatedCovers = AnimatedCovers(appContext, settingsStore, scope)
     val storage by lazy { StorageInventory(appContext, this, downloadsDir) }

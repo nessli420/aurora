@@ -17,6 +17,7 @@ import com.google.gson.JsonPrimitive
 import com.google.gson.TypeAdapter
 import com.google.gson.stream.JsonReader
 import com.google.gson.stream.JsonWriter
+import kotlinx.coroutines.runBlocking
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
@@ -170,7 +171,7 @@ fun sessionsOf(backend: MediaBackend?): List<Session> =
     (backend as? MergedBackend)?.sources?.map { it.session } ?: listOfNotNull(backend?.session)
 
 /** Signs requests for [ServerLinks] on their way out, so no caller sees the login. */
-class ServerMediaAccess(private val saved: () -> List<Session>, private val inUse: () -> List<Session>) : Interceptor {
+class ServerMediaAccess(private val saved: suspend () -> List<Session>, private val inUse: () -> List<Session>) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
         val link = request.url.toString()
@@ -179,5 +180,8 @@ class ServerMediaAccess(private val saved: () -> List<Session>, private val inUs
     }
 
     /** For players and decoders that open an address themselves. Never keep, show or log the result. */
-    fun signed(link: String): String = if (ServerLinks.needsLogin(link)) ServerLinks.withLogin(link, saved(), inUse()) else link
+    fun signed(link: String): String = if (ServerLinks.needsLogin(link)) runBlocking { sign(link) } else link
+
+    /** The same for many links at once. Reading the accounts takes a thread, and none is left for it when every one is held up in [signed]. */
+    suspend fun sign(link: String): String = if (ServerLinks.needsLogin(link)) ServerLinks.withLogin(link, saved(), inUse()) else link
 }
