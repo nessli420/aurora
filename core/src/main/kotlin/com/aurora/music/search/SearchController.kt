@@ -47,13 +47,16 @@ class SearchController(private val scope: CoroutineScope, private val backend: S
     private val answers = ArrayDeque<Answer>()
     // the last phrase looked up online, so reading more files does not ask for it again
     private var heard: Pair<String, List<LyricMatch>>? = null
+    // the source the listener picked, which is back when it can be asked again, such as after a tunnel
+    private var picked: String? = null
 
     // what goes in the recent searches
     val typed: String get() = _state.value.let { it.filters.with(it.query) }
 
     fun refreshSources() {
         answers.clear()
-        _state.update { it.withSources(backend.sources) }
+        val sources = backend.sources
+        _state.update { now -> now.copy(selectedSource = sources.firstOrNull { it.id == picked }?.id ?: now.selectedSource).withSources(sources) }
         run()
     }
 
@@ -63,6 +66,7 @@ class SearchController(private val scope: CoroutineScope, private val backend: S
     fun selectSource(id: String) {
         val now = _state.value
         if (id == now.selectedSource || now.sources.none { it.id == id }) return
+        picked = id
         _state.update { it.copy(selectedSource = id, longForm = false, results = SearchResults()) }
         open()
         run()
@@ -96,8 +100,9 @@ class SearchController(private val scope: CoroutineScope, private val backend: S
 
     // a spoken search looks in your own library first
     fun speak(text: String) {
+        val own = _state.value.sources.any { it.id == "library" }
+        if (own) picked = "library"
         _state.update { now ->
-            val own = now.sources.any { it.id == "library" }
             now.copy(query = text, filters = SearchFilters(), selectedSource = if (own) "library" else now.selectedSource,
                 longForm = now.longForm && !own, results = if (own) SearchResults() else now.results)
         }

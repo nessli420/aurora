@@ -206,6 +206,18 @@ class SearchControllerTest {
         assertEquals(SearchFilters(), search.state.value.filters)
     }
 
+    @Test fun thePickedSourceIsBackAfterATunnel() = runTest {
+        val search = controller("library")
+        val sources = fake.sources
+        fake.sources = emptyList(); search.refreshSources()
+        fake.sources = sources; search.refreshSources()
+        assertEquals("library", search.state.value.selectedSource)
+        // unless another one was picked, or it is gone
+        search.selectSource("spotify")
+        fake.sources = sources.filter { it.id != "spotify" }; search.refreshSources()
+        assertEquals("discovery", search.state.value.selectedSource)
+    }
+
     @Test fun theLibraryIsOnlyReadAheadWhereItIsSearched() = runTest {
         val search = controller("spotify")
         search.open()
