@@ -4,6 +4,7 @@ import com.aurora.music.data.isRadio
 import com.aurora.music.data.SpokenSeek
 import com.aurora.music.R
 import com.aurora.music.data.CollectionShuffle
+import com.aurora.music.data.DroppedSongs
 import com.aurora.music.data.PlaybackCollectionIdentity
 import com.aurora.music.data.SignalPath
 import com.aurora.music.desktop.natives.AudioDevice
@@ -138,10 +139,10 @@ interface PlayerController {
     /** The song [song] was swapped in for, or [song] itself. */
     fun anchor(song: Song): Song = song
     fun removeFromQueue(index: Int)
-    // hiding a song takes every queued copy of it out, the playing one included
-    fun dropFromQueue(hides: (Song) -> Boolean) {
-        val queue = state.value.queue
-        queue.indices.reversed().filter { hides(queue[it]) }.forEach(::removeFromQueue)
+    // hiding a song takes every queued copy of it out, the playing one included; the result puts them back
+    fun dropFromQueue(hides: (Song) -> Boolean): () -> Unit {
+        DroppedSongs(state.value.queue, hides).indices.asReversed().forEach(::removeFromQueue)
+        return {}
     }
     fun clearQueue()
     fun moveQueueItem(from: Int, to: Int)

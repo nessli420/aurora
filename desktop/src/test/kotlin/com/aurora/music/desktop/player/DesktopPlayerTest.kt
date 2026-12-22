@@ -447,6 +447,73 @@ class DesktopPlayerTest {
         assertEquals("first", on { player.state.value.current.id })
     }
 
+    @Test fun undoingAHiddenSongPutsItsCopiesBackAroundTheSongThatPlays() {
+        val engine = FakeEngine()
+        val player = player(engine)
+        on { player.playAll(listOf(song("a"), song("b"), song("a"), song("c")), 1) }
+        on { engine.at(31_000) }
+        settle()
+        val undo = on { player.dropFromQueue { it.id == "a" } }
+        settle()
+        assertEquals(listOf("b", "c"), engine.ids())
+        on { player.addToQueue(song("late")) }
+        on { undo() }
+        settle()
+        assertEquals(listOf("a", "b", "a", "c", "late"), engine.ids())
+        assertEquals("b", on { player.state.value.current.id })
+        assertEquals(31_000L, engine.state.value.positionMs)
+        on { undo() }
+        assertEquals("a second undo changes nothing", 5, engine.ids().size)
+    }
+
+    @Test fun undoingABlockedArtistGoesOnWhereTheEmptiedQueueStopped() {
+        val engine = FakeEngine()
+        val player = player(engine)
+        on { player.playAll(songs(3), 1) }
+        on { engine.at(42_000) }
+        settle()
+        val undo = on { player.dropFromQueue { true } }
+        settle()
+        assertTrue(engine.ids().isEmpty())
+        on { undo() }
+        settle()
+        assertEquals(songs(3).map { it.id }, engine.ids())
+        assertEquals(1, engine.state.value.index)
+        assertEquals(42_000L, engine.state.value.positionMs)
+        assertTrue(engine.state.value.playWhenReady)
+    }
+
+    @Test fun undoingAHiddenSongLeavesAnotherQueueAlone() {
+        val engine = FakeEngine()
+        val player = player(engine)
+        for (blocked in listOf("s1", null)) {
+            on { player.playAll(songs(3), 0) }
+            settle()
+            val undo = on { player.dropFromQueue { blocked == null || it.id == blocked } }
+            settle()
+            on { player.playAll(listOf(song("x"), song("y")), 0) }
+            on { undo() }
+            settle()
+            on { undo() }
+            assertEquals(listOf("x", "y"), engine.ids())
+        }
+    }
+
+    @Test fun aSongPutBackKeepsItsPlaceInTheOrderBeforeShuffle() {
+        val engine = FakeEngine()
+        val player = player(engine)
+        on { player.playAll(songs(6), 0) }
+        on { player.toggleShuffle() }
+        settle()
+        val shuffled = engine.ids()
+        val undo = on { player.dropFromQueue { it.id == "s3" } }
+        settle()
+        on { undo() }
+        settle()
+        assertEquals(shuffled, engine.ids())
+        assertEquals(songs(6).map { it.id }, engine.state.value.shuffleRestoreIds)
+    }
+
     @Test fun severalSongsJoinTheQueueInTheOrderGiven() {
         val engine = FakeEngine()
         val player = player(engine)

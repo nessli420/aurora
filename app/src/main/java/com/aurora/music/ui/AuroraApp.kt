@@ -347,22 +347,26 @@ fun AuroraApp() {
                 return@launch
             }
             container.settingsStore.setSongHidden(entry, true)
-            playerVM.dropFromQueue(com.aurora.music.data.HiddenSongs(listOf(entry))::hides)
+            val putBack = playerVM.dropFromQueue(com.aurora.music.data.HiddenSongs(listOf(entry))::hides)
             snackbarHostState.currentSnackbarData?.dismiss()
             if (snackbarHostState.showSnackbar(appString(R.string.hidden_songs_done, song.title), appString(R.string.text_undo_39fc72),
-                    duration = androidx.compose.material3.SnackbarDuration.Short) == androidx.compose.material3.SnackbarResult.ActionPerformed)
+                    duration = androidx.compose.material3.SnackbarDuration.Short) == androidx.compose.material3.SnackbarResult.ActionPerformed) {
                 container.settingsStore.setSongHidden(entry, false)
+                putBack()
+            }
         }
     } }
     val blockArtist: (String, Boolean) -> Unit = remember(container, playerVM) { { name, block ->
         scope.launch {
             container.settingsStore.setArtistBlocked(name, block)
             if (!block) return@launch
-            playerVM.dropFromQueue(container.hiddenSongs.value.onlyArtist(name)::hides)
+            val putBack = playerVM.dropFromQueue(container.hiddenSongs.value.onlyArtist(name)::hides)
             snackbarHostState.currentSnackbarData?.dismiss()
             if (snackbarHostState.showSnackbar(appString(R.string.blocked_artist_done, name), appString(R.string.text_undo_39fc72),
-                    duration = androidx.compose.material3.SnackbarDuration.Short) == androidx.compose.material3.SnackbarResult.ActionPerformed)
+                    duration = androidx.compose.material3.SnackbarDuration.Short) == androidx.compose.material3.SnackbarResult.ActionPerformed) {
                 container.settingsStore.setArtistBlocked(name, false)
+                putBack()
+            }
         }
     } }
 

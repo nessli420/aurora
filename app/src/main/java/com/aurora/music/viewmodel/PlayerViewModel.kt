@@ -44,6 +44,7 @@ import androidx.media3.session.SessionToken
 import com.aurora.music.AuroraApplication
 import com.aurora.music.data.Autoplay
 import com.aurora.music.data.CommentFeed
+import com.aurora.music.data.DroppedSongs
 import com.aurora.music.data.SavedQueue
 import com.aurora.music.data.QueueSaver
 import com.aurora.music.data.QueueUndo
@@ -1493,10 +1494,41 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    // hiding a song takes every queued copy of it out, the playing one included
-    fun dropFromQueue(hides: (Song) -> Boolean) {
-        val queue = _state.value.queue
-        queue.indices.reversed().filter { hides(queue[it]) }.forEach(::removeFromQueue)
+    // hiding a song takes every queued copy of it out, the playing one included; the result puts them back
+    fun dropFromQueue(hides: (Song) -> Boolean): () -> Unit {
+        var restore = {}
+        fun drop() {
+            val c = controller ?: return
+            val dropped = DroppedSongs(_state.value.queue, hides)
+            if (dropped.indices.isEmpty() || c.mediaItemCount == 0) return
+            val before = SavedQueue(
+                currentIndex = c.currentMediaItemIndex, shuffle = c.shuffleModeEnabled, shuffleOrder = container.playbackShuffleOrder?.invoke(),
+                repeat = when (c.repeatMode) { Player.REPEAT_MODE_ALL -> 1; Player.REPEAT_MODE_ONE -> 2; else -> 0 }, origin = liveOrigin(c),
+                autoplay = autoplayIds.toList(), smartShuffle = smartShuffle, smartPicks = smartIds.toList(),
+            )
+            val position = c.currentPosition.coerceAtLeast(0)
+            val play = c.playWhenReady
+            val account = playingAccountKey
+            dropped.indices.asReversed().forEach(::removeFromQueue)
+            restore = { if (account == playingAccountKey) putBack(dropped, before, position, play) }
+        }
+        if (!afterRestoreFill { drop() }) drop()
+        return { restore() }
+    }
+
+    private fun putBack(dropped: DroppedSongs, before: SavedQueue, positionMs: Long, play: Boolean) {
+        val c = controller ?: return
+        val missing = dropped.missingFrom(List(c.mediaItemCount) { c.getMediaItemAt(it).mediaId }).ifEmpty { return }
+        if (c.mediaItemCount == 0) {
+            // with nothing left playing, the queue goes on from where it was
+            if (remoteSession == null) restoreQueue(before, dropped.queue, positionMs, play, fromUndo = true)
+            return
+        }
+        songById = songById + missing.flatMap { it.second }.associateBy { it.id }
+        missing.forEach { (index, songs) ->
+            songs.chunked(QUEUE_BATCH).forEachIndexed { batch, part -> c.addMediaItems(index + batch * QUEUE_BATCH, part.map { toMediaItem(it) }) }
+        }
+        syncFromController()
     }
 
     fun clearQueue() {

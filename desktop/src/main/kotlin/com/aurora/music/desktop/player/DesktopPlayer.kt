@@ -6,6 +6,7 @@ import com.aurora.music.data.SpokenSeek
 import com.aurora.music.data.SpokenPlayback
 import com.aurora.music.R
 import com.aurora.music.data.Autoplay
+import com.aurora.music.data.DroppedSongs
 import com.aurora.music.data.LastfmScrobbler
 import com.aurora.music.data.ListenBrainzScrobbler
 import com.aurora.music.data.MusicRepository
@@ -1289,6 +1290,27 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
             editQueue()
             engine.remove(index)
         }
+    }
+
+    override fun dropFromQueue(hides: (Song) -> Boolean): () -> Unit {
+        val dropped = DroppedSongs(_state.value.queue, hides)
+        val before = engine.state.value
+        val account = playingAccountKey
+        dropped.indices.asReversed().forEach(::removeFromQueue)
+        return { if (account == playingAccountKey && retiredEntries == null) putBack(dropped, before) }
+    }
+
+    private fun putBack(dropped: DroppedSongs, before: EngineState) {
+        val now = engine.state.value.entries.map { it.song.id }
+        val missing = dropped.missingFrom(now).ifEmpty { return }
+        // with nothing left playing, the queue goes on from where it was
+        if (now.isEmpty()) replaceQueue(dropped.queue, before.index, before.positionMs, before.playWhenReady, origin)
+        else {
+            editQueue()
+            missing.forEach { (index, songs) -> engine.insert(index, songs) }
+        }
+        // they are new to the queue, so it learns again where shuffle has to put them back
+        if (before.shuffle) engine.setShuffle(ShuffleTarget.ON, before.shuffleRestoreIds)
     }
 
     // drops only what's queued after the current track history stays
