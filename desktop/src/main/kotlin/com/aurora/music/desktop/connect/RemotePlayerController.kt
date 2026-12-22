@@ -127,7 +127,7 @@ internal class RemotePlayerController(
     override fun playNext(songs: List<Song>) = send(ConnectCommand.Add(songs.map { ConnectTrack.of(it) }, (session.status.value?.index ?: -1) + 1))
     override fun jumpTo(index: Int) = send(ConnectCommand.Jump(offset + index))
     override fun removeFromQueue(index: Int) = send(ConnectCommand.Remove(offset + index))
-    override fun clearQueue() = send(ConnectCommand.Clear)
+    override fun clearQueue() { session.status.value?.let { it.removal(it.index - it.offset + 1, it.queue.size).forEach(::send) } }
     override fun moveQueueItem(from: Int, to: Int) = send(ConnectCommand.Move(offset + from, offset + to))
     override fun saveQueueAsPlaylist(name: String, onResult: (String) -> Unit) = Unit
     override fun togglePlay() {

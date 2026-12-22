@@ -109,8 +109,10 @@ class ConnectEndpointTest {
         listOf(ConnectCommand.Volume(1.5f), ConnectCommand.Repeat(3), ConnectCommand.Play(tracks, 1, 0, true)).forEach {
             assertThrows(RendererException::class.java) { ConnectJson.command(ConnectJson.encode(it)) }
         }
-        val status = ConnectStatus("id", "Desk", "linux", queue = tracks, volume = 0.4f, outputs = listOf(ConnectOption("o", "Out")))
+        val status = ConnectStatus("id", "Desk", "linux", queue = tracks, volume = 0.4f, outputs = listOf(ConnectOption("o", "Out")), clearKeepsSong = true)
         assertEquals(status, ConnectJson.status(ConnectJson.encode(status)).copy(total = 0))
+        // 4.1.0 doesn't know the field yet
+        assertFalse(ConnectJson.status(ConnectJson.encode(status).apply { remove("clearKeepsSong") }).clearKeepsSong)
     }
 
     @Test fun strangersCannotFeedThePairingRequest() {
@@ -233,6 +235,19 @@ class ConnectEndpointTest {
             val paired = RendererClient(server.start(port = 0)).use { it.pair("Phone", server.beginPairing().code) }
             assertEquals(64, RendererClient(paired).use { it.connectStatus() }.first.presets.size)
         } finally { server.stop() }
+    }
+
+    @Test fun clearingAheadReachesBehindTheWindowOnlyWhereTheSongGoesOn() {
+        val window = List(CONNECT_QUEUE_WINDOW) { ConnectTrack("$it", "T$it") }
+        val status = ConnectStatus(platform = "windows", queue = window, offset = 50, index = 60, total = 900)
+        val oneByOne = (349 downTo 61).map { ConnectCommand.Remove(it) }
+        assertEquals(listOf(ConnectCommand.Clear), status.removal(11, 300))
+        assertEquals(listOf(ConnectCommand.Clear), status.copy(platform = "android", clearKeepsSong = true).removal(11, 300))
+        assertEquals(oneByOne, status.copy(platform = "android").removal(11, 300))
+        assertEquals(listOf(ConnectCommand.Remove(63), ConnectCommand.Remove(62)), status.removal(12, 14))
+        assertEquals(listOf(ConnectCommand.Clear), status.removal(0, 300))
+        assertEquals(listOf(ConnectCommand.Remove(0)), ConnectStatus(platform = "windows", queue = window.take(1)).removal(0, 1))
+        assertEquals(emptyList<ConnectCommand>(), ConnectStatus(platform = "android", queue = window.take(3), index = 2).removal(3, 3))
     }
 
     @Test fun aNewAddressIsOnlyTakenFromTheDeviceItself() {

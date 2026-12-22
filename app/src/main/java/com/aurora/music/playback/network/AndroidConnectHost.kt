@@ -80,6 +80,7 @@ class AndroidConnectHost(
                 sleepEndOfTrack = sleepEndOfTrack,
                 outputs = outputs, output = container.preferredAudioDeviceId.value.toString(), presets = presets,
                 error = player.playerError?.let { "Playback failed on this device." },
+                clearKeepsSong = true,
             ).windowedFrom(player.mediaItemCount) { index ->
                 val item = player.getMediaItemAt(index)
                 val metadata = item.mediaMetadata
@@ -143,7 +144,10 @@ class AndroidConnectHost(
             }
             is ConnectCommand.Remove -> { requireIndex(command.index); player.removeMediaItem(command.index) }
             is ConnectCommand.Move -> { requireIndex(command.from); requireIndex(command.to); player.moveMediaItem(command.from, command.to) }
-            ConnectCommand.Clear -> player.clearMediaItems()
+            ConnectCommand.Clear -> {
+                val next = player.currentMediaItemIndex + 1
+                if (next < player.mediaItemCount) player.removeMediaItems(next, player.mediaItemCount)
+            }
             ConnectCommand.Stop -> { player.pause(); player.stop() }
             is ConnectCommand.Like, is ConnectCommand.Preset -> Unit
         }

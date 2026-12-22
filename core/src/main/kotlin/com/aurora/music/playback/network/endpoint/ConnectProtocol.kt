@@ -62,8 +62,17 @@ data class ConnectStatus(
     val output: String = "",
     val presets: List<ConnectOption> = emptyList(),
     val error: String? = null,
+    // android hosts up to 4.1.0 don't say so and stop the playing song when they are asked to clear
+    val clearKeepsSong: Boolean = false,
 ) {
     val current: ConnectTrack? get() = queue.getOrNull(index - offset)
+
+    // takes these songs of the window out; clear goes further and also reaches the ones behind the window
+    fun removal(from: Int, to: Int): List<ConnectCommand> {
+        val everythingAhead = from == index - offset + 1 && (platform != "android" || clearKeepsSong)
+        if (queue.size > 1 && to >= queue.size && (from == 0 || everythingAhead)) return listOf(ConnectCommand.Clear)
+        return (to - 1 downTo from).map { ConnectCommand.Remove(offset + it) }
+    }
 
     fun windowed(full: List<ConnectTrack>): ConnectStatus {
         val start = (index - CONNECT_QUEUE_WINDOW / 3).coerceIn(0, (full.size - CONNECT_QUEUE_WINDOW).coerceAtLeast(0))
@@ -194,6 +203,7 @@ object ConnectJson {
             outputs = options(value.getAsJsonArray("outputs")), output = value.text("output", 256),
             presets = options(value.getAsJsonArray("presets")),
             error = value.get("error")?.takeUnless { it.isJsonNull }?.asString?.take(160),
+            clearKeepsSong = value.has("clearKeepsSong") && value.bool("clearKeepsSong"),
         )
     }
 

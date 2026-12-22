@@ -177,9 +177,8 @@ class RemoteSessionPlayer(private val context: Context, val session: ConnectSess
     }
 
     override fun handleRemoveMediaItems(fromIndex: Int, toIndex: Int): ListenableFuture<*> {
-        if (fromIndex == 0 && toIndex >= (status?.queue?.size ?: 0)) return send(ConnectCommand.Clear)
         var last: ListenableFuture<*> = SettableFuture.create<Any?>().apply { set(null) }
-        for (i in toIndex - 1 downTo fromIndex) last = send(ConnectCommand.Remove(offset + i))
+        status?.removal(fromIndex, toIndex)?.forEach { last = send(it) }
         return last
     }
 
