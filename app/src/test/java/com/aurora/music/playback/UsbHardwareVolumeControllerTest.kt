@@ -28,6 +28,15 @@ class UsbHardwareVolumeControllerTest {
         assertFalse(UsbHardwareVolumeController.isReset(dac(-30.0), dac(0.0, muted = true)))
     }
 
+    @Test fun aDacThatIsLouderWhenAStreamStartsForgotItsLevel() {
+        assertTrue(UsbHardwareVolumeController.isReset(dac(-30.0), dac(-20.0), starting = true))
+        assertTrue(UsbHardwareVolumeController.isReset(dac(-1.0), dac(0.0), starting = true))
+        assertFalse("as it was", UsbHardwareVolumeController.isReset(dac(-30.0), dac(-30.0), starting = true))
+        assertFalse("turned down on the dac", UsbHardwareVolumeController.isReset(dac(-30.0), dac(-40.0), starting = true))
+        assertFalse(UsbHardwareVolumeController.isReset(dac(-30.0), dac(-20.0, muted = true), starting = true))
+        assertFalse(UsbHardwareVolumeController.isReset(null, dac(-20.0), starting = true))
+    }
+
     @Test fun dacLevelsMapOntoTheMediaVolumeSteps() {
         assertEquals(15, UsbHardwareVolumeController.indexFor(1.0, 15))
         assertEquals(0, UsbHardwareVolumeController.indexFor(0.0, 15))

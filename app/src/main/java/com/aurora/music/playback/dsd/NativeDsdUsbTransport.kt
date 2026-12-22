@@ -12,7 +12,7 @@ import com.decent.usbaudio.UsbAudioStream
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class NativeDsdUsbTransport(context: Context, private val wire: DsdWireFormat,
-    private val experimental: Boolean = false) : UsbPcmTransport {
+    private val experimental: Boolean = false, private val beforeStream: () -> Unit = {}) : UsbPcmTransport {
     private val usb = UsbAudioDevice.getInstance(context)
     private var info: UsbAudioDeviceInfo? = null
     private var selected: UsbAudioFormat? = null
@@ -48,6 +48,7 @@ class NativeDsdUsbTransport(context: Context, private val wire: DsdWireFormat,
             else usb.configureRawFormat(selected, format.sampleRate, experimental)
         check(configured.verified) { configured.failure ?: "USB clock could not be verified." }
         clock = configured.observedHz
+        beforeStream()
         val created = UsbAudioStream(checkNotNull(info).fd, selected.interfaceId, selected.endpointOut,
             selected.endpointFeedback, selected.feedbackMaxPacketSize, format.sampleRate, 2, selected.containerBits, selected.maxPacketSize,
             selected.validBits, selected.alternateSetting,

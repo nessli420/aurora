@@ -162,7 +162,8 @@ internal class PlaybackAudioOutput(
                 out: java.util.ArrayList<androidx.media3.exoplayer.Renderer>) {
                 if (dsdWire != null) {
                     val rawSink = com.aurora.music.playback.dsd.RawDsdAudioSink(DefaultAudioSink.Builder(context).build(), dsdWire,
-                        { usbSink?.reset(); com.aurora.music.playback.dsd.NativeDsdUsbTransport(context, dsdWire, initialPrefs.usbDsdExperimental == true) },
+                        { usbSink?.reset(); com.aurora.music.playback.dsd.NativeDsdUsbTransport(context, dsdWire, initialPrefs.usbDsdExperimental == true,
+                            beforeStream = { hardwareVolume?.beforeStream() }) },
                         {
                             rawDsdSink?.telemetry?.let {
                                 if (it.failure != null) rawDsdFailure = it.failure
@@ -207,6 +208,7 @@ internal class PlaybackAudioOutput(
                             nativeFlacEnabled = dsdWire == null,
                             allowAndroidFallback = usbFallback == UsbFallbackPolicy.ANDROID,
                             onUsbFailure = { reason -> usbFailure = reason; android.os.Handler(context.mainLooper).post { changed() } },
+                            onStreamConfigured = { hardwareVolume?.beforeStream() },
                         )).also {
                             usbSink = it
                             val nativeSink = it
@@ -253,7 +255,8 @@ internal class PlaybackAudioOutput(
     fun attachMainDeck(player: ExoPlayer) {
         attachSignalEvidence(player, initialEvidence)
         if (bitPerfect) usbSink?.attachToPlayer(player)
-        if (bitPerfect && usbMode == UsbOutputMode.DIRECT) hardwareVolume = UsbHardwareVolumeController(context)
+        if (bitPerfect && usbMode == UsbOutputMode.DIRECT)
+            hardwareVolume = UsbHardwareVolumeController(context).also { it.enabled = initialPrefs.usbHardwareVolume != false }
 
         // usb host permission isnt persisted across process restarts so re-acquire on startup else sink silently falls back to normal output
         if (bitPerfect) runCatching { openDac(com.decent.usbaudio.UsbAudioDevice.getInstance(context).findUsbAudioDevice()) }

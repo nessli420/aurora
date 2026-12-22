@@ -8,4 +8,6 @@ data class UsbAudioSinkConfig(
     val allowAndroidFallback: Boolean = false,
     val nativeFlacEnabled: Boolean = true,
     val onUsbFailure: (String) -> Unit = {},
+    /** the dac has its rate and plays nothing yet, called before every stream that starts */
+    val onStreamConfigured: () -> Unit = {},
 )

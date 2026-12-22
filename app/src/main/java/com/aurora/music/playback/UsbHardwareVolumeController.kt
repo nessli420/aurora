@@ -6,6 +6,7 @@ import android.os.SystemClock
 import com.decent.usbaudio.UsbAudioDevice
 import com.decent.usbaudio.UsbHardwareVolume
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 // direct usb: the phone's media volume drives the dac's own volume and follows changes made on the dac
 class UsbHardwareVolumeController(context: Context) {
@@ -28,12 +29,17 @@ class UsbHardwareVolumeController(context: Context) {
     private var connectedAt = 0L
 
     fun onMediaVolumeChanged() { if (enabled) submit(::apply) }
-    fun poll() { if (enabled) submit(::follow) }
+    fun poll() { if (enabled) submit { follow() } }
+    /** Sets the volume before a stream starts, on the thread that starts it. A dac that takes too long to answer doesn't hold up the music. */
+    fun beforeStream() {
+        if (enabled) runCatching { worker.submit { follow(starting = true) }.get(START_WAIT_MS, TimeUnit.MILLISECONDS) }
+            .onFailure { if (it is InterruptedException) Thread.currentThread().interrupt() }
+    }
     fun close() { worker.shutdownNow() }
 
     private fun submit(task: () -> Unit) { runCatching { worker.execute(task) } }
 
-    private fun follow() {
+    private fun follow(starting: Boolean = false) {
         val before = state
         val hw = usb.readHardwareVolume() ?: return forget()
         state = hw
@@ -50,7 +56,7 @@ class UsbHardwareVolumeController(context: Context) {
             if (start != phone) runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, start, 0) }
             return push(audio.getStreamVolume(AudioManager.STREAM_MUSIC), max)
         }
-        if (SystemClock.elapsedRealtime() - connectedAt < SETTLE_MS || isReset(before, hw)) return push(phone, max)
+        if (SystemClock.elapsedRealtime() - connectedAt < SETTLE_MS || isReset(before, hw, starting)) return push(phone, max)
         if (phone != wanted) runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, wanted, 0) }
         remember(audio.getStreamVolume(AudioManager.STREAM_MUSIC))
     }
@@ -89,6 +95,7 @@ class UsbHardwareVolumeController(context: Context) {
         private const val SAVED_INDEX = "media_index"
         // dacs often power up at full volume and some reset again once the stream's sample rate is set
         private const val SETTLE_MS = 4_000L
+        private const val START_WAIT_MS = 300L
 
         fun indexFor(fraction: Double, max: Int): Int =
             if (fraction <= 0.0) 0 else Math.round(fraction * max).toInt().coerceIn(1, max)
@@ -97,8 +104,9 @@ class UsbHardwareVolumeController(context: Context) {
         // android also refuses to raise a headset past its safe level, so starting low is the only safe direction
         fun startIndex(phone: Int, saved: Int?, dac: Int): Int = minOf(phone, saved ?: phone, dac)
 
-        // a dac that jumps from well below to its very top was reset, not turned up by hand
-        fun isReset(before: UsbHardwareVolume?, after: UsbHardwareVolume): Boolean =
-            before != null && !after.muted && after.fraction >= 0.999 && before.fraction < 0.9
+        // a dac that jumps from well below to its very top was reset, not turned up by hand; one that is louder
+        // than it was when a stream starts forgot its level while its rate was set
+        fun isReset(before: UsbHardwareVolume?, after: UsbHardwareVolume, starting: Boolean = false): Boolean =
+            before != null && !after.muted && (after.fraction >= 0.999 && before.fraction < 0.9 || starting && after.fraction > before.fraction)
     }
 }
