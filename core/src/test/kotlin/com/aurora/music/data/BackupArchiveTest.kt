@@ -261,6 +261,21 @@ class BackupArchiveTest {
         assertFails { BackupArchive.decodeJson(Gson().toJson(AuroraBackup(localStore = """{"playlists":[{"id":"a","foreign":["x"]}]}"""))) }
     }
 
+    @Test fun aBackupWithASavedMixRestores() {
+        val store = LocalStore(directory)
+        val id = store.createPlaylist("Mix of the day")
+        store.addTracks(id, listOf("12"))
+        store.setOrigin(id, ORIGIN_MIX)
+        val local = store.exportJson()
+        assertTrue(local, "\"origin\":\"mix\"" in local)
+        // the older format, the archive, and a field that a later version adds
+        assertEquals(local, BackupArchive.decodeJson(Gson().toJson(AuroraBackup(localStore = local))).localStore)
+        BackupArchive.read(ByteArrayInputStream(export(AuroraBackup(localStore = local))), directory).use { assertEquals(local, it.backup.localStore) }
+        val later = local.replace("\"origin\"", "\"color\":3,\"origin\"").replaceFirst("{", "{\"folders\":[],")
+        assertEquals(later, BackupArchive.decodeJson(Gson().toJson(AuroraBackup(localStore = later))).localStore)
+        assertFails { BackupArchive.decodeJson(Gson().toJson(AuroraBackup(localStore = local.replace("\"mix\"", "7")))) }
+    }
+
     @Test fun sixtyFourBandRackSurvivesTheAppBackupEnvelope() {
         val bands = List(64) { ParamBand(30f + it * 200f, (it % 3 - 1).toFloat(), 1f, it % 3) }
         val rack = ProcessingRack(enabled = true, name = "64 bands", nodes = listOf(ProcessingRackNode(

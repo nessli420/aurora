@@ -312,34 +312,25 @@ object BackupArchive {
         return decodeJson(utf8(bytes.toByteArray()))
     }
 
+    // a field this version doesn't know is left out; refusing it would cost the listener everything else in the backup
     private fun validateLocal(json: String) {
         if (json.isEmpty()) return
         val value = parseStrictJson(json)
         require(value.isJsonObject) { "Invalid local library." }
         val o = value.asJsonObject
-        require(o.keySet().all { it in setOf("playlists", "likedIds") })
-        o.get("likedIds")?.takeUnless { it.isJsonNull }?.let { list ->
-            require(list.isJsonArray && list.asJsonArray.all { it.isJsonPrimitive && it.asJsonPrimitive.isString })
-        }
-        o.get("playlists")?.takeUnless { it.isJsonNull }?.let { list ->
-            require(list.isJsonArray && list.asJsonArray.size() <= 10_000)
+        fun JsonObject.given(key: String) = get(key)?.takeUnless { it.isJsonNull }
+        fun JsonObject.text(vararg keys: String) = keys.all { key -> given(key)?.let { it.isJsonPrimitive && it.asJsonPrimitive.isString } != false }
+        fun JsonObject.texts(key: String) = given(key)?.let { list -> list.isJsonArray && list.asJsonArray.all { it.isJsonPrimitive && it.asJsonPrimitive.isString } } != false
+        require(o.texts("likedIds")) { "Invalid local library." }
+        o.given("playlists")?.let { list ->
+            require(list.isJsonArray && list.asJsonArray.size() <= 10_000) { "Invalid local library." }
             val identifiers = mutableSetOf<String>()
             list.asJsonArray.forEach { p ->
-                require(p.isJsonObject)
-                require(p.asJsonObject.keySet().all { it in setOf("id", "title", "subtitle", "trackIds", "foreign") })
-                val id = p.asJsonObject.get("id")
-                require(id != null && id.isJsonPrimitive && id.asJsonPrimitive.isString && id.asString.isNotBlank())
-                require(identifiers.add(id.asString)) { "Duplicate local playlist identifier." }
-                listOf("title", "subtitle").forEach { key -> p.asJsonObject.get(key)?.takeUnless { it.isJsonNull }?.let {
-                    require(it.isJsonPrimitive && it.asJsonPrimitive.isString)
-                } }
-                p.asJsonObject.get("trackIds")?.takeUnless { it.isJsonNull }?.let { tracks ->
-                    require(tracks.isJsonArray && tracks.asJsonArray.all { it.isJsonPrimitive && it.asJsonPrimitive.isString })
-                }
+                require(p.isJsonObject && p.asJsonObject.text("id", "title", "subtitle", "origin") && p.asJsonObject.texts("trackIds")) { "Invalid local playlist." }
+                val id = p.asJsonObject.given("id")?.asString.orEmpty()
+                require(id.isNotBlank() && identifiers.add(id)) { "Duplicate local playlist identifier." }
                 // songs from other sources that a merged library put in this playlist
-                p.asJsonObject.get("foreign")?.takeUnless { it.isJsonNull }?.let { tracks ->
-                    require(tracks.isJsonArray && tracks.asJsonArray.size() <= 10_000 && tracks.asJsonArray.all { it.isJsonObject })
-                }
+                p.asJsonObject.given("foreign")?.let { tracks -> require(tracks.isJsonArray && tracks.asJsonArray.all { it.isJsonObject }) { "Invalid local playlist." } }
             }
         }
     }
@@ -352,13 +343,14 @@ object BackupArchive {
     }
 
     private fun strictValue(reader: JsonReader, depth: Int, count: IntArray): JsonElement {
-        require(depth <= 20 && ++count[0] <= 1_500_000) { "Backup is too complex." }
+        require(depth <= 20 && ++count[0] <= 2_000_000) { "Backup is too complex." }
         return when (reader.peek()) {
             JsonToken.BEGIN_OBJECT -> JsonObject().apply {
                 reader.beginObject()
                 while (reader.hasNext()) {
                     val key = reader.nextName()
-                    require(key.length <= 200 && !has(key)) { "Duplicate or oversized backup field." }
+                    // some fields are ids, and a podcast episode's can be a whole address
+                    require(key.length <= 4_000 && !has(key)) { "Duplicate or oversized backup field." }
                     add(key, strictValue(reader, depth + 1, count))
                 }
                 reader.endObject()
