@@ -184,7 +184,9 @@ import kotlin.math.floor
 import kotlin.math.roundToInt
 import com.aurora.music.data.accent
 import com.aurora.music.data.ALL_LIBRARY_VIEW
+import com.aurora.music.data.LIKE_BUCKET
 import com.aurora.music.data.LibraryViewChoice
+import com.aurora.music.data.likeWindow
 import com.aurora.music.model.accent
 import com.aurora.music.model.label
 import com.aurora.music.ui.theme.themedCorner
@@ -336,6 +338,8 @@ fun LibraryScreen(
     // songs-tab playback covers the whole library, not just the scrolled-in rows
     onPlayAllSongs: (shuffle: Boolean) -> Unit = {},
     onPlaySong: (Song) -> Unit = {},
+    // the songs near the scroll position, which is what shows likes made on another account
+    onVisibleSongs: (List<Song>) -> Unit = {},
     selectedItem: String? = null,
     folderEdits: FolderEdits? = null,
     onSignIn: () -> Unit = {},
@@ -462,6 +466,9 @@ fun LibraryScreen(
             return@LibraryConsoleFrame
         }
 
+        // the downloads keep an order of their own, so they are asked about together
+        if (filter == LibraryFilter.DOWNLOADED) LaunchedEffect(state.downloads.songs) { onVisibleSongs(state.downloads.songs) }
+
         when (filter) {
             LibraryFilter.ALL -> when (pageLayout) {
                 com.aurora.music.data.PageLayout.SPOTLIGHT -> LibrarySpotlightAll(
@@ -490,7 +497,7 @@ fun LibraryScreen(
             }
             LibraryFilter.SONGS -> SongsTab(
                 state = state, sort = sort, likedIds = likedIds, currentSongId = currentSongId, isPlaying = isPlaying,
-                bottom = bottom, canDownload = canDownload, downloadedIds = downloadedIds,
+                bottom = bottom, canDownload = canDownload, downloadedIds = downloadedIds, onVisibleSongs = onVisibleSongs,
                 onAddToQueue = onAddToQueue, onPlayNext = onPlayNext, onToggleLike = onToggleLike,
                 onOpenDetail = onOpenDetail, onDownload = onDownload, onRemoveDownload = onRemoveDownload,
                 onEditTags = onEditTags, serverTagEditing = serverTagEditing, onLoadMoreSongs = onLoadMoreSongs, onAllSongs = onAllSongs,
@@ -1004,6 +1011,7 @@ private fun SongsTab(
     bottom: Dp,
     canDownload: Boolean,
     downloadedIds: Set<String>,
+    onVisibleSongs: (List<Song>) -> Unit,
     onAddToQueue: (Song) -> Unit,
     onPlayNext: (Song) -> Unit,
     onToggleLike: (String) -> Unit,
@@ -1074,6 +1082,9 @@ private fun SongsTab(
         }.collect { (last, count) ->
             if (state.canLoadMoreSongs && count > 0 && last >= count - 14) onLoadMoreSongs()
         }
+    }
+    LaunchedEffect(listState, songs) {
+        snapshotFlow { listState.firstVisibleItemIndex / LIKE_BUCKET }.collect { onVisibleSongs(likeWindow(songs, it)) }
     }
     val scope = rememberCoroutineScope()
 

@@ -159,6 +159,9 @@ interface PlayerController {
     fun toggleLikeCurrent()
     fun refreshLikes(restart: Boolean = false)
     fun checkLiked(songs: List<Song>)
+    // a long list as a whole, and the rows of it that are on screen
+    fun checkLikedList(songs: List<Song>) = checkLiked(songs)
+    fun checkVisibleLiked(songs: List<Song>) {}
     fun toggleLike(id: String, kind: String = "song")
     suspend fun likeOptions(song: Song): List<com.aurora.music.data.LikeOption> = emptyList()
     suspend fun setLikedOn(song: Song, option: com.aurora.music.data.LikeOption, liked: Boolean): List<com.aurora.music.data.LikeOption> = emptyList()

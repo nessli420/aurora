@@ -107,7 +107,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import com.aurora.music.R
+import com.aurora.music.data.LIKE_BUCKET
 import com.aurora.music.data.TrackSortOrder
+import com.aurora.music.data.likeWindow
 import com.aurora.music.data.remote.ArtistInfo
 import com.aurora.music.localization.appPlural
 import com.aurora.music.localization.appString
@@ -197,6 +199,8 @@ fun DetailScreen(
     onTogglePin: () -> Unit = {},
     onEditTags: ((Song) -> Unit)? = null,
     serverTagEditing: Boolean = false,
+    // the songs near the scroll position, which is what shows likes made on another account
+    onVisibleSongs: (List<Song>) -> Unit = {},
     artistInfo: ArtistInfo? = null,
     onExpand: (() -> Unit)? = null,
     hiddenIds: Set<String> = emptySet(),
@@ -481,6 +485,10 @@ fun DetailScreen(
     }
     val positions = remember(tracks) { tracks.withIndex().associate { it.value.id to it.index + 1 } }
     fun numberOf(i: Int) = if (shown === tracks) i + 1 else positions[shown[i].id]
+    // header rows only shift the index down, which the window's margin absorbs
+    LaunchedEffect(listState, shown) {
+        snapshotFlow { listState.firstVisibleItemIndex / LIKE_BUCKET }.collect { onVisibleSongs(likeWindow(shown, it)) }
+    }
 
     com.aurora.music.ui.playlist.SongPicking(if (info.isArtist && !popularExpanded && !filtering) shown.take(PopularPreview) else shown,
         collectionKey.orEmpty(), onRemoveSongs, all = tracks,

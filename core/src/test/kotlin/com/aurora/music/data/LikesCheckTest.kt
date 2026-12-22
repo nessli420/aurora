@@ -32,7 +32,8 @@ class LikesCheckTest {
         @Volatile var gate: CompletableDeferred<Unit>? = null
         @Volatile var down = false
         override suspend fun starredIds() = emptySet<String>()
-        override suspend fun starredSongs() = emptyList<Song>()
+        @Volatile var starred = emptyList<Song>()
+        override suspend fun starredSongs() = starred
         override suspend fun likedSongIds(ids: List<String>): Set<String> {
             asked++
             gate?.await()
@@ -94,6 +95,19 @@ class LikesCheckTest {
         gate.complete(Unit)
         delay(50)
         assertFalse("b" in likes.likedIds.value)
+    }
+
+    @Test fun theFirstSongsOfAVeryLongListShowALikeFromAnotherAccount() = runBlocking(dispatcher) {
+        val songs = (0 until 6_000).map { song("s$it") }
+        // the other account's copy has its own id
+        source.starred = listOf(song("other").copy(title = songs[0].title), song("last").copy(title = songs.last().title))
+        likes.refresh()
+        likes.checkList(songs)
+        likes.checkVisible(likeWindow(songs, 0))
+        until { "s0" in likes.likedIds.value }
+        assertFalse("s5999" in likes.likedIds.value)
+        likes.checkVisible(likeWindow(songs, 119))
+        until { "s5999" in likes.likedIds.value }
     }
 
     @Test fun theWindowCoversItsBucketWithAMarginEachWay() {

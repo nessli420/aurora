@@ -820,7 +820,7 @@ private fun Shell(
                     allowDownload = !offlineMode, offlineMode = offlineMode, onDismiss = { showOffline = false })
             }
             LaunchedEffect(detailState.data?.tracks?.size) {
-                detailState.data?.tracks?.let { ts -> player.checkLiked(ts) }
+                detailState.data?.tracks?.let { ts -> player.checkLikedList(ts) }
             }
             val ownPlaylist = kind == "playlist" && !offlineMode && sessionReady == true && detailState.data?.info?.editable == true
             androidx.compose.runtime.DisposableEffect(kind, id) { onDispose { previews.stop() } }
@@ -833,6 +833,7 @@ private fun Shell(
                 state = detailState,
                 onEditTags = editTags,
                 serverTagEditing = serverTagEditing,
+                onVisibleSongs = player::checkVisibleLiked,
                 likedIds = playerState.likedIds,
                 currentSongId = playerState.current.id,
                 isPlaying = playerState.isPlaying,
@@ -1465,7 +1466,7 @@ private fun Shell(
                                 var visited by rememberSaveable { mutableStateOf(false) }
                                 LaunchedEffect(libraryVM) { if (!visited) { visited = true; libraryVM.refreshIfStale() } }
                                 val libraryState by libraryVM.state.collectAsStateWithLifecycle()
-                                LaunchedEffect(libraryState.songs.size) { player.checkLiked(libraryState.songs) }
+                                LaunchedEffect(libraryState.songs.size) { player.checkLikedList(libraryState.songs) }
                                 var librarySelection by rememberSaveable { mutableStateOf<String?>(null) }
                                 if (showImport) com.aurora.music.ui.screens.library.ImportPlaylistDialog(container.playlistImporter,
                                     onOpen = { id -> openDetail("playlist", id) },
@@ -1489,6 +1490,7 @@ private fun Shell(
                                                 onEditTags = editTags,
                                                 serverTagEditing = serverTagEditing,
                                                 username = profileAppearance.name,
+                                                onVisibleSongs = player::checkVisibleLiked,
                                                 likedIds = playerState.likedIds,
                                                 currentSongId = playerState.current.id,
                                                 isPlaying = playerState.isPlaying,

@@ -25,6 +25,7 @@ import org.junit.Test
 class DetailMenuTest {
     private var deletes = 0
     private val queued = mutableListOf<TrackSortOrder>()
+    private var visible = emptyList<String>()
 
     private fun playlist(test: ComposeUiTest.() -> Unit) = AccountEnvironment().use { environment ->
         val sample = Samples.playlistDetail
@@ -39,6 +40,7 @@ class DetailMenuTest {
                         onPlayNext = {}, onToggleLike = {}, onOpenDetail = { _, _ -> }, isItemLiked = false, onToggleItemLike = {},
                         downloadedIds = emptySet(), onDownload = {}, onRemoveDownload = {}, onDownloadAll = {}, onRemoveDownloads = {},
                         onEditPlaylist = { _, _ -> true }, onDeletePlaylist = { deletes++ }, collectionKey = "playlist:p2",
+                        onVisibleSongs = { songs -> visible = songs.map { it.id } },
                     )
                 }
             }
@@ -65,6 +67,11 @@ class DetailMenuTest {
         onNodeWithText(appString(R.string.text_delete_f6fdbe)).performClick()
         waitForIdle()
         assertEquals(1, deletes)
+    }
+
+    @Test fun thePagesSongsAreAskedAboutForLikesFromOtherAccounts() = playlist {
+        waitForIdle()
+        assertEquals(List(30) { "track-$it" }, visible)
     }
 
     @Test fun addingAllToTheQueueIsOneRequestForTheWholeList() = playlist {

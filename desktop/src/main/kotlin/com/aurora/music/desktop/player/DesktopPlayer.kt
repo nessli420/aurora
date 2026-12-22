@@ -1395,6 +1395,8 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     }
 
     override fun checkLiked(songs: List<Song>) = likes.check(songs)
+    override fun checkLikedList(songs: List<Song>) = likes.checkList(songs)
+    override fun checkVisibleLiked(songs: List<Song>) = likes.checkVisible(songs)
 
     // songs toggle on the source they play from; the heart's menu reaches the other accounts
     override fun toggleLike(id: String, kind: String) = likes.toggle(id, kind)

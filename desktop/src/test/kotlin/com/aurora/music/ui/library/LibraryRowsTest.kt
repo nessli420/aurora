@@ -9,11 +9,14 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.dp
@@ -21,10 +24,12 @@ import com.aurora.music.R
 import com.aurora.music.data.PageLayout
 import com.aurora.music.data.Pin
 import com.aurora.music.data.UiPrefs
+import com.aurora.music.data.likeWindow
 import com.aurora.music.localization.appString
 import com.aurora.music.model.LibraryFilter
 import com.aurora.music.model.LibraryLayout
 import com.aurora.music.model.LibrarySort
+import com.aurora.music.model.Song
 import com.aurora.music.ui.auth.AccountEnvironment
 import com.aurora.music.ui.screens.library.LibraryScreen
 import com.aurora.music.viewmodel.LibraryUiState
@@ -38,6 +43,7 @@ class LibraryRowsTest {
     private var page by mutableIntStateOf(PageLayout.CLASSIC)
     private val played = mutableListOf<String>()
     private val deleted = mutableListOf<String>()
+    private var visible = emptyList<Song>()
 
     private fun library(test: ComposeUiTest.() -> Unit) = AccountEnvironment().use { environment ->
         runSkikoComposeUiTest(size = Size(1180f, 1400f)) {
@@ -50,7 +56,7 @@ class LibraryRowsTest {
                         downloadedIds = emptySet(), onDownload = {}, onRemoveDownload = {}, onOpenSearch = {}, onCreatePlaylist = { _, _, _ -> true },
                         onCreateSmart = {}, onEditSmart = {}, onDeleteSmart = { deleted += "smart $it" }, onImportM3u = {}, onExportPlaylist = { _, _, _ -> }, onOpenFolders = {},
                         onPlayCollection = { id, _ -> played += id }, onShuffleCollection = { _, _ -> }, onQueueCollection = { _, _ -> },
-                        onToggleLikeKind = { _, _ -> }, onDeletePlaylist = { deleted += it }, pins = pins,
+                        onToggleLikeKind = { _, _ -> }, onDeletePlaylist = { deleted += it }, pins = pins, onVisibleSongs = { visible = it },
                     )
                 }
             }
@@ -108,6 +114,19 @@ class LibraryRowsTest {
         onNodeWithText(delete).performClick()
         waitForIdle()
         assertEquals(listOf("p2", "smart smart-1"), deleted)
+    }
+
+    @Test fun theSongsNearTheScreenAreAskedAboutForLikesFromOtherAccounts() = library {
+        val songs = List(400) { Samples.songs[0].copy(id = "n$it", title = "Song $it") }
+        runOnIdle { state = Samples.library(LibraryFilter.SONGS).copy(songs = songs) }
+        waitForIdle()
+        assertEquals(likeWindow(songs, 0), visible)
+        onAllNodes(hasScrollToIndexAction()).onLast().performScrollToIndex(210)
+        waitForIdle()
+        assertEquals(likeWindow(songs, 4), visible)
+        runOnIdle { state = Samples.library(LibraryFilter.DOWNLOADED) }
+        waitForIdle()
+        assertEquals(state.downloads.songs, visible)
     }
 
     @Test fun anEntryListedTwiceIsShownOnce() = library {
