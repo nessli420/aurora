@@ -103,6 +103,9 @@ interface PlayerController {
     // windows will not replace a file that is open, so a file being rewritten is let go of for the duration
     suspend fun <T> releasingFile(path: String, block: suspend () -> T): T = block()
 
+    // rises with everything the listener starts, not with the next song or autoplay
+    val starts: Long get() = 0
+
     fun playAll(songs: List<Song>, startIndex: Int = 0, collection: PlaybackCollectionIdentity? = null)
     fun play(song: Song)
     fun playCollection(kind: String, id: String, loaded: List<Song>, startIndex: Int?, total: Int) =

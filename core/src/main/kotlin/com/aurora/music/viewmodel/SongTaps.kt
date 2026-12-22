@@ -6,13 +6,17 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 // taps that load songs first and then play, queue or export them
-class SongTaps(private val scope: CoroutineScope, private val failed: (Throwable) -> Unit) {
+class SongTaps(private val scope: CoroutineScope, private val starts: () -> Long = { 0 }, private val failed: (Throwable) -> Unit) {
     private var playing: Job? = null
 
-    // the newest play wins over one that is still loading
-    fun play(block: suspend () -> Unit) {
+    // whatever is started last wins over a play that is still loading: another one of these, or music that played at once, which [starts] counts
+    fun <T> play(songs: suspend () -> T, start: (T) -> Unit) {
         playing?.cancel()
-        playing = load(block)
+        val before = starts()
+        playing = load {
+            val ready = songs()
+            if (starts() == before) start(ready)
+        }
     }
 
     fun load(block: suspend () -> Unit): Job = scope.launch { tryLoad(block).onFailure(failed) }

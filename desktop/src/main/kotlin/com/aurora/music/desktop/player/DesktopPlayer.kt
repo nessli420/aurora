@@ -981,6 +981,9 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
 
     override fun toggleMute() = setVolume(if (_volume.value > 0f) 0f else unmuteVolume)
 
+    override var starts = 0L
+        private set
+
     override fun playAll(songs: List<Song>, startIndex: Int, collection: PlaybackCollectionIdentity?) = playAll(songs, startIndex, collection, null)
 
     internal fun playFromConnect(songs: List<Song>, startIndex: Int, positionMs: Long = 0, play: Boolean = true) =
@@ -996,6 +999,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
             return playAll(kept, at.coerceAtLeast(0), collection, origin, offerUndo, resumeWholeItem, if (at < 0) 0 else positionMs, play)
         }
         if (songs.isEmpty()) return
+        starts++
         if (offerUndo) rememberReplacedQueue() else undo.clear()
         smartShuffle = false
         pendingShuffleOrder = null
@@ -1191,6 +1195,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         val kept = deps.repository.visible(songs)
         if (kept.size != songs.size) return shufflePlay(kept, collection, origin, picked, smart)
         if (songs.isEmpty()) return
+        starts++
         rememberReplacedQueue()
         smartShuffle = smart
         playingAccountKey = deps.accountKey()
@@ -1273,6 +1278,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
 
     override fun jumpTo(index: Int) {
         if (index in 0 until queueSize()) {
+            starts++
             engine.seekTo(index, 0)
             engine.play()
         }

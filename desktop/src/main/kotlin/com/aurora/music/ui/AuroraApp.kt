@@ -600,13 +600,13 @@ private fun Shell(
         }
     }
     fun openDetail(kind: String, id: String) = navController.navigate(Routes.detail(kind, id))
-    val taps = remember(container, scope) { SongTaps(scope) { confirm(loadErrorText(it, repository.activeSession)) } }
-    fun playCollection(kind: String, id: String, shuffle: Boolean = false) = taps.play {
-        val d = repository.detail(kind, id) ?: throw java.io.IOException()
+    val activePlayer by rememberUpdatedState(player)
+    val taps = remember(container, scope) { SongTaps(scope, { activePlayer.starts }) { confirm(loadErrorText(it, repository.activeSession)) } }
+    fun playCollection(kind: String, id: String, shuffle: Boolean = false) = taps.play({ repository.detail(kind, id) ?: throw java.io.IOException() }) { d ->
         if (d.tracks.isEmpty()) return@play
         if (shuffle) player.shuffleCollection(kind, id, d.tracks, d.info.songCount) else player.playCollection(kind, id, d.tracks, null, d.info.songCount)
     }
-    fun playById(id: String) = taps.play { player.play(repository.songFor(id) ?: throw java.io.IOException()) }
+    fun playById(id: String) = taps.play({ repository.songFor(id) ?: throw java.io.IOException() }) { player.play(it) }
     fun logout() {
         scope.launch { container.signOut() }
         authVM.reset()
@@ -1564,8 +1564,8 @@ private fun Shell(
                                                 pins = remember(pins, libraryState.playlists) { pins.current(libraryState.playlists, ::playlistCountLabel) },
                                                 onLoadMoreSongs = libraryVM::loadMoreSongs,
                                                 onAllSongs = libraryVM::allSongs,
-                                                onPlayAllSongs = { shuffle -> taps.play { player.playSongs(libraryVM.songQueue(), shuffle = shuffle) } },
-                                                onPlaySong = { song -> taps.play { player.playSongs(libraryVM.songQueue(), song) } },
+                                                onPlayAllSongs = { shuffle -> taps.play({ libraryVM.songQueue() }) { player.playSongs(it, shuffle = shuffle) } },
+                                                onPlaySong = { song -> taps.play({ libraryVM.songQueue() }) { player.playSongs(it, song) } },
                                                 selectedItem = if (split) librarySelection else null,
                                                 sourceLabel = session?.typeLabel?.localizedMediaType().orEmpty(),
                                                 onSignIn = { authVM.reset(); navController.navigate(Routes.SIGN_IN) },

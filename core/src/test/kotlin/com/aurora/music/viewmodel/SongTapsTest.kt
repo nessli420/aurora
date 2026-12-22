@@ -16,12 +16,12 @@ class SongTapsTest {
         val played = mutableListOf<String>()
         val taps = SongTaps(this) { failures += it }
         val offline = IOException("offline")
-        taps.play { throw offline }
+        taps.play<Unit>({ throw offline }) { played += "nothing" }
         taps.load { withTimeout(10) { delay(100) } }
         advanceUntilIdle()
         assertEquals(offline, failures.first())
         assertEquals(2, failures.size)
-        taps.play { played += "album" }
+        taps.play({ "album" }) { played += it }
         advanceUntilIdle()
         assertEquals(listOf("album"), played)
     }
@@ -31,14 +31,31 @@ class SongTapsTest {
         val played = mutableListOf<String>()
         val taps = SongTaps(this) { failures += it }
         val slow = CompletableDeferred<Unit>()
-        taps.play { slow.await(); played += "slow" }
+        taps.play({ slow.await() }) { played += "slow" }
         // queueing or exporting something else leaves the play alone
         taps.load { slow.await(); played += "queued" }
         runCurrent()
-        taps.play { played += "fast" }
+        taps.play({ "fast" }) { played += it }
         slow.complete(Unit)
         advanceUntilIdle()
         assertEquals(setOf("queued", "fast"), played.toSet())
         assertEquals(emptyList<Throwable>(), failures)
+    }
+
+    @Test fun musicStartedAtOnceWinsOverAPlayStillLoading() = runTest {
+        val played = mutableListOf<String>()
+        var starts = 0L
+        fun start(what: String) { starts++; played += what }
+        val taps = SongTaps(this, { starts }) { throw it }
+        val slow = CompletableDeferred<String>()
+        taps.play({ slow.await() }, ::start)
+        runCurrent()
+        start("picked")
+        slow.complete("slow")
+        advanceUntilIdle()
+        assertEquals(listOf("picked"), played)
+        taps.play({ "next" }, ::start)
+        advanceUntilIdle()
+        assertEquals(listOf("picked", "next"), played)
     }
 }

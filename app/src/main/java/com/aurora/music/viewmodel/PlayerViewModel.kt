@@ -213,6 +213,9 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     private var restoreFill: Job? = null
     private var mediaSearchJob: Job? = null
     private var playbackRequestGeneration = 0L
+    // rises with everything the listener starts, not with the next song or autoplay
+    var starts = 0L
+        private set
     private val initialQueueReady = CompletableDeferred<Unit>()
     private var queueToken: String? = null
     private val undo = QueueUndo()
@@ -1034,6 +1037,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         val kept = if (songs.size > 1) container.repository.visible(songs) else songs
         if (kept.size != songs.size) return playAll(kept, kept.indexOfFirst { it === picked }.coerceAtLeast(0), collection, origin, resumeWholeItem)
         cancelMediaSearch()
+        starts++
         if (leaveMixThen { playAll(songs, startIndex, collection, origin, resumeWholeItem) }) return
         val c = controller ?: return
         if (songs.isEmpty()) return
@@ -1118,6 +1122,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
 
     fun playCollection(kind: String, id: String, loaded: List<Song>, startIndex: Int?, total: Int, mode: CollectionShuffle) {
         cancelMediaSearch()
+        starts++
         if (leaveMixThen { playCollection(kind, id, loaded, startIndex, total, mode) }) return
         val collection = container.repository.playbackCollectionIdentity(kind, id)
         val origin = QueueOrigin.of(kind, id)
@@ -1274,6 +1279,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     // the songs that are in play at once; the others follow when the library has been read
     fun playSongs(library: SongQueue, picked: Song? = null, shuffle: Boolean = false) {
         cancelMediaSearch()
+        starts++
         if (leaveMixThen { playSongs(library, picked, shuffle) }) return
         // another device takes no songs later on
         val rest = library.rest?.takeIf { remoteSession == null }
@@ -1400,6 +1406,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         val kept = container.repository.visible(songs)
         if (kept.size != songs.size) return shufflePlay(kept, collection, origin, picked, smart)
         cancelMediaSearch()
+        starts++
         if (leaveMixThen { shufflePlay(songs, collection, origin, picked, smart) }) return
         val c = controller ?: return
         if (songs.isEmpty()) return
@@ -1476,6 +1483,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
 
     fun jumpTo(index: Int) {
         cancelMediaSearch()
+        starts++
         val c = controller ?: return
         container.haptic()
         if (index in 0 until c.mediaItemCount) {

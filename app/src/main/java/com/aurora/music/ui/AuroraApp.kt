@@ -622,9 +622,8 @@ fun AuroraApp() {
         open()
         if (fromPlayer && below != null && navController.currentBackStackEntry?.id != below) playerReturn = below
     }
-    val taps = remember(container, scope) { SongTaps(scope) { confirm(loadErrorText(it, container.repository.activeSession)) } }
-    fun playCollection(kind: String, id: String, shuffle: Boolean = false) = taps.play {
-        val d = container.repository.detail(kind, id) ?: throw java.io.IOException()
+    val taps = remember(container, scope) { SongTaps(scope, { playerVM.starts }) { confirm(loadErrorText(it, container.repository.activeSession)) } }
+    fun playCollection(kind: String, id: String, shuffle: Boolean = false) = taps.play({ container.repository.detail(kind, id) ?: throw java.io.IOException() }) { d ->
         if (d.tracks.isEmpty()) return@play
         if (shuffle) playerVM.shuffleCollection(kind, id, d.tracks, d.info.songCount) else playerVM.playCollection(kind, id, d.tracks, null, d.info.songCount)
     }
@@ -634,7 +633,7 @@ fun AuroraApp() {
         playerVM.addToQueue(songs)
         confirm(appString(R.string.text_added_to_queue_88e96c, appPlural(R.plurals.track_count, songs.size)))
     }
-    fun playById(id: String) = taps.play { playerVM.play(container.repository.songFor(id) ?: throw java.io.IOException()) }
+    fun playById(id: String) = taps.play({ container.repository.songFor(id) ?: throw java.io.IOException() }) { playerVM.play(it) }
     fun logout() {
         // dont stop playback here the account-change observer saves the queue first then stops
         scope.launch { container.signOut() }
@@ -1598,8 +1597,8 @@ fun AuroraApp() {
                                 serverTagEditing = serverTagEditing,
                                 onLoadMoreSongs = libraryVM::loadMoreSongs,
                                 onAllSongs = libraryVM::allSongs,
-                                onPlayAllSongs = { shuffle -> taps.play { playerVM.playSongs(libraryVM.songQueue(), shuffle = shuffle) } },
-                                onPlaySong = { song -> taps.play { playerVM.playSongs(libraryVM.songQueue(), song) } },
+                                onPlayAllSongs = { shuffle -> taps.play({ libraryVM.songQueue() }) { playerVM.playSongs(it, shuffle = shuffle) } },
+                                onPlaySong = { song -> taps.play({ libraryVM.songQueue() }) { playerVM.playSongs(it, song) } },
                                 onVisibleSongs = playerVM::checkVisibleLiked,
                                 selectedItem = if (split) librarySelection else null,
                                 onSignIn = { authVM.reset(); navController.navigate(Routes.SIGN_IN) },

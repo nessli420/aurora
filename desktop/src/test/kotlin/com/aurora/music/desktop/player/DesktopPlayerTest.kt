@@ -389,6 +389,25 @@ class DesktopPlayerTest {
         on { assertFalse(player.state.value.shuffle); assertEquals(5f, player.state.value.positionSec, 0f) }
     }
 
+    @Test fun whatTheListenerStartsIsToldApartFromTheNextSong() {
+        val player = player()
+        val songs = List(4) { song("s$it") }
+        fun counts(what: () -> Unit): Boolean {
+            val before = on { player.starts }
+            on(what)
+            settle()
+            return on { player.starts } != before
+        }
+        assertTrue(counts { player.playAll(songs) })
+        assertTrue(counts { player.playCollection("playlist", "p", songs, 1, songs.size) })
+        assertTrue(counts { player.shuffleCollection("playlist", "p", songs, songs.size) })
+        assertTrue(counts { player.jumpTo(2) })
+        assertFalse(counts { player.previous() })
+        assertFalse(counts { player.next() })
+        assertFalse(counts { player.togglePlay() })
+        assertFalse(counts { player.addToQueue(song("more")) })
+    }
+
     @Test fun playAllTurnsShuffleOffWithoutReorderingTheNewQueue() {
         val engine = FakeEngine()
         val player = player(engine)
