@@ -33,9 +33,9 @@ data class CoverKey(val album: String, val artist: String, val path: String = ""
     companion object {
         fun of(song: com.aurora.music.model.Song): CoverKey = CoverKey(song.album, song.artist, localPath(song))
 
-        fun localPath(song: com.aurora.music.model.Song): String = song.path.ifBlank {
-            song.streamUrl.takeIf { it.startsWith("file:") }?.let { runCatching { java.io.File(java.net.URI(it)).path }.getOrNull() }.orEmpty()
-        }
+        // a folder's name can pick a cover too, so a path that is not opened here keeps its last two parts
+        fun localPath(song: com.aurora.music.model.Song): String = com.aurora.music.data.localFileOf(song)?.path
+            ?: song.path.split('/', '\\').takeLast(2).joinToString("/")
     }
 }
 

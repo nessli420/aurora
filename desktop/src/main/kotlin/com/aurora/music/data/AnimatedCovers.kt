@@ -53,7 +53,7 @@ class AnimatedCovers(private val settings: SettingsStore, scope: CoroutineScope)
     }
 
     private fun albumFolder(dir: File?): AnimatedCover? {
-        if (dir == null || !dir.isDirectory) return null
+        if (dir == null || !dir.isAbsolute || !dir.isDirectory) return null
         val path = dir.absolutePath
         if (path in albumFolders) return albumFolders[path]
         val found = runCatching {

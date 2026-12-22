@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aurora.music.desktop.DesktopContainer
 import com.aurora.music.data.AudioTags
+import com.aurora.music.data.localFileOf
 import com.aurora.music.data.remote.MetadataMatch
 import com.aurora.music.util.tryLoad
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,8 +45,9 @@ class TagEditViewModel(private val container: DesktopContainer) : ViewModel() {
         _state.update { it.copy(loading = true, failed = false) }
         viewModelScope.launch {
             val song = tryLoad { container.repository.songFor(songId) }.getOrNull()
-            val path = song?.path.orEmpty()
             val localFile = song?.streamUrl?.startsWith("file:") == true
+            // a path a server names is only shown, what gets opened is the file that plays here
+            val path = song?.path?.takeIf { it.isNotBlank() }?.let { if (localFile) localFileOf(song)?.path else it }.orEmpty()
             // server item reads full current metadata so unsurfaced fields aren't wiped on save
             val sourceTags = if (localFile) {
                 if (path.isNotBlank()) container.tagEditor.read(path) else null

@@ -81,6 +81,21 @@ class AnimatedCoversTest {
         runBlocking { assertNull(covers.find("Album", "", "")) }
     }
 
+    @Test fun aServersPathNamesAFolderButIsNotOpened() {
+        val song = Song(id = "1", title = "A", artist = "B", album = "C", durationSec = 1, artworkUrl = "", streamUrl = "https://example.com/a.mp3")
+        val folder = temp.newFolder("covers")
+        File(folder, "Album Folder.gif").writeBytes(ByteArray(8))
+        val (covers, _) = covers()
+        runBlocking { covers.setFolder(folder) }
+        covers.await(folder.absolutePath)
+        val paths = listOf("B/Album Folder/a.flac") + if (File.separatorChar == '\\') listOf("\\\\evil\\share\\Album Folder\\a.flac", "//evil/Album Folder/a.flac") else emptyList()
+        for (path in paths) {
+            val key = CoverKey.of(song.copy(path = path))
+            assertEquals("Album Folder/a.flac", key.path)
+            assertEquals("Album Folder.gif", runBlocking { covers.find(key.album, key.artist, key.path) }!!.file.name)
+        }
+    }
+
     @Test fun localTracksExposeTheirFilePath() {
         val file = File(temp.newFolder("Música ü"), "a b#1.flac")
         val song = Song(id = "1", title = "A", artist = "B", album = "C", durationSec = 1, artworkUrl = "",

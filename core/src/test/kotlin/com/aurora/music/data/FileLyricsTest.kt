@@ -13,6 +13,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -137,6 +138,25 @@ class FileLyricsTest {
         assertEquals(audio.canonicalFile, FileLyrics.fileOf(song.copy(streamUrl = audio.toURI().toString()))!!.canonicalFile)
         assertNull(FileLyrics.fileOf(song.copy(path = audio.path, streamUrl = CueClip(audio.toURI().toString(), 0, 5000).url)))
         assertNull(FileLyrics.fileOf(song.copy(path = "Artist/Album/a b.flac", streamUrl = "https://server/stream?id=1")))
+    }
+
+    @Test fun aShareAServerNamesIsNeverOpenedOnWindowsUnlessTheSongPlaysFromIt() {
+        assumeTrue(File.separatorChar == '\\')
+        val streamed = Song("id", "T", "A", "Al", "", 100, streamUrl = "https://server/stream?id=1")
+        for (path in listOf("\\\\evil\\share\\a.flac", "//evil/share/a.flac", "\\/evil/share/a.flac", "\\\\?\\UNC\\evil\\share\\a.flac",
+            "\\??\\UNC\\evil\\share\\a.flac", "\\\\.\\UNC\\evil\\share\\a.flac")) assertNull(path, localFileOf(streamed.copy(path = path)))
+        assertEquals(File("C:\\Music\\a.flac"), localFileOf(streamed.copy(path = "C:\\Music\\a.flac")))
+
+        val nas = File("\\\\nas\\music\\a b.flac")
+        for (url in listOf("file://nas/music/a%20b.flac", "file:////nas/music/a%20b.flac")) assertEquals(nas, localFileOf(streamed.copy(path = nas.path, streamUrl = url)))
+        val downloaded = streamed.copy(path = "\\\\evil\\share\\a.flac", streamUrl = "file:///C:/Downloads/a.flac")
+        assertEquals(File("C:\\Downloads\\a.flac"), localFileOf(downloaded))
+    }
+
+    @Test fun aDownloadIsReadWhereItIsWhenTheServersPathIsNotHere() {
+        val audio = temp.newFile("own.mp3")
+        val song = Song("id", "T", "A", "Al", "", 100, streamUrl = audio.toURI().toString(), path = File(temp.root, "gone/own.mp3").path)
+        assertEquals(audio.canonicalFile, FileLyrics.fileOf(song)!!.canonicalFile)
     }
 
     @Test fun aFilesOwnLyricsBeatTheServerAndLookups() = runBlocking {

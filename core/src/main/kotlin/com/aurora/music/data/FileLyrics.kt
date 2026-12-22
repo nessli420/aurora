@@ -7,7 +7,6 @@ import org.jaudiotagger.tag.Tag
 import org.jaudiotagger.tag.id3.AbstractID3v2Frame
 import org.jaudiotagger.tag.id3.framebody.FrameBodySYLT
 import java.io.File
-import java.net.URI
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
 import java.nio.charset.Charset
@@ -27,9 +26,7 @@ object FileLyrics {
     // cue tracks share one album file, so its lyrics belong to no single track
     fun fileOf(song: Song): File? {
         if (CueClip.of(song.streamUrl) != null) return null
-        song.path.takeIf { it.isNotBlank() }?.let(::File)?.takeIf { it.isAbsolute && it.isFile }?.let { return it }
-        if (!song.streamUrl.startsWith("file:")) return null
-        return runCatching { File(URI(song.streamUrl)) }.getOrNull()?.takeIf { it.isFile }
+        return listOfNotNull(localFileOf(song), playedFile(song)).firstOrNull { it.isFile }
     }
 
     fun read(file: File): Lyrics? {
