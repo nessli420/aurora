@@ -1625,7 +1625,7 @@ fun AuroraApp() {
                                         .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.35f)),
                                 ) {
                                     val paneVM: DetailViewModel = viewModel(key = "library-detail")
-                                    detailContent(null, selected[0], selected[1], paneVM, inner, { librarySelection = null }) { k, i ->
+                                    detailContent(null, selected[0], selected[1], paneVM, inner, { if (librarySelection == selected.joinToString(":")) librarySelection = null }) { k, i ->
                                         if (k in listOf("album", "artist", "playlist")) librarySelection = "$k:$i" else openDetail(k, i)
                                     }
                                 }
@@ -1717,7 +1717,9 @@ fun AuroraApp() {
                     composable(Routes.DETAIL) { entry ->
                         val kind = entry.arguments?.getString("kind").orEmpty()
                         val id = entry.arguments?.getString("id").orEmpty()
-                        detailContent(entry.songFocus(), kind, id, viewModel(), inner, { navController.popBackStack() }, { k, i -> openDetail(k, i) })
+                        // a playlist deleted here can take until this page has been left
+                        detailContent(entry.songFocus(), kind, id, viewModel(), inner,
+                            { if (navController.currentBackStackEntry?.id == entry.id) navController.popBackStack() }, { k, i -> openDetail(k, i) })
                     }
                     composable(
                         Routes.TAG_EDIT,

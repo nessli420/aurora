@@ -7,15 +7,23 @@ import com.aurora.music.desktop.ui.Shortcut
 import com.aurora.music.localization.AppStrings
 import com.aurora.music.localization.appString
 import com.aurora.music.navigation.Routes
+import com.aurora.music.ui.testing.edt
 import com.aurora.music.ui.testing.region
 import com.aurora.music.ui.whatsnew.WhatsNewCatalog
 import com.aurora.music.ui.whatsnew.WhatsNewLauncher
 import kotlin.math.abs
 import kotlinx.coroutines.runBlocking
+import okhttp3.mockwebserver.Dispatcher
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.math.abs
 
 class AuroraShellTest {
     private fun localScene(name: String, width: Int = 1440, height: Int = 900) =
@@ -46,6 +54,50 @@ class AuroraShellTest {
             scene.press(Shortcut.BACK)
             assertEquals(Routes.HOME, scene.route)
         }
+    }
+
+    // a slow server can answer when the listener is somewhere else already
+    @Test fun aPlaylistThatIsDeletedLateLeavesTheNextPageOpen() {
+        val asked = CountDownLatch(1)
+        val answer = CountDownLatch(1)
+        MockWebServer().use { server ->
+            server.dispatcher = object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest): MockResponse {
+                    val body = when (request.requestUrl?.encodedPath) {
+                        "/rest/getPlaylist.view" -> """"playlist":{"id":"p","name":"Old","owner":"mara","songCount":1,"entry":[{"id":"1","title":"One"}]}"""
+                        "/rest/deletePlaylist.view" -> { asked.countDown(); answer.await(20, TimeUnit.SECONDS); """"version":"1.16.1"""" }
+                        else -> """"version":"1.16.1""""
+                    }
+                    return MockResponse().setHeader("Content-Type", "application/json").setBody("""{"subsonic-response":{"status":"ok",$body}}""")
+                }
+            }
+            server.start()
+            val account = Session(server.url("/").toString().trimEnd('/'), "mara", "salt", "token")
+            ShellScene("late-delete", seed = { applySession(account) }).use { scene ->
+                scene.awaitRoute(Routes.HOME)
+                scene.navigate(Routes.LIBRARY)
+                edt { scene.nav.navigate(Routes.detail("playlist", "p")) }
+                scene.awaitRoute(Routes.DETAIL)
+                scene.click(1388f, 40f)
+                scene.clickDelete("menu")
+                if (!asked.await(2, TimeUnit.SECONDS)) scene.clickDelete("question")
+                assertTrue(asked.await(10, TimeUnit.SECONDS))
+                scene.press(Shortcut.BACK)
+                scene.awaitRoute(Routes.LIBRARY)
+                answer.countDown()
+                scene.settle(1_500)
+                assertEquals(Routes.LIBRARY, scene.route)
+            }
+        }
+    }
+
+    // what deletes is the only thing on these pages in the theme's red
+    private fun ShellScene.clickDelete(suffix: String) {
+        val red = shot(suffix).region(0, 0, 1440, 900).withIndex().filter { (_, c) ->
+            abs((c shr 16 and 255) - 0xFF) < 12 && abs((c shr 8 and 255) - 0x54) < 12 && abs((c and 255) - 0x70) < 12
+        }.map { it.index }
+        assertTrue("nothing deletes on the $suffix", red.isNotEmpty())
+        click((red.minOf { it % 1440 } + red.maxOf { it % 1440 }) / 2f, (red.first() / 1440 + red.last() / 1440) / 2f)
     }
 
     @Test fun sidebarDockAndSettingsPanesNavigate() {

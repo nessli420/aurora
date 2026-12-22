@@ -1586,7 +1586,7 @@ private fun Shell(
                                             ) {
                                                 val paneVM = viewModel(key = "library-detail") { DetailViewModel(container) }
                                                 CompositionLocalProvider(LocalPageGutter provides PageMetrics.PaneGutter) {
-                                                    detailContent(null, selected[0], selected[1], paneVM, inner, { librarySelection = null }, { k, i ->
+                                                    detailContent(null, selected[0], selected[1], paneVM, inner, { if (librarySelection == selected.joinToString(":")) librarySelection = null }, { k, i ->
                                                         if (k in listOf("album", "artist", "playlist")) librarySelection = "$k:$i" else openDetail(k, i)
                                                     }) {
                                                         librarySelection = null
@@ -1673,7 +1673,8 @@ private fun Shell(
                             }
                             composable(Routes.DETAIL) { entry ->
                                 detailContent(entry.songFocus(), entry.arg("kind"), entry.arg("id"), viewModel { DetailViewModel(container) }, inner,
-                                    { navController.popBackStack() }, { k, i -> openDetail(k, i) }, null)
+                                    // a playlist deleted here can take until this page has been left
+                                    { if (navController.currentBackStackEntry?.id == entry.id) navController.popBackStack() }, { k, i -> openDetail(k, i) }, null)
                             }
                             composable(Routes.SETTINGS) {
                                 val paneNav = rememberNavController()
