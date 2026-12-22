@@ -16,7 +16,6 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import com.aurora.music.data.AppContainer
 import com.aurora.music.model.Song
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -176,7 +175,9 @@ internal class AlarmPlayback(
     private fun onPhone(song: Song) = Uri.parse(song.streamUrl).scheme in PlaybackService.LOCAL_SCHEMES || container.localCopy(song) != null
 
     private suspend fun <T> quietly(load: suspend () -> T): T? =
-        try { load() } catch (e: CancellationException) { throw e } catch (e: Exception) {
+        try { load() } catch (e: Exception) {
+            // a request that ran out of time looks cancelled as well
+            currentCoroutineContext().ensureActive()
             android.util.Log.w("AuroraAlarm", "The alarm goes on without something it wanted to load", e)
             null
         }
