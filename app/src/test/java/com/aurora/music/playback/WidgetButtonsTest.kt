@@ -36,8 +36,9 @@ class WidgetButtonsTest {
             "isCommandAvailable" -> true
             "setPlayWhenReady" -> { playWhenReady = args[0] as Boolean; null }
             "setMediaItems" -> { items = (args[0] as List<*>).size; index = args[1] as Int; position = args[2] as Long; log += "queue"; null }
-            "seekToNextMediaItem" -> { index++; position = 0; log += "next"; null }
-            "seekToPreviousMediaItem" -> { index--; position = 0; log += "previous"; null }
+            // an empty player ignores both
+            "seekToNextMediaItem" -> { if (index < items - 1) { index++; position = 0 }; log += "next"; null }
+            "seekToPreviousMediaItem" -> { if (index > 0) { index--; position = 0 }; log += "previous"; null }
             "seekTo" -> { position = args[0] as Long; log += "start over"; null }
             "seekToDefaultPosition" -> { position = 0; if (state == Player.STATE_ENDED) state = Player.STATE_READY; log += "from the start"; null }
             "prepare" -> { state = if (items > 0) Player.STATE_BUFFERING else Player.STATE_ENDED; null }
