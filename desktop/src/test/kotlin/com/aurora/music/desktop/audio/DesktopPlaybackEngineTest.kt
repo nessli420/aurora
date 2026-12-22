@@ -666,6 +666,26 @@ class DesktopPlaybackEngineTest {
         }
     }
 
+    @Test fun anUnpluggedDeviceStaysReplacedWhenSomethingElseSharedTheOutput() {
+        val (file, _) = tone("shared", 48_000, 16, 480_000) { frame, _ -> frame % 3_000 }
+        val backend = FakeBackend(speed = 1.0, devices = listOf(
+            AudioDevice("speakers", "Speakers", DeviceKind.SPEAKERS, true),
+            AudioDevice("dac", "USB DAC", DeviceKind.SPEAKERS, false),
+        ))
+        val engine = engine(backend)
+        engine.setOutput("dac", exclusive = true)
+        engine.setQueue(listOf(tracks.song(file)))
+        engine.await { it.isPlaying && it.output?.deviceId == "dac" }
+        backend.fire(DeviceEvent.Removed("dac"))
+        engine.await { !it.playWhenReady && it.phase == EnginePhase.READY && it.output?.deviceId == "speakers" }
+        engine.setOutput("dac", exclusive = false)
+        engine.setOutput("dac", exclusive = true)
+        engine.play()
+        assertEquals("speakers", engine.await { it.isPlaying && it.output != null }.output?.deviceId)
+        backend.fire(DeviceEvent.Added("dac"))
+        engine.await { it.phase == EnginePhase.READY && it.output?.deviceId == "dac" }
+    }
+
     @Test fun unrelatedDeviceEventsKeepExclusiveProbesOffTheGaplessBoundary() {
         val (a, _) = tone("album-a", 48_000, 16, 144_000) { frame, _ -> frame % 2_000 }
         val (b, _) = tone("album-b", 48_000, 16, 4_800) { frame, _ -> frame % 1_000 }

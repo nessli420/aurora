@@ -400,9 +400,10 @@ class DesktopPlaybackEngine(
     }
 
     override fun setOutput(deviceId: String?, exclusive: Boolean) = post {
+        // asked for again, as when something else shares it for a while, an unplugged device stays replaced
+        if (deviceId != requestedDevice) deviceFallback = null
         requestedDevice = deviceId
         this.exclusive = exclusive
-        deviceFallback = null
         unblockExclusive()
         negotiator.clear()
         closeOutput()
