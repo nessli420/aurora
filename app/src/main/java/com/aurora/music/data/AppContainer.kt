@@ -211,7 +211,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     val mixStore = com.aurora.music.mix.MixStore(appContext)
     val mixController = com.aurora.music.mix.MixController()
     @OptIn(UnstableApi::class)
-    val stemSeparator = com.aurora.music.mix.StemSeparator(appContext, ::readableAudio)
+    val stemSeparator = com.aurora.music.mix.StemSeparator(appContext, { canDownload() }, ::readableAudio)
     val mixAnalyzer = com.aurora.music.mix.MixAnalyzer(appContext, ::readableAudio) { account, id, vector ->
         sonicStore.put(id, vector, account)
     }

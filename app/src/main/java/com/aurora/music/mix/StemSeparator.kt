@@ -7,9 +7,11 @@ import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.SonicAudioProcessor
 import androidx.media3.common.util.UnstableApi
 import ai.onnxruntime.*
+import com.aurora.music.R
 import com.aurora.music.data.AudioDecoder
 import com.aurora.music.data.CueClip
 import com.aurora.music.data.diskBytes
+import com.aurora.music.localization.appString
 import com.aurora.music.model.Song
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
@@ -26,7 +28,11 @@ data class SeparatedStems(val vocals: String, val backing: String)
 
 /** On-device neural separation. Audio is never uploaded; only the public model is downloaded. */
 @UnstableApi
-class StemSeparator(private val context: Context, private val resolve: suspend (Song, File) -> String?) {
+class StemSeparator(
+    private val context: Context,
+    private val canDownload: () -> Boolean = { true },
+    private val resolve: suspend (Song, File) -> String?,
+) {
     companion object {
         const val MODEL_SHA256 = "534b2070fcc7df514b13ef660dc8cbb328679c2374d04354a5c42bb14ecce111"
         private const val MODEL_BYTES = 66762490L
@@ -69,6 +75,9 @@ class StemSeparator(private val context: Context, private val resolve: suspend (
             val digest = MessageDigest.getInstance("SHA-256")
             model.inputStream().use { input -> val block = ByteArray(65536); while (true) { job.ensureActive(); val n = input.read(block); if (n < 0) break; digest.update(block, 0, n) } }
             if (digest.digest().joinToString("") { "%02x".format(it) } == MODEL_SHA256) return model
+        }
+        check(canDownload()) {
+            appString(R.string.download_needs_wifi, appString(R.string.storage_mobile_data), appString(R.string.text_downloads_storage_f7c580))
         }
         val partial = File(models, "model.pending")
         val connection = URL(MODEL_URL).openConnection().apply { connectTimeout = 30_000; readTimeout = 30_000 }
