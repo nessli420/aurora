@@ -64,6 +64,8 @@ class MadeForYouTest {
     private inner class Source(val extras: Boolean) : MediaBackend {
         var asked = 0
         var portraits = 0
+        // out of reach: a merged library leaves its songs out without a word, while the likes come from elsewhere
+        var down = false
         // anything that would change the listener's account
         val written = ArrayList<String>()
         override val session = Session("https://mixes.invalid", "listener", "salt", "token", ServerType.SUBSONIC, "user")
@@ -72,7 +74,7 @@ class MadeForYouTest {
         override suspend fun allAlbums() = emptyList<Album>()
         override suspend fun allArtists() = emptyList<Artist>()
         override suspend fun allPlaylists() = emptyList<Playlist>()
-        override suspend fun allSongs() = library.also { asked++ }
+        override suspend fun allSongs() = (if (down) emptyList() else library).also { asked++ }
         override suspend fun starredSongs() = library.take(3)
         override suspend fun starredCount() = 3
         override suspend fun starredIds() = library.take(3).map { it.id }.toSet()
@@ -345,6 +347,64 @@ class MadeForYouTest {
         restarted.invalidate()
         restarted.refresh()
         for (file in files) assertFalse(file.name, "SECRET" in file.readText())
+    }
+
+    private fun MadeForYou.ids() = mixes.value.map { it.id }
+
+    @Test fun mixesOfThePreviousDayStayWhileMostOfTheLibraryIsOutOfReach() = runBlocking {
+        val w = World()
+        w.made.refresh()
+        val first = w.made.ids()
+
+        time += day
+        w.source.down = true
+        w.made.refresh()
+        assertEquals(first, w.made.ids())
+        val asked = w.source.asked
+        w.made.refresh()
+        assertEquals("it isn't asked on every look at home", asked, w.source.asked)
+        assertEquals("a restart remembers how many songs there were", first, w.service().also { it.refresh() }.ids())
+
+        w.source.down = false
+        time += 16 * 60_000L
+        w.made.refresh()
+        val second = w.made.ids()
+        assertTrue("$second", second.isNotEmpty() && second.none { it in first })
+
+        // a library that stays small for days is taken for what it is
+        w.source.down = true
+        time += 4 * day
+        w.made.refresh()
+        assertTrue(w.made.ids().none { it in second })
+    }
+
+    @Test fun aLibraryTheListenerMadeSmallerCountsAtOnce() = runBlocking {
+        val w = World()
+        w.made.refresh()
+        val before = w.made.ids()
+        time += day
+        w.source.down = true
+        w.made.invalidate()
+        w.made.refresh()
+        assertTrue(w.made.ids().none { it in before })
+    }
+
+    @Test fun mixesSavedBeforeTheirSongsWereCountedStillOpen() = runBlocking {
+        val w = World()
+        w.made.refresh()
+        val file = File(w.dir, "made-for-you.json")
+        val text = file.readText()
+        val old = text.replace(Regex(",\"known\":\\d+"), "")
+        assertNotEquals(text, old)
+        file.writeText(old)
+        val asked = w.source.asked
+        val restarted = w.service().also { it.refresh() }
+        assertEquals(w.made.ids(), restarted.ids())
+        assertEquals(asked, w.source.asked)
+
+        time += day
+        restarted.refresh()
+        assertTrue(restarted.ids().isNotEmpty() && restarted.ids().none { it in w.made.ids() })
     }
 
     @Test fun theRowIsThereFromItsTilesBeforeTheSessionOrTheTracks() = runBlocking {

@@ -88,10 +88,13 @@ class MadeForYou(
     private class SavedFace(val url: String? = null, val day: Long? = null)
 
     private class Saved(val version: Int? = null, val account: String? = null, val day: Long? = null, val kinds: List<String>? = null,
-        val mixes: List<SavedMix>? = null, val shown: Map<String, Map<String, Long>>? = null, val faces: Map<String, SavedFace>? = null)
+        val mixes: List<SavedMix>? = null, val shown: Map<String, Map<String, Long>>? = null, val faces: Map<String, SavedFace>? = null, val known: Int? = null)
 
     private class Cache(val account: String, val day: Long, val kinds: Set<MixKind>, val mixes: List<GeneratedMix>, val shown: Map<String, Map<String, Long>>,
-        val faces: Map<String, SavedFace> = emptyMap())
+        val faces: Map<String, SavedFace> = emptyMap(), val known: Int = 0)
+
+    // known: how many songs the library and the likes had
+    private class Gathered(val input: MixInput, val known: Int)
 
     private companion object {
         const val VERSION = 2
@@ -102,6 +105,7 @@ class MadeForYou(
         const val SEEDS = 6
         const val SKIP_WINDOW = 90 * MixClock.DAY
         const val FACE_DAYS = 14
+        const val KEEP_DAYS = 3
     }
 
     // the row's own few lines, kept apart from the tracks so home has its tiles before those are read
@@ -200,7 +204,7 @@ class MadeForYou(
             val saved = runCatching { file?.takeIf { it.exists() }?.readText()?.let { gson.fromJson(it, Saved::class.java) } }.getOrNull()
             if (saved != null && saved.version == VERSION) cache = Cache(saved.account.orEmpty(), saved.day ?: -1,
                 saved.kinds.orEmpty().mapNotNullTo(HashSet()) { name -> MixKind.entries.firstOrNull { it.name == name } },
-                saved.mixes.orEmpty().mapNotNull { restore(it) }, saved.shown.orEmpty(), saved.faces.orEmpty())
+                saved.mixes.orEmpty().mapNotNull { restore(it) }, saved.shown.orEmpty(), saved.faces.orEmpty(), saved.known ?: 0)
             // a cache from before the tiles had their own file
             cache?.takeIf { tiles?.exists() == false }?.let { runCatching { writeTiles(it) } }
         }
@@ -227,7 +231,7 @@ class MadeForYou(
         val target = file ?: return@withContext
         runCatching {
             target.parentFile?.mkdirs()
-            persistBackupFileAtomically(target, gson.toJson(Saved(VERSION, c.account, c.day, c.kinds.map { it.name }, saved(c, tracks = true), c.shown, c.faces)).toByteArray())
+            persistBackupFileAtomically(target, gson.toJson(Saved(VERSION, c.account, c.day, c.kinds.map { it.name }, saved(c, tracks = true), c.shown, c.faces, c.known)).toByteArray())
             writeTiles(c)
         }
     }
@@ -267,13 +271,16 @@ class MadeForYou(
         val clock = clock()
         val current = cache?.takeIf { it.account == key }
         val started = System.currentTimeMillis()
-        val input = try { gather(kinds, clock, current?.shown.orEmpty()) } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
-        if (input == null) { attempted = attempt to now(); return@withLock }
+        // compared with the last few days only: a library that stays small is simply that small
+        val usual = current?.takeIf { clock.day - it.day in 0..KEEP_DAYS }?.known ?: 0
+        val gathered = try { gather(kinds, clock, current?.shown.orEmpty(), usual) } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
+        if (gathered == null) { attempted = attempt to now(); return@withLock }
+        val input = gathered.input
         val prepared = withContext(Dispatchers.Default) { MixBuilder.prepare(input) }
         val stations = stations(prepared.stationSeeds)
         val (built, faces) = pictured(withContext(Dispatchers.Default) { prepared.build(stations) }, cache?.faces.orEmpty(), clock.day)
         if (key != key()) return@withLock
-        val next = Cache(key, clock.day, kinds, built, remember(current?.shown.orEmpty(), built, clock.day), faces)
+        val next = Cache(key, clock.day, kinds, built, remember(current?.shown.orEmpty(), built, clock.day), faces, gathered.known)
         cache = next
         publish()
         save(next)
@@ -355,13 +362,15 @@ class MadeForYou(
         } catch (e: CancellationException) { throw e } catch (_: Exception) { default } finally { if (!work.isCompleted) work.cancel() }
     }
 
-    private suspend fun gather(kinds: Set<MixKind>, clock: MixClock, shown: Map<String, Map<String, Long>>): MixInput? = coroutineScope {
+    private suspend fun gather(kinds: Set<MixKind>, clock: MixClock, shown: Map<String, Map<String, Long>>, usual: Int): Gathered? = coroutineScope {
         val events = withContext(Dispatchers.IO) { history.snapshot() }
-        val library = async { quietly(30_000, emptyList()) { repository.librarySongs(5000) } }
+        val library = async { quietly(120_000, emptyList()) { repository.librarySongs(5000) } }
         val liked = quietly(120_000, emptyList()) { repository.starredSongs() }
         val known = LinkedHashMap<String, Song>()
         for (s in liked + library.await()) if (s.id.isNotEmpty()) known.putIfAbsent(s.id, s)
-        if (known.isEmpty()) return@coroutineScope null
+        // a source that is slow or out of reach leaves only a part of the library, and the earlier mixes are better than mixes of that part
+        val count = known.size
+        if (count == 0 || count * 2 < usual) return@coroutineScope null
         val extraSkips = quietly(10_000, emptyMap()) { skips(clock.now - SKIP_WINDOW) }
         val taste = withContext(Dispatchers.Default) { MixTaste(events, clock, extraSkips) }
         val byKey = withContext(Dispatchers.Default) { known.values.associateByTo(HashMap()) { mixTrackKey(it) } }
@@ -374,8 +383,8 @@ class MadeForYou(
         val replayed = top.filter { (taste.plays[it] ?: 0) >= 2 }.mapNotNull { byKey[it] }
         val candidates = if (MixKind.DISCOVER in kinds && !repository.isOffline) discoveries(replayed, liked, clock) else emptyList()
         val analyzed = quietly(10_000, emptyMap()) { vectors() }
-        MixInput(events, clock, known.values.toList(), liked.mapTo(HashSet()) { it.id }, candidates, analyzed, extraSkips, shown,
-            repository::isHidden, kinds, seed).also { it.taste = taste }
+        Gathered(MixInput(events, clock, known.values.toList(), liked.mapTo(HashSet()) { it.id }, candidates, analyzed, extraSkips, shown,
+            repository::isHidden, kinds, seed).also { it.taste = taste }, count)
     }
 
     private suspend fun discoveries(replayed: List<Song>, liked: List<Song>, clock: MixClock): List<Song> = coroutineScope {
