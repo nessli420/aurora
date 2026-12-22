@@ -77,7 +77,7 @@ fun ExtensionsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onRack: 
                         if (entry.enabled) {
                             if ("metadata" in capabilities) Text(appString(R.string.text_receives_title_artist_and_album_when_you_request_a_tag_lookup_dd0b6a), style = MaterialTheme.typography.bodySmall)
                             entry.manifest?.settings?.forEach { field ->
-                                var value by remember(entry.component, field.id, entry.grant?.settings) {
+                                var value by remember(entry.component, field.id, entry.grant?.settings?.get(field.id)) {
                                     mutableStateOf((entry.grant?.settings?.get(field.id) ?: field.default).toString())
                                 }
                                 OutlinedTextField(value, { value = it }, label = { Text(field.label) }, singleLine = true,
