@@ -245,7 +245,10 @@ class FolderLibrary(
         fun realPath(root: Path): Path = try { root.toRealPath() } catch (_: IOException) { root }
         plain.forEach { walk(it, realPath(it)) }
         linked.associateWithTo(links, ::realPath)
-        while (links.isNotEmpty()) links.pollFirstEntry().let { walk(it.key, it.value) }
+        while (links.isNotEmpty()) links.pollFirstEntry().let { (place, target) ->
+            // the drive behind it can be away too, see isThere
+            if (target.toFile().list()?.isEmpty() == true) out.unread += place.toString() else walk(place, target)
+        }
         return out
     }
 

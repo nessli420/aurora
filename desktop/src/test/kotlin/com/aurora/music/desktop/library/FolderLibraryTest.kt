@@ -344,6 +344,13 @@ class FolderLibraryTest {
         assertTrue(elsewhere.renameTo(File(temp.root, "Elsewhere-away")))
         library.refresh()
         assertEquals(5, library.songs.size)
+        assertTrue(elsewhere.mkdir())
+        library.refresh()
+        assertEquals(5, library.songs.size)
+
+        File(elsewhere, "notes.txt").writeText("the drive is there, the song is gone")
+        library.refresh()
+        assertEquals(4, library.songs.size)
     }
 
     private fun link(at: File, to: File) =
