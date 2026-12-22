@@ -216,9 +216,10 @@ internal class FfmpegInput(source: String, http: HttpOptions, val interrupt: Ato
     }
 
     // a bare aac file or an old mp3 doesn't say how long it is, and a guess from its first seconds can be minutes off,
-    // so its packets are counted. A constant bit rate shows in packets of one size and needs no counting
+    // so its packets are counted. A constant bit rate shows in packets of one size and needs no counting, and a slow drive
+    // must not hold the song up
     private fun countedMs(): Long? {
-        if (avio_size(format.pb()) > COUNTED_BYTES) return null
+        val started = System.nanoTime()
         val packet = av_packet_alloc()
         var ticks = 0L
         var packets = 0
@@ -238,7 +239,7 @@ internal class FfmpegInput(source: String, http: HttpOptions, val interrupt: Ato
                     packets++
                 }
                 av_packet_unref(packet)
-                if (packets == CONSTANT_PACKETS && largest - smallest <= 1) {
+                if (packets == CONSTANT_PACKETS && largest - smallest <= 1 || System.nanoTime() - started > COUNTING_NANOS) {
                     ticks = 0
                     break
                 }
@@ -391,8 +392,8 @@ internal fun parseTags(all: Map<String, String>): AudioTags {
 
 private const val SEGMENT_READ_NANOS = 20_000_000_000L
 private const val MP3_TIME_BASE = 14_112_000
-private const val COUNTED_BYTES = 100L shl 20
 private const val CONSTANT_PACKETS = 200
+private const val COUNTING_NANOS = 1_000_000_000L
 
 // these open other files and addresses that are named inside, whatever the file itself is called; one that a stranger made
 // must not send ffmpeg anywhere
