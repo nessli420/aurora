@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 // the hearts: a song is liked when its own source likes it or any other active account likes the same recording
@@ -252,19 +254,23 @@ class Likes(
         scope.launch(start = CoroutineStart.UNDISPATCHED) { change(id, liked, report, call) }
     }
 
+    // a like can wait for its song to be looked up, and an unlike sent meanwhile would be overtaken by it
+    private val turns = HashMap<String, Mutex>()
+
     private suspend fun change(id: String, liked: Boolean, report: Boolean = true, call: suspend () -> Boolean) {
         serverLikedIds = if (liked) serverLikedIds + id else serverLikedIds - id
         edits++
         inFlight += id
         publish()
         attempt(Unit) { repository.markDownloadsLiked(listOf(id), liked) }
-        val ok = attempt(false) { call() }
+        val ok = attempt(false) { turns.getOrPut(id) { Mutex() }.withLock { call() } }
         if (!ok && (id in serverLikedIds) == liked) {
             serverLikedIds = if (liked) serverLikedIds - id else serverLikedIds + id
             attempt(Unit) { repository.markDownloadsLiked(listOf(id), !liked) }
         }
         edits++
         inFlight -= id
+        if (id !in inFlight) turns -= id
         publish()
         if (!ok && report) _failures.tryEmit(Unit)
     }

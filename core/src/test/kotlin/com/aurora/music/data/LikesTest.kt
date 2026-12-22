@@ -31,6 +31,8 @@ class LikesTest {
         val calls = mutableListOf<String>()
         var refuse = false
         @Volatile var down = false
+        // a like waits for this, like one that looks its song up first
+        var lookup: CompletableDeferred<Unit>? = null
         override suspend fun ping() = true
         override suspend fun home() = HomeData()
         override suspend fun allAlbums() = emptyList<Album>()
@@ -52,6 +54,7 @@ class LikesTest {
         override suspend fun deletePlaylist(id: String) = false
         override suspend fun setStarred(id: String, starred: Boolean, kind: String): Boolean {
             calls += "${if (starred) "like" else "unlike"} $id"
+            if (starred) lookup?.await()
             if (refuse) return false
             if (starred) liked += id else liked -= id
             return true
@@ -195,6 +198,26 @@ class LikesTest {
         navidrome.liked += "n2"
         loaded(navidrome, spotify)
         assertEquals(listOf("Navidrome" to 1, "Spotify" to 1), likes.likedSources().map { it.label to it.count })
+    }
+
+    @Test fun aSecondTapWaitsForTheFirstToBeStored() = test {
+        spotify.liked.clear()
+        navidrome.liked += "n2"
+        loaded(navidrome)
+        val lookup = CompletableDeferred<Unit>()
+        navidrome.lookup = lookup
+        likes.toggle(blue)
+        until { "like n1" in navidrome.calls }
+        assertTrue(blue.id in likes.likedIds.value)
+        likes.toggle(blue)
+        assertFalse(blue.id in likes.likedIds.value)
+        delay(50)
+        lookup.complete(Unit)
+        until { "unlike n1" in navidrome.calls }
+        delay(50)
+        assertEquals(listOf("like n1", "unlike n1"), navidrome.calls)
+        assertEquals(setOf("n2"), navidrome.liked)
+        assertFalse(blue.id in likes.likedIds.value)
     }
 
     @Test fun aRefusedLikeOnAnotherAccountIsTakenBack() = test {
