@@ -201,12 +201,13 @@ class SonicEngine(
     suspend fun buildAutoDj(seed: Song, count: Int = 40): List<Song> = withContext(Dispatchers.Default) {
         if (store.snapshot().keys.none { it != seed.id }) return@withContext emptyList()
         val pool = decodable()
-        val byId = pool.associateBy { it.id }
+        val byId = (listOf(seed) + pool).associateBy { it.id }
         var seedVec = store.get(seed.id)
         if (seedVec == null) {
             seedVec = analyzer.analyze(account(), seed) { }.sonic.toFloatArray()
         }
-        val vectors = store.snapshot().filterKeys { it in byId }
+        // the set starts with the seed, also when it is not in the library
+        val vectors = store.snapshot().filterKeys { it in byId } + (seed.id to seedVec)
         if (vectors.size < 2) return@withContext emptyList()
 
         val dims = SonicFeatures.DIMS

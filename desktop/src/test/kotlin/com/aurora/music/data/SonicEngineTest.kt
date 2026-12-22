@@ -78,4 +78,12 @@ class SonicEngineTest {
         finished(scanning) { scanning.scan() }
         assertEquals(listOf("a", "b", "c"), asked.toList())
     }
+
+    @Test fun autoDjStartsFromASongThatIsNotInTheLibrary() = runBlocking {
+        val library = listOf("a", "b", "c").map(::song)
+        val found = song("found")
+        val set = SonicEngine(stored(library + found), { library }, { "acct" }, analyzer()).buildAutoDj(found).map { it.id }
+        assertEquals("found", set.first())
+        assertEquals(setOf("found", "a", "b", "c"), set.toSet())
+    }
 }
