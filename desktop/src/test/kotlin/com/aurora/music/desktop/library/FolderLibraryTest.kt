@@ -300,6 +300,46 @@ class FolderLibraryTest {
         }
     }
 
+    @Test fun linkedFoldersAreReadLikeAnyOther() = runBlocking {
+        val elsewhere = temp.newFolder("Elsewhere")
+        File(elsewhere, "Far Away/far.wav").apply { parentFile.mkdirs(); writeBytes(wav(seconds = 1)) }
+        val linked = File(temp.root, "Linked")
+        link(linked, music)
+        link(File(music, "Another Disk"), elsewhere)
+        val library = library(linked)
+        library.ensureLoaded()
+        assertEquals(setOf("Aurora Artist/Aurora Album/01 gapless ü.mp3", "Low Bits/02 a.flac", "Low Bits/01 b.flac", "Loose/untagged.wav",
+            "Another Disk/Far Away/far.wav"), library.songs.map { File(it.path).relativeTo(linked).invariantSeparatorsPath }.toSet())
+    }
+
+    @Test fun linksToWhatIsThereAnywayAddNothing() = runBlocking {
+        val library = library(music)
+        library.ensureLoaded()
+        val ids = library.songs.map { it.id }.toSet()
+        link(File(music, "Back Up"), music)
+        link(File(music, "Aurora Artist/Further Up"), temp.root)
+        link(File(music, "A Favourite"), File(music, "Low Bits"))
+        library.refresh()
+        assertEquals(ids, library.songs.map { it.id }.toSet())
+        assertEquals(4, library.songs.size)
+        assertEquals(1, library.revision.value)
+    }
+
+    @Test fun aLinkThatLeadsNowhereKeepsItsTracks() = runBlocking {
+        val elsewhere = temp.newFolder("Elsewhere")
+        File(elsewhere, "far.wav").writeBytes(wav(seconds = 1))
+        link(File(music, "Another Disk"), elsewhere)
+        val library = library(music)
+        library.ensureLoaded()
+        assertEquals(5, library.songs.size)
+        assertTrue(elsewhere.renameTo(File(temp.root, "Elsewhere-away")))
+        library.refresh()
+        assertEquals(5, library.songs.size)
+    }
+
+    private fun link(at: File, to: File) =
+        assumeTrue("this computer doesn't allow links", runCatching { Files.createSymbolicLink(at.toPath(), to.toPath()) }.isSuccess)
+
     // a network drive that is switched off can take very long to answer
     @Test fun theCallersThreadNeverWaitsForAFolder() = runBlocking {
         val asked = CopyOnWriteArraySet<String>()

@@ -37,6 +37,7 @@ import java.nio.file.attribute.BasicFileAttributes
 import java.security.MessageDigest
 import java.util.HexFormat
 import java.util.Locale
+import java.util.TreeMap
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
@@ -142,13 +143,11 @@ class FolderLibrary(
         try {
             val (available, missing) = roots.partition { isThere(it, previous) }
             val files = audioFiles(available)
-            val songs = files.songs.distinctBy { key(it.first.path) }
-            val foundCues = files.sheets.distinctBy { key(it.path) }
-                .mapNotNull { file -> runCatching { IndexedCue(file.path, CueSheets.decode(file.readBytes())) }.getOrNull() }
-            _scan.value = LibraryScan(true, 0, songs.size)
+            val foundCues = files.sheets.mapNotNull { file -> runCatching { IndexedCue(file.path, CueSheets.decode(file.readBytes())) }.getOrNull() }
+            _scan.value = LibraryScan(true, 0, files.songs.size)
             val present = covers.list()?.toHashSet().orEmpty()
             val found = coroutineScope {
-                songs.map { (file, attributes) ->
+                files.songs.map { (file, attributes) ->
                     async(prober) {
                         entry(file, attributes, known[key(file.path)], present).also { _scan.update { it.copy(scanned = it.scanned + 1) } }
                     }
@@ -184,27 +183,54 @@ class FolderLibrary(
         val unread = ArrayList<String>()
     }
 
+    // a link's songs are listed under the link. links come after everything else and no folder is read twice, so a song that a link leads to as
+    // well keeps its place, and a link back up is left out
     private fun audioFiles(roots: List<String>): AudioFiles {
         val out = AudioFiles()
-        for (root in roots) Files.walkFileTree(Path.of(root), object : SimpleFileVisitor<Path>() {
-            override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
-                val name = file.fileName.toString()
-                if (attrs.isRegularFile && !name.startsWith("._") && name.substringAfterLast('.', "").lowercase(Locale.ROOT) in EXTENSIONS) {
-                    out.songs += file.toFile() to attrs
-                } else if (attrs.isRegularFile && CueSheets.isCue(name) && attrs.size() in 1..MAX_CUE_BYTES) out.sheets += file.toFile()
-                return FileVisitResult.CONTINUE
-            }
+        val read = HashSet<Path>()
+        val links = TreeMap<Path, Path>()
 
-            override fun visitFileFailed(file: Path, exc: IOException): FileVisitResult {
-                out.unread += file.toString()
-                return FileVisitResult.CONTINUE
-            }
+        fun walk(start: Path, target: Path) {
+            if (generateSequence(target) { it.parent }.any(read::contains)) return
+            read.add(target)
+            val from = if (Files.isSymbolicLink(start)) target else start
+            Files.walkFileTree(from, object : SimpleFileVisitor<Path>() {
+                fun shown(path: Path): Path = start.resolve(from.relativize(path))
+                fun real(path: Path): Path = target.resolve(from.relativize(path))
 
-            override fun postVisitDirectory(dir: Path, exc: IOException?): FileVisitResult {
-                if (exc != null) out.unread += dir.toString()
-                return FileVisitResult.CONTINUE
-            }
-        })
+                override fun preVisitDirectory(dir: Path, attrs: BasicFileAttributes): FileVisitResult =
+                    if (dir != from && real(dir) in read) FileVisitResult.SKIP_SUBTREE else FileVisitResult.CONTINUE
+
+                override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
+                    val place = shown(file)
+                    val name = place.fileName.toString()
+                    if (attrs.isSymbolicLink) {
+                        val to = try { file.toRealPath() } catch (_: IOException) { null }
+                        if (to == null) out.unread += place.toString() else if (!real(file).startsWith(to)) links[place] = to
+                    } else if (attrs.isRegularFile && (file == from || real(file) !in read)) {
+                        if (!name.startsWith("._") && name.substringAfterLast('.', "").lowercase(Locale.ROOT) in EXTENSIONS) out.songs += place.toFile() to attrs
+                        else if (CueSheets.isCue(name) && attrs.size() in 1..MAX_CUE_BYTES) out.sheets += place.toFile()
+                    }
+                    return FileVisitResult.CONTINUE
+                }
+
+                override fun visitFileFailed(file: Path, exc: IOException): FileVisitResult {
+                    out.unread += shown(file).toString()
+                    return FileVisitResult.CONTINUE
+                }
+
+                override fun postVisitDirectory(dir: Path, exc: IOException?): FileVisitResult {
+                    if (exc != null) out.unread += shown(dir).toString()
+                    return FileVisitResult.CONTINUE
+                }
+            })
+        }
+
+        val (linked, plain) = roots.map { Path.of(it) }.partition(Files::isSymbolicLink)
+        fun realPath(root: Path): Path = try { root.toRealPath() } catch (_: IOException) { root }
+        plain.forEach { walk(it, realPath(it)) }
+        linked.associateWithTo(links, ::realPath)
+        while (links.isNotEmpty()) links.pollFirstEntry().let { walk(it.key, it.value) }
         return out
     }
 
