@@ -38,6 +38,7 @@ fun EngineState.signalPath(report: DspChainReport?, before: PcmLevels?, after: P
         out.fallbackReason,
         processing.rateFallbackReason,
         report?.measuredRoomFailure?.let { "The measured room could not be prepared, the modelled one plays instead. $it" },
+        report?.convolutionUnavailableReason,
         if (out.exclusive) "Driver and DAC behavior beyond the exclusive ${outputApi(true)} stream are not verified"
         else if (HostPlatform.isWindows) "Windows mixes shared-mode audio in 32-bit float; system volume, effects and other streams are not observed"
         else "The system sound server mixes shared-mode audio; system volume, effects and other streams are not observed",
@@ -45,7 +46,9 @@ fun EngineState.signalPath(report: DspChainReport?, before: PcmLevels?, after: P
     val reasons = (modified + unknown).distinct()
     val preserved = modified.isEmpty() && processing.bitPerfect
     val processingDetail = buildList {
-        add(if (processing.dspActive) processing.dspDescription.ifBlank { "Custom DSP" } else "No active Aurora sample-processing node")
+        // a stage that can't run is named even when nothing else changes the samples
+        add(if (processing.dspActive || "(unavailable: " in processing.dspDescription) processing.dspDescription.ifBlank { "Custom DSP" }
+            else "No active Aurora sample-processing node")
         if (processing.gainApplied) add("Gain applied after processing")
         if (crossfading) add("Two decks are crossfading")
     }.joinToString(". ")

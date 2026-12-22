@@ -1,15 +1,24 @@
 package com.aurora.music.desktop.audio
 
 import com.aurora.music.data.Preservation
+import com.aurora.music.data.ProcessingRack
+import com.aurora.music.data.ProcessingRackNode
+import com.aurora.music.data.RackMultiband
+import com.aurora.music.data.RackNodeKind
+import com.aurora.music.data.SignalPath
 import com.aurora.music.desktop.audio.decode.SampleKind
 import com.aurora.music.desktop.audio.decode.SourceSampleFormat
 import com.aurora.music.desktop.audio.decode.StreamInfo
 import com.aurora.music.desktop.natives.OutputEncoding
 import com.aurora.music.model.Song
 import com.aurora.music.playback.ConvolutionPreparationState
+import com.aurora.music.playback.PrecisionBlockProcessor
+import com.aurora.music.playback.chain.ChainFormat
+import com.aurora.music.playback.chain.DspChain
 import com.aurora.music.playback.chain.DspChainReport
 import org.junit.Assert.*
 import org.junit.Test
+import java.util.UUID
 
 class EngineSignalPathTest {
     private val entry = QueueEntry(1, Song("a", "A", "Artist", "Album", "", 180))
@@ -56,6 +65,28 @@ class EngineSignalPathTest {
         fun reasons(failure: String?) = state(output).signalPath(report.copy(measuredRoomFailure = failure), null, null, emptyList()).reasons
         assertTrue(reasons(null).none { "measured room" in it })
         assertTrue("The measured room could not be prepared, the modelled one plays instead. Not enough memory" in reasons("Not enough memory"))
+    }
+
+    @Test fun aStageThatCannotRunIsNamedEvenWhenNothingElseChangesTheSamples() {
+        fun path(node: ProcessingRackNode): SignalPath {
+            val engine = PrecisionBlockProcessor()
+            val chain = DspChain(engine)
+            engine.updateRack(ProcessingRack(enabled = true, nodes = listOf(node)))
+            chain.configure(ChainFormat(22_050, 22_050))
+            repeat(500) { if (engine.preparationState == ConvolutionPreparationState.PREPARING) Thread.sleep(10) }
+            chain.queueInput(DoubleArray(1024), 0, 512)
+            val report = chain.report()
+            assertFalse(report.processingChangesSamples)
+            return state(OutputInfo(null, "Speakers", false, 22_050, OutputEncoding.F32, true), ProcessingFacts(dspDescription = report.description))
+                .signalPath(report, null, null, emptyList())
+        }
+        fun node(kind: RackNodeKind) = ProcessingRackNode(UUID.randomUUID().toString(), "Stage", kind)
+        val tooHigh = path(node(RackNodeKind.MULTIBAND).copy(multiband = RackMultiband(highHz = 12_000.0)))
+        assertEquals("MULTIBAND (unavailable: above half the sample rate)", tooHigh.processing.detail)
+        val missing = path(node(RackNodeKind.CONVOLUTION).copy(impulseId = UUID.randomUUID().toString()))
+        assertEquals("CONVOLUTION (unavailable: no impulse response)", missing.processing.detail)
+        assertEquals("An impulse response is unavailable; its stage is bypassed", missing.note)
+        assertEquals("No active Aurora sample-processing node", path(node(RackNodeKind.GAIN).copy(bypass = true)).processing.detail)
     }
 
     @Test fun idleEngineHasNoActivePath() {
