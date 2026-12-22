@@ -119,7 +119,8 @@ class MediaSearchIntentDeviceTest {
         val until = SystemClock.elapsedRealtime() + 800
         while (SystemClock.elapsedRealtime() < until) {
             fixture.main {
-                assertEquals(listOf(id), (0 until controller.mediaItemCount).map { controller.getMediaItemAt(it).mediaId })
+                // autoplay may add songs of the open library after it
+                assertEquals(listOf(id), (0 until controller.mediaItemCount).map { controller.getMediaItemAt(it).mediaId }.filter { it.startsWith("search-intent:") })
                 assertFalse(controller.playWhenReady)
             }
             SystemClock.sleep(40)
