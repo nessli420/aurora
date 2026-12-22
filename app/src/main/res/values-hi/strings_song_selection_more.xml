@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="selection_remove_copies">"जो ट्रैक प्लेलिस्ट में एक से ज़्यादा बार है, उसकी हर कॉपी इसमें शामिल है।"</string>
+    <string name="selection_links_copied">"कॉपी किए गए लिंक: %1$s"</string>
+    <string name="selection_load_failed">"पूरी सूची लोड नहीं हो सकी। सिर्फ़ अब तक लोड हुए ट्रैक चुने गए हैं।"</string>
+    <string name="selection_downloads_removed">"हटाए गए डाउनलोड: %1$d"</string>
+</resources>

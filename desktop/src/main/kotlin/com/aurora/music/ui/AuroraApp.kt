@@ -403,6 +403,9 @@ private fun Shell(
             snackbarHostState.showSnackbar(message, duration = SnackbarDuration.Short)
         }
     }
+    fun copyText(text: String) {
+        runCatching { java.awt.Toolkit.getDefaultToolkit().systemClipboard.setContents(java.awt.datatransfer.StringSelection(text), null) }
+    }
     var playlistsVersion by remember { mutableStateOf(0) }
     val selection = remember(container, player) {
         com.aurora.music.ui.playlist.SelectionController(com.aurora.music.ui.playlist.SongSelecting(), com.aurora.music.ui.playlist.SelectionActions(
@@ -410,6 +413,7 @@ private fun Shell(
             addToQueue = { player.addToQueue(it); confirm(appString(R.string.text_added_to_queue_88e96c, com.aurora.music.localization.appPlural(R.plurals.track_count, it.size))) },
             editor = repository::playlistEditor,
             message = { confirm(it); playlistsVersion++ },
+            offers = com.aurora.music.ui.playlist.selectionOffers(repository, container.downloadManager, scope, ::copyText, ::confirm),
         ))
     }
     val previews = remember(container, player) {
@@ -1129,7 +1133,7 @@ private fun Shell(
                 linksSongs = { container.repository.linksSongs },
                 links = container.repository::songLinks,
                 copyLink = { link ->
-                    runCatching { java.awt.Toolkit.getDefaultToolkit().systemClipboard.setContents(java.awt.datatransfer.StringSelection(link.url), null) }
+                    copyText(link.url)
                     confirm(appString(R.string.song_link_copied, link.label))
                 },
             )

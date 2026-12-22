@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,6 +17,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerKeyboardModifiers
 import androidx.compose.ui.unit.dp
+import com.aurora.music.R
 import com.aurora.music.data.MediaBackend
 import com.aurora.music.data.MusicRepository
 import com.aurora.music.data.PlaylistSuggestions
@@ -56,7 +60,12 @@ class SongSelectingTest {
     private val queued = mutableListOf<List<String>>()
     private var shown by mutableStateOf(songs)
     private var open by mutableStateOf(true)
-    private val controller = SelectionController(SongSelecting(), SelectionActions(playNext = {}, addToQueue = { queued += it.ids() }, editor = { repository.playlistEditor(it) }, message = { said += it }))
+    private val offered = mutableListOf<Pair<List<String>, Int>>()
+    // one that every second song has in its own menu, and one that is asked about
+    private val offer = SelectionOffer(Icons.Filled.Download, R.string.text_download_a479c9, { it.id in setOf("s0", "s2", "s4") }) { songs, picked -> offered += songs.ids() to picked }
+    private val askedOffer = SelectionOffer(Icons.Filled.DownloadDone, R.string.text_remove_downloads_cbe8be, { it.id == "s1" }, asks = true) { songs, picked -> offered += songs.ids() to picked }
+    private val controller = SelectionController(SongSelecting(), SelectionActions(playNext = {}, addToQueue = { queued += it.ids() }, editor = { repository.playlistEditor(it) }, message = { said += it },
+        offers = listOf(offer, askedOffer)))
     private val said = mutableListOf<String>()
     private val written = mutableListOf<Pair<Any?, Any?>>()
     private val account = Proxy.newProxyInstance(MediaBackend::class.java.classLoader, arrayOf(MediaBackend::class.java)) { _, method, args ->
@@ -165,6 +174,25 @@ class SongSelectingTest {
             scene.row(4, shift)
             assertEquals(listOf("s1", "s2", "s3"), picked())
         }
+    }
+
+    @Test fun whatASongHasInItsOwnMenuWorksForSeveral() = page { scene ->
+        scene.row(3, ctrl)
+        assertTrue("not a song that can be downloaded", controller.offers().isEmpty())
+        scene.row(2); scene.row(0)
+        assertEquals(listOf(offer), controller.offers())
+        controller.take(offer)
+        assertEquals("in the order of the list, without the one that can't be", listOf(listOf("s0", "s2") to 3), offered)
+        assertFalse(controller.selecting.active)
+        scene.row(1, ctrl); scene.row(0)
+        assertEquals(listOf(offer, askedOffer), controller.offers())
+        controller.take(askedOffer)
+        scene.settle(500).save(label, "confirm-downloads").close()
+        assertEquals(1, offered.size)
+        assertTrue("still picked while asking", controller.selecting.active)
+        controller.confirmRemove()
+        assertEquals(listOf("s1") to 2, offered.last())
+        assertFalse(controller.selecting.active)
     }
 
     @Test fun aNarrowWindowKeepsTheMainActionsAsIcons() = page(400) { scene ->

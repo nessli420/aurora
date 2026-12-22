@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="selection_remove_copies">"\u2067يشمل ذلك كل نسخة من مقطع موجود أكثر من مرة في قائمة التشغيل.\u2069"</string>
+    <string name="selection_links_copied">"\u2067الروابط المنسوخة: %1$s\u2069"</string>
+    <string name="selection_load_failed">"\u2067تعذّر تحميل القائمة كاملة. تم تحديد المقاطع المحمّلة حتى الآن فقط.\u2069"</string>
+    <string name="selection_downloads_removed">"\u2067التنزيلات التي أُزيلت: %1$d\u2069"</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="selection_remove_copies">"\u2067جو ٹریک پلے لسٹ میں ایک سے زیادہ بار ہے، اس کی ہر کاپی اس میں شامل ہے۔\u2069"</string>
+    <string name="selection_links_copied">"\u2067کاپی کیے گئے لنک: %1$s\u2069"</string>
+    <string name="selection_load_failed">"\u2067پوری فہرست لوڈ نہیں ہو سکی۔ صرف اب تک لوڈ ہوئے ٹریکس منتخب ہیں۔\u2069"</string>
+    <string name="selection_downloads_removed">"\u2067ہٹائے گئے ڈاؤن لوڈز: %1$d\u2069"</string>
+</resources>

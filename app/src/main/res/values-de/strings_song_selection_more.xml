@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="selection_remove_copies">"Dazu gehört jede Kopie eines Titels, der mehrmals in der Playlist steht."</string>
+    <string name="selection_links_copied">"Links kopiert: %1$s"</string>
+    <string name="selection_load_failed">"Die Liste konnte nicht vollständig geladen werden. Nur die bisher geladenen Titel sind ausgewählt."</string>
+    <string name="selection_downloads_removed">"Downloads entfernt: %1$d"</string>
+</resources>

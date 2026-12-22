@@ -2,6 +2,9 @@ package com.aurora.music.ui.playlist
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
@@ -38,7 +41,10 @@ class SelectionBarTest {
         songs = this@SelectionBarTest.songs
         remove = { done += "remove ${it.ids()}" }
     }
-    private val controller = SelectionController(SongSelecting(), SelectionActions({ done += "next ${it.ids()}" }, { done += "queue ${it.ids()}" }, { null }, {}))
+    private val controller = SelectionController(SongSelecting(), SelectionActions({ done += "next ${it.ids()}" }, { done += "queue ${it.ids()}" }, { null }, {}, listOf(
+        SelectionOffer(Icons.Filled.Download, R.string.text_download_a479c9, { it.id == "s1" || it.id == "s2" }) { songs, _ -> done += "download ${songs.ids()}" },
+        SelectionOffer(Icons.Filled.DownloadDone, R.string.text_remove_downloads_cbe8be, { it.id == "s0" }, asks = true) { songs, _ -> done += "undownload ${songs.ids()}" },
+    )))
 
     @After fun reset() = AppStrings.setLocale("")
 
@@ -81,5 +87,24 @@ class SelectionBarTest {
                 } else if (tag == "en") assertTrue("$width", width > 800)
             }
         }
+    }
+
+    @Test fun downloadsAreBehindTheThreeDots() = bar(924f) {
+        onNodeWithContentDescription("More").performClick()
+        onNodeWithText("Download").performClick()
+        assertEquals(listOf("download s1s2"), done)
+        assertFalse(controller.selecting.active)
+        songs.forEach { controller.selecting.toggle(list, it) }
+        waitForIdle()
+        onNodeWithContentDescription("More").performClick()
+        onNodeWithText("Remove Downloads").performClick()
+        assertEquals("asked about first", 1, done.size)
+        onNodeWithText("1 track").assertIsDisplayed()
+        onNodeWithText("Remove").performClick()
+        assertEquals("undownload s0", done.last())
+        // nothing more to offer for a song that has neither
+        controller.selecting.toggle(list, songs[0].copy(id = "other"))
+        waitForIdle()
+        onNodeWithContentDescription("More").assertDoesNotExist()
     }
 }

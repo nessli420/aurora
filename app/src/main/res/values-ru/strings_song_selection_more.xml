@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="selection_remove_copies">"Если трек есть в плейлисте несколько раз, это касается всех его копий."</string>
+    <string name="selection_links_copied">"Скопировано ссылок: %1$s"</string>
+    <string name="selection_load_failed">"Не удалось загрузить весь список. Выбраны только уже загруженные треки."</string>
+    <string name="selection_downloads_removed">"Удалено скачанных файлов: %1$d"</string>
+</resources>

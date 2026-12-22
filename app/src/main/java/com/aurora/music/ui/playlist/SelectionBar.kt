@@ -74,7 +74,12 @@ internal class SelectionActions(
 
     val editor: (List<Song>) -> PlaylistSongsEditor?,
     val message: (String) -> Unit,
+    val offers: List<SelectionOffer> = emptyList(),
 )
+
+/** What a song has in its own menu as well; [run] gets the picked songs that [takes] and how many were picked. */
+internal class SelectionOffer(val icon: ImageVector, val label: Int, val takes: (Song) -> Boolean, val asks: Boolean = false,
+                              val run: (songs: List<Song>, picked: Int) -> Unit)
 
 /** What to say once songs were taken out of a playlist. */
 internal fun removedMessage(done: PlaylistWrite, asked: Int): String = when {
@@ -83,7 +88,8 @@ internal fun removedMessage(done: PlaylistWrite, asked: Int): String = when {
     else -> appString(R.string.selection_removed_partly, done.changed, asked)
 }
 
-internal class Removal(val songs: List<Song>, val run: (List<Song>) -> Unit)
+/** Songs to take out of the playlist, or with [offer] their downloads, once that was confirmed. */
+internal class Removal(val songs: List<Song>, val offer: SelectionOffer? = null, val run: () -> Unit)
 
 private class SelectionAction(val icon: ImageVector, val label: Int, val run: () -> Unit)
 
@@ -96,12 +102,25 @@ internal class SelectionController(val selecting: SongSelecting, private val act
     fun addToPlaylist() { adding = selecting.songs }
     fun playNext() = finish(actions.playNext)
     fun addToQueue() = finish(actions.addToQueue)
-    fun remove() { selecting.list?.remove?.let { removing = Removal(selecting.songs, it) } }
+    fun remove() {
+        val run = selecting.list?.remove ?: return
+        val songs = selecting.songs
+        removing = Removal(songs) { run(songs) }
+    }
     fun confirmRemove() {
         val wanted = removing ?: return
         removing = null
         selecting.clear()
-        wanted.run(wanted.songs)
+        wanted.run()
+    }
+
+    /** The ones that at least one of the picked songs has in its own menu. */
+    fun offers(): List<SelectionOffer> = selecting.songs.let { songs -> actions.offers.filter { songs.any(it.takes) } }
+    fun take(offer: SelectionOffer) {
+        val songs = selecting.songs
+        val fitting = songs.filter(offer.takes).ifEmpty { return }
+        if (offer.asks) removing = Removal(fitting, offer = offer) { offer.run(fitting, songs.size) }
+        else finish { offer.run(fitting, songs.size) }
     }
     fun editor(songs: List<Song>) = actions.editor(songs)
     fun added(message: String) { selecting.clear(); actions.message(message) }
@@ -128,13 +147,14 @@ internal fun SelectionBar(controller: SelectionController, modifier: Modifier = 
                 val queue = listOf(SelectionAction(Icons.Filled.QueuePlayNext, R.string.text_play_next_40d33c, controller::playNext),
                     SelectionAction(Icons.AutoMirrored.Filled.QueueMusic, R.string.text_add_to_queue_69b498, controller::addToQueue))
                 val everyAction = listOf(add) + queue + listOfNotNull(remove)
+                val offered = remember(selecting.picks) { controller.offers().isNotEmpty() }
                 val measurer = rememberTextMeasurer()
                 val density = LocalDensity.current
                 fun wide(text: String, style: TextStyle): Dp = with(density) { measurer.measure(text, style, maxLines = 1).size.width.toDp() }
                 val counted = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                 val label = MaterialTheme.typography.labelLarge
                 val (labelled, spelled) = barFit(maxWidth, wide(appString(R.string.selection_count, maxOf(selecting.picks.size, 100)), counted),
-                    everyAction.map { wide(appString(it.label), label) }, icons = if (remove != null) 5 else 4, iconsBesideLabels = 2)
+                    everyAction.map { wide(appString(it.label), label) }, icons = if (remove != null) 5 else 4, iconsBesideLabels = if (offered) 3 else 2)
                 Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                     BarIcon(Icons.Filled.Close, appString(R.string.insights_clear_selection), selecting::clear)
                     val count = appString(R.string.selection_count, selecting.picks.size)
@@ -150,13 +170,14 @@ internal fun SelectionBar(controller: SelectionController, modifier: Modifier = 
                             Spacer(Modifier.width(8.dp))
                             Text(appString(action.label), maxLines = 1)
                         }
-                    } else {
-                        (listOf(add) + listOfNotNull(remove)).forEach { BarIcon(it.icon, appString(it.label), it.run) }
+                    } else (listOf(add) + listOfNotNull(remove)).forEach { BarIcon(it.icon, appString(it.label), it.run) }
+                    if (offered || !labelled) {
                         var more by remember { mutableStateOf(false) }
                         Box {
                             BarIcon(Icons.Filled.MoreVert, appString(R.string.text_more_4bab2d)) { more = true }
                             DropdownMenu(more, { more = false }) {
-                                queue.forEach { SelectionMenuItem(it) { more = false } }
+                                if (!labelled) queue.forEach { SelectionMenuItem(it) { more = false } }
+                                OfferMenuItems(controller) { more = false }
                             }
                         }
                     }
@@ -183,8 +204,10 @@ internal fun SelectionDialogs(controller: SelectionController) {
             containerColor = colors.surfaceContainerHigh,
             titleContentColor = colors.onSurface,
             textContentColor = colors.onSurface,
-            title = { Text(appString(R.string.selection_remove_title, appPlural(R.plurals.track_count, removal.songs.size))) },
-            text = { Text(appString(R.string.selection_remove_body)) },
+            title = {
+                Text(removal.offer?.let { appString(it.label) } ?: appString(R.string.selection_remove_title, appPlural(R.plurals.track_count, removal.songs.size)))
+            },
+            text = { Text(if (removal.offer != null) appPlural(R.plurals.track_count, removal.songs.size) else appString(R.string.selection_remove_body)) },
             confirmButton = {
                 TextButton(onClick = controller::confirmRemove) { Text(appString(R.string.text_remove_e96390), color = colors.error) }
             },
@@ -203,9 +226,16 @@ internal fun SelectionMenuItems(controller: SelectionController, close: () -> Un
     SelectionMenuItem(SelectionAction(Icons.AutoMirrored.Filled.PlaylistAdd, R.string.track_playlists_add, controller::addToPlaylist), close)
     SelectionMenuItem(SelectionAction(Icons.Filled.QueuePlayNext, R.string.text_play_next_40d33c, controller::playNext), close)
     SelectionMenuItem(SelectionAction(Icons.AutoMirrored.Filled.QueueMusic, R.string.text_add_to_queue_69b498, controller::addToQueue), close)
+    OfferMenuItems(controller, close)
     if (controller.removable) SelectionMenuItem(SelectionAction(Icons.Filled.PlaylistRemove, R.string.selection_remove, controller::remove), close)
     SelectionMenuItem(SelectionAction(Icons.Filled.Close, R.string.insights_clear_selection, controller.selecting::clear), close)
 }
+
+@Composable
+private fun OfferMenuItems(controller: SelectionController, close: () -> Unit) =
+    remember(controller.selecting.picks) { controller.offers() }.forEach { offer ->
+        SelectionMenuItem(SelectionAction(offer.icon, offer.label) { controller.take(offer) }, close)
+    }
 
 internal val LocalSelectionController = staticCompositionLocalOf<SelectionController?> { null }
 

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="selection_remove_copies">"Dotyczy to każdej kopii utworu, który jest na playliście więcej niż raz."</string>
+    <string name="selection_links_copied">"Skopiowane linki: %1$s"</string>
+    <string name="selection_load_failed">"Nie udało się wczytać całej listy. Zaznaczone są tylko utwory wczytane do tej pory."</string>
+    <string name="selection_downloads_removed">"Usunięte pobrane utwory: %1$d"</string>
+</resources>

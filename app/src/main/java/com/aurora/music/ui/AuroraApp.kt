@@ -297,12 +297,17 @@ fun AuroraApp() {
             snackbarHostState.showSnackbar(message, duration = androidx.compose.material3.SnackbarDuration.Short)
         }
     }
+    fun copyText(label: String, text: String) {
+        (context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager)
+            ?.setPrimaryClip(android.content.ClipData.newPlainText(label, text))
+    }
     val selection = remember(container, playerVM) {
         com.aurora.music.ui.playlist.SelectionController(com.aurora.music.ui.playlist.SongSelecting(), com.aurora.music.ui.playlist.SelectionActions(
             playNext = { playerVM.playNext(it); confirm(appString(R.string.text_playing_next_b23445)) },
             addToQueue = { playerVM.addToQueue(it); confirm(appString(R.string.text_added_to_queue_88e96c, appPlural(R.plurals.track_count, it.size))) },
             editor = container.repository::playlistEditor,
             message = ::confirm,
+            offers = com.aurora.music.ui.playlist.selectionOffers(container.repository, container.downloadManager, scope, { copyText(appString(R.string.song_menu_copy_link), it) }, ::confirm),
         ))
     }
     var matchSong by remember { mutableStateOf<com.aurora.music.model.Song?>(null) }
@@ -1186,8 +1191,7 @@ fun AuroraApp() {
                 copyLink = { link ->
                     // a search field left focused under the menu would take the keyboard back when it closes
                     focusManager.clearFocus()
-                    (context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager)
-                        ?.setPrimaryClip(android.content.ClipData.newPlainText(link.label, link.url))
+                    copyText(link.label, link.url)
                     confirm(appString(R.string.song_link_copied, link.label))
                 },
             )

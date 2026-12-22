@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="selection_remove_copies">"如果一首歌在播放列表中出现多次，每一处都包括在内。"</string>
+    <string name="selection_links_copied">"已复制链接：%1$s"</string>
+    <string name="selection_load_failed">"无法加载整个列表，目前只选中了已加载的歌曲。"</string>
+    <string name="selection_downloads_removed">"已移除下载：%1$d"</string>
+</resources>

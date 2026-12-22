@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="selection_remove_copies">"재생목록에 여러 번 들어 있는 곡은 모두 함께 포함됩니다."</string>
+    <string name="selection_links_copied">"복사한 링크: %1$s"</string>
+    <string name="selection_load_failed">"전체 목록을 불러올 수 없습니다. 지금까지 불러온 곡만 선택되어 있습니다."</string>
+    <string name="selection_downloads_removed">"제거한 다운로드: %1$d"</string>
+</resources>

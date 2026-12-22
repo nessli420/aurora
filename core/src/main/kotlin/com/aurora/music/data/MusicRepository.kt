@@ -252,6 +252,13 @@ class MusicRepository(
         return downloadManager.removeDownload(download)
     }
 
+    /** Removes the downloads of [ids] this library may remove in one go, and says how many went. */
+    fun removeDownloads(ids: Collection<String>): Int {
+        val own = ids.filter(::isDownloaded)
+        downloadManager.removeDownloads(own)
+        return own.size
+    }
+
     fun removeDownloadedCollection(id: String, kind: String): Boolean {
         val collection = downloadManager.collections.value.firstOrNull { it.id == id && it.kind == kind }
             ?.takeIf(::ownsCollection) ?: return false
@@ -393,6 +400,8 @@ class MusicRepository(
         else withContext(mapping) { backend?.sourceCopies(song, playing).orEmpty().map { it.copy(song = artwork(it.song)) } }
     val linksSongs: Boolean get() = !offline && backend?.linksSongs == true
     suspend fun songLinks(song: Song): List<SongLink> = if (!linksSongs) emptyList() else withContext(Dispatchers.IO) { backend?.songLinks(song).orEmpty() }
+    // the link on the song's own source, without looking for the song on the others
+    suspend fun ownLink(song: Song): String? = if (!linksSongs) null else withContext(Dispatchers.IO) { backend?.songLink(song) }
 
     suspend fun searchOwnSource(song: Song, query: String): List<Song> = withContext(mapping) {
         val source = backend?.takeUnless { offline } ?: return@withContext emptyList()

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="selection_remove_copies">"プレイリストに同じ曲が複数ある場合は、そのすべてが対象になります。"</string>
+    <string name="selection_links_copied">"コピーしたリンク：%1$s"</string>
+    <string name="selection_load_failed">"リスト全体を読み込めませんでした。読み込み済みの曲だけが選択されています。"</string>
+    <string name="selection_downloads_removed">"削除したダウンロード：%1$d"</string>
+</resources>

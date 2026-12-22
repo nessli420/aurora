@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="selection_remove_copies">"Ini mencakup semua salinan lagu yang ada lebih dari sekali di playlist."</string>
+    <string name="selection_links_copied">"Tautan disalin: %1$s"</string>
+    <string name="selection_load_failed">"Tidak dapat memuat seluruh daftar. Hanya lagu yang sudah dimuat yang dipilih."</string>
+    <string name="selection_downloads_removed">"Unduhan dihapus: %1$d"</string>
+</resources>

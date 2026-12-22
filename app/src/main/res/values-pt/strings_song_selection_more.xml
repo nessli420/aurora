@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="selection_remove_copies">"Isto inclui todas as cópias de uma música que está mais de uma vez na playlist."</string>
+    <string name="selection_links_copied">"Links copiados: %1$s"</string>
+    <string name="selection_load_failed">"Não foi possível carregar a lista toda. Só estão selecionadas as músicas carregadas até agora."</string>
+    <string name="selection_downloads_removed">"Downloads removidos: %1$d"</string>
+</resources>

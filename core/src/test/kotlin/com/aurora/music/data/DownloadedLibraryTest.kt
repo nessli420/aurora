@@ -108,6 +108,24 @@ class DownloadedLibraryTest {
         assertEquals(1994, repo.search("album record").albums.single().year)
     }
 
+    @Test fun severalDownloadsGoAtOnceButNeverThoseOfAnotherServer() = runBlocking {
+        val dir = folder.newFolder()
+        val session = Session("https://navidrome.example", "listener", "salt", "token")
+        val owner = PlaybackSourceIdentity.fromSession(session, "record")
+        val elsewhere = Session("https://other.example", "listener", "salt", "token")
+        val tracks = listOf("one", "two", "three").map { entry(it, "record", dir, session.server).copy(playbackSource = owner) } +
+            entry("four", "record", dir, elsewhere.server).copy(playbackSource = PlaybackSourceIdentity.fromSession(elsewhere, "record"))
+        File(dir, "index.json").writeText(Gson().toJson(tracks))
+        val manager = DownloadManager(dir, { it }, { null })
+        val backend = SubsonicBackend(SubsonicClient(session), { 0 }, { it })
+        val repo = MusicRepository({ backend }, manager)
+        assertEquals(listOf("one", "two", "three"), tracks.map { it.id }.filter(repo::isDownloaded))
+        assertEquals(2, repo.removeDownloads(listOf("one", "three", "four", "missing")))
+        assertEquals(setOf("two", "four"), manager.downloads.value.keys)
+        assertEquals(listOf(false, true, false, true), tracks.map { File(it.audioPath).exists() })
+        assertEquals(0, repo.removeDownloads(listOf("one", "four")))
+    }
+
     @Test fun individuallyDownloadedSubsonicTracksFollowDiscAndTrackNumbers() = runBlocking {
         MockWebServer().use { server ->
             val trackList = listOf(Triple("Zulu", 1, 1), Triple("Middle", 1, 2), Triple("Alpha", 2, 1))
