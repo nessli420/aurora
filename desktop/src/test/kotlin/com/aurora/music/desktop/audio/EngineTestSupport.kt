@@ -33,7 +33,8 @@ internal class Tracks : AutoCloseable {
 
 internal class EventLog(engine: PlaybackEngine) : AutoCloseable {
     val events = CopyOnWriteArrayList<EngineEvent>()
-    private val job: Job = CoroutineScope(Dispatchers.Default).launch(start = CoroutineStart.UNDISPATCHED) {
+    // written down by the thread that says it, so whoever sees the state that follows finds it in here
+    private val job: Job = CoroutineScope(Dispatchers.Unconfined).launch(start = CoroutineStart.UNDISPATCHED) {
         engine.events.collect { events += it }
     }
 
