@@ -47,7 +47,7 @@ object DjKeywords {
     private val shortDecade = Regex("""\b(?:19)?([5-9])0 ?'?s\b""")
     private val longDecade = Regex("""\b20([0-2])0 ?'?s\b""")
     private val songsCount = Regex("""\b(\d{1,3}) (?:songs?|tracks?|tunes?)\b""")
-    private val hoursCount = Regex("""\b(\d{1,2}(?:\.\d)?) ?(?:hours?|hrs?|h)\b""")
+    private val hoursCount = Regex("""\b(\d{1,2}(?:[.,]\d{1,2})?)[\s-]*(?:hours?|hrs?|h)\b""")
     private val minutesCount = Regex("""\b(\d{1,3}) ?(?:minutes?|mins?)\b""")
     private val like = Regex("""\b(?:like|similar to|sounds like|in the style of|by) ([a-z0-9][a-z0-9 ']{1,40})""")
     private val negators = setOf("no", "without", "not", "except", "skip", "avoid", "less", "minus")
@@ -120,7 +120,8 @@ object DjKeywords {
         }
 
         val count = songsCount.find(text)?.groupValues?.get(1)?.toIntOrNull()
-            ?: hoursCount.find(text)?.groupValues?.get(1)?.toDoubleOrNull()?.let { (it * 15).toInt() }
+            // the cleaned text has lost the point in "1.5 hours"
+            ?: (hoursCount.find(request.lowercase()) ?: hoursCount.find(text))?.groupValues?.get(1)?.replace(',', '.')?.toDoubleOrNull()?.let { (it * 15).toInt() }
             ?: minutesCount.find(text)?.groupValues?.get(1)?.toIntOrNull()?.let { it / 4 }
             ?: when { has(text, "half an hour") -> 8; has(text, "an hour") || has(text, "one hour") -> 15; else -> null }
         if (count != null) { found += "count"; intent = intent.copy(count = count.coerceIn(5, DjIntent.MAX_COUNT)) }

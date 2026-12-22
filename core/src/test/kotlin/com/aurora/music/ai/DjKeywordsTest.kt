@@ -31,6 +31,11 @@ class DjKeywordsTest {
         assertTrue("hip hop" in DjKeywords.parse("20 songs of nineties hip-hop", library).intent.genres)
     }
 
+    @Test fun partsOfAnHourCount() {
+        for ((request, count) in listOf("1.5 hours of rock" to 22, "2,5 hours" to 37, "1.75 hours" to 26, "a 2-hour set" to 30, "2 hours" to 30, "3h of jazz" to 45))
+            assertEquals(request, count, DjKeywords.parse(request, library).intent.count)
+    }
+
     @Test fun libraryArtistsAndOutsideArtistsBecomeSearches() {
         val i = DjKeywords.parse("something like Massive Attack and Portishead", library).intent
         assertEquals(listOf("Massive Attack"), i.artists)
