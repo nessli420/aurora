@@ -1,6 +1,7 @@
 package com.aurora.music.desktop.video
 
 import com.aurora.music.model.Song
+import kotlinx.coroutines.awaitCancellation
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -16,6 +17,8 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import javax.imageio.ImageIO
 
@@ -39,8 +42,8 @@ class CompanionVideoTest {
         }
     }
 
-    private fun video() = CompanionVideo(resolver = { error("resolver") }, canvasFor = { server.url("/clip.gif").toString() }, sourceFor = { error("source") },
-        http = { error("no local copy") }, canvasDir = temp.root)
+    private fun video(canvasFor: suspend (Song) -> String? = { server.url("/clip.gif").toString() }) = CompanionVideo(resolver = { error("resolver") },
+        canvasFor = canvasFor, sourceFor = { error("source") }, http = { error("no local copy") }, canvasDir = temp.root)
 
     private fun await(timeoutMs: Long = 30_000, condition: () -> Boolean): Boolean {
         val deadline = System.currentTimeMillis() + timeoutMs
@@ -59,6 +62,24 @@ class CompanionVideoTest {
         Thread.sleep(300)
         assertEquals(CompanionVideoState(), video.state.value)
         assertEquals(0, unavailable)
+    }
+
+    @Test fun aSongWithoutAClipLeavesTheNextOneAlone() {
+        val loader = CompletableFuture<Thread>()
+        val answer = CountDownLatch(1)
+        val video = video { if (it.id == song.id) { loader.complete(Thread.currentThread()); answer.await(); null } else awaitCancellation() }
+        // nothing gets through while the lock is held, so the song changes exactly while the first one gives up
+        synchronized(video) {
+            video.request(song, wantCanvas = true) { }
+            val thread = loader.get(30, TimeUnit.SECONDS)
+            answer.countDown()
+            assertTrue("it gives up", await { thread.state == Thread.State.BLOCKED })
+            video.clearIfSongChanged("two")
+            video.request(song.copy(id = "two"), wantCanvas = true) { }
+        }
+        Thread.sleep(300)
+        assertTrue("the next one still loads", video.state.value.loading)
+        video.clear()
     }
 
     @Test fun aClipThatCannotBePlayedIsReportedAndClosed() {

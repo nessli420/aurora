@@ -77,16 +77,16 @@ open class CompanionVideo(
             if (wantCanvas) {
                 val url = runCatching { canvasFor(song) }.getOrNull()
                 ensureActive()
-                if (url == null || songId != song.id) { clear(); onUnavailable(); return@launch }
+                if (url == null || songId != song.id) { giveUp(onUnavailable); return@launch }
                 val local = withContext(Dispatchers.IO) { localCopy(url) }
                 ensureActive()
                 start(local, canvas = true, quality = null, onUnavailable)
                 return@launch
             }
-            if (song.artist.isBlank()) { clear(); onUnavailable(); return@launch }
+            if (song.artist.isBlank()) { giveUp(onUnavailable); return@launch }
             val match = withContext(Dispatchers.IO) { resolver().findMusicVideo(song.artist, song.title, song.durationSec) }
             ensureActive()
-            if (match == null || songId != song.id) { clear(); onUnavailable(); return@launch }
+            if (match == null || songId != song.id) { giveUp(onUnavailable); return@launch }
             videoId = match.videoId
             val key = song.id to match.videoId
             synchronized(planCache) { planCache[key] }?.let { plan = it }
@@ -107,7 +107,14 @@ open class CompanionVideo(
     private suspend fun start(url: String, canvas: Boolean, quality: Int?, onUnavailable: () -> Unit) {
         val http = HttpOptions(userAgent = YoutubeResolver.USER_AGENT)
         val player = if (canvas) VideoPlayer(url, http, loop = true) else VideoPlayer(url, http, maxWidth = paintedWidth(quality, largestScreen().width))
-        if (!show(player, quality, canvas)) { clear(); onUnavailable() }
+        if (!show(player, quality, canvas)) giveUp(onUnavailable)
+    }
+
+    // the song can have changed meanwhile, and what the next one asked for stays
+    private suspend fun giveUp(onUnavailable: () -> Unit) {
+        val context = currentCoroutineContext()
+        synchronized(this) { context.ensureActive(); clear() }
+        onUnavailable()
     }
 
     // nobody else knows the player before it is shown, so one that fails or that the song didn't wait for ends here
