@@ -1,6 +1,8 @@
 package com.aurora.music.playback
 
+import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -21,6 +23,17 @@ class YoutubeResolverStoreTest {
         assertEquals("https://v/1", stream?.videoUrl)
         assertEquals(listOf("https://a/1", "https://a/2"), resolver.failover.urls("https://a/1"))
         assertEquals(listOf("https://v/1", "https://a/1"), resolver.failover.urls("https://v/1"))
+    }
+
+    @Test fun aRefusedLinkIsNotHandedOutAgain() {
+        val file = temp.newFile("youtube-streams.json")
+        val later = System.currentTimeMillis() + 3_600_000
+        file.writeText("""[{"key":"dQw4w9WgXcQ:max","videoId":"dQw4w9WgXcQ","audio":["https://a/1","https://a/2"],"expiresAt":$later}]""")
+        val offline = OkHttpClient.Builder().addInterceptor { throw java.io.IOException("offline") }.build()
+        val resolver = YoutubeResolver(offline, file)
+        assertEquals("https://a/1", resolver.resolvePlayback("dQw4w9WgXcQ")?.url)
+        resolver.forget("https://a/1")
+        assertNull(runCatching { resolver.resolvePlayback("dQw4w9WgXcQ") }.getOrNull())
     }
 
     @Test fun aResumedSongContinuesFromAFreshLinkOfTheSameFormat() {

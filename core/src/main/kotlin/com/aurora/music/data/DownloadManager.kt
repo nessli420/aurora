@@ -128,7 +128,8 @@ class DownloadManager(
     private val streamUrlProvider: (String, Int, Boolean) -> String? = { _, _, _ -> null },
     private val downloadBitrateProvider: () -> Int = { 0 },
     private val currentServerIdProvider: () -> String = { "" },
-    private val resolveSentinel: (String) -> String? = { null },
+    // the links of a youtube song, best first; naming one that was refused asks for new ones
+    private val resolveSentinel: (String, String?) -> List<String> = { _, _ -> emptyList() },
     private val playbackSourceProvider: (Song) -> PlaybackSourceIdentity? = { it.playbackSource },
     private val playbackCollectionProvider: (String, String, String) -> PlaybackCollectionIdentity? = { _, _, _ -> null },
     private val copyExtension: ((String, File, (Float) -> Unit) -> Unit)? = null,
@@ -808,18 +809,19 @@ class DownloadManager(
             // resolve aurora-yt sentinel via the songs full sentinel which holds the search query
             val resolvedUrl = request.resolveUrl?.invoke(song.id, request.bitrate, request.bitrate == 0)
                 ?.takeIf { it.isNotBlank() } ?: request.url
-            val audioUrl = if (resolvedUrl.startsWith("aurora-yt://")) {
-                val sentinel = if (song.streamUrl.startsWith("aurora-yt://")) song.streamUrl else resolvedUrl
-                runInterruptible { resolveSentinel(sentinel) } ?: throw RefusedDownloadException("No stream found for this track")
-            } else resolvedUrl
-            overHttp = !request.cached && !request.extension && audioUrl.startsWith("http")
             val progress = progressReporter(song.id, pending)
-            val hls = !request.cached && !request.extension && HlsAudioDownload.isPlaylist(audioUrl)
+            var hls = false
+            fun fetch(link: String) {
+                overHttp = link.startsWith("http")
+                hls = HlsAudioDownload.isPlaylist(link)
+                if (hls) HlsAudioDownload.download(calls, link, audio, File(work, "media"), progress)
+                else downloadTo(link, audio, calls, song = true, progress)
+            }
             runInterruptible {
-                if (hls) HlsAudioDownload.download(calls, audioUrl, audio, File(work, "media"), progress)
-                else if (request.cached) requireNotNull(copyCached) { "Cached audio is unavailable." }(audioUrl, audio, progress)
-                else if (request.extension) requireNotNull(copyExtension) { "Extension downloads are unavailable." }(audioUrl, audio, progress)
-                else downloadTo(audioUrl, audio, calls, song = true, progress)
+                if (request.cached) requireNotNull(copyCached) { "Cached audio is unavailable." }(resolvedUrl, audio, progress)
+                else if (request.extension) requireNotNull(copyExtension) { "Extension downloads are unavailable." }(resolvedUrl, audio, progress)
+                else if (resolvedUrl.startsWith("aurora-yt://")) fetchStream(if (song.streamUrl.startsWith("aurora-yt://")) song.streamUrl else resolvedUrl, ::fetch)
+                else fetch(resolvedUrl)
             }
             if (!audio.hasAudioBytes()) throw IOException("The source returned empty audio")
             val coverFile = File(folder, "$stem.jpg")
@@ -889,6 +891,15 @@ class DownloadManager(
         } finally {
             staging?.deleteRecursively()
         }
+    }
+
+    // youtube refuses single streams, and all links once they have run out or the device is on another network
+    private fun fetchStream(sentinel: String, fetch: (String) -> Unit) {
+        var refused: RefusedDownloadException? = null
+        fun opens(link: String) = try { fetch(link); true } catch (e: RefusedDownloadException) { refused = e; false }
+        val links = resolveSentinel(sentinel, null)
+        if (links.any(::opens) || links.isNotEmpty() && resolveSentinel(sentinel, links.first()).any(::opens)) return
+        throw refused ?: RefusedDownloadException("No stream found for this track")
     }
 
     // a full device fails the same way every time, and every try would cost the data again

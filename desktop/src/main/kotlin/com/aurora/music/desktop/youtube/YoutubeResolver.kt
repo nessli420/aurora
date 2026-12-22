@@ -232,6 +232,12 @@ class YoutubeResolver(http: OkHttpClient, private val chosenVideo: (String) -> S
         if (it.expiresAt > System.currentTimeMillis()) it.url else { cache.remove(key, it); null }
     }
 
+    // the link was refused, so the song's next lookup asks for a new one, and not over a connection left from another network
+    fun forget(url: String) {
+        cache.values.removeIf { it.url == url }
+        http.connectionPool.evictAll()
+    }
+
     private fun remember(key: String, url: String) {
         val now = System.currentTimeMillis()
         val expires = runCatching {

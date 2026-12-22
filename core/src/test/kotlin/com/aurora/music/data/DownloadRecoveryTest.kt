@@ -88,6 +88,25 @@ class DownloadRecoveryTest {
         assertEquals(listOf("a"), calls)
     }
 
+    @Test fun aRefusedYoutubeStreamGivesWayToTheOthersAndThenToNewLinks() = runBlocking {
+        val asked = CopyOnWriteArrayList<String?>()
+        val http = server { link, _ -> if (link == "new2") Answer(audio) else Answer(ByteArray(0), code = 403) }
+        val downloads = DownloadManager(folder.newFolder(), { it }, { null }, httpProvider = { http }, resolveSentinel = { _, refused ->
+            asked += refused
+            if (asked.size > 2) emptyList() else listOf(1, 2).map { "https://music.example/${if (refused == null) "old" else "new"}$it" }
+        })
+        assertTrue(downloads.downloadSong(song("a", "aurora-yt://video/a")))
+        downloads.await("a", DownloadState.Done)
+        assertEquals(listOf("old1", "old2", "new1", "new2"), calls)
+        assertEquals(listOf(null, "https://music.example/old1"), asked)
+        assertArrayEquals(audio, File(downloads.get("a")!!.audioPath).readBytes())
+
+        // without a single link there is nothing to replace
+        assertTrue(downloads.downloadSong(song("b", "aurora-yt://video/b")))
+        downloads.await("b", DownloadState.Failed)
+        assertEquals(3, asked.size)
+    }
+
     @Test fun aSourceThatStaysAwayCostsItsOtherSongsOneTryAndAllOfThemComeBackLater() = runBlocking {
         var online = false
         val downloads = manager(folder.newFolder(), server { _, _ -> if (online) Answer(audio) else throw SocketTimeoutException("timeout") })

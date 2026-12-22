@@ -283,7 +283,10 @@ class DesktopContainer(
         streamUrlProvider = { id, bitrate, lossless -> backend?.streamUrl(id, bitrate, lossless) },
         downloadBitrateProvider = { downloadBitrate },
         currentServerIdProvider = { currentServerId() },
-        resolveSentinel = { connectionLosses.orThrow { youtubeResolver.resolveSentinel(it) } },
+        resolveSentinel = { sentinel, refused ->
+            refused?.let(youtubeResolver::forget)
+            listOfNotNull(connectionLosses.orThrow { youtubeResolver.resolveSentinel(sentinel) })
+        },
         playbackSourceProvider = { song -> backend?.playbackSourceIdentity(song) },
         playbackCollectionProvider = { kind, id, name -> repository.playbackCollectionIdentity(kind, id)?.copy(name = name) },
         downloadUrlResolverProvider = { backend?.let { source -> { id, bitrate, lossless -> source.downloadUrl(id, bitrate, lossless) } } },

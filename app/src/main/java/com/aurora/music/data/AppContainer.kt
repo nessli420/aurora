@@ -165,7 +165,10 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
         streamUrlProvider = { id, bitrate, lossless -> backend?.streamUrl(id, bitrate, lossless) },
         downloadBitrateProvider = { downloadBitrate },
         currentServerIdProvider = { currentServerId() },
-        resolveSentinel = { connectionLosses.orThrow { resolveYtSentinel(it) } },
+        resolveSentinel = { sentinel, refused ->
+            refused?.let(youtubeResolver::forget)
+            connectionLosses.orThrow { resolveYtSentinel(sentinel) }?.let(youtubeResolver.failover::urls).orEmpty()
+        },
         playbackSourceProvider = { song -> backend?.playbackSourceIdentity(song) },
         playbackCollectionProvider = { kind, id, name -> repository.playbackCollectionIdentity(kind, id)?.copy(name = name) },
         copyExtension = extensions::copyAudio,

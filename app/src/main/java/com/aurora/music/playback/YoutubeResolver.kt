@@ -272,6 +272,12 @@ class YoutubeResolver(
         }.getOrElse { Log.w(TAG, "Stream extraction failed for $videoId: ${it.javaClass.simpleName}"); null }
     }
 
+    // the link was refused, so the song's next lookup asks for new ones
+    fun forget(url: String) {
+        playbackCache.values.removeAll { it.stream.url == url }
+        http.connectionPool.evictAll()
+    }
+
     // links only open from the address that asked for them, so the fresh one isn't asked for over a connection left from another network
     private fun refresh(videoId: String, maxHeight: Int?, pick: (PlaybackStream) -> String?): () -> List<String>? =
         { http.connectionPool.evictAll(); resolvePlayback(videoId, maxHeight, fresh = true)?.let(pick)?.let(failover::urls) }
