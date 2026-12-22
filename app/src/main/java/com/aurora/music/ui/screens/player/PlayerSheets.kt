@@ -1,11 +1,14 @@
 package com.aurora.music.ui.screens.player
 
+import android.media.AudioDeviceCallback
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.R
 
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import android.os.Handler
+import android.os.Looper
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.expandVertically
@@ -39,6 +42,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -129,13 +133,10 @@ private fun CastSheet(onDismiss: () -> Unit) {
 @Composable
 fun OutputDeviceSheet(currentId: Int, onSelect: (Int) -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val devices = remember {
-        val am = context.getSystemService(android.content.Context.AUDIO_SERVICE) as AudioManager
-        val list = mutableListOf(OutputDevice(0, appString(R.string.text_automatic_ac9041), Icons.Filled.Check))
-        am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
-            .filter { it.type in USEFUL_OUTPUT_TYPES }
-            .forEach { list.add(OutputDevice(it.id, outputLabel(it), deviceIcon(it.type))) }
-        list
+    val outputs = rememberAudioOutputs(remember(context) { context.getSystemService(android.content.Context.AUDIO_SERVICE) as AudioManager })
+    val devices = remember(outputs) {
+        listOf(OutputDevice(0, appString(R.string.text_automatic_ac9041), Icons.Filled.Check)) +
+            outputs.filter { it.type in USEFUL_OUTPUT_TYPES }.map { OutputDevice(it.id, outputLabel(it), deviceIcon(it.type)) }
     }
     val controlling = (context.applicationContext as com.aurora.music.AuroraApplication).container.networkOutput.state
         .collectAsStateWithLifecycle().value.controlling != null
@@ -184,6 +185,22 @@ private fun TimerChip(label: String, selected: Boolean, onClick: () -> Unit) {
     Box(Modifier.paperClip(RoundedCornerShape(50)).background(fill).clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 12.dp)) {
         Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
+}
+
+/** The connected outputs, followed while they are on screen. */
+@Composable
+internal fun rememberAudioOutputs(manager: AudioManager): List<AudioDeviceInfo> {
+    var outputs by remember(manager) { mutableStateOf(manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).toList()) }
+    DisposableEffect(manager) {
+        val callback = object : AudioDeviceCallback() {
+            private fun refresh() { outputs = manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).toList() }
+            override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) = refresh()
+            override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) = refresh()
+        }
+        manager.registerAudioDeviceCallback(callback, Handler(Looper.getMainLooper()))
+        onDispose { manager.unregisterAudioDeviceCallback(callback) }
+    }
+    return outputs
 }
 
 internal val USEFUL_OUTPUT_TYPES = setOf(

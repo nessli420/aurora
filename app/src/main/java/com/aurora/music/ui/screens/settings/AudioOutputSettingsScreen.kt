@@ -5,13 +5,10 @@ import com.aurora.music.localization.localizedLabel
 import com.aurora.music.R
 
 import android.content.Context
-import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.media.AudioMixerAttributes
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -26,7 +23,6 @@ import androidx.compose.material.icons.filled.Route
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,6 +38,7 @@ import com.aurora.music.data.AndroidMixerCapability
 import com.aurora.music.data.AndroidOutputCapabilities
 import com.aurora.music.data.routes.ProcessingRouteKind
 import com.aurora.music.ui.screens.player.OutputDeviceSheet
+import com.aurora.music.ui.screens.player.rememberAudioOutputs
 import kotlinx.coroutines.launch
 
 @Composable
@@ -60,16 +57,7 @@ fun AudioOutputSettingsScreen(
     val scope = rememberCoroutineScope()
     var showDevices by remember { mutableStateOf(false) }
     val audioManager = remember(context) { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
-    var devices by remember(audioManager) { mutableStateOf(audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).toList()) }
-    DisposableEffect(audioManager) {
-        val callback = object : AudioDeviceCallback() {
-            private fun refresh() { devices = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).toList() }
-            override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) = refresh()
-            override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) = refresh()
-        }
-        audioManager.registerAudioDeviceCallback(callback, Handler(Looper.getMainLooper()))
-        onDispose { audioManager.unregisterAudioDeviceCallback(callback) }
-    }
+    val devices = rememberAudioOutputs(audioManager)
     val preferredLabel = if (preferredId == 0) appString(R.string.text_automatic_ac9041) else devices.firstOrNull { it.id == preferredId }?.let {
         if (it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) appString(R.string.text_phone_speaker_ae9329) else it.productName.toString().ifBlank { appString(R.string.text_connected_device_6ed592) }
     } ?: appString(R.string.text_selected_device_disconnected_c2d1b1)
