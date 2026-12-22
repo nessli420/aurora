@@ -199,10 +199,11 @@ class DownloadRecoveryTest {
 
     @Test fun leavingTheAllowedConnectionPausesASongInsteadOfFailingIt() = runBlocking {
         val allowed = MutableStateFlow<Boolean?>(true)
+        // on its last try, a later one would notice the change before it starts
         val downloads = manager(folder.newFolder(), server { _, call ->
             if (call == 1) { allowed.value = false; throw IOException("unexpected end of stream") }
             Answer(audio)
-        }, allowed)
+        }, allowed, pauses = emptyList())
         assertTrue(downloads.downloadSong(song("a")))
         waitFor { calls.size == 1 }
         downloads.await("a", DownloadState.Queued)

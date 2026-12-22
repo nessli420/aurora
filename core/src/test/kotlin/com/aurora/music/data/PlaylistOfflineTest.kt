@@ -146,6 +146,7 @@ class PlaylistOfflineTest {
             assertTrue(started.await(5, TimeUnit.SECONDS))
             withTimeout(5000) { manager.downloads.first { it.keys == setOf("shared", "loose") } }
             assertTrue(repository.removeLooseDownloads("liked", "all", liked.map { it.id }))
+            assertNull(manager.states.value["slow"])
             assertFalse(list.observe().first().downloading)
         } finally {
             release.countDown()
@@ -153,7 +154,6 @@ class PlaylistOfflineTest {
         Thread.sleep(200)
         assertEquals(setOf("shared"), manager.downloads.value.keys)
         assertEquals("audio", File(manager.get("shared")!!.audioPath).readText())
-        assertNull(manager.states.value["slow"])
         assertFalse(repository.removeLooseDownloads("liked", "all", listOf("loose", "slow")))
         assertTrue(repository.removeDownloadedCollection("trip", "playlist"))
         assertTrue(manager.downloads.value.isEmpty())
