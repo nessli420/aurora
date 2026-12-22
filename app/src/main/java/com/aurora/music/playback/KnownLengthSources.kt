@@ -55,7 +55,7 @@ private class KnownLengthExtractors(private val inner: ExtractorsFactory, privat
 }
 
 @UnstableApi
-private class KnownLengthExtractor(private val inner: Extractor, private val durationUs: Long) : Extractor {
+internal class KnownLengthExtractor(private val inner: Extractor, private val durationUs: Long) : Extractor {
     private var output: ExtractorOutput? = null
     private var filledIn = false
     private var newestUs = -1L
@@ -64,7 +64,8 @@ private class KnownLengthExtractor(private val inner: Extractor, private val dur
     override fun sniff(input: ExtractorInput) = inner.sniff(input)
     override fun getSniffFailureDetails() = inner.sniffFailureDetails
     override fun getUnderlyingImplementation(): Extractor = inner.underlyingImplementation
-    override fun seek(position: Long, timeUs: Long) = inner.seek(position, timeUs)
+    // raw aac counts from the time it is told, which here is the start of the song and not the target
+    override fun seek(position: Long, timeUs: Long) = inner.seek(position, if (filledIn && position == 0L) 0L else timeUs)
     override fun release() = inner.release()
 
     override fun init(output: ExtractorOutput) {
