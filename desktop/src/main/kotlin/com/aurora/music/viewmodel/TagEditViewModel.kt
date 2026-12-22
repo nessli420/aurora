@@ -109,7 +109,8 @@ class TagEditViewModel(private val container: DesktopContainer) : ViewModel() {
                 year = m.year.ifBlank { it.tags.year },
                 trackNumber = m.trackNumber.ifBlank { it.tags.trackNumber },
             ),
-            pickedCoverUrl = m.coverUrl,
+            // a server is only sent the text, so its songs must not show a cover as staged
+            pickedCoverUrl = if (it.localFile) m.coverUrl else "",
             matches = emptyList(),
         )
     }

@@ -14,10 +14,13 @@ import com.aurora.music.model.inferReleaseType
 import com.aurora.music.model.releaseTypeLabel
 import com.aurora.music.util.AppLog
 import com.aurora.music.util.accentArgbFor
+import com.google.gson.JsonArray
+import com.google.gson.JsonObject
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import retrofit2.HttpException
+import java.util.concurrent.ConcurrentHashMap
 
 class JellyfinBackend(
     private val client: JellyfinClient,
@@ -27,6 +30,9 @@ class JellyfinBackend(
 
     override val session: Session get() = client.session
     private val uid: String get() = client.userId
+
+    // the tags each song's editor was given, so saving only sends what the listener changed
+    private val shownTags = ConcurrentHashMap<String, AudioTags>()
 
     private companion object {
         const val TICKS_PER_SEC = 10_000_000L
@@ -342,37 +348,58 @@ class JellyfinBackend(
 
     override val supportsServerTagEdit: Boolean get() = true
 
-    override suspend fun readMetadata(songId: String): AudioTags? = runCatching {
-        val o = client.api.itemRaw(uid, songId)
-        fun str(key: String) = o.get(key)?.takeIf { !it.isJsonNull }?.asString.orEmpty()
-        fun arr(key: String) = o.getAsJsonArray(key)?.mapNotNull { e -> e.takeIf { !it.isJsonNull }?.asString } ?: emptyList()
-        fun int(key: String) = o.get(key)?.takeIf { !it.isJsonNull }?.asInt?.takeIf { it > 0 }?.toString() ?: ""
-        AudioTags(
-            title = str("Name"),
-            artist = arr("Artists").joinToString("; "),
-            album = str("Album"),
-            albumArtist = str("AlbumArtist"),
-            genre = arr("Genres").joinToString("; "),
-            year = int("ProductionYear"),
-            trackNumber = int("IndexNumber"),
+    private fun JsonObject.toTags(): AudioTags {
+        fun text(key: String) = get(key)?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
+        fun number(key: String) = text(key).toIntOrNull()?.takeIf { it > 0 }?.toString().orEmpty()
+        fun names(key: String) = (get(key) as? JsonArray)?.mapNotNull { entry ->
+            val name = if (entry is JsonObject) entry.get("Name") else entry
+            name?.takeIf { it.isJsonPrimitive }?.asString?.takeIf { it.isNotBlank() }
+        }.orEmpty()
+        return AudioTags(
+            title = text("Name"),
+            artist = names("Artists").joinToString("; "),
+            album = text("Album"),
+            albumArtist = names("AlbumArtists").joinToString("; ").ifBlank { text("AlbumArtist") },
+            genre = names("Genres").joinToString("; "),
+            year = number("ProductionYear"),
+            trackNumber = number("IndexNumber"),
         )
-    }.getOrNull()
+    }
+
+    override suspend fun readMetadata(songId: String): AudioTags? {
+        shownTags.remove(songId)
+        return attempt(null) { client.api.itemRaw(uid, songId).toTags() }?.also { shownTags[songId] = it }
+    }
 
     override suspend fun updateMetadata(songId: String, tags: AudioTags): Boolean = runCatching {
         // post the full item back unabridged so provider ids and image tags aren't clobbered
         val obj = client.api.itemRaw(uid, songId)
-        fun strArray(values: List<String>) = com.google.gson.JsonArray().apply { values.forEach { add(it) } }
-        fun split(s: String) = s.split(';', ',').map { it.trim() }.filter { it.isNotBlank() }
+        val shown = shownTags[songId]
+        val before = shown ?: obj.toTags()
+        // a field left alone keeps what the server has. an editor that couldn't read the song opens with the first
+        // artist and empty fields, so those don't count as edits either
+        fun changed(field: (AudioTags) -> String): String? = field(tags).takeIf { now ->
+            now != field(before) && (shown != null || now.isNotBlank() && !field(before).startsWith("$now;"))
+        }
+        fun split(text: String) = text.split(';').map { it.trim() }.filter { it.isNotBlank() }
+        fun texts(values: List<String>) = JsonArray().apply { values.forEach { add(it) } }
+        fun people(names: List<String>) = JsonArray().apply { names.forEach { add(JsonObject().apply { addProperty("Name", it) }) } }
+        fun number(key: String, text: String) { if (text.isBlank()) obj.remove(key) else text.toIntOrNull()?.let { obj.addProperty(key, it) } }
 
-        obj.addProperty("Name", tags.title)
-        obj.addProperty("Album", tags.album)
-        obj.addProperty("AlbumArtist", tags.albumArtist)
-        obj.add("Artists", strArray(split(tags.artist)))
-        obj.add("Genres", strArray(split(tags.genre)))
-        tags.year.toIntOrNull()?.let { obj.addProperty("ProductionYear", it) }
-        tags.trackNumber.toIntOrNull()?.let { obj.addProperty("IndexNumber", it) }
+        changed { it.title }?.let { obj.addProperty("Name", it) }
+        changed { it.album }?.let { obj.addProperty("Album", it) }
+        // the server takes the names from the lists of people, the plain texts are only for reading
+        changed { it.artist }?.let(::split)?.let { names -> obj.add("Artists", texts(names)); obj.add("ArtistItems", people(names)) }
+        changed { it.albumArtist }?.let(::split)?.let { names ->
+            obj.addProperty("AlbumArtist", names.firstOrNull().orEmpty())
+            obj.add("AlbumArtists", people(names))
+        }
+        // "Rock, Pop" are two genres, unless a genre of this song has a comma in its own name
+        changed { it.genre }?.let { obj.add("Genres", texts(split(if (';' in it || ',' in before.genre) it else it.replace(',', ';')))) }
+        changed { it.year }?.let { number("ProductionYear", it) }
+        changed { it.trackNumber }?.let { number("IndexNumber", it) }
 
-        client.api.updateItem(songId, obj).isSuccessful
+        client.api.updateItem(songId, obj).isSuccessful.also { if (it) shownTags[songId] = tags }
     }.onFailure { AppLog.e("AuroraTagEdit", "jellyfin updateMetadata($songId) failed", it) }.getOrDefault(false)
 
     override suspend fun serverLyrics(song: Song): Lyrics? {
