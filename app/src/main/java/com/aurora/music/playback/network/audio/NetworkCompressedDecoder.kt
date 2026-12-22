@@ -26,8 +26,9 @@ import java.nio.ByteBuffer
 
 @OptIn(UnstableApi::class)
 internal object NetworkCompressedDecoder {
-    /** Stops early once [finished], when the rest of the file isn't needed. */
-    fun decode(file: File, checkCancelled: () -> Unit, onFormat: (Format) -> Unit, onPcm: (ByteBuffer) -> Unit, finished: () -> Boolean = { false }) {
+    /** [onLength] gets the length the file gives itself, in ms. Stops early once [finished], when the rest of it isn't needed. */
+    fun decode(file: File, checkCancelled: () -> Unit, onFormat: (Format) -> Unit, onPcm: (ByteBuffer) -> Unit,
+        onLength: (Long) -> Unit, finished: () -> Boolean) {
         var extractor: Extractor? = null
         var candidates = emptyArray<Extractor>()
         val source = FileDataSource()
@@ -138,7 +139,7 @@ internal object NetworkCompressedDecoder {
                     return if (audioTrack == id) sink else DiscardingTrackOutput()
                 }
                 override fun endTracks() = Unit
-                override fun seekMap(seekMap: SeekMap) = Unit
+                override fun seekMap(seekMap: SeekMap) { if (seekMap.durationUs != C.TIME_UNSET) onLength(seekMap.durationUs / 1000) }
             })
             val seek = PositionHolder()
             while (true) {

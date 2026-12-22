@@ -198,7 +198,10 @@ object ProcessedNetworkRenderer {
                 NetworkCompressedDecoder.decode(source, checkCancelled, { format ->
                     configure(format.sampleRate, format.channelCount, format.pcmEncoding,
                         format.encoderDelay.coerceAtLeast(0), format.encoderPadding.coerceAtLeast(0))
-                }, ::accept) { processor?.complete == true }
+                }, ::accept, { lengthMs ->
+                    // or most of an hour would be rendered for nothing first
+                    if (clip == null && !NetworkWaveWriter.fits(lengthMs)) throw NetworkAudioSizeException()
+                }) { processor?.complete == true }
             }
             val rendered = processor ?: throw NetworkRenderingException("The track contains no audio.")
             if (rendered.sourceFrames == 0L) throw NetworkRenderingException("The track contains no audio.")

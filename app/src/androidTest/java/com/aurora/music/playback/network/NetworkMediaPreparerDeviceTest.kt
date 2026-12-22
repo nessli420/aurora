@@ -101,6 +101,21 @@ class NetworkMediaPreparerDeviceTest {
         }
     }
 
+    @Test fun anEpisodeLongerThanItsFeedSaysIsSentAsItIsToo() = runBlocking {
+        // 48 minutes of silence, as mp3 frames of 72 ms
+        val frame = byteArrayOf(0xff.toByte(), 0xe3.toByte(), 0x18, 0xc0.toByte()).copyOf(72)
+        val episode = ByteArray(40_000 * frame.size) { frame[it % frame.size] }
+        preparer(source = episode).use { preparer ->
+            for (seconds in listOf(0, 60)) {
+                val media = preparer.prepare(item("https://media.invalid/episode", seconds), Speaker("DLNA"), processed = true)
+                assertArrayEquals(episode, read(media.url))
+                assertEquals("audio/mpeg", media.mimeType)
+                assertEquals(DirectNetworkPreparer.SUMMARY, media.processing)
+                media.release()
+            }
+        }
+    }
+
     @Test fun aPreparedFileNoLongerFitsOnceTheProcessingChanged() = runBlocking {
         preparer().use { preparer ->
             val processed = preparer.prepare(item("https://media.invalid/song"), Speaker("DLNA"), processed = true)
