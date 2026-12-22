@@ -2,6 +2,7 @@ package com.aurora.music.playback
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -40,6 +41,20 @@ class LostConnectionTest {
     @Test fun aServerThatStaysAwayIsGivenUpAfterHalfAMinute() {
         assertEquals(1_000L, LostConnection.retryDelayMs(SocketTimeoutException(), 1, online = true))
         assertTrue(wait(SocketTimeoutException(), online = true) in 20_000L..45_000L)
+    }
+
+    @Test fun aServerThatIsNotBackYetWhenTheNetworkIsGetsItsHalfMinuteToo() {
+        val tries = OnlineTries()
+        fun delay(load: Long, errorCount: Int, online: Boolean) =
+            LostConnection.retryDelayMs(UnknownHostException("music.example"), tries.count(load, errorCount, online), online)
+        for (error in 1..12) assertNotNull(delay(1, error, online = false))
+        for (error in 13..20) assertNotNull("try $error", delay(1, error, online = true))
+        assertNull(delay(1, 21, online = true))
+        assertNull("another load has its own count", delay(2, 9, online = true))
+        // the load read on in between, which starts its count over
+        assertEquals(1, tries.count(1, 1, online = true))
+        tries.over(1)
+        assertEquals(13, tries.count(1, 13, online = true))
     }
 
     @Test fun withoutANetworkAnyErrorWaitsForItToComeBack() {
