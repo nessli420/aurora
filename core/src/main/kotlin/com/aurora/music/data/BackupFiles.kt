@@ -27,7 +27,7 @@ fun writeFileAtomically(file: File, content: (OutputStream) -> Unit) {
         }
         // Internal app storage supports atomic renames. A filesystem that does not support this
         // fails explicitly; silently falling back to a destructive replacement would break rollback.
-        Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        retryWhileInUse { Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING) }
     } finally {
         temporary.delete()
     }
