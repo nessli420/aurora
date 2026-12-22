@@ -19,6 +19,7 @@ fun writeFileAtomically(file: File, content: (OutputStream) -> Unit) {
         if (!setAside(file)) throw IOException("${file.name} could not be read and is still in use")
         unread -= file.absoluteFile
     }
+    clearUnfinishedSaves(file.absoluteFile.parentFile)
     val temporary = File(file.parentFile, ".${file.name}-${UUID.randomUUID()}.tmp")
     try {
         FileOutputStream(temporary).use { output ->
