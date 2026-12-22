@@ -25,6 +25,11 @@ import org.junit.Test
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicBoolean
 
+/** What [read] has by a deadline. A busy computer gets a later one if not even the first page was there. */
+internal suspend fun <T> listedByDeadline(read: suspend () -> List<T>): List<T> = listOf(700L, 3_000, 15_000).firstNotNullOf { wait ->
+    withTimeoutOrNull(wait + 1_000) { withContext(ListDeadline(wait)) { read() } }
+}
+
 class ServerLibraryRequestsTest {
     private fun json(body: String) = MockResponse().setHeader("Content-Type", "application/json").setBody(body)
 

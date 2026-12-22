@@ -8,8 +8,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
@@ -21,6 +22,7 @@ import okhttp3.mockwebserver.SocketPolicy
 import org.junit.Assert.*
 import org.junit.Test
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 class PlexBackendTest {
@@ -622,19 +624,21 @@ class PlexBackendTest {
 
     @Test fun aMergedLibraryGetsWhatASlowServerHasListedByThen() = runBlocking {
         Fixture().use { fixture ->
+            val held = CountDownLatch(1)
             fun items(type: String, from: Int) = List(200) { """{"ratingKey":"${from + it + 1}","type":"$type","title":"Title ${from + it}"}""" }
             fixture.respond = { request -> when (val path = request.requestUrl!!.encodedPath) {
                 "/library/sections" -> sections()
                 else -> {
                     val type = if (request.requestUrl!!.queryParameter("type") == "9") "album" else "artist"
                     val from = offset(request)
-                    if ("/3/" in path) page(emptyList(), total = 0)
-                    else page(items(type, from), total = 400, offset = from).apply { if (from > 0) setHeadersDelay(1_500, TimeUnit.MILLISECONDS) }
+                    if (from > 0) held.await(30, TimeUnit.SECONDS)
+                    if ("/3/" in path) page(emptyList(), total = 0) else page(items(type, from), total = 400, offset = from)
                 }
             } }
             val source = backend(fixture)
-            assertEquals(200, withContext(ListDeadline(700)) { source.allAlbums() }.size)
-            assertEquals(200, withContext(ListDeadline(700)) { source.allArtists() }.size)
+            assertEquals(200, listedByDeadline { source.allAlbums() }.size)
+            assertEquals(200, listedByDeadline { source.allArtists() }.size)
+            launch { delay(800); held.countDown() }
             assertEquals("on its own it takes the time it needs", 400, source.allAlbums().size)
         }
     }

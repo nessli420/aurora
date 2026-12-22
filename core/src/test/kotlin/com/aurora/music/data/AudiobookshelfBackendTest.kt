@@ -2,6 +2,8 @@ package com.aurora.music.data
 
 import com.google.gson.JsonParser
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -11,6 +13,7 @@ import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
 import org.junit.Assert.*
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 class AudiobookshelfBackendTest {
@@ -69,9 +72,16 @@ class AudiobookshelfBackendTest {
         assertEquals(listOf(2, 3, 2, 2), lists.map(::asked))
     }
 
-    @Test fun aMergedLibraryGetsWhatASlowServerHasListedByThen() = withServer(slow = { it.requestUrl!!.encodedPath.endsWith("/shows/items") }) { source, _, _ ->
-        assertEquals(listOf("River"), withContext(ListDeadline(700)) { source.allAlbums() }.map { it.title })
-        assertEquals("on its own it takes the time it needs", listOf("River", "Backstage"), source.allAlbums().map { it.title })
+    @Test fun aMergedLibraryGetsWhatASlowServerHasListedByThen() {
+        val held = CountDownLatch(1)
+        fun wait(request: RecordedRequest) = request.requestUrl!!.encodedPath.endsWith("/shows/items") && !held.await(30, TimeUnit.SECONDS)
+        withServer(slow = ::wait) { source, _, _ ->
+            assertEquals(listOf("River"), listedByDeadline { source.allAlbums() }.map { it.title })
+            coroutineScope {
+                launch { delay(800); held.countDown() }
+                assertEquals("on its own it takes the time it needs", listOf("River", "Backstage"), source.allAlbums().map { it.title })
+            }
+        }
     }
 
     @Test fun showsBooksAndPodcastsAndFindsBooksBySearch() = withServer { source, _, _ ->
