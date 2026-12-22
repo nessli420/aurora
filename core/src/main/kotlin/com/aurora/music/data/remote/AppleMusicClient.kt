@@ -88,7 +88,7 @@ class AppleMusicClient(
         token
     }
 
-    private fun scrapeToken(): String {
+    private suspend fun scrapeToken(): String {
         val page = text("$WEB/us/new")
         Regex("""/assets/index[^"'\s]*\.js""").findAll(page).map { it.value }.distinct().forEach { bundle ->
             webPlayToken(text(WEB + bundle))?.let { return it }
@@ -96,7 +96,7 @@ class AppleMusicClient(
         throw IOException("Could not reach Apple Music. Please retry.")
     }
 
-    private fun text(url: String): String = http.newCall(Request.Builder().url(url).header("User-Agent", UA).build()).execute().use {
+    private suspend fun text(url: String): String = http.answer(Request.Builder().url(url).header("User-Agent", UA).build()) {
         if (!it.isSuccessful) throw IOException("Could not reach Apple Music (${it.code}). Please retry.")
         it.body?.string().orEmpty()
     }
@@ -137,7 +137,7 @@ class AppleMusicClient(
                 .apply { user?.let { header("media-user-token", it.userToken) } }
                 .method(method, if (method == "GET" || method == "DELETE" && payload == null) null else (payload ?: JsonObject()).toString().toRequestBody(JSON)).build()
             val (code, body) = try {
-                http.newCall(request).execute().use { it.code to it.body?.string().orEmpty() }
+                http.answer(request) { it.code to it.body?.string().orEmpty() }
             } catch (e: CancellationException) { throw e } catch (_: Exception) { throw IOException("Could not connect to Apple Music. Please retry.") }
             when {
                 code in 200..299 -> return@withContext if (body.isBlank()) JsonObject() else runCatching { JsonParser.parseString(body).asJsonObject }

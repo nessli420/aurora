@@ -63,7 +63,7 @@ class SoundCloudClient(
         clientId
     }
 
-    private fun scrapeClientId(): String {
+    private suspend fun scrapeClientId(): String {
         val page = fetch(Request.Builder().url(WEB).header("User-Agent", DESKTOP_UA).build())
         // the id sits in one of the last asset bundles
         val scripts = Regex("""https://a-v2\.sndcdn\.com/assets/[^"]+\.js""").findAll(page).map { it.value }.toList().asReversed()
@@ -73,7 +73,7 @@ class SoundCloudClient(
         throw IOException("Could not reach SoundCloud. Please retry.")
     }
 
-    private fun fetch(request: Request): String = http.newCall(request).execute().use {
+    private suspend fun fetch(request: Request): String = http.answer(request) {
         if (!it.isSuccessful) throw IOException("SoundCloud request failed (${it.code}). Try again later.")
         it.body?.string().orEmpty()
     }
@@ -125,14 +125,12 @@ class SoundCloudClient(
                 .apply { auth?.userAgent?.takeIf { it.isNotBlank() }?.let { header("User-Agent", it) } }
                 .method(method, if (method == "GET" || method == "DELETE" && payload == null) null
                     else (payload?.first ?: "{}").toRequestBody((payload?.second ?: JSON).toMediaType())).build()
-            runCatching { http.newCall(request).execute() }.getOrElse { throw IOException("Could not connect to SoundCloud. Please retry.") }
-                .use { response ->
-                    if (response.code == 429) {
-                        retryAfterMs = response.header("Retry-After")?.toLongOrNull()?.takeIf { it in 0..Int.MAX_VALUE.toLong() }?.times(1000)
-                            ?: response.headers.getDate("Retry-After")?.let { (it.time - System.currentTimeMillis()).coerceAtLeast(0) }
-                    }
+            try {
+                http.answer(request) { response ->
+                    if (response.code == 429) retryAfterMs = response.retryAfterMs()
                     response.code to response.body?.string().orEmpty()
                 }
+            } catch (_: IOException) { throw IOException("Could not connect to SoundCloud. Please retry.") }
         }
         if (method != "GET" && code !in 200..299) com.aurora.music.util.AppLog.d("SoundCloud", "$method ${base.encodedPath} -> $code ${text.take(120)}")
         // a fresh client id won't pass the bot check either, and asking again would open its window a second time
