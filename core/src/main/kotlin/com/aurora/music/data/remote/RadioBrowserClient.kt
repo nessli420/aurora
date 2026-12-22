@@ -1,6 +1,7 @@
 package com.aurora.music.data.remote
 
 import com.aurora.music.data.RadioStation
+import com.aurora.music.data.artwork.CoverArtClient
 import com.aurora.music.data.isRadioBrowserStationId
 import com.aurora.music.data.webAddress
 import com.google.gson.Gson
@@ -115,7 +116,7 @@ class RadioBrowserClient(base: OkHttpClient = OkHttpClient()) {
     }
 
     private companion object {
-        const val USER_AGENT = "Aurora/1.0 ( https://github.com/aurora-music/aurora )"
+        const val USER_AGENT = CoverArtClient.USER_AGENT
         val MIRRORS = listOf(
             "de2.api.radio-browser.info",
             "nl1.api.radio-browser.info",

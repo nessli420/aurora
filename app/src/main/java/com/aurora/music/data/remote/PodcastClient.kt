@@ -2,6 +2,7 @@ package com.aurora.music.data.remote
 
 import com.aurora.music.data.Podcast
 import com.aurora.music.data.PodcastEpisode
+import com.aurora.music.data.artwork.CoverArtClient
 import com.aurora.music.data.webAddress
 import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
@@ -200,7 +201,7 @@ class PodcastClient(base: OkHttpClient = OkHttpClient()) {
     }
 
     private companion object {
-        const val USER_AGENT = "Aurora/1.0 ( https://github.com/aurora-music/aurora )"
+        const val USER_AGENT = CoverArtClient.USER_AGENT
         val PUB_DATE_FORMATS = listOf(
             "EEE, dd MMM yyyy HH:mm:ss Z",
             "EEE, dd MMM yyyy HH:mm:ss zzz",
