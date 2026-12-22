@@ -134,12 +134,13 @@ internal fun dropFlood(cache: DNSCache, types: MutableMap<String, JmDNSImpl.Serv
     }
 }
 
+// one device can answer with several addresses, and not all of them have to be its own
 internal suspend fun discoverDevices(): List<DiscoveredRenderer> = coroutineScope {
     lanAddresses().map { address ->
         async(Dispatchers.IO) {
             runCatching { JmDNS.create(address).use { dns -> dns.list(SERVICE_TYPE, 3_000).mapNotNull { discovered(it, address) } } }.getOrDefault(emptyList())
         }
-    }.awaitAll().flatten().distinctBy { it.id }
+    }.awaitAll().flatten().distinct()
 }
 
 // a phone also announces its mobile-data and vowifi addresses, so take the one on the subnet we heard it from

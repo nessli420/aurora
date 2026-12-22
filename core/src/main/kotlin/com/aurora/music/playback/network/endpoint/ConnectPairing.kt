@@ -43,6 +43,14 @@ object ConnectPairing {
     fun withAddress(known: PairedRenderer, address: String): PairedRenderer =
         if (address == known.address || address in known.addresses) known else known.copy(addresses = (known.addresses + address).takeLast(8))
 
+    // the paired device at its new address, or null when it still announces the saved one or nobody there can prove to be it
+    fun moved(known: PairedRenderer, found: List<DiscoveredRenderer>, probe: (String) -> String = ::fingerprintAt): PairedRenderer? {
+        val announced = found.filter { it.id == known.id }.map { it.address }.distinct()
+        if (known.address in announced) return null
+        val address = announced.take(4).firstOrNull { runCatching { probe(it) }.getOrNull() == known.fingerprint } ?: return null
+        return known.copy(address = address, addresses = (known.addresses - address + known.address).distinct().takeLast(8))
+    }
+
     private fun fingerprintAt(address: String): String {
         val uri = URI(address)
         return EndpointTls.probe(uri.host.trim('[', ']'), uri.port)

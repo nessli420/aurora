@@ -125,19 +125,26 @@ class NetworkOutputManager(private val context: Context) {
             try {
                 lock.acquire()
                 discovery.start()
-                observer = launch { discovery.renderers.collect { found ->
-                    val known = trust.renderers()
-                    known.forEach { peer -> found.firstOrNull { it.id == peer.id && it.address != peer.address }?.let { fresh ->
-                        trust.saveRenderer(peer.copy(address = fresh.address))
-                    } }
-                    update { it.copy(discovered = found, paired = trust.renderers()) }
-                } }
+                observer = launch {
+                    launch { discovery.renderers.collect { found -> update { it.copy(discovered = found) } } }
+                    discovery.renderers.collect(::followMoved)
+                }
                 val devices = withContext(Dispatchers.IO) { DlnaClient().discover() }
                 update { it.copy(dlna = devices) }
                 delay(3000)
             } catch (e: CancellationException) { throw e }
             catch (_: Exception) { update { it.copy(error = "Could not search this network.") } }
             finally { observer?.cancel(); discovery.stop(); if (lock.isHeld) lock.release(); if (generation == scanGeneration) update { it.copy(scanning = false) } }
+        }
+    }
+
+    // the search only repeats what somebody announced, so a new address is saved once the paired device answers there
+    private suspend fun followMoved(found: List<DiscoveredRenderer>) {
+        trust.renderers().forEach { peer ->
+            val moved = withContext(Dispatchers.IO) { ConnectPairing.moved(peer, found) } ?: return@forEach
+            if (peer !in trust.renderers()) return@forEach
+            trust.saveRenderer(moved)
+            update { it.copy(paired = trust.renderers()) }
         }
     }
 

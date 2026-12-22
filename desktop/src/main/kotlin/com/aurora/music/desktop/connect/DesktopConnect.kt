@@ -107,9 +107,18 @@ class DesktopConnect(private val container: DesktopContainer, private val local:
             mutable.update { it.copy(scanning = true) }
             val own = server?.deviceId
             val found = discoverDevices().filter { it.id != own }
-            val known = trust.renderers()
-            known.forEach { peer -> found.firstOrNull { it.id == peer.id && it.address != peer.address }?.let { trust.saveRenderer(peer.copy(address = it.address)) } }
-            mutable.update { it.copy(scanning = false, discovered = found, paired = trust.renderers()) }
+            mutable.update { it.copy(scanning = false, discovered = found.distinctBy { device -> device.id }, paired = trust.renderers()) }
+            scope.launch { followMoved(found) }
+        }
+    }
+
+    // the search only repeats what somebody announced, so a new address is saved once the paired device answers there
+    private suspend fun followMoved(found: List<DiscoveredRenderer>) {
+        trust.renderers().forEach { peer ->
+            val moved = withContext(Dispatchers.IO) { ConnectPairing.moved(peer, found) } ?: return@forEach
+            if (peer !in trust.renderers()) return@forEach
+            trust.saveRenderer(moved)
+            mutable.update { it.copy(paired = trust.renderers()) }
         }
     }
 

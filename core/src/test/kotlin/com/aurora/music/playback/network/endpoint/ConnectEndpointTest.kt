@@ -21,6 +21,7 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -231,6 +232,24 @@ class ConnectEndpointTest {
             val paired = RendererClient(server.start(port = 0)).use { it.pair("Phone", server.beginPairing().code) }
             assertEquals(64, RendererClient(paired).use { it.connectStatus() }.first.presets.size)
         } finally { server.stop() }
+    }
+
+    @Test fun aNewAddressIsOnlyTakenFromTheDeviceItself() {
+        val known = PairedRenderer("id", "Desk", "https://192.168.1.5:47801", "aa".repeat(32), "client", "token", listOf("https://100.101.102.103:47801"))
+        fun found(host: String) = DiscoveredRenderer("id", "Desk", "https://$host:47801", true)
+        val answers = mapOf("https://192.168.1.9:47801" to known.fingerprint, "https://192.168.1.66:47801" to "bb".repeat(32))
+        val probed = mutableListOf<String>()
+        val probe = { address: String -> probed += address; answers[address] ?: throw RendererException("renderer_unreachable", "", 503) }
+        assertNull(ConnectPairing.moved(known, listOf(found("192.168.1.66")), probe))
+        assertNull(ConnectPairing.moved(known, listOf(found("192.168.1.77")), probe))
+        val moved = ConnectPairing.moved(known, listOf(found("192.168.1.66"), found("192.168.1.9")), probe)!!
+        assertEquals("https://192.168.1.9:47801", moved.address)
+        assertEquals(known.addresses + known.address, moved.addresses)
+        assertEquals(known, moved.copy(address = known.address, addresses = known.addresses))
+        probed.clear()
+        assertNull(ConnectPairing.moved(known, listOf(found("192.168.1.9"), found("192.168.1.5")), probe))
+        assertNull(ConnectPairing.moved(known, listOf(found("192.168.1.9").copy(id = "other")), probe))
+        assertTrue(probed.isEmpty())
     }
 
     @Test fun sessionFollowsTheHostAndSerializesCommands() = runBlocking {
