@@ -31,6 +31,7 @@ class SoundCloudBackend(
     private val pending: SoundCloudPendingLikes = SoundCloudPendingLikes(),
     private val guestLikes: GuestLikes? = null,
     listingMs: Long = 60_000,
+    private val report: (String) -> Unit = {},
 ) : MediaBackend {
     private val background = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val items = ConcurrentHashMap<String, JsonObject>()
@@ -171,15 +172,23 @@ class SoundCloudBackend(
 
     private fun startLikeSync() { background.launch { sync(check = false) } }
 
+    private class Refusal(val like: PendingLike, val cause: SoundCloudRefusedException)
+
     private suspend fun sync(check: Boolean, allowRetry: Boolean = true): Boolean = pending.sendLock(user).withLock {
         if (pending.waiting(user) == 0) return@withLock true
         if (!pending.canSend(user, session.token, check)) return@withLock false
         var prompt = check && pending.syncStatuses.value[user] == SoundCloudSyncStatus.VERIFICATION_REQUIRED
+        // changes soundcloud turned down, which must not hold up the others
+        val refused = LinkedHashMap<String, Refusal>()
+        var takesChanges = false
         pending.status(user, SoundCloudSyncStatus.SYNCING)
         try {
             while (true) {
                 if (!pending.canSend(user, session.token, verify = false)) return@withLock false
-                val (key, like) = pending.of(user).entries.firstOrNull { it.value.sentAt == 0L } ?: break
+                // after a refusal the newest change shows whether soundcloud takes any at all right now
+                if (!takesChanges && refused.size > 1) break
+                val left = pending.of(user).entries.filter { it.value.sentAt == 0L && refused[it.key]?.like !== it.value }
+                val (key, like) = (if (takesChanges || refused.isEmpty()) left.firstOrNull() else left.lastOrNull()) ?: break
                 val kind = key.substringBefore(':')
                 val id = key.substringAfter(':')
                 val path = when (kind) {
@@ -188,11 +197,19 @@ class SoundCloudBackend(
                     else -> "/users/$user/track_likes/$id"
                 }
                 val method = if (!like.liked) "DELETE" else if (kind == FOLLOW) "POST" else "PUT"
-                if (prompt) api.sendWithCheck(method, path) else api.send(method, path)
+                val withCheck = prompt
                 prompt = false
+                try { if (withCheck) api.sendWithCheck(method, path) else api.send(method, path) }
+                catch (e: SoundCloudRefusedException) { refused[key] = Refusal(like, e); continue }
+                takesChanges = true
                 pending.settle(user, key, like, like.copy(sentAt = System.currentTimeMillis()))
                 listings.clear()
             }
+            // a refusal is for good when soundcloud took another change, or when the item is gone and nothing else was refused
+            if (!takesChanges) refused.values.firstOrNull { refused.size > 1 || !it.cause.gone }?.let { throw it.cause }
+            refused.forEach { (key, refusal) -> pending.settle(user, key, refusal.like) }
+            // taking back a like of something that is gone is as good as done
+            refused.values.firstOrNull { it.like.liked || !it.cause.gone }?.let { report(it.cause.message.orEmpty()) }
             true
         } catch (e: SoundCloudCheckException) {
             pending.status(user, SoundCloudSyncStatus.VERIFICATION_REQUIRED, session.token)

@@ -32,6 +32,8 @@ fun interface SoundCloudTransport {
 }
 
 class SoundCloudCheckException : IOException("Open SoundCloud, complete the account check, and try again.")
+// this change or item, not the connection; asking again gets the same answer
+class SoundCloudRefusedException(message: String, val gone: Boolean = false) : IOException(message)
 class SoundCloudRateLimitException(val retryAfterMs: Long? = null) : IOException("SoundCloud is receiving too many requests. Try again later.")
 
 // soundcloud's bot check turns away writes that don't come from a real browser, so the app can hand them to one
@@ -136,9 +138,10 @@ class SoundCloudClient(
         // a fresh client id won't pass the bot check either, and asking again would open its window a second time
         if (code == 403 && "captcha-delivery.com" in text) throw SoundCloudCheckException()
         if (code == 401 || (code == 403 && !refresh)) return null
-        if (code == 403) throw IOException("SoundCloud did not allow this request. Please try again.")
-        if (code == 404) throw IOException("SoundCloud could not find this item.")
+        if (code == 403) throw SoundCloudRefusedException("SoundCloud did not allow this request. Please try again.")
+        if (code == 404 || code == 410) throw SoundCloudRefusedException("SoundCloud could not find this item.", gone = true)
         if (code == 429) throw SoundCloudRateLimitException(retryAfterMs)
+        if (code == 400 || code == 422) throw SoundCloudRefusedException("SoundCloud request failed ($code). Try again later.")
         if (code !in 200..299) throw IOException("SoundCloud request failed ($code). Try again later.")
         if (text.isBlank()) return JsonNull.INSTANCE
         return runCatching { JsonParser.parseString(text) }.getOrElse { throw IOException("SoundCloud returned an unreadable response.") }

@@ -2,6 +2,7 @@ package com.aurora.music.data
 
 import com.aurora.music.data.remote.SoundCloudTransport
 import com.aurora.music.data.remote.SoundCloudRateLimitException
+import com.aurora.music.data.remote.SoundCloudRefusedException
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
@@ -20,11 +21,12 @@ class SoundCloudLikeSyncTest {
     private val session = Session("https://soundcloud.com", "listener", "", "login", ServerType.SOUNDCLOUD, "42")
     private val pending = SoundCloudPendingLikes()
     private val sent = CopyOnWriteArrayList<String>()
-    private fun transport(write: suspend (String) -> Unit) = object : SoundCloudTransport {
+    private fun transport(write: suspend (String) -> Unit) = answering { method, _ -> write(method) }
+    private fun answering(write: suspend (method: String, path: String) -> Unit) = object : SoundCloudTransport {
         override suspend fun get(path: String): JsonElement = JsonParser.parseString("""{"collection":[]}""")
         override suspend fun send(method: String, path: String, body: JsonObject?, form: Map<String, String>?): JsonElement {
             sent += "$method $path"
-            write(method)
+            write(method, path)
             return JsonObject()
         }
         override suspend fun sendWithCheck(method: String, path: String): JsonElement = error("Unrequested account check")
@@ -102,6 +104,46 @@ class SoundCloudLikeSyncTest {
         assertNull(withTimeoutOrNull(150) { third.await() })
         assertEquals(2, sent.size)
         assertEquals(PendingLike(true), store.of("42")["track:9"])
+    }
+
+    private fun waiting(vararg changes: Pair<String, Boolean>) = changes.forEach { (key, liked) -> pending.set("42", key, PendingLike(liked)) }
+
+    @Test fun aLikeOfARemovedTrackDoesNotHoldUpTheOthers() = runBlocking {
+        val told = CopyOnWriteArrayList<String>()
+        val backend = SoundCloudBackend(session, answering { _, path ->
+            if (path.endsWith("/1")) throw SoundCloudRefusedException("SoundCloud could not find this item.", gone = true)
+        }, pending = pending) { told += it }
+        waiting("track:1" to true, "track:2" to true, "artist:3" to true)
+        assertTrue(backend.verify())
+        assertEquals(setOf("PUT /users/42/track_likes/1", "PUT /users/42/track_likes/2", "POST /me/followings/3"), sent.toSet())
+        assertEquals(3, sent.size)
+        assertNull("the one that is gone isn't sent again", pending.of("42")["track:1"])
+        assertTrue(pending.of("42").getValue("track:2").sentAt > 0 && pending.of("42").getValue("artist:3").sentAt > 0)
+        assertNull(pending.syncStatuses.value["42"])
+        assertEquals(listOf("SoundCloud could not find this item."), told)
+    }
+
+    @Test fun changesStayQueuedWhileSoundCloudTurnsDownAllOfThem() = runBlocking {
+        val told = CopyOnWriteArrayList<String>()
+        val store = SoundCloudPendingLikes(retryDelayMs = 60_000)
+        val backend = SoundCloudBackend(session, answering { _, _ ->
+            throw SoundCloudRefusedException("SoundCloud did not allow this request. Please try again.")
+        }, pending = store) { told += it }
+        (1..4).forEach { store.set("42", "track:$it", PendingLike(true)) }
+        assertFalse(backend.verify())
+        assertEquals("two refusals are enough to see that", 2, sent.size)
+        assertEquals(4, store.waiting("42"))
+        assertEquals(SoundCloudSyncStatus.QUEUED, store.syncStatuses.value["42"])
+        assertTrue(told.isEmpty())
+    }
+
+    @Test fun takingBackALikeOfSomethingGoneIsDoneQuietly() = runBlocking {
+        val told = CopyOnWriteArrayList<String>()
+        val backend = SoundCloudBackend(session, answering { _, _ -> throw SoundCloudRefusedException("gone", gone = true) }, pending = pending) { told += it }
+        waiting("track:1" to false)
+        assertTrue(backend.verify())
+        assertTrue(pending.of("42").isEmpty())
+        assertTrue(told.isEmpty())
     }
 
     @Test fun rateLimitedAccountWaitsAndSignOutCancelsItsRetry() = runBlocking {

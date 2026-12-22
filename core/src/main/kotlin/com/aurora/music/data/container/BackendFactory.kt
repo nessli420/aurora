@@ -97,7 +97,7 @@ class BackendFactory(
                 YouTubeMusicClient(
                     session = { YouTubeMusicWebSession.decode(youtubeMusicLogin(session.token)) }.takeUnless { session.isGuest }, http = http()),
                 signatureTimestamp(), localize, guestLikes, youtubeComments())) { reportError(session, it) }
-            ServerType.SOUNDCLOUD -> SoundCloudBackend(session, soundcloudClient(session), localize, soundcloudPendingLikes, guestLikes)
+            ServerType.SOUNDCLOUD -> SoundCloudBackend(session, soundcloudClient(session), localize, soundcloudPendingLikes, guestLikes) { reportError(session, it) }
             ServerType.APPLE_MUSIC -> AppleMusicBackend(session, AppleMusicClient(
                 session = { AppleMusicWebSession.decode(appleMusicLogin(session.token)) }.takeUnless { session.isGuest }, http = http(),
                 savedToken = { accounts.appleMusicToken.first() }, onToken = { accounts.setAppleMusicToken(it) }), localize, guestLikes)
