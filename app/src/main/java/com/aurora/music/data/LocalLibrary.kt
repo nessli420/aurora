@@ -123,9 +123,11 @@ class LocalLibrary(
     private suspend fun scanAll(rescanFolders: Boolean): Boolean {
         val before = rawSongs
         var readFor = STEP_MS
+        var steps = 0
         var left = scanning.withLock { scan(rescanFolders, readFor) }
         while (left > 0) {
-            onFilesRead()
+            // the pages ask every server again each time, so only after the 1st, 2nd, 4th, 8th step and so on
+            if ((++steps).countOneBits() == 1) onFilesRead()
             val still = scanning.withLock { scan(rescanFolders = false, readFor) }
             // damaged dsd files are tried again in every step, enough of them would use up the time
             if (still >= left) readFor = Long.MAX_VALUE
