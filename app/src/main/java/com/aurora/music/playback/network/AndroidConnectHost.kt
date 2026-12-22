@@ -25,6 +25,7 @@ class AndroidConnectHost(
     private val localRoute: () -> EndpointRoute,
     private val shuffled: () -> Boolean,
     private val shuffle: (Boolean) -> Unit,
+    private val replaceQueue: (List<MediaItem>, Int, Long) -> Unit,
 ) : ConnectHost {
     private val player get() = deck()
     private var observed: Player? = null
@@ -131,8 +132,7 @@ class AndroidConnectHost(
             is ConnectCommand.Play -> {
                 val start = songs.indexOfFirst { it.id == command.tracks[command.index].id }
                 if (start < 0) throw RendererException("not_available", "Those songs aren't available on that device.", 409)
-                player.setMediaItems(songs.map { songMediaItem(it, container.repository) }, start, command.positionMs)
-                shuffle(false)
+                replaceQueue(songs.map { songMediaItem(it, container.repository) }, start, command.positionMs)
                 player.prepare()
                 player.playWhenReady = command.playing
             }

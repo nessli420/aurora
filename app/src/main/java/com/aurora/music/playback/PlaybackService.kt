@@ -240,7 +240,7 @@ class PlaybackService : MediaLibraryService() {
 
         setupCast()
         connectHost = com.aurora.music.playback.network.AndroidConnectHost(this, { player }, output::rendererRoute,
-            { player.shuffleModeEnabled }, { on -> shuffleQueue.setShuffle(if (on) 1 else 0, null) })
+            { player.shuffleModeEnabled }, { on -> shuffleQueue.setShuffle(if (on) 1 else 0, null) }, shuffleQueue::replace)
         networkBridge = NetworkPlaybackBridge(this, { player }, container.networkOutput,
             ::selectNetworkOutput, output::rendererRoute, foreground::setReceiverForeground, connectHost, ::selectRemote, { alarm.handOver() })
 
@@ -910,7 +910,7 @@ class PlaybackService : MediaLibraryService() {
                 val songs = container.repository.resolveConnectTracks(remote.queue)
                 val start = songs.indexOfFirst { it.id == remote.current?.id }.coerceAtLeast(0)
                 if (songs.isNotEmpty() && remotePlayer == null) {
-                    player.setMediaItems(songs.map { songMediaItem(it, container.repository) }, start,
+                    shuffleQueue.replace(songs.map { songMediaItem(it, container.repository) }, start,
                         if (songs[start].id == remote.current?.id) position else 0)
                     player.prepare()
                     player.playWhenReady = remote.playing

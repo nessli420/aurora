@@ -51,6 +51,14 @@ internal class LocalShuffleQueue(private val live: () -> ExoPlayer) {
         }
     }
 
+    // a queue from another device comes in its own order, what shuffle remembers of the old one must not rearrange it
+    fun replace(items: List<MediaItem>, start: Int, positionMs: Long) {
+        val player = live()
+        originalOrder = null
+        player.shuffleModeEnabled = false
+        player.setMediaItems(items, start, positionMs)
+    }
+
     // takes these songs out of what's still to come, by id, so a reorder in between can't point it at the wrong ones
     fun dropAhead(ids: Collection<String>) {
         if (ids.isEmpty()) return
