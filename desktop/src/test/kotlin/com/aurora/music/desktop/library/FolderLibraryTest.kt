@@ -366,6 +366,26 @@ class FolderLibraryTest {
         assertEquals("Gapless ü 音" to "", library.songs.single().let { it.title to it.artworkUrl })
     }
 
+    @Test fun comingBackToTheWindowFindsNewFilesQuietly() = runBlocking {
+        val library = library(music)
+        library.refreshIfOlderThan(0) // nothing was opened that needs the folders
+        assertEquals(0, probes.get())
+        library.ensureLoaded()
+        val saved = File(index, "index.json")
+        assertTrue(saved.setLastModified(1_000_000))
+        library.refreshIfOlderThan(0)
+        assertEquals(1_000_000, saved.lastModified())
+        assertEquals(1, library.revision.value)
+
+        write("New/new.wav", wav(seconds = 1))
+        library.refreshIfOlderThan(60_000)
+        assertEquals(4, library.songs.size)
+        library.refreshIfOlderThan(0)
+        assertEquals(5, library.songs.size)
+        assertEquals(2, library.revision.value)
+        assertEquals(5, probes.get())
+    }
+
     // a network drive that is switched off can take very long to answer
     @Test fun theCallersThreadNeverWaitsForAFolder() = runBlocking {
         val asked = CopyOnWriteArraySet<String>()

@@ -13,6 +13,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -76,6 +77,7 @@ import com.aurora.music.desktop.platform.WindowPlacement as SavedWindow
 
 private const val TAG = "AuroraMain"
 private const val QUIT_TIMEOUT_MS = 8_000L
+private const val FOLDERS_FRESH_MS = 5 * 60_000L
 
 fun main() {
     val start = ProcessHandle.current().info().startInstant().orElse(null)
@@ -315,6 +317,11 @@ fun main() {
                     window.toFront()
                     window.requestFocus()
                 }
+            }
+            // songs are often copied into a folder and looked for right after
+            val focused = LocalWindowInfo.current.isWindowFocused
+            LaunchedEffect(focused) {
+                if (focused) container.scope.launch { runCatching { container.folderLibrary.refreshIfOlderThan(FOLDERS_FRESH_MS) } }
             }
             val activePlayer by connect.active.collectAsState()
             CompositionLocalProvider(LocalTrayAvailable provides trayAvailable, LocalBackdropAvailable provides WindowBackdrop.supported,

@@ -61,6 +61,7 @@ class FolderLibrary(
     @Volatile private var closed = false
 
     @Volatile private var loaded = false
+    @Volatile private var scannedAt = 0L
     @Volatile private var tracks: List<IndexedTrack> = emptyList()
     @Volatile private var cues: List<IndexedCue> = emptyList()
     @Volatile override var songs: List<Song> = emptyList(); private set
@@ -92,6 +93,7 @@ class FolderLibrary(
                 if (cached != null && cached.folders == configured()) {
                     withContext(Dispatchers.IO) { publish(cached.tracks, cached.cues, current) }
                     loaded = true
+                    scannedAt = System.nanoTime() // the refresh below counts already
                     scope.launch {
                         runCatching { refresh(cached.folders) }.onFailure { if (it !is CancellationException) AppLog.e(TAG, "Library refresh failed", it) }
                     }
@@ -108,6 +110,12 @@ class FolderLibrary(
         val cached = if (loaded) null else withContext(Dispatchers.IO) { index.read() }
         scan(if (loaded) tracks else cached?.tracks.orEmpty(), if (loaded) cues else cached?.cues.orEmpty(), separatorsProvider(), indexedFolders)
         loaded = true
+    }
+
+    // for coming back to the window: shows no progress, and does nothing more when the folders are as they were
+    suspend fun refreshIfOlderThan(ms: Long) {
+        fun due() = loaded && System.nanoTime() - scannedAt >= ms * 1_000_000
+        if (due()) mutex.withLock { if (due()) scan(tracks, cues, separatorsProvider(), configured(), quiet = true) }
     }
 
     override fun close() {
@@ -136,23 +144,24 @@ class FolderLibrary(
         folders().map { File(it).absoluteFile.normalize().path }.distinctBy { it.lowercase(Locale.ROOT) }
 
     private suspend fun scan(previous: List<IndexedTrack>, previousCues: List<IndexedCue>, separators: ArtistSeparators,
-        indexedFolders: List<String>? = null) = withContext(Dispatchers.IO) {
+        indexedFolders: List<String>? = null, quiet: Boolean = false) = withContext(Dispatchers.IO) {
         val roots = configured()
         val known = previous.associateBy { key(it.path) }
-        _scan.value = LibraryScan(running = true)
+        if (!quiet) _scan.value = LibraryScan(running = true)
         try {
             val (available, missing) = roots.partition { isThere(it, previous) }
             val files = audioFiles(available)
             val foundCues = files.sheets.mapNotNull { file -> runCatching { IndexedCue(file.path, CueSheets.decode(file.readBytes())) }.getOrNull() }
-            _scan.value = LibraryScan(true, 0, files.songs.size)
+            if (!quiet) _scan.value = LibraryScan(true, 0, files.songs.size)
             val present = covers.list()?.toHashSet().orEmpty()
             val found = coroutineScope {
                 files.songs.map { (file, attributes) ->
                     async(prober) {
-                        entry(file, attributes, known[key(file.path)], present).also { _scan.update { it.copy(scanned = it.scanned + 1) } }
+                        entry(file, attributes, known[key(file.path)], present).also { if (!quiet) _scan.update { it.copy(scanned = it.scanned + 1) } }
                     }
                 }.awaitAll()
             }.filterNotNull()
+            scannedAt = System.nanoTime()
             // keep what is on unplugged drives and in folders that can't be read right now until they return
             val away = (missing + files.unread).mapTo(HashSet(), ::key)
             val read = (found.map { it.path } + foundCues.map { it.path }).mapTo(HashSet(), ::key)
@@ -172,7 +181,7 @@ class FolderLibrary(
                 AppLog.e(TAG, "Library index not saved", e)
             }
         } finally {
-            _scan.value = LibraryScan()
+            if (!quiet) _scan.value = LibraryScan()
         }
     }
 
