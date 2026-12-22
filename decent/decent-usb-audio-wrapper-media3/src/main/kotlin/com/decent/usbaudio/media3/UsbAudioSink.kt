@@ -562,10 +562,11 @@ class UsbAudioSink(
                     if (!released && token == generation && player != null && attachedPlayer === player) engineSongEnded(engine, player)
                 }
             }
+            // after a seek the engine is at its old place until the first buffer, and exoplayer never goes back from one it was told
+            if (usbStartMediaTimeNeedsInit) return AudioSink.CURRENT_POSITION_NOT_SET
             val position = if (engine?.isCreated == true && windowOffsetUs >= 0) {
                 UsbSinkRules.heardUs(windowOffsetUs + engine.getPositionUs(), pendingConfiguration?.startUs ?: C.TIME_UNSET)
             } else {
-                if (usbStartMediaTimeNeedsInit) return AudioSink.CURRENT_POSITION_NOT_SET
                 val frames = (usbAudioStream?.telemetry?.completedFrames ?: 0L) - usbStartFrames
                 if (currentSampleRate > 0) usbStartMediaTimeUs + frames.coerceAtLeast(0) * C.MICROS_PER_SECOND / currentSampleRate
                 else AudioSink.CURRENT_POSITION_NOT_SET
