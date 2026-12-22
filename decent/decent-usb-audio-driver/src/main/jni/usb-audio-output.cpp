@@ -10,6 +10,7 @@
 #include <vector>
 #include <unistd.h>
 #include <time.h>
+#include <poll.h>
 #include <sys/ioctl.h>
 
 #ifndef USBDEVFS_GET_SPEED
@@ -94,13 +95,19 @@ static bool completeUrb(UsbAudioContext *ctx, usbdevfs_urb *u, bool cancelling) 
 }
 static int reap(UsbAudioContext *ctx, int timeoutMs, bool cancelling = false) {
     const int64_t deadline = nowMs() + timeoutMs;
-    do {
+    bool gone = false;
+    while (true) {
         usbdevfs_urb *u = nullptr;
         if (ioctl(ctx->fd, USBDEVFS_REAPURBNDELAY, &u) == 0 && u) return completeUrb(ctx, u, cancelling) ? 1 : -1;
         if (errno != EAGAIN && errno != EINTR) { fail(ctx, errno); return -1; }
         if (timeoutMs == 0) return 0;
-        usleep(125);
-    } while (nowMs() < deadline);
+        if (gone) { fail(ctx, ENODEV); return -1; }
+        const int64_t left = deadline - nowMs();
+        if (left <= 0) break;
+        // sleeps until a transfer is finished or the dac is gone
+        pollfd transfer{ctx->fd, POLLOUT, 0};
+        gone = poll(&transfer, 1, int(left)) > 0 && (transfer.revents & (POLLERR | POLLHUP | POLLNVAL));
+    }
     ctx->reapTimeouts.fetch_add(1); fail(ctx, ETIMEDOUT);
     return -1;
 }

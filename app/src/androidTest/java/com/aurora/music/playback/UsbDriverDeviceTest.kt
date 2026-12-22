@@ -20,6 +20,7 @@ private object UsbDriverTestSupport {
     external fun convertFloat(samples: FloatArray, validBits: Int, containerBits: Int): ByteArray?
     external fun seekPublication(): Boolean
     external fun readSource(fd: Int, offset: Long, size: Int): Int
+    external fun readAheadAfterSeek(fd: Int, offset: Long): ByteArray?
     external fun decodeFrom(fd: Int, sample: Long): ByteArray?
 }
 
@@ -121,6 +122,19 @@ class UsbDriverDeviceTest {
                     assertArrayEquals("from sample $sample", whole.copyOfRange(sample * frame, whole.size),
                         UsbDriverTestSupport.decodeFrom(source.fd, sample.toLong()))
                 }
+            }
+        } finally { file.delete() }
+    }
+
+    @Test fun nativeReadAheadFollowsASeekPastTheBuffer() {
+        val file = File.createTempFile("usb-ahead-", ".bin", InstrumentationRegistry.getInstrumentation().targetContext.cacheDir)
+        try {
+            val bytes = ByteArray(12 shl 20) { (it * 31 + it / 4096).toByte() }
+            file.writeBytes(bytes)
+            ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_WRITE).use { source ->
+                val at = 10 shl 20
+                val played = 128 * 1024
+                assertArrayEquals(bytes.copyOfRange(at + played, at + played + 8192), UsbDriverTestSupport.readAheadAfterSeek(source.fd, at.toLong()))
             }
         } finally { file.delete() }
     }

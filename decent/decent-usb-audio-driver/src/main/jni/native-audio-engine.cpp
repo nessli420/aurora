@@ -43,9 +43,9 @@
 
 // ── MmapDataSource: memory-mapped file for zero-syscall reads ───────
 
-/** DataSource with dedicated I/O thread. Decode thread NEVER does disk I/O.
- *  8MB buffer with compaction. I/O thread is the ONLY thread touching the fd.
- *  When buffer misses, decode waits for I/O thread to fill (no direct pread64). */
+/** DataSource with dedicated I/O thread, which reads up to 8MB ahead (buffer with compaction).
+ *  Outside of the buffer the decode thread reads small pieces by itself. When it plays on there,
+ *  after a seek, the I/O thread follows, so that a slow card doesn't hold up the music. */
 class AsyncBufferedDataSource : public DataSource {
     int fd_;
     bool ownsFd_;
@@ -58,12 +58,23 @@ class AsyncBufferedDataSource : public DataSource {
     // Protected by mutex (shared between I/O thread and decode thread)
     pthread_mutex_t mu_;
     pthread_cond_t cond_;   // signal decode thread when data available
+    pthread_cond_t wake_;   // signal I/O thread when there is something to read again
     off64_t bufStart_;
     size_t bufFilled_;
     off64_t ioPos_;         // next read position for I/O thread
     bool seekPending_;
     off64_t seekTarget_;
     bool alive_;
+
+    // decode thread only: where its last read outside of the buffer ended, and how much it read in a row
+    off64_t missEnd_ = -1;
+    size_t missRun_ = 0;
+
+    // the I/O thread is about to deliver this offset
+    bool readAheadCovers(off64_t offset) const {
+        if (seekPending_) return offset >= seekTarget_ && offset <= seekTarget_ + off64_t(READ_CHUNK);
+        return bufFilled_ < BUF_CAP && offset >= bufStart_ && offset <= ioPos_ + off64_t(READ_CHUNK);
+    }
 
     static void *ioLoop(void *arg) {
         auto *ds = static_cast<AsyncBufferedDataSource *>(arg);
@@ -78,20 +89,17 @@ class AsyncBufferedDataSource : public DataSource {
 
         while (true) {
             pthread_mutex_lock(&ds->mu_);
+            while (ds->alive_) {
+                if (ds->seekPending_) {
+                    ds->bufStart_ = ds->seekTarget_;
+                    ds->bufFilled_ = 0;
+                    ds->ioPos_ = ds->seekTarget_;
+                    ds->seekPending_ = false;
+                }
+                if (ds->bufFilled_ < BUF_CAP && ds->ioPos_ < ds->fileLength_) break;
+                pthread_cond_wait(&ds->wake_, &ds->mu_);
+            }
             if (!ds->alive_) { pthread_mutex_unlock(&ds->mu_); break; }
-
-            if (ds->seekPending_) {
-                ds->bufStart_ = ds->seekTarget_;
-                ds->bufFilled_ = 0;
-                ds->ioPos_ = ds->seekTarget_;
-                ds->seekPending_ = false;
-            }
-
-            if (ds->bufFilled_ >= BUF_CAP) {
-                pthread_mutex_unlock(&ds->mu_);
-                usleep(5000);
-                continue;
-            }
 
             off64_t readPos = ds->ioPos_;
             size_t space = BUF_CAP - ds->bufFilled_;
@@ -114,14 +122,12 @@ class AsyncBufferedDataSource : public DataSource {
                     pthread_cond_signal(&ds->cond_);
                 }
                 pthread_mutex_unlock(&ds->mu_);
-            } else if ((n < 0 && errno != EINTR) || (n == 0 && readPos < ds->fileLength_)) {
+            } else if (n == 0 || errno != EINTR) {   // the file is shorter than it was
                 pthread_mutex_lock(&ds->mu_);
                 ds->alive_ = false;
                 pthread_cond_broadcast(&ds->cond_);
                 pthread_mutex_unlock(&ds->mu_);
                 break;
-            } else {
-                usleep(5000);
             }
         }
         free(tempBuf);
@@ -140,6 +146,7 @@ public:
         buf_ = (uint8_t *)malloc(BUF_CAP);
         pthread_mutex_init(&mu_, nullptr);
         pthread_cond_init(&cond_, nullptr);
+        pthread_cond_init(&wake_, nullptr);
         if (!validFile || !buf_) { alive_ = false; return; }
         posix_fadvise(fd, 0, fileLength_, POSIX_FADV_SEQUENTIAL);
         // Only readahead first 2MB — enough for FLAC metadata + initial frames.
@@ -157,10 +164,12 @@ public:
         pthread_mutex_lock(&mu_);
         alive_ = false;
         pthread_cond_broadcast(&cond_);
+        pthread_cond_broadcast(&wake_);
         pthread_mutex_unlock(&mu_);
         if (ioStarted_) pthread_join(ioThread_, nullptr);
         pthread_mutex_destroy(&mu_);
         pthread_cond_destroy(&cond_);
+        pthread_cond_destroy(&wake_);
         free(buf_);
         if (ownsFd_ && fd_ >= 0) close(fd_);
     }
@@ -182,6 +191,7 @@ public:
                 memmove(buf_, buf_ + consumed, remaining);
                 bufStart_ = offset + size;
                 bufFilled_ = remaining;
+                pthread_cond_signal(&wake_);
             }
             pthread_mutex_unlock(&mu_);
             return (ssize_t)size;
@@ -202,12 +212,26 @@ public:
             pthread_mutex_unlock(&mu_);
             ssize_t n;
             do { n = pread64(fd_, data, size, offset); } while (n < 0 && errno == EINTR);
-            return n > 0 ? n : -1;
+            if (n <= 0) return -1;
+            missRun_ = offset == missEnd_ ? missRun_ + n : n;
+            missEnd_ = offset + n;
+            // more in a row than a seek reads while it searches: the music goes on here
+            if (missRun_ >= READ_CHUNK / 2) {
+                pthread_mutex_lock(&mu_);
+                if (!readAheadCovers(missEnd_)) {
+                    seekTarget_ = missEnd_;
+                    seekPending_ = true;
+                    pthread_cond_signal(&wake_);
+                }
+                pthread_mutex_unlock(&mu_);
+            }
+            return n;
         }
 
         // Large miss: redirect I/O thread and wait
         seekTarget_ = offset;
         seekPending_ = true;
+        pthread_cond_signal(&wake_);
 
         struct timespec deadline;
         clock_gettime(CLOCK_REALTIME, &deadline);
@@ -237,6 +261,7 @@ public:
             memmove(buf_, buf_ + consumed, remaining);
             bufStart_ = offset + size;
             bufFilled_ = remaining;
+            pthread_cond_signal(&wake_);
         }
 
         pthread_mutex_unlock(&mu_);
@@ -1108,6 +1133,24 @@ JNIEXPORT jint JNICALL Java_com_aurora_music_playback_UsbDriverTestSupport_readS
     AsyncBufferedDataSource source(dup(fd), true);
     uint8_t bytes[1024];
     return source.readAt(offset, bytes, size);
+}
+
+// plays 128 KB from the offset on and empties the file, so that the last read has only what was read ahead
+JNIEXPORT jbyteArray JNICALL Java_com_aurora_music_playback_UsbDriverTestSupport_readAheadAfterSeek(
+        JNIEnv *env, jobject, jint fd, jlong offset) {
+    AsyncBufferedDataSource source(dup(fd), true);
+    uint8_t bytes[8192];
+    for (const jlong end = offset + 128 * 1024; offset < end;) {
+        const ssize_t count = source.readAt(offset, bytes, std::min<jlong>(sizeof(bytes), end - offset));
+        if (count <= 0) return nullptr;
+        offset += count;
+    }
+    usleep(500000);
+    if (ftruncate(fd, 0) != 0) return nullptr;
+    const ssize_t count = source.readAt(offset, bytes, sizeof(bytes));
+    auto result = count > 0 ? env->NewByteArray(count) : nullptr;
+    if (result) env->SetByteArrayRegion(result, 0, count, reinterpret_cast<jbyte *>(bytes));
+    return result;
 }
 
 // the first pcm after a seek to the sample, a negative one stands for the beginning without a seek
