@@ -47,7 +47,7 @@ class SubsonicClient(val session: Session) {
         .create(SubsonicApi::class.java)
 
     // lazy because gson can leave session fields null, and this must not throw in the constructor
-    private val linkQuery: String by lazy { "${ServerLinks.account(session)}&v=$API_VERSION&c=$CLIENT_NAME&f=json" }
+    private val linkQuery: String by lazy { "${ServerLinks.account(session)}&v=$version&c=$CLIENT_NAME&f=json" }
 
     fun coverArtUrl(coverArt: String?, size: Int = 600): String {
         if (coverArt.isNullOrBlank()) return ""
