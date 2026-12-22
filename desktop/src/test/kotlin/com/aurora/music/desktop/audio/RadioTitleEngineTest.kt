@@ -76,7 +76,7 @@ class RadioTitleEngineTest {
             val backend = FakeBackend(speed = 1.0)
             val engine = DesktopPlaybackEngine(backend, random = Random(11)).also { engines += it }
             engine.setQueue(listOf(station(server)))
-            eventually(5_000) { heard(backend).size > 9_600 }
+            eventually { heard(backend).size > 9_600 }
             engine.pause()
             engine.await { !it.playWhenReady }
             engine.play()
