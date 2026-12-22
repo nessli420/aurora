@@ -2,7 +2,9 @@ package com.aurora.music.data.remote
 
 import com.aurora.music.data.ServerType
 import com.aurora.music.data.Session
+import com.aurora.music.util.tryLoad
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.Interceptor
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -94,6 +96,11 @@ class JellyfinClient(val session: Session, clientInfo: ClientInfo) {
                 delay(pollMillis)
             }
             return session(norm, api.authenticateWithQuickConnect(QuickConnectRequest(secret)), "", deviceId)
+        }
+
+        /** Ends a removed account's login, which the server would keep for good. One that can't be reached keeps it. */
+        suspend fun signOut(session: Session, clientInfo: ClientInfo, waitMillis: Long = 10_000) {
+            withTimeoutOrNull(waitMillis) { tryLoad { JellyfinClient(session, clientInfo).api.logout() } }
         }
 
         private fun session(server: String, res: AuthResult, username: String, deviceId: String): Session {

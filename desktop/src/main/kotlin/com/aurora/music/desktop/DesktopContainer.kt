@@ -558,6 +558,7 @@ class DesktopContainer(
             else -> Unit
         }
         if (backend?.session?.accountKey() == session.accountKey() || sessions.lastSession?.accountKey() == session.accountKey()) signOut()
+        if (session.type == ServerType.JELLYFIN) scope.launch { com.aurora.music.data.remote.JellyfinClient.signOut(session, clientInfo) }
     }
 
     // the embedded browser stays signed in by itself. another account of the service still needs what the bot check knows it by

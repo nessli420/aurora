@@ -804,6 +804,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
         }
         if (!session.isGuest) WebLogin.of(session.type)?.let { forgetWebLogin(it) }
         if (backend?.session?.let { accountKey(it) } == accountKey(session)) signOut()
+        if (session.type == ServerType.JELLYFIN) scope.launch { com.aurora.music.data.remote.JellyfinClient.signOut(session, appClientInfo) }
     }
 
     // the app's browser stays signed in by itself. another account of the service still needs what the bot check knows it by

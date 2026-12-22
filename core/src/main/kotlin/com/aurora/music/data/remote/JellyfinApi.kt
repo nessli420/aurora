@@ -74,6 +74,9 @@ interface JellyfinApi {
     @POST("Sessions/Playing/Stopped")
     suspend fun playbackStopped(@Body body: JellyfinPlaybackStopped): Response<Unit>
 
+    @POST("Sessions/Logout")
+    suspend fun logout(): Response<Unit>
+
     @POST("Playlists")
     suspend fun createPlaylist(@Body body: CreatePlaylistRequest): CreatePlaylistResult
 

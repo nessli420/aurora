@@ -1,11 +1,16 @@
 package com.aurora.music.data.remote
 
+import com.aurora.music.data.ServerType
+import com.aurora.music.data.Session
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.SocketPolicy
 import org.junit.Assert.*
 import org.junit.Test
+import java.util.concurrent.TimeUnit
 
 class JellyfinAuthTest {
 
@@ -35,6 +40,24 @@ class JellyfinAuthTest {
                 assertNull(url.queryParameter("api_key"))
             }
         }
+    }
+
+    @Test fun removingAnAccountEndsItsLoginAndNeverFails() = runBlocking {
+        val server = MockWebServer()
+        val session = Session(server.url("/").toString(), "Listener", "", "tok en", ServerType.JELLYFIN, "user-id", clientToken = "aurora-device")
+        server.enqueue(MockResponse().setResponseCode(204))
+        JellyfinClient.signOut(session, testClientInfo)
+        val logout = server.takeRequest(5, TimeUnit.SECONDS)!!
+        assertEquals("POST /Sessions/Logout HTTP/1.1", logout.requestLine)
+        assertTrue(logout.getHeader("Authorization")!!.let { "DeviceId=\"aurora-device\"" in it && it.endsWith(", Token=\"tok en\"") })
+
+        server.enqueue(MockResponse().setResponseCode(500))
+        JellyfinClient.signOut(session, testClientInfo)
+        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
+        withTimeout(5_000) { JellyfinClient.signOut(session, testClientInfo, waitMillis = 100) }
+        server.shutdown()
+        JellyfinClient.signOut(session, testClientInfo)
+        JellyfinClient.signOut(session.copy(server = "not an address"), testClientInfo)
     }
 
     @Test fun quickConnectShowsTheCodeAndSignsInOnceApproved() = runBlocking {
