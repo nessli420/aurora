@@ -29,6 +29,13 @@ data class LyricLine(
     val words: List<LyricWord> = emptyList(),
 ) {
     val displayText: String get() = if (words.isEmpty()) text else words.joinToString("") { it.text }
+
+    fun sooner(ms: Long): LyricLine {
+        fun moved(at: Long) = (at - ms).coerceAtLeast(0)
+        val start = moved(startMs)
+        return copy(timeSec = (start / 1000).toInt(), startMs = start,
+            words = words.map { it.copy(startMs = moved(it.startMs), endMs = if (it.endMs < 0) -1 else moved(it.endMs)) })
+    }
 }
 
 data class Lyrics(val lines: List<LyricLine>, val synced: Boolean, val source: String)
@@ -250,6 +257,8 @@ class LyricsRepository(
 
         private val TAG = Regex("""\[(\d+):(\d{1,2})(?:[.:](\d{1,3}))?]""")
         private val LEADING_TAGS = Regex("""^(?:\s*\[\d+:\d{1,2}(?:[.:]\d{1,3})?])+""")
+        // positive means sooner
+        private val OFFSET_TAG = Regex("""^\s*\[offset:\s*([+-]?\d{1,6})\s*]""", RegexOption.IGNORE_CASE)
         private val WORD_TAG = Regex("""[<\[](\d+):(\d{1,2})(?:[.:](\d{1,3}))?[>\]]""")
 
         private fun tagMs(m: MatchResult): Long {
@@ -262,7 +271,9 @@ class LyricsRepository(
 
         fun parseLrc(lrc: String): List<LyricLine> {
             val out = mutableListOf<LyricLine>()
+            var offset = 0L
             lrc.lineSequence().forEach { raw ->
+                OFFSET_TAG.find(raw)?.let { offset = it.groupValues[1].toLong(); return@forEach }
                 val lead = LEADING_TAGS.find(raw) ?: return@forEach
                 val body = raw.substring(lead.range.last + 1)
                 val starts = TAG.findAll(lead.value).map(::tagMs).toList()
@@ -273,7 +284,7 @@ class LyricsRepository(
                         words = first.words.map { it.copy(startMs = it.startMs + shift, endMs = if (it.endMs < 0) -1 else it.endMs + shift) })
                 }
             }
-            return out.sortedBy { it.startMs }
+            return (if (offset == 0L) out else out.map { it.sooner(offset) }).sortedBy { it.startMs }
         }
 
         // enhanced lrc: <mm:ss.xx> (or inline [mm:ss.xx]) before each word

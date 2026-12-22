@@ -22,6 +22,17 @@ class LyricTimingTest {
     }
 
     @Test
+    fun theOffsetMovesLinesAndWords() {
+        assertEquals(9500L, LyricsRepository.parseLrc("[offset:+500]\n[00:10.00]Hi").single().startMs)
+        assertEquals(10250L, LyricsRepository.parseLrc("[00:10.00]Hi\n[OFFSET: -250]").single().startMs)
+        assertEquals(0L, LyricsRepository.parseLrc("[offset:9000]\n[00:01.00]Hi").single().startMs)
+        assertEquals(1000L, LyricsRepository.parseLrc("[offset:soon]\n[00:01.00]Hi").single().startMs)
+        val timed = LyricsRepository.parseLrc("[offset:1000]\n[00:10.00]<00:10.00>One <00:11.00>two").single()
+        assertEquals(9, timed.timeSec)
+        assertEquals(listOf(LyricWord(9000, 10000, "One "), LyricWord(10000, -1, "two")), timed.words)
+    }
+
+    @Test
     fun estimatesWordsForLineSyncedLyrics() {
         val lyrics = Lyrics(LyricsRepository.parseLrc("[00:10.00]Paper lanterns drift\n[00:14.00]Quiet harbor"), true, "test")
             .withWordTiming()

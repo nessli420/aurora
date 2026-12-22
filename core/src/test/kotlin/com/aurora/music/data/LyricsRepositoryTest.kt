@@ -1,5 +1,6 @@
 package com.aurora.music.data
 
+import com.aurora.music.data.remote.SubsonicClient
 import com.aurora.music.model.Song
 import com.google.gson.Gson
 import kotlinx.coroutines.CancellationException
@@ -15,6 +16,8 @@ import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
 import org.junit.Assert.*
 import org.junit.Test
 import java.lang.reflect.Proxy
@@ -216,6 +219,20 @@ class LyricsRepositoryTest {
         backend = serverBackend { asks++; serverLyrics }
         repo.lyricsFor(song)
         assertEquals(3, asks)
+    }
+
+    @Test fun theOffsetAServerSendsMovesItsLines() = runBlocking {
+        MockWebServer().use { server ->
+            fun lyrics(offset: String) = runBlocking {
+                server.enqueue(MockResponse().setHeader("Content-Type", "application/json").setBody(
+                    """{"subsonic-response":{"status":"ok","lyricsList":{"structuredLyrics":[{"synced":true,$offset"line":[{"start":10000,"value":"Hi"}]}]}}}"""))
+                val session = Session(server.url("/").toString().trimEnd('/'), "listener", "salt", "token", ServerType.SUBSONIC, "user-id")
+                SubsonicBackend(SubsonicClient(session), { 0 }, { it }).serverLyrics(song)!!.lines.single().startMs
+            }
+            assertEquals(10_000L, lyrics(""))
+            assertEquals(9_500L, lyrics("\"offset\":500,"))
+            assertEquals(10_250L, lyrics("\"offset\":-250,"))
+        }
     }
 
     @Test fun missesAreRememberedForTenMinutes() = runBlocking {

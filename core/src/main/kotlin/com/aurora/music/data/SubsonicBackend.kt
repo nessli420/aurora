@@ -428,8 +428,9 @@ class SubsonicBackend(
             c.api.getLyricsBySongId(song.id).response.lyricsList?.structuredLyrics
         }.getOrNull().orEmpty().filter { it.line.isNotEmpty() }
         val best = list.firstOrNull { it.synced } ?: list.firstOrNull() ?: return null
-        val offsetMs = best.offset?.takeIf { best.synced } ?: 0L
-        val lines = best.line.map { LyricsRepository.timedLine(it.start ?: 0L, it.value.orEmpty()).sooner(offsetMs) }
+        // the server leaves the shift to the player, and a positive one means sooner
+        val offset = best.offset?.takeIf { best.synced } ?: 0L
+        val lines = best.line.map { LyricsRepository.timedLine(it.start ?: 0L, it.value.orEmpty()).sooner(offset) }
         return Lyrics(lines, best.synced, "Server")
     }
 
