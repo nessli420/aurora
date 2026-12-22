@@ -80,9 +80,11 @@ private fun Now(p: PlayerParts, gutter: Dp, ring: Dp) {
     val type = MaterialTheme.typography
     val state = p.state
     val queue = PlayerPane.QUEUE in LocalPlayerPanes.current
+    val player = LocalPlayer.current
     Box(Modifier.fillMaxSize()) {
         if (!p.video) {
-            Peek(state.queue.getOrNull(state.currentIndex - 1), ring * 0.45f, p.onPrevious, Modifier.align(Alignment.TopEnd).padding(top = 84.dp))
+            // the previous button would restart a song that has played for a while; a cover plays the song it shows
+            Peek(state.queue.getOrNull(state.currentIndex - 1), ring * 0.45f, { player.jumpTo(state.currentIndex - 1) }, Modifier.align(Alignment.TopEnd).padding(top = 84.dp))
             Peek(state.queue.getOrNull(state.currentIndex + 1), ring * 0.45f, p.onNext, Modifier.align(Alignment.BottomEnd).padding(bottom = if (queue) 150.dp else 40.dp))
         }
         Column(Modifier.fillMaxSize()) {
@@ -139,7 +141,10 @@ private fun NowLines(p: PlayerParts, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     val song = p.state.current
     val repository = LocalDesktopContainer.current.lyricsRepository
-    val lyrics by produceState<Lyrics?>(null, song.id, song.playbackSource?.providerId) { value = if (song.id.isBlank()) null else repository.lyricsFor(song) }
+    val lyrics by produceState<Lyrics?>(null, song.id, song.playbackSource?.providerId) {
+        value = null
+        value = if (song.id.isBlank()) null else repository.lyricsFor(song)
+    }
     val lines = lyrics?.takeIf { it.synced }?.lines.orEmpty()
     val at = lines.indexOfLast { it.startMs >= 0 && it.startMs <= p.state.positionSec * 1000 }
     BoxWithConstraints(modifier.fillMaxWidth().clipToBounds()) {
