@@ -130,6 +130,7 @@ class PlexClient(
         parameters: Map<String, String> = emptyMap(),
         limit: Int = Int.MAX_VALUE,
         startOffset: Int = 0,
+        onPage: (List<PlexMetadata>) -> Unit = {},
     ): PlexContainer {
         require(startOffset >= 0)
         if (limit <= 0) return PlexContainer(metadata = emptyList(), offset = startOffset)
@@ -146,7 +147,7 @@ class PlexClient(
                 check(total == null || offset >= total) { "Plex returned an incomplete collection. Please retry." }
                 break
             }
-            result += entries.take(limit - result.size)
+            result += entries.take(limit - result.size).also(onPage)
             offset += entries.size
             if (total != null && offset >= total) break
             if (total == null && (page.offset == null || entries.size < requested)) break

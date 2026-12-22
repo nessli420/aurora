@@ -59,8 +59,8 @@ class AudiobookshelfBackend(override val session: Session, private val localize:
         }
     }
 
-    override suspend fun allAlbums(): List<Album> = buildList {
-        visitPages { page -> addAll(page.mapNotNull { ShelfItem(it, client).album() }); true }
+    override suspend fun allAlbums(): List<Album> = readPages { albums ->
+        visitPages { page -> albums += page.mapNotNull { ShelfItem(it, client).album() }; true }
     }
 
     override suspend fun allSongs(): List<Song> = songsPage(0, Int.MAX_VALUE)

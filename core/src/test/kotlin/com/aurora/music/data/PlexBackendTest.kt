@@ -9,6 +9,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
@@ -616,6 +617,25 @@ class PlexBackendTest {
             assertEquals(3, fixture.requests.size)
             assertTrue(source.likedSongIds(listOf("radio:elsewhere")).isEmpty())
             assertEquals(3, fixture.requests.size)
+        }
+    }
+
+    @Test fun aMergedLibraryGetsWhatASlowServerHasListedByThen() = runBlocking {
+        Fixture().use { fixture ->
+            fun items(type: String, from: Int) = List(200) { """{"ratingKey":"${from + it + 1}","type":"$type","title":"Title ${from + it}"}""" }
+            fixture.respond = { request -> when (val path = request.requestUrl!!.encodedPath) {
+                "/library/sections" -> sections()
+                else -> {
+                    val type = if (request.requestUrl!!.queryParameter("type") == "9") "album" else "artist"
+                    val from = offset(request)
+                    if ("/3/" in path) page(emptyList(), total = 0)
+                    else page(items(type, from), total = 400, offset = from).apply { if (from > 0) setHeadersDelay(1_500, TimeUnit.MILLISECONDS) }
+                }
+            } }
+            val source = backend(fixture)
+            assertEquals(200, withContext(ListDeadline(700)) { source.allAlbums() }.size)
+            assertEquals(200, withContext(ListDeadline(700)) { source.allArtists() }.size)
+            assertEquals("on its own it takes the time it needs", 400, source.allAlbums().size)
         }
     }
 

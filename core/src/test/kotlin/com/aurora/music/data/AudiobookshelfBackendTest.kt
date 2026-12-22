@@ -11,6 +11,7 @@ import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
 import org.junit.Assert.*
 import org.junit.Test
+import java.util.concurrent.TimeUnit
 
 class AudiobookshelfBackendTest {
     private val book = """{"id":"book1","mediaType":"book","media":{"metadata":{"title":"River","authorName":"A. Writer"},"numTracks":2,"duration":180.5}}"""
@@ -23,7 +24,7 @@ class AudiobookshelfBackendTest {
         {"id":"episode1","title":"Act One","audioFile":{"ino":"33","duration":65.5,"metadata":{"ext":".m4a"}},"chapters":[{"title":"Guest","start":10}]}
     ]}}"""
 
-    private fun withServer(block: suspend (AudiobookshelfBackend, MockWebServer, MutableList<RecordedRequest>) -> Unit) = runBlocking {
+    private fun withServer(slow: (RecordedRequest) -> Boolean = { false }, block: suspend (AudiobookshelfBackend, MockWebServer, MutableList<RecordedRequest>) -> Unit) = runBlocking {
         MockWebServer().use { server ->
             val requests = java.util.Collections.synchronizedList(mutableListOf<RecordedRequest>())
             server.dispatcher = object : Dispatcher() {
@@ -43,13 +44,18 @@ class AudiobookshelfBackendTest {
                         "/shelf/api/me/progress/book1", "/shelf/api/me/progress/show1/episode1" -> return MockResponse()
                         else -> return MockResponse().setResponseCode(404)
                     }
-                    return MockResponse().setHeader("Content-Type","application/json").setBody(response)
+                    return MockResponse().setHeader("Content-Type","application/json").setBody(response).apply { if (slow(request)) setHeadersDelay(1_500, TimeUnit.MILLISECONDS) }
                 }
             }
             server.start()
             val session = Session(server.url("/shelf").toString(), "reader", "", "test-key", ServerType.AUDIOBOOKSHELF)
             block(AudiobookshelfBackend(session), server, requests)
         }
+    }
+
+    @Test fun aMergedLibraryGetsWhatASlowServerHasListedByThen() = withServer(slow = { it.requestUrl!!.encodedPath.endsWith("/shows/items") }) { source, _, _ ->
+        assertEquals(listOf("River"), withContext(ListDeadline(700)) { source.allAlbums() }.map { it.title })
+        assertEquals("on its own it takes the time it needs", listOf("River", "Backstage"), source.allAlbums().map { it.title })
     }
 
     @Test fun showsBooksAndPodcastsAndFindsBooksBySearch() = withServer { source, _, _ ->

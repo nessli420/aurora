@@ -8,7 +8,11 @@ import com.aurora.music.model.Song
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.AbstractCoroutineContextElement
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.coroutineContext
 
 // a song as one source has it, labelled for menus; playing marks the source its audio comes from
 data class SourceCopy(val label: String, val song: Song, val playing: Boolean = false)
@@ -276,6 +280,23 @@ internal suspend fun pagedAlbums(budgetMs: Long = ALBUM_BUDGET_MS, page: suspend
         offset += ALBUM_PAGE
     }
     return out.values.toList()
+}
+
+// set by a merged library, which stops waiting for a list after a while; a library on its own takes the time it needs
+internal class ListDeadline(waitMs: Long) : AbstractCoroutineContextElement(ListDeadline) {
+    private val at = System.nanoTime() + waitMs * 1_000_000
+    val leftMs: Long get() = (at - System.nanoTime()) / 1_000_000
+    companion object Key : CoroutineContext.Key<ListDeadline>
+}
+
+// a long list that [read] fills page by page; when the deadline comes first, the pages that made it are the answer
+internal suspend fun <T> readPages(read: suspend (MutableList<T>) -> Unit): List<T> {
+    val items = mutableListOf<T>()
+    val deadline = coroutineContext[ListDeadline]
+    if (deadline == null) read(items)
+    // without a single page this is a dead source, not an empty library, and whoever waits for it finds that out next
+    else if (withTimeoutOrNull(deadline.leftMs) { read(items); true } == null && items.isEmpty()) awaitCancellation()
+    return items
 }
 
 data class HomeFeedChoice(val id: String, val label: String)

@@ -19,6 +19,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import kotlin.coroutines.coroutineContext
 
 class MergedLikedSongsTest {
     @get:Rule val folder = TemporaryFolder()
@@ -26,8 +27,9 @@ class MergedLikedSongsTest {
         private val answers: suspend () -> Unit = {}) : MediaBackend {
         override suspend fun ping() = true
         override suspend fun home() = HomeData(starred = liked)
-        override suspend fun allAlbums() = emptyList<Album>()
-        override suspend fun allArtists() = emptyList<Artist>()
+        var waitsMs: Long? = null
+        override suspend fun allAlbums() = emptyList<Album>().also { waitsMs = coroutineContext[ListDeadline]?.leftMs }
+        override suspend fun allArtists() = emptyList<Artist>().also { waitsMs = coroutineContext[ListDeadline]?.leftMs }
         override suspend fun allPlaylists() = emptyList<Playlist>()
         override suspend fun allSongs() = liked
         override suspend fun starredSongs(): List<Song> { answers(); return liked }
@@ -89,6 +91,17 @@ class MergedLikedSongsTest {
         assertEquals(setOf(upIds[0]), partial?.liked)
         assertEquals(setOf(downId), partial?.unanswered)
         assertEquals(setOf(upIds[0]), merged.likedSongIds(upIds))
+    }
+
+    // it stops waiting after 20 s, and a source has to hand its list over before that
+    @Test fun aMergedLibraryTellsItsSourcesHowLongItWaits() = runBlocking {
+        val up = source("up", emptyList())
+        val merged = MergedBackend(listOf(up), up.session)
+        for (read in listOf<suspend () -> Any>({ merged.allAlbums() }, { merged.allArtists() })) {
+            up.waitsMs = null
+            read()
+            assertTrue("${up.waitsMs}", up.waitsMs!! in 15_000..19_000)
+        }
     }
 
     @Test fun aSourceThatCannotListItsLikesIsNamedAndKeepsItsSongs() = runBlocking {

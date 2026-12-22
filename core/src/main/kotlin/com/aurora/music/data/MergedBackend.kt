@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.CancellationException
 import java.util.concurrent.ConcurrentHashMap
@@ -156,8 +157,10 @@ class MergedBackend(
         }
     }
 
-    override suspend fun allAlbums(): List<Album> = matcher.dedupAlbums(wrapAll(router.fanOut(router::libraryTimeout, "albums") { it.allAlbums() }) { a, i -> a.wrap(i) })
-    override suspend fun allArtists(): List<Artist> = matcher.dedupArtists(wrapAll(router.fanOut(router::libraryTimeout, "artists") { it.allArtists() }) { a, i -> a.wrap(i) })
+    override suspend fun allAlbums(): List<Album> = matcher.dedupAlbums(wrapAll(longLists("albums") { it.allAlbums() }) { a, i -> a.wrap(i) })
+    override suspend fun allArtists(): List<Artist> = matcher.dedupArtists(wrapAll(longLists("artists") { it.allArtists() }) { a, i -> a.wrap(i) })
+    private suspend fun <T> longLists(section: String, read: suspend (MediaBackend) -> List<T>): List<List<T>> =
+        router.fanOut(router::libraryTimeout, section) { source -> withContext(ListDeadline(router.libraryTimeout(source) - HAND_OVER_MS)) { read(source) } }
     override suspend fun allPlaylists(): List<Playlist> = wrapAll(router.fanOut(router::libraryTimeout, "playlists") { it.allPlaylists() }) { p, i -> p.wrap(i) }
     override suspend fun allSongs(): List<Song> = matcher.dedupSongs(wrapAll(router.fanOut(router::libraryTimeout, "songs") { it.allSongs() }) { s, i -> s.wrap(i) })
     override suspend fun librarySongs(limit: Int): List<Song> = matcher.dedupSongs(wrapAll(router.fanOut(router::libraryTimeout, "songs") { it.librarySongs(limit) }) { s, i -> s.wrap(i) })
@@ -562,6 +565,8 @@ class MergedBackend(
 
     private companion object {
         const val LOCAL_AND_SERVERS = "Local & Servers"
+        // left of the router's time for turning over what a slow source has listed so far
+        const val HAND_OVER_MS = 2_000L
         val VIEW_IDS = setOf(ALL_LIBRARY_VIEW, "library", "youtube", "spotify", "soundcloud", "apple")
         val PLAYLIST_HOMES = setOf(ServerType.LOCAL, ServerType.SUBSONIC, ServerType.JELLYFIN, ServerType.PLEX)
     }

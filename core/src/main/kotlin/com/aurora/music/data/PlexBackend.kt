@@ -102,6 +102,7 @@ class PlexBackend(
         parameters: Map<String, String> = emptyMap(),
         offset: Int = 0,
         limit: Int = Int.MAX_VALUE,
+        onPage: (List<PlexMetadata>) -> Unit = {},
     ): List<PlexMetadata> {
         if (limit <= 0 || offset < 0) return emptyList()
         val expectedType = when (type) { ARTIST -> "artist"; ALBUM -> "album"; else -> "track" }
@@ -110,7 +111,7 @@ class PlexBackend(
         for (section in client.musicSections()) {
             val path = "/library/sections/${PlexClient.validId(section.key.orEmpty())}/all"
             val query = mapOf("type" to type.toString(), "sort" to "titleSort") + parameters
-            val page = client.metadataWindow(path, query, limit - result.size, skip)
+            val page = client.metadataWindow(path, query, limit - result.size, skip) { onPage(it.ofType(expectedType)) }
             if (skip > 0 && page.totalSize == null) {
                 val requested = (skip.toLong() + limit - result.size).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
                 val rows = client.allMetadata(path, query, requested).ofType(expectedType)
@@ -187,8 +188,8 @@ class PlexBackend(
         } }.awaitAll().flatten()
     }
 
-    override suspend fun allAlbums(): List<Album> = library(ALBUM).map { it.toAlbum() }
-    override suspend fun allArtists(): List<Artist> = library(ARTIST).map { it.toArtist() }
+    override suspend fun allAlbums(): List<Album> = readPages { albums -> library(ALBUM) { page -> albums += page.map { it.toAlbum() } } }
+    override suspend fun allArtists(): List<Artist> = readPages { artists -> library(ARTIST) { page -> artists += page.map { it.toArtist() } } }
     override suspend fun allSongs(): List<Song> = library(TRACK).map { it.toSong() }
     override suspend fun librarySongs(limit: Int): List<Song> = library(TRACK, limit = limit).map { it.toSong() }
     override suspend fun songsPage(offset: Int, count: Int): List<Song> = library(TRACK, offset = offset, limit = count).map { it.toSong() }

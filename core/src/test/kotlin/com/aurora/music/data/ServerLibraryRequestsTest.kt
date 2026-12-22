@@ -8,7 +8,9 @@ import com.aurora.music.model.Album
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
@@ -98,6 +100,16 @@ class ServerLibraryRequestsTest {
             }
         }
         assertEquals(500, albums.size)
+    }
+
+    @Test fun aSourceThatListsNothingInTimeIsLeftToTheTimeoutOfTheLibrary() = runBlocking {
+        val started = System.nanoTime()
+        assertNull("an empty list would pass for an empty library", withTimeoutOrNull(400) {
+            withContext(ListDeadline(100)) { readPages<Album> { delay(60_000) } }
+        })
+        assertTrue(System.nanoTime() - started >= 350_000_000)
+        assertTrue(readPages<Album> { }.isEmpty())
+        assertEquals(1, withContext(ListDeadline(100)) { readPages<Album> { it += album("a"); delay(60_000) } }.size)
     }
 
     @Test fun subsonicHomeSurvivesOneFailureAndCapsLikes() = runBlocking {
