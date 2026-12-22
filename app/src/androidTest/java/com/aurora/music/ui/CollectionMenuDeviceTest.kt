@@ -410,11 +410,11 @@ class CollectionMenuDeviceTest {
     }
 
     @Test fun autoplayContinuesIntoANewArtistInTheSeedsGenre() = withLibrary(playable = true) { app, fixture ->
-        app.container.settingsStore.setAutoplayRadio(true)
         val player = fixture.main { ViewModelProvider(app)[PlayerViewModel::class.java] }
         val audio = fixture.wav("autoplay-seed", 8_000, 8_000 * 10) { _, _ -> 0 }
         val seed = Song("autoplay-seed", "Nightfall", "Dusk", "", "", 10, genre = "Ambient", streamUrl = audio.toURI().toString())
         fixture.withProcessingFixture(0) { controller, _ ->
+            runBlocking { app.container.settingsStore.setAutoplayRadio(true) }
             fixture.main { player.playAll(listOf(seed)) }
             fixture.await("the same-genre discovery leads the appended queue", controller) { fixture.main {
                 controller.mediaItemCount == 3 && controller.getMediaItemAt(1).mediaId == "discovery"

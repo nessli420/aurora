@@ -97,9 +97,15 @@ class LibraryPlacesDeviceTest {
         button?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
     }
 
+    // another step before the list has moved would only take the place of this one
     private fun scrollDown() {
+        val before = texts()
         val list = all().filter { it.isScrollable }.maxBy { Rect().also(it::getBoundsInScreen).height() }
         list.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
+        val end = SystemClock.uptimeMillis() + 2_000
+        while (texts() == before && SystemClock.uptimeMillis() < end) SystemClock.sleep(50)
         instrumentation.uiAutomation.waitForIdle(250, 5_000)
     }
+
+    private fun texts() = all().mapNotNull { it.text?.toString() }
 }

@@ -97,10 +97,10 @@ class WidgetButtonsDeviceTest {
             runBlocking {
                 settings.setUnifiedLibrary(false)
                 settings.setPrivateSession(true)
-                settings.setAutoplayRadio(true)
                 container.applySession(session)
             }
             fixture.withProcessingFixture(0) { player, _ ->
+                runBlocking { settings.setAutoplayRadio(true) }
                 // what is left of the app when it is swiped away
                 fixture.main { app.viewModelStore.clear() }
                 val account = container.currentAccountKey()
