@@ -10,6 +10,7 @@ import com.aurora.music.AuroraApplication
 import com.aurora.music.data.AudioTags
 import com.aurora.music.data.remote.MetadataMatch
 import com.aurora.music.data.tagFileOf
+import com.aurora.music.util.tryLoad
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,6 +20,8 @@ import kotlinx.coroutines.async
 
 data class TagEditState(
     val loading: Boolean = true,
+    // the song's own tags could not be read, so there is nothing that is safe to edit
+    val failed: Boolean = false,
     val songId: String = "",
     val path: String = "",
     val artUrl: String = "",
@@ -46,8 +49,9 @@ class TagEditViewModel(app: Application) : AndroidViewModel(app) {
     fun load(songId: String) {
         if (songId == loaded) return
         loaded = songId
+        _state.update { it.copy(loading = true, failed = false) }
         viewModelScope.launch {
-            val song = container.repository.songFor(songId)
+            val song = tryLoad { container.repository.songFor(songId) }.getOrNull()
             val path = song?.path.orEmpty()
             val uri = song?.let(::tagFileOf).orEmpty()
             val localFile = uri.isNotEmpty()
@@ -55,7 +59,13 @@ class TagEditViewModel(app: Application) : AndroidViewModel(app) {
             val sourceTags = if (localFile) {
                 if (path.isNotBlank()) container.tagEditor.read(path) else null
             } else {
-                container.repository.readMetadata(songId)
+                tryLoad { container.repository.readMetadata(songId) }.getOrNull()
+            }
+            // a form without them would empty the other fields when it is saved
+            if (sourceTags == null && !localFile) {
+                loaded = null
+                _state.update { it.copy(loading = false, failed = true) }
+                return@launch
             }
             val tags = sourceTags ?: AudioTags(
                 title = song?.title.orEmpty(),

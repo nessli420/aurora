@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoFixHigh
+import androidx.compose.material.icons.filled.CloudOff
 import com.aurora.music.ui.theme.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -61,6 +62,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import com.aurora.music.ui.components.EmptyState
 import com.aurora.music.ui.components.LoadingState
 import com.aurora.music.ui.theme.pressClickable
 
@@ -75,6 +77,7 @@ fun TagEditScreen(
     onApplyMatch: (MetadataMatch) -> Unit,
     onIdentify: (() -> Unit)?,        // null when acoustid identify unavailable
     identifying: Boolean = false,
+    onRetry: () -> Unit = {},
     onBack: () -> Unit,
     confirm: (String) -> Unit,
     releasing: suspend (String, suspend () -> Boolean) -> Boolean = { _, write -> write() },
@@ -121,6 +124,10 @@ fun TagEditScreen(
         SettingsTopBar(appString(R.string.text_edit_tags_d8a5fc), onBack)
         if (state.loading) {
             LoadingState(Modifier.fillMaxSize())
+            return
+        }
+        if (state.failed) {
+            EmptyState(Icons.Filled.CloudOff, appString(R.string.text_couldn_t_load_8b7b6b), Modifier.fillMaxSize(), action = appString(R.string.text_try_again_042c86), onAction = onRetry)
             return
         }
         Column(

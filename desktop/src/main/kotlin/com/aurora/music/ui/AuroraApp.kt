@@ -1350,7 +1350,7 @@ private fun Shell(
                                 com.aurora.music.ui.screens.detail.TagEditScreen(contentPadding = inner, state = tagState, onEdit = tagVM::edit, onMatch = tagVM::matchOnline,
                                     onApplyMatch = tagVM::applyMatch, onIdentify = if (container.acoustId.available && tagState.localFile) ({ tagVM.identify() }) else null,
                                     // a save can end while the page is already sliding out
-                                    identifying = tagState.identifying, onBack = { if (navController.currentBackStackEntry?.id == entry.id) navController.popBackStack() },
+                                    identifying = tagState.identifying, onRetry = { tagVM.load(songId) }, onBack = { if (navController.currentBackStackEntry?.id == entry.id) navController.popBackStack() },
                                     confirm = { confirm(it) })
                             }
                             composable(Routes.AI_PLAYLIST) {

@@ -1715,6 +1715,7 @@ fun AuroraApp() {
                             // auto-identify fingerprints the decodable local file not for server items
                             onIdentify = if (container.acoustId.available && tagState.localFile) ({ tagVM.identify() }) else null,
                             identifying = tagState.identifying,
+                            onRetry = { tagVM.load(songId) },
                             // a save can end while the page is already sliding out
                             onBack = { if (navController.currentBackStackEntry?.id == entry.id) navController.popBackStack() },
                             confirm = { confirm(it) },

@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.aurora.music.desktop.DesktopContainer
 import com.aurora.music.data.AudioTags
 import com.aurora.music.data.remote.MetadataMatch
+import com.aurora.music.util.tryLoad
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,6 +17,8 @@ import kotlinx.coroutines.launch
 
 data class TagEditState(
     val loading: Boolean = true,
+    // the song's own tags could not be read, so there is nothing that is safe to edit
+    val failed: Boolean = false,
     val songId: String = "",
     val path: String = "",
     val artUrl: String = "",
@@ -38,23 +41,25 @@ class TagEditViewModel(private val container: DesktopContainer) : ViewModel() {
     fun load(songId: String) {
         if (songId == loaded) return
         loaded = songId
+        _state.update { it.copy(loading = true, failed = false) }
         viewModelScope.launch {
-            val song = container.repository.songFor(songId)
+            val song = tryLoad { container.repository.songFor(songId) }.getOrNull()
             val path = song?.path.orEmpty()
             val localFile = song?.streamUrl?.startsWith("file:") == true
             // server item reads full current metadata so unsurfaced fields aren't wiped on save
             val sourceTags = if (localFile) {
                 if (path.isNotBlank()) container.tagEditor.read(path) else null
             } else {
-                container.repository.readMetadata(songId)
+                tryLoad { container.repository.readMetadata(songId) }.getOrNull()
             }
-            val tags = sourceTags ?: AudioTags(
-                title = song?.title.orEmpty(),
-                artist = song?.artist.orEmpty(),
-                album = song?.album.orEmpty(),
-            )
+            // a form without them would empty the other fields when it is saved
+            if (sourceTags == null) {
+                loaded = null
+                _state.update { it.copy(loading = false, failed = true) }
+                return@launch
+            }
             _state.update {
-                it.copy(loading = false, songId = songId, path = path, artUrl = song?.artworkUrl.orEmpty(), tags = tags, durationSec = song?.durationSec ?: 0, localFile = localFile)
+                it.copy(loading = false, songId = songId, path = path, artUrl = song?.artworkUrl.orEmpty(), tags = sourceTags, durationSec = song?.durationSec ?: 0, localFile = localFile)
             }
         }
     }
