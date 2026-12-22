@@ -70,7 +70,9 @@ class BackupManager(
     fun <T> start(work: suspend () -> T, done: (Result<T>) -> Unit) {
         if (!_busy.compareAndSet(false, true)) return
         scope.launch {
-            val result = try { backupResult { work() } } finally { _busy.value = false }
+            // a long history can use up a phone's memory, and the page has plainer words for that than the system
+            val result = runCatching { work() }.recoverCatching { throw if (it is Error) IOException(null, it) else it }
+            _busy.value = false
             done(result)
         }
     }
@@ -171,7 +173,7 @@ class BackupManager(
                 backup.parts.orEmpty().forEach { (name, json) -> stores[name]?.restoreBackup(json)?.let { back -> undo.addFirst { back() } } }
                 // atomic preference replacement is last and cannot be cancelled
                 settingsStore.restoreBackupPrefs(backup.prefs).getOrThrow()
-            } catch (failure: Exception) {
+            } catch (failure: Throwable) {
                 val rollbackFailures = mutableListOf<Exception>()
                 var retainedNewerChanges = false
                 for (step in undo) {

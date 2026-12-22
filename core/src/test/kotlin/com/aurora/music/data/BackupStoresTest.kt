@@ -195,4 +195,27 @@ class BackupStoresTest {
         manager.start({ throw IOException("full") }) { failed.complete(it) }
         assertEquals("full", withTimeout(5_000) { failed.await() }.exceptionOrNull()?.message)
     }
+
+    @Test fun runningOutOfMemoryIsToldLikeAnyOtherFailure() = runBlocking {
+        val manager = Install("here").manager
+        val outcome = CompletableDeferred<Result<Any>>()
+        manager.start({ throw OutOfMemoryError("Failed to allocate") }) { outcome.complete(it) }
+        // without the system's own words, so the page takes its own
+        assertNull(withTimeout(5_000) { outcome.await() }.exceptionOrNull()!!.message)
+        assertFalse(manager.busy.value)
+    }
+
+    @Test fun aRestoreThatRunsOutOfMemoryLeavesEverythingAsItWas() = runBlocking {
+        val here = Install("here")
+        here.local.setLiked("mine", true)
+        val tooBig = object : BackupPart {
+            override val backupName = "big"
+            override fun exportBackup(device: LocalCatalog?): String? = null
+            override fun restoreBackup(json: String): () -> Boolean = throw OutOfMemoryError("Failed to allocate")
+        }
+        val manager = BackupManager(here.settings, here.local, here.history, here.dir, here.dir) { listOf(tooBig) }
+        val backup = Gson().toJson(AuroraBackup(localStore = """{"likedIds":["1"]}""", parts = mapOf("big" to "{}")))
+        assertTrue(runCatching { manager.importArchive(backup.toByteArray().inputStream()).getOrThrow() }.isFailure)
+        assertEquals(setOf("mine"), here.local.likedIds())
+    }
 }

@@ -98,7 +98,7 @@ internal suspend fun Context.exportBackup(manager: BackupManager, uri: Uri, incl
             opened = true
             archive.inputStream().use { it.copyTo(out) }
         }
-    } catch (e: Exception) {
+    } catch (e: Throwable) {
         // the picker has already made an empty document
         runCatching {
             if (opened || contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize } == 0L) DocumentsContract.deleteDocument(contentResolver, uri)
