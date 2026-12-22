@@ -127,7 +127,8 @@ internal class RowPick(private val selecting: SongSelecting, private val list: S
 internal fun rememberRowPick(song: Song, list: SelectableSongs?): RowPick? {
     val selecting = LocalSongSelecting.current
     if (selecting == null || list == null) return null
-    return remember(selecting, list, song) { RowPick(selecting, list, song) }
+    // a playlist can have the same song in two rows, and a range goes by the row
+    return remember(selecting, list, song, System.identityHashCode(song)) { RowPick(selecting, list, song) }
 }
 
 /** Fills a picked row and tells a screen reader about it. */

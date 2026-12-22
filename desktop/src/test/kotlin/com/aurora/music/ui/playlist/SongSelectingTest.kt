@@ -150,6 +150,23 @@ class SongSelectingTest {
         assertFalse(controller.selecting.active)
     }
 
+    @Test fun aRangeEndsAtTheRowThatWasClicked() {
+        // the second song is in the playlist twice
+        shown = songs.take(4) + songs[1].copy() + songs[5]
+        page { scene ->
+            scene.row(2, ctrl)
+            scene.row(4, shift)
+            assertEquals(listOf("s1", "s2", "s3"), picked())
+            controller.selecting.clear()
+            // the same after the playlist was read again
+            shown = shown.map { it.copy() } + songs[6]
+            scene.settle(150).close()
+            scene.row(2, ctrl)
+            scene.row(4, shift)
+            assertEquals(listOf("s1", "s2", "s3"), picked())
+        }
+    }
+
     @Test fun aNarrowWindowKeepsTheMainActionsAsIcons() = page(400) { scene ->
         scene.row(2, ctrl)
         scene.row(3)

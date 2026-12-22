@@ -1,6 +1,7 @@
 package com.aurora.music.data
 
 import com.aurora.music.model.Song
+import kotlin.math.abs
 
 /**
  * Songs picked in one list. A pick keeps the song itself, so it survives the list being filtered or searched, and goes
@@ -8,7 +9,7 @@ import com.aurora.music.model.Song
  */
 class SongSelection private constructor(
     private val picked: Map<String, Song>,
-    private val anchor: String?,
+    private val anchor: Song?,
     // what the last stretch added, so stretching again from the same song can shrink it
     private val stretch: Set<String>,
 ) {
@@ -17,12 +18,12 @@ class SongSelection private constructor(
     operator fun contains(id: String): Boolean = id in picked
 
     fun toggle(song: Song): SongSelection =
-        SongSelection(if (song.id in picked) picked - song.id else picked + (song.id to song), song.id, emptySet())
+        SongSelection(if (song.id in picked) picked - song.id else picked + (song.id to song), song, emptySet())
 
     /** Picks everything between the last toggled song and [song]. */
     fun stretchTo(song: Song, list: List<Song>): SongSelection {
-        val from = list.indexOfFirst { it.id == anchor }
-        val to = list.indexOfFirst { it.id == song.id }
+        val to = list.rowOf(song, 0)
+        val from = anchor?.let { list.rowOf(it, to) } ?: -1
         if (from < 0 || to < 0) return if (song.id in picked) this else toggle(song)
         val base = picked - stretch
         val range = list.subList(minOf(from, to), maxOf(from, to) + 1).associateBy { it.id }
@@ -43,5 +44,12 @@ class SongSelection private constructor(
 
     companion object {
         val NONE = SongSelection(emptyMap(), null, emptySet())
+
+        // a playlist can hold a song twice: the row that was tapped has this very object, a copy only the same id.
+        // once the list was read again, the copy closest to [near] has to do
+        private fun List<Song>.rowOf(song: Song, near: Int): Int {
+            val row = indexOfFirst { it === song }
+            return if (row >= 0) row else indices.filter { this[it].id == song.id }.minByOrNull { abs(it - near) } ?: -1
+        }
     }
 }

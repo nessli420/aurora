@@ -32,6 +32,18 @@ class SongSelectionTest {
         assertEquals(listOf("c", "gone"), SongSelection.NONE.toggle(song("gone")).stretchTo(list[2], list).ids())
     }
 
+    @Test fun aStretchGoesToTheRowThatWasTappedWhenAPlaylistHasASongTwice() {
+        // d is in there twice, and so is a
+        val twice = listOf("a", "b", "d", "c", "e", "d", "a", "f").map(::song)
+        fun SongSelection.rows() = inOrder(twice).map { it.id }
+        assertEquals(listOf("b", "d", "c", "e"), SongSelection.NONE.toggle(twice[1]).stretchTo(twice[5], twice).rows())
+        assertEquals(listOf("d", "c", "e"), SongSelection.NONE.toggle(twice[5]).stretchTo(twice[3], twice).rows())
+        assertEquals("from the first a, not from its copy", listOf("a", "b", "d", "c", "e"), SongSelection.NONE.toggle(twice[0]).stretchTo(twice[4], twice).rows())
+        // the list was read again in between, which leaves only the ids to go by
+        val again = twice.map { it.copy() }
+        assertEquals(listOf("a", "d", "e"), SongSelection.NONE.toggle(twice[6]).stretchTo(again[4], again).inOrder(again).map { it.id })
+    }
+
     @Test fun picksSurviveAFilterAndCountCopiesOnce() {
         val picked = SongSelection.NONE.toggle(list[4]).toggle(list[0])
         val filtered = listOf(list[0], list[2])
