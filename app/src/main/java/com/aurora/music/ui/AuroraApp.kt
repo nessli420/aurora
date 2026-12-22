@@ -466,7 +466,7 @@ fun AuroraApp() {
     val windowLayout = LocalWindowLayout.current
     val rail = windowLayout.useNavigationRail && showChrome
     var sidePaneName by rememberSaveable { mutableStateOf<String?>(null) }
-    val exploreAvailable = remember(sessionReady, downloadAccountEpoch) { container.repository.supportsExplore }
+    val exploreAvailable = remember(sessionReady, downloadAccountEpoch, downloadLibraryEpoch, offlineMode) { container.repository.supportsExplore }
     val aiDjActive = playerVM.aiDj.state.collectAsStateWithLifecycle().value.active
     val playerPanes = (if (exploreAvailable) PlayerPane.entries else listOf(PlayerPane.LYRICS, PlayerPane.QUEUE)).let { if (aiDjActive) it - PlayerPane.QUEUE else it }
     val sidePane = sidePaneName?.let { runCatching { PlayerPane.valueOf(it) }.getOrNull() }?.takeIf { it in playerPanes }
