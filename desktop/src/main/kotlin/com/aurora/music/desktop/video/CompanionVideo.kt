@@ -59,7 +59,10 @@ open class CompanionVideo(
     @Volatile private var videoId: String? = null
     @Volatile private var plan: VideoSyncPlan? = null
     private val planCache = LinkedHashMap<Pair<String, String>, VideoSyncPlan>()
-    @Volatile private var visible = false
+    // what the page asks for and whether the window is there are kept apart: the page of a window in the tray may never hear of it
+    @Volatile private var wanted = false
+    @Volatile private var windowShown = true
+    private val visible get() = wanted && windowShown
     private var activeOffset = 0L
     private var lastSeek = 0L
     private var lastAudio: Triple<Long, Boolean, Float> = Triple(0L, false, 1f)
@@ -147,8 +150,13 @@ open class CompanionVideo(
     }
 
     fun setVisible(value: Boolean) {
-        visible = value
-        sync(lastAudio.first, lastAudio.second, lastAudio.third, forceSeek = value)
+        wanted = value
+        sync(lastAudio.first, lastAudio.second, lastAudio.third, forceSeek = visible)
+    }
+
+    fun setWindowShown(value: Boolean) {
+        windowShown = value
+        sync(lastAudio.first, lastAudio.second, lastAudio.third, forceSeek = visible)
     }
 
     // the video follows the audio clock: a seek, a new alignment segment or a long drift re-seeks it
@@ -198,7 +206,7 @@ open class CompanionVideo(
         plan = null
         activeOffset = 0L
         lastSeek = 0L
-        visible = false
+        wanted = false
         mutable.value = CompanionVideoState()
     }
 

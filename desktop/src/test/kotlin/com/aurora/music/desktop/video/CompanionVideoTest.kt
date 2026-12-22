@@ -71,6 +71,25 @@ class CompanionVideoTest {
         assertEquals(CompanionVideoState(), video.state.value)
     }
 
+    @Test fun aClipOnScreenRestsWhileTheWindowIsInTheTray() {
+        answer(0, clip)
+        val video = video()
+        video.request(song, wantCanvas = true) { }
+        assertTrue("shown", await { video.state.value.ready })
+        val player = video.state.value.player!!
+        video.setVisible(true)
+        video.sync(0, playing = true, speed = 1f)
+        assertTrue("plays on screen", await { player.positionMs > 100 })
+        video.setWindowShown(false)
+        video.sync(500, playing = true, speed = 1f)
+        val rest = player.positionMs
+        Thread.sleep(200)
+        assertEquals(rest, player.positionMs)
+        video.setWindowShown(true)
+        assertTrue("goes on with the window", await { player.positionMs > rest + 100 })
+        video.clear()
+    }
+
     @Test fun aClipShowsOnceItIsThereAndEndsWithTheSong() {
         answer(0, clip)
         val video = video()
