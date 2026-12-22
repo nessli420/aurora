@@ -25,6 +25,7 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import okhttp3.Call
 import okhttp3.Request
+import okhttp3.Response
 import org.jaudiotagger.audio.AudioFileIO
 import org.jaudiotagger.tag.FieldKey
 import java.io.File
@@ -637,7 +638,7 @@ class DownloadManager(
                 if (hls) HlsAudioDownload.download(calls, audioUrl, audio, File(work, "media"), progress)
                 else if (request.cached) requireNotNull(copyCached) { "Cached audio is unavailable." }(audioUrl, audio, progress)
                 else if (request.extension) requireNotNull(copyExtension) { "Extension downloads are unavailable." }(audioUrl, audio, progress)
-                else downloadTo(audioUrl, audio, calls, progress)
+                else downloadTo(audioUrl, audio, calls, song = true, progress)
             }
             if (!audio.hasAudioBytes()) throw IOException("The source returned empty audio")
             val coverFile = File(folder, "$stem.jpg")
@@ -710,7 +711,7 @@ class DownloadManager(
         }
     }
 
-    private fun downloadTo(url: String, file: File, calls: Call.Factory = http, onProgress: (Float) -> Unit) {
+    private fun downloadTo(url: String, file: File, calls: Call.Factory = http, song: Boolean = false, onProgress: (Float) -> Unit) {
         if (url.startsWith("content://") || url.startsWith("file://")) {
             val input = openStream(url) ?: throw IOException("Missing cover")
             input.use { source -> file.outputStream().use { source.copyTo(it) } }
@@ -722,6 +723,7 @@ class DownloadManager(
         calls.newCall(request).execute().use { resp ->
             if (!resp.isSuccessful) throw IOException("HTTP ${resp.code}")
             val body = resp.body ?: throw IOException("empty body")
+            if (song && resp.isErrorPage()) throw IOException("The source sent a page instead of the song")
             val total = body.contentLength()
             body.byteStream().use { input ->
                 file.outputStream().use { output ->
@@ -737,6 +739,8 @@ class DownloadManager(
             }
         }
     }
+
+    private fun Response.isErrorPage() = ErrorPage.isPage(body?.contentType()?.toString(), peekBody(ErrorPage.START_BYTES).bytes())
 
     private fun setState(id: String, state: DownloadState) = _states.update { it + (id to state) }
 

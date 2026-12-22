@@ -1,0 +1,72 @@
+package com.aurora.music.data
+
+import com.aurora.music.model.Song
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
+
+class DownloadRecoveryTest {
+    @get:Rule val folder = TemporaryFolder()
+
+    private val session = Session("https://music.example", "listener", "", "token")
+    private val identity = PlaybackSourceIdentity.fromSession(session, "")
+    private val audio = ByteArray(5_000) { (it % 251).toByte() }
+    private val calls = CopyOnWriteArrayList<String>()
+
+    private class Answer(val body: ByteArray, val type: String? = "audio/flac", val code: Int = 200)
+
+    // answers by the last part of the url instead of the network, counting from one
+    private fun server(answer: (song: String, call: Int) -> Answer) = OkHttpClient.Builder().addInterceptor { chain ->
+        val song = chain.request().url.pathSegments.last()
+        val given = synchronized(calls) { calls += song; answer(song, calls.count { it == song }) }
+        Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(given.code).message("")
+            .body(given.body.toResponseBody(given.type?.toMediaType())).build()
+    }.build()
+
+    private fun manager(dir: File, http: OkHttpClient) = DownloadManager(dir, { it }, { null },
+        streamUrlProvider = { id, _, _ -> "${session.server}/stream/$id" },
+        currentServerIdProvider = { session.server },
+        playbackSourceProvider = { identity },
+        httpProvider = { http })
+
+    private fun song(id: String, url: String = "https://music.example/stream/$id") = Song(id, "Song $id", "Artist", "Album", "", 100, streamUrl = url)
+
+    private suspend fun DownloadManager.await(id: String, state: DownloadState) = withTimeout(10_000) { states.first { it[id] == state } }
+
+    @Test fun anErrorPageIsNeverSavedAsASong() = runBlocking {
+        val pages = mapOf(
+            "xml" to Answer("""<subsonic-response status="failed"/>""".toByteArray(), "text/xml"),
+            "json" to Answer("""{"error":"no license"}""".toByteArray(), "application/json; charset=utf-8"),
+            "html" to Answer("<html>Sign in</html>".toByteArray(), "text/html"),
+            "untyped" to Answer("\r\n<!DOCTYPE html>".toByteArray(), null),
+        )
+        val songs = mapOf("flac" to Answer(audio), "binary" to Answer(audio, "application/octet-stream"),
+            "text" to Answer(audio, "text/plain"), "mislabelled" to Answer(audio, "text/html; charset=UTF-8"), "nothing" to Answer(audio, null))
+        val downloads = manager(folder.newFolder(), server { song, _ -> pages[song] ?: songs.getValue(song) })
+        for (id in pages.keys) {
+            assertTrue(downloads.downloadSong(song(id)))
+            downloads.await(id, DownloadState.Failed)
+            assertNull(downloads.get(id))
+        }
+        assertEquals("a page stays a page", pages.size, calls.size)
+        for (id in songs.keys) {
+            assertTrue(downloads.downloadSong(song(id)))
+            downloads.await(id, DownloadState.Done)
+            assertArrayEquals(audio, File(downloads.get(id)!!.audioPath).readBytes())
+        }
+    }
+}

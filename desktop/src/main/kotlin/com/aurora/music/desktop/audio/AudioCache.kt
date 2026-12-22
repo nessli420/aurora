@@ -3,6 +3,7 @@ package com.aurora.music.desktop.audio
 import com.aurora.music.R
 import com.aurora.music.data.remote.AudiobookshelfMediaAccess
 import com.aurora.music.data.remote.ServerLinks
+import com.aurora.music.data.ErrorPage
 import com.aurora.music.data.PlaybackSourceIdentity
 import com.aurora.music.data.SettingsStore
 import com.aurora.music.data.cache.AudioCachePrefs
@@ -482,7 +483,7 @@ class AudioCache(
                     contentType = response.header("Content-Type")
                     val total = if (response.code == 206) response.header("Content-Range")?.substringAfterLast('/')?.toLongOrNull()
                         else body.contentLength().takeIf { it > 0 }
-                    if (total == null || total <= 0 || total > limitOf(prefs)) throw IOException("Not cacheable")
+                    if (total == null || total <= 0 || total > limitOf(prefs) || ErrorPage.isPage(contentType)) throw IOException("Not cacheable")
                     out.value
                     length = total
                     signal()

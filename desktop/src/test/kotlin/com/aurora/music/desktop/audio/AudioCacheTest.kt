@@ -211,6 +211,26 @@ class AudioCacheTest {
         }
     }
 
+    // subsonic servers report errors with status 200
+    @Test fun anErrorAnswerIsNotKeptAsTheSong() {
+        val page = "<subsonic-response status=\"failed\"/>"
+        val audio = ByteArray(5000) { it.toByte() }
+        files["/rest/stream.view"] = audio
+        var failing = true
+        val songs = server.dispatcher
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse =
+                if (failing) MockResponse().setHeader("Content-Type", "text/xml; charset=UTF-8").setBody(page) else songs.dispatch(request)
+        }
+        val cache = cache()
+        val song = song("e1", "/rest/stream.view")
+        assertEquals(page, String(fetch(cache.resolve(song, upstream(song)).url)))
+        failing = false
+        assertArrayEquals(audio, fetch(cache.resolve(song, upstream(song)).url))
+        awaitCached(cache, 1)
+        cache.close()
+    }
+
     @Test fun servesRangesWhileDownloading() {
         val bytes = ByteArray(9 * 1024 * 1024) { (it * 31 % 251).toByte() }
         files["/big.bin"] = bytes
