@@ -96,6 +96,7 @@ class YouTubeDownloaderTest {
         assertEquals(setOf("Artist - Song.m4a", "Artist - Song (1).m4a"), music.list()!!.toSet())
         assertEquals(2, saved.size)
         FfmpegInput(done.file.absolutePath, HttpOptions(), AtomicBoolean()).use { assertNotNull(it.cover()) }
-        assertTrue(File(temp.root, "work").listFiles().orEmpty().isEmpty())
+        // it tidies up after it has said that it is done
+        withTimeout(10_000) { while (File(temp.root, "work").listFiles().orEmpty().isNotEmpty()) kotlinx.coroutines.delay(20) }
     }
 }
