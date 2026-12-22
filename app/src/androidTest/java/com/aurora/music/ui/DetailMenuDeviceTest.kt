@@ -9,6 +9,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.aurora.music.MainActivity
 import com.aurora.music.R
 import com.aurora.music.data.DetailData
+import com.aurora.music.data.TrackSortOrder
 import com.aurora.music.localization.appString
 import com.aurora.music.model.DetailInfo
 import com.aurora.music.model.Song
@@ -38,6 +39,12 @@ class DetailMenuDeviceTest {
         awaitCalls("delete")
     }
 
+    @Test fun addAllToQueueAsksForTheWholePlaylistOnce() = withPlaylist {
+        click(menu)
+        click(appString(R.string.text_add_all_to_queue_6cb104))
+        awaitCalls("queue ${TrackSortOrder()}")
+    }
+
     private fun withPlaylist(test: () -> Unit) {
         val songs = List(12) { Song("song-$it", "Song $it", "Artist", "Album", "", 180) }
         val activity = instrumentation.startActivitySync(
@@ -51,7 +58,7 @@ class DetailMenuDeviceTest {
                         state = DetailUiState(loading = false, data = DetailData(DetailInfo("Road trip", "", "", 0xFF28D572, false, 300, "Playlist"), songs)),
                         likedIds = emptySet(), currentSongId = "", isPlaying = false, onBack = {},
                         onPlayAll = { _, _ -> }, onShufflePlay = {},
-                        onAddToQueue = {},
+                        onAddToQueue = { calls += "song" }, onAddAllToQueue = { calls += "queue $it" },
                         onPlayNext = {}, onToggleLike = {}, onOpenDetail = { _, _ -> },
                         itemKind = "playlist", isItemLiked = false, onToggleItemLike = {},
                         downloadedIds = emptySet(), onDownload = {}, onRemoveDownload = {}, onDownloadAll = {}, onRemoveDownloads = {},

@@ -620,6 +620,12 @@ fun AuroraApp() {
         if (d.tracks.isEmpty()) return@play
         if (shuffle) playerVM.shuffleCollection(kind, id, d.tracks, d.info.songCount) else playerVM.playCollection(kind, id, d.tracks, null, d.info.songCount)
     }
+    fun queueCollection(kind: String, id: String, loaded: com.aurora.music.data.DetailData? = null, order: com.aurora.music.data.TrackSortOrder = com.aurora.music.data.TrackSortOrder()) = taps.load {
+        val songs = order.apply(container.repository.queueTracks(kind, id, loaded))
+        if (songs.isEmpty()) return@load
+        playerVM.addToQueue(songs)
+        confirm(appString(R.string.text_added_to_queue_88e96c, appPlural(R.plurals.track_count, songs.size)))
+    }
     fun playById(id: String) = taps.play { playerVM.play(container.repository.songFor(id) ?: throw java.io.IOException()) }
     fun logout() {
         // dont stop playback here the account-change observer saves the queue first then stops
@@ -821,6 +827,7 @@ fun AuroraApp() {
                     confirm(appString(R.string.text_preparing_mix_83b489))
                 },
                 onAddToQueue = { playerVM.addToQueue(it); confirm(appString(R.string.text_added_to_queue_9d7749)) },
+                onAddAllToQueue = { order -> queueCollection(kind, id, detailState.data, order) },
                 onPlayNext = { playerVM.playNext(it); confirm(appString(R.string.text_playing_next_b23445)) },
                 onToggleLike = { playerVM.toggleLike(it) },
                 onOpenDetail = onOpen,
@@ -1570,11 +1577,7 @@ fun AuroraApp() {
                                 onOpenAudiobooks = { navController.navigate(Routes.AUDIOBOOKS) },
                                 onPlayCollection = { id, kind -> playCollection(kind, id) },
                                 onShuffleCollection = { id, kind -> playCollection(kind, id, shuffle = true) },
-                                onQueueCollection = { id, kind -> taps.load {
-                                    val tracks = (container.repository.detail(kind, id) ?: throw java.io.IOException()).tracks
-                                    playerVM.addToQueue(tracks)
-                                    if (tracks.isNotEmpty()) confirm(appString(R.string.text_added_to_queue_88e96c, (tracks.size)))
-                                } },
+                                onQueueCollection = { id, kind -> queueCollection(kind, id) },
                                 onToggleLikeKind = { id, kind -> playerVM.toggleLike(id, kind) },
                                 onDeletePlaylist = { id -> scope.launch {
                                     if (playlistMutation { container.repository.deletePlaylist(id) }) libraryVM.load()
