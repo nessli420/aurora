@@ -158,7 +158,7 @@ private fun Field(p: SearchParts, modifier: Modifier) {
         p.Toggle()
         if (p.state.query.isNotEmpty()) Icon(
             Icons.Filled.Close, appString(R.string.text_clear_719ea3), tint = colors.onSurface,
-            modifier = Modifier.size(44.dp).paperClip(CircleShape).background(wash).clickable { p.onQuery("") }.pointerHoverIcon(PointerIcon.Hand).padding(12.dp),
+            modifier = Modifier.size(44.dp).paperClip(CircleShape).background(wash).clickable(onClick = p.onClear).pointerHoverIcon(PointerIcon.Hand).padding(12.dp),
         )
     }
 }

@@ -62,6 +62,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
@@ -71,9 +72,21 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
@@ -223,6 +236,8 @@ internal class SearchParts(
     val jumpBackIn: List<Album>,
     val contentPadding: PaddingValues,
     val focus: FocusRequester,
+    // the first song, where the down key goes from the field
+    val first: FocusRequester,
     val topSongs: Int,
     val likedIds: Set<String>,
     val currentSongId: String,
@@ -230,8 +245,10 @@ internal class SearchParts(
     val downloadedIds: Set<String>,
     val canDownload: Boolean,
     val onQuery: (String) -> Unit,
+    val onClear: () -> Unit,
     val onCommit: () -> Unit,
     val onRetry: () -> Unit,
+    val onDown: () -> Boolean,
     val onFilter: (SearchFilter) -> Unit,
     val onSelectSource: (String) -> Unit,
     val onToggleLongForm: () -> Unit,
@@ -313,6 +330,10 @@ fun SearchScreen(
     LaunchedEffect(state.searching) { if (!state.searching) filter = initialFilter }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    val first = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
+    // a click takes the focus out of the field; after these the typing goes on
+    fun typing(action: () -> Unit) { action(); runCatching { focus.requestFocus() } }
     val commitAnd: (() -> Unit) -> Unit = { action -> onCommitSearch(); action() }
     val gutter = LocalPageGutter.current
     val empty = results.songs.isEmpty() && results.albums.isEmpty() && results.artists.isEmpty() && results.playlists.isEmpty()
@@ -327,14 +348,19 @@ fun SearchScreen(
     val held = remember { arrayOfNulls<SearchPane>(1) }
     if (kind == Pane.RESULTS) held[0] = pane else if (kind != Pane.LOADING) held[0] = null
     val layout = LocalUiPrefs.current.searchLayout
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    // the arrow keys go on through what the page lists
+    BoxWithConstraints(Modifier.fillMaxSize().onKeyEvent { event -> event.step?.let { focusManager.moveFocus(it) } == true }) {
     val parts = SearchParts(
-        state, pane, held[0], filter, jumpBackIn, contentPadding, focus, topSongs(layout, wide = maxWidth - gutter * 2 >= WideResults),
+        state, pane, held[0], filter, jumpBackIn, contentPadding, focus, first, topSongs(layout, wide = maxWidth - gutter * 2 >= WideResults),
         likedIds, currentSongId, isPlaying, downloadedIds, canDownload,
-        onQuery = onQuery, onCommit = { onCommitSearch(); if (state.error != null) onRetry() }, onRetry = onRetry,
-        onFilter = { filter = it }, onSelectSource = onSelectSource, onToggleLongForm = onToggleLongForm,
+        onQuery = onQuery, onClear = { typing { onQuery("") } }, onCommit = { onCommitSearch(); if (state.error != null) onRetry() }, onRetry = onRetry,
+        onDown = {
+            (kind == Pane.RESULTS || kind == Pane.RECENTS) &&
+                (runCatching { first.requestFocus(FocusDirection.Down) }.getOrDefault(false) || focusManager.moveFocus(FocusDirection.Down))
+        },
+        onFilter = { filter = it }, onSelectSource = { typing { onSelectSource(it) } }, onToggleLongForm = onToggleLongForm,
         refining = refining, onRefine = { refining = !refining }, onFilters = onFilters,
-        onRecentClick = onRecentClick, onRemoveRecent = onRemoveRecent, onClearRecents = onClearRecents,
+        onRecentClick = { typing { onRecentClick(it) } }, onRemoveRecent = { typing { onRemoveRecent(it) } }, onClearRecents = { typing(onClearRecents) },
         onPlayAll = { songs, i -> commitAnd { onPlayAll(songs, i) } },
         onOpenDetail = { k, id -> commitAnd { onOpenDetail(k, id) } },
         onJumpBack = onOpenDetail,
@@ -357,14 +383,14 @@ fun SearchScreen(
             TextField(
                 value = text.value,
                 onValueChange = { text.type(it, onQuery) },
-                modifier = Modifier.weight(1f, fill = false).widthIn(max = PageMetrics.SearchFieldMaxWidth).fillMaxWidth().focusRequester(focus),
+                modifier = Modifier.weight(1f, fill = false).widthIn(max = PageMetrics.SearchFieldMaxWidth).fillMaxWidth().searchField(parts),
                 placeholder = { Text(appString(R.string.text_artists_albums_or_songs_d1863c)) },
                 leadingIcon = { Icon(Icons.Filled.Search, null, tint = MaterialTheme.colorScheme.primary) },
                 trailingIcon = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         parts.Toggle()
                         if (state.query.isNotEmpty()) Icon(Icons.Filled.Close, appString(R.string.text_clear_719ea3), modifier = Modifier.size(36.dp).paperClip(CircleShape)
-                            .clickable { onQuery("") }.pointerHoverIcon(PointerIcon.Hand).padding(7.dp))
+                            .clickable(onClick = parts.onClear).pointerHoverIcon(PointerIcon.Hand).padding(7.dp))
                     }
                 },
                 singleLine = true,
@@ -381,7 +407,7 @@ fun SearchScreen(
             )
             if (state.sources.size > 1) {
                 Spacer(Modifier.width(12.dp))
-                SourcePicker(state, onSelectSource)
+                SourcePicker(state, parts.onSelectSource)
             }
         }
 
@@ -390,7 +416,7 @@ fun SearchScreen(
 
         SearchPanes(pane) { shown ->
         when (shown.kind) {
-            Pane.RECENTS -> RecentSearches(shown.recents, onRecentClick, onRemoveRecent, onClearRecents, contentPadding)
+            Pane.RECENTS -> RecentSearches(shown.recents, parts.onRecentClick, parts.onRemoveRecent, parts.onClearRecents, contentPadding)
             Pane.RESULTS -> Column {
                 val found = shown.state.results
                 val effective = parts.filterFor(found)
@@ -404,6 +430,15 @@ fun SearchScreen(
     }
     }
 }
+
+private val KeyEvent.step: FocusDirection? get() = when {
+    type != KeyEventType.KeyDown || isCtrlPressed || isShiftPressed || isAltPressed || isMetaPressed -> null
+    key == Key.DirectionDown -> FocusDirection.Down
+    key == Key.DirectionUp -> FocusDirection.Up
+    else -> null
+}
+
+private fun Modifier.searchField(p: SearchParts) = focusRequester(p.focus).onPreviewKeyEvent { it.step == FocusDirection.Down && p.onDown() }
 
 @Composable
 internal fun SearchPanes(pane: SearchPane, modifier: Modifier = Modifier, content: @Composable (SearchPane) -> Unit) = AnimatedContent(
@@ -455,7 +490,7 @@ internal fun SearchInput(
     BasicTextField(
         value = own,
         onValueChange = { text.type(it, p.onQuery) },
-        modifier = modifier.focusRequester(p.focus),
+        modifier = modifier.searchField(p),
         textStyle = style.copy(color = colors.onSurface),
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -496,7 +531,7 @@ internal fun SearchParts.Track(
 ) {
     val song = songs[i]
     val line = state.results.lyricLines[song.id]
-    Column {
+    Column(if (i == 0) Modifier.focusRequester(first) else Modifier) {
         SongRow(
             song = song,
             isPlaying = song.id == currentSongId && isPlaying,

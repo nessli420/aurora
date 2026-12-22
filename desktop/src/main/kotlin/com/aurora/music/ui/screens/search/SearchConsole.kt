@@ -174,7 +174,7 @@ private fun Field(p: SearchParts) {
         if (p.state.query.isNotEmpty()) Icon(
             Icons.Filled.Close, appString(R.string.text_clear_719ea3), tint = colors.onSurface,
             modifier = Modifier.size(40.dp).paperFrame(MaterialTheme.shapes.small, { background(recess) }, fill = PaperTokens.plate)
-                .clickable { p.onQuery("") }.pointerHoverIcon(PointerIcon.Hand).padding(10.dp),
+                .clickable(onClick = p.onClear).pointerHoverIcon(PointerIcon.Hand).padding(10.dp),
         )
     }
 }

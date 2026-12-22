@@ -123,6 +123,28 @@ class SearchPageTest {
         }
     }
 
+    @Test fun theFieldKeepsTheKeyboardAfterClearingAndAfterRecentSearches() = layouts.forEach { layout ->
+        state = found("queen")
+        recents = listOf("abba", "blondie", "cher")
+        page(layout) {
+            clear()
+            type("a")
+            assertEquals(listOf("query:", "query:a"), drained())
+            clear()
+            drained()
+            onNodeWithText("abba").performClick()
+            type("s")
+            assertEquals(listOf("recent:abba", "query:abbas"), drained())
+            clear()
+            onAllNodes(hasContentDescription("Remove"))[0].performClick()
+            assertEquals(listOf("blondie", "cher"), recents)
+            field().assertIsFocused()
+            onNodeWithText("Clear").performClick()
+            assertTrue(recents.isEmpty())
+            field().assertIsFocused()
+        }
+    }
+
     @Test fun newResultsStartAtTheTopAndTheSameOnesKeepTheirPlace() = layouts.forEach { layout ->
         state = found("a", songs("First"))
         page(layout) {
@@ -232,6 +254,21 @@ class SearchPageTest {
         page {
             onNode(isSelectable() and hasText("1994")).assertIsSelected()
             onNode(isSelectable() and hasText("3:00-4:30")).assertIsSelected()
+        }
+    }
+
+    @Test fun theArrowKeysGoFromTheFieldIntoTheResults() = layouts.forEach { layout ->
+        state = found("night", artists = 3)
+        page(layout) {
+            press(Key.DirectionDown)
+            press(Key.Enter)
+            assertEquals("$layout", listOf("commit", "play:s1"), drained())
+            press(Key.DirectionDown)
+            press(Key.Enter)
+            assertEquals("$layout", listOf("commit", "play:s2"), drained())
+            press(Key.DirectionUp)
+            press(Key.Enter)
+            assertEquals("$layout", listOf("commit", "play:s1"), drained())
         }
     }
 }

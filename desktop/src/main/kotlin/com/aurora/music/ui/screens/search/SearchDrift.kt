@@ -102,7 +102,7 @@ internal fun SearchDrift(p: SearchParts) {
                             // the room is held either way, so the first letter typed does not resize the line
                             Box(Modifier.size(40.dp)) {
                                 if (p.state.query.isNotEmpty()) Icon(Icons.Filled.Close, appString(R.string.text_clear_719ea3), tint = colors.onSurface,
-                                    modifier = Modifier.matchParentSize().paperClip(CircleShape).clickable { p.onQuery("") }.pointerHoverIcon(PointerIcon.Hand).padding(9.dp))
+                                    modifier = Modifier.matchParentSize().paperClip(CircleShape).clickable(onClick = p.onClear).pointerHoverIcon(PointerIcon.Hand).padding(9.dp))
                             }
                         }
                         HorizontalDivider(Modifier.padding(top = 12.dp), color = colors.outlineVariant)
