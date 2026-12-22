@@ -326,13 +326,13 @@ class HistoryImporter(
         withTimeoutOrNull(libraryMs) {
             var offset = 0
             while (true) {
-                val page = try {
-                    if (offset == 0) repository.librarySongs(PAGE) else repository.songsPage(offset, PAGE)
-                } catch (e: CancellationException) { throw e } catch (_: Exception) { break }
+                val page = try { repository.songsPage(offset, PAGE) }
+                    catch (e: CancellationException) { throw e } catch (_: Exception) { break }
                 val before = songs.size
                 page.forEach { if (it.id.isNotEmpty()) songs.putIfAbsent(it.id, it) }
                 if (songs.size == before) break
-                offset += PAGE
+                // some servers send fewer than asked for
+                offset += minOf(page.size, PAGE)
             }
         }
         return songs.values.toList()

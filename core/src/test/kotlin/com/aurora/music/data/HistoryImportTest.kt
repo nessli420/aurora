@@ -421,15 +421,16 @@ class HistoryImportTest {
         assertThrows(IOException::class.java) { HistoryExports.readAll(listOf("export.zip" to { ByteArrayInputStream(zip) as InputStream }), maxText = csv.length - 1L) }
     }
 
-    private class Shelf(val songs: List<Song>, val stuckFrom: Int = Int.MAX_VALUE) : MediaBackend by (Proxy.newProxyInstance(MediaBackend::class.java.classLoader,
+    private class Shelf(val songs: List<Song>, val stuckFrom: Int = Int.MAX_VALUE, val atOnce: Int = Int.MAX_VALUE) : MediaBackend by (Proxy.newProxyInstance(MediaBackend::class.java.classLoader,
         arrayOf(MediaBackend::class.java)) { _, method, _ -> throw UnsupportedOperationException(method.name) } as MediaBackend) {
         override val session = Session("https://shelf.invalid", "shelf", "salt", "token", ServerType.SUBSONIC, "user-shelf")
         override fun playbackSourceIdentity(song: Song): PlaybackSourceIdentity? = null
         override suspend fun starredSongs() = emptyList<Song>()
-        override suspend fun librarySongs(limit: Int) = songsPage(0, limit)
+        // spotify answers this with a short preview
+        override suspend fun librarySongs(limit: Int) = songs.take(100)
         override suspend fun songsPage(offset: Int, count: Int): List<Song> {
             if (offset + count > stuckFrom) awaitCancellation()
-            return songs.drop(offset).take(count)
+            return songs.drop(offset).take(minOf(count, atOnce))
         }
     }
 
@@ -444,6 +445,7 @@ class HistoryImportTest {
             MusicRepository({ backend }, DownloadManager(root, { it }, { null })), { FakeDetails() }, { false }, libraryMs = wait)
             .scan(listOf(export(500, 5_500))).plays.map { it.songId }.toSet()
         assertEquals(setOf("s500", "s5500"), linked(Shelf(songs), 60_000))
+        assertEquals(setOf("s500", "s5500"), linked(Shelf(songs, atOnce = 300), 60_000))
         assertEquals(setOf("s500", "imported:artist|song 05500"), linked(Shelf(songs, stuckFrom = 1_000), 1_000))
     }
 
