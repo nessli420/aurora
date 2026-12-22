@@ -5,6 +5,7 @@ import com.aurora.music.data.remote.PlexClient
 import com.aurora.music.data.remote.SubsonicClient
 import com.aurora.music.data.remote.testClientInfo
 import com.aurora.music.model.Album
+import com.aurora.music.model.Song
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -287,4 +288,20 @@ class ServerLibraryRequestsTest {
         }
     }
 
+    @Test fun serverLyricsFollowTheOffsetOfTheirFile() = runBlocking {
+        MockWebServer().use { server ->
+            var lyrics = ""
+            server.answer { ok(""""lyricsList":{"structuredLyrics":[{"lang":"eng",$lyrics}]}""") }
+            val song = Song("1", "Song", "Artist", "Album", "", 200)
+            suspend fun starts(fields: String): List<Long> { lyrics = fields; return subsonic(server).serverLyrics(song)!!.lines.map { it.startMs } }
+            val lines = """"line":[{"start":200,"value":"One"},{"start":2000,"value":"Two"}]"""
+            assertEquals(listOf(200L, 2000L), starts(""""synced":true,$lines"""))
+            assertEquals("sooner, but not before the song", listOf(0L, 1500L), starts(""""synced":true,"offset":500,$lines"""))
+            assertEquals("later", listOf(700L, 2500L), starts(""""synced":true,"offset":-500,$lines"""))
+            lyrics = """"synced":true,"offset":1000,"line":[{"start":2000,"value":"One <00:03.00>two"}]"""
+            val line = subsonic(server).serverLyrics(song)!!.lines.single()
+            assertEquals(1, line.timeSec)
+            assertEquals(listOf(1000L, 2000L), line.words.map { it.startMs })
+        }
+    }
 }

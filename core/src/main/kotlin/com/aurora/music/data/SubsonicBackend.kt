@@ -428,8 +428,16 @@ class SubsonicBackend(
             c.api.getLyricsBySongId(song.id).response.lyricsList?.structuredLyrics
         }.getOrNull().orEmpty().filter { it.line.isNotEmpty() }
         val best = list.firstOrNull { it.synced } ?: list.firstOrNull() ?: return null
-        val lines = best.line.map { LyricsRepository.timedLine(it.start ?: 0L, it.value.orEmpty()) }
+        val offsetMs = best.offset?.takeIf { best.synced } ?: 0L
+        val lines = best.line.map { LyricsRepository.timedLine(it.start ?: 0L, it.value.orEmpty()).sooner(offsetMs) }
         return Lyrics(lines, best.synced, "Server")
+    }
+
+    // the server sends the file's offset next to the untouched times; a positive one means the lines come sooner
+    private fun LyricLine.sooner(ms: Long): LyricLine {
+        fun at(time: Long) = if (time < 0) time else (time - ms).coerceAtLeast(0L)
+        return if (ms == 0L) this else copy(timeSec = (at(startMs) / 1000).toInt(), startMs = at(startMs),
+            words = words.map { it.copy(startMs = at(it.startMs), endMs = at(it.endMs)) })
     }
 
     override fun streamUrl(songId: String, maxBitrate: Int, lossless: Boolean): String =

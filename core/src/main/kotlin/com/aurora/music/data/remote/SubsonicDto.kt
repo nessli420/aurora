@@ -50,6 +50,7 @@ data class LyricsListDto(val structuredLyrics: List<StructuredLyricsDto> = empty
 data class StructuredLyricsDto(
     val lang: String? = null,
     val synced: Boolean = false,
+    val offset: Long? = null,
     val line: List<LyricLineDto> = emptyList(),
 )
 data class LyricLineDto(val start: Long? = null, val value: String = "")
