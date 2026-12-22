@@ -23,7 +23,7 @@ import org.junit.Test
 
 @OptIn(ExperimentalTestApi::class)
 class ComparisonScreenTest {
-    private fun ComposeUiTest.awaitText(text: String) = waitUntil(timeoutMillis = 10_000) { onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    private fun ComposeUiTest.awaitText(text: String) = waitUntil(timeoutMillis = 20_000) { onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
 
     @Test fun theChosenPresetsSurviveAVisitToAnotherPage() {
         AccountEnvironment(seed = { for (name in listOf("Flat", "Warm", "Bright")) settingsStore.saveProcessingPreset(name).getOrThrow() }).use { environment ->

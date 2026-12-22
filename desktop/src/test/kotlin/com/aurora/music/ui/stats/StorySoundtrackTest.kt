@@ -16,6 +16,7 @@ import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
 
 class StorySoundtrackTest {
     private val engines = mutableListOf<FakeEngine>()
@@ -23,7 +24,7 @@ class StorySoundtrackTest {
 
     private fun play(id: String) = listOf(PlayEvent(id, "Title $id", "Artist", "Album", "", "", "", 200, 0L, 200_000))
 
-    private suspend fun until(what: () -> Boolean) = withTimeout(5_000) { while (!what()) delay(10) }
+    private suspend fun until(what: () -> Boolean) = withTimeout(20_000) { while (!what()) delay(10) }
 
     private fun FakeEngine.move() = at(positionMs + 300)
 
@@ -42,8 +43,7 @@ class StorySoundtrackTest {
         engine.move()
         until { engine.level > 0f }
         // the fade ends at the player's volume
-        delay(600)
-        assertEquals(volumeGain(0.3f), engine.level, 0.0001f)
+        until { abs(engine.level - volumeGain(0.3f)) < 0.0001f }
         volume.value = 0f
         until { engine.level == 0f }
         volume.value = 1f

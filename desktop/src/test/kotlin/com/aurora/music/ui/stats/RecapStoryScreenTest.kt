@@ -83,7 +83,7 @@ class RecapStoryScreenTest {
             scene.click(400f, 880f)
             val second = slide(scene.play(2_400))
             // both sides of the slide, one going on and one going back
-            for ((x, heldMs) in listOf(400f to 300L, 60f to 800L)) {
+            for ((x, heldMs) in listOf(400f to 600L, 60f to 800L)) {
                 scene.hold(x, 880f, heldMs)
                 assertArrayEquals("held for $heldMs ms at $x", second, slide(scene.play(0)))
             }

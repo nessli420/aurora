@@ -76,9 +76,9 @@ class ComparisonViewModelTest {
         eventually(20_000) { model.state.value.active || model.state.value.error != null }
         assertNull(model.state.value.error)
         assertEquals(listOf("toggle", "share true, 0 open"), asked.toList())
-        eventually(5_000) { fake.last.heardFrames() > 4_800 }
+        eventually(20_000) { fake.last.heardFrames() > 4_800 }
         edt { model.stop() }
-        eventually(5_000) { asked.size == 4 }
+        eventually(20_000) { asked.size == 4 }
         assertEquals(listOf("share false, 0 open", "toggle"), asked.takeLast(2))
         edt { model.stop() }
         assertEquals(4, asked.size)

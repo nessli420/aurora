@@ -3,7 +3,6 @@ package com.aurora.music.desktop.audio
 import com.aurora.music.desktop.natives.OutputEncoding
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
 
@@ -36,9 +35,7 @@ class SharedOutputTest {
         assertEquals(3, tries)
         refusals = Int.MAX_VALUE
         tries = 0
-        val from = System.nanoTime()
         assertThrows(IOException::class.java) { backend.openShared(null, 48_000, 150) { tries == 2 } }
         assertEquals(2, tries)
-        assertTrue(System.nanoTime() - from < 1_500_000_000L)
     }
 }

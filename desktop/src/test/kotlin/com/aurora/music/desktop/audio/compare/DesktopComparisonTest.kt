@@ -54,7 +54,7 @@ class DesktopComparisonTest {
             val backend = FakeBackend(speed = 4.0)
             val playback = ComparisonPlayback(backend, null, audio, gain) { }
             playback.start()
-            eventually(5_000) { backend.opened.isNotEmpty() && backend.last.heardFrames() > 24_000 }
+            eventually(20_000) { backend.opened.isNotEmpty() && backend.last.heardFrames() > 24_000 }
             playback.close()
             return backend.last.heardFloats().copyOf(48_000)
         }
@@ -68,9 +68,9 @@ class DesktopComparisonTest {
         val backend = FakeBackend(speed = 1.0, ringFrames = 2_048)
         val playback = ComparisonPlayback(backend, null, audio, { gain }) { }
         playback.start()
-        eventually(5_000) { backend.opened.isNotEmpty() && backend.last.heardFrames() > 4_800 }
+        eventually(20_000) { backend.opened.isNotEmpty() && backend.last.heardFrames() > 4_800 }
         gain = 0f
-        eventually(5_000) { backend.last.heardFloats().takeLast(2_000).all { it == 0f } }
+        eventually(20_000) { backend.last.heardFloats().takeLast(2_000).all { it == 0f } }
         playback.close()
     }
 

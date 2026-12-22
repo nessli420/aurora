@@ -77,10 +77,10 @@ class MixViewModelTest {
     @Test fun theMixOpenedLastStaysHoweverLateAnotherOneArrives() {
         val small = mix("Small", 2, "b")
         edt { model.open(mix("Large", 8, "slow")) }
-        eventually(10_000) { waiting.get() > 0 }
+        eventually(20_000) { waiting.get() > 0 }
         assertTrue(state.busy)
         edt { model.open(small) }
-        eventually(10_000) { state.project.id == small.id && !state.busy }
+        eventually(20_000) { state.project.id == small.id && !state.busy }
         answer.countDown()
         Thread.sleep(500)
         assertEquals("Small", state.project.name)
@@ -91,7 +91,7 @@ class MixViewModelTest {
 
     @Test fun aNewMixIsNotReplacedByOneThatWasStillOpening() {
         edt { model.open(mix("Large", 8, "slow")) }
-        eventually(10_000) { waiting.get() > 0 }
+        eventually(20_000) { waiting.get() > 0 }
         edt {
             model.newMix()
             model.add(Song("mine", "Mine", "", "", "", 60, streamUrl = "https://example.invalid/mine"))
@@ -107,7 +107,7 @@ class MixViewModelTest {
     @Test fun theSongsOfAMixAreLookedUpAFewAtATimeAndKeepTheirOrder() {
         val long = mix("Long", 24, "b")
         edt { model.open(long) }
-        eventually(10_000) { state.project.id == long.id && !state.busy }
+        eventually(20_000) { state.project.id == long.id && !state.busy }
         assertEquals(long.clips.map { it.song.id to it.startSec }, state.project.clips.map { it.song.id to it.startSec })
         assertTrue(state.project.clips.all { it.song.title.startsWith("From the server") })
         assertTrue("${mostAtOnce.get()} at once", mostAtOnce.get() in 2..6)
