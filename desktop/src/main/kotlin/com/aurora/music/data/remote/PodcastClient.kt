@@ -2,6 +2,7 @@ package com.aurora.music.data.remote
 
 import com.aurora.music.data.Podcast
 import com.aurora.music.data.PodcastEpisode
+import com.aurora.music.data.webAddress
 import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
 import kotlinx.coroutines.Dispatchers
@@ -64,7 +65,7 @@ class PodcastClient(base: OkHttpClient = OkHttpClient()) {
             feedUrl = feed,
             title = collectionName,
             author = artistName,
-            imageUrl = artworkUrl600?.takeIf { it.isNotBlank() } ?: artworkUrl100,
+            imageUrl = webAddress(artworkUrl600).ifBlank { webAddress(artworkUrl100) },
         )
     }
 
@@ -112,26 +113,26 @@ class PodcastClient(base: OkHttpClient = OkHttpClient()) {
                         name.equals("image", true) && !inItem -> inChannelImage = true
                         name.equals("enclosure", true) && inItem -> {
                             val type = parser.attribute("type").orEmpty()
-                            val url = parser.attribute("url").orEmpty()
+                            val url = webAddress(parser.attribute("url"))
                             // take first audio or type-less enclosure some feeds ship a video enclosure first
                             if (url.isNotBlank() && (type.isBlank() || type.startsWith("audio")) && audioUrl.isBlank()) audioUrl = url
                         }
                         name.equals("itunes:image", true) -> {
-                            val href = parser.attribute("href").orEmpty()
+                            val href = webAddress(parser.attribute("href"))
                             if (href.isNotBlank()) { if (inItem) image = href else if (channelImage.isBlank()) channelImage = href }
                         }
                         name.equals("media:thumbnail", true) && inItem -> {
-                            val url = parser.attribute("url").orEmpty()
+                            val url = webAddress(parser.attribute("url"))
                             if (url.isNotBlank() && image.isBlank()) image = url
                         }
                         name.equals("media:content", true) && inItem && audioUrl.isBlank() -> {
-                            val url = parser.attribute("url").orEmpty()
+                            val url = webAddress(parser.attribute("url"))
                             val type = parser.attribute("type").orEmpty()
                             if (url.isNotBlank() && type.startsWith("audio")) audioUrl = url
                         }
                         name.equals("title", true) -> { val t = parser.readText(); if (inItem) title = t else if (!inChannelImage && channelTitle.isBlank()) channelTitle = t }
                         name.equals("itunes:author", true) && !inItem -> { val a = parser.readText(); if (channelAuthor.isBlank()) channelAuthor = a }
-                        name.equals("url", true) && inChannelImage -> { val u = parser.readText(); if (channelImage.isBlank()) channelImage = u }
+                        name.equals("url", true) && inChannelImage -> { val u = webAddress(parser.readText()); if (channelImage.isBlank()) channelImage = u }
                         name.equals("guid", true) && inItem -> guid = parser.readText()
                         name.equals("pubDate", true) && inItem -> pubDate = parser.readText()
                         name.equals("itunes:duration", true) && inItem -> duration = parser.readText()

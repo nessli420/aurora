@@ -2,6 +2,7 @@ package com.aurora.music.data.remote
 
 import com.aurora.music.data.RadioStation
 import com.aurora.music.data.isRadioBrowserStationId
+import com.aurora.music.data.webAddress
 import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
 import kotlinx.coroutines.Dispatchers
@@ -97,13 +98,13 @@ class RadioBrowserClient(base: OkHttpClient = OkHttpClient()) {
     }
 
     private fun RbStationDto.toStation(): RadioStation? {
-        val stream = urlResolved?.takeIf { it.isNotBlank() } ?: url?.takeIf { it.isNotBlank() } ?: return null
+        val stream = webAddress(urlResolved).ifBlank { webAddress(url) }.ifBlank { return null }
         val id = stationUuid?.takeIf { it.isNotBlank() } ?: return null
         return RadioStation(
             uuid = id,
             name = name,
             streamUrl = stream,
-            faviconUrl = favicon,
+            faviconUrl = webAddress(favicon),
             tags = tags,
             country = country,
             codec = codec,

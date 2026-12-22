@@ -68,7 +68,10 @@ internal class CollectionSettingsStore(private val dataStore: DataStore<Preferen
         p[Keys.SMART_PLAYLISTS] = gson.toJson(parseSmart(p[Keys.SMART_PLAYLISTS]).filterNot { it.id == id })
     }
 
-    override val radioFavorites: Flow<List<RadioStation>> = dataStore.data.map { it[Keys.RADIO_FAVORITES] }.distinctUntilChanged().map { parseRadio(it) }.flowOn(Dispatchers.Default)
+    override val radioFavorites: Flow<List<RadioStation>> = dataStore.data.map { it[Keys.RADIO_FAVORITES] }.distinctUntilChanged().map { json -> parseRadio(json).map { it.checked() } }.flowOn(Dispatchers.Default)
+
+    // older versions saved a station's addresses as the directory gave them. a typed one is the listener's own
+    private fun RadioStation.checked() = if (custom == true) this else copy(streamUrl = webAddress(streamUrl), faviconUrl = webAddress(faviconUrl))
 
     // a login in a station's address was typed there and may be the only one for that server
     private fun parseRadio(json: String?): List<RadioStation> =
@@ -84,7 +87,8 @@ internal class CollectionSettingsStore(private val dataStore: DataStore<Preferen
         p[Keys.RADIO_FAVORITES] = gson.toJson(parseRadio(p[Keys.RADIO_FAVORITES]).filterNot { it.uuid == uuid })
     }
 
-    override val podcastSubs: Flow<List<Podcast>> = dataStore.data.map { it[Keys.PODCAST_SUBS] }.distinctUntilChanged().map { parsePodcasts(it) }.flowOn(Dispatchers.Default)
+    override val podcastSubs: Flow<List<Podcast>> = dataStore.data.map { it[Keys.PODCAST_SUBS] }.distinctUntilChanged()
+        .map { json -> parsePodcasts(json).map { it.copy(imageUrl = webAddress(it.imageUrl)) } }.flowOn(Dispatchers.Default)
 
     private fun parsePodcasts(json: String?): List<Podcast> = gson.parseList(json)
 
