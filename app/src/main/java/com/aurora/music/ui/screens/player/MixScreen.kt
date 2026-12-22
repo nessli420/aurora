@@ -385,11 +385,11 @@ private fun ClipEditor(clip: MixClip, project: MixProject, analyses: Map<String,
                     Text(appString(R.string.text_reading_audio_0b406f, ((progress * 100).toInt())), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
                     TextButton(onClick = onCancelAnalysis) { Text(appString(R.string.text_cancel_77dfd2)) }
                 }
-            } else if (analysis == null) {
-                OutlinedButton(onClick = onAnalyze, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.GraphicEq, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(appString(R.string.text_analyze_waveform_tempo_2c12d4)) }
             } else {
-                Text(if (analysis.bpm > 0) appString(R.string.text_bpm_tempo_estimate_db_rms_652fe5, (number(analysis.bpm, 0)), (appString(if (analysis.confidence > 0.45f) R.string.mix_tempo_strong else R.string.mix_tempo_tentative)), (number(analysis.rmsDb)))
+                if (analysis != null) Text(if (analysis.bpm > 0) appString(R.string.text_bpm_tempo_estimate_db_rms_652fe5, (number(analysis.bpm, 0)), (appString(if (analysis.confidence > 0.45f) R.string.mix_tempo_strong else R.string.mix_tempo_tentative)), (number(analysis.rmsDb)))
                     else appString(R.string.text_waveform_ready_tempo_uncertain_df52c4), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                // what an earlier version measured may be a little off
+                if (analysis == null || analysis.bpm > 0 && analysis.rough) OutlinedButton(onClick = onAnalyze, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.GraphicEq, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(appString(R.string.text_analyze_waveform_tempo_2c12d4)) }
             }
             PrimaryTabRow(selectedTabIndex = tab) {
                 listOf(appString(R.string.text_timing_098024), appString(R.string.text_fades_6d1e7d), appString(R.string.text_sound_b4e3ef)).forEachIndexed { i, label -> Tab(tab == i, { tab = i }, text = { Text(label) }) }
