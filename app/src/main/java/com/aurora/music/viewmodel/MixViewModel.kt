@@ -16,6 +16,8 @@ import com.aurora.music.playback.PlaybackActions
 import com.aurora.music.playback.PlaybackService
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlin.math.*
 
 data class MixUiState(
@@ -39,6 +41,8 @@ class MixViewModel(app: Application) : AndroidViewModel(app) {
     private val undo = ArrayDeque<MixProject>()
     private val redo = ArrayDeque<MixProject>()
     private var searchJob: Job? = null
+    private var openJob: Job? = null
+    private var openRequest = 0L
     private var analysisJob: Job? = null
     private var analysisRequest = 0L
     private var autoJob: Job? = null
@@ -106,7 +110,7 @@ class MixViewModel(app: Application) : AndroidViewModel(app) {
     fun mixCollection(kind: String, id: String, name: String, playInPlayer: Boolean = false, onReady: () -> Unit = {}) {
         val previous = autoJob
         previous?.cancel()
-        cancelSeparation()
+        cancelOpen(); cancelSeparation()
         autoJob = viewModelScope.launch {
             previous?.join()
             _state.update { it.copy(building = true, buildLabel = appString(R.string.text_loading_complete_tracklist_d6abc4), buildDone = 0, buildTotal = 0) }
@@ -140,6 +144,7 @@ class MixViewModel(app: Application) : AndroidViewModel(app) {
     }
     fun autoMix() {
         if (state.value.building || state.value.project.clips.size < 2) return
+        cancelOpen()
         autoJob = viewModelScope.launch {
             _state.update { it.copy(building = true) }
             try { stop(); cancelAnalysis(); buildTransitions() }
@@ -277,14 +282,30 @@ class MixViewModel(app: Application) : AndroidViewModel(app) {
         catch (e: Exception) { _state.update { it.copy(message = appString(R.string.text_could_not_save_the_mix_your_edits_are_still_open_ce467e)) } }
         finally { _state.update { it.copy(busy = false) } }
     } }
-    fun open(project: MixProject) { viewModelScope.launch {
+    fun open(project: MixProject) {
+        cancelOpen()
+        val request = openRequest
+        openJob = viewModelScope.launch { load(project, request) }
+    }
+    // what the listener turns to next must not be replaced by a mix that is still opening
+    private fun cancelOpen() {
+        openRequest++
+        if (openJob?.isActive == true) { openJob?.cancel(); _state.update { it.copy(busy = false) } }
+    }
+    private suspend fun load(project: MixProject, request: Long) {
         cancelAutoMix(); cancelAnalysis(); cancelSeparation()
         stop(); _state.update { it.copy(busy = true) }
         try {
             val owner = account()
+            val gate = Semaphore(LOOKUPS)
+            val songs = coroutineScope {
+                project.clips.map { it.song }.distinctBy { it.id }.map { song ->
+                    async { gate.withPermit { song.id to (container.repository.songFor(song.id) ?: song) } }
+                }.awaitAll().toMap()
+            }
             val clips = project.clips.map { c ->
-                val song = container.repository.songFor(c.song.id) ?: c.song
-                val stems = container.stemSeparator.cached(owner, song)
+                val song = songs.getValue(c.song.id)
+                val stems = if (c.stem == StemMode.FULL) null else container.stemSeparator.cached(owner, song)
                 c.copy(song = song, stemUri = when (c.stem) { StemMode.FULL -> ""; StemMode.VOCALS -> stems?.vocals.orEmpty(); StemMode.BACKING -> stems?.backing.orEmpty() })
             }
             undo.clear(); redo.clear()
@@ -292,9 +313,11 @@ class MixViewModel(app: Application) : AndroidViewModel(app) {
                 canUndo = false, canRedo = false, analyses = emptyMap()) }
             val key = account()
             for (c in clips) container.mixAnalyzer.cached(key, c.song)?.let { analysis -> _state.update { it.copy(analyses = it.analyses + (c.song.id to analysis)) } }
-        } catch (e: Exception) { _state.update { it.copy(message = appString(R.string.text_could_not_reopen_this_mix_check_the_library_connection_956d9c)) } }
-        finally { _state.update { it.copy(busy = false) } }
-    } }
-    fun newMix() { cancelAutoMix(); cancelAnalysis(); cancelSeparation(); stop(); undo.clear(); redo.clear(); _state.update { MixUiState(saved = it.saved, songs = it.songs, modelReady = container.stemSeparator.modelReady()) } }
+        } catch (e: CancellationException) { throw e }
+        catch (e: Exception) { _state.update { it.copy(message = appString(R.string.text_could_not_reopen_this_mix_check_the_library_connection_956d9c)) } }
+        finally { if (request == openRequest) _state.update { it.copy(busy = false) } }
+    }
+    fun newMix() { cancelOpen(); cancelAutoMix(); cancelAnalysis(); cancelSeparation(); stop(); undo.clear(); redo.clear(); _state.update { MixUiState(saved = it.saved, songs = it.songs, modelReady = container.stemSeparator.modelReady()) } }
     fun delete(project: MixProject) { viewModelScope.launch { runCatching { container.mixStore.delete(account(), project.id) }.onSuccess { refreshSaved() } } }
+    private companion object { const val LOOKUPS = 6 }
 }
