@@ -282,7 +282,7 @@ class MixPlayer(
         val now = SystemClock.elapsedRealtime()
         val elapsed = (now - lastTick).coerceIn(0, 100) / 1000f
         lastTick = now
-        stayAwake(wanted)
+        stayAwake(wanted && error == null)
         syncDecks()
         if (wanted && recovery.failed.isNotEmpty()) passFailedTracks()
         val active = decks.filter { position >= it.clip.startSec && position < it.clip.endSec }
