@@ -10,13 +10,16 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
@@ -48,7 +51,7 @@ class CompanionVideo(
     private var lastSeek = 0L
     private var lastAudio: Triple<Long, Boolean, Float> = Triple(0L, false, 1f)
 
-    fun request(song: Song, wantCanvas: Boolean, onUnavailable: () -> Unit) {
+    @Synchronized fun request(song: Song, wantCanvas: Boolean, onUnavailable: () -> Unit) {
         if (song.id.isBlank() || song.title.isBlank() || mutable.value.loading) return
         if (songId == song.id && mutable.value.ready && mutable.value.canvas == wantCanvas) return
         clear()
@@ -87,14 +90,27 @@ class CompanionVideo(
 
     private suspend fun start(url: String, canvas: Boolean, quality: Int?, onUnavailable: () -> Unit) {
         val player = VideoPlayer(url, HttpOptions(userAgent = YoutubeResolver.USER_AGENT), loop = canvas)
-        val ready = withContext(Dispatchers.IO) {
-            val deadline = System.currentTimeMillis() + 20_000
-            while (!player.ready.value && !player.failed.value && System.currentTimeMillis() < deadline) Thread.sleep(25)
-            player.ready.value
+        if (!show(player, quality, canvas)) { clear(); onUnavailable() }
+    }
+
+    // nobody else knows the player before it is shown, so one that fails or that the song didn't wait for ends here
+    private suspend fun show(player: VideoPlayer, quality: Int?, canvas: Boolean): Boolean {
+        var shown = false
+        try {
+            withTimeoutOrNull(20_000) { merge(player.ready, player.failed).first { it } }
+            val context = currentCoroutineContext()
+            synchronized(this) {
+                context.ensureActive()
+                if (!player.ready.value) return false
+                mutable.value.player?.close()
+                mutable.value = CompanionVideoState(ready = true, qualityHeight = quality, canvas = canvas, player = player)
+                shown = true
+            }
+        } finally {
+            if (!shown) player.close()
         }
-        if (!ready) { player.close(); clear(); onUnavailable(); return }
-        mutable.value = CompanionVideoState(ready = true, qualityHeight = quality, canvas = canvas, player = player)
         sync(lastAudio.first, lastAudio.second, lastAudio.third, forceSeek = true)
+        return true
     }
 
     // a canvas loops for as long as it shows, so it plays from a local copy instead of fetching the clip every pass
@@ -142,29 +158,21 @@ class CompanionVideo(
         if (playing) player.play() else player.pause()
     }
 
-    fun setQuality(height: Int?) {
+    @Synchronized fun setQuality(height: Int?) {
         val current = mutable.value
         val id = videoId ?: return
         if (!current.ready || current.canvas || height == current.qualityHeight) return
         qualityJob?.cancel()
+        mutable.value = current.copy(loading = true)
         qualityJob = scope.launch {
-            mutable.value = current.copy(loading = true)
             val url = withContext(Dispatchers.IO) { runCatching { resolver().resolveVisualStream(id, height?.coerceAtLeast(144)) }.getOrNull() }
             ensureActive()
-            if (url == null || videoId != id) { mutable.value = mutable.value.copy(loading = false); return@launch }
-            val next = VideoPlayer(url, HttpOptions(userAgent = YoutubeResolver.USER_AGENT))
-            withContext(Dispatchers.IO) {
-                val deadline = System.currentTimeMillis() + 20_000
-                while (!next.ready.value && !next.failed.value && System.currentTimeMillis() < deadline) Thread.sleep(25)
-            }
-            if (!next.ready.value || videoId != id) { next.close(); mutable.value = mutable.value.copy(loading = false); return@launch }
-            mutable.value.player?.close()
-            mutable.value = CompanionVideoState(ready = true, qualityHeight = height, canvas = false, player = next)
-            sync(lastAudio.first, lastAudio.second, lastAudio.third, forceSeek = true)
+            val shown = url != null && show(VideoPlayer(url, HttpOptions(userAgent = YoutubeResolver.USER_AGENT)), height, canvas = false)
+            if (!shown) synchronized(this@CompanionVideo) { ensureActive(); mutable.value = mutable.value.copy(loading = false) }
         }
     }
 
-    fun clear() {
+    @Synchronized fun clear() {
         job?.cancel(); job = null
         alignJob?.cancel(); alignJob = null
         qualityJob?.cancel(); qualityJob = null
