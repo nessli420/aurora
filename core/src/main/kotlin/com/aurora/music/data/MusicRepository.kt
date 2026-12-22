@@ -1184,6 +1184,14 @@ class MusicRepository(
         playable(kind, id, if (whole) page.tracks else sourceSongs { it.collectionTracks(kind, id) })
     }
 
+    /** What a collection adds to the queue: all of a list that loads in parts, without what is hidden in it. Throws when some of it can't be loaded. */
+    suspend fun queueTracks(kind: String, id: String, loaded: DetailData? = null): List<Song> = withContext(mapping) {
+        val page = loaded ?: loadDetail(kind, id) ?: error("Could not load this collection. Reconnect and retry.")
+        // an artist queues what their page plays, not every album
+        val whole = offline || kind == "artist" || page.tracks.size >= page.info.songCount
+        playable(kind, id, if (whole) page.tracks else sourceSongs { it.collectionTracks(kind, id) })
+    }
+
     // songs hidden in a playlist stay listed but are left out when it plays
     fun playable(kind: String, id: String, songs: List<Song>, picked: Song? = null): List<Song> =
         visible(trackChoices?.visible(kind, id, songs, picked) ?: songs)

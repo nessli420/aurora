@@ -608,6 +608,12 @@ private fun Shell(
         authVM.reset()
         navController.navigate(Routes.SIGN_IN) { popUpTo(navController.graph.id) { inclusive = true } }
     }
+    fun queueCollection(kind: String, id: String, loaded: com.aurora.music.data.DetailData? = null, order: com.aurora.music.data.TrackSortOrder = com.aurora.music.data.TrackSortOrder()) = taps.load {
+        val songs = order.apply(repository.queueTracks(kind, id, loaded))
+        if (songs.isEmpty()) return@load
+        player.addToQueue(songs)
+        confirm(appString(R.string.text_added_to_queue_88e96c, com.aurora.music.localization.appPlural(R.plurals.track_count, songs.size)))
+    }
 
     if (sessionReady == null) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.Center) {
@@ -816,6 +822,7 @@ private fun Shell(
                 onShufflePlay = { songs -> player.shuffleCollection(kind, id, songs, detailState.data?.info?.songCount ?: songs.size) },
                 onPlayPlaylist = { songs, index, total, mode -> player.playCollection(kind, id, songs, index, total, mode) },
                 onAddToQueue = { player.addToQueue(it); confirm(appString(R.string.text_added_to_queue_9d7749)) },
+                onAddAllToQueue = { order -> queueCollection(kind, id, detailState.data, order) },
                 onPlayNext = { player.playNext(it); confirm(appString(R.string.text_playing_next_b23445)) },
                 onToggleLike = { player.toggleLike(it) },
                 onOpenDetail = onOpen,
@@ -1515,13 +1522,7 @@ private fun Shell(
                                                 onOpenYouTubeDownload = { navController.navigate(Routes.YOUTUBE_DOWNLOAD) },
                                                 onPlayCollection = { id, kind -> playCollection(kind, id) },
                                                 onShuffleCollection = { id, kind -> playCollection(kind, id, shuffle = true) },
-                                                onQueueCollection = { id, kind ->
-                                                    taps.load {
-                                                        val tracks = (repository.detail(kind, id) ?: throw java.io.IOException()).tracks
-                                                        player.addToQueue(tracks)
-                                                        if (tracks.isNotEmpty()) confirm(appString(R.string.text_added_to_queue_88e96c, tracks.size))
-                                                    }
-                                                },
+                                                onQueueCollection = { id, kind -> queueCollection(kind, id) },
                                                 onToggleLikeKind = { id, kind -> player.toggleLike(id, kind) },
                                                 onDeletePlaylist = { id ->
                                                     scope.launch {

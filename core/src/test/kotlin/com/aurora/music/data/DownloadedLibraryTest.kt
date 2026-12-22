@@ -139,6 +139,24 @@ class DownloadedLibraryTest {
         assertEquals(listOf("three", "one"), repo.collectionTracks("playlist", "mix").map { it.id })
     }
 
+    @Test fun aDownloadedAlbumIsQueuedFromThisDeviceEvenOnline() = runBlocking {
+        val dir = folder.newFolder()
+        writeLegacyIndex(dir, listOf(entry("one", "record", dir), entry("two", "record", dir)))
+        val account = Session("http://server", "listener", "salt", "token")
+        val asked = mutableListOf<String>()
+        val source = java.lang.reflect.Proxy.newProxyInstance(MediaBackend::class.java.classLoader, arrayOf(MediaBackend::class.java)) { _, method, _ ->
+            when (method.name) {
+                "getSession" -> account
+                "getSupportsOfflineBrowsing" -> false
+                "playbackSourceIdentity" -> null
+                else -> { asked += method.name; throw java.io.IOException("offline") }
+            }
+        } as MediaBackend
+        val repo = MusicRepository({ source }, DownloadManager(dir, { it }, { null }))
+        assertEquals(setOf("one", "two"), repo.queueTracks(DOWNLOADED_ALBUM, "record").map { it.id }.toSet())
+        assertEquals(emptyList<String>(), asked)
+    }
+
     @Test fun individuallyDownloadedSubsonicTracksFollowDiscAndTrackNumbers() = runBlocking {
         MockWebServer().use { server ->
             val trackList = listOf(Triple("Zulu", 1, 1), Triple("Middle", 1, 2), Triple("Alpha", 2, 1))

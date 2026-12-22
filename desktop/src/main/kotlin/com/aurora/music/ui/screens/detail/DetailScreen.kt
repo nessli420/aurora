@@ -107,6 +107,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import com.aurora.music.R
+import com.aurora.music.data.TrackSortOrder
 import com.aurora.music.data.remote.ArtistInfo
 import com.aurora.music.localization.appPlural
 import com.aurora.music.localization.appString
@@ -173,6 +174,8 @@ fun DetailScreen(
     onPlayAll: (List<Song>, Int) -> Unit,
     onShufflePlay: (List<Song>) -> Unit,
     onAddToQueue: (Song) -> Unit,
+    // the whole collection in the order chosen here, also when only its first part is on the page
+    onAddAllToQueue: (TrackSortOrder) -> Unit = {},
     onPlayNext: (Song) -> Unit,
     onToggleLike: (String) -> Unit,
     onOpenDetail: (String, String) -> Unit,
@@ -255,7 +258,7 @@ fun DetailScreen(
     val sortKey = collectionKey?.takeIf { podcastShow ||
         info.typeLabel.equals("Playlist", true) || info.typeLabel.equals("Smart playlist", true) || info.typeLabel.equals("Liked", true)
     }
-    val sortOrder = sortKey?.let { sorts?.get(it) } ?: com.aurora.music.data.TrackSortOrder()
+    val sortOrder = sortKey?.let { sorts?.get(it) } ?: TrackSortOrder()
     val tracks = remember(data.tracks, sortOrder) { sortOrder.apply(data.tracks) }
     val playback = rememberDetailPlayback(itemKind, collectionKey, tracks, info.songCount, onPlayAll, onShufflePlay, onPlayPlaylist)
     val hiddenSongs = com.aurora.music.ui.components.LocalHiddenSongs.current
@@ -374,7 +377,7 @@ fun DetailScreen(
                     onClick = { headerMenu = false; onOpenOffline() },
                 )
                 DetailPlaybackMenuItems(playback, enabled = tracks.isNotEmpty()) { headerMenu = false }
-                DropdownMenuItem(text = { Text(appString(R.string.text_add_all_to_queue_6cb104)) }, enabled = tracks.isNotEmpty(), onClick = { headerMenu = false; hiddenSongs.visible(tracks).forEach { onAddToQueue(it) } }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.QueueMusic, null) })
+                DropdownMenuItem(text = { Text(appString(R.string.text_add_all_to_queue_6cb104)) }, enabled = tracks.isNotEmpty(), onClick = { headerMenu = false; onAddAllToQueue(sortOrder) }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.QueueMusic, null) })
                 com.aurora.music.data.SpokenPlayback.book(tracks)?.let { com.aurora.music.ui.components.SpokenFinishedMenuItem(it) { headerMenu = false } }
                 if (autoDownloadEnabled != null) DropdownMenuItem(
                     text = { Text(appString(R.string.playlist_auto_download)) },
