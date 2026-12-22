@@ -60,6 +60,8 @@ data class ConnectStatus(
     val error: String? = null,
     // android hosts up to 4.1.0 don't say so and stop the playing song when they are asked to clear
     val clearKeepsSong: Boolean = false,
+    // desktop hosts up to 4.1.0 don't say so and turn "off" into smart shuffle
+    val shuffleTurnsOff: Boolean = false,
 ) {
     val current: ConnectTrack? get() = queue.getOrNull(index - offset)
 
@@ -211,6 +213,7 @@ object ConnectJson {
             presets = options(value.getAsJsonArray("presets")),
             error = value.get("error")?.takeUnless { it.isJsonNull }?.asString?.take(160),
             clearKeepsSong = value.has("clearKeepsSong") && value.bool("clearKeepsSong"),
+            shuffleTurnsOff = value.has("shuffleTurnsOff") && value.bool("shuffleTurnsOff"),
         )
     }
 

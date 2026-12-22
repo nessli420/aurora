@@ -34,7 +34,7 @@ internal class DesktopConnectHost(private val player: DesktopPlayer, private val
             sleepMinutes = state.sleepTimerMinutes, sleepEndOfTrack = state.sleepEndOfTrack,
             outputs = listOf(ConnectOption("", appString(R.string.text_automatic_ac9041))) + player.outputs.value.map { ConnectOption(it.id.take(256), it.name.take(128)) },
             output = player.preferredOutput.value.orEmpty().take(256),
-            presets = presets.map { ConnectOption(it.id, it.name) },
+            presets = presets.map { ConnectOption(it.id, it.name) }, shuffleTurnsOff = true,
         ).windowedFrom(if (state.hasTrack) state.queue.size else 0) { ConnectTrack.of(state.queue[it]) }
     }
 

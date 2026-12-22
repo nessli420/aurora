@@ -125,10 +125,12 @@ class ConnectEndpointTest {
         listOf(ConnectCommand.Volume(1.5f), ConnectCommand.Repeat(3), ConnectCommand.Play(tracks, 1, 0, true)).forEach {
             assertThrows(RendererException::class.java) { ConnectJson.command(ConnectJson.encode(it)) }
         }
-        val status = ConnectStatus("id", "Desk", "linux", queue = tracks, volume = 0.4f, outputs = listOf(ConnectOption("o", "Out")), clearKeepsSong = true)
+        val status = ConnectStatus("id", "Desk", "linux", queue = tracks, volume = 0.4f, outputs = listOf(ConnectOption("o", "Out")),
+            clearKeepsSong = true, shuffleTurnsOff = true)
         assertEquals(status, ConnectJson.status(ConnectJson.encode(status)).copy(total = 0))
-        // 4.1.0 doesn't know the field yet
-        assertFalse(ConnectJson.status(ConnectJson.encode(status).apply { remove("clearKeepsSong") }).clearKeepsSong)
+        // 4.1.0 doesn't know these fields yet
+        val older = ConnectJson.status(ConnectJson.encode(status).apply { remove("clearKeepsSong"); remove("shuffleTurnsOff") })
+        assertFalse(older.clearKeepsSong || older.shuffleTurnsOff)
     }
 
     @Test fun strangersCannotFeedThePairingRequest() {

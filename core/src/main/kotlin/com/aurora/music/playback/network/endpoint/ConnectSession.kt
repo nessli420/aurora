@@ -186,9 +186,11 @@ class ConnectSession(
         val window = songs.subList(from, minOf(songs.size, from + 500))
         val command = ConnectCommand.Play(window.map(ConnectTrack::of), start - from, positionMs, true)
         val queue = ++queues
+        // an older device can't mix twice, so it does that once every song is there
+        val mixesAgain = status.value?.shuffleTurnsOff == true
         scope.launch {
             // mixed from the first song on, the others can take minutes to follow
-            if (!sending.withLock { sendLocked(command).also { if (it && shuffle) sendLocked(ConnectCommand.Shuffle(true)) } }) return@launch
+            if (!sending.withLock { sendLocked(command).also { if (it && shuffle && mixesAgain) sendLocked(ConnectCommand.Shuffle(true)) } }) return@launch
             // a merged library over there names the source of each song, a single one doesn't
             val ids = window.mapTo(HashSet()) { stripMergeNamespace(it.id) }
             fun ConnectStatus?.playsOurs() = this?.current?.let { stripMergeNamespace(it.id) in ids } == true
@@ -212,8 +214,9 @@ class ConnectSession(
             rest?.takeWhile { reached && stillPlays() }?.collect { follow(it) }
             // the ones before the first can only go to the end, where shuffle takes them from
             if (shuffle) follow(songs.subList(0, from))
+            if (shuffle && !mixesAgain && stillPlays()) send(ConnectCommand.Shuffle(true))
             // and mixed again with the late ones, unless shuffle was turned off meanwhile
-            if (shuffle && added && withTimeoutOrNull(lostAfterMs) { status.first { it?.shuffle == true } } != null && stillPlays())
+            if (shuffle && mixesAgain && added && withTimeoutOrNull(lostAfterMs) { status.first { it?.shuffle == true } } != null && stillPlays())
                 sending.withLock { if (sendLocked(ConnectCommand.Shuffle(false))) sendLocked(ConnectCommand.Shuffle(true)) }
         }
     }

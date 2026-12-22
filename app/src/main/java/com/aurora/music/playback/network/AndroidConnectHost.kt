@@ -63,7 +63,7 @@ class AndroidConnectHost(
                 sleepEndOfTrack = container.sleepAtEndOfTrack.value,
                 outputs = outputs, output = container.preferredAudioDeviceId.value.toString(), presets = presets,
                 error = player.playerError?.let { "Playback failed on this device." },
-                clearKeepsSong = true,
+                clearKeepsSong = true, shuffleTurnsOff = true,
             ).windowedFrom(player.mediaItemCount) { index ->
                 val item = player.getMediaItemAt(index)
                 val metadata = item.mediaMetadata

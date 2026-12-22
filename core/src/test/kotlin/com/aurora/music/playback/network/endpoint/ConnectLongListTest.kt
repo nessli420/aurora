@@ -27,6 +27,7 @@ import org.junit.Test
 class ConnectLongListTest {
     private class Host : ConnectHost {
         @Volatile private var state = ConnectStatus()
+        @Volatile var shuffleTurnsOff = true
         @Volatile var queue = emptyList<ConnectTrack>()
         // what a merged library over there puts before the ids of a source
         @Volatile var source = ""
@@ -35,7 +36,7 @@ class ConnectLongListTest {
         // the desktop app takes a moment to show a queue it was sent
         @Volatile private var before: Pair<Long, ConnectStatus>? = null
 
-        override fun status() = before?.takeIf { System.nanoTime() < it.first }?.second ?: state.windowed(queue)
+        override fun status() = before?.takeIf { System.nanoTime() < it.first }?.second ?: state.windowed(queue).copy(shuffleTurnsOff = shuffleTurnsOff)
         override fun execute(command: ConnectCommand) {
             when (command) {
                 is ConnectCommand.Play -> {
@@ -121,6 +122,7 @@ class ConnectLongListTest {
 
     @Test fun shuffleStartsAtOnceAndTakesInEverySong() = connected { session ->
         val late = CompletableDeferred<Unit>()
+        session.status.first { it != null }
         session.playCollection(songs(0..999), 600, shuffle = true, rest = flow { late.await(); emit(songs(1_000..1_099)) })
         assertEquals("s600", withTimeout(15_000) { session.status.first { it?.shuffle == true }!! }.current?.id)
         assertEquals("before the other songs are there", ConnectCommand.Shuffle(true), host.executed[1])
@@ -131,7 +133,20 @@ class ConnectLongListTest {
         assertEquals(1_100, host.queue.size)
     }
 
+    @Test fun aDeviceThatCannotTurnShuffleOffMixesOnceEverySongIsThere() {
+        host.shuffleTurnsOff = false
+        connected { session ->
+            session.status.first { it != null }
+            session.playCollection(songs(0..999), 600, shuffle = true, rest = flowOf(songs(1_000..1_099)))
+            await("the mix") { host.executed.any { it is ConnectCommand.Shuffle } }
+            assertEquals(1_100, host.queue.size)
+            delay(300)
+            assertEquals(listOf(ConnectCommand.Shuffle(true)), host.executed.filterIsInstance<ConnectCommand.Shuffle>())
+        }
+    }
+
     @Test fun aQueueStartedMeanwhileTakesNoneOfThem() = connected { session ->
+        session.status.first { it != null }
         val gate = CompletableDeferred<Unit>()
         fun pages(first: List<Song>, second: List<Song>) = flow { emit(first); gate.await(); emit(second) }
         session.playCollection(songs(0..99), 0, shuffle = true, rest = pages(songs(100..199), songs(200..299)))
