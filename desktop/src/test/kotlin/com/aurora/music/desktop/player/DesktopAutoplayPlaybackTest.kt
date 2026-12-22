@@ -64,11 +64,17 @@ class DesktopAutoplayPlaybackTest {
 
     private fun wav() = wavBytes(48_000, 2, 16, 48_000) { frame, _ -> frame % 1_000 }
 
+    // a player that starts before the sign-in is complete takes it for a change of account and stops
+    private suspend fun signIn(session: Session) = withTimeout(10_000) {
+        container.sessionReady.first { it != null }
+        container.applySession(session)
+        container.accountEpoch.first { it > 0 }
+    }
+
     private fun firstLocalTrack() = runBlocking {
         val music = File(root, "Music").apply { mkdir() }
         listOf("First", "Second").forEach { File(music, "$it.wav").writeBytes(wav()) }
-        withTimeout(10_000) { container.sessionReady.first { it != null } }
-        container.applySession(container.authenticator.local())
+        signIn(container.authenticator.local())
         container.desktopSettings.addMusicFolder(music.path)
         withTimeout(10_000) { container.folderLibrary.revision.first { container.folderLibrary.songs.size == 2 } }
         container.repository.allLibrarySongs(cap = 10).single { it.title == "First" }
@@ -128,10 +134,7 @@ class DesktopAutoplayPlaybackTest {
     @Test fun lateSubsonicFallbackRespectsAPause() = checkLateSubsonicFallback(pause = true)
 
     private fun playFromServer(server: MockWebServer) {
-        runBlocking {
-            withTimeout(10_000) { container.sessionReady.first { it != null } }
-            container.applySession(Session(server.url("/").toString().trimEnd('/'), "fixture", "salt", "token"))
-        }
+        runBlocking { signIn(Session(server.url("/").toString().trimEnd('/'), "fixture", "salt", "token")) }
         play(song("seed").copy(durationSec = 1, streamUrl = server.url("/rest/stream.view?id=seed").toString()))
     }
 
