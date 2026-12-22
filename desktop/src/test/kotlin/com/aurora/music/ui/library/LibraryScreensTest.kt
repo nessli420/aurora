@@ -18,6 +18,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import com.aurora.music.data.FolderContent
+import com.aurora.music.data.FolderNode
 import com.aurora.music.data.PageLayout
 import com.aurora.music.data.Pin
 import com.aurora.music.data.TrackSort
@@ -234,6 +236,28 @@ class LibraryScreensTest {
             )
         }
         assertTrue(full.distinctColors(6) > empty.distinctColors(6))
+    }
+
+    @Test fun aServerWithThousandsOfFoldersBuildsOnlyTheTilesOnScreen() {
+        val built = HashSet<Int>()
+        val folders = object : AbstractList<FolderNode>() {
+            override val size = 3_001
+            override fun get(index: Int) = FolderNode("f$index", "Artist $index").also { built += index }
+        }
+        val opened = ArrayList<String>()
+        Harness(1180, 860) {
+            FolderScreen(
+                contentPadding = padding, title = "Music", loading = false, content = FolderContent("", "Music", folders, Samples.folder.songs),
+                likedIds = emptySet(), currentSongId = "", isPlaying = false, onBack = {}, onOpenFolder = { id, name -> opened += "$id $name" },
+                onPlayAll = { _, _ -> }, onShufflePlay = {}, onAddToQueue = {}, onPlayNext = {}, onToggleLike = {}, onOpenDetail = { _, _ -> },
+                downloadedIds = emptySet(), onDownload = {}, onRemoveDownload = {},
+            )
+        }.use { h ->
+            h.settle().use { it.save(label, "folder-many") }
+            assertTrue("${built.size} tiles built", built.size in 20..200)
+            for (y in 100..240 step 34) h.click(200f, y.toFloat())
+        }
+        assertEquals("The first tiles of the first two lines", listOf("f0 Artist 0", "f4 Artist 4"), opened.distinct().take(2))
     }
 
     @Test fun duplicatesListsGroups() {

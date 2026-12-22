@@ -38,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.aurora.music.data.FolderContent
+import com.aurora.music.data.FolderNode
 import com.aurora.music.model.Song
 import com.aurora.music.ui.components.EmptyState
 import com.aurora.music.ui.components.LottieLoader
@@ -110,15 +111,18 @@ fun FolderScreen(
                 val bottom = contentPadding.calculateBottomPadding() + 24.dp
                 val listState = rememberLazyListState()
                 val highlighted = com.aurora.music.ui.playing.highlightedSong(focus, content.songs, listState, onMissing = onFocusMissing)
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                val columns = floor((maxWidth - gutter * 2 + TileGap) / (240.dp + TileGap)).toInt().coerceAtLeast(1)
                 LazyColumn(
                     Modifier.fillMaxSize(),
                     state = listState,
                     contentPadding = PaddingValues(start = gutter - 8.dp, end = gutter - 8.dp, top = 8.dp, bottom = bottom),
                 ) {
-                    if (content.folders.isNotEmpty()) {
-                        item {
-                            FolderGrid(content.folders.map { it.id to it.name }, Modifier.padding(horizontal = 8.dp)) { id, name -> onOpenFolder(id, name) }
-                        }
+                    val folders = content.folders
+                    items((folders.size + columns - 1) / columns) { line ->
+                        val first = line * columns
+                        FolderLine(folders.subList(first, minOf(first + columns, folders.size)), columns,
+                            Modifier.padding(start = 8.dp, end = 8.dp, top = if (line > 0) TileGap else 0.dp), onOpenFolder)
                     }
                     if (content.songs.isNotEmpty()) {
                         item {
@@ -142,6 +146,7 @@ fun FolderScreen(
                         )
                     }
                 }
+                }
             }
         }
         }
@@ -149,19 +154,13 @@ fun FolderScreen(
     }
 }
 
+private val TileGap = 12.dp
+
 @Composable
-private fun FolderGrid(folders: List<Pair<String, String>>, modifier: Modifier = Modifier, onOpen: (String, String) -> Unit) {
-    BoxWithConstraints(modifier.fillMaxWidth()) {
-        val gap = 12.dp
-        val columns = floor((maxWidth + gap) / (240.dp + gap)).toInt().coerceAtLeast(1)
-        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
-            folders.chunked(columns).forEach { line ->
-                Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                    line.forEach { (id, name) -> FolderTile(name, Modifier.weight(1f)) { onOpen(id, name) } }
-                    repeat(columns - line.size) { Spacer(Modifier.weight(1f)) }
-                }
-            }
-        }
+private fun FolderLine(folders: List<FolderNode>, columns: Int, modifier: Modifier = Modifier, onOpen: (String, String) -> Unit) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TileGap)) {
+        folders.forEach { FolderTile(it.name, Modifier.weight(1f)) { onOpen(it.id, it.name) } }
+        repeat(columns - folders.size) { Spacer(Modifier.weight(1f)) }
     }
 }
 
