@@ -214,7 +214,8 @@ compose.desktop {
                 // Local rebuilds keep a distinct installer version so they can replace one another.
                 packageVersion = if (releaseTag != null) versionName else versionName.substringBeforeLast('.') + "." +
                     Duration.between(Instant.parse("2026-01-01T00:00:00Z"), Instant.now()).toMinutes() % 65_536
-                // the uninstaller wipes its whole folder, so keep it apart from the data in %LOCALAPPDATA%\Aurora
+                // an update or removal wipes this whole folder, so keep it apart from the data in %LOCALAPPDATA%\Aurora.
+                // the template in packaging/windows, which repeats the name, spares other files in a chosen folder
                 installationPath = "Aurora Music"
                 iconFile.set(project.file("packaging/aurora.ico"))
                 menuGroup = "Aurora"
@@ -274,6 +275,12 @@ afterEvaluate {
     // $APPDIR only exists in the packaged launcher, so it never goes in application.jvmArgs; jpackage's args file unescapes one backslash
     if (hostWindows) tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask>().configureEach {
         launcherJvmArgs.add("-Djna.boot.library.path=\$APPDIR\\\\resources")
+        // jpackage takes its templates from this folder, which the plugin empties right before it starts and has no setting for
+        val field = AbstractJPackageTask::class.java.getDeclaredField("jpackageResources").apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST") val resources = field.get(this) as Provider<Directory>
+        val template = file("packaging/windows/InstallDirNotEmptyDlg.wxs")
+        inputs.file(template)
+        field.set(this, resources.map { folder -> folder.also { template.copyTo(it.file(template.name).asFile, overwrite = true) } })
     }
 }
 

@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An installer made by jpackage remembers the folder that was chosen, and an update or removal deletes that folder with everything in it.
+     This keeps that for the usual folder only. In a chosen one Aurora gets a folder of its own, and just its own files are taken out again,
+     also those of older versions. jpackage looks for this file by its name, which is that of the dialog it brings itself. -->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <?define Former="Software\Microsoft\Windows\CurrentVersion\Uninstall\[JP_UPGRADABLE_FOUND]"?>
+  <?define Usable="INSTALLDIR_VALID=1 OR INSTALLDIR ~= AURORA_USUAL_FOLDER OR INSTALLDIR ~= AURORA_FORMER_FOLDER OR INSTALLDIR ~= AURORA_FORMER_OWN"?>
+  <!-- jpackage's property and registry value with the folder to delete, kept for every version and account -->
+  <?define Wiped="RM_RF48431AECBD69377EA800D62616352F20"?>
+  <?define Settings="Software\Aurora\Aurora"?>
+  <Fragment>
+    <SetProperty Action="AuroraUsualFolder" Id="AURORA_USUAL_FOLDER" Value="[LocalAppDataFolder]Aurora Music\" After="AppSearch" Sequence="both"/>
+    <!-- the search goes by this order. The type directory only finds folders that are there, for one on a missing drive the installer would stop -->
+    <Property Id="AURORA_FORMER_VERSION" Secure="yes">
+      <RegistrySearch Id="AuroraFormerVersionOfUser" Root="HKCU" Key="$(var.Former)" Name="DisplayVersion" Type="raw"/>
+      <RegistrySearch Id="AuroraFormerVersion" Root="HKLM" Key="$(var.Former)" Name="DisplayVersion" Type="raw"/>
+    </Property>
+    <Property Id="AURORA_FORMER_WIPED" Secure="yes">
+      <RegistrySearch Id="AuroraFormerWiped" Root="HKCU" Key="$(var.Settings)\[AURORA_FORMER_VERSION]" Name="$(var.Wiped)" Type="raw"/>
+    </Property>
+    <Property Id="AURORA_FORMER_OWN" Secure="yes">
+      <RegistrySearch Id="AuroraFormerOwn" Root="HKCU" Key="$(var.Settings)\[AURORA_FORMER_VERSION]" Name="$(var.Wiped)" Type="directory"/>
+    </Property>
+    <Property Id="AURORA_FORMER_FOLDER" Secure="yes">
+      <RegistrySearch Id="AuroraFormerFolderOfUser" Root="HKCU" Key="$(var.Former)" Name="InstallLocation" Type="directory"/>
+      <RegistrySearch Id="AuroraFormerFolder" Root="HKLM" Key="$(var.Former)" Name="InstallLocation" Type="directory"/>
+    </Property>
+    <Property Id="AURORA_THIS_FOLDER" Secure="yes">
+      <RegistrySearch Id="AuroraThisFolder" Root="HKCU" Key="$(var.Settings)\[ProductVersion]" Name="$(var.Wiped)" Type="directory"/>
+    </Property>
+
+    <CustomAction Id="JpCheckInstallDir" BinaryKey="JpCaDll" DllEntry="CheckInstallDir"/>
+    <UI>
+      <Publish Dialog="InstallDirDlg" Control="Next" Property="INSTALLDIR" Value="[INSTALLDIR]Aurora Music\" Order="2">NOT (INSTALLDIR ~&gt;&gt; "\Aurora Music\")</Publish>
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="SetTargetPath" Value="INSTALLDIR" Order="3">1</Publish>
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="DoAction" Value="JpCheckInstallDir" Order="4">1</Publish>
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="NewDialog" Value="$(var.JpAfterInstallDirDlg)" Order="5">$(var.Usable)</Publish>
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="NewDialog" Value="InstallDirNotEmptyDlg" Order="5">NOT ($(var.Usable))</Publish>
+      <Dialog Id="InstallDirNotEmptyDlg" Width="330" Height="105" Title="!(loc.InstallDirNotEmptyDlg_Title)">
+        <Control Id="Question" Type="Text" X="20" Y="15" Width="290" Height="44" NoPrefix="yes" Text="!(loc.message.install.dir.exist)"/>
+        <Control Id="Back" Type="PushButton" X="196" Y="74" Width="56" Height="17" Default="yes" Cancel="yes" Text="!(loc.WixUINo)">
+          <Publish Event="NewDialog" Value="InstallDirDlg">1</Publish>
+        </Control>
+        <Control Id="Go" Type="PushButton" X="256" Y="74" Width="56" Height="17" Text="!(loc.WixUIYes)">
+          <Publish Event="NewDialog" Value="$(var.JpAfterInstallDirDlg)">1</Publish>
+        </Control>
+      </Dialog>
+    </UI>
+    <SetProperty Action="AuroraOwnFolder" Id="INSTALLDIR" Value="[INSTALLDIR]\Aurora Music\" Before="CostInitialize" Sequence="execute">INSTALLDIR AND NOT Installed AND NOT (INSTALLDIR ~&gt;&gt; "\Aurora Music\" OR INSTALLDIR ~&gt;&gt; "\Aurora Music")</SetProperty>
+
+    <!-- a repair would take the usual folder -->
+    <SetProperty Action="AuroraRepairFolder" Id="INSTALLDIR" Value="[AURORA_THIS_FOLDER]" After="AuroraOwnFolder" Sequence="execute">AURORA_THIS_FOLDER AND Installed AND NOT REMOVE AND NOT (AURORA_THIS_FOLDER ~&gt;&gt; "\runtime\")</SetProperty>
+
+    <!-- a chosen folder that an older version, or this one on its removal, has to leave -->
+    <SetProperty Action="AuroraFormerOwn" Id="AURORA_LEFT" Value="[AURORA_FORMER_OWN]" After="AuroraUsualFolder" Sequence="execute">AURORA_FORMER_OWN AND NOT (AURORA_FORMER_OWN ~= AURORA_USUAL_FOLDER OR AURORA_FORMER_OWN ~&gt;&gt; "\runtime\")</SetProperty>
+    <!-- after an update that was cancelled only Windows still knows the folder. Its entry can be another account's, so it counts in that case alone -->
+    <SetProperty Action="AuroraFormerFolder" Id="AURORA_LEFT" Value="[AURORA_FORMER_FOLDER]" After="AuroraFormerOwn" Sequence="execute">AURORA_FORMER_FOLDER AND AURORA_FORMER_VERSION AND NOT (AURORA_FORMER_FOLDER ~= AURORA_USUAL_FOLDER) AND (NOT AURORA_FORMER_WIPED OR AURORA_FORMER_WIPED ~&gt;&gt; "\runtime")</SetProperty>
+    <SetProperty Action="AuroraRemovedFolder" Id="AURORA_LEFT" Value="[AURORA_THIS_FOLDER]" After="AuroraFormerFolder" Sequence="execute">AURORA_THIS_FOLDER AND REMOVE AND NOT (AURORA_THIS_FOLDER ~= AURORA_USUAL_FOLDER OR AURORA_THIS_FOLDER ~&gt;&gt; "\runtime\")</SetProperty>
+    <SetProperty Action="AuroraLeftApp" Id="AURORA_LEFT_APP" Value="[AURORA_LEFT]app\" After="AuroraRemovedFolder" Sequence="execute">AURORA_LEFT</SetProperty>
+    <SetProperty Action="AuroraLeftResources" Id="AURORA_LEFT_RESOURCES" Value="[AURORA_LEFT]app\resources\" After="AuroraLeftApp" Sequence="execute">AURORA_LEFT</SetProperty>
+    <SetProperty Action="AuroraSpareOwn" Id="$(var.Wiped)" Value="[AURORA_LEFT]runtime\" After="AuroraLeftResources" Sequence="execute">AURORA_LEFT AND REMOVE</SetProperty>
+    <!-- the older version's own uninstaller reads there which folder to delete -->
+    <SetProperty Action="AuroraSpareCommand" Id="WixQuietExecCmdLine" Value="&quot;[SystemFolder]reg.exe&quot; add &quot;HKCU\$(var.Settings)\[AURORA_FORMER_VERSION]&quot; /v $(var.Wiped) /d &quot;[AURORA_LEFT]runtime&quot; /f" Before="AuroraSpare" Sequence="execute">AURORA_LEFT AND NOT Installed AND NOT REMOVE</SetProperty>
+    <CustomAction Id="AuroraSpare" BinaryKey="WixCA" DllEntry="WixQuietExec" Execute="immediate" Return="check"/>
+    <InstallExecuteSequence>
+      <Custom Action="AuroraSpare" Before="RemoveExistingProducts">AURORA_LEFT AND NOT Installed AND NOT REMOVE</Custom>
+    </InstallExecuteSequence>
+
+    <FeatureRef Id="DefaultFeature">
+      <Component Id="AuroraLeft" Directory="TARGETDIR" Guid="54B636AA-42E8-479E-9F77-5736A3127CF1">
+        <RegistryValue Root="HKCU" Key="$(var.Settings)" Name="OwnFolder" Type="integer" Value="1" KeyPath="yes"/>
+        <RemoveFile Id="AuroraLeftExe" Property="AURORA_LEFT" Name="Aurora.exe" On="both"/>
+        <RemoveFile Id="AuroraLeftJars" Property="AURORA_LEFT_APP" Name="*.jar" On="both"/>
+        <RemoveFile Id="AuroraLeftCfg" Property="AURORA_LEFT_APP" Name="Aurora.cfg" On="both"/>
+        <RemoveFile Id="AuroraLeftMark" Property="AURORA_LEFT_APP" Name=".package" On="both"/>
+        <RemoveFile Id="AuroraLeftSkiko" Property="AURORA_LEFT_APP" Name="skiko-windows-x64.dll*" On="both"/>
+        <RemoveFile Id="AuroraLeftIcu" Property="AURORA_LEFT_APP" Name="icudtl.dat" On="both"/>
+        <RemoveFile Id="AuroraLeftDlls" Property="AURORA_LEFT_RESOURCES" Name="*.dll" On="both"/>
+        <RemoveFolder Id="AuroraLeftResourcesFolder" Property="AURORA_LEFT_RESOURCES" On="both"/>
+        <RemoveFolder Id="AuroraLeftAppFolder" Property="AURORA_LEFT_APP" On="both"/>
+        <RemoveFolder Id="AuroraLeftRoot" Property="AURORA_LEFT" On="both"/>
+      </Component>
+    </FeatureRef>
+  </Fragment>
+</Wix>
