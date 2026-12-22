@@ -4,7 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aurora.music.data.DownloadedLibrary
 import com.aurora.music.data.ALL_LIBRARY_VIEW
-import com.aurora.music.data.qualifiesAsPlay
+import com.aurora.music.data.countPlays
+import com.aurora.music.data.playsOf
 import com.aurora.music.desktop.DesktopContainer
 import com.aurora.music.model.Album
 import com.aurora.music.model.Artist
@@ -70,7 +71,7 @@ fun defaultLibraryLayout(filter: LibraryFilter): LibraryLayout =
 fun sortLibrarySongs(songs: List<Song>, sort: LibrarySort, localPlayCounts: Map<String, Int>): List<Song> = when (sort) {
     LibrarySort.ALPHABETICAL -> songs.sortedBy { it.title.lowercase() }
     LibrarySort.CREATOR -> songs.sortedBy { it.artist.lowercase() }
-    LibrarySort.MOST_PLAYED -> songs.sortedByDescending { maxOf(it.playCount, localPlayCounts[it.id] ?: 0) }
+    LibrarySort.MOST_PLAYED -> songs.map { it to maxOf(it.playCount, localPlayCounts.playsOf(it)) }.sortedByDescending { it.second }.map { it.first }
     LibrarySort.RECENT -> songs.sortedByDescending { it.dateAddedSec }
 }
 
@@ -112,7 +113,7 @@ class LibraryViewModel(private val container: DesktopContainer) : ViewModel() {
             // listening ticks keep the size and head timestamp, so only new plays regroup
             container.playHistory.history
                 .distinctUntilChangedBy { it.size to it.firstOrNull()?.timestamp }
-                .map { e -> e.filter { it.qualifiesAsPlay }.groupingBy { it.songId }.eachCount() }
+                .map(::countPlays)
                 .flowOn(Dispatchers.Default)
                 .collect { counts -> _state.update { s -> s.copy(localPlayCounts = counts) } }
         }

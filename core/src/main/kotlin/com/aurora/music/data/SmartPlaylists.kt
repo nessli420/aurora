@@ -28,10 +28,10 @@ class SmartPlaylistEngine(
     // [liked] adds the likes of sources that don't mark them on the songs they list
     fun evaluate(sp: SmartPlaylist, source: List<Song>, liked: Set<String> = emptySet()): List<Song> {
         val events = playHistory.snapshot().filter { it.qualifiesAsPlay }
-        val playCounts = events.groupingBy { it.songId }.eachCount()
+        val playCounts = countPlays(events)
         val lastPlayed = HashMap<String, Long>()
-        for (e in events) lastPlayed[e.songId] = maxOf(lastPlayed[e.songId] ?: 0L, e.timestamp)
-        val downloaded = downloadManager.downloads.value.keys
+        for (e in events) for (key in e.keys) lastPlayed[key] = maxOf(lastPlayed[key] ?: 0L, e.timestamp)
+        val downloaded = downloadManager.downloads.value.values.flatMapTo(HashSet()) { listOf(it.id, unmergedKey(it.id, it.title, it.artist)) }
         val now = System.currentTimeMillis()
 
         val rules = sp.rules.orEmpty().filter { !it.field.isNullOrBlank() }
@@ -48,8 +48,8 @@ class SmartPlaylistEngine(
             "artist" -> filtered.sortedBy { it.artist.lowercase() }
             "album" -> filtered.sortedBy { it.album.lowercase() }
             "duration" -> filtered.sortedBy { it.durationSec }
-            "playCount" -> filtered.sortedBy { playCounts[it.id] ?: 0 }
-            "lastPlayed" -> filtered.sortedBy { lastPlayed[it.id] ?: 0L }
+            "playCount" -> filtered.map { it to playCounts.playsOf(it) }.sortedBy { it.second }.map { it.first }
+            "lastPlayed" -> filtered.map { it to (lastPlayed.of(it) ?: 0L) }.sortedBy { it.second }.map { it.first }
             "random" -> filtered.shuffled()
             else -> filtered.sortedBy { it.title.lowercase() }
         }
@@ -90,9 +90,9 @@ class SmartPlaylistEngine(
                 val actual: Long? = when (r.field) {
                     "duration" -> s.durationSec.toLong()
                     "bitrate" -> s.bitrateKbps.toLong()
-                    "playCount" -> (playCounts[s.id] ?: 0).toLong()
+                    "playCount" -> playCounts.playsOf(s).toLong()
                     // never played only "more than N days ago" should match
-                    else -> lastPlayed[s.id]?.let { (now - it) / DAY_MS }
+                    else -> lastPlayed.of(s)?.let { (now - it) / DAY_MS }
                 }
                 when {
                     actual == null -> r.op == "gt"
@@ -103,9 +103,11 @@ class SmartPlaylistEngine(
             }
         }
         "liked" -> (s.liked || s.id in liked) == (r.op != "isFalse")
-        "downloaded" -> if (r.op == "isFalse") s.id !in downloaded else s.id in downloaded
+        "downloaded" -> s.keys.any { it in downloaded } == (r.op != "isFalse")
         else -> true
     }
+
+    private fun Map<String, Long>.of(song: Song): Long? = song.keys.mapNotNull { this[it] }.maxOrNull()
 
     private companion object {
         const val DAY_MS = 86_400_000L

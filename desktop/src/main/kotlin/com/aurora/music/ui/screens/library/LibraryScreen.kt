@@ -2,6 +2,7 @@ package com.aurora.music.ui.screens.library
 
 import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material.icons.outlined.Layers
+import com.aurora.music.data.playsOf
 import com.aurora.music.ui.playlist.DeletePlaylistDialog
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.ui.theme.paperFrame
@@ -1357,7 +1358,7 @@ internal fun buildRows(state: LibraryUiState, filter: LibraryFilter, sort: Libra
             val albumsByArtist = state.albums.groupingBy { it.artist.lowercase() }.eachCount()
             (artists ?: state.artists).map { ar ->
                 val tracks = tracksByArtist[ar.id].orEmpty()
-                val plays = tracks.sumOf { maxOf(it.playCount, state.localPlayCounts[it.id] ?: 0) }
+                val plays = tracks.sumOf { maxOf(it.playCount, state.localPlayCounts.playsOf(it)) }
                 val recency = tracks.maxOfOrNull { it.dateAddedSec } ?: 0L
                 artistRow(ar, albumsByArtist[ar.name.lowercase()] ?: 0, plays, recency)
             }

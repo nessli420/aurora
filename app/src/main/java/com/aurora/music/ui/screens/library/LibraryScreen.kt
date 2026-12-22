@@ -1,6 +1,7 @@
 package com.aurora.music.ui.screens.library
 
 import androidx.compose.foundation.combinedClickable
+import com.aurora.music.data.playsOf
 import com.aurora.music.ui.playlist.DeletePlaylistDialog
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.ui.theme.paperFrame
@@ -1170,7 +1171,7 @@ internal fun buildRows(state: LibraryUiState, filter: LibraryFilter, sort: Libra
         val plays = HashMap<String, Int>()
         val recency = HashMap<String, Long>()
         for (song in state.songs) {
-            plays[song.artistId] = (plays[song.artistId] ?: 0) + maxOf(song.playCount, state.localPlayCounts[song.id] ?: 0)
+            plays[song.artistId] = (plays[song.artistId] ?: 0) + maxOf(song.playCount, state.localPlayCounts.playsOf(song))
             if (song.dateAddedSec > (recency[song.artistId] ?: 0L)) recency[song.artistId] = song.dateAddedSec
         }
         val artistLabel = appString(R.string.text_artist_6c3f3d)

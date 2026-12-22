@@ -6,7 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.aurora.music.data.DownloadedLibrary
 import com.aurora.music.AuroraApplication
 import com.aurora.music.data.ALL_LIBRARY_VIEW
-import com.aurora.music.data.qualifiesAsPlay
+import com.aurora.music.data.countPlays
+import com.aurora.music.data.playsOf
 import com.aurora.music.model.Album
 import com.aurora.music.model.Artist
 import com.aurora.music.model.LibraryFilter
@@ -74,7 +75,7 @@ fun sortLibrarySongs(songs: List<Song>, sort: LibrarySort, localPlayCounts: Map<
     LibrarySort.ALPHABETICAL -> songs.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
     LibrarySort.CREATOR -> songs.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.artist })
     // server play count wins when reported; local history fills the gap for local files/spotify
-    LibrarySort.MOST_PLAYED -> songs.sortedByDescending { maxOf(it.playCount, localPlayCounts[it.id] ?: 0) }
+    LibrarySort.MOST_PLAYED -> songs.map { it to maxOf(it.playCount, localPlayCounts.playsOf(it)) }.sortedByDescending { it.second }.map { it.first }
     LibrarySort.RECENT -> songs.sortedByDescending { it.dateAddedSec }
 }
 
@@ -123,7 +124,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
             // listening ticks only grow the newest event so counts change with size or a new head
             container.playHistory.history
                 .distinctUntilChanged { a, b -> a.size == b.size && a.firstOrNull()?.songId == b.firstOrNull()?.songId && a.firstOrNull()?.timestamp == b.firstOrNull()?.timestamp }
-                .map { events -> events.filter { it.qualifiesAsPlay }.groupingBy { it.songId }.eachCount() }
+                .map(::countPlays)
                 .distinctUntilChanged()
                 .flowOn(Dispatchers.Default)
                 .collect { counts -> _state.update { s -> s.copy(localPlayCounts = counts) } }
