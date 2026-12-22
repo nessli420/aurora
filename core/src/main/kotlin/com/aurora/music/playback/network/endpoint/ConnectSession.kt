@@ -80,7 +80,22 @@ class ConnectSession(
         }
     }
 
-    suspend fun send(command: ConnectCommand): Boolean = sending.withLock { sendLocked(command) }
+    suspend fun send(command: ConnectCommand): Boolean = sending.withLock {
+        if (command is ConnectCommand.Add) addLocked(command) else sendLocked(command)
+    }
+
+    // a device refuses more than a page at once; with a place in the queue the last page goes first, because the next one lands before it
+    private suspend fun addLocked(command: ConnectCommand.Add): Boolean {
+        val pages = command.tracks.chunked(CONNECT_MAX_TRACKS)
+        var added = false
+        for (page in if (command.index < 0) pages else pages.asReversed()) {
+            if (sendLocked(ConnectCommand.Add(page, command.index))) added = true
+            else if (errorCode != "not_available") return false
+        }
+        // songs missing over there are only worth a word when none of them could be added
+        if (added) { errorCode = null; mutableError.value = null }
+        return added
+    }
 
     private suspend fun sendLocked(command: ConnectCommand): Boolean = try {
         val (status, next) = client.connectCommand(command)

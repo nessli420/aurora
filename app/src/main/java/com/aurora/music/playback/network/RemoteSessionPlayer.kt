@@ -173,7 +173,7 @@ class RemoteSessionPlayer(private val context: Context, val session: ConnectSess
 
     override fun handleAddMediaItems(index: Int, mediaItems: List<MediaItem>): ListenableFuture<*> {
         val count = status?.queue?.size ?: 0
-        return send(ConnectCommand.Add(tracks(mediaItems.take(MAX_TRACKS)), if (index >= count) -1 else offset + index))
+        return send(ConnectCommand.Add(tracks(mediaItems), if (index >= count) -1 else offset + index))
     }
 
     override fun handleRemoveMediaItems(fromIndex: Int, toIndex: Int): ListenableFuture<*> {

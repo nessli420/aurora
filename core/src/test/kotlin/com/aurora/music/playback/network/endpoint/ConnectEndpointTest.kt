@@ -297,6 +297,45 @@ class ConnectEndpointTest {
         } finally { scope.cancel(); server.stop() }
     }
 
+    @Test fun moreThanAPageOfSongsArrivesInOrder() = runBlocking {
+        val queue = mutableListOf("now", "later")
+        val pages = mutableListOf<ConnectCommand.Add>()
+        var missing = emptySet<String>()
+        // like the desktop host, which puts songs with a place right behind the current one
+        val host = object : ConnectHost {
+            override fun status() = ConnectStatus(queue = listOf(ConnectTrack("now", "Now")))
+            override fun execute(command: ConnectCommand) {
+                val add = command as ConnectCommand.Add
+                pages += add
+                val ids = add.tracks.map { it.id } - missing
+                if (ids.isEmpty()) throw RendererException("not_available", "Those songs aren't available on that device.", 409)
+                if (add.index < 0) queue += ids else queue.addAll(1, ids)
+            }
+        }
+        val server = EndpointServer("Desk", { identity }, emptyList(), {}, noAds, { "127.0.0.1" }, "windows", connect = host)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        try {
+            val paired = RendererClient(server.start(port = 0)).use { it.pair("Phone", server.beginPairing().code) }
+            ConnectSession(paired, scope).use { session ->
+                val songs = List(1_200) { ConnectTrack("s$it", "Song $it") }
+                val ids = songs.map { it.id }
+                assertTrue(session.send(ConnectCommand.Add(songs, -1)))
+                assertEquals(listOf(500, 500, 200), pages.map { it.tracks.size })
+                assertEquals(listOf("now", "later") + ids, queue)
+                queue.clear(); queue += listOf("now", "later"); pages.clear()
+                assertTrue(session.send(ConnectCommand.Add(songs, 1)))
+                assertEquals(3, pages.size)
+                assertEquals(listOf("now") + ids + "later", queue)
+                missing = ids.drop(1_000).toSet()
+                assertTrue(session.send(ConnectCommand.Add(songs, -1)))
+                assertNull(session.error.value)
+                missing = ids.toSet()
+                assertFalse(session.send(ConnectCommand.Add(songs, -1)))
+                assertEquals("not_available", session.errorCode)
+            }
+        } finally { scope.cancel(); server.stop() }
+    }
+
     @Test fun playbackMovesStraightFromOneDeviceToTheNext() = runBlocking {
         val livingRoom = FakeHost()
         val kitchen = FakeHost()
