@@ -30,7 +30,9 @@ class InstanceLock private constructor(
                 runCatching {
                     server.accept().use { socket ->
                         socket.soTimeout = 2000
-                        if (socket.getInputStream().bufferedReader().readLine() == token) _activations.tryEmit(Unit)
+                        // the token and its line break, however much more somebody sends
+                        val sent = socket.getInputStream().readNBytes(token.length + 1)
+                        if (String(sent).trimEnd() == token) _activations.tryEmit(Unit)
                     }
                 }
             }

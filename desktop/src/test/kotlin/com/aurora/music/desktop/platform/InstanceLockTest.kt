@@ -15,6 +15,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.net.InetAddress
+import java.net.Socket
 import kotlin.concurrent.thread
 
 class InstanceLockTest {
@@ -43,6 +45,26 @@ class InstanceLockTest {
         val started = System.nanoTime()
         requireNotNull(InstanceLock.acquire(dir, waitMs = 5_000) {}).close()
         assertTrue((System.nanoTime() - started) / 1_000_000 >= 250)
+    }
+
+    @Test fun aConnectionThatNeverStopsSendingDoesNotKeepALaunchFromShowingTheWindow() = runBlocking {
+        val dir = temp.newFolder("local")
+        requireNotNull(InstanceLock.acquire(dir)).use { running ->
+            val port = File(dir, "instance.port").readText().substringBefore(' ').toInt()
+            val flood = thread(isDaemon = true) {
+                runCatching {
+                    Socket(InetAddress.getLoopbackAddress(), port).use { socket ->
+                        while (true) { socket.getOutputStream().write('x'.code); Thread.sleep(5) }
+                    }
+                }
+            }
+            Thread.sleep(200)
+            val activated = async(start = CoroutineStart.UNDISPATCHED) { withTimeout(5_000) { running.activations.first() } }
+            assertTrue(InstanceLock.signal(dir) {})
+            activated.await()
+            flood.join(5_000)
+            assertFalse("the endless connection is closed", flood.isAlive)
+        }
     }
 
     @Test fun theForegroundGrantLinksAgainstTheNativeLibrary() {
