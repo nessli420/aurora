@@ -97,7 +97,7 @@ class SignalSpectrumPlaybackDeviceTest {
         }
     }
 
-    @Test fun paddedMp3KeepsSourceSpectrumInFollowingCompatibilityStream() {
+    @Test fun aSongAfterAPaddedMp3StaysOnThePreciseOutput() {
         val mp3 = File(context.cacheDir, "spectrum-gapless-${System.nanoTime()}.mp3")
         try {
             instrumentation.context.assets.open("network/gapless.mp3").use { source ->
@@ -111,26 +111,23 @@ class SignalSpectrumPlaybackDeviceTest {
                     controller.prepare()
                     controller.play()
                 }
-                helper.await("WAV retains gapless compatibility after MP3", controller) {
-                    val path = container.signalPath.value
-                    helper.main { controller.currentMediaItemIndex == 1 && controller.isPlaying } &&
-                        path.processing.detail.contains("Compatibility PCM16") &&
-                        path.reasons.any { it.contains("retained after a padded stream") }
+                helper.await("WAV after the padded MP3", controller) {
+                    helper.main { controller.currentMediaItemIndex == 1 && controller.isPlaying }
                 }
-                val initial = awaitSpectrum(controller, 44_100, startedAt, aligned = false)
-                assertEquals(16, container.signalPath.value.outputStage.format?.bitDepth)
+                val initial = awaitSpectrum(controller, 44_100, startedAt, aligned = true)
+                assertEquals(32, container.signalPath.value.outputStage.format?.bitDepth)
 
                 val soughtAt = System.nanoTime()
                 helper.main { controller.seekTo(8_000) }
-                val sought = awaitSpectrum(controller, 44_100, soughtAt, aligned = false, minimumTimeUs = 8_000_000)
+                val sought = awaitSpectrum(controller, 44_100, soughtAt, aligned = true, minimumTimeUs = 8_000_000)
                 assertTrue(sought.presentationStartUs > initial.presentationStartUs)
 
                 helper.main { controller.pause() }
-                helper.await("compatibility pause", controller) { helper.main { !controller.isPlaying } }
+                helper.await("pause", controller) { helper.main { !controller.isPlaying } }
                 val resumedAt = System.nanoTime()
                 helper.main { controller.play() }
-                awaitSpectrum(controller, 44_100, resumedAt, aligned = false, minimumTimeUs = 8_000_000)
-                assertTrue(container.signalPath.value.processing.detail.contains("Compatibility PCM16"))
+                awaitSpectrum(controller, 44_100, resumedAt, aligned = true, minimumTimeUs = 8_000_000)
+                assertEquals(32, container.signalPath.value.outputStage.format?.bitDepth)
             }
         } finally {
             mp3.delete()
