@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_note_year_or_length">"%1$s ne peut pas combiner une année et une durée. Choisissez l’une des deux."</string>
+    <string name="search_filters_on">"Filtres : %1$s"</string>
+    <string name="search_filters_clear">"Effacer les filtres"</string>
+</resources>

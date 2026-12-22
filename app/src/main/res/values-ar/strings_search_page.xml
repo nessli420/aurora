@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_note_year_or_length">"\u2067لا يستطيع %1$s الجمع بين السنة والمدة. اختر إحداهما.\u2069"</string>
+    <string name="search_filters_on">"\u2067عوامل التصفية: %1$s\u2069"</string>
+    <string name="search_filters_clear">"\u2067مسح عوامل التصفية\u2069"</string>
+</resources>

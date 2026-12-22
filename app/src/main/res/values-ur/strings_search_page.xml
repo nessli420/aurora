@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_note_year_or_length">"\u2067%1$s سال اور دورانیے سے ایک ساتھ تلاش نہیں کر سکتا۔ ان میں سے ایک چنیں۔\u2069"</string>
+    <string name="search_filters_on">"\u2067فلٹر: %1$s\u2069"</string>
+    <string name="search_filters_clear">"\u2067فلٹر ہٹائیں\u2069"</string>
+</resources>

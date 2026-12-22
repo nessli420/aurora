@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_note_year_or_length">"%1$s साल और अवधि से एक साथ नहीं खोज सकता। इनमें से एक चुनें।"</string>
+    <string name="search_filters_on">"फ़िल्टर: %1$s"</string>
+    <string name="search_filters_clear">"फ़िल्टर हटाएँ"</string>
+</resources>

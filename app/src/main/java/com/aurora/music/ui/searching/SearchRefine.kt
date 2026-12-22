@@ -57,6 +57,7 @@ private fun SearchNote.text(source: String): String = when (this) {
     SearchNote.NO_LYRICS -> appString(R.string.search_note_no_lyrics, source)
     SearchNote.LYRICS_ITS_WAY -> appString(R.string.search_note_lyrics_its_way, source)
     SearchNote.NEEDS_WORDS -> appString(R.string.search_note_needs_words, source)
+    SearchNote.YEAR_OR_LENGTH -> appString(R.string.search_note_year_or_length, source)
     SearchNote.LYRICS_GENIUS -> appString(R.string.search_note_lyrics_genius)
     SearchNote.LYRICS_SAVED -> appString(R.string.search_note_lyrics_saved)
 }

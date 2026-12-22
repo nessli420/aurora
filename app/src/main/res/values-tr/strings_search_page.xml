@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_note_year_or_length">"%1$s yıl ile süreyi birlikte kullanamaz. İkisinden birini seç."</string>
+    <string name="search_filters_on">"Filtreler: %1$s"</string>
+    <string name="search_filters_clear">"Filtreleri temizle"</string>
+</resources>

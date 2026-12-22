@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_note_year_or_length">"%1$s 无法同时按年份和时长搜索，请只选其中一个。"</string>
+    <string name="search_filters_on">"筛选：%1$s"</string>
+    <string name="search_filters_clear">"清除筛选"</string>
+</resources>

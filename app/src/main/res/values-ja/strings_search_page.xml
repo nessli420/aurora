@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_note_year_or_length">"%1$s では年と長さを同時に指定できません。どちらか一つを選んでください。"</string>
+    <string name="search_filters_on">"フィルター：%1$s"</string>
+    <string name="search_filters_clear">"フィルターを解除"</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_note_year_or_length">"%1$s tidak bisa menggabungkan tahun dengan durasi. Pilih salah satu."</string>
+    <string name="search_filters_on">"Filter: %1$s"</string>
+    <string name="search_filters_clear">"Hapus filter"</string>
+</resources>

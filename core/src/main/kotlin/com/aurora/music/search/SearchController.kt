@@ -29,6 +29,8 @@ enum class SearchNote {
     LYRICS_ITS_WAY,
     // a catalogue has to be asked for something
     NEEDS_WORDS,
+    // songs have no year there and albums no length, so nothing can pass both
+    YEAR_OR_LENGTH,
     // saved lyrics, and genius for the rest
     LYRICS_GENIUS,
     LYRICS_SAVED,
@@ -122,7 +124,7 @@ class SearchController(private val scope: CoroutineScope, private val backend: S
         val source = now.searchSource
         val catalogue = backend.catalogue(source)
         val note = note(query, catalogue, now.longForm)
-        val idle = query.isBlank && !now.longForm || note == SearchNote.NO_LYRICS || note == SearchNote.NEEDS_WORDS ||
+        val idle = query.isBlank && !now.longForm || note == SearchNote.NO_LYRICS || note == SearchNote.NEEDS_WORDS || note == SearchNote.YEAR_OR_LENGTH ||
             query.lyrics != null && query.lyrics.isBlank()
         _state.update { it.copy(loading = !idle, error = null, idle = idle, note = note, catalogue = catalogue, results = if (idle) SearchResults() else it.results) }
         if (idle) return
@@ -143,7 +145,7 @@ class SearchController(private val scope: CoroutineScope, private val backend: S
         catalogue == null -> null
         query.lyrics != null && catalogue == ServerType.SOUNDCLOUD -> SearchNote.NO_LYRICS
         query.narrows && query.text.isBlank() && query.lyrics.isNullOrBlank() && !longForm -> SearchNote.NEEDS_WORDS
-        query.years != null && catalogue == ServerType.YOUTUBE_MUSIC -> SearchNote.ALBUM_YEARS_ONLY
+        query.years != null && catalogue == ServerType.YOUTUBE_MUSIC -> if (query.seconds != null) SearchNote.YEAR_OR_LENGTH else SearchNote.ALBUM_YEARS_ONLY
         query.seconds != null -> SearchNote.LENGTH_AFTERWARDS
         query.lyrics != null -> SearchNote.LYRICS_ITS_WAY
         else -> null

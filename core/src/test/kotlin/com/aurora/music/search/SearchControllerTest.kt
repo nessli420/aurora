@@ -263,6 +263,16 @@ class SearchControllerTest {
         assertEquals("discovery", search.state.value.selectedSource)
     }
 
+    @Test fun aYearAndALengthTogetherAreNotAskedOfYouTubeMusic() = runTest {
+        val search = controller("discovery")
+        search.onQuery("queen year:1970s length:3-5"); advanceUntilIdle()
+        assertEquals(SearchNote.YEAR_OR_LENGTH, search.state.value.note)
+        assertTrue(fake.asked.isEmpty())
+        assertFalse(search.state.value.loading)
+        search.selectSource("spotify"); advanceUntilIdle()
+        assertEquals(SearchNote.LENGTH_AFTERWARDS, search.state.value.note)
+    }
+
     @Test fun theLibraryIsOnlyReadAheadWhereItIsSearched() = runTest {
         val search = controller("spotify")
         search.open()

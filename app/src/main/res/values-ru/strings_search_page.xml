@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_note_year_or_length">"%1$s не умеет искать по году и длительности одновременно. Выберите что-то одно."</string>
+    <string name="search_filters_on">"Фильтры: %1$s"</string>
+    <string name="search_filters_clear">"Сбросить фильтры"</string>
+</resources>
