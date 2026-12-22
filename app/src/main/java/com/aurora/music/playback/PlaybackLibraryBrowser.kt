@@ -24,6 +24,7 @@ import com.aurora.music.data.SpokenShelves
 import com.aurora.music.data.artwork.ArtworkUrls
 import com.aurora.music.data.isPodcast
 import com.aurora.music.data.isRadio
+import com.aurora.music.data.isRadioBrowserStationId
 import com.aurora.music.data.toSong
 import com.aurora.music.localization.AppStrings
 import com.aurora.music.localization.appString
@@ -34,6 +35,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -171,8 +173,24 @@ internal class PlaybackLibraryBrowser(private val context: Context, private val 
         return withContext(Dispatchers.Default) { songOf(mediaId)?.let { songItem(container.withDownload(it)) } }
     }
 
-    private suspend fun songOf(id: String): Song? =
-        listingWith(id)?.firstOrNull { it.id == id } ?: if (id.isBlank()) null else orNull { repository.songFor(id) }
+    private suspend fun songOf(id: String): Song? = listingWith(id)?.firstOrNull { it.id == id } ?: orNull {
+        when {
+            id.isBlank() -> null
+            // a car may still show a list the phone has let go of, and no library knows stations or followed episodes
+            id.startsWith(STATION) -> station(id.removePrefix(STATION))?.toSong()
+            id.startsWith(EPISODE) -> repository.downloadedSongs().firstOrNull { it.id == id } ?: followedEpisode(id)
+            else -> repository.songFor(id)
+        }
+    }
+
+    private suspend fun station(uuid: String): RadioStation? =
+        (settings.radioFavorites.first() + popular?.value.orEmpty()).firstOrNull { it.uuid == uuid }
+            ?: if (uuid.isRadioBrowserStationId()) container.radioBrowser.byUuids(listOf(uuid))?.firstOrNull()
+            else repository.internetRadioStations().firstOrNull { it.uuid == uuid }
+
+    private suspend fun followedEpisode(id: String): Song? = settings.podcastSubs.first().chunked(FEEDS_AT_ONCE).firstNotNullOfOrNull { shows ->
+        coroutineScope { shows.map { show -> async { orNull { episodes(show.feedUrl) }.orEmpty() } }.awaitAll() }.flatten().firstOrNull { it.id == id }
+    }
 
     private fun listingWith(id: String): List<Song>? =
         synchronized(listings) { listings.lastOrNull { (_, songs) -> songs.any { it.id == id } }?.second }
@@ -391,11 +409,13 @@ internal class PlaybackLibraryBrowser(private val context: Context, private val 
         private const val BOOK = "book_"
         private const val FEED = "feed_"
         private const val STATION = "radio:"
+        private const val EPISODE = "podcast:"
         private const val MAX_LISTINGS = 8
         private const val MAX_CACHED = 2_000
         private const val ROOT_WAIT_MS = 1_500L
         private const val BOOKS_WAIT_MS = 5_000L
         private const val STATIONS_WAIT_MS = 6_000L
+        private const val FEEDS_AT_ONCE = 5
         private const val STYLE_GRID = MediaConstants.EXTRAS_VALUE_CONTENT_STYLE_GRID_ITEM
         private const val STYLE_LIST = MediaConstants.EXTRAS_VALUE_CONTENT_STYLE_LIST_ITEM
 

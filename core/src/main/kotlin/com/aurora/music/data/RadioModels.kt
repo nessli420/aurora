@@ -29,7 +29,7 @@ fun RadioStation.toSong(): Song = Song(
 
 fun Song.isRadio(): Boolean = id.startsWith("radio:")
 
-internal fun String.isRadioBrowserStationId(): Boolean = isNotBlank() && !startsWith("custom:") && !startsWith("subsonic:")
+fun String.isRadioBrowserStationId(): Boolean = isNotBlank() && !startsWith("custom:") && !startsWith("subsonic:")
 
 @OptIn(ExperimentalCoroutinesApi::class)
 fun MusicRepository.observeInternetRadioStations(
