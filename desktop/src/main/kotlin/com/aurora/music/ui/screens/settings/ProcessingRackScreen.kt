@@ -523,7 +523,9 @@ internal fun RackBandDialog(band: ParamBand, title: String, onDismiss: () -> Uni
     }.exceptionOrNull()?.message else null
     fun parsed(value: String) = parseDecimal(value)?.toFloat()?.takeIf { it.isFinite() }
     fun valid(value: Float?, original: Float, range: ClosedFloatingPointRange<Float>) = value != null && (value == original || value in range)
-    val f = parsed(frequency); val g = parsed(gain); val quality = parsed(q)
+    val typed = parsed(frequency); val g = parsed(gain); val quality = parsed(q)
+    // the custom filter hides this field, so a wrong text in it must not block saving
+    val f = if (custom && !valid(typed, band.freqHz, 10f..24_000f)) band.freqHz else typed
     val frequencyValid = valid(f, band.freqHz, 10f..24_000f)
     val gainValid = !filterType.hasGain || valid(g, band.gainDb, -30f..30f)
     val qValid = !filterType.hasQ || valid(quality, band.q, 0.1f..100f)
