@@ -1,8 +1,10 @@
 package com.aurora.music.desktop.audio
 
+import com.aurora.music.desktop.audio.decode.FfmpegDecoder
 import com.aurora.music.desktop.audio.decode.RawServer
 import com.aurora.music.desktop.audio.decode.markedWav
 import com.aurora.music.desktop.audio.decode.sendTranscode
+import com.aurora.music.desktop.audio.decode.wavBytes
 import com.aurora.music.desktop.audio.mix.MixDeck
 import com.aurora.music.mix.MixClip
 import com.aurora.music.model.Song
@@ -12,6 +14,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.roundToInt
 import kotlin.random.Random
@@ -98,6 +101,19 @@ class UnmeasuredStreamTest {
             val heard = heardMs(backend)
             assertEquals(1 to 16_000, heard.first() to heard.last())
             assertEquals(emptyList<Pair<Int, Int>>(), jumps(heard))
+        }
+    }
+
+    // what dsd256 becomes
+    @Test fun theHighestRatesAlsoGoOnWithTheOpenStream() {
+        val rate = 1_411_200
+        RawServer { _, out -> out.sendTranscode(wavBytes(rate, 2, 16, rate / 10) { _, _ -> 1 }) }.use { server ->
+            val song = song(server, 1)
+            FfmpegDecoder.open(song.streamUrl).use { decoder ->
+                val track = OpenTrack(QueueEntry(1, song), decoder, AtomicBoolean())
+                assertTrue(track.position { 14_112 })
+                assertTrue(track.position(slackMs = 2_000) { 0 })
+            }
         }
     }
 

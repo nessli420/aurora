@@ -79,7 +79,7 @@ internal class OpenTrack(val entry: QueueEntry, val decoder: FfmpegDecoder, val 
                 if (from != target) decoder.seekToFrame(target)
                 break
             }
-            if (target < from - slackMs * rate / 1000) return false
+            if (target < from - slackMs.toLong() * rate / 1000) return false
             if (target > from) decoder.seekToFrame(minOf(target, from + rate))
             if (decoder.positionFrames == from) break
         }
