@@ -242,6 +242,21 @@ class DesktopPlayerQueueFillTest {
         assertEquals(List(400) { "s$it" }, on { fake.state.value.shuffleRestoreIds })
     }
 
+    // as a merged library names them; the downloads are from before
+    private fun library(size: Int) = List(size) { song("s$it").copy(id = "s${"ab".repeat(32)}\u0001s$it") }
+
+    @Test fun downloadsThatPlayedFirstAreNotQueuedOnceMore() {
+        for (shuffle in listOf(false, true)) {
+            val rest = CompletableDeferred<List<Song>>()
+            on { player.playSongs(SongQueue(List(4) { song("s$it") }) { rest.await() }, shuffle = shuffle) }
+            rest.complete(library(10))
+            val expected = List(4) { "s$it" } + library(10).drop(4).map { it.id }
+            val all = awaitQueue(10)
+            assertEquals(expected, if (shuffle) on { fake.state.value.shuffleRestoreIds } else all)
+            assertEquals(expected.toSet(), all.toSet())
+        }
+    }
+
     @Test fun aQueueEditedMeanwhileStillGetsTheOthers() {
         val rest = CompletableDeferred<List<Song>>()
         on { player.playSongs(SongQueue(List(4) { song("s$it") }) { rest.await() }) }

@@ -1252,15 +1252,14 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         if (rest == null || queueGeneration == before || picked != null && first.none { it.id == picked.id }) return
         // any other queue cancels this, an edit of this one doesn't
         queueFillJob = scope.launch {
-            val all = rest().ifEmpty { library.songs }
+            val following = deps.repository.following(first, rest().ifEmpty { library.songs })
             ensureActive()
             if (queueSize() == 0) return@launch
-            val have = first.mapTo(HashSet()) { it.id }
-            val more = deps.repository.visible(all.filter { it.id.isNotEmpty() && it.id !in have })
+            val more = deps.repository.visible(following.more)
             val mixed = shuffle && _state.value.shuffle
             engine.append(if (mixed) more.shuffled() else more)
             // turning shuffle off puts the whole library in order, not just the first few
-            if (mixed) setDeliveredShuffle(all.map { it.id })
+            if (mixed) setDeliveredShuffle(following.order)
         }
     }
 

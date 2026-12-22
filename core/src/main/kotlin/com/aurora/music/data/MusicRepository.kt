@@ -13,6 +13,7 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.CoroutineContext
+import kotlin.math.abs
 
 import com.aurora.music.model.Album
 import com.aurora.music.model.Artist
@@ -642,6 +643,28 @@ class MusicRepository(
 
     // a merged library matches its sources page by page only, so copies of a song on different pages are still in there
     private fun oneOfEach(source: MediaBackend, songs: List<Song>): List<Song> = source.distinct(SearchResults(songs)).songs
+
+    /** What a library brings behind a queue of its first songs: the [more] that aren't there yet, and the [order] of all, by the ids they have in the queue. */
+    class Following(val more: List<Song>, val order: List<String>)
+
+    // a song can be there under an id the library doesn't list: another source's copy, or a download from before the sources were merged
+    suspend fun following(queued: List<Song>, library: List<Song>): Following = withContext(mapping) {
+        val listed = library.mapTo(HashSet()) { it.id }
+        val ids = queued.mapTo(HashSet()) { it.id }
+        val others = queued.filter { it.id !in listed }.groupByTo(HashMap()) { TrackMatch.key(it.artist, it.title) }
+        val merged = ((backend as? MergedBackend)?.sources?.size ?: 0) > 1
+        val more = ArrayList<Song>()
+        val order = library.filter { it.id.isNotEmpty() }.map { song ->
+            val there = song.id.takeIf { it in ids } ?: others.takeIf { it.isNotEmpty() }?.get(TrackMatch.key(song.artist, song.title))?.let { copies ->
+                copies.firstOrNull {
+                    stripMergeNamespace(it.id) == stripMergeNamespace(song.id) || merged && abs(it.durationSec - song.durationSec) <= TrackMatch.DURATION_TOLERANCE_SEC
+                }?.also(copies::remove)?.id
+            }
+            if (there == null) more += song
+            there ?: song.id
+        }
+        Following(more, order)
+    }
 
     // walks the whole library via the paging path (guaranteed to traverse every source, unlike a
     // one-shot request which some servers cap). deduped, capped so a pathological library can't run away.

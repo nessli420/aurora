@@ -1365,12 +1365,11 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         val backfill = queueFillJob
         queueFillJob = viewModelScope.launch {
             try { backfill?.join() } catch (cancelled: CancellationException) { backfill?.cancel(); throw cancelled }
-            val all = load()
+            val following = container.repository.following(queued, load())
             val c = controller ?: return@launch
             // the new queue's own shuffle can still be on its way to the player
             val mixed = shuffle && (pendingShuffle?.takeIf { it.first == token }?.let { it.second != null } ?: c.shuffleModeEnabled)
-            val have = queued.mapTo(HashSet()) { it.id }
-            val more = container.repository.visible(all.filter { it.id.isNotEmpty() && it.id !in have }).let { if (mixed) it.shuffled() else it }
+            val more = container.repository.visible(following.more).let { if (mixed) it.shuffled() else it }
             songById = songById + more.associateBy { it.id }
             var count = delivered
             for (chunk in more.chunked(QUEUE_BATCH)) {
@@ -1379,7 +1378,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                 delay(40)
             }
             // turning shuffle off puts the whole library in order, not just the first few
-            if (mixed && c.shuffleModeEnabled) setDeliveredShuffle(c, all.map { it.id })
+            if (mixed && c.shuffleModeEnabled) setDeliveredShuffle(c, following.order)
         }
         checkSmartAfterQueueFill()
     }

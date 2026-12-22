@@ -8,10 +8,12 @@ import com.aurora.music.data.HomeData
 import com.aurora.music.data.Lyrics
 import com.aurora.music.data.MediaAccountExpiredException
 import com.aurora.music.data.MediaBackend
+import com.aurora.music.data.MergedBackend
 import com.aurora.music.data.MusicRepository
 import com.aurora.music.data.SearchResults
 import com.aurora.music.data.ServerType
 import com.aurora.music.data.Session
+import com.aurora.music.data.mergeNamespace
 import com.aurora.music.model.Album
 import com.aurora.music.model.Artist
 import com.aurora.music.model.Playlist
@@ -405,10 +407,31 @@ class LibraryLoaderTest {
         assertTrue(library.pages.size > read)
     }
 
+    private fun download(count: Int) = File(dir, "index.json").writeText(Gson().toJson(List(count) {
+        DownloadedSong("saved$it", "Saved $it", "Artist", "", "", "", 200, File(dir, "$it.audio").apply { writeText("x") }.path, "", serverId = library.session.server)
+    }))
+
+    @Test fun aSongInTheQueueUnderAnotherIdDoesNotFollowOnceMore() = runTest {
+        val other = Library("two", 0)
+        val (one, two) = listOf(library, other).map { mergeNamespace(it.session) + "\u0001" }
+        fun song(id: String, title: String, seconds: Int = 200) = Song(id, title, "Artist", "Album", "", seconds)
+        suspend fun following(source: MediaBackend, queued: List<Song>, all: List<Song>) =
+            MusicRepository({ source }, DownloadManager(File(dir, "none"), { it }, { null }), mapping = EmptyCoroutineContext)
+                .following(queued, all).let { found -> found.more.map { it.id } to found.order }
+        val merged = MergedBackend(listOf(library, other), library.session)
+        // downloaded before the sources were merged
+        assertEquals(listOf("${one}c") to listOf("a", "b", "${one}c"),
+            following(merged, listOf(song("a", "A"), song("b", "B")), listOf(song("${one}a", "A"), song("${one}b", "B", 0), song("${one}c", "C"))))
+        // the list has the copy of one source, the queue that of the other
+        assertEquals(listOf("${one}live", "${one}again") to listOf("${two}1", "${one}live", "${one}again"),
+            following(merged, listOf(song("${two}1", "A", 202)), listOf(song("${one}a", "A"), song("${one}live", "A", 320), song("${one}again", "A"))))
+        // a library of one source knows its songs apart by their ids
+        assertEquals(listOf("y") to listOf("x", "y"), following(library, listOf(song("x", "A")), listOf(song("x", "A"), song("y", "A"))))
+        assertEquals(listOf("y") to listOf("y"), following(library, listOf(song("x", "A")), listOf(song("y", "A"))))
+    }
+
     @Test fun downloadsShownWithoutAConnectionMakeWayForTheLibrary() {
-        File(dir, "index.json").writeText(Gson().toJson(List(150) {
-            DownloadedSong("saved$it", "Saved $it", "Artist", "", "", "", 200, File(dir, "$it.audio").apply { writeText("x") }.path, "", serverId = library.session.server)
-        }))
+        download(150)
         offline = true
         loading { loader ->
             loader.load()

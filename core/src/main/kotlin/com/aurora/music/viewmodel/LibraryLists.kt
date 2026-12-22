@@ -58,9 +58,6 @@ data class LibraryLists(
 class SongQueue(val songs: List<Song>, val rest: (suspend () -> List<Song>)? = null) {
     // what follows [songs] on another device, null when that is all
     fun others(repository: MusicRepository): Flow<List<Song>>? = rest?.let { rest ->
-        flow {
-            val have = songs.mapTo(HashSet()) { it.id }
-            emit(repository.visible(rest().filter { it.id.isNotEmpty() && it.id !in have }))
-        }
+        flow { emit(repository.visible(repository.following(songs, rest()).more)) }
     }
 }
