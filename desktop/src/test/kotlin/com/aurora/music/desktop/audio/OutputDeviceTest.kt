@@ -190,4 +190,24 @@ class OutputDeviceTest {
             assertEquals(1, log.all<EngineEvent.OutputFallback>().size)
         }
     }
+
+    @Test fun aVolumeSetDuringAPauseCountsFromTheFirstSample() {
+        val file = tracks.wav("loud", 48_000, 16, 96_000) { _, _ -> 16_384 }
+        val backend = FakeBackend(speed = 1.0, ringFrames = 19_200)
+        val engine = engine(backend)
+        EventLog(engine).use { log ->
+            engine.setQueue(listOf(tracks.song(file)))
+            engine.await { it.isPlaying && it.positionMs >= 300 }
+            engine.pause()
+            engine.await { !it.playWhenReady }
+            val loud = backend.last.heardFrames().toInt()
+            engine.setVolume(0.1f)
+            engine.play()
+            log.await { EngineEvent.Ended in it }
+            val heard = backend.last.heardFloats()
+            assertEquals(96_000.0, heard.size / 2.0, 100.0)
+            assertTrue(heard.take(loud * 2).all { it == 0.5f })
+            assertTrue(heard.drop(loud * 2).all { it in 0.0499f..0.0501f })
+        }
+    }
 }

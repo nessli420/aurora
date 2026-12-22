@@ -159,6 +159,7 @@ class DesktopPlaybackEngine(
     private var lostTries = 0
     private var broken: BrokenStream? = null
     private var pausedAt = 0L
+    private var pausedVolume = 1.0
     private var blockUnity = true
     private var lastQuantized = false
     private var sleepPauseAt = -1L
@@ -288,8 +289,8 @@ class DesktopPlaybackEngine(
     override fun play() = post {
         if (queue.size == 0) return@post
         val starts = !playWhenReady || phase == EnginePhase.ENDED
-        // a device that was let go of has to be taken again
-        val fresh = starts && (allowExclusiveAgain() || output == null)
+        // what waits in the buffer has the old volume, and a device that was let go of has to be taken again
+        val fresh = starts && (allowExclusiveAgain() || output == null || streamFrames > 0 && requestedVolume != pausedVolume)
         playWhenReady = true
         resetFailures()
         val waited = pausedAt != 0L && System.nanoTime() - pausedAt > STATION_KEEPS_NANOS
@@ -970,7 +971,10 @@ class DesktopPlaybackEngine(
     }
 
     private fun pauseInternal() {
-        if (playWhenReady) pausedAt = System.nanoTime()
+        if (playWhenReady) {
+            pausedAt = System.nanoTime()
+            pausedVolume = requestedVolume
+        }
         playWhenReady = false
         master.cancelWake()
         master.endSleep()
@@ -1274,6 +1278,7 @@ class DesktopPlaybackEngine(
             false
         }
         tapVisualizer(target, frames)
+        if (streamFrames == 0L) master.settle()
         if (!master.apply(target, frames)) unity = false
         if (master.sleepFinished && sleepPauseAt < 0) sleepPauseAt = streamFrames + frames
         blockUnity = unity

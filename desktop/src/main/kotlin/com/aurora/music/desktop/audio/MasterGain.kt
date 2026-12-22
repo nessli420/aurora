@@ -27,6 +27,11 @@ internal class MasterGain {
         current = target()
     }
 
+    /** Skips the ramp to a new volume, nothing was heard at the old one when a stream starts. */
+    fun settle() {
+        current = target()
+    }
+
     fun apply(samples: DoubleArray, frames: Int): Boolean {
         val from = current
         sleep?.let { it.elapsed += frames }
