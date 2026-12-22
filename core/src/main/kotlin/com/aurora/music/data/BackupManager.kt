@@ -11,11 +11,17 @@ import java.io.IOException
 import java.io.OutputStream
 import java.io.PushbackInputStream
 import java.util.UUID
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -56,6 +62,18 @@ class BackupManager(
 ) {
     private val gson = Gson()
     private val restoreMutex = Mutex()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val _busy = MutableStateFlow(false)
+    val busy: StateFlow<Boolean> = _busy.asStateFlow()
+
+    /** Runs an export or a restore to its end, also when the page that asked for it is left. One at a time. */
+    fun <T> start(work: suspend () -> T, done: (Result<T>) -> Unit) {
+        if (!_busy.compareAndSet(false, true)) return
+        scope.launch {
+            val result = try { backupResult { work() } } finally { _busy.value = false }
+            done(result)
+        }
+    }
 
     private suspend fun snapshot(version: Int, nowMs: Long, includeSignIns: Boolean): AuroraBackup {
         val device = deviceSongs()

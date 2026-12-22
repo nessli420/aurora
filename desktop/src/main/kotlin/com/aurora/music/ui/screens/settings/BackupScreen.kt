@@ -14,51 +14,36 @@ import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.aurora.music.data.BackupManager
 import com.aurora.music.data.RestoredBackup
 import com.aurora.music.desktop.ui.FilePickers
 import com.aurora.music.util.writeAtomically
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @Composable
 fun BackupScreen(contentPadding: PaddingValues, backupManager: BackupManager, onBack: () -> Unit, confirm: (String) -> Unit) {
-    val scope = rememberCoroutineScope()
-    var busy by remember { mutableStateOf(false) }
+    val busy by backupManager.busy.collectAsState()
     var includeSignIns by remember { mutableStateOf(false) }
 
     fun exportBackup() {
         val file = FilePickers.saveFile(appString(R.string.text_export_backup_6043b4), "aurora-backup.zip") ?: return
-        scope.launch {
-            busy = true
-            try {
-                val result = withContext(Dispatchers.IO) { runCatching {
-                    file.writeAtomically { backupManager.exportArchive(System.currentTimeMillis(), it, includeSignIns).getOrThrow() }
-                } }
-                confirm(result.fold({ appString(R.string.text_backup_exported_with_processing_presets_and_impulse_responses_fa67a8) },
-                    { it.message ?: appString(R.string.text_export_failed_d6c17e) }))
-            } finally { busy = false }
+        val signIns = includeSignIns
+        backupManager.start({ file.writeAtomically { backupManager.exportArchive(System.currentTimeMillis(), it, signIns).getOrThrow() } }) { result ->
+            confirm(result.fold({ appString(R.string.text_backup_exported_with_processing_presets_and_impulse_responses_fa67a8) },
+                { it.message ?: appString(R.string.text_export_failed_d6c17e) }))
         }
     }
     fun restoreBackup() {
         val file = FilePickers.openFile(appString(R.string.text_restore_backup_a65eaa), listOf("zip", "json")) ?: return
-        scope.launch {
-            busy = true
-            try {
-                val result = withContext(Dispatchers.IO) { runCatching {
-                    file.inputStream().use { backupManager.importArchive(it).getOrThrow() }
-                } }
-                confirm(result.fold({ appString(if (it == RestoredBackup.WHOLE) R.string.backup_restored else R.string.backup_restored_without_impulses) },
-                    { it.message ?: appString(R.string.text_couldn_t_read_that_backup_db4478) }))
-            } finally { busy = false }
+        backupManager.start({ file.inputStream().use { backupManager.importArchive(it).getOrThrow() } }) { result ->
+            confirm(result.fold({ appString(if (it == RestoredBackup.WHOLE) R.string.backup_restored else R.string.backup_restored_without_impulses) },
+                { it.message ?: appString(R.string.text_couldn_t_read_that_backup_db4478) }))
         }
     }
 

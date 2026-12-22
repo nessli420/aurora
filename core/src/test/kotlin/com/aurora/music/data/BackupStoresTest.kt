@@ -3,11 +3,15 @@ package com.aurora.music.data
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.aurora.music.model.Song
 import com.google.gson.Gson
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -16,6 +20,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 import java.util.UUID
 
@@ -169,5 +174,25 @@ class BackupStoresTest {
         assertTrue(node.bypass)
         // the device itself keeps the switch as it was
         assertEquals(true, here.settings.exportPrefs().booleans["dsp_conv_enabled"])
+    }
+
+    @Test fun anExportGoesOnWhenItsPageIsLeft() = runBlocking {
+        val manager = Install("here").manager
+        val page = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val writer = CompletableDeferred<Unit>()
+        val outcome = CompletableDeferred<Result<String>>()
+        val started = CompletableDeferred<Unit>()
+        page.launch { manager.start({ started.complete(Unit); writer.await(); "saved" }) { outcome.complete(it) } }
+        withTimeout(5_000) { started.await() }
+        assertTrue(manager.busy.value)
+        page.cancel()
+        // a second tap doesn't start another one meanwhile
+        manager.start({ error("twice") }) { outcome.complete(Result.failure(IllegalStateException())) }
+        writer.complete(Unit)
+        assertEquals("saved", withTimeout(5_000) { outcome.await() }.getOrThrow())
+        withTimeout(5_000) { manager.busy.first { !it } }
+        val failed = CompletableDeferred<Result<Unit>>()
+        manager.start({ throw IOException("full") }) { failed.complete(it) }
+        assertEquals("full", withTimeout(5_000) { failed.await() }.exceptionOrNull()?.message)
     }
 }
