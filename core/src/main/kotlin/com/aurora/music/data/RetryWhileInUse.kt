@@ -5,7 +5,7 @@ import java.nio.file.FileAlreadyExistsException
 import java.nio.file.FileSystemException
 import java.nio.file.NoSuchFileException
 
-private const val ATTEMPTS = 8
+private const val ATTEMPTS = 12
 
 /** Windows doesn't move or replace a file while an antivirus or the search indexer looks at it, which takes a moment. */
 fun <T> retryWhileInUse(move: () -> T): T {
