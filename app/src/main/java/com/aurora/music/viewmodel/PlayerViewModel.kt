@@ -639,7 +639,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun restoreQueue(sq: SavedQueue,
-        songs: List<Song> = sq.tracks.orEmpty().map { it.toSong() }.filter { it.id.isNotEmpty() && it.streamUrl.isNotEmpty() },
+        songs: List<Song> = sq.tracks.orEmpty().map { container.withDownload(it.toSong()) }.filter { it.id.isNotEmpty() && it.streamUrl.isNotEmpty() },
         positionMs: Long = sq.positionSec * 1000L, play: Boolean = false, fromUndo: Boolean = false) {
         val c = controller ?: return
         if (songs.isEmpty()) return
@@ -1028,7 +1028,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         rememberReplacedQueue(c)
         smartShuffle = false
         playingAccountKey = container.currentAccountKey()
-        val contextual = songs.map { it.copy(playbackCollection = collection) }
+        val contextual = songs.map { container.withDownload(it).copy(playbackCollection = collection) }
         songById = contextual.associateBy { it.id }
         val start = SpokenPlayback.queueStart(contextual, startIndex.coerceIn(0, songs.lastIndex), resumeWholeItem, container.resumePoints, playbackPrefs)
         val idx = start.index
@@ -1334,7 +1334,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         if (songs.isEmpty()) return
         rememberReplacedQueue(c)
         playingAccountKey = container.currentAccountKey()
-        val contextual = songs.map { it.copy(playbackCollection = collection) }
+        val contextual = songs.map { container.withDownload(it).copy(playbackCollection = collection) }
         songById = contextual.associateBy { it.id }
         val shuffled = contextual.shuffledStartingAt(picked?.let { track -> songs.indexOfFirst { it === track } })
         val delivery = deliverQueue(shuffled, 0, 0L, origin = origin)
@@ -1370,8 +1370,9 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         if (afterRestoreFill { addToQueue(songs) }) return
         val c = controller ?: run { playAll(songs); return }
         if (c.mediaItemCount == 0) { playAll(songs); return }
-        songById = songById + songs.associateBy { it.id }
-        val items = songs.map { toMediaItem(it) }
+        val added = songs.map(container::withDownload)
+        songById = songById + added.associateBy { it.id }
+        val items = added.map { toMediaItem(it) }
         // what you add yourself plays before autoplay's picks
         val autoplay = autoplayFrom(c)
         if (autoplay >= 0) c.addMediaItems(autoplay, items) else c.addMediaItems(items)
@@ -1387,9 +1388,10 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         if (afterRestoreFill { playNext(songs) }) return
         val c = controller ?: run { playAll(songs); return }
         if (c.mediaItemCount == 0) { playAll(songs); return }
-        songById = songById + songs.associateBy { it.id }
+        val added = songs.map(container::withDownload)
+        songById = songById + added.associateBy { it.id }
         val idx = (c.currentMediaItemIndex + 1).coerceIn(0, c.mediaItemCount)
-        c.addMediaItems(idx, songs.map { toMediaItem(it) })
+        c.addMediaItems(idx, added.map { toMediaItem(it) })
         syncFromController()
     }
 

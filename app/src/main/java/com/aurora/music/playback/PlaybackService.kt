@@ -118,7 +118,7 @@ class PlaybackService : MediaLibraryService() {
             val index = available.indexOfFirst { it >= saved.currentIndex }.takeIf { it >= 0 } ?: available.lastIndex
             val position = if (available[index] == saved.currentIndex) saved.positionSec.coerceAtLeast(0) * 1000L else 0L
             MediaSession.MediaItemsWithStartPosition(
-                available.map { songMediaItem(tracks[it].toSong(), container.repository) }, index, position)
+                available.map { songMediaItem(container.withDownload(tracks[it].toSong()), container.repository) }, index, position)
         }
         val token = newRestoredToken()
         val items = withContext(Dispatchers.Default) { queue.mediaItems.map { item -> item.withExtras { putString(QUEUE_TOKEN, token) } } }

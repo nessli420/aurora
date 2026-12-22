@@ -88,7 +88,7 @@ class BackendFactory(
         return when (session.type) {
             ServerType.SUBSONIC -> SubsonicBackend(SubsonicClient(session), maxBitrate, localize)
             ServerType.JELLYFIN -> JellyfinBackend(JellyfinClient(session, clientInfo), maxBitrate, localize)
-            ServerType.AUDIOBOOKSHELF -> ReportingMediaBackend(AudiobookshelfBackend(session)) { reportError(session, it) }
+            ServerType.AUDIOBOOKSHELF -> ReportingMediaBackend(AudiobookshelfBackend(session, localize)) { reportError(session, it) }
             ServerType.PLEX -> ReportingMediaBackend(PlexBackend(PlexClient(session, clientInfo), maxBitrate, localize)) { reportError(session, it) }
             ServerType.LOCAL -> LocalBackend(localLibrary, localStore, session)
             ServerType.SPOTIFY -> if (session.salt == SpotifyWebBackend.WEB_PLAYER)

@@ -30,7 +30,12 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import okhttp3.OkHttpClient
+import okhttp3.mockwebserver.Dispatcher
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -176,6 +181,39 @@ class BackendFactoryTest {
         assertTrue(localizer.deviceLibrary)
         localizer.localize(Song("1", "Title", "Artist", "Album", "", 200))
         assertEquals(1, localLookups.get())
+    }
+
+    @Test fun aDownloadedBookPlaysFromItsFile() = runBlocking {
+        val book = """{"id":"book1","mediaType":"book","media":{"metadata":{"title":"River","authorName":"A. Writer"},"numTracks":2,"duration":120,
+            "tracks":[{"index":1,"startOffset":0,"duration":60,"title":"One","contentUrl":"/api/items/book1/file/11"},
+            {"index":2,"startOffset":60,"duration":60,"title":"Two","contentUrl":"/api/items/book1/file/22"}]}}"""
+        val server = MockWebServer().apply {
+            dispatcher = object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest) = MockResponse().setHeader("Content-Type", "application/json").setBody(
+                    when (request.requestUrl!!.encodedPath) {
+                        "/api/libraries" -> """{"libraries":[{"id":"books","mediaType":"book"}]}"""
+                        "/api/libraries/books/items" -> """{"total":1,"results":[$book]}"""
+                        "/api/items/batch/get" -> """{"libraryItems":[$book]}"""
+                        "/api/items/book1" -> book
+                        else -> "{}"
+                    })
+            }
+            start()
+        }
+        server.use {
+            val downloads = DownloadManager(temp.newFolder(), { "file://$it" }, { "audio".byteInputStream() })
+            val localizer = SourceLocalizer(localSession, downloads, { true }, { listOf("local", "downloaded", "stream") }, { it.startsWith("file:") }, { _, _, _ -> null })
+            val shelf = factory(localizer = localizer).build(Session(server.url("/").toString(), "reader", "", "key", ServerType.AUDIOBOOKSHELF))!!
+            val (first, second) = shelf.detail("album", "book1")!!.tracks
+            assertTrue(first.streamUrl.startsWith("http"))
+            assertTrue(downloads.downloadSong(first))
+            withTimeout(5_000) { downloads.downloads.first { first.id in it } }
+            val tracks = shelf.detail("album", "book1")!!.tracks
+            assertEquals(listOf("file://${downloads.get(first.id)!!.audioPath}", second.streamUrl), tracks.map { it.streamUrl })
+            assertEquals(listOf(first.id, second.id), tracks.map { it.id })
+            assertEquals(first.spokenPart, tracks.first().spokenPart)
+            assertEquals(tracks, shelf.songsPage(0, 10))
+        }
     }
 
     @Test fun anExistingMergeKeepsTheDeviceWithoutTheNewSetting() = runBlocking {

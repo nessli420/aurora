@@ -306,6 +306,9 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     // the downloaded or on-device copy of a song, when it should play instead of the stream
     fun localCopy(song: Song): Song? = sourceLocalizer.localize(song).takeIf { it.streamUrl != song.streamUrl }
 
+    // a song from an older list or a saved queue, playing from its download when that is there now
+    fun withDownload(song: Song): Song = sourceLocalizer.withDownload(song) { backend?.streamUrl(it, maxBitrate, false).orEmpty() }
+
     private val backends = BackendFactory(appClientInfo, settingsStore, sourceLocalizer, localLibrary, localStore, localMergeSession,
         soundcloudPendingLikes, guestLikes = guestLikes, http = { http }, maxBitrate = { maxBitrate },
         youtubeMusicLogin = { youtubeMusicCredentials.read(it) }, signatureTimestamp = { youtubeResolver::signatureTimestamp },

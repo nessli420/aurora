@@ -17,7 +17,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import retrofit2.HttpException
 
-class AudiobookshelfBackend(override val session: Session) : MediaBackend {
+class AudiobookshelfBackend(override val session: Session, private val localize: (Song) -> Song = { it }) : MediaBackend {
     private val client = AudiobookshelfClient(session)
     private val api = client.api
     // A position sent after a finished mark undoes it, so the two never overlap, and what was playing
@@ -85,7 +85,7 @@ class AudiobookshelfBackend(override val session: Session) : MediaBackend {
                     val tracks = expanded[id]?.let { ShelfItem(it, client).tracks(progress) }.orEmpty()
                     val ignored = minOf(skip, tracks.size)
                     skip -= ignored
-                    result += tracks.drop(ignored).take(count - result.size)
+                    result += tracks.drop(ignored).take(count - result.size).map(localize)
                     if (result.size >= count) return@visitPages false
                 }
             }
@@ -106,7 +106,7 @@ class AudiobookshelfBackend(override val session: Session) : MediaBackend {
         }
         val progress = if (episodes.isEmpty()) emptyMap() else userProgress()
         val songs = episodes.mapNotNull { ShelfItem(it, client).episode(it.obj("recentEpisode"), progress) }
-        return SearchResults(albums = albums.distinctBy { it.id }, songs = songs.distinctBy { it.id })
+        return SearchResults(albums = albums.distinctBy { it.id }, songs = songs.distinctBy { it.id }.map(localize))
     }
 
     // A show contains independent progress per episode. The expanded book already includes its own position.
@@ -120,7 +120,7 @@ class AudiobookshelfBackend(override val session: Session) : MediaBackend {
         if (kind != "album" || id.isBlank()) return null
         val item = ShelfItem(api.item(id), client)
         val album = item.album() ?: return null
-        val tracks = item.tracks(if (item.isPodcast) userProgress() else emptyMap())
+        val tracks = item.tracks(if (item.isPodcast) userProgress() else emptyMap()).map(localize)
         return DetailData(DetailInfo(album.title, album.artist, album.artworkUrl, accentArgbFor(album.id), false,
             tracks.size, album.releaseType, description = item.description, statsLine = true, editable = false), tracks)
     }
