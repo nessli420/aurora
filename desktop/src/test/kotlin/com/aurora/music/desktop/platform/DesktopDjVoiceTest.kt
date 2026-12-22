@@ -39,10 +39,17 @@ class DesktopDjVoiceTest {
         assertNull(sayVoice("", "de"))
     }
 
-    @Test fun macosKeepsItsOwnVoiceWhenNoneIsNamed() {
+    @Test fun macosReadsItsOwnLanguageWithTheVoicePickedThere() {
+        val voices = "Bad News            en_US    # Hello! My name is Bad News."
         val rest = listOf("-o", "line.wav", "--file-format=WAVE", "--data-format=LEI16@22050", "--", "-M-")
-        assertEquals(listOf("/usr/bin/say") + rest, sayCommand("-M-", file, null))
-        assertEquals(listOf("/usr/bin/say", "-v", "Bad News") + rest, sayCommand("-M-", file, "Bad News"))
+        assertEquals(listOf("/usr/bin/say") + rest, sayCommand("-M-", file, voices, "en", system = "en"))
+        assertEquals(listOf("/usr/bin/say", "-v", "Bad News") + rest, sayCommand("-M-", file, voices, "en", system = "de"))
+    }
+
+    @Test fun macosStaysSilentWithoutAVoiceForTheLanguage() {
+        val voices = "Samantha            en_US    # Hello! My name is Samantha."
+        assertNull(sayCommand("-M-", file, voices, "ur", system = "ur"))
+        assertNull(sayCommand("-M-", file, voices, "ur", system = "en"))
     }
 
     @Test fun aProgramThatHangsIsEnded() {

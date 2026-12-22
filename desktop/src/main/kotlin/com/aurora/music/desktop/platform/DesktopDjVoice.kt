@@ -28,10 +28,13 @@ internal fun sayVoice(list: String, language: String): String? =
     list.lines().mapNotNull { SAY_VOICE.matchEntire(it)?.destructured }.filter { (_, code) -> code == language }.map { (name) -> name }
         .minByOrNull { if (it == "Samantha") 0 else if ('(' !in it) 1 else 2 }
 
+// null without a voice for the language. the one picked in macos speaks the system's language, so none is named for that.
 // written as 16-bit wave so the player reads it like the other platforms' files
-internal fun sayCommand(text: String, file: File, voice: String?): List<String> =
-    listOf("/usr/bin/say") + (if (voice == null) emptyList() else listOf("-v", voice)) +
+internal fun sayCommand(text: String, file: File, voices: String, language: String, system: String?): List<String>? {
+    val voice = sayVoice(voices, language) ?: return null
+    return listOf("/usr/bin/say") + (if (language == system) emptyList() else listOf("-v", voice)) +
         listOf("-o", file.path, "--file-format=WAVE", "--data-format=LEI16@22050", "--", text)
+}
 
 // the text can start with an artist like -M-
 internal fun espeakCommand(text: String, file: File, language: String): List<String> = listOf("espeak-ng", "-v", language, "-w", file.path, "--", text)
@@ -70,10 +73,9 @@ class DesktopDjVoice(cache: File, private val speaker: DjSpeaker, private val sp
     }
 
     private fun say(text: String, file: File, language: String): Boolean {
-        // the voice picked in macos already speaks the system's language
-        val voice = if (language == System.getProperty("user.language")) null
-            else sayVoice(programOutput(listOf("/usr/bin/say", "-v", "?"), 10).orEmpty(), language) ?: return false
-        return programOutput(sayCommand(text, file, voice), 20) != null
+        val voices = programOutput(listOf("/usr/bin/say", "-v", "?"), 10).orEmpty()
+        val command = sayCommand(text, file, voices, language, System.getProperty("user.language")) ?: return false
+        return programOutput(command, 20) != null
     }
 }
 
