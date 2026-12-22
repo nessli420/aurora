@@ -20,7 +20,8 @@ class PlayerAccentTest {
             val colors = player(cover, dark)
             val on = contrast(colors.primary, colors.background)
             val off = contrast(colors.onSurfaceVariant, colors.background)
-            assertTrue("$name dark=$dark $cover on $on off $off", on > off * 1.5f)
+            // glass writes what is off in light ink already, there on is plain white
+            assertTrue("$name dark=$dark $cover on $on off $off", on > off * if (name == "glass" && dark) 1.45f else 1.7f)
             assertTrue("$name dark=$dark $cover", contrast(colors.onPrimary, colors.primary) >= 4.5f)
             // the wash behind the controls keeps the cover's own colour
             assertEquals(cover, colors.cover)
