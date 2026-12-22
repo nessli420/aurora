@@ -10,8 +10,10 @@ import com.aurora.music.desktop.audio.decode.TestAssets
 import com.aurora.music.desktop.audio.decode.taggedFlac
 import com.aurora.music.desktop.audio.decode.taggedMp3
 import com.aurora.music.desktop.audio.decode.wavBytes
+import com.aurora.music.desktop.platform.HostPlatform
 import com.aurora.music.desktop.platform.desktopFileUri
 import com.aurora.music.desktop.platform.openDesktopUri
+import com.aurora.music.desktop.platform.pathKey
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -38,6 +40,7 @@ import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.file.Files
+import java.nio.file.Path
 import java.nio.file.attribute.AclEntry
 import java.nio.file.attribute.AclEntryPermission
 import java.nio.file.attribute.AclEntryType
@@ -284,6 +287,12 @@ class FolderLibraryTest {
         }
         assertEquals(setOf("First", "Second", "Gapless ü 音"), library.songs.map { it.title }.toSet())
         assertEquals(4, probes.get())
+    }
+
+    // a share that drops out during a scan is named by Path, which ends it with a backslash, and its songs are named by File
+    @Test fun aNetworkShareIsTheFolderItsSongsAreIn() {
+        assumeTrue(HostPlatform.isWindows)
+        assertEquals(pathKey(File("\\\\nas\\Music\\song.mp3").parent), pathKey(Path.of("\\\\nas\\Music").toString()))
     }
 
     private suspend fun whileUnreadable(folder: File, block: suspend () -> Unit) {
