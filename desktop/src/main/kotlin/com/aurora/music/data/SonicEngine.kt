@@ -39,7 +39,9 @@ class SonicEngine(
     private val _progress = MutableStateFlow(Progress())
     val progress: StateFlow<Progress> = _progress.asStateFlow()
     val analyzedCount: StateFlow<Int> get() = store.count
-    private suspend fun fresh() = library().filter { it.streamUrl.isNotBlank() }.distinctBy { it.id }
+    // chapters and episodes are no music, and playing one between songs would move the place in the book
+    private fun usable(song: Song) = song.streamUrl.isNotBlank() && song.spokenPart == null
+    private suspend fun fresh() = library().filter(::usable).distinctBy { it.id }
     // the engine scope owns the walk so a caller's timeout cannot cancel or truncate it
     private suspend fun decodable(): List<Song> {
         val keyOf = libraryKey ?: return fresh()
@@ -82,7 +84,7 @@ class SonicEngine(
 
     suspend fun buildRadio(seed: Song, count: Int = 40, pool: List<Song>? = null): List<Song> = withContext(Dispatchers.Default) {
         if (store.snapshot().keys.none { it != seed.id }) return@withContext emptyList()
-        val byId = (pool?.filter { it.streamUrl.isNotBlank() }?.distinctBy { it.id } ?: decodable()).associateBy { it.id }
+        val byId = (pool?.filter(::usable)?.distinctBy { it.id } ?: decodable()).associateBy { it.id }
 
         var seedVec = store.get(seed.id)
         if (seedVec == null) {

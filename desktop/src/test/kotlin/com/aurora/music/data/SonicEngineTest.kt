@@ -2,7 +2,10 @@ package com.aurora.music.data
 
 import com.aurora.music.mix.MixAnalyzer
 import com.aurora.music.model.Song
+import com.aurora.music.model.SpokenPart
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -49,5 +52,30 @@ class SonicEngineTest {
         val engine = SonicEngine(store, { walks++; library }, { "acct" }, analyzer())
         assertEquals(listOf("a", "b"), engine.buildRadio(library[0], 40, library.take(2) + song("b")).map { it.id })
         assertEquals(0, walks)
+    }
+
+    private fun stored(songs: List<Song>) = SonicStore(temp.root).apply {
+        selectAccount("acct")
+        val random = java.util.Random(7)
+        songs.forEach { s -> put(s.id, FloatArray(SonicFeatures.DIMS) { random.nextFloat() }, "acct") }
+    }
+
+    private fun finished(engine: SonicEngine, scan: () -> Unit) = runBlocking {
+        scan()
+        withTimeout(30_000) { engine.progress.first { !it.running && it.done == it.total && it.current != "" } }
+    }
+
+    @Test fun chaptersOfABookAreNeitherAnalysedNorPlayedBetweenSongs() = runBlocking {
+        val songs = listOf("a", "b", "c").map(::song)
+        val chapter = song("chapter").copy(spokenPart = SpokenPart("book", durationMs = 60_000))
+        val engine = SonicEngine(stored(songs + chapter), { songs + chapter }, { "acct" }, analyzer())
+        assertEquals(setOf("a", "b", "c"), engine.buildRadio(songs[0]).map { it.id }.toSet())
+        assertEquals(setOf("a", "b", "c"), engine.buildAutoDj(songs[0]).map { it.id }.toSet())
+        assertEquals(setOf("a", "b"), engine.buildRadio(songs[0], 40, listOf(songs[1], chapter)).map { it.id }.toSet())
+
+        val asked = java.util.concurrent.CopyOnWriteArrayList<String>()
+        val scanning = SonicEngine(SonicStore(temp.newFolder()), { songs + chapter }, { "acct" }, MixAnalyzer(temp.root, { asked += it.id; error("offline") }))
+        finished(scanning) { scanning.scan() }
+        assertEquals(listOf("a", "b", "c"), asked.toList())
     }
 }
