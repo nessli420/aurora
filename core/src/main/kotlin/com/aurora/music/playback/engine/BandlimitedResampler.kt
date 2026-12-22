@@ -19,7 +19,7 @@ class BandlimitedResampler(val sourceRate: Int, val targetRate: Int, private val
             cutoff * (if (abs(argument) < 1e-14) 1.0 else sin(argument) / argument) * window
         }.also { kernel -> val gain = kernel.sum(); for (i in kernel.indices) kernel[i] /= gain }
     }
-    private val capacity = 16_384
+    private val capacity = 16_384 // a power of two, so that a mask wraps it
     private val samples = DoubleArray(capacity * channels)
     private var received = 0L
     private var produced = 0L
@@ -38,7 +38,7 @@ class BandlimitedResampler(val sourceRate: Int, val targetRate: Int, private val
         val count = minOf(frames, canAcceptFrames)
         for (frame in 0 until count) for (channel in 0 until channels) {
             val value = input[(offsetFrames + frame) * channels + channel]
-            samples[((received + frame) % capacity).toInt() * channels + channel] = if (value.isFinite()) value else 0.0
+            samples[((received + frame).toInt() and (capacity - 1)) * channels + channel] = if (value.isFinite()) value else 0.0
         }
         received += count
         return count
@@ -55,14 +55,16 @@ class BandlimitedResampler(val sourceRate: Int, val targetRate: Int, private val
             val index = phase.toInt().coerceIn(0, PHASES - 1)
             val blend = phase - index
             val first = kernels[index]; val second = kernels[index + 1]
+            val start = center - lookaheadFrames
+            // taps before the first or past the last sample read silence
+            val firstTap = maxOf(0L, -start).toInt()
+            val endTap = minOf(taps.toLong(), received - start).toInt()
+            val offset = start.toInt()
             for (channel in 0 until channels) {
                 var value = 0.0
-                for (tap in 0 until taps) {
-                    val frame = center + tap - lookaheadFrames
-                    if (frame >= 0 && frame < received) {
-                        val weight = first[tap] + (second[tap] - first[tap]) * blend
-                        value += samples[(frame % capacity).toInt() * channels + channel] * weight
-                    }
+                for (tap in firstTap until endTap) {
+                    val weight = first[tap] + (second[tap] - first[tap]) * blend
+                    value += samples[((offset + tap) and (capacity - 1)) * channels + channel] * weight
                 }
                 output[(offsetFrames + count) * channels + channel] = value
             }

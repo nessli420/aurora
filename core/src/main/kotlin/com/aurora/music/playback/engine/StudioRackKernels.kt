@@ -78,7 +78,8 @@ internal class ToneKernel(private val settings: RackTone, rate: Int) : AdvancedR
         val a = PI * .47 * x
         (if (x == 0) .47 else sin(a) / (PI * x)) * (.42 + .5 * cos(PI * x / 32) + .08 * cos(2 * PI * x / 32))
     }.also { val sum = it.sum(); for (i in it.indices) it[i] /= sum }
-    private val up = Array(2) { DoubleArray(65) }; private val down = Array(2) { DoubleArray(65) }
+    // stored twice, one ring apart, so reading back a whole filter never wraps
+    private val up = Array(2) { DoubleArray(130) }; private val down = Array(2) { DoubleArray(130) }
     private val dry = Array(2) { DoubleArray(32) }
     private val dcInput = DoubleArray(2); private val dcOutput = DoubleArray(2)
     private val dcR = exp(-2 * PI * 15 / rate)
@@ -97,17 +98,18 @@ internal class ToneKernel(private val settings: RackTone, rate: Int) : AdvancedR
                 val source = if (settings.mode == RackToneMode.EXCITER) high.tick(input, ch) else input
                 var processed = 0.0
                 for (phase in 0..1) {
-                    val pos = (position + phase) % 65
-                    up[ch][pos] = if (phase == 0) source * 2 else 0.0
+                    val pos = (position + phase) % 65; val newest = pos + 65
+                    val raised = up[ch]; val driven = down[ch]
+                    raised[pos] = if (phase == 0) source * 2 else 0.0; raised[newest] = raised[pos]
                     var interpolated = 0.0
                     var tap = phase
-                    while (tap < 65) { interpolated += taps[tap] * up[ch][(pos - tap + 65) % 65]; tap += 2 }
+                    while (tap < 65) { interpolated += taps[tap] * raised[newest - tap]; tap += 2 }
                     val shaped = if (settings.mode == RackToneMode.TUBE) {
                         val bias = .25; val offset = tanh(bias)
                         (tanh(interpolated * drive + bias) - offset) / (drive * (1 - offset * offset))
                     } else tanh(interpolated * drive) / drive
-                    down[ch][pos] = shaped
-                    if (phase == 0) for (k in taps.indices) processed += taps[k] * down[ch][(pos - k + 65) % 65]
+                    driven[pos] = shaped; driven[newest] = shaped
+                    if (phase == 0) for (k in 0 until 65) processed += taps[k] * driven[newest - k]
                 }
                 if (settings.mode == RackToneMode.TUBE) {
                     val dc = (1 + dcR) * .5 * (processed - dcInput[ch]) + dcR * dcOutput[ch]

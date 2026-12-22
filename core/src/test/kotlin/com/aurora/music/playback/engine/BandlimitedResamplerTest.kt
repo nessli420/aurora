@@ -27,6 +27,45 @@ class BandlimitedResamplerTest {
         }
     }
 
+    @Test fun everyFrameIsThePlainSumOverTheWholeFilter() {
+        for ((source, target) in listOf(44_100 to 48_000, 48_000 to 44_100, 96_000 to 48_000, 192_000 to 44_100, 22_050 to 96_000, 2_000 to 8_000)) {
+            // longer than the ring the converter keeps, so that it wraps
+            val input = DoubleArray(20_011 * 2) { sin(it * .0173) * .4 + (it % 13 - 6) * .01 }
+            val cutoff = min(1.0, target.toDouble() / source) * .94
+            val ahead = ceil(32.0 / cutoff).toInt()
+            val kernels = arrayOfNulls<DoubleArray>(257)
+            fun kernel(phase: Int) = kernels[phase] ?: DoubleArray(ahead * 2 + 1) { tap ->
+                val x = tap - ahead - phase / 256.0
+                val near = x / ahead
+                val window = if (abs(near) >= 1.0) 0.0 else 0.42 + 0.5 * cos(PI * near) + 0.08 * cos(2.0 * PI * near)
+                val argument = PI * cutoff * x
+                cutoff * (if (abs(argument) < 1e-14) 1.0 else sin(argument) / argument) * window
+            }.also { taps -> val gain = taps.sum(); for (i in taps.indices) taps[i] /= gain; kernels[phase] = taps }
+            val expected = DoubleArray((input.size / 2 * target.toDouble() / source).roundToInt() * 2)
+            for (frame in 0 until expected.size / 2) {
+                val position = frame.toDouble() * source / target
+                val center = floor(position).toInt()
+                val phase = (position - center) * 256
+                val first = kernel(phase.toInt()); val second = kernel(phase.toInt() + 1)
+                for (channel in 0..1) for (tap in first.indices) {
+                    val sample = input.getOrElse((center + tap - ahead).let { if (it < 0) -1 else it * 2 + channel }) { 0.0 }
+                    expected[frame * 2 + channel] += sample * (first[tap] + (second[tap] - first[tap]) * (phase - phase.toInt()))
+                }
+            }
+            val converter = BandlimitedResampler(source, target)
+            val result = DoubleArray(expected.size)
+            var taken = 0; var made = 0
+            while (taken < input.size / 2) {
+                taken += converter.queueInput(input, taken, minOf(311, input.size / 2 - taken))
+                made += converter.readOutput(result, made, result.size / 2 - made)
+            }
+            converter.queueEndOfInput()
+            made += converter.readOutput(result, made, result.size / 2 - made)
+            assertTrue(converter.isEnded)
+            assertArrayEquals("$source to $target", expected, result, 0.0)
+        }
+    }
+
     @Test fun passbandAmplitudeAndStopbandAliasingMeetMeasuredBounds() {
         fun amplitude(frequency: Double, source: Int, target: Int): Double {
             val input = DoubleArray(source / 2) { sin(2 * PI * frequency * it / source) }

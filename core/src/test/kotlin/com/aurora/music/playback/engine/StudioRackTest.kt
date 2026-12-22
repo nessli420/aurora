@@ -179,6 +179,30 @@ class StudioRackTest {
             if (kernel !is SpaceKernel) assertTrue(output.indices.filter { it % 2 == 1 }.all { output[it] == 0.0 })
         }
     }
+    @Test fun everyToneSampleIsThePlainSumOverBothFilters() {
+        val input = DoubleArray(700 * 2) { .7 * sin(it * .31) }
+        val settings = RackTone(RackToneMode.TAPE, driveDb = 9.0, amount = .6)
+        val drive = 10.0.pow(settings.driveDb / 20)
+        val filter = DoubleArray(65) { i ->
+            val x = i - 32
+            (if (x == 0) .47 else sin(PI * .47 * x) / (PI * x)) * (.42 + .5 * cos(PI * x / 32) + .08 * cos(2 * PI * x / 32))
+        }.also { val sum = it.sum(); for (i in it.indices) it[i] /= sum }
+        val output = render(ToneKernel(settings, rate), input)
+        for (channel in 0..1) {
+            val raised = DoubleArray(input.size) { if (it % 2 == 0) input[it + channel] * 2 else 0.0 }
+            val shaped = DoubleArray(raised.size) { i ->
+                var sum = 0.0
+                for (tap in i % 2 until 65 step 2) sum += filter[tap] * raised.getOrElse(i - tap) { 0.0 }
+                tanh(sum * drive) / drive
+            }
+            for (frame in 0 until input.size / 2) {
+                var sum = 0.0
+                for (tap in filter.indices) sum += filter[tap] * shaped.getOrElse(frame * 2 - tap) { 0.0 }
+                val dry = if (frame < 32) 0.0 else input[(frame - 32) * 2 + channel]
+                assertEquals(dry * (1 - settings.amount) + sum * settings.amount, output[frame * 2 + channel], 1e-15)
+            }
+        }
+    }
     @Test fun preparationRejectsUnboundedCpuMemoryAndTailRequests() {
         val tones = ProcessingRack(nodes = List(16) { node(RackNodeKind.TONE) })
         assertTrue(runCatching { ProductionSerialRack.compile(tones, 96000, null) }.isFailure)
