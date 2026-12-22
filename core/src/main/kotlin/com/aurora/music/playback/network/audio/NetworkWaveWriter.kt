@@ -67,6 +67,9 @@ class NetworkWaveWriter(
         const val HEADER_BYTES = 44
         const val MAX_BYTES = 512L * 1024 * 1024
 
+        /** Whether a song can be rendered whole. One of unknown length (0) only shows on the way. */
+        fun fits(durationMs: Long): Boolean = durationMs / 1000 * SAMPLE_RATE * FRAME_BYTES < MAX_BYTES - HEADER_BYTES
+
         fun header(dataBytes: Long, sampleRate: Int = SAMPLE_RATE): ByteArray {
             require(dataBytes in 0..MAX_BYTES - HEADER_BYTES && dataBytes % FRAME_BYTES == 0L)
             require(sampleRate in 8_000..192_000)

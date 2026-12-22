@@ -1,0 +1,164 @@
+package com.aurora.music.playback.network
+
+import android.os.Bundle
+import androidx.annotation.OptIn
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.ByteArrayDataSource
+import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DataSpec
+import androidx.test.platform.app.InstrumentationRegistry
+import com.aurora.music.data.AudioPrefs
+import com.aurora.music.data.DspMode
+import com.aurora.music.data.PlaybackPrefs
+import com.aurora.music.data.ProcessingSettings
+import com.aurora.music.playback.YoutubeStreamException
+import com.aurora.music.playback.network.audio.DirectNetworkPreparer
+import com.aurora.music.playback.network.audio.NetworkWaveWriter
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
+import okhttp3.OkHttpClient
+import org.junit.Assert.*
+import org.junit.Test
+import java.io.File
+import java.io.FileNotFoundException
+import java.io.IOException
+import java.net.InetAddress
+import java.net.URL
+import java.net.UnknownHostException
+import java.util.concurrent.CopyOnWriteArrayList
+
+@OptIn(UnstableApi::class)
+class NetworkMediaPreparerDeviceTest {
+    private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+    private val settings = MutableStateFlow(ProcessingSettings(AudioPrefs(dspMode = DspMode.OFF), PlaybackPrefs()))
+    private val opened = CopyOnWriteArrayList<String>()
+    private val refusals = ArrayDeque<IOException>()
+    private var online = true
+    private val wave = NetworkWaveWriter.header(9_600 * 4L) + ByteArray(9_600 * 4) { (it * 41).toByte() }
+
+    @Test fun aLinkIsSharedFromTheAddressItPlaysFrom() = runBlocking {
+        preparer(locate = { it.buildUpon().setUri("https://media.invalid/stream").build() }).use { preparer ->
+            val media = preparer.prepare(item("aurora-yt://video/dQw4w9WgXcQ"), Speaker("Cast"), processed = false)
+            assertEquals(listOf("https://media.invalid/stream"), opened.toList())
+            assertArrayEquals(wave, read(media.url))
+            assertEquals("audio/wav", media.mimeType)
+            assertEquals(200L, media.durationMs)
+            assertTrue(media.fits())
+            media.release()
+            assertThrows(IOException::class.java) { read(media.url) }
+            assertFalse("its file is gone", media.fits())
+        }
+    }
+
+    @Test fun aSongNobodyFindsIsSkippedUnlessThePhoneIsOffline() = runBlocking {
+        preparer(locate = { throw YoutubeStreamException("Test stream unavailable.") }).use { preparer ->
+            assertTrue(failure(preparer, item("aurora-yt://video/dQw4w9WgXcQ")) is UnplayableSongException)
+            online = false
+            assertFalse(failure(preparer, item("aurora-yt://video/dQw4w9WgXcQ")) is UnplayableSongException)
+        }
+    }
+
+    @Test fun aLostConnectionIsWaitedOutAndAMissingSongIsNot() = runBlocking {
+        preparer().use { preparer ->
+            repeat(2) { refusals += UnknownHostException("media.invalid") }
+            preparer.prepare(item("https://media.invalid/song"), Speaker("Cast"), processed = false).release()
+            assertEquals(3, opened.size)
+            refusals += FileNotFoundException("https://media.invalid/song?token=secret")
+            val missing = failure(preparer, item("https://media.invalid/song"))
+            assertTrue(missing is UnplayableSongException)
+            assertFalse(generateSequence<Throwable>(missing) { it.cause }.any { "secret" in it.toString() })
+            assertEquals(4, opened.size)
+        }
+    }
+
+    @Test fun aCueSheetTrackIsCutOutOfItsAlbumForEveryReceiver() = runBlocking {
+        preparer().use { preparer ->
+            for ((kind, processed) in listOf("Cast" to false, "Aurora" to true, "DLNA" to true)) {
+                val media = preparer.prepare(item("file:///music/album.wav#t=0.100,0.150", seconds = 1), Speaker(kind), processed)
+                assertEquals(kind, 50L, media.durationMs)
+                assertEquals(kind, "audio/wav", media.mimeType)
+                assertEquals(kind, NetworkWaveWriter.header(0).size + 2_400 * 4, read(media.url).size)
+                media.release()
+            }
+            assertTrue(failure(preparer, item("file:///music/album.wav#t=0.100", seconds = 10_800)) is UnplayableSongException)
+        }
+    }
+
+    @Test fun aSongTooLongForAWavIsSentAsItIs() = runBlocking {
+        val flac = InstrumentationRegistry.getInstrumentation().context.assets.open("network/lowbits-24.flac").use { it.readBytes() }
+        preparer(source = flac).use { preparer ->
+            val mix = item("https://media.invalid/mix", seconds = 10_800)
+            val media = preparer.prepare(mix, Speaker("DLNA"), processed = true)
+            assertArrayEquals(flac, read(media.url))
+            assertEquals("audio/flac", media.mimeType)
+            assertEquals(DirectNetworkPreparer.SUMMARY, media.processing)
+            media.release()
+            assertTrue("a speaker that only takes wav", failure(preparer, mix, Speaker("DLNA") { it == "audio/wav" }) is UnplayableSongException)
+            val nothing = failure(preparer, item("https://media.invalid/song"), Speaker("DLNA") { false })
+            assertTrue("a speaker that takes nothing at all", nothing is NetworkOutputException && nothing !is UnplayableSongException)
+        }
+    }
+
+    @Test fun aPreparedFileNoLongerFitsOnceTheProcessingChanged() = runBlocking {
+        preparer().use { preparer ->
+            val processed = preparer.prepare(item("https://media.invalid/song"), Speaker("DLNA"), processed = true)
+            val original = preparer.prepare(item("https://media.invalid/song"), Speaker("Cast"), processed = false)
+            assertTrue(processed.fits() && original.fits())
+            settings.value = settings.value.copy(audio = settings.value.audio.copy(dspMode = DspMode.CUSTOM, dspPreampDb = -3f))
+            assertFalse(processed.fits())
+            assertTrue(original.fits())
+            processed.release(); original.release()
+            settings.value = settings.value.copy(audio = AudioPrefs(dspMode = DspMode.SYSTEM))
+            val setup = failure(preparer, item("https://media.invalid/song"), processed = true)
+            assertTrue("no other song would work either", setup is NetworkOutputException && setup !is UnplayableSongException)
+        }
+    }
+
+    @Test fun aProtectedPlaylistIsSkippedAndLeavesNothingBehind() = runBlocking {
+        val folder = File(context.cacheDir, "network-audio")
+        val before = folder.list().orEmpty().toSet()
+        BoundedHttpServer(handler = {
+            HttpResponse(200, body = "#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI=\"key\"\n#EXTINF:10,\npart.m4s\n#EXT-X-ENDLIST".toByteArray())
+        }).use { server ->
+            server.start(InetAddress.getByName("127.0.0.1"))
+            preparer().use { assertTrue(failure(it, item("http://127.0.0.1:${server.port}/song.m3u8")) is UnplayableSongException) }
+        }
+        assertTrue("the playlist is never taken for the song", opened.isEmpty())
+        assertEquals(before, folder.list().orEmpty().toSet())
+    }
+
+    private fun preparer(source: ByteArray = wave, locate: suspend (MediaItem) -> MediaItem = { it }) = NetworkMediaPreparer(context, {
+        val bytes = ByteArrayDataSource(source)
+        object : DataSource by bytes {
+            override fun open(dataSpec: DataSpec): Long {
+                opened += dataSpec.uri.toString()
+                refusals.removeFirstOrNull()?.let { throw it }
+                return bytes.open(dataSpec)
+            }
+        }
+    }, locate, OkHttpClient(), settings, { null }, { emptyMap() }, { online }, { false })
+
+    private suspend fun failure(preparer: NetworkMediaPreparer, item: MediaItem, speaker: Speaker = Speaker("Cast"),
+        processed: Boolean = speaker.kind == "DLNA"): Throwable? = try { preparer.prepare(item, speaker, processed).release(); null }
+        catch (error: Exception) { error }
+
+    private fun item(uri: String, seconds: Int = 0) = MediaItem.Builder().setMediaId(uri).setUri(uri).setMediaMetadata(
+        MediaMetadata.Builder().setTitle("Song").setExtras(Bundle().apply { putInt("aurora.durationSec", seconds) }).build()).build()
+
+    private fun read(url: String): ByteArray = URL(url).openStream().use { it.readBytes() }
+
+    private class Speaker(override val kind: String, private val accepts: (String) -> Boolean = { true }) : NetworkReceiver {
+        override val name = "Test speaker"
+        override val host = "127.0.0.1"
+        override suspend fun contentType(mimeType: String) =
+            if (accepts(mimeType)) mimeType else throw NetworkOutputException("Test speaker refuses this format.")
+        override suspend fun load(item: MediaItem, media: NetworkMedia, positionMs: Long) = Unit
+        override suspend fun playing(value: Boolean) = Unit
+        override suspend fun seek(positionMs: Long) = Unit
+        override suspend fun volume(value: Float) = Unit
+        override suspend fun status() = NetworkReceiverState(false, 0, 0)
+        override suspend fun stop() = Unit
+    }
+}

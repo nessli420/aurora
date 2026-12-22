@@ -79,6 +79,13 @@ class NetworkPcmProcessorTest {
         } finally { file.delete() }
     }
 
+    @Test fun lengthLimitIsKnownBeforeRendering() {
+        assertTrue(NetworkWaveWriter.fits(0))
+        assertTrue(NetworkWaveWriter.fits(46 * 60_000L))
+        assertFalse(NetworkWaveWriter.fits(47 * 60_000L))
+        assertFalse(NetworkWaveWriter.fits(10 * 60 * 60_000L))
+    }
+
     @Test fun fullFirTailIsFinalizedInTheWaveLength() {
         val ir = FloatArray(65).apply { this[0] = .5f; this[lastIndex] = .25f }
         val rack = ProcessingRack(enabled = true, nodes = listOf(node(RackNodeKind.CONVOLUTION)))

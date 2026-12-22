@@ -116,9 +116,11 @@ class DlnaClient(client: OkHttpClient = OkHttpClient()) {
         return parseProtocols(soap(manager, "GetProtocolInfo", emptyMap())["Sink"].orEmpty())
     }
 
+    /** The name under which the receiver takes one of the [offered] types, as some of them go by several. */
     fun chooseFormat(renderer: DlnaRenderer, offered: List<String>): String? {
         val supported = protocols(renderer)
-        return offered.firstOrNull { mime -> supported.any { it.accepts(mime) } }
+        return offered.flatMap { mime -> listOf(mime) + SAME_FORMAT.firstOrNull { mime in it }.orEmpty() }
+            .firstOrNull { mime -> supported.any { it.accepts(mime) } }
     }
 
     fun setUri(renderer: DlnaRenderer, uri: String, title: String, mimeType: String, durationMillis: Long = 0) {
@@ -195,6 +197,13 @@ class DlnaClient(client: OkHttpClient = OkHttpClient()) {
     companion object {
         private const val MAX_XML_BYTES = 262_144
         private const val MAX_XML_DEPTH = 32
+        private val SAME_FORMAT = listOf(
+            listOf("audio/wav", "audio/x-wav", "audio/vnd.wave"),
+            listOf("audio/mpeg", "audio/mp3", "audio/x-mp3"),
+            listOf("audio/flac", "audio/x-flac"),
+            listOf("audio/mp4", "audio/m4a", "audio/x-m4a"),
+            listOf("audio/ogg", "audio/x-ogg"),
+        )
 
         fun parseProtocols(value: String): List<DlnaProtocol> = value.split(',').take(256).mapNotNull { item ->
             val parts = item.trim().split(':', limit = 4)

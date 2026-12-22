@@ -99,6 +99,24 @@ class DlnaClientTest {
         }
     }
 
+    @Test fun aFormatIsOfferedUnderTheNameTheReceiverKnowsItBy() {
+        BoundedHttpServer(handler = { request ->
+            val action = request.headers["soapaction"].orEmpty().substringAfter('#').trimEnd('"')
+            HttpResponse(200, body = soapResponse(action,
+                "<Sink>http-get:*:audio/x-m4a:*,http-get:*:audio/x-flac:*,http-get:*:audio/x-wav:*</Sink>").toByteArray())
+        }).use { server ->
+            server.start(loopback)
+            val renderer = DlnaClient.parseDescription("http://127.0.0.1:${server.port}/device.xml", descriptor())
+            fun chosen(vararg types: String) = DlnaClient().chooseFormat(renderer, types.toList())
+            assertEquals("audio/x-m4a", chosen("audio/mp4"))
+            assertEquals("audio/x-flac", chosen("audio/flac"))
+            assertEquals("audio/x-wav", chosen("audio/wav"))
+            assertEquals("audio/x-flac", chosen("audio/x-flac"))
+            assertEquals("the first one offered goes first", "audio/x-flac", chosen("audio/flac", "audio/mp4"))
+            assertNull("another format is never passed off as one of them", chosen("audio/ogg", "audio/aac"))
+        }
+    }
+
     @Test fun soapFaultsHideReceiverTextAndCredentialsNeverEnterUriCommands() {
         BoundedHttpServer(handler = {
             HttpResponse(500, body = "<error><errorCode>701</errorCode><errorDescription>secret source address</errorDescription></error>".toByteArray())

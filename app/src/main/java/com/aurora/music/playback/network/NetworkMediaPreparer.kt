@@ -101,6 +101,7 @@ internal class NetworkMediaPreparer(
 
     private suspend fun convert(item: MediaItem, receiver: NetworkReceiver, processed: Boolean): Prepared {
         val extras = item.mediaMetadata.extras
+        val durationMs = (extras?.getInt("aurora.durationSec") ?: 0) * 1000L
         val original = !processed || receiver.kind == "Aurora"
         val clip = CueClip.of(item.localConfiguration?.uri.toString())
         val summary = when {
@@ -109,9 +110,11 @@ internal class NetworkMediaPreparer(
             clip == null -> DirectNetworkPreparer.SUMMARY
             else -> "Part of an album file as WAV. Aurora DSP is bypassed."
         }
-        if (original && clip == null) {
+        val form = sharedForm(processed = !original, part = clip != null, durationMs)
+            ?: throw NetworkRenderingException("Processed audio exceeds the 512 MB limit.")
+        if (form == SharedForm.FILE) {
             val direct = DirectNetworkPreparer.prepare(context, item, dataSource)
-            return Prepared(direct.file, direct.mimeType, direct.durationMs, summary)
+            return Prepared(direct.file, direct.mimeType, direct.durationMs.takeIf { it > 0 } ?: durationMs, summary)
         }
         val settings = processingSettings.first()
         val snapshot = if (original) ProcessedNetworkRenderer.drySnapshot else snapshotOf(settings)

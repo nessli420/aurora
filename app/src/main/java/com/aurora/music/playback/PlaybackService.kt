@@ -636,7 +636,8 @@ class PlaybackService : MediaLibraryService() {
                 detail = "Network output uses a processing snapshot per track."))
             val remote = networkPlayer!!
             val sending = remote.receiver.kind != "Aurora"
-            val original = networkOriginalStream
+            // a very long song goes out as it is, whatever was chosen
+            val original = networkOriginalStream || remote.processingDescription == com.aurora.music.playback.network.audio.DirectNetworkPreparer.SUMMARY
             container.signalPath.value = SignalPath(active = active.currentMediaItem != null,
                 output = "${remote.receiver.kind} · ${remote.receiver.name}", preservation = if (original) com.aurora.music.data.Preservation.UNKNOWN else com.aurora.music.data.Preservation.MODIFIED,
                 note = container.networkOutput.state.value.error ?: if (!sending) "Receiver owns DSP and audio output." else if (original) "Direct Cast; Aurora DSP is bypassed." else "Processed audio; receiver output is unmeasured.",
