@@ -35,6 +35,7 @@ class HistoryPagesTest {
         fun clock(hour: Int, minute: Int, locale: Locale) = clockText(hour, minute, locale).replace('\u202f', ' ').replace('\u00a0', ' ')
         assertEquals(listOf("00:00", "18:00", "23:59"), listOf(clock(0, 0, Locale.GERMANY), clock(18, 0, Locale.GERMANY), clock(23, 59, Locale.GERMANY)))
         assertEquals(listOf("12 AM", "6 PM", "11:59 PM"), listOf(clock(0, 0, Locale.US), clock(18, 0, Locale.US), clock(23, 59, Locale.US)))
+        assertEquals("오후 6:00", clock(18, 0, Locale.KOREA))
         val december = LocalDate.of(2025, 12, 1)
         assertEquals("Dec 1, 2025", dayText(december, Locale.US))
         assertEquals("01.12.2025", dayText(december, Locale.GERMANY))

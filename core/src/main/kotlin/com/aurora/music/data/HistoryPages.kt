@@ -38,7 +38,8 @@ fun monthText(date: LocalDate, locale: Locale = Locale.getDefault()): String = d
 // follows the language and on a phone also its 24-hour setting; a full hour on a 12-hour clock goes without the minutes
 fun clockText(hour: Int, minute: Int = 0, locale: Locale = Locale.getDefault()): String {
     val format = DateFormat.getTimeInstance(DateFormat.SHORT, locale)
-    if (minute == 0 && format is SimpleDateFormat && 'a' in format.toPattern()) format.applyPattern(format.toPattern().replace(":mm", ""))
+    // korean and chinese name the half of the day first, and a bare number after it is no time of day
+    if (minute == 0 && format is SimpleDateFormat && format.toPattern().endsWith('a')) format.applyPattern(format.toPattern().replace(":mm", ""))
     format.timeZone = TimeZone.getTimeZone("UTC")
     return format.format(Date((hour * 60L + minute) * 60_000))
 }
