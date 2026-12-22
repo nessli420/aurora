@@ -52,6 +52,9 @@ class SonicEngine(
         }
         return w.songs.await().also { if (it.isEmpty()) synchronized(this) { if (walk?.get() === w) walk = null } }
     }
+    // the index also knows songs an earlier version measured, which come up once more
+    private fun analysed(song: Song, owner: String) = store.has(song.id, owner) && analyzer.has(owner, song)
+
     // a song that could not be read lately waits until the listener starts the scan
     fun scan(automatic: Boolean = false) {
         if (job?.isActive == true) return
@@ -68,7 +71,7 @@ class SonicEngine(
                 }
                 val failures = store.failures(owner)
                 val unreadable = if (automatic) failures.recent() else emptySet()
-                val todo = all.filter { it.id !in unreadable && !store.has(it.id, owner) }
+                val todo = all.filter { it.id !in unreadable && !analysed(it, owner) }
                 _progress.value = Progress(true, total = todo.size)
                 for ((i, song) in todo.withIndex()) {
                     kotlinx.coroutines.currentCoroutineContext().ensureActive()
@@ -94,7 +97,7 @@ class SonicEngine(
 
         var seedVec = store.get(seed.id)
         if (seedVec == null) {
-            seedVec = analyzer.analyze(account(), seed) { }.sonic.toFloatArray()
+            seedVec = analyzer.known(account(), seed) { }.sonic.toFloatArray()
         }
 
         val vectors = store.snapshot().filterKeys { it in byId }
@@ -183,7 +186,7 @@ class SonicEngine(
         val byId = (listOf(seed) + pool).associateBy { it.id }
         var seedVec = store.get(seed.id)
         if (seedVec == null) {
-            seedVec = analyzer.analyze(account(), seed) { }.sonic.toFloatArray()
+            seedVec = analyzer.known(account(), seed) { }.sonic.toFloatArray()
         }
         // the set starts with the seed, also when it is not in the library
         val vectors = store.snapshot().filterKeys { it in byId } + (seed.id to seedVec)

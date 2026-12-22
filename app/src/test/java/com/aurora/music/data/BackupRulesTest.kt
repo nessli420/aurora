@@ -15,7 +15,7 @@ class BackupRulesTest {
 
     // android drops the whole backup, settings and playlists too, once it is over 25 MB
     @Test fun songsAndModelsStayOutOfTheCloudBackup() {
-        val large = setOf("downloads", "separation-models", "sonic-analysis-v3", "sonic-index-v3", "sonic-index-v4", "extension-index", "ai-dj-model", "ai-dj-voice", "ai-dj-speaker")
+        val large = setOf("downloads", "separation-models", "sonic-analysis-v3", "sonic-analysis-v4", "sonic-index-v3", "sonic-index-v4", "extension-index", "ai-dj-model", "ai-dj-voice", "ai-dj-speaker")
         assertTrue(rules("backup_rules.xml", "full-backup-content").containsAll(large))
         assertTrue(rules("data_extraction_rules.xml", "cloud-backup").containsAll(large))
         // what a listener made is what the backup is for

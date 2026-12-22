@@ -68,8 +68,8 @@ class SonicEngine(
         val battery = c.getSystemService(BatteryManager::class.java) ?: return false
         return !battery.isCharging && battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) in 0..15
     }
-    // tracks of a cue sheet were once measured as their whole album, only an analysis of their own counts
-    private fun analysed(song: Song, owner: String) = store.has(song.id, owner) && (CueClip.of(song.streamUrl) == null || analyzer.has(owner, song))
+    // the index also knows songs an earlier version measured, which come up once more
+    private fun analysed(song: Song, owner: String) = store.has(song.id, owner) && analyzer.has(owner, song)
 
     // a song that could not be read lately waits until the listener starts the scan
     fun scan(automatic: Boolean = false) {
@@ -124,7 +124,7 @@ class SonicEngine(
 
         var seedVec = store.get(seed.id)
         if (seedVec == null) {
-            seedVec = analyzer.analyze(account(), seed) { }.sonic.toFloatArray()
+            seedVec = analyzer.known(account(), seed) { }.sonic.toFloatArray()
         }
 
         val vectors = store.snapshot().filterKeys { it in byId }
@@ -213,7 +213,7 @@ class SonicEngine(
         val byId = (listOf(seed) + pool).associateBy { it.id }
         var seedVec = store.get(seed.id)
         if (seedVec == null) {
-            seedVec = analyzer.analyze(account(), seed) { }.sonic.toFloatArray()
+            seedVec = analyzer.known(account(), seed) { }.sonic.toFloatArray()
         }
         // the set starts with the seed, also when it is not in the library
         val vectors = store.snapshot().filterKeys { it in byId } + (seed.id to seedVec)

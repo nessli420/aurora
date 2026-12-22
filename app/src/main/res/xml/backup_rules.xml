@@ -8,6 +8,7 @@
     <exclude domain="file" path="downloads/" />
     <exclude domain="file" path="separation-models/" />
     <exclude domain="file" path="sonic-analysis-v3/" />
+    <exclude domain="file" path="sonic-analysis-v4/" />
     <exclude domain="file" path="sonic-index-v3/" />
     <exclude domain="file" path="sonic-index-v4/" />
     <exclude domain="file" path="extension-index/" />

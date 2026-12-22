@@ -158,7 +158,7 @@ class MixViewModel(private val container: DesktopContainer) : ViewModel() {
             currentCoroutineContext().ensureActive()
             _state.update { it.copy(buildLabel = song.title) }
             try {
-                val analysis = container.mixAnalyzer.analyze(owner, song) { progress ->
+                val analysis = container.mixAnalyzer.known(owner, song) { progress ->
                     _state.update { it.copy(analysisProgress = progress) }
                 }
                 _state.update { it.copy(analyses = it.analyses + (song.id to analysis)) }

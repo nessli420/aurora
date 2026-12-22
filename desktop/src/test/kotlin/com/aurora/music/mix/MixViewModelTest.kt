@@ -2,6 +2,7 @@ package com.aurora.music.mix
 
 import androidx.lifecycle.viewModelScope
 import com.aurora.music.data.Session
+import com.aurora.music.data.accountKey
 import com.aurora.music.desktop.DesktopContainer
 import com.aurora.music.desktop.audio.eventually
 import com.aurora.music.desktop.closeAndJoin
@@ -36,11 +37,13 @@ class MixViewModelTest {
     private val answer = CountDownLatch(1)
     private val waiting = AtomicInteger()
     private val mostAtOnce = AtomicInteger()
+    private val streamed = AtomicInteger()
     private val server = MockWebServer().apply {
         dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 val id = request.requestUrl?.takeIf { it.encodedPath == "/rest/getSong.view" }?.queryParameter("id")
-                    ?: return MockResponse().setResponseCode(404)
+                if (request.path.orEmpty().startsWith("/rest/stream.view")) streamed.incrementAndGet()
+                if (id == null) return MockResponse().setResponseCode(404)
                 val now = waiting.incrementAndGet()
                 mostAtOnce.updateAndGet { maxOf(it, now) }
                 if (id.startsWith("slow")) answer.await(20, TimeUnit.SECONDS) else Thread.sleep(60)
@@ -102,6 +105,23 @@ class MixViewModelTest {
         assertEquals(listOf("mine"), state.project.clips.map { it.song.id })
         assertTrue(state.canUndo)
         assertNull(state.message)
+    }
+
+    @Test fun songsMeasuredByAnEarlierVersionAreMixedWithoutReadingThemAgain() {
+        val account = runBlocking { container.settingsStore.session.first()!!.accountKey() }
+        val songs = listOf("a" to 120f, "b" to 125f, "new" to null).map { (id, bpm) ->
+            Song(id, "Song $id", "", "", "", 40, streamUrl = server.url("/rest/stream.view?id=$id").toString())
+                .also { if (bpm != null) measuredBy410(File(temp.root, "Local"), account, it, bpm) }
+        }
+        fun mixed(songs: List<Song>) {
+            edt { model.newMix(); songs.forEach { model.add(it) }; model.dismissMessage(); model.autoMix() }
+            eventually(20_000) { !state.building && state.message != null }
+        }
+        mixed(songs.take(2))
+        assertEquals(0, streamed.get())
+        assertEquals(120f / 125f, state.project.clips[1].speed, 0.001f)
+        mixed(songs)
+        assertTrue("one that nothing is known of is read", streamed.get() > 0)
     }
 
     @Test fun theSongsOfAMixAreLookedUpAFewAtATimeAndKeepTheirOrder() {

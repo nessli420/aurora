@@ -28,37 +28,47 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.abs
 import kotlin.math.log10
 import kotlin.math.max
-import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /** Reads a playable source into bounded waveform/energy bins. No library download or retained audio. */
 class MixAnalyzer(root: File, private val resolve: (Song) -> ResolvedStream,
     private val onAnalyzed: (String, String, FloatArray) -> Unit = { _, _, _ -> }) {
     // durable, account-scoped fingerprints are shared by sonic discovery and automatic mixes
-    private val directory = File(root, "sonic-analysis-v3").apply { mkdirs() }
+    private val directory = File(root, "sonic-analysis-v4").apply { mkdirs() }
+    // up to 4.1.0 many songs were taken for a little too fast or half as fast; that serves until they are measured again
+    private val earlier = File(root, "sonic-analysis-v3")
     private val lock = Mutex() // one decoder/network analysis at a time, leaving playback resources free
     private val foreground = AtomicInteger()
     private class Yielded : Exception()
-    private fun file(account: String, song: Song) = File(directory,
+    private fun file(account: String, song: Song, folder: File = directory) = File(folder,
         java.security.MessageDigest.getInstance("SHA-256").digest("$account|${song.id}|${song.durationSec}".toByteArray())
             .joinToString("") { "%02x".format(it) } + ".json")
 
-    suspend fun cached(account: String, song: Song): MixAnalysis? = withContext(Dispatchers.IO) { read(file(account, song)) }
-    fun bytes(): Long = directory.diskBytes()
-    fun clear() { directory.listFiles()?.forEach { it.delete() } }
+    /** What is known of a song so far, also from an earlier version. */
+    suspend fun cached(account: String, song: Song): MixAnalysis? = withContext(Dispatchers.IO) {
+        read(file(account, song)) ?: read(file(account, song, earlier))
+    }
+    /** What a mix or a radio is made from. Only a song nothing is known of is measured for it, the others wait for the next scan. */
+    suspend fun known(account: String, song: Song, onProgress: (Float) -> Unit): MixAnalysis =
+        cached(account, song) ?: analyze(account, song, onProgress = onProgress)
+    /** Whether the song has been measured by this version. */
+    fun has(account: String, song: Song) = file(account, song).isFile
+    fun bytes(): Long = directory.diskBytes() + earlier.diskBytes()
+    fun clear() { directory.listFiles()?.forEach { it.delete() }; earlier.deleteRecursively() }
 
     private fun read(f: File): MixAnalysis? = runCatching {
         val json = JsonParser.parseString(f.readText()).asJsonObject
         val peaks = json.getAsJsonArray("peaks")
+        val beatOffset = json.get("beatOffset")?.asFloat ?: 0f
         MixAnalysis(FloatArray(peaks.size()) { peaks[it].asFloat }.asList(), json.get("seconds").asFloat, json.get("bpm").asFloat,
             json.get("confidence").asFloat, json.get("rms").asFloat, json.getAsJsonArray("sonic").map { it.asFloat },
-            beatOffset = json.get("beatOffset")?.asFloat ?: 0f, audibleStart = json.get("audibleStart")?.asFloat ?: 0f,
-            audibleEnd = json.get("audibleEnd").asFloat)
+            beatOffset = beatOffset, audibleStart = json.get("audibleStart")?.asFloat ?: 0f,
+            audibleEnd = json.get("audibleEnd").asFloat, lastBeat = json.get("lastBeat")?.asFloat ?: beatOffset)
     }.getOrNull()
 
     // only the scan passes its low-priority dispatcher, and its track gives way to any other caller
     suspend fun analyze(account: String, song: Song, background: CoroutineDispatcher? = null, onProgress: (Float) -> Unit): MixAnalysis {
-        cached(account, song)?.let { onAnalyzed(account, song.id, it.sonic.toFloatArray()); return it }
+        withContext(Dispatchers.IO) { read(file(account, song)) }?.let { onAnalyzed(account, song.id, it.sonic.toFloatArray()); return it }
         if (background == null) foreground.incrementAndGet()
         try { return decode(account, song, background, onProgress) }
         catch (_: Yielded) {
@@ -79,7 +89,6 @@ class MixAnalyzer(root: File, private val resolve: (Song) -> ResolvedStream,
             fun failure(e: Exception) = if (background != null && opens(stream)) UnusableAudio(e.message.orEmpty()) else e
             val interrupt = AtomicBoolean()
             val deadline = System.currentTimeMillis() + 180_000
-            val binSeconds = 0.02f
             val maxBins = 180_000 // bounded: one hour; longer tracks can still be mixed manually
             val peaks = ArrayList<Float>()
             val energy = ArrayList<Float>()
@@ -94,6 +103,8 @@ class MixAnalyzer(root: File, private val resolve: (Song) -> ResolvedStream,
             val decoder = try { FfmpegDecoder.open(stream.url, HttpOptions(stream.headers, stream.userAgent), interrupt) }
                 catch (e: Exception) { throw failure(e) }
             val sr = decoder.info.sampleRate.coerceAtLeast(1)
+            val slice = (sr * 0.02f).toInt().coerceAtLeast(1)
+            val sliceSec = slice.toDouble() / sr
             val sonicSamples = FloatArray(sr * 30)
             var sonicCount = 0
             try {
@@ -111,7 +122,7 @@ class MixAnalyzer(root: File, private val resolve: (Song) -> ResolvedStream,
                         if (sonicCount < sonicSamples.size) sonicSamples[sonicCount++] = (left + right) / 2f
                         binSquare += frameSquare; square += frameSquare; samples++
                         frames++; binFrames++
-                        if (binFrames >= (sr * binSeconds).toInt().coerceAtLeast(1)) {
+                        if (binFrames >= slice) {
                             peaks.add(binPeak); energy.add(sqrt(binSquare / binFrames).toFloat())
                             binFrames = 0; binPeak = 0f; binSquare = 0.0
                         }
@@ -128,30 +139,27 @@ class MixAnalyzer(root: File, private val resolve: (Song) -> ResolvedStream,
             if (!complete) throw failure(IllegalStateException("Analysis could not finish this stream. Retry on a stable connection; manual mixing is available."))
             if (samples <= sr) throw failure(IllegalStateException("Not enough decodable audio to analyze."))
             if (binFrames > 0) { peaks.add(binPeak); energy.add(sqrt(binSquare / binFrames).toFloat()) }
-            val (bpm, confidence) = estimateTempo(energy)
+            val tempo = TempoMeter.measure(energy, sliceSec)
             val sonic = com.aurora.music.data.SonicFeatures.analyzeSamples(sonicSamples, sonicCount, sr) { !job.isActive }
                 ?: error("Not enough audio for Sonic discovery.")
-            if (bpm > 0) sonic[sonic.lastIndex] = ((bpm - 60) / 120).coerceIn(0f, 1f)
+            if (tempo.bpm > 0) sonic[sonic.lastIndex] = ((tempo.bpm - 60) / 120).coerceIn(0f, 1f)
             val threshold = max(0.001f, (energy.maxOrNull() ?: 0f) * 0.015f)
-            val firstAudible = energy.indexOfFirst { it > threshold }.coerceAtLeast(0) * binSeconds
-            val lastAudible = ((energy.indexOfLast { it > threshold } + 1).coerceAtLeast(1) * binSeconds).coerceAtMost(frames.toFloat() / sr)
-            val periodBins = if (bpm > 0) (3000 / bpm).roundToInt().coerceAtLeast(1) else 1
-            val phases = FloatArray(periodBins)
-            for (i in 1 until energy.size) phases[i % periodBins] += max(0f, energy[i] - energy[i - 1])
-            val beatOffset = (phases.indices.maxByOrNull { phases[it] } ?: 0) * binSeconds
+            val firstAudible = (energy.indexOfFirst { it > threshold }.coerceAtLeast(0) * sliceSec).toFloat()
+            val lastAudible = ((energy.indexOfLast { it > threshold } + 1).coerceAtLeast(1) * sliceSec).toFloat().coerceAtMost(frames.toFloat() / sr)
             // persisted at 10 waveform points a second, keeping transient peaks across channels
             val waveform = FloatArray((peaks.size + 4) / 5) { c -> (c * 5 until minOf(peaks.size, c * 5 + 5)).maxOf { peaks[it] } }.asList()
-            val result = MixAnalysis(waveform, frames.toFloat() / sr, bpm, confidence,
+            val result = MixAnalysis(waveform, frames.toFloat() / sr, tempo.bpm, tempo.confidence,
                 (20 * log10(sqrt(square / samples).coerceAtLeast(1e-8))).toFloat(), sonic.toList(),
-                beatOffset = beatOffset, audibleStart = firstAudible, audibleEnd = lastAudible)
+                beatOffset = tempo.firstBeat, audibleStart = firstAudible, audibleEnd = lastAudible, lastBeat = tempo.lastBeat)
             fun array(values: List<Float>) = JsonArray().apply { values.forEach { add(it) } }
             val json = JsonObject().apply {
-                add("peaks", array(waveform)); addProperty("seconds", result.seconds); addProperty("bpm", bpm)
-                addProperty("confidence", confidence); addProperty("rms", result.rmsDb); add("sonic", array(result.sonic))
-                addProperty("beatOffset", beatOffset)
+                add("peaks", array(waveform)); addProperty("seconds", result.seconds); addProperty("bpm", result.bpm)
+                addProperty("confidence", result.confidence); addProperty("rms", result.rmsDb); add("sonic", array(result.sonic))
+                addProperty("beatOffset", result.beatOffset); addProperty("lastBeat", result.lastBeat)
                 addProperty("audibleStart", firstAudible); addProperty("audibleEnd", lastAudible)
             }
             persistBackupFileAtomically(cache, json.toString().toByteArray())
+            file(account, song, earlier).delete()
             onAnalyzed(account, song.id, sonic)
             onProgress(1f)
             result
@@ -163,21 +171,5 @@ class MixAnalyzer(root: File, private val resolve: (Song) -> ResolvedStream,
         val source = CueClip.source(stream.url)
         return if (source.startsWith("http")) streamAnswers(source, stream.headers + listOfNotNull(stream.userAgent?.let { "User-Agent" to it }))
             else File(localPath(source)).canRead()
-    }
-
-    private fun estimateTempo(energy: List<Float>): Pair<Float, Float> {
-        if (energy.size < 500) return 0f to 0f
-        val onset = FloatArray(energy.size) { i -> if (i == 0) 0f else max(0f, energy[i] - energy[i - 1]) }
-        var best = 0.0; var bestLag = 0
-        // 50 hz onset envelope: autocorrelation is an estimate, not a beat-grid guarantee
-        for (lag in 17..50) {
-            var dot = 0.0; var a = 0.0; var b = 0.0
-            for (i in lag until onset.size) {
-                dot += onset[i] * onset[i - lag]; a += onset[i] * onset[i]; b += onset[i - lag] * onset[i - lag]
-            }
-            val score = dot / sqrt(a * b).coerceAtLeast(1e-12)
-            if (score > best) { best = score; bestLag = lag }
-        }
-        return if (bestLag == 0 || best < 0.08) 0f to best.toFloat() else (3000f / bestLag) to best.toFloat().coerceIn(0f, 1f)
     }
 }
