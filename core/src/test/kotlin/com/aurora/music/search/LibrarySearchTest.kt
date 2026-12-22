@@ -76,7 +76,9 @@ class LibrarySearchTest {
     @Volatile private var copies = emptyMap<String, String>()
     private val repository by lazy {
         MusicRepository({ source }, DownloadManager(folder.newFolder(), { "file://$it" }, { null }), offlineProvider = { offline },
-            localPlaybackCopy = { song -> copies[song.id]?.let { song.copy(streamUrl = it, bitrateKbps = 128) } })
+            localPlaybackCopy = { song ->
+                (copies[song.id] ?: copies["${song.playbackSource?.providerId}/${song.id}"])?.let { song.copy(streamUrl = it, bitrateKbps = 128) }
+            })
     }
     private val search by lazy {
         LibrarySearch(repository, SavedLyrics(folder.newFile()), { GeniusClient() }, CoroutineScope(job + Dispatchers.Default), maxBitrate = { limit }, clock = { now })
@@ -219,6 +221,17 @@ class LibrarySearchTest {
         assertEquals("saved?limit=96", search.current(SearchResults(listOf(saved))).songs.single().streamUrl.substringAfterLast('/'))
         offline = true
         assertEquals("file:///saved", search.current(SearchResults(listOf(saved))).songs.single().streamUrl)
+    }
+
+    @Test fun aSongTakesTheDownloadOfItsOwnServerOnly() = runBlocking {
+        val other = Server("other")
+        server.songs = listOf(song("1")); server.albums = emptyList()
+        other.songs = listOf(song("1").copy(title = "Something Else")); other.albums = emptyList()
+        source = MergedBackend(listOf(server, other), server.session)
+        val held = search.index()
+        copies = mapOf("${other.playbackSourceIdentity(song("1")).providerId}/1" to "file:///else")
+        assertEquals(mapOf("Song 1" to "https://home.invalid/1?raw", "Something Else" to "file:///else"),
+            search.current(SearchResults(held.songs)).songs.associate { it.title to it.streamUrl })
     }
 
     private companion object {

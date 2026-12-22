@@ -833,7 +833,9 @@ class MusicRepository(
         val address = source.streamUrl(song.id, maxBitrate, original)
         // files and catalogues have only the one
         if (!address.startsWith("http")) return song
-        val streamed = song.copy(streamUrl = address, playbackSource = null)
+        val found = song.copy(streamUrl = address, playbackSource = null)
+        // with its own server, as another one can have a download of a different song under the same id
+        val streamed = found.copy(playbackSource = source.playbackSourceIdentity(found))
         val now = localPlaybackCopy(streamed.copy(id = stripMergeNamespace(song.id))) ?: streamed
         return if (now.streamUrl == song.streamUrl) song else now.copy(id = song.id, playbackSource = identity(now.copy(id = song.id), source))
     }
