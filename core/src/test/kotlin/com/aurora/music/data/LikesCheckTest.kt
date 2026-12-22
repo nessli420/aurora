@@ -30,11 +30,13 @@ class LikesCheckTest {
         override val signedIn = true
         @Volatile var asked = 0
         @Volatile var gate: CompletableDeferred<Unit>? = null
+        @Volatile var down = false
         override suspend fun starredIds() = emptySet<String>()
         override suspend fun starredSongs() = emptyList<Song>()
         override suspend fun likedSongIds(ids: List<String>): Set<String> {
             asked++
             gate?.await()
+            if (down) throw java.io.IOException("down")
             return ids.filterTo(HashSet()) { it == "b" }
         }
     }
@@ -67,6 +69,20 @@ class LikesCheckTest {
         likes.reset()
         likes.checkList(songs)
         until { source.asked == 2 }
+    }
+
+    @Test fun aListIsAskedAboutAgainAfterAFailure() = runBlocking(dispatcher) {
+        val errors = mutableListOf<String>()
+        val reporting = ReportingMediaBackend(source, errors::add)
+        val likes = Likes(scope, MusicRepository({ reporting }, DownloadManager(dir, { "file://$it" }, { null }), mapping = EmptyCoroutineContext)) { _, _ -> }
+        val songs = listOf(song("a"), song("b"))
+        source.down = true
+        likes.checkList(songs)
+        until { errors.size == 1 }
+        delay(50)
+        source.down = false
+        likes.checkList(songs)
+        until { "b" in likes.likedIds.value }
     }
 
     @Test fun anAnswerFromBeforeAnAccountChangeIsDropped() = runBlocking(dispatcher) {

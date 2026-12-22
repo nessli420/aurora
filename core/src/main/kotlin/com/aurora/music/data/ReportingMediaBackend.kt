@@ -5,12 +5,15 @@ import kotlinx.coroutines.CancellationException
 
 /** Screens can finish loading after a provider failure while still displaying its error. */
 class ReportingMediaBackend(private val source: MediaBackend, private val onError: (String) -> Unit) : MediaBackend by source {
-    private suspend fun <T> attempt(fallback: T, block: suspend () -> T): T = try { block() }
+    private suspend fun <T> attempt(fallback: T, block: suspend () -> T): T = try { reported(block) }
+        catch (e: CancellationException) { throw e }
+        catch (_: Exception) { fallback }
+    private suspend fun <T> reported(block: suspend () -> T): T = try { block() }
         catch (e: CancellationException) { throw e }
         catch (e: Exception) {
             onError(if (e is MediaAccountExpiredException) "${source.session.typeLabel} needs you to reconnect in Settings → Accounts."
                 else "${source.session.typeLabel} could not complete this request. Please try again.")
-            fallback
+            throw e
         }
     override suspend fun ping() = attempt(false) { source.ping() }
     override suspend fun home() = source.home()
@@ -22,8 +25,9 @@ class ReportingMediaBackend(private val source: MediaBackend, private val onErro
     override suspend fun songsPage(offset: Int, count: Int) = attempt(emptyList()) { source.songsPage(offset, count) }
     override suspend fun starredSongs() = attempt(emptyList()) { source.starredSongs() }
     override suspend fun starredCount() = attempt(0) { source.starredCount() }
-    override suspend fun starredIds() = attempt(emptySet()) { source.starredIds() }
-    override suspend fun likedSongIds(ids: List<String>) = attempt(emptySet()) { source.likedSongIds(ids) }
+    // an empty answer would read as nothing liked, so the failure goes on and the hearts known before stay
+    override suspend fun starredIds() = reported { source.starredIds() }
+    override suspend fun likedSongIds(ids: List<String>) = reported { source.likedSongIds(ids) }
     override suspend fun songFor(id: String) = attempt<Song?>(null) { source.songFor(id) }
     override suspend fun search(query: String) = attempt(SearchResults()) { source.search(query) }
     override suspend fun radio(seedId: String) = attempt(emptyList()) { source.radio(seedId) }

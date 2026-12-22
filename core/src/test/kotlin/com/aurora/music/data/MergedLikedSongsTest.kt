@@ -32,7 +32,7 @@ class MergedLikedSongsTest {
         override suspend fun allSongs() = liked
         override suspend fun starredSongs(): List<Song> { answers(); return liked }
         override suspend fun starredCount() = liked.size
-        override suspend fun starredIds() = liked.map { it.id }.toSet() + extraIds
+        override suspend fun starredIds() = if (down) throw java.io.IOException("down") else liked.map { it.id }.toSet() + extraIds
         override suspend fun likedSongIds(ids: List<String>): Set<String> = if (down) throw java.io.IOException("down") else ids.filter { id -> liked.any { it.id == id } }.toSet()
         override suspend fun songFor(id: String) = liked.firstOrNull { it.id == id }
         override suspend fun search(query: String) = SearchResults()
@@ -89,6 +89,19 @@ class MergedLikedSongsTest {
         assertEquals(setOf(upIds[0]), partial?.liked)
         assertEquals(setOf(downId), partial?.unanswered)
         assertEquals(setOf(upIds[0]), merged.likedSongIds(upIds))
+    }
+
+    @Test fun aSourceThatCannotListItsLikesIsNamedAndKeepsItsSongs() = runBlocking {
+        val up = source("up", listOf(song("1", "One", "Tester", 200)), extra = setOf("album-1"))
+        val down = source("down", listOf(song("x", "Two", "Tester", 200)), down = true)
+        val merged = MergedBackend(listOf(up, down), up.session)
+        fun id(source: MediaBackend, id: String) = "${mergeNamespace(source.session)}$MERGE_NAMESPACE_SEP$id"
+        val silent = runCatching { merged.starredIds() }.exceptionOrNull() as SilentSources
+        assertEquals(setOf(id(up, "1"), id(up, "album-1")), silent.likedIds)
+        assertTrue(silent.covers(id(down, "x")))
+        assertTrue(!silent.covers(id(up, "1")) && !silent.covers("x"))
+        // not put aside as unreachable: it can still answer everything else
+        assertEquals(setOf(id(up, "1"), id(down, "x")), merged.allSongs().map { it.id }.toSet())
     }
 
     @Test fun likedCountMatchesTheMergedSongListNotEveryStarredId() = runBlocking {

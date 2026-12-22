@@ -193,4 +193,22 @@ class ServerLibraryRequestsTest {
         }
     }
 
+    @Test fun aServerThatFailsToListItsFavouritesDoesNotReportNone() = runBlocking {
+        MockWebServer().use { server ->
+            server.answer { MockResponse().setResponseCode(503) }
+            for (source in listOf(subsonic(server), jellyfin(server))) {
+                assertTrue(runCatching { source.starredIds() }.isFailure)
+                assertTrue(runCatching { source.followedArtists() }.isFailure)
+            }
+        }
+        MockWebServer().use { server ->
+            server.answer { json("""{"subsonic-response":{"status":"failed","error":{"code":40,"message":"Wrong username or password"}}}""") }
+            assertTrue(runCatching { subsonic(server).starredIds() }.isFailure)
+        }
+        MockWebServer().use { server ->
+            server.answer { ok("\"x\":1") }
+            assertTrue("nothing starred at all", subsonic(server).starredIds().isEmpty())
+        }
+    }
+
 }

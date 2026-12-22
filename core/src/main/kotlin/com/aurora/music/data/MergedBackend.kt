@@ -185,8 +185,18 @@ class MergedBackend(
     }
     // the count matches the deduped liked list; a single-source view asks its source directly
     override suspend fun starredCount(): Int = sources.singleOrNull()?.starredCount() ?: starredSongs().size
-    override suspend fun starredIds(): Set<String> =
-        sources.indices.zip(router.fanOut(router::likedTimeout, "likedIds") { it.starredIds().toList() }).flatMap { (i, ids) -> ids.map { router.wrapId(i, it) } }.toSet()
+    override suspend fun starredIds(): Set<String> {
+        val answers = askEach("likedIds") { it.starredIds() }
+        val ids = answers.flatMapIndexed { i, ids -> ids.orEmpty().map { router.wrapId(i, it) } }.toSet()
+        if (null in answers) throw SilentSources(silent(answers), likedIds = ids)
+        return ids
+    }
+
+    // null for a source that failed, so it doesn't pass for an account without likes. it isn't put aside as dead either:
+    // a server can lack this one request and answer all the others
+    private suspend fun <T : Any> askEach(section: String? = null, ask: suspend (MediaBackend) -> T): List<T?> =
+        router.fanOut(router::likedTimeout, section) { source -> listOfNotNull(attempt(null) { ask(source) }) }.map { it.firstOrNull() }
+    private fun silent(answers: List<Any?>): Set<String> = answers.indices.filter { answers[it] == null }.mapTo(HashSet()) { router.namespaces[it] }
 
     override fun catalogueSearched(source: String): ServerType? =
         (if (source == SOUNDCLOUD_LONG_FORM) router.soundcloudIndex else router.searchIndex(source)).takeIf { it >= 0 }?.let { sources[it].session.type }
@@ -352,7 +362,12 @@ class MergedBackend(
 
     // a follow lives on the source the artist's page comes from; every source's follows come back, deduped by the caller
     override suspend fun followsOnServer(artistId: String): Boolean = router.route(artistId) { src, _, oid -> src.followsOnServer(oid) } ?: false
-    override suspend fun followedArtists(): List<Artist> = wrapAll(router.fanOut(router::likedTimeout) { it.followedArtists() }) { a, i -> a.wrap(i) }
+    override suspend fun followedArtists(): List<Artist> {
+        val answers = askEach { it.followedArtists() }
+        val artists = wrapAll(answers.map { it.orEmpty() }) { a, i -> a.wrap(i) }
+        if (null in answers) throw SilentSources(silent(answers), artists = artists)
+        return artists
+    }
     override suspend fun setFollowed(artistId: String, followed: Boolean): Boolean =
         router.route(artistId) { src, _, oid -> src.setFollowed(oid, followed) } ?: false
 
@@ -572,6 +587,12 @@ fun likedSourcesId(picked: Collection<String>, all: Collection<String>): String 
 
 // some sources answered a likes check; the unanswered ids are worth asking again
 class PartialLikes(val liked: Set<String>, val unanswered: Set<String>) : Exception("some sources did not answer")
+
+// the same for everything liked or followed: what the other sources said, and the namespaces of the ones that said nothing
+class SilentSources(private val namespaces: Set<String>, val likedIds: Set<String> = emptySet(), val artists: List<Artist> = emptyList()) :
+    Exception("some sources did not answer") {
+    fun covers(id: String): Boolean = id.substringBefore(MERGE_NAMESPACE_SEP, "") in namespaces
+}
 
 private val MERGE_NAMESPACE_PATTERN = Regex("s[0-9a-f]{64}")
 internal fun likedNamespaces(id: String?): Set<String>? = id?.split(',')?.takeIf { parts -> parts.all(MERGE_NAMESPACE_PATTERN::matches) }?.toSet()

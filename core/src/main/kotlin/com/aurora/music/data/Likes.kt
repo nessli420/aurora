@@ -128,7 +128,9 @@ class Likes(
         if (restart) { starredLoad?.cancel(); ledgerLoad?.cancel() }
         if (starredLoad?.isActive != true) starredLoad = scope.launch {
             val before = edits
-            val fetched = attempt(null) { repository.starredIds() } ?: return@launch
+            val fetched = attempt(null) {
+                try { repository.starredIds() } catch (e: SilentSources) { e.likedIds + serverLikedIds.filter(e::covers) }
+            } ?: return@launch
             // a like toggled mid-fetch makes the fetched set stale
             if (before != edits) return@launch
             serverLikedIds = fetched - inFlight.toSet() + inFlight.filter { it in serverLikedIds }

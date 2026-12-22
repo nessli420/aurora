@@ -36,8 +36,9 @@ class FollowsTest {
         override val session = Session("https://$name.invalid", name, "salt", "token", type, "user-$name")
         override val signedIn = true
         val calls = java.util.Collections.synchronizedList(mutableListOf<String>())
+        @Volatile var down = false
         override suspend fun followsOnServer(artistId: String) = server
-        override suspend fun followedArtists() = followed
+        override suspend fun followedArtists() = if (down) throw java.io.IOException("down") else followed
         override suspend fun setFollowed(artistId: String, followed: Boolean): Boolean {
             calls += "$artistId=$followed"
             return !refuse
@@ -80,6 +81,30 @@ class FollowsTest {
         val (op, vars) = asked.last()
         assertEquals("addToLibrary", op)
         assertEquals("[\"spotify:artist:def\"]", vars.get("libraryItemUris").toString())
+    }
+
+    @Test fun aSpotifyLibraryThatCannotBeReadIsNotAnEmptyOne() = runBlocking {
+        val session = Session(SpotifyWebBackend.SERVER, "Listener", SpotifyWebBackend.WEB_PLAYER, "reference", ServerType.SPOTIFY, "listener")
+        val backend = SpotifyWebBackend(session, object : SpotifyGraphql {
+            override suspend fun query(operation: String, variables: JsonObject): JsonObject = throw java.io.IOException("offline")
+            override suspend fun spclient(path: String, body: JsonObject?): JsonObject = error("unused")
+        }) { it }
+        assertTrue(runCatching { backend.followedArtists() }.isFailure)
+        assertTrue(runCatching { backend.starredIds() }.isFailure)
+        assertTrue("the library page still shows what it has", backend.allArtists().isEmpty() && backend.allAlbums().isEmpty())
+    }
+
+    @Test fun followsOfAServerThatDoesNotAnswerStay() = runBlocking {
+        val navidrome = Source("navidrome", followed = listOf(Artist("n1", "Burial", "", 0)))
+        val jellyfin = Source("jellyfin", ServerType.JELLYFIN, followed = listOf(Artist("j1", "Four Tet", "", 0)))
+        val follows = follows(MergedBackend(listOf(navidrome, jellyfin), navidrome.session), store("down"))
+        follows.on { refresh() }
+        follows.await(follows.ids) { it.size == 2 }
+        navidrome.down = true
+        jellyfin.followed = listOf(Artist("j2", "Caribou", "", 0))
+        follows.on { refresh(restart = true) }
+        val ids = follows.await(follows.ids) { ids -> ids.any { it.endsWith("j2") } }
+        assertEquals(setOf("n1", "j2"), ids.map(::stripMergeNamespace).toSet())
     }
 
     @Test fun youTubeFollowsAreChannelSubscriptionsAndGuestsHaveNone() = runBlocking {

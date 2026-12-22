@@ -146,14 +146,14 @@ class JellyfinBackend(
         client.api.items(uid, mapOf("IncludeItemTypes" to "Audio", "Recursive" to "true", "Filters" to "IsFavorite", "Limit" to "0")).TotalRecordCount
     }.getOrDefault(0)
 
-    override suspend fun starredIds(): Set<String> =
-        items(mapOf("IncludeItemTypes" to "Audio,MusicAlbum,MusicArtist", "Recursive" to "true", "Filters" to "IsFavorite")).map { it.Id }.toSet()
+    // a failure has to throw here and for the artists: an empty answer reads as nothing liked and clears every heart
+    override suspend fun starredIds(): Set<String> = client.api.items(uid, mapOf("IncludeItemTypes" to "Audio,MusicAlbum,MusicArtist",
+        "Recursive" to "true", "Filters" to "IsFavorite", "EnableTotalRecordCount" to "false")).Items.map { it.Id }.toSet()
 
     // a favourite artist is a followed one
     override suspend fun followsOnServer(artistId: String) = true
-    override suspend fun followedArtists(): List<Artist> = runCatching {
-        client.api.artists(mapOf("UserId" to uid, "IsFavorite" to "true", "Recursive" to "true", "SortBy" to "SortName")).Items
-    }.getOrDefault(emptyList()).map { it.toArtist() }
+    override suspend fun followedArtists(): List<Artist> =
+        client.api.artists(mapOf("UserId" to uid, "IsFavorite" to "true", "Recursive" to "true", "SortBy" to "SortName")).Items.map { it.toArtist() }
 
     override suspend fun songFor(id: String): Song? =
         runCatching { client.api.item(uid, id).toSong() }.getOrNull()

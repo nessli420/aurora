@@ -69,7 +69,9 @@ class Follows(
         if (load?.isActive == true) return
         load = scope.launch {
             val before = edits
-            val fetched = attempt(null) { repository.followedArtists() } ?: return@launch
+            val fetched = attempt(null) {
+                try { repository.followedArtists() } catch (e: SilentSources) { e.artists + server.filter { e.covers(it.id) } }
+            } ?: return@launch
             if (before != edits) return@launch
             server = fetched
             publish()

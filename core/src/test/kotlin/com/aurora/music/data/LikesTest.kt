@@ -30,6 +30,7 @@ class LikesTest {
         val liked = liked.toMutableSet()
         val calls = mutableListOf<String>()
         var refuse = false
+        @Volatile var down = false
         override suspend fun ping() = true
         override suspend fun home() = HomeData()
         override suspend fun allAlbums() = emptyList<Album>()
@@ -38,7 +39,10 @@ class LikesTest {
         override suspend fun allSongs() = catalogue
         override suspend fun starredSongs() = catalogue.filter { it.id in liked }
         override suspend fun starredCount() = liked.size
-        override suspend fun starredIds(): Set<String> { gate?.let { calls += "starredIds"; it.await() }; return liked.toSet() }
+        override suspend fun starredIds(): Set<String> {
+            gate?.let { calls += "starredIds"; it.await() }
+            return if (down) throw java.io.IOException("down") else liked.toSet()
+        }
         override suspend fun songFor(id: String) = catalogue.firstOrNull { it.id == id }
         override suspend fun search(query: String) = SearchResults(songs = catalogue.filter { query.contains(it.title, ignoreCase = true) })
         override suspend fun scrobble(id: String) = Unit
@@ -106,6 +110,34 @@ class LikesTest {
         gate.complete(Unit)
         delay(50)
         assertEquals(setOf("n1"), switching.likedIds.value)
+    }
+
+    @Test fun aServerThatDoesNotAnswerKeepsItsHearts() = test {
+        navidrome.liked += "album-n"
+        spotify.liked += "album-s"
+        likes.refresh()
+        until { likes.likedIds.value.containsAll(listOf(idOf(navidrome, "album-n"), idOf(spotify, "album-s"))) }
+        navidrome.down = true
+        spotify.liked -= "album-s"
+        spotify.liked += "album-t"
+        likes.refresh(restart = true)
+        until { idOf(spotify, "album-t") in likes.likedIds.value }
+        assertTrue(idOf(navidrome, "album-n") in likes.likedIds.value)
+        assertFalse(idOf(spotify, "album-s") in likes.likedIds.value)
+    }
+
+    @Test fun oneAccountOnItsOwnKeepsItsHeartsToo() = test {
+        val plex = Account("plex", ServerType.PLEX, emptyList(), listOf("album-p"))
+        val errors = mutableListOf<String>()
+        val reporting = ReportingMediaBackend(plex, errors::add)
+        val alone = Likes(scope, MusicRepository({ reporting }, DownloadManager(dir, { "file://$it" }, { null }))) { _, _ -> }
+        alone.refresh()
+        until { "album-p" in alone.likedIds.value }
+        plex.down = true
+        alone.refresh(restart = true)
+        until { errors.isNotEmpty() }
+        delay(50)
+        assertEquals(setOf("album-p"), alone.likedIds.value)
     }
 
     @Test fun aSongLikedOnAnotherAccountIsLikedEverywhereItShows() = test {

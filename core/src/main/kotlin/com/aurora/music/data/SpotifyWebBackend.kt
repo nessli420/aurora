@@ -99,13 +99,13 @@ class SpotifyWebBackend(
         return out
     }
 
-    override suspend fun allAlbums(): List<Album> =
-        runCatching { library("Albums").mapNotNull { album(it.obj("data"), it.string("_uri")) } }
-            .onFailure { AppLog.d(TAG, "library albums failed: ${it.message}") }.getOrDefault(emptyList())
+    override suspend fun allAlbums(): List<Album> = runCatching { savedAlbums() }
+        .onFailure { AppLog.d(TAG, "library albums failed: ${it.message}") }.getOrDefault(emptyList())
 
-    override suspend fun allArtists(): List<Artist> =
-        runCatching { library("Artists").mapNotNull { artist(it.obj("data"), it.string("_uri")) } }
-            .onFailure { AppLog.d(TAG, "library artists failed: ${it.message}") }.getOrDefault(emptyList())
+    override suspend fun allArtists(): List<Artist> = runCatching { followedArtists() }
+        .onFailure { AppLog.d(TAG, "library artists failed: ${it.message}") }.getOrDefault(emptyList())
+
+    private suspend fun savedAlbums(): List<Album> = library("Albums").mapNotNull { album(it.obj("data"), it.string("_uri")) }
 
     override suspend fun allPlaylists(): List<Playlist> = runCatching {
         withCounts(library("Playlists").mapNotNull { item ->
@@ -211,10 +211,11 @@ class SpotifyWebBackend(
         q("fetchLibraryTracks", "offset" to 0, "limit" to 1).obj("me").obj("library").obj("tracks").int("totalCount")
     }.getOrDefault(0)
 
+    // throws when a request fails, like the followed artists: an empty answer reads as nothing liked and clears the hearts
     override suspend fun starredIds(): Set<String> = coroutineScope {
-        val tracks = async { runCatching { likedPage(0, TRACK_PAGE).songs.map { it.id } }.getOrDefault(emptyList()) }
-        val albums = async { allAlbums().map { it.id } }
-        val artists = async { allArtists().map { it.id } }
+        val tracks = async { likedPage(0, TRACK_PAGE).songs.map { it.id } }
+        val albums = async { savedAlbums().map { it.id } }
+        val artists = async { followedArtists().map { it.id } }
         (tracks.await() + albums.await() + artists.await()).toSet()
     }
 
@@ -445,7 +446,7 @@ class SpotifyWebBackend(
 
     // following an artist is adding it to the library, as the web player does
     override suspend fun followsOnServer(artistId: String) = signedIn
-    override suspend fun followedArtists(): List<Artist> = allArtists()
+    override suspend fun followedArtists(): List<Artist> = library("Artists").mapNotNull { artist(it.obj("data"), it.string("_uri")) }
 
     override suspend fun setStarred(id: String, starred: Boolean, kind: String): Boolean = runCatching {
         when (kind) {

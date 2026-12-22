@@ -5,6 +5,7 @@ import com.aurora.music.data.remote.AlbumDto
 import com.aurora.music.data.remote.ArtistDto
 import com.aurora.music.data.remote.PlaylistDto
 import com.aurora.music.data.remote.SongDto
+import com.aurora.music.data.remote.Starred2Dto
 import com.aurora.music.data.remote.SubsonicEnvelope
 import com.aurora.music.util.TrackMatch
 import kotlin.math.abs
@@ -164,18 +165,20 @@ class SubsonicBackend(
         starred2().response.starred2?.song?.map { it.toModel() }.orEmpty()
     }.getOrDefault(emptyList())
 
+    // throws when the server didn't answer: nothing at all reads as nothing liked and clears every heart
+    private suspend fun starredLibrary(): Starred2Dto {
+        val response = starred2().response
+        check(response.isOk) { "Subsonic starred items failed (${response.error?.code ?: 0})" }
+        return response.starred2 ?: Starred2Dto()
+    }
+
     // a starred artist is a followed one
     override suspend fun followsOnServer(artistId: String) = true
-    override suspend fun followedArtists(): List<Artist> = runCatching {
-        starred2().response.starred2?.artist?.map { it.toModel() }.orEmpty()
-    }.getOrDefault(emptyList())
+    override suspend fun followedArtists(): List<Artist> = starredLibrary().artist.map { it.toModel() }
 
     override suspend fun starredCount(): Int = runCatching { starred2().response.starred2?.song?.size ?: 0 }.getOrDefault(0)
 
-    override suspend fun starredIds(): Set<String> = runCatching {
-        val s = starred2().response.starred2 ?: return emptySet()
-        (s.song.map { it.id } + s.album.map { it.id } + s.artist.map { it.id }).toSet()
-    }.getOrDefault(emptySet())
+    override suspend fun starredIds(): Set<String> = starredLibrary().run { (song.map { it.id } + album.map { it.id } + artist.map { it.id }).toSet() }
 
     override suspend fun songFor(id: String): Song? =
         runCatching { c.api.getSong(id).response.song?.toModel() }.getOrNull()
