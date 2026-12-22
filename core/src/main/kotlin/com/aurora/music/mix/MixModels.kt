@@ -63,6 +63,17 @@ data class MixProject(
     val loop: Boolean = false,
 ) {
     val durationSec: Float get() = clips.maxOfOrNull { it.endSec } ?: 0f
+    /** The mix without one of its clips. What follows moves up if silence would be left in its place. */
+    fun without(id: String): MixProject {
+        val gone = clips.firstOrNull { it.id == id } ?: return this
+        val rest = clips.filter { it.id != id }
+        val next = rest.filter { it.startSec > gone.startSec }.minOfOrNull { it.startSec } ?: return copy(clips = rest)
+        val covered = rest.filter { it.startSec <= gone.startSec }.maxOfOrNull { it.endSec } ?: 0f
+        if (covered >= next) return copy(clips = rest)
+        // the next one takes its place, or comes in over the end of what still plays there
+        val by = next - maxOf(gone.startSec, covered - (gone.endSec - next).coerceAtLeast(0f))
+        return copy(clips = rest.map { if (it.startSec > gone.startSec) it.copy(startSec = it.startSec - by) else it })
+    }
     fun normalized() = copy(name = name.trim().take(100).ifEmpty { "Untitled Mix" },
         clips = clips.map { it.normalized() }, masterDb = masterDb.finite(-1f).coerceIn(-60f, 0f))
     companion object { const val MAX_TRACKS = 10000; const val MAX_LAYERS = 8 }

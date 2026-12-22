@@ -41,6 +41,19 @@ class MixMathTest {
         solo.forEach { (id, level) -> if (id == clips[3].id) assertTrue(level > 0f) else assertEquals(0f, level, 0f) }
         assertEquals(0f, MixMath.envelope(clips.first().copy(muted = true), 4f), 0f)
     }
+    @Test fun aRemovedTrackLeavesNoSilence() {
+        fun mix(vararg starts: Float) = MixProject(clips = starts.map { MixClip(id = "$it", song = song.copy(durationSec = 200), startSec = it) })
+        fun MixProject.starts() = clips.map { it.startSec }
+        val three = mix(0f, 195f, 390f)
+        assertEquals(listOf(0f, 195f), three.without("0.0").starts())
+        assertEquals(listOf(0f, 195f), three.without("195.0").starts())
+        assertEquals(listOf(0f, 195f), three.without("390.0").starts())
+        assertEquals(three, three.without("another"))
+        // a layer that plays on there stays, and the next track comes in over its end
+        val layered = mix(0f, 195f).let { it.copy(clips = it.clips + MixClip(id = "layer", song = song.copy(durationSec = 180), startSec = 0f)) }
+        assertEquals(listOf(175f, 0f), layered.without("0.0").starts())
+        assertEquals(listOf(0f, 195f), layered.without("layer").starts())
+    }
     @Test fun cuesAndTempoHaveOneConsistentTimeline() {
         val c = MixClip(song = song, startSec = 4f, cueInSec = 2f, cueOutSec = 18f, speed = 2f, fadeOutSec = 1f)
         assertEquals(8f, c.durationSec, 0f); assertEquals(12f, c.endSec, 0f)

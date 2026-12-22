@@ -84,7 +84,7 @@ class MixViewModel(private val container: DesktopContainer) : ViewModel() {
     fun undo() { if (!state.value.building && undo.isNotEmpty()) { redo.addLast(state.value.project); apply(undo.removeLast()) } }
     fun redo() { if (!state.value.building && redo.isNotEmpty()) { undo.addLast(state.value.project); apply(redo.removeLast()) } }
     fun updateClip(clip: MixClip) = edit(coalesceKey = "clip:${clip.id}") { it.copy(clips = it.clips.map { c -> if (c.id == clip.id) clip else c }) }
-    fun remove(id: String) = edit { it.copy(clips = it.clips.filter { c -> c.id != id }) }
+    fun remove(id: String) = edit { it.without(id) }
     fun add(song: Song, layered: Boolean = false) {
         if (state.value.project.clips.size >= MixProject.MAX_TRACKS) { _state.update { it.copy(message = appString(R.string.text_this_mix_has_reached_10_000_tracks_115af4)) }; return }
         if (song.durationSec <= 0 || song.streamUrl.isBlank()) { _state.update { it.copy(message = appString(R.string.text_choose_a_song_with_a_known_duration_and_playable_source_ff433d)) }; return }
@@ -166,7 +166,7 @@ class MixViewModel(private val container: DesktopContainer) : ViewModel() {
             _state.update { it.copy(buildDone = index + 1) }
         }
         val planned = AutoMixPlanner.plan(original.name, songs, state.value.analyses, state.value.tempoMatch)
-        val result = planned.copy(id = original.id, clips = planned.clips.mapIndexed { i, c ->
+        val result = original.copy(clips = planned.clips.mapIndexed { i, c ->
             val old = original.clips[i]
             c.copy(stem = old.stem, stemUri = old.stemUri, pan = old.pan, bassDb = old.bassDb,
                 midDb = old.midDb, trebleDb = old.trebleDb, pitchSemitones = old.pitchSemitones, muted = old.muted, solo = old.solo)
