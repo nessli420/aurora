@@ -55,7 +55,8 @@ private data class InboxState(val windows: List<RecapWindow>, val seen: Set<Stri
 @Composable
 private fun rememberInbox(): InboxState {
     val context = LocalContext.current
-    val history by (context.applicationContext as AuroraApplication).container.playHistory.history.collectAsStateWithLifecycle()
+    val store = (context.applicationContext as AuroraApplication).container.playHistory
+    val history by remember(store) { store.history.paced() }.collectAsStateWithLifecycle(store.history.value)
     val prefs = remember { context.getSharedPreferences("recap_inbox", 0) }
     var seen by remember { mutableStateOf(prefs.getStringSet("seen", emptySet()).orEmpty().toSet()) }
     DisposableEffect(prefs) {

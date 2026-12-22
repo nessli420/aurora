@@ -72,6 +72,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 @OptIn(FlowPreview::class)
@@ -512,7 +514,9 @@ private fun HistorySettings(
     val levels by container.listeningLevels.state.collectAsStateWithLifecycle()
     val clear = appString(R.string.storage_clear)
     val delete = appString(R.string.storage_delete)
-    val plays = history.count { it.qualifiesAsPlay }
+    // a long history is counted away from the main thread
+    val plays by remember { container.playHistory.history.map { all -> all.count { it.qualifiesAsPlay } }.flowOn(Dispatchers.Default) }.collectAsStateWithLifecycle(initialValue = 0)
+    val imports by remember { com.aurora.music.data.HistoryImports.records(container.playHistory.history) }.collectAsStateWithLifecycle(initialValue = emptyList())
     SettingsSectionTitle(appString(R.string.storage_section_history))
     SettingsGroup {
         SettingsSwitchRow(Icons.Filled.Lock, appString(R.string.text_private_session_ec7cef), appString(R.string.storage_private_detail), privateSession) { v ->
@@ -526,7 +530,6 @@ private fun HistorySettings(
             }
         }
         SettingsRowDivider()
-        val imports = remember(history) { com.aurora.music.data.HistoryImports.records(history) }
         StorageRow(Icons.Filled.History, appString(R.string.history_import_storage),
             if (imports.isEmpty()) appString(R.string.history_import_none)
             else appPlural(R.plurals.history_import_plays, imports.sumOf { it.plays }) + " · " + appPlural(R.plurals.history_import_imports, imports.size),

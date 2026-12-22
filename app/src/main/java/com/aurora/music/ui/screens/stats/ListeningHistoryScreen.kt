@@ -42,11 +42,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aurora.music.AuroraApplication
-import com.aurora.music.data.PlayEvent
+import com.aurora.music.data.ListeningDay
+import com.aurora.music.data.dayHeading
+import com.aurora.music.data.listeningDays
 import com.aurora.music.ui.components.Artwork
 import com.aurora.music.util.accentFor
 import java.text.SimpleDateFormat
-import java.util.Calendar
+import java.time.LocalDate
 import java.util.Date
 import java.util.Locale
 
@@ -63,6 +65,10 @@ fun ListeningHistoryScreen(contentPadding: PaddingValues, onBack: () -> Unit, on
             container.listeningDetails.located().groupBy { it.track.songId }.mapValues { (_, plays) -> plays.map { (it.startedAt - 60_000)..(it.endedAt + 60_000) } }
         }
     }
+    // the rows show nothing a listening tick changes, so only a new play sorts them into days again
+    val days by androidx.compose.runtime.produceState<List<ListeningDay>?>(null, history.size, history.firstOrNull()?.timestamp) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { listeningDays(history) }
+    }
 
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(top = topInset + 6.dp, start = 8.dp, end = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -77,11 +83,12 @@ fun ListeningHistoryScreen(contentPadding: PaddingValues, onBack: () -> Unit, on
             }
             return@Column
         }
-        val grouped = history.groupBy { dayLabel(it.timestamp) }
+        val today = LocalDate.now()
         LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 24.dp)) {
-            grouped.forEach { (day, events) ->
+            days.orEmpty().forEach { day ->
+                val events = day.plays
                 item {
-                    Text(day, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 6.dp))
+                    Text(dayLabel(day.date, today), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 6.dp))
                 }
                 items(events.size) { i ->
                     val e = events[i]
@@ -107,15 +114,8 @@ fun ListeningHistoryScreen(contentPadding: PaddingValues, onBack: () -> Unit, on
     }
 }
 
-private fun dayLabel(ts: Long): String {
-    val now = Calendar.getInstance()
-    val then = Calendar.getInstance().apply { timeInMillis = ts }
-    val sameDay = now.get(Calendar.YEAR) == then.get(Calendar.YEAR) && now.get(Calendar.DAY_OF_YEAR) == then.get(Calendar.DAY_OF_YEAR)
-    now.add(Calendar.DAY_OF_YEAR, -1)
-    val yesterday = now.get(Calendar.YEAR) == then.get(Calendar.YEAR) && now.get(Calendar.DAY_OF_YEAR) == then.get(Calendar.DAY_OF_YEAR)
-    return when {
-        sameDay -> appString(R.string.text_today_24345a)
-        yesterday -> appString(R.string.text_yesterday_da2483)
-        else -> SimpleDateFormat("EEEE, MMM d", Locale.getDefault()).format(Date(ts))
-    }
+private fun dayLabel(date: LocalDate, today: LocalDate): String = when (date) {
+    today -> appString(R.string.text_today_24345a)
+    today.minusDays(1) -> appString(R.string.text_yesterday_da2483)
+    else -> dayHeading(date, today)
 }

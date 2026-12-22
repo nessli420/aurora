@@ -73,6 +73,7 @@ import com.aurora.music.ui.layout.PageMetrics
 import com.aurora.music.ui.layout.pagePadding
 import com.aurora.music.util.accentFor
 import com.aurora.music.data.label
+import com.aurora.music.data.paced
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -83,7 +84,7 @@ fun ListeningStatsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onPl
     initialWindow: com.aurora.music.data.RecapWindow? = null, onOpenInsights: ((RecapWindow) -> Unit)? = null) {
     val store = LocalDesktopContainer.current.playHistory
     val insights by LocalDesktopContainer.current.settingsStore.insightsPrefs.collectAsStateWithLifecycle(com.aurora.music.data.InsightsPrefs())
-    val history by store.history.collectAsStateWithLifecycle()
+    val history by remember(store) { store.history.paced() }.collectAsStateWithLifecycle(store.history.value)
     val settings = LocalDesktopContainer.current.settingsStore
     val earlierMs by settings.historicalListeningMs.collectAsStateWithLifecycle(0L)
     var editingEarlier by remember { mutableStateOf(false) }
@@ -93,7 +94,10 @@ fun ListeningStatsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onPl
     var playingStory by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
     val recap by produceState(ListeningRecaps.build(emptyList(), window), history, window) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { ListeningRecaps.build(history, window) } }
-    val previous by produceState(ListeningRecaps.build(emptyList(), window.move(-1)), history, window) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { ListeningRecaps.build(history, window.move(-1)) } }
+    val previous by produceState(ListeningRecaps.build(emptyList(), window.move(-1)), history, window) {
+        // nothing comes before all time
+        if (window.period != RecapPeriod.ALL) value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { ListeningRecaps.build(history, window.move(-1)) }
+    }
     val listState = rememberLazyListState()
     Column(Modifier.fillMaxWidth()) {
         PageHeader(appString(R.string.text_your_listening_recap_2d4efe), Modifier.padding(horizontal = LocalPageGutter.current), onBack = onBack)

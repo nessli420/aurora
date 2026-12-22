@@ -63,7 +63,8 @@ private data class InboxState(val windows: List<RecapWindow>, val seen: Set<Stri
 @Composable
 private fun rememberInbox(): InboxState {
     val container = LocalDesktopContainer.current
-    val history by container.playHistory.history.collectAsState()
+    val store = container.playHistory
+    val history by remember(store) { store.history.paced() }.collectAsState(store.history.value)
     val seen by container.desktopSettings.recapSeen.collectAsState(emptySet())
     val scope = rememberCoroutineScope()
     var today by remember { mutableStateOf(LocalDate.now()) }

@@ -70,6 +70,7 @@ import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.components.SectionHeader
 import com.aurora.music.util.accentFor
 import com.aurora.music.data.label
+import com.aurora.music.data.paced
 
 @Composable
 fun ListeningStatsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onPlay: (String) -> Unit, onOpenDetail: (String, String) -> Unit,
@@ -78,7 +79,7 @@ fun ListeningStatsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onPl
     val store = (context.applicationContext as AuroraApplication).container.playHistory
     val insights by (context.applicationContext as AuroraApplication).container.settingsStore.insightsPrefs
         .collectAsStateWithLifecycle(initialValue = com.aurora.music.data.InsightsPrefs())
-    val history by store.history.collectAsStateWithLifecycle()
+    val history by remember(store) { store.history.paced() }.collectAsStateWithLifecycle(store.history.value)
     val settings = (context.applicationContext as AuroraApplication).container.settingsStore
     val earlierMs by settings.historicalListeningMs.collectAsStateWithLifecycle(initialValue = 0L)
     var editingEarlier by remember { mutableStateOf(false) }
@@ -87,7 +88,10 @@ fun ListeningStatsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onPl
     var byMinutes by remember { mutableStateOf(false) }
     var playingStory by remember { mutableStateOf(false) }
     val recap by produceState(ListeningRecaps.build(emptyList(), window), history, window) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { ListeningRecaps.build(history, window) } }
-    val previous by produceState(ListeningRecaps.build(emptyList(), window.move(-1)), history, window) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { ListeningRecaps.build(history, window.move(-1)) } }
+    val previous by produceState(ListeningRecaps.build(emptyList(), window.move(-1)), history, window) {
+        // nothing comes before all time
+        if (window.period != RecapPeriod.ALL) value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { ListeningRecaps.build(history, window.move(-1)) }
+    }
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(top = topInset + 6.dp, start = 8.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
