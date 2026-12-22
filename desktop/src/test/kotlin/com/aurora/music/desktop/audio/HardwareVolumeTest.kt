@@ -173,11 +173,13 @@ class HardwareVolumeTest {
         assertFalse(driver.active)
         assertEquals(-6.0, dac.db, 0.0)
         assertEquals(1.0, software.last(), 0.0)
-        assertNull(levels.last())
         driver.attach("dac") { dac }
         flush()
         assertEquals(0.0, dac.db, 1e-9)
         assertTrue(followed.isEmpty())
+        // the pause was no change of the level it plays at
+        assertEquals(0.0, levels.last()!!, 1e-9)
+        assertFalse(null in levels.drop(levels.indexOfFirst { it != null }))
         driver.lend()
         flush()
         // somebody turned it down for something else, so the music doesn't come back louder than that

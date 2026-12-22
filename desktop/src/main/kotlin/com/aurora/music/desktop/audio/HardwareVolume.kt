@@ -74,7 +74,7 @@ internal class HardwareVolumeDriver(
     fun attach(deviceId: String, open: () -> HardwareVolume?): Future<*>? = run {
         if (deviceId != device) {
             val before = lent?.takeIf { it.first == deviceId }?.second
-            release(restore = true)
+            release(restore = true, tell = before == null)
             val candidate = runCatching(open).getOrNull()
             val level = candidate?.let { runCatching { it.read() }.getOrNull() }
             if (candidate == null || level == null) {
@@ -122,7 +122,8 @@ internal class HardwareVolumeDriver(
         run {
             val id = device ?: return@run
             val back = original ?: return@run
-            release(restore = true)
+            // the level it plays at stays known, or every longer pause counts as a change of the output
+            release(restore = true, tell = false)
             lent = id to back
         }
     }
@@ -184,7 +185,7 @@ internal class HardwareVolumeDriver(
         release(restore = false)
     }
 
-    private fun release(restore: Boolean) {
+    private fun release(restore: Boolean, tell: Boolean = true) {
         polling?.cancel(false)
         polling = null
         val previous = control
@@ -197,7 +198,7 @@ internal class HardwareVolumeDriver(
         requested = null
         disengage()
         if (restore && previous != null && back != null) runCatching { previous.write(back.db, back.muted) }
-        onLevel(null)
+        if (tell) onLevel(null)
     }
 
     private companion object {

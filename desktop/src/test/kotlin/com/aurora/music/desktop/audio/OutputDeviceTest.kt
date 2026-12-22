@@ -128,12 +128,16 @@ class OutputDeviceTest {
             assertEquals(-20.0, knob.db, 1e-3)
             engine.setVolume(1f)
             eventually { knob.db == 0.0 }
+            val before = engine.await { it.output?.hardwareVolumeDb == 0.0 }.output
             engine.pause()
             eventually { knob.db == -3.0 }
             assertTrue(backend.last.closed)
+            // listening levels and rules would take any difference for another output
+            assertEquals(before, engine.state.value.output)
             engine.play()
             eventually { knob.db == 0.0 }
-            assertEquals(1f, engine.await { it.isPlaying && it.output?.hardwareVolumeDb != null }.volume)
+            assertEquals(1f, engine.await { it.isPlaying }.volume)
+            assertEquals(before, engine.state.value.output)
             assertTrue(log.all<EngineEvent.HardwareVolumeChanged>().isEmpty())
         }
     }
