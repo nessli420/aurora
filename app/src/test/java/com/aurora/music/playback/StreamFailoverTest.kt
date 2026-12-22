@@ -73,6 +73,16 @@ class StreamFailoverTest {
         assertEquals(1, refreshes)
     }
 
+    @Test fun aLookUpThatFailedOnADeadNetworkDoesNotBlockTheNextOne() {
+        val failover = StreamFailover()
+        var online = false
+        val url = failover.offer(listOf("https://one/a")) { if (online) listOf("https://two/a") else null }
+        val silent = { e: Exception -> e is java.net.SocketTimeoutException }
+        assertThrows(IOException::class.java) { failover.open(url, refused, silent = silent) { throw java.net.SocketTimeoutException() } }
+        online = true
+        assertEquals("https://two/a", failover.open(url, refused, silent = silent) { if ("one" in it) throw Refused(it) else it })
+    }
+
     @Test fun aServerThatStopsAnsweringMidSongIsLeftForAFreshLinkOfTheSameFile() {
         val failover = StreamFailover { a, b -> a.last() == b.last() }
         val url = failover.offer(listOf("https://one/a", "https://one/b")) { listOf("https://two/b", "https://two/a") }

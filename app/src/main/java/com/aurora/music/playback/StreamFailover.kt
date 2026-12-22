@@ -80,7 +80,11 @@ class StreamFailover(private val sameFile: (String, String) -> Boolean = { a, b 
             val now = System.nanoTime()
             val due = entry.refreshedAt.let { it == null || now - it > REFRESH_GAP_NS }
             val fresh = if (entry.refresh != null && due) { entry.refreshedAt = now; entry.refresh.invoke() } else null
-            if (fresh.isNullOrEmpty()) return last?.let { throw it } ?: attempt(file)
+            if (fresh.isNullOrEmpty()) {
+                // nothing came through at all, so once something does the song may be looked up right away
+                if (due && last?.let(silent) == true) entry.refreshedAt = null
+                return last?.let { throw it } ?: attempt(file)
+            }
             entry.urls = fresh
         }
     }
