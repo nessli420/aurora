@@ -107,12 +107,15 @@ object ServerLinks {
         }).create()
     }
 
-    /** A setting on its way into a backup: a link, or a json text with links in it. Anything else comes back untouched. */
-    fun withoutLogins(setting: String): String {
+    /**
+     * A setting on its way into a backup: a link, or a json text with links in it. Anything else comes back untouched. The
+     * login in the address of a radio station is the one somebody typed there, so it only goes when [stations] says so.
+     */
+    fun withoutLogins(setting: String, stations: Boolean = true): String {
         val root = runCatching { JsonParser.parseString(setting) }.getOrNull() ?: return withoutLogin(setting)
         var changed = false
         fun clean(element: JsonElement): JsonElement = when {
-            element is JsonObject -> element.apply { entrySet().forEach { it.setValue(clean(it.value)) } }
+            element is JsonObject -> element.apply { entrySet().forEach { if (stations || it.key != "streamUrl") it.setValue(clean(it.value)) } }
             element is JsonArray -> element.apply { for (i in 0 until size()) set(i, clean(get(i))) }
             element is JsonPrimitive && element.isString -> withoutLogin(element.asString).let { if (it == element.asString) element else JsonPrimitive(it).also { changed = true } }
             else -> element

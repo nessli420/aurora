@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.edit
 import com.aurora.music.data.*
 import com.aurora.music.data.SettingsKeys as Keys
 import com.aurora.music.data.remote.ServerLinks
+import com.google.gson.Gson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -47,6 +48,7 @@ interface CollectionSettings {
 
 internal class CollectionSettingsStore(private val dataStore: DataStore<Preferences>) : CollectionSettings {
     private val gson = ServerLinks.gson
+    private val plainGson = Gson()
 
     override val pins: Flow<List<Pin>> = dataStore.data.map { it[Keys.PINS] }.distinctUntilChanged().map { parsePins(it) }.flowOn(Dispatchers.Default)
 
@@ -68,7 +70,9 @@ internal class CollectionSettingsStore(private val dataStore: DataStore<Preferen
 
     override val radioFavorites: Flow<List<RadioStation>> = dataStore.data.map { it[Keys.RADIO_FAVORITES] }.distinctUntilChanged().map { parseRadio(it) }.flowOn(Dispatchers.Default)
 
-    private fun parseRadio(json: String?): List<RadioStation> = gson.parseList(json)
+    // a login in a station's address was typed there and may be the only one for that server
+    private fun parseRadio(json: String?): List<RadioStation> =
+        plainGson.parseList<RadioStation?>(json).mapNotNull { it?.copy(faviconUrl = it.faviconUrl?.let(ServerLinks::withoutLogin)) }
 
     override suspend fun saveRadioStation(s: RadioStation) = dataStore.edit { p ->
         val cur = parseRadio(p[Keys.RADIO_FAVORITES])

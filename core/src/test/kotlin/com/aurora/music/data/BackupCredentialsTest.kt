@@ -122,6 +122,24 @@ class BackupCredentialsTest {
             assertTrue(cover, "&u=alice&t=new-token&s=new-salt&" in ServerLinks.withLogin(cover, listOf(account)))
     }
 
+    // its key may open a server Aurora has no account on, so nothing could put it back
+    @Test fun aStationSomebodyTypedKeepsTheLoginInItsAddress() = runBlocking {
+        val typed = RadioStation("custom:1", "Mine", "https://other.example/Audio/1/stream?static=true&ApiKey=SECRET-typed", signedCover, custom = true)
+        store.importPrefs(PrefsBackup(strings = mapOf("radio_favorites" to Gson().toJson(listOf(typed)))))
+        suspend fun station() = store.radioFavorites.first().single { it.uuid == typed.uuid }
+        assertEquals(typed.streamUrl, station().streamUrl)
+        assertNoLogin(station().faviconUrl!!)
+        store.saveRadioStation(RadioStation("2", "Other", "https://radio.example/live"))
+        assertEquals(typed.streamUrl, station().streamUrl)
+
+        entries(archive(includeSignIns = false)).values.forEach(::assertNoLogin)
+        val backup = archive(includeSignIns = true)
+        store.deleteRadioStation(typed.uuid)
+        manager.importArchive(backup.inputStream()).getOrThrow()
+        assertEquals(typed.streamUrl, station().streamUrl)
+        assertNoLogin(station().faviconUrl!!)
+    }
+
     private fun entries(archive: ByteArray): Map<String, String> = ZipInputStream(archive.inputStream()).use { zip ->
         generateSequence { zip.nextEntry }.associate { it.name to zip.readBytes().toString(Charsets.UTF_8) }
     }
