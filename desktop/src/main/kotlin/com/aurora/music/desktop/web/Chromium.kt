@@ -91,6 +91,8 @@ object Chromium {
             val app = withContext(Dispatchers.IO) {
                 CefAppBuilder().apply {
                     setInstallDir(File(dir, "runtime"))
+                    // the library checks no hash; files on maven central can't be replaced later, those on a release page can
+                    setMirrors(mirrors.sortedByDescending { "repo.maven.apache.org" in it })
                     setProgressHandler { stage, value ->
                         val fraction = when {
                             value < 0f -> -1f
