@@ -93,8 +93,8 @@ class PlaybackService : MediaLibraryService() {
     private val resumeTracker: ResumeTracker by lazy { ResumeTracker(container.resumePoints, scope, container.settingsStore.playbackPrefs,
         serverPlace = container.repository::spokenPlace, goingOn = { playbackReporting.abandon() }) }
     private val playbackReporting by lazy { PlaybackReportingController(container.repository, container.playbackReports,
-        allowed = { container.playbackReportingAllowed.value && !container.offline.value && container.sessionReady.value == true },
-        held = { resumeTracker.asking }, nativePlaying = ::nativeUsbPlaying) }
+        allowed = { container.playbackReportingAllowed.value && container.sessionReady.value == true },
+        offline = { container.offline.value }, held = { resumeTracker.asking }, nativePlaying = ::nativeUsbPlaying) }
     private val scrobbles by lazy { PlaybackScrobbles(
         nowPlaying = { heard(it).let { song -> container.lastfm.nowPlaying(song); container.listenBrainz.nowPlaying(song) } },
         scrobble = { it, startedAt -> heard(it).let { song -> container.lastfm.scrobble(song, startedAt); container.listenBrainz.scrobble(song, startedAt) } },

@@ -92,6 +92,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
 
     val queueStore = QueueStore(appContext.filesDir)
     val resumePoints = ResumePoints(appContext.filesDir)
+    private val unsentPlaces = UnsentPlaces(appContext.filesDir)
 
     val replayGainStore = ReplayGainStore(appContext.filesDir)
     private val soundcloudPendingLikes = SoundCloudPendingLikes(appContext.filesDir)
@@ -528,6 +529,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
         ownPlaylists = localStore,
         onPlaylistDeleted = { account, id -> settingsStore.setPlaylistAutoDownload(account, id, false) },
         localPlaybackCopy = ::localCopy,
+        unsentPlaces = unsentPlaces,
     )
 
     private val scheduledPlaylistJob = java.util.concurrent.atomic.AtomicReference<Job?>(null)
@@ -621,6 +623,10 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
                     else -> JobInfo.NETWORK_TYPE_UNMETERED
                 }
             }.distinctUntilChanged().collect { PlaylistDownloadJob.update(appContext, it) }
+        }
+        scope.launch {
+            unsentPlaces.deliver(kotlinx.coroutines.flow.combine(offline, sessionReady, playbackReportingAllowed) { offline, ready, allowed ->
+                !offline && ready == true && allowed }, repository::playbackReportTarget)
         }
         scope.launch { offline.drop(1).collect { madeForYou.recheck() } }
         scope.launch { madeForYou.warm() }

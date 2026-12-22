@@ -14,6 +14,8 @@ internal class PlaybackReportingController(
     repository: MusicRepository,
     dispatcher: PlaybackReportDispatcher,
     private val allowed: () -> Boolean,
+    // only where a book was left is worth telling later
+    private val offline: () -> Boolean = { false },
     // the place being played may turn out to be an old one
     private val held: () -> Boolean = { false },
     private val nativePlaying: (Player) -> Boolean,
@@ -75,17 +77,19 @@ internal class PlaybackReportingController(
             }
             PlaybackReportSnapshot(song, active.currentPosition, duration, state, active.playbackParameters.speed)
         }
-        tracker.update(snapshot, SystemClock.elapsedRealtime(), System.currentTimeMillis(), allowed(),
+        tracker.update(snapshot, SystemClock.elapsedRealtime(), System.currentTimeMillis(), allows(snapshot?.song),
             discontinuity, transition)
         transition = false
     }
+
+    private fun allows(song: Song?) = allowed() && (!offline() || song?.spokenPart != null)
 
     fun abandon() = tracker.abandon()
 
     fun close() {
         if (held()) abandon() else {
             sample()
-            tracker.finish(SystemClock.elapsedRealtime(), countListen = allowed())
+            tracker.finish(SystemClock.elapsedRealtime(), countListen = allowed() && !offline())
         }
         player?.removeListener(listener)
         player = null

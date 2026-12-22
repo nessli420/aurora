@@ -13,6 +13,7 @@ import com.aurora.music.desktop.audio.EnginePhase
 import com.aurora.music.desktop.audio.EngineState
 import com.aurora.music.desktop.audio.QueueEntry
 import com.aurora.music.desktop.audio.TransitionReason
+import com.aurora.music.model.SpokenPart
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -93,8 +94,22 @@ class PlaybackReportingTest {
         assertEquals(PlaybackReportEvent.STOP, reports.last().event)
     }
 
-    private fun reporting(held: () -> Boolean) =
-        PlaybackReporting({ song -> PlaybackReportTarget(song) {} }, { _, report -> reports += report }, { allowed }, held)
+    private fun reporting(offline: () -> Boolean = { false }, held: () -> Boolean = { false }) =
+        PlaybackReporting({ song -> PlaybackReportTarget(song) {} }, { _, report -> reports += report }, { allowed }, offline, held)
+
+    @Test fun offlineOnlyThePlaceInABookIsReported() {
+        val book = QueueEntry(3, song("book").copy(spokenPart = SpokenPart("book", 0, 200_000, totalDurationMs = 200_000)))
+        val reporting = reporting(offline = { true })
+        fun at(entry: QueueEntry, positionMs: Long) = EngineState(listOf(entry), 0, positionMs, 200_000, true, EnginePhase.READY)
+        reporting.sample(at(a, 0), 0)
+        reporting.sample(at(a, 5_000), 5_000)
+        assertTrue(reports.isEmpty())
+        reporting.sample(at(book, 0), 6_000)
+        reporting.close(at(book, 4_000), 10_000)
+        assertEquals(listOf(START, STOP), events("book"))
+        assertEquals(4_000L, reports.last().positionMs)
+        assertEquals(2, reports.size)
+    }
 
     @Test fun nothingIsReportedWhileTheServerIsAskedWhereABookWasLeft() {
         var asking = true

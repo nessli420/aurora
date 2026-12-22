@@ -53,6 +53,34 @@ class PlaybackReportTrackerTest {
         assertEquals("an old jump says nothing about the next item", 60_000L, harness.reports.last().positionMs)
     }
 
+    @Test fun aReportTellsWhenItWasHeardHoweverLateItComes() {
+        val harness = Harness()
+        fun heardAt() = harness.reports.last().heardAtMs!! - 1_750_000_000_000
+        harness.update(snapshot())
+        harness.update(snapshot(position = 30_000), elapsed = 30_000)
+        assertEquals(30_000L, heardAt())
+        harness.update(snapshot(position = 40_000, state = PlaybackReportState.PAUSED), elapsed = 10_000)
+        assertEquals(40_000L, heardAt())
+        // hours later it goes on, and is stopped again before anything was heard
+        harness.update(snapshot(position = 40_000), elapsed = 7_200_000)
+        assertEquals(40_000L, heardAt())
+        harness.update(snapshot(position = 41_000, state = PlaybackReportState.PAUSED), elapsed = 1_000)
+        assertEquals(7_241_000L, heardAt())
+        harness.tracker.finish(9_000_000)
+        assertEquals(PlaybackReportEvent.STOP, harness.reports.last().event)
+        assertEquals(7_241_000L, heardAt())
+    }
+
+    @Test fun aPlacePickedWhilePausedIsFromThatMoment() {
+        val harness = Harness()
+        harness.update(snapshot())
+        harness.update(snapshot(position = 10_000, state = PlaybackReportState.PAUSED), elapsed = 10_000)
+        harness.update(snapshot(position = 90_000, state = PlaybackReportState.PAUSED), elapsed = 600_000, discontinuity = true, endingPosition = 10_000)
+        val (left, picked) = harness.reports.takeLast(2)
+        assertEquals(10_000L to 1_750_000_010_000, left.positionMs to left.heardAtMs)
+        assertEquals(90_000L to 1_750_000_610_000, picked.positionMs to picked.heardAtMs)
+    }
+
     private class Harness {
         var now = 0L
         var source = "first"

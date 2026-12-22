@@ -99,6 +99,36 @@ class AudiobookshelfBackendTest {
         assertFalse(body.has("markAsFinishedTimeRemaining"))
     }
 
+    @Test fun aPlaceToldLateNeverReplacesANewerOneFromAnotherDevice() = withServer { source, _, requests ->
+        // the server has 0:24 from second 2
+        val episode = source.detail("album", "show1")!!.tracks.single()
+        suspend fun told(heardAtMs: Long?, event: PlaybackReportEvent = PlaybackReportEvent.STOP): List<String?> {
+            requests.clear()
+            source.reportPlayback(PlaybackReport(episode, "fixture", event, PlaybackReportState.PAUSED, 10_000, 65_500, 5_000, 1_000, heardAtMs = heardAtMs))
+            return requests.map { it.method }
+        }
+        assertEquals("heard before", listOf("GET"), told(1_500))
+        assertEquals("the very report it has", listOf("GET"), told(2_000, PlaybackReportEvent.PROGRESS))
+        assertEquals("heard since, on a flight", listOf("GET", "PATCH"), told(2_500))
+        assertEquals("just now needs no question", listOf("PATCH"), told(System.currentTimeMillis()))
+        assertEquals(listOf("PATCH"), told(null))
+        assertEquals(emptyList<String>(), told(null, PlaybackReportEvent.START))
+    }
+
+    @Test fun aLatePlaceIsNotSentUnseenWhenTheServerCannotSayWhatItHas() = withServer { source, server, requests ->
+        val song = source.detail("album", "book1")!!.tracks.first()
+        val working = server.dispatcher
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest) =
+                if (request.path!!.endsWith("/me")) MockResponse().setResponseCode(502) else working.dispatch(request)
+        }
+        try {
+            source.reportPlayback(PlaybackReport(song, "fixture", PlaybackReportEvent.STOP, PlaybackReportState.STOPPED, 10_000, 60_500, 5_000, 1_000, heardAtMs = 2_500))
+            fail("it has to be tried again")
+        } catch (e: retrofit2.HttpException) { assertEquals(502, e.code()) }
+        assertTrue(requests.none { it.method == "PATCH" })
+    }
+
     @Test fun knowsTheNewestPlaceOfABookOrEpisode() = withServer { source, _, _ ->
         val episode = source.detail("album", "show1")!!.tracks.single()
         val stale = episode.spokenPart!!.copy(resumeMs = 3_000, resumeUpdatedAtMs = 500, finished = true)

@@ -15,6 +15,8 @@ internal class PlaybackReporting(
     targetFor: (Song) -> PlaybackReportTarget?,
     submit: (PlaybackReportTarget, PlaybackReport) -> Unit,
     private val allowed: () -> Boolean,
+    // only where a book was left is worth telling later
+    private val offline: () -> Boolean = { false },
     // the place being played may turn out to be an old one
     private val held: () -> Boolean = { false },
 ) {
@@ -38,7 +40,7 @@ internal class PlaybackReporting(
         val newOccurrence = entry != null && tracked != null && (entry.uid != tracked || repeat)
         ending = ending?.takeIf { it.first == tracked }
         val endingPosition = if (newOccurrence) ending?.second else seekFrom
-        tracker.update(entry?.let { snapshot(state, it.song) }, nowMs, wallMs, allowed(),
+        tracker.update(entry?.let { snapshot(state, it.song) }, nowMs, wallMs, allowed() && (!offline() || entry?.song?.spokenPart != null),
             seekFrom != null && !newOccurrence, newOccurrence, endingPosition)
         if (newOccurrence) ending = null
         tracked = entry?.uid
@@ -49,7 +51,7 @@ internal class PlaybackReporting(
     fun close(state: EngineState, nowMs: Long) {
         if (held()) { abandon(); return }
         sample(state, nowMs)
-        tracker.finish(nowMs, countListen = allowed())
+        tracker.finish(nowMs, countListen = allowed() && !offline())
     }
 
     private fun snapshot(state: EngineState, song: Song): PlaybackReportSnapshot {

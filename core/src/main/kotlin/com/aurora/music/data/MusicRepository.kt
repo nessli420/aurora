@@ -133,6 +133,7 @@ class MusicRepository(
     private val mapping: CoroutineContext = Dispatchers.Default.limitedParallelism(1),
     private val onPlaylistDeleted: suspend (account: String, id: String) -> Unit = { _, _ -> },
     private val localPlaybackCopy: (Song) -> Song? = { null },
+    private val unsentPlaces: UnsentPlaces? = null,
 ) {
     private val backend: MediaBackend? get() = backendProvider()
     private val offline: Boolean get() = offlineProvider() && backend?.supportsOfflineBrowsing != true
@@ -679,13 +680,16 @@ class MusicRepository(
     }
 
     fun playbackReportTarget(song: Song): PlaybackReportTarget? {
-        if (offline || song.isRadio() || song.isPodcast() || song.id.startsWith("aurora-mix:")) return null
+        if (song.isRadio() || song.isPodcast() || song.id.startsWith("aurora-mix:")) return null
+        // where a book was left is worth telling later
+        if (offline && (song.spokenPart == null || unsentPlaces == null)) return null
         val source = backend ?: return null
         val original = if (song.id.startsWith("cached:")) {
             cachedSongsProvider().singleOrNull { "cached:${it.streamUrl.substringAfter("://")}" == song.id }
                 ?: song.takeIf { it.playbackSource?.songId != null } ?: return null
         } else song
-        return source.playbackReportTarget(original)
+        val target = source.playbackReportTarget(original) ?: return null
+        return if (original.spokenPart == null) target else unsentPlaces?.keeping(target, original, offlineProvider) ?: target
     }
 
     /** [part] with the place its server has for it now. A queue or a download still has the one from back then. */

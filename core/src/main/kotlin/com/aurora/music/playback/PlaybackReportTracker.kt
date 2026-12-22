@@ -24,6 +24,7 @@ class PlaybackReportTracker(
     private var snapshot: PlaybackReportSnapshot? = null
     private var sessionId = ""
     private var startedAt = 0L
+    private var heardAt = 0L
     private var tick = 0L
     private var lastReport = 0L
     private var listened = 0L
@@ -41,6 +42,8 @@ class PlaybackReportTracker(
         val endedAt = endingPositionMs ?: leftAt
         leftAt = null
         val previous = snapshot
+        // what is paused was heard back then, also when something else starts or the player closes hours later
+        if (previous?.state == PlaybackReportState.PLAYING) heardAt = wallTimeMs
         accrue(nowMs)
         val changed = previous != null && (current == null || newOccurrence ||
             current.song.id != previous.song.id || current.song.playbackSource?.providerId != previous.song.playbackSource?.providerId ||
@@ -61,6 +64,7 @@ class PlaybackReportTracker(
             snapshot = current
             sessionId = newSessionId()
             startedAt = wallTimeMs
+            heardAt = wallTimeMs
             listened = 0
             submitted = false
             lastReport = nowMs
@@ -72,6 +76,7 @@ class PlaybackReportTracker(
             snapshot = previous?.copy(positionMs = endedAt)
             send(PlaybackReportEvent.PROGRESS)
         }
+        if (discontinuity) heardAt = wallTimeMs
         snapshot = current
         submitIfQualified()
         if (previous?.state != current.state || previous?.playbackRate != current.playbackRate || discontinuity ||
@@ -119,6 +124,6 @@ class PlaybackReportTracker(
         val current = snapshot ?: return
         emit(destination, PlaybackReport(destination.song, sessionId, event,
             if (event == PlaybackReportEvent.STOP) PlaybackReportState.STOPPED else current.state,
-            current.positionMs.coerceAtLeast(0), current.durationMs.coerceAtLeast(0), listened, startedAt, current.playbackRate))
+            current.positionMs.coerceAtLeast(0), current.durationMs.coerceAtLeast(0), listened, startedAt, current.playbackRate, heardAt))
     }
 }

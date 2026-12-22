@@ -173,7 +173,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     // where a queue that was just restored goes on
     private var restoredAtMs: Long? = null
     private val reporting = PlaybackReporting(deps.repository::playbackReportTarget, deps.playbackReports::submit,
-        allowed = { deps.reportingAllowed() && !deps.offline() && deps.sessionReady.value == true }, held = { catchUp?.asking == true })
+        allowed = { deps.reportingAllowed() && deps.sessionReady.value == true }, offline = deps.offline, held = { catchUp?.asking == true })
     private val history = ListeningHistory(deps.playHistory)
     private val rules = RulePublisher(deps.settingsStore)
     private val details = DesktopListeningDetails(deps.listeningDetails, deps.platform, deps.location)

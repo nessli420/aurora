@@ -142,12 +142,11 @@ class AudiobookshelfBackend(override val session: Session) : MediaBackend {
         .find { it.string("libraryItemId") == ref.item && it.string("episodeId") == ref.episode }
 
     override suspend fun reportPlayback(report: PlaybackReport) {
-        if (report.event != PlaybackReportEvent.PROGRESS && report.event != PlaybackReportEvent.STOP) return
+        if (!report.savesPlace) return
         val ref = ShelfTrackId.parse(report.song.id, client.account) ?: return
         val part = report.song.spokenPart ?: return
         val total = part.totalDurationMs.takeIf { it > 0 } ?: return
         val position = (part.startMs + report.positionMs.coerceIn(0, part.durationMs)).coerceIn(0, total)
-        if (report.event == PlaybackReportEvent.STOP && report.positionMs <= 0 && report.listenedMs == 0L) return
         val finished = report.event == PlaybackReportEvent.STOP && part.startMs + part.durationMs >= total - 1 &&
             total - position <= minOf(1000L, total / 100)
         val body = JsonObject().apply {
@@ -157,7 +156,14 @@ class AudiobookshelfBackend(override val session: Session) : MediaBackend {
             // ABS otherwise finishes any update with under ten seconds left, even a paused short episode.
             if (finished) addProperty("isFinished", true) else addProperty("markAsFinishedTimeRemaining", 0)
         }
-        progressOrder.withLock { if (report.startedAtMs > (finishedAtMs[ref.item to ref.episode] ?: -1)) save(ref, body) }
+        progressOrder.withLock {
+            if (report.startedAtMs <= (finishedAtMs[ref.item to ref.episode] ?: -1)) return
+            // A player that closes hours after its pause, or a phone that was offline, tells its place late. Heard further
+            // on another device since, that one stays.
+            val heardAt = report.heardAtMs?.takeIf { System.currentTimeMillis() - it > LATE_MS }
+            if (heardAt != null && (progress(ref)?.string("lastUpdate")?.toLongOrNull() ?: 0) >= heardAt) return
+            save(ref, body)
+        }
     }
 
     override suspend fun setSpokenFinished(songId: String, finished: Boolean): Boolean {
@@ -201,5 +207,6 @@ class AudiobookshelfBackend(override val session: Session) : MediaBackend {
 
     private companion object {
         const val PAGE_SIZE = 100
+        const val LATE_MS = 60_000L
     }
 }

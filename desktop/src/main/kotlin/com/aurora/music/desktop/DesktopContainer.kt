@@ -121,6 +121,7 @@ class DesktopContainer(
     val listeningDetails by lazy { com.aurora.music.data.JsonLinesDetailedListeningStore(java.io.File(paths.local, "listening_details.jsonl"), com.aurora.music.desktop.platform.HostPlatform.name.lowercase(java.util.Locale.ROOT)) }
     val queueStore = QueueStore(paths.local)
     val resumePoints = ResumePoints(paths.local)
+    private val unsentPlaces = com.aurora.music.data.UnsentPlaces(paths.local)
     val replayGainStore = ReplayGainStore(paths.roaming)
     val artistInfoStore = ArtistInfoStore(paths.roaming)
     val artistInfoClient by lazy { ArtistInfoClient(http) }
@@ -390,6 +391,7 @@ class DesktopContainer(
         ownPlaylists = localStore,
         onPlaylistDeleted = { account, id -> settingsStore.setPlaylistAutoDownload(account, id, false) },
         localPlaybackCopy = ::localCopy,
+        unsentPlaces = unsentPlaces,
     )
 
     val madeForYou by lazy {
@@ -458,6 +460,10 @@ class DesktopContainer(
     }
 
     init {
+        scope.launch {
+            unsentPlaces.deliver(combine(offline, sessionReady, playbackReportingAllowed) { offline, ready, allowed ->
+                !offline && ready == true && allowed }, repository::playbackReportTarget)
+        }
         scope.launch { offline.drop(1).collect { madeForYou.recheck() } }
         scope.launch { madeForYou.warm() }
         scope.launch { runCatching { com.aurora.music.data.moveStationLikes(localStore, settingsStore, radioBrowser::byUuids) } }
