@@ -34,6 +34,7 @@ class NetworkPlaybackBridge(
     private var endpointJob: Job? = null
     private var clientsJob: Job? = null
     private var pairingJob: Job? = null
+    private var networkJob: Job? = null
     private var desiredReceiver = false
     private var receiverGeneration = 0L
     @Volatile private var closed = false
@@ -61,6 +62,7 @@ class NetworkPlaybackBridge(
         endpointJob?.cancel()
         clientsJob?.cancel()
         pairingJob?.cancel()
+        networkJob?.cancel()
         if (!enabled) {
             val old = endpoint
             endpoint = null
@@ -98,6 +100,12 @@ class NetworkPlaybackBridge(
                 manager.update { it.copy(receiverEnabled = true, receiverAddress = address, receiverAddresses = candidate.addresses(), error = null) }
                 clientsJob = scope.launch { candidate.clients.collect { clients -> manager.update { it.copy(controllers = clients) } } }
                 pairingJob = scope.launch { candidate.pairing.collect { pairing -> manager.update { it.copy(pairing = pairing) } } }
+                networkJob = scope.launch(Dispatchers.IO) {
+                    candidate.followNetwork { address ->
+                        val addresses = candidate.addresses()
+                        withContext(Dispatchers.Main) { if (endpoint === candidate) manager.update { it.copy(receiverAddress = address, receiverAddresses = addresses) } }
+                    }
+                }
             } catch (e: CancellationException) { withContext(NonCancellable + Dispatchers.IO) { candidate?.stop() }; throw e }
             catch (error: Exception) {
                 withContext(Dispatchers.IO) { candidate?.stop() }
