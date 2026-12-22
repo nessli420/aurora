@@ -140,23 +140,26 @@ class FolderLibrary(
         val known = previous.associateBy { key(it.path) }
         _scan.value = LibraryScan(running = true)
         try {
-            val (available, missing) = withContext(Dispatchers.IO) { roots.partition { File(it).isDirectory } }
-            val sheets = ArrayList<File>()
-            val files = available.flatMap { audioFiles(it, sheets) }.distinctBy { key(it.first.path) }
-            val foundCues = sheets.distinctBy { key(it.path) }
+            val (available, missing) = roots.partition { isThere(it, previous) }
+            val files = audioFiles(available)
+            val songs = files.songs.distinctBy { key(it.first.path) }
+            val foundCues = files.sheets.distinctBy { key(it.path) }
                 .mapNotNull { file -> runCatching { IndexedCue(file.path, CueSheets.decode(file.readBytes())) }.getOrNull() }
-            _scan.value = LibraryScan(true, 0, files.size)
+            _scan.value = LibraryScan(true, 0, songs.size)
             val present = covers.list()?.toHashSet().orEmpty()
             val found = coroutineScope {
-                files.map { (file, attributes) ->
+                songs.map { (file, attributes) ->
                     async(prober) {
                         entry(file, attributes, known[key(file.path)], present).also { _scan.update { it.copy(scanned = it.scanned + 1) } }
                     }
                 }.awaitAll()
             }.filterNotNull()
-            // keep tracks from unplugged drives until the drive returns
-            val next = found + previous.filter { track -> missing.any { isUnder(track.path, it) } }
-            val nextCues = foundCues + previousCues.filter { cue -> missing.any { isUnder(cue.path, it) } }
+            // keep what is on unplugged drives and in folders that can't be read right now until they return
+            val away = (missing + files.unread).mapTo(HashSet(), ::key)
+            val read = (found.map { it.path } + foundCues.map { it.path }).mapTo(HashSet(), ::key)
+            fun kept(path: String) = away.isNotEmpty() && key(path) !in read && upwards(path).any(away::contains)
+            val next = found + previous.filter { kept(it.path) }
+            val nextCues = foundCues + previousCues.filter { kept(it.path) }
             val changed = next.toSet() != tracks.toSet() || nextCues.toSet() != cues.toSet()
             if (!changed && roots == indexedFolders) return@withContext
             index.write(roots, next, nextCues)
@@ -169,18 +172,38 @@ class FolderLibrary(
         }
     }
 
-    private fun audioFiles(root: String, sheets: MutableList<File>): List<Pair<File, BasicFileAttributes>> {
-        val out = ArrayList<Pair<File, BasicFileAttributes>>()
-        Files.walkFileTree(Path.of(root), object : SimpleFileVisitor<Path>() {
+    // the folder a drive is mounted on is still there without the drive, but empty
+    private fun isThere(root: String, previous: List<IndexedTrack>): Boolean {
+        val folder = File(root).takeIf(File::isDirectory) ?: return false
+        return folder.list()?.isEmpty() != true || previous.none { key(root) in upwards(it.path) }
+    }
+
+    private class AudioFiles {
+        val songs = ArrayList<Pair<File, BasicFileAttributes>>()
+        val sheets = ArrayList<File>()
+        val unread = ArrayList<String>()
+    }
+
+    private fun audioFiles(roots: List<String>): AudioFiles {
+        val out = AudioFiles()
+        for (root in roots) Files.walkFileTree(Path.of(root), object : SimpleFileVisitor<Path>() {
             override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
                 val name = file.fileName.toString()
                 if (attrs.isRegularFile && !name.startsWith("._") && name.substringAfterLast('.', "").lowercase(Locale.ROOT) in EXTENSIONS) {
-                    out += file.toFile() to attrs
-                } else if (attrs.isRegularFile && CueSheets.isCue(name) && attrs.size() in 1..MAX_CUE_BYTES) sheets += file.toFile()
+                    out.songs += file.toFile() to attrs
+                } else if (attrs.isRegularFile && CueSheets.isCue(name) && attrs.size() in 1..MAX_CUE_BYTES) out.sheets += file.toFile()
                 return FileVisitResult.CONTINUE
             }
 
-            override fun visitFileFailed(file: Path, exc: IOException) = FileVisitResult.CONTINUE
+            override fun visitFileFailed(file: Path, exc: IOException): FileVisitResult {
+                out.unread += file.toString()
+                return FileVisitResult.CONTINUE
+            }
+
+            override fun postVisitDirectory(dir: Path, exc: IOException?): FileVisitResult {
+                if (exc != null) out.unread += dir.toString()
+                return FileVisitResult.CONTINUE
+            }
         })
         return out
     }
@@ -193,7 +216,7 @@ class FolderLibrary(
         val result = try { interruptibleProbe(file) } catch (e: Exception) {
             if (closed) throw CancellationException("Library closed")
             AppLog.w(TAG, "Skipping ${file.path}", e)
-            return null
+            return previous?.takeIf { !file.isFile } // the drive went away meanwhile
         }
         val tags = result.tags
         val info = result.info
@@ -369,7 +392,8 @@ class FolderLibrary(
 
         fun dirKey(dir: String): String = "$ROOT/" + dir.replace('\\', '/').trim('/')
 
-        fun isUnder(path: String, root: String): Boolean = key(path).startsWith(key(root).trimEnd('/') + "/")
+        // itself and every folder it is in
+        fun upwards(path: String): Sequence<String> = generateSequence(File(path)) { it.parentFile }.map { key(it.path) }
 
         fun sha1(bytes: ByteArray): String = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-1").digest(bytes))
 

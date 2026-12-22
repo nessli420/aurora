@@ -29,6 +29,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -36,6 +37,11 @@ import org.junit.rules.TemporaryFolder
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.attribute.AclEntry
+import java.nio.file.attribute.AclEntryPermission
+import java.nio.file.attribute.AclEntryType
+import java.nio.file.attribute.AclFileAttributeView
 import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -249,6 +255,49 @@ class FolderLibraryTest {
         val narrowed = library(music)
         narrowed.ensureLoaded()
         assertEquals(4, narrowed.songs.size)
+    }
+
+    // the folder a drive is mounted on stays behind without it
+    @Test fun aFolderWithNothingInItKeepsItsTracksAndCovers() = runBlocking {
+        val extra = temp.newFolder("Extra")
+        val song = File(extra, "extra.flac").apply { writeBytes(taggedFlac(TestAssets.file("lowbits-24.flac").readBytes(), listOf("TITLE=Extra"), image(5, 5))) }
+        val library = library(music, extra)
+        library.ensureLoaded()
+        assertEquals(5, library.songs.size)
+        assertTrue(song.delete())
+        library.refresh()
+        assertEquals(5, library.songs.size)
+        assertEquals(3, File(index, "covers").list()!!.size)
+
+        File(extra, "notes.txt").writeText("the drive is there, the songs are gone")
+        library.refresh()
+        assertEquals(4, library.songs.size)
+        assertEquals(2, File(index, "covers").list()!!.size)
+    }
+
+    @Test fun aFolderThatCannotBeReadKeepsItsTracks() = runBlocking {
+        val library = library(music)
+        library.ensureLoaded()
+        whileUnreadable(File(music, "Low Bits")) {
+            File(music, "Loose/untagged.wav").delete()
+            library.refresh()
+        }
+        assertEquals(setOf("First", "Second", "Gapless ü 音"), library.songs.map { it.title }.toSet())
+        assertEquals(4, probes.get())
+    }
+
+    private suspend fun whileUnreadable(folder: File, block: suspend () -> Unit) {
+        val rights = Files.getFileAttributeView(folder.toPath(), AclFileAttributeView::class.java)
+        val before = rights?.acl
+        if (rights == null) folder.setReadable(false)
+        else rights.acl = listOf(AclEntry.newBuilder().setType(AclEntryType.DENY).setPrincipal(rights.owner)
+            .setPermissions(AclEntryPermission.LIST_DIRECTORY).build()) + before!!
+        try {
+            assumeTrue(folder.list() == null)
+            block()
+        } finally {
+            if (rights == null) folder.setReadable(true) else rights.acl = before
+        }
     }
 
     // a network drive that is switched off can take very long to answer
