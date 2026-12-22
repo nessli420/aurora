@@ -11,6 +11,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import com.aurora.music.data.VisualizerPrefs
 import com.aurora.music.data.VisualizerStyle
+import com.aurora.music.playback.FrameGate
 import com.aurora.music.playback.VisualizerController
 
 @Composable
@@ -22,8 +23,9 @@ fun VisualizerCanvas(
 ) {
     var tick by remember { mutableStateOf(0L) }
     var startNanos by remember { mutableStateOf(0L) }
-    LaunchedEffect(Unit) {
-        while (true) withFrameNanos { t -> if (startNanos == 0L) startNanos = t; tick = t }
+    LaunchedEffect(prefs.fpsCap) {
+        val gate = FrameGate(prefs.fpsCap)
+        while (true) withFrameNanos { t -> if (gate.pass(t)) { if (startNanos == 0L) startNanos = t; tick = t } }
     }
 
     val particles = remember(prefs.particleCount) { ParticleField(prefs.particleCount.coerceIn(20, 600)) }
@@ -49,11 +51,11 @@ fun VisualizerCanvas(
             VisualizerStyle.FILLED_WAVE -> drawFilledWave(f, colors)
             VisualizerStyle.RADIAL_BARS -> drawRadialBars(f, colors, rot)
             VisualizerStyle.RADIAL_WAVE -> drawRadialWave(f, colors, rot)
-            VisualizerStyle.PARTICLES -> { particles.update(f.bass, f.level, size.width, size.height); particles.draw(this, colors) }
+            VisualizerStyle.PARTICLES -> { particles.update(f.bass, f.level, timeSec, size.width, size.height); particles.draw(this, colors) }
             VisualizerStyle.FLUID -> drawFluid(f, colors, timeSec)
             VisualizerStyle.COMBO -> {
                 drawRadialBars(f, colors, rot)
-                particles.update(f.bass, f.level, size.width, size.height); particles.draw(this, colors)
+                particles.update(f.bass, f.level, timeSec, size.width, size.height); particles.draw(this, colors)
             }
             VisualizerStyle.SMOOTH_CURVE -> drawSmoothCurve(f, colors)
             VisualizerStyle.DOT_GRID -> drawDotGrid(f, colors)

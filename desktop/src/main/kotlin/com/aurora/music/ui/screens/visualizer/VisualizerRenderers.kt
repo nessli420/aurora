@@ -27,6 +27,19 @@ data class VizColors(val primary: Color, val secondary: Color)
 
 private fun mix(c: VizColors, t: Float): Color = lerp(c.primary, c.secondary, t.coerceIn(0f, 1f))
 
+// seconds since the last picture. after a break the motion goes on where it was
+private class FrameTime {
+    private var last = -1f
+    fun since(time: Float): Float {
+        val dt = if (last < 0f) 0f else (time - last).coerceIn(0f, 0.1f)
+        last = time
+        return dt
+    }
+}
+
+// the easing was tuned at 60 pictures a second, this keeps its pace for a picture that lasts dt
+private fun eased(part: Float, dt: Float): Float = 1f - (1f - part).pow(dt * 60f)
+
 fun DrawScope.drawBars(f: VisualizerController.Frame, c: VizColors, mirror: Boolean, peakHold: Boolean) {
     val bands = f.bands
     val n = bands.size
@@ -205,9 +218,14 @@ class ParticleField(private val max: Int) {
     private val ps = ArrayList<P>(max)
     private var seed = 0x9E3779B1.toInt()
     private fun rnd(): Float { seed = seed * 1664525 + 1013904223; return ((seed ushr 8) and 0xFFFFFF) / 16777216f }
+    private val clock = FrameTime()
+    private var owed = 0f
 
-    fun update(bass: Float, level: Float, w: Float, h: Float) {
-        val spawn = (level * 6f + bass * 8f).toInt()
+    fun update(bass: Float, level: Float, time: Float, w: Float, h: Float) {
+        val step = clock.since(time) * 60f
+        owed += (level * 6f + bass * 8f).toInt() * step
+        val spawn = owed.toInt()
+        owed -= spawn
         repeat(spawn) {
             if (ps.size < max) {
                 val ang = rnd() * 2f * Math.PI.toFloat()
@@ -218,9 +236,9 @@ class ParticleField(private val max: Int) {
         val it = ps.iterator()
         while (it.hasNext()) {
             val p = it.next()
-            p.x += p.vx; p.y += p.vy
-            p.vy += 0.04f
-            p.life -= 0.012f
+            p.x += p.vx * step; p.y += p.vy * step
+            p.vy += 0.04f * step
+            p.life -= 0.012f * step
             if (p.life <= 0f || p.x < -20 || p.x > w + 20 || p.y < -20 || p.y > h + 20) it.remove()
         }
     }
@@ -659,6 +677,7 @@ class StrangeAttractor(n: Int) {
     private val trail = ArrayList<Offset>(N)
     private var a = -1.6f; private var b = 1.3f; private var cc = 0.8f; private var dd = 1.4f
     private var time = 0f
+    private val clock = FrameTime()
     private var w = 0f; private var h = 0f; private var hasPrev = false
 
     private fun mean(bands: FloatArray, lo: Int, hi: Int): Float {
@@ -676,7 +695,8 @@ class StrangeAttractor(n: Int) {
         val tB = 1.3f + 0.7f * mid
         val tC = 0.8f + 0.7f * treble
         val tD = 1.4f + 0.5f * f.rms
-        a += (tA - a) * 0.05f; b += (tB - b) * 0.05f; cc += (tC - cc) * 0.05f; dd += (tD - dd) * 0.05f
+        val part = eased(0.05f, clock.since(t))
+        a += (tA - a) * part; b += (tB - b) * part; cc += (tC - cc) * part; dd += (tD - dd) * part
         if (hasPrev) { System.arraycopy(xs, 0, pxs, 0, N); System.arraycopy(ys, 0, pys, 0, N) }
         val scale = min(w, h) * 0.34f
         val cx = w / 2f; val cy = h / 2f
@@ -713,6 +733,8 @@ class Cymatic(private val N: Int) {
     private var seed = 0x7F4A7C15.toInt()
     private fun rnd(): Float { seed = seed * 1664525 + 1013904223; return ((seed ushr 8) and 0xFFFFFF) / 16777216f }
     private var inited = false
+    private val clock = FrameTime()
+    private var owed = 0f
     private var time = 0f; private var w = 0f; private var h = 0f
     private var alphaLevel = 0f; private var alphaRms = 0f
     private val PIf = PI.toFloat()
@@ -727,6 +749,14 @@ class Cymatic(private val N: Int) {
     fun update(f: VisualizerController.Frame, t: Float, width: Float, height: Float) {
         time = t; w = width; h = height; alphaLevel = f.level; alphaRms = f.rms
         if (!inited) { for (i in 0 until N) { gx[i] = rnd(); gy[i] = rnd() }; inited = true }
+        // the grains jump rather than glide, so they take whole steps
+        owed += clock.since(t) * 60f
+        val steps = (owed + 0.5f).toInt()
+        owed -= steps
+        repeat(steps) { step(f) }
+    }
+
+    private fun step(f: VisualizerController.Frame) {
         val bands = f.bands; val bn = bands.size
         var num = 0f; var den = 1e-4f
         for (i in 0 until bn) { num += i * bands[i]; den += bands[i] }
@@ -942,6 +972,7 @@ class DriftField(requested: Int) {
 // continuous lissajous / harmonograph line art elegant even on quiet passages
 class Harmonograph {
     private var a = 3f; private var b = 2f
+    private val clock = FrameTime()
     private val pts = ArrayList<Offset>(260)
     private var w = 0f; private var h = 0f; private var time = 0f; private var rms = 0f; private var amp = 0.5f
 
@@ -952,8 +983,9 @@ class Harmonograph {
         // spectral colour picks the frequency ratio so different material draws differently
         val ta = 2f + (3f * cen).toInt()
         val tb = 2f + (3f * (1f - cen) + 2f * hi).toInt()
-        a += (ta - a) * 0.03f; b += (tb - b) * 0.03f
-        amp += ((0.45f + 0.5f * rms) - amp) * 0.05f
+        val dt = clock.since(t)
+        a += (ta - a) * eased(0.03f, dt); b += (tb - b) * eased(0.03f, dt)
+        amp += ((0.45f + 0.5f * rms) - amp) * eased(0.05f, dt)
     }
 
     fun draw(d: DrawScope, c: VizColors) {

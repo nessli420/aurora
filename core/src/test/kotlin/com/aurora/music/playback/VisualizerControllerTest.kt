@@ -1,31 +1,84 @@
 package com.aurora.music.playback
 
+import com.aurora.music.data.VisualizerPrefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.PI
+import kotlin.math.sin
 
 class VisualizerControllerTest {
-    @Test fun keepsAnalysingUntilTheLastUserStops() {
+    private fun visualizer(prefs: VisualizerPrefs = VisualizerPrefs(), block: (VisualizerController) -> Unit) {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         try {
-            val visualizer = VisualizerController(scope)
-            visualizer.start()
-            visualizer.start()
-            visualizer.stop()
-            assertTrue(visualizer.active)
-            visualizer.stop()
-            assertFalse(visualizer.active)
-            visualizer.stop()
-            visualizer.start()
-            assertTrue(visualizer.active)
-            visualizer.stop()
-            assertFalse(visualizer.active)
+            block(VisualizerController(scope).also { it.applyPrefs(prefs) })
         } finally {
             scope.cancel()
         }
+    }
+
+    private fun eventually(what: String, timeoutMs: Long = 10_000, done: () -> Boolean) {
+        val until = System.nanoTime() + timeoutMs * 1_000_000
+        while (!done()) {
+            assertTrue(what, System.nanoTime() < until)
+            Thread.sleep(2)
+        }
+    }
+
+    private fun tone(at: Int, hz: Double = 937.5) = 0.5 * sin(2 * PI * hz * at / 48_000)
+
+    private class Source(var playing: Boolean = true, val sample: (Int) -> Double) : VisualizerController.MonoSource {
+        private var position = 0
+        override fun read(out: FloatArray): Int {
+            for (k in out.indices) out[k] = if (playing) sample(position + k).toFloat() else 0f
+            position += 800
+            return out.size
+        }
+        override fun sampleRate() = 48_000
+        override fun active() = true
+    }
+
+    @Test fun keepsAnalysingUntilTheLastUserStops() = visualizer { visualizer ->
+        visualizer.start()
+        visualizer.start()
+        visualizer.stop()
+        assertTrue(visualizer.active)
+        visualizer.stop()
+        assertFalse(visualizer.active)
+        visualizer.stop()
+        visualizer.start()
+        assertTrue(visualizer.active)
+        visualizer.stop()
+        assertFalse(visualizer.active)
+    }
+
+    @Test fun barsFallAtTheSamePaceAtEveryFrameRate() {
+        fun fallMillis(fps: Int): Double {
+            var took = 0.0
+            visualizer(VisualizerPrefs(smoothing = 0.95f, fpsCap = fps)) { visualizer ->
+                val source = Source { tone(it) }
+                visualizer.monoSource = source
+                visualizer.start()
+                eventually("nothing heard") { visualizer.frame.bands.max() > 0.3f }
+                Thread.sleep(300)
+                source.playing = false
+                eventually("the source still plays") { visualizer.frame.level == 0f }
+                val from = visualizer.frame.bands.max()
+                val at = System.nanoTime()
+                eventually("the bars stay up") { visualizer.frame.bands.max() < from * 0.1f }
+                took = (System.nanoTime() - at) / 1e6
+            }
+            return took
+        }
+        // smoothing of 95 % keeps a tenth after 45 pictures at 60 a second
+        val slow = fallMillis(30)
+        val fast = fallMillis(120)
+        assertEquals("at 30 a second", 748.0, slow, 220.0)
+        assertEquals("at 120 a second", 748.0, fast, 220.0)
     }
 }

@@ -4,7 +4,6 @@ import com.aurora.music.data.VisualizerPrefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.nio.ByteBuffer
@@ -13,6 +12,7 @@ import kotlin.math.cos
 import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.sqrt
 
 // fft must stay off the audio thread bit-perfect usb underruns otherwise
@@ -67,7 +67,7 @@ class VisualizerController(private val scope: CoroutineScope) {
         minHz = p.minHz.coerceIn(10, 2000)
         maxHz = p.maxHz.coerceIn(minHz + 100, 22000)
         peakHold = p.peakHold
-        fpsCap = p.fpsCap.coerceIn(15, 120)
+        fpsCap = p.fpsCap.coerceIn(FrameGate.MIN_FPS, FrameGate.MAX_FPS)
     }
 
     fun start() {
@@ -162,8 +162,14 @@ class VisualizerController(private val scope: CoroutineScope) {
         var bands = FloatArray(bandCount)
         var smoothed = FloatArray(bandCount)
         var peaks = FloatArray(bandCount)
+        var due = System.nanoTime()
+        var last = due - FRAME_NANOS
 
         while (scope.isActive && active) {
+          val now = System.nanoTime()
+          // the motion is tuned for 60 passes a second; counted in those, it is as quick at every frame rate
+          val steps = ((now - last).toFloat() / FRAME_NANOS).coerceIn(0f, 6f)
+          last = now
           try {
             if (n != fftSize) {
                 n = fftSize; fft = Fft(n); re = FloatArray(n); im = FloatArray(n); window = hann(n); samp = FloatArray(n)
@@ -228,17 +234,17 @@ class VisualizerController(private val scope: CoroutineScope) {
                 if (v > levelMax) levelMax = v
             }
 
-            val release = smoothing
+            val attack = 1f - 0.4f.pow(steps)
+            val release = smoothing.pow(steps)
+            val fall = 0.94f.pow(steps)
             for (b in 0 until bandCount) {
                 val target = bands[b]
                 smoothed[b] = if (target > smoothed[b]) {
-                    smoothed[b] + (target - smoothed[b]) * 0.6f
+                    smoothed[b] + (target - smoothed[b]) * attack
                 } else {
                     smoothed[b] * release
                 }
-                if (peakHold) {
-                    peaks[b] = if (smoothed[b] >= peaks[b]) smoothed[b] else peaks[b] * 0.94f
-                }
+                if (peakHold) peaks[b] = max(smoothed[b], peaks[b] * fall)
             }
 
             val wave = FloatArray(256)
@@ -260,11 +266,16 @@ class VisualizerController(private val scope: CoroutineScope) {
           } catch (_: Throwable) {
               // a visualizer frame must never crash the app
           }
-          delay((1000L / fpsCap).coerceAtLeast(8L))
+          due = max(due + 1_000_000_000L / fpsCap, System.nanoTime())
+          sleepOnTime(((due - System.nanoTime()) / 1_000_000).coerceAtLeast(1))
         }
     }
 
     private fun hann(n: Int): FloatArray = FloatArray(n) { i ->
         (0.5f - 0.5f * cos(2.0 * Math.PI * i / (n - 1)).toFloat())
+    }
+
+    private companion object {
+        const val FRAME_NANOS = 1_000_000_000L / 60
     }
 }

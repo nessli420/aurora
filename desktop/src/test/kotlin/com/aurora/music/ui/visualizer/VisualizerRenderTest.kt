@@ -43,6 +43,7 @@ import com.aurora.music.ui.screens.visualizer.VisualizerCanvas
 import com.aurora.music.ui.screens.visualizer.VisualizerScreen
 import com.aurora.music.ui.screens.visualizer.VizColors
 import com.aurora.music.ui.screens.visualizer.label
+import com.aurora.music.ui.testing.EdtScene
 import com.aurora.music.ui.theme.AuroraTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -238,5 +239,26 @@ class VisualizerRenderTest {
         save("visualizer-settings", image)
         scene.close()
         assertFalse(controller.active)
+    }
+
+    @Test fun theWindowIsDrawnAsOftenAsTheSettingAsks() {
+        val controller = VisualizerController(CoroutineScope(Dispatchers.Unconfined))
+        EdtScene(320, 240) {
+            Providers { VisualizerCanvas(controller, VisualizerPrefs(fpsCap = 30), colors, Modifier.fillMaxSize()) }
+        }.use { scene ->
+            // like a real window on a fast screen, which is drawn whenever something wants a frame
+            val start = System.nanoTime()
+            var drawn = 0
+            while (true) {
+                val now = (System.nanoTime() - start) / 1_000_000
+                if (now > 2_000) break
+                if (scene.input { hasInvalidations() }) {
+                    scene.frame(now - scene.millis)
+                    drawn++
+                }
+                Thread.sleep(4)
+            }
+            assertTrue("drawn $drawn times in two seconds", drawn in 20..90)
+        }
     }
 }
