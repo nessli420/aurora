@@ -30,6 +30,14 @@ internal class WordIndex(private val size: Int, private val weights: FloatArray,
                 // "ac/dc" is also found as "acdc"
                 if (parts.size > 1) add(parts.joinToString(""))
             }
+            // and "Y M C A" as "ymca"
+            var from = 0
+            while (from < chunks.size) {
+                var to = from
+                while (to < chunks.size && chunks[to].all { it.length == 1 }) to++
+                if (to - from > 1) add(chunks.subList(from, to).joinToString("") { it.joinToString("") })
+                from = to + 1
+            }
         }
         words = Array(lists.size) { "" }
         for ((word, id) in ids) words[id] = word
@@ -123,7 +131,7 @@ internal class WordIndex(private val size: Int, private val weights: FloatArray,
         if (Integer.bitCount(letters(typed) and letters[id].inv()) > limit) return 0f
         if (word.length >= typed.length - limit && word.length <= typed.length + limit) {
             val off = SearchText.distance(typed, word, limit)
-            if (off == 1 || off == 2 && typed[0] == word[0]) return if (off == 1) 38f else 28f
+            if (off == 1 || off <= limit && typed[0] == word[0]) return if (off == 1) 38f else 28f
         }
         // the end may simply not be typed yet
         if (typed.length >= 5 && word.length > typed.length && typed[0] == word[0]) {
@@ -133,8 +141,8 @@ internal class WordIndex(private val size: Int, private val weights: FloatArray,
         return 0f
     }
 
-    // 1998 is not a misspelt 1999
-    private fun guessable(word: String) = word.length >= 4 && word.none(Char::isDigit) && word[0].code < 0x2E80
+    // 1998 is not a misspelt 1999, and one letter of a korean syllable makes another word
+    private fun guessable(word: String) = word.length >= 4 && word.none(Char::isDigit) && word[0].code < 0x2E80 && word[0].code !in 0x1100..0x11FF
 
     private fun letters(word: String): Int {
         var mask = 0

@@ -27,9 +27,10 @@ class SearchQuery private constructor(
     internal val terms: List<SearchTerm>,
 ) {
     val narrows: Boolean get() = years != null || seconds != null
-    val isBlank: Boolean get() = text.isBlank() && lyrics.isNullOrBlank() && !narrows
+    val isBlank: Boolean get() = terms.isEmpty() && lyrics.isNullOrBlank() && !narrows
     val key: String get() = "$text|$lyrics|$years|$seconds"
-    internal val typed: String = terms.flatMap { it.words }.joinToString(" ")
+    // as a name is filed, so one typed the way it is written counts as exact
+    internal val typed: String = SearchText.words(text).joinToString(" ")
 
     fun fits(song: Song, year: Int = song.year): Boolean = (years == null || year in years) && (seconds == null || song.durationSec in seconds)
 
@@ -85,10 +86,18 @@ class SearchQuery private constructor(
         private fun terms(pieces: List<String>): List<SearchTerm> {
             val terms = pieces.flatMap { piece -> SearchText.chunks(piece).map { parts ->
                 // "r.e.m." and "a.c.d.c" are filed as one word
-                val words = if (parts.size > 1 && parts.all { it.length == 1 }) listOf(parts.joinToString("")) else parts
-                SearchTerm(words, looseYears(piece), looseSeconds(piece), words.size == 1 && words[0] in SMALL_WORDS)
+                SearchTerm(if (parts.size > 1 && parts.all { it.length == 1 }) listOf(parts.joinToString("")) else parts, looseYears(piece), looseSeconds(piece))
             } }
-            return if (terms.all { it.optional }) terms.map { SearchTerm(it.words, it.years, it.seconds) } else terms
+            // a dash or an "and" may be missing from the name, unless there is nothing better to go by
+            val most = terms.maxOfOrNull { weight(it.words) }
+            return terms.map { SearchTerm(it.words, it.years, it.seconds, optional = weight(it.words) != most) }
+        }
+
+        private fun weight(words: List<String>): Int = when {
+            words.size > 1 -> 2
+            SearchText.isSign(words[0]) -> 0
+            words[0] in SMALL_WORDS -> 1
+            else -> 2
         }
 
         // a bare number is a word first; it only also counts as a year or length where it can't be much else

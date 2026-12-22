@@ -35,8 +35,17 @@ class SearchTextTest {
         assertEquals("宇多田ヒカル", words("宇多田ヒカル"))
     }
 
+    @Test fun lettersOneLanguageWritesInTwoWaysAreOne() {
+        // the persian yeh and kaf beside the arabic ones, as in یار and کتاب
+        assertEquals(words("\u064A\u0627\u0631"), words("\u06CC\u0627\u0631"))
+        assertEquals(words("\u0643\u062A\u0627\u0628"), words("\u06A9\u062A\u0627\u0628"))
+    }
+
     @Test fun titlesOfOnlySymbolsKeepThem() {
         assertEquals("÷", words("÷"))
+        // a red heart is a black one and an invisible sign, which must not stand for every emoji that has it
+        assertEquals("❤", words("❤️"))
+        assertEquals("i you", words("I ❤️ You"))
         assertTrue(SearchText.words("   ").isEmpty())
     }
 

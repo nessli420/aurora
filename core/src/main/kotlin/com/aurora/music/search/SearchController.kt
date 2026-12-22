@@ -143,7 +143,7 @@ class SearchController(private val scope: CoroutineScope, private val backend: S
 
     private suspend fun library(query: SearchQuery, source: String) {
         val ready = backend.readyIndex()
-        val online = !backend.offline && query.text.isNotBlank()
+        val online = !backend.offline && query.terms.isNotEmpty()
         if (ready != null) show(withContext(work) { own(ready, query, null) }, loading = online)
         var found: SearchResults? = null
         var failure: Exception? = null

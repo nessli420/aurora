@@ -113,6 +113,52 @@ class SearchIndexTest {
         assertEquals(emptyList<Song>(), index.search(SearchQuery.parse("queen year:1980"), found).songs)
     }
 
+    @Test fun signsBetweenNamesDontHideASong() {
+        val index = index(song("Bohemian Rhapsody", "Queen", "A Night at the Opera"), song("Bohemian Rhapsody - Live Aid", "Queen", "Live Aid"), song("2 + 2 = 5", "Radiohead"),
+            song("+", "Ed Sheeran"), song("Shape of You", "Ed Sheeran", "÷"), song("Sing", "Ed Sheeran", "x"), song("Dog Days Are Over", "Florence + The Machine"),
+            song("Où est la fête ?", "Quelqu’un"), song("Halo", "Beyoncé"))
+        assertEquals("Bohemian Rhapsody", index.titles("Queen - Bohemian Rhapsody").first())
+        assertEquals("Bohemian Rhapsody - Live Aid", index.titles("Bohemian Rhapsody - Live Aid").first())
+        assertEquals("2 + 2 = 5", index.titles("2 + 2 = 5").first())
+        assertEquals("Dog Days Are Over", index.titles("florence + the machine").first())
+        assertEquals("Où est la fête ?", index.titles("Où est la fête ?").first())
+        assertEquals("Halo", index.titles("halo ❤️").first())
+        // a sign still counts where a name has it, and on its own
+        assertEquals("Shape of You", index.titles("ed sheeran ÷").first())
+        assertEquals(listOf("+"), index.titles("+"))
+        assertTrue(index.titles("+ year:1990").isEmpty())
+    }
+
+    @Test fun onlyRealMisspellingsAreGuessed() {
+        assertEquals(listOf("Halo"), index(song("Halo"), song("Hotel"), song("Hello"), song("Hole")).titles("halo"))
+        assertEquals(listOf("Killer Queen"), index(song("Killer Queen"), song("Cum On Feel the Noize", "Quiet Riot")).titles("queen"))
+        assertEquals(listOf("Halo"), index(song("Halo"), song("Hotel")).titles("hslo"))
+    }
+
+    @Test fun lettersWrittenApartAndTogetherAreTheSame() {
+        val index = index(song("2 + 2 = 5"), song("Y M C A"), song("A / B"), song("R.E.M. in Concert"))
+        assertEquals(listOf("2 + 2 = 5"), index.titles("2+2=5"))
+        assertEquals(listOf("Y M C A"), index.titles("Y.M.C.A."))
+        assertEquals(listOf("Y M C A"), index.titles("ymca"))
+        assertEquals(listOf("A / B"), index.titles("a/b"))
+        assertEquals(listOf("R.E.M. in Concert"), index.titles("rem"))
+    }
+
+    @Test fun koreanIsFoundAtEveryKeyOfASyllable() {
+        val index = index(song("봄날", "방탄소년단"), song("사과", "누군가"))
+        for (typed in listOf("ㅂ", "바", "방", "방ㅌ", "방타", "방탄", "방탄ㅅ", "방탄소", "방탄손", "방탄소녀", "방탄소년", "방탄소년ㄷ", "방탄소년다", "방탄소년단"))
+            assertEquals(typed, "봄날", index.titles(typed).firstOrNull())
+        for (typed in listOf("ㅅ", "사", "삭", "사고", "사과")) assertEquals(typed, "사과", index.titles(typed).firstOrNull())
+        assertEquals(listOf("봄날"), index.titles("소년단"))
+        // another vowel is another word, not a slip
+        assertTrue(index.titles("방턴소년단").isEmpty())
+    }
+
+    @Test fun anApostropheIsNothingToSearchFor() {
+        assertTrue(library.titles("'").isEmpty())
+        assertEquals(listOf("Thunderstruck"), library.titles("' year:1990"))
+    }
+
     @Test fun lyricsFoundElsewhereLeadToYourOwnSongs() {
         val query = SearchQuery.parse("lyrics:is this the real life")
         val r = library.withLyrics(query, listOf(LyricMatch("Bohemian Rhapsody", "Queen", "Is this the real life?"), LyricMatch("Halo", "Someone Else", "no"), LyricMatch("Not Mine", "X", "no")))

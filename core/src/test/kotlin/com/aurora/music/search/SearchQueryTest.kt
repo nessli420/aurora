@@ -89,4 +89,10 @@ class SearchQueryTest {
         assertEquals(listOf("a", "b"), q.narrow(SearchResults(songs), trustYears = true).songs.map { it.id })
         assertTrue(SearchQuery.parse("x").narrow(SearchResults(songs)).songs.size == 3)
     }
+
+    @Test fun signsAloneAreNothingTyped() {
+        assertTrue(SearchQuery.parse("'").isBlank)
+        assertTrue(!SearchQuery.parse("' year:1994").isBlank)
+        assertTrue(!SearchQuery.parse("+").isBlank)
+    }
 }
