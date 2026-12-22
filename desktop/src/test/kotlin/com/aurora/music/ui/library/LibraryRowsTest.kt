@@ -31,6 +31,7 @@ import com.aurora.music.data.PlaylistFolderEntry
 import com.aurora.music.data.UiPrefs
 import com.aurora.music.data.likeWindow
 import com.aurora.music.localization.appString
+import com.aurora.music.model.Album
 import com.aurora.music.model.LibraryFilter
 import com.aurora.music.model.LibraryLayout
 import com.aurora.music.model.LibrarySort
@@ -39,6 +40,7 @@ import com.aurora.music.model.Song
 import com.aurora.music.ui.auth.AccountEnvironment
 import com.aurora.music.ui.screens.library.FolderEdits
 import com.aurora.music.ui.screens.library.LibraryScreen
+import com.aurora.music.ui.screens.library.buildRows
 import com.aurora.music.viewmodel.LibraryUiState
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -206,6 +208,16 @@ class LibraryRowsTest {
         runOnIdle { state = state.copy(sort = LibrarySort.ALPHABETICAL) }
         waitForIdle()
         onNodeWithText("Song 100").assertIsDisplayed()
+    }
+
+    @Test fun sortingByCreatorGoesByNameWhereThereIsNone() {
+        val library = Samples.library(LibraryFilter.PLAYLISTS).copy(smartPlaylists = emptyList(),
+            playlists = listOf(Playlist("a", "Zen", "", "", 10), Playlist("b", "bach", "", "", 100), Playlist("c", "Lounge", "", "", 2)),
+            albums = listOf(Album("1", "Tidal", "Coastlines", "", 2021, 13), Album("2", "Ebb", "coastlines", "", 2019, 4), Album("3", "Lightyears", "Aerial", "", 2024, 12)))
+        fun titles(tab: LibraryFilter) = buildRows(library, tab, LibrarySort.CREATOR, emptyList()).map { it.title }
+        assertEquals(listOf("bach", "Lounge", "Zen"), titles(LibraryFilter.PLAYLISTS).drop(1))
+        assertEquals(listOf("Lightyears", "Ebb", "Tidal"), titles(LibraryFilter.ALBUMS))
+        assertEquals(library.artists.map { it.name }.sorted(), titles(LibraryFilter.ARTISTS))
     }
 
     @Test fun anEntryListedTwiceIsShownOnce() = library {

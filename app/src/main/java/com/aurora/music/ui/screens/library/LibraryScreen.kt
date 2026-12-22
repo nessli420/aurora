@@ -175,6 +175,7 @@ internal data class LibRow(
     val badge: String = "",
     val sortPlayCount: Int = 0,
     val sortRecencySec: Long = 0,
+    val creator: String = "",
     // drawn instead of artwork, as for a playlist folder
     val icon: ImageVector? = null,
 )
@@ -1155,7 +1156,7 @@ internal fun buildRows(state: LibraryUiState, filter: LibraryFilter, sort: Libra
         LibRow(
             it.title, "$label • ${it.artist}", it.artworkUrl, accentFor(it.id), it.id, "album",
             badge = if (label == albumLabel) "" else label,
-            sortPlayCount = it.playCount, sortRecencySec = it.year.toLong(),
+            sortPlayCount = it.playCount, sortRecencySec = it.year.toLong(), creator = it.artist,
         )
     }
     // no per-artist play/added data from the server aggregate over whatever song pages are currently loaded
@@ -1169,7 +1170,7 @@ internal fun buildRows(state: LibraryUiState, filter: LibraryFilter, sort: Libra
         val artistLabel = appString(R.string.text_artist_6c3f3d)
         (artists ?: state.artists).map { ar ->
             LibRow(ar.name, artistLabel, ar.imageUrl, accentFor(ar.id), ar.id, "artist", circle = true,
-                sortPlayCount = plays[ar.id] ?: 0, sortRecencySec = recency[ar.id] ?: 0L)
+                sortPlayCount = plays[ar.id] ?: 0, sortRecencySec = recency[ar.id] ?: 0L, creator = ar.name)
         }
     }
     val base = when (filter) {
@@ -1180,7 +1181,8 @@ internal fun buildRows(state: LibraryUiState, filter: LibraryFilter, sort: Libra
     }
     val sorted = when (sort) {
         LibrarySort.ALPHABETICAL -> base.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
-        LibrarySort.CREATOR -> base.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.subtitle })
+        // an artist's albums by year; playlists have no creator and go by name
+        LibrarySort.CREATOR -> base.sortedWith(compareBy({ it.creator.lowercase() }, { it.sortRecencySec }, { it.title.lowercase() }))
         // playlists carry neither signal so they keep their loaded (roughly alphabetical) order
         LibrarySort.MOST_PLAYED -> base.sortedByDescending { it.sortPlayCount }
         LibrarySort.RECENT -> base.sortedByDescending { it.sortRecencySec }

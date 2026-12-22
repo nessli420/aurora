@@ -244,6 +244,7 @@ internal data class LibRow(
     val sortRecencySec: Long = 0,
     val detail: String = subtitle,
     val cells: List<String> = emptyList(),
+    val creator: String = "",
     // drawn instead of artwork, as for a playlist folder
     val icon: ImageVector? = null,
 )
@@ -1306,14 +1307,14 @@ internal fun albumRow(album: com.aurora.music.model.Album): LibRow {
         album.title, listOf(album.artist, year).filter { it.isNotBlank() }.joinToString(" • "), album.artworkUrl, accentFor(album.id), album.id, "album",
         badge = if (label == appString(R.string.text_album_dfb4c9)) "" else label,
         sortPlayCount = album.playCount, sortRecencySec = album.year.toLong(),
-        detail = label, cells = listOf(album.artist, year, album.songCount.takeIf { it > 0 }?.toString().orEmpty()),
+        detail = label, cells = listOf(album.artist, year, album.songCount.takeIf { it > 0 }?.toString().orEmpty()), creator = album.artist,
     )
 }
 
 internal fun artistRow(artist: com.aurora.music.model.Artist, albums: Int, plays: Int = 0, recency: Long = 0): LibRow = LibRow(
     artist.name, if (albums > 0) appPlural(R.plurals.album_count, albums) else appString(R.string.text_artist_6c3f3d), artist.imageUrl,
     accentFor(artist.id), artist.id, "artist", circle = true, sortPlayCount = plays, sortRecencySec = recency,
-    detail = appString(R.string.text_artist_6c3f3d), cells = listOf(albums.takeIf { it > 0 }?.toString().orEmpty()),
+    detail = appString(R.string.text_artist_6c3f3d), cells = listOf(albums.takeIf { it > 0 }?.toString().orEmpty()), creator = artist.name,
 )
 
 // tree is the view's playlist folders; an open folder lists only what is filed in it, the top level leaves those out
@@ -1364,7 +1365,8 @@ internal fun buildRows(state: LibraryUiState, filter: LibraryFilter, sort: Libra
     }
     val sorted = when (sort) {
         LibrarySort.ALPHABETICAL -> base.sortedBy { it.title.lowercase() }
-        LibrarySort.CREATOR -> base.sortedBy { it.subtitle.lowercase() }
+        // an artist's albums by year; playlists have no creator and go by name
+        LibrarySort.CREATOR -> base.sortedWith(compareBy({ it.creator.lowercase() }, { it.sortRecencySec }, { it.title.lowercase() }))
         // playlists carry neither signal so they keep their loaded (roughly alphabetical) order
         LibrarySort.MOST_PLAYED -> base.sortedByDescending { it.sortPlayCount }
         LibrarySort.RECENT -> base.sortedByDescending { it.sortRecencySec }
