@@ -19,6 +19,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SkikoComposeUiTest
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
@@ -61,6 +62,7 @@ class SearchPageTest {
     private var state by mutableStateOf(SearchUiState())
     private var recents by mutableStateOf(emptyList<String>())
     private var open by mutableStateOf(true)
+    private var calls by mutableStateOf(0)
 
     private fun songs(name: String, count: Int = 60) = List(count) { Song("$name$it", "$name number $it", "Lunar Tide", "Nocturne", "", 200) }
     private fun found(query: String, songs: List<Song> = Sample.songs, albums: Int = 0, artists: Int = 0) =
@@ -75,6 +77,7 @@ class SearchPageTest {
         onOpenDetail = { kind, id -> events += "$kind:$id" }, downloadedIds = emptySet(), onDownload = {}, onRemoveDownload = {},
         recentSearches = recents, onRecentClick = { events += "recent:$it"; state = found(it) }, onRemoveRecent = { recents = recents - it },
         onClearRecents = { recents = emptyList() }, onCommitSearch = { events += "commit" }, onRetry = { events += "retry" }, onFilters = { events += "filters:${it.with("")}" },
+        calls = calls,
     )
 
     private fun page(layout: Int = PageLayout.CLASSIC, width: Float = 1208f, height: Float = 820f, body: SkikoComposeUiTest.() -> Unit) = AccountEnvironment().use { environment ->
@@ -142,6 +145,19 @@ class SearchPageTest {
             onNodeWithText("Clear").performClick()
             assertTrue(recents.isEmpty())
             field().assertIsFocused()
+        }
+    }
+
+    @Test fun theShortcutBringsTheKeyboardBackToTypeOverTheLastSearch() = layouts.forEach { layout ->
+        state = found("queen")
+        page(layout) {
+            press(Key.DirectionDown)
+            field().assertIsNotFocused()
+            calls++
+            waitForIdle()
+            field().assertIsFocused()
+            type("a")
+            assertEquals(listOf("query:a"), drained())
         }
     }
 

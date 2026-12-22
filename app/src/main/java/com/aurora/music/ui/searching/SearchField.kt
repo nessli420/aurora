@@ -37,6 +37,8 @@ internal class FieldText(query: String) {
         onQuery(next.text)
     }
 
+    fun selectAll() { value = value.copy(selection = TextRange(0, value.text.length)) }
+
     private fun atEnd(text: String) = TextFieldValue(text, TextRange(text.length))
 }
 

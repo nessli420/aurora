@@ -67,6 +67,7 @@ import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -643,6 +644,8 @@ private fun Shell(
     }
 
     var showShortcuts by remember { mutableStateOf(false) }
+    // how often the shortcut for search was pressed; an open search page takes the keyboard back with it
+    var searchCalls by remember { mutableIntStateOf(0) }
     // a tap jumps, a held key scrubs at a steady rate; repeats arrive faster than the engine reports the new position,
     // so they step on from the last target, and the engine gets at most one seek per interval with the latest target
     val keySeek = remember { object { var target = 0f; var at = 0L; var sentAt = 0L; var song = ""; var pending: kotlinx.coroutines.Job? = null } }
@@ -685,6 +688,7 @@ private fun Shell(
             Shortcut.SEARCH -> if (showChrome) {
                 player.setExpanded(false)
                 showVisualizer = false
+                searchCalls++
                 navigateTopLevel(Routes.SEARCH)
             }
             Shortcut.QUEUE -> if (hasTrack && !aiDjActive) {
@@ -1428,7 +1432,7 @@ private fun Shell(
                                     onRecentClick = searchVM::recall,
                                     onRemoveRecent = { searchVM.removeRecent(it) },
                                     onClearRecents = { searchVM.clearRecents() },
-                                    onCommitSearch = { searchVM.commit() }, onRetry = searchVM::retry,
+                                    onCommitSearch = { searchVM.commit() }, onRetry = searchVM::retry, calls = searchCalls,
                                     jumpBackIn = if (com.aurora.music.data.HomeSection.RECENT in com.aurora.music.ui.theme.LocalUiPrefs.current.hiddenHomeSections) emptyList() else homeState.data.recentlyPlayed,
                                     onPlayCollection = { kind, id, shuffle -> playCollection(kind, id, shuffle) },
                                 )

@@ -36,5 +36,8 @@ class SearchFieldTest {
         field.type("queens", 6)
         field.type("queens", 2)
         assertEquals(listOf("queens"), told)
+        field.selectAll()
+        assertEquals(TextRange(0, 6), field.value.selection)
+        assertEquals(listOf("queens"), told)
     }
 }

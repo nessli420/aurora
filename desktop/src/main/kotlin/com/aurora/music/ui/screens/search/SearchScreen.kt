@@ -137,6 +137,7 @@ import com.aurora.music.ui.playlist.PickSpot
 import com.aurora.music.ui.playlist.RowPick
 import com.aurora.music.ui.playlist.SongPicking
 import com.aurora.music.ui.playlist.rememberRowPick
+import com.aurora.music.ui.searching.FieldText
 import com.aurora.music.ui.searching.LyricLineFound
 import com.aurora.music.ui.searching.NothingFound
 import com.aurora.music.ui.searching.RefineToggle
@@ -238,6 +239,7 @@ internal class SearchParts(
     val focus: FocusRequester,
     // the first song, where the down key goes from the field
     val first: FocusRequester,
+    val calls: Int,
     val topSongs: Int,
     val likedIds: Set<String>,
     val currentSongId: String,
@@ -316,6 +318,8 @@ fun SearchScreen(
     onClearRecents: () -> Unit = {},
     onCommitSearch: () -> Unit = {},
     onRetry: () -> Unit = {},
+    // counts the presses of the search shortcut; each one brings the keyboard back to the field
+    calls: Int = 0,
     onSelectSource: (String) -> Unit = {},
     onToggleLongForm: () -> Unit = {},
     onFilters: (SearchFilters) -> Unit = {},
@@ -329,7 +333,6 @@ fun SearchScreen(
     // a tab stays while the search is refined; only an empty field starts over
     LaunchedEffect(state.searching) { if (!state.searching) filter = initialFilter }
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     val first = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     // a click takes the focus out of the field; after these the typing goes on
@@ -351,7 +354,7 @@ fun SearchScreen(
     // the arrow keys go on through what the page lists
     BoxWithConstraints(Modifier.fillMaxSize().onKeyEvent { event -> event.step?.let { focusManager.moveFocus(it) } == true }) {
     val parts = SearchParts(
-        state, pane, held[0], filter, jumpBackIn, contentPadding, focus, first, topSongs(layout, wide = maxWidth - gutter * 2 >= WideResults),
+        state, pane, held[0], filter, jumpBackIn, contentPadding, focus, first, calls, topSongs(layout, wide = maxWidth - gutter * 2 >= WideResults),
         likedIds, currentSongId, isPlaying, downloadedIds, canDownload,
         onQuery = onQuery, onClear = { typing { onQuery("") } }, onCommit = { onCommitSearch(); if (state.error != null) onRetry() }, onRetry = onRetry,
         onDown = {
@@ -376,6 +379,7 @@ fun SearchScreen(
     }
 
     val text = rememberFieldText(state.query)
+    parts.TakeKeyboard(text)
     Column(Modifier.fillMaxSize()) {
         PageHeader(appString(R.string.text_search_bce064), Modifier.padding(horizontal = gutter))
         Spacer(Modifier.height(8.dp))
@@ -471,6 +475,16 @@ internal fun SearchBody(p: SearchParts, modifier: Modifier = Modifier, idle: @Co
         }
     }
 
+// the field has the keyboard when the page opens, and gets it back on ctrl+f with the last search ready to be typed over
+@Composable
+private fun SearchParts.TakeKeyboard(text: FieldText) {
+    val opened = remember { calls }
+    LaunchedEffect(calls) {
+        runCatching { focus.requestFocus() }
+        if (calls != opened) text.selectAll()
+    }
+}
+
 @Composable
 internal fun SearchInput(
     p: SearchParts,
@@ -486,7 +500,7 @@ internal fun SearchInput(
     val own = text.value
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     var hintWidth by remember { mutableStateOf(0) }
-    LaunchedEffect(Unit) { runCatching { p.focus.requestFocus() } }
+    p.TakeKeyboard(text)
     BasicTextField(
         value = own,
         onValueChange = { text.type(it, p.onQuery) },
