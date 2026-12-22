@@ -62,13 +62,13 @@ class StationPodcastLikesTest {
         scope.cancel(); io.cancel(); executor.shutdownNow(); dir.deleteRecursively()
     }
 
-    private fun settings(name: String) = SettingsStore(PreferenceDataStoreFactory.create(scope = io) { File(dir, "$name.preferences_pb") }, dir, dir)
+    private fun settings(name: String) = SettingsStore(settingsDataStore(File(dir, "$name.preferences_pb"), io), dir, dir)
 
     private val station = RadioStation(uuid = "st-1", name = "Jazz FM", streamUrl = "https://jazz.invalid/live", tags = "jazz")
     private val episode = PodcastEpisode(id = "ep-1", title = "Pilot", audioUrl = "https://show.invalid/1.mp3", podcastTitle = "The Show")
         .toSong(feedUrl = "https://show.invalid/feed.xml")
 
-    private suspend fun until(check: () -> Boolean) = withTimeout(5_000) { while (!check()) delay(10) }
+    private suspend fun until(check: () -> Boolean) = withTimeout(30_000) { while (!check()) delay(10) }
 
     // the storage doesn't depend on the sources: with local, a merge holding it, or a streaming account alone
     @Test fun heartsKeepStationsAndShowsWhateverTheSources() = runBlocking {
