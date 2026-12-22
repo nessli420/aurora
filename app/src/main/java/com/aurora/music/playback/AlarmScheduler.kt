@@ -23,6 +23,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.ZoneId
 
 // setAlarmClock fires exactly in doze and grants the fgs exemption to start playback from background
@@ -69,7 +70,8 @@ class AlarmReceiver : BroadcastReceiver() {
         if (intent.action !in RESCHEDULE_ACTIONS) return
         val appContext = context.applicationContext
         // start playback within the alarm-triggered fgs exemption window
-        if (intent.action == ACTION_FIRE) runCatching { startAlarm(appContext) }.onFailure { ring(appContext) }
+        val fired = intent.action == ACTION_FIRE
+        if (fired) runCatching { startAlarm(appContext) }.onFailure { ring(appContext) }
         // widgets placed before the update still hold buttons without the key
         if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) WidgetBridge.refresh(appContext)
         val pending = goAsync()
@@ -77,6 +79,8 @@ class AlarmReceiver : BroadcastReceiver() {
             try {
                 val store = (appContext as AuroraApplication).container.settingsStore
                 AlarmScheduler.apply(appContext, store.alarmPrefs.first())
+                // once this is finished the phone may fall asleep again, with the alarm still starting
+                if (fired) withTimeoutOrNull(START_MS) { AlarmState.on.first { it } }
             } finally {
                 pending.finish()
             }
@@ -87,6 +91,8 @@ class AlarmReceiver : BroadcastReceiver() {
         const val ACTION_FIRE = "com.aurora.music.action.ALARM_FIRE"
         const val RINGING_CHANNEL = "aurora_alarm_sound"
         private const val RINGING_NOTIF_ID = 0xA1D
+        // less than Android gives a receiver
+        private const val START_MS = 8_000L
         private val RESCHEDULE_ACTIONS = setOf(
             ACTION_FIRE,
             Intent.ACTION_BOOT_COMPLETED,

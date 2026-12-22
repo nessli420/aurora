@@ -106,6 +106,9 @@ internal class AlarmPlayback(
 
     @SuppressLint("WakelockTimeout")
     fun start() {
+        // the phone woke up for a moment only, and a player that stopped lets it fall asleep again
+        val awake = (service.getSystemService(Context.POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "aurora:alarm")
+        awake.acquire()
         job?.cancel()
         silence()
         active = true
@@ -116,14 +119,9 @@ internal class AlarmPlayback(
         fades.stopFades()
         raiseVolume()
         job = scope.launch {
-            // the phone woke up for a moment only, and a player that stopped lets it fall asleep again
-            val awake = (service.getSystemService(Context.POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "aurora:alarm")
-            awake.acquire()
-            try {
-                val music = launch { quietly { playMusic() } }
-                watch(music)
-            } finally { awake.release() }
-        }
+            val music = launch { quietly { playMusic() } }
+            watch(music)
+        }.apply { invokeOnCompletion { awake.release() } }
     }
 
     private suspend fun playMusic() {
