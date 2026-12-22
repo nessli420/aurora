@@ -126,7 +126,8 @@ class LibrarySearch(
         slot.loading = held.key to scope.async(Dispatchers.Default) {
             val old = held.index
             val playlists = repository.searchPlaylists()
-            if (held.key != key()) return@async old
+            // the connection went in the meantime, so they are asked for again once it is back
+            if (held.key != key()) return@async old.also { slot.playlistsChanged = true }
             // none where there were several is a request that failed, so all of it is read again soon
             slot.held = if (playlists.isEmpty() && old.playlists.size > 1) Loaded(held.key, old, clock(), DOUBT_MS, held.doubted)
                 else Loaded(held.key, SearchIndex(old.songs, old.albums, old.artists, playlists), held.at, held.lasts, held.doubted)

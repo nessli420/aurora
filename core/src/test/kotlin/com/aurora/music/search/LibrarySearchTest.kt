@@ -48,6 +48,7 @@ class LibrarySearchTest {
         @Volatile var limit = 0
         @Volatile var pages = 0
         @Volatile var listings = 0
+        @Volatile var beforePlaylists = {}
         override fun libraryView(view: String) = this
         override fun distinct(results: SearchResults) = results
         override suspend fun ping() = true
@@ -57,7 +58,7 @@ class LibrarySearchTest {
         }
         override suspend fun allAlbums() = albums.also { listings++ }
         override suspend fun allArtists() = listOf(Artist("artist", "Artist", "", 0))
-        override suspend fun allPlaylists() = playlists
+        override suspend fun allPlaylists(): List<Playlist> { beforePlaylists(); return playlists }
         override suspend fun createPlaylistWithId(name: String): String { playlists = playlists + playlist(name); return name }
         override fun playbackSourceIdentity(song: Song) = PlaybackSourceIdentity.fromSession(session, song.albumId)
         override fun streamUrl(songId: String, maxBitrate: Int, lossless: Boolean) =
@@ -109,6 +110,19 @@ class LibrarySearchTest {
         assertEquals(1_200, search.readyIndex()!!.songs.size)
         assertEquals(pages, server.pages)
         assertEquals(listings, server.listings)
+    }
+
+    @Test fun aNewPlaylistIsFoundAfterTheConnectionWasLostWhileAskingForIt() = runBlocking {
+        search.index(); settled()
+        server.beforePlaylists = { offline = true }
+        repository.createPlaylist("Three")
+        withTimeout(20_000) { while (search.readyIndex() != null) delay(5) }
+        settled()
+        server.beforePlaylists = {}
+        offline = false
+        val pages = server.pages
+        withTimeout(20_000) { while (search.readyIndex()!!.playlists.size < 3) delay(5) }
+        assertEquals(pages, server.pages)
     }
 
     @Test fun aReadThatWasCutDoesNotReplaceTheLibrary() = runBlocking {
