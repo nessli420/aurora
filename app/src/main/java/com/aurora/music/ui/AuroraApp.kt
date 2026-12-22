@@ -300,8 +300,10 @@ fun AuroraApp() {
     val snackbarHostState = remember { SnackbarHostState() }
     val queueUndo by playerVM.queueUndo.collectAsStateWithLifecycle()
     val undoReplacement: (() -> Unit)? = queueUndo?.let { token -> { playerVM.undoQueueReplacement(token) } }
+    var sourceError by remember { mutableStateOf("") }
     androidx.compose.runtime.LaunchedEffect(container) {
         container.sourceErrors.collect { message ->
+            sourceError = message
             if (snackbarHostState.currentSnackbarData == null) snackbarHostState.showSnackbar(message)
         }
     }
@@ -622,7 +624,13 @@ fun AuroraApp() {
         open()
         if (fromPlayer && below != null && navController.currentBackStackEntry?.id != below) playerReturn = below
     }
-    val taps = remember(container, scope) { SongTaps(scope, { playerVM.starts }) { confirm(loadErrorText(it, container.repository.activeSession)) } }
+    // a source that says itself what went wrong knows more, so its message stays
+    fun loadFailed(error: Throwable) {
+        scope.launch {
+            if (snackbarHostState.currentSnackbarData?.visuals?.message != sourceError) confirm(loadErrorText(error, container.repository.activeSession))
+        }
+    }
+    val taps = remember(container, scope) { SongTaps(scope, { playerVM.starts }) { loadFailed(it) } }
     fun playCollection(kind: String, id: String, shuffle: Boolean = false) = taps.play({ container.repository.detail(kind, id) ?: throw java.io.IOException() }) { d ->
         if (d.tracks.isEmpty()) return@play
         if (shuffle) playerVM.shuffleCollection(kind, id, d.tracks, d.info.songCount) else playerVM.playCollection(kind, id, d.tracks, null, d.info.songCount)

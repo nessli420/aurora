@@ -237,6 +237,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
@@ -374,9 +375,10 @@ private fun Shell(
     val snackbarHostState = remember { SnackbarHostState() }
     val queueUndo by player.queueUndo.collectAsStateWithLifecycle()
     val connect = com.aurora.music.desktop.connect.LocalConnect.current
+    var sourceError by remember { mutableStateOf("") }
     LaunchedEffect(container, player, connect) {
         val mixSaves = container.madeForYou.saved.map { appString(if (it) R.string.foryou_saved else R.string.foryou_removed) }
-        merge(container.sourceErrors, player.messages, mixSaves, connect?.messages ?: kotlinx.coroutines.flow.emptyFlow()).collect { message ->
+        merge(container.sourceErrors.onEach { sourceError = it }, player.messages, mixSaves, connect?.messages ?: kotlinx.coroutines.flow.emptyFlow()).collect { message ->
             if (snackbarHostState.currentSnackbarData == null) snackbarHostState.showSnackbar(message)
         }
     }
@@ -601,7 +603,13 @@ private fun Shell(
     }
     fun openDetail(kind: String, id: String) = navController.navigate(Routes.detail(kind, id))
     val activePlayer by rememberUpdatedState(player)
-    val taps = remember(container, scope) { SongTaps(scope, { activePlayer.starts }) { confirm(loadErrorText(it, repository.activeSession)) } }
+    // a source that says itself what went wrong knows more, so its message stays
+    fun loadFailed(error: Throwable) {
+        scope.launch {
+            if (snackbarHostState.currentSnackbarData?.visuals?.message != sourceError) confirm(loadErrorText(error, repository.activeSession))
+        }
+    }
+    val taps = remember(container, scope) { SongTaps(scope, { activePlayer.starts }) { loadFailed(it) } }
     fun playCollection(kind: String, id: String, shuffle: Boolean = false) = taps.play({ repository.detail(kind, id) ?: throw java.io.IOException() }) { d ->
         if (d.tracks.isEmpty()) return@play
         if (shuffle) player.shuffleCollection(kind, id, d.tracks, d.info.songCount) else player.playCollection(kind, id, d.tracks, null, d.info.songCount)
