@@ -11,6 +11,9 @@ import com.google.gson.JsonParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 /** Explicit, versioned JSON defaults avoid Gson's missing-field/null constructor bypass. */
 class MixStore(root: File) {
@@ -19,18 +22,28 @@ class MixStore(root: File) {
     private fun file(account: String) = File(directory, java.security.MessageDigest.getInstance("SHA-256").digest(account.toByteArray())
         .joinToString("") { "%02x".format(it) } + ".json")
 
-    suspend fun list(account: String): List<MixProject> = withContext(Dispatchers.IO) {
-        val f = file(account)
-        if (!f.exists()) return@withContext emptyList()
-        val array = runCatching { JsonParser.parseString(f.readText()).asJsonObject.getAsJsonArray("projects") }.getOrNull() ?: JsonArray()
-        array.mapNotNull { runCatching { decode(it.asJsonObject) }.getOrNull() }
-    }
+    suspend fun list(account: String): List<MixProject> = withContext(Dispatchers.IO) { read(account) }
 
     suspend fun save(account: String, project: MixProject) = withContext(Dispatchers.IO) {
-        write(account, list(account).filter { it.id != project.id } + project.normalized())
+        write(account, readOrSetAside(account).filter { it.id != project.id } + project.normalized())
     }
 
-    suspend fun delete(account: String, id: String) = withContext(Dispatchers.IO) { write(account, list(account).filter { it.id != id }) }
+    suspend fun delete(account: String, id: String) = withContext(Dispatchers.IO) { write(account, read(account).filter { it.id != id }) }
+
+    // a file that can't be read is no empty one: the next save would leave nothing of it
+    private fun read(account: String): List<MixProject> {
+        val f = file(account)
+        if (!f.exists()) return emptyList()
+        val array = JsonParser.parseString(f.readText()).asJsonObject.getAsJsonArray("projects") ?: JsonArray()
+        return array.mapNotNull { runCatching { decode(it.asJsonObject) }.getOrNull() }
+    }
+
+    // one that was read and makes no sense never will, so it is kept beside the new one
+    private fun readOrSetAside(account: String): List<MixProject> = try { read(account) } catch (e: IOException) { throw e } catch (_: RuntimeException) {
+        val damaged = file(account)
+        Files.move(damaged.toPath(), File(directory, damaged.name + ".damaged").toPath(), StandardCopyOption.REPLACE_EXISTING)
+        emptyList()
+    }
 
     private fun write(account: String, projects: List<MixProject>) {
         val json = JsonObject().apply {
