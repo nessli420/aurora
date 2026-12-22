@@ -13,10 +13,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
-import android.os.SystemClock
 import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -48,7 +45,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -63,6 +59,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.aurora.music.ui.components.rememberPermissionRequest
 
 @Composable
 fun PermissionsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
@@ -77,11 +74,13 @@ fun PermissionsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
         onDispose { owner.lifecycle.removeObserver(obs) }
     }
 
-    val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh++ }
-    val audioLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh++ }
+    val audioPerm = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
+    val askNotifications = rememberPermissionRequest(Manifest.permission.POST_NOTIFICATIONS) { refresh++ }
+    val askAudio = rememberPermissionRequest(audioPerm) { refresh++ }
+    val askLocation = rememberPermissionRequest(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION) { refresh++ }
+    val askBackground = rememberPermissionRequest(Manifest.permission.ACCESS_BACKGROUND_LOCATION) { refresh++ }
 
     refresh // recompute statuses on each bump
-    val audioPerm = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
     val notifOk = if (Build.VERSION.SDK_INT >= 33) NotificationManagerCompat.from(ctx).areNotificationsEnabled() else true
     val audioOk = ContextCompat.checkSelfPermission(ctx, audioPerm) == PackageManager.PERMISSION_GRANTED
     val batteryOk = (ctx.getSystemService(Context.POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(ctx.packageName)
@@ -105,15 +104,6 @@ fun PermissionsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
         }
     }
 
-    // an instant denial means android no longer shows the prompt, so open the app page instead
-    var askedAt by remember { mutableLongStateOf(0L) }
-    fun answered(granted: Boolean) {
-        refresh++
-        if (!granted && SystemClock.elapsedRealtime() - askedAt < 400) open(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, withPackage = true)
-    }
-    val locationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answered(it.values.any { ok -> ok }) }
-    val backgroundLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { answered(it) }
-
     Column(Modifier.fillMaxWidth()) {
         SettingsTopBar(appString(R.string.text_permissions_d06d55), onBack)
         LazyColumn(
@@ -129,14 +119,12 @@ fun PermissionsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
             }
             item {
                 PermRow(Icons.Filled.Notifications, appString(R.string.text_notifications_753a22), appString(R.string.text_now_playing_controls_downloads_alarms_1b631c), notifOk) {
-                    if (Build.VERSION.SDK_INT >= 33) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    if (Build.VERSION.SDK_INT >= 33) askNotifications()
                     else open(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                 }
             }
             item {
-                PermRow(Icons.Filled.LibraryMusic, appString(R.string.text_on_device_music_bac4c1), appString(R.string.text_read_local_audio_for_the_library_playback_sonic_analysis_5d975b), audioOk) {
-                    audioLauncher.launch(audioPerm)
-                }
+                PermRow(Icons.Filled.LibraryMusic, appString(R.string.text_on_device_music_bac4c1), appString(R.string.text_read_local_audio_for_the_library_playback_sonic_analysis_5d975b), audioOk, onGrant = askAudio)
             }
             item {
                 PermRow(Icons.Filled.BatteryStd, appString(R.string.text_ignore_battery_optimization_77313f), appString(R.string.text_keep_scanning_playback_running_in_the_background_2e56ee), batteryOk) {
@@ -154,17 +142,11 @@ fun PermissionsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
                 }
             }
             item {
-                PermRow(Icons.Filled.LocationOn, appString(R.string.perm_location), appString(R.string.perm_location_desc), locationOk) {
-                    askedAt = SystemClock.elapsedRealtime()
-                    locationLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
-                }
+                PermRow(Icons.Filled.LocationOn, appString(R.string.perm_location), appString(R.string.perm_location_desc), locationOk, onGrant = askLocation)
             }
             if (Build.VERSION.SDK_INT >= 29) item {
                 PermRow(Icons.Filled.MyLocation, appString(R.string.perm_location_background), appString(R.string.perm_location_background_desc),
-                    backgroundOk, enabled = locationOk) {
-                    askedAt = SystemClock.elapsedRealtime()
-                    backgroundLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
-                }
+                    backgroundOk, enabled = locationOk, onGrant = askBackground)
             }
             item {
                 val sub = when {

@@ -52,6 +52,7 @@ import com.aurora.music.data.ServerType
 import com.aurora.music.data.Session
 import com.aurora.music.data.SoundCloudSyncStatus
 import com.aurora.music.data.accountKey
+import com.aurora.music.ui.components.rememberPermissionRequest
 
 @Composable
 fun AccountsScreen(
@@ -77,9 +78,7 @@ fun AccountsScreen(
     val localSession = remember { Session.local() }
     var pendingLocalKey by rememberSaveable { mutableStateOf<String?>(null) }
     val audioPerm = if (android.os.Build.VERSION.SDK_INT >= 33) android.Manifest.permission.READ_MEDIA_AUDIO else android.Manifest.permission.READ_EXTERNAL_STORAGE
-    val permLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
-    ) { granted ->
+    val askAudio = rememberPermissionRequest(audioPerm) { granted ->
         val requestedKey = pendingLocalKey
         pendingLocalKey = null
         if (granted) scope.launch {
@@ -91,7 +90,7 @@ fun AccountsScreen(
         scope.launch {
             if (container.localLibrary.canReadLibrary()) onSwitch(selected) else {
                 pendingLocalKey = selected.accountKey()
-                permLauncher.launch(audioPerm)
+                askAudio()
             }
         }
     }

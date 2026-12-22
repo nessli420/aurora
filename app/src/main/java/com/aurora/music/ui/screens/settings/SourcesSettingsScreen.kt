@@ -71,6 +71,7 @@ import com.aurora.music.data.DEFAULT_SOURCE_PRIORITY
 import com.aurora.music.data.MERGE_NONE
 import com.aurora.music.data.ServerType
 import com.aurora.music.data.accountKey
+import com.aurora.music.ui.components.rememberPermissionRequest
 import kotlinx.coroutines.launch
 
 private fun tierLabel(t: String) = when (t) {
@@ -199,7 +200,7 @@ fun SourcesSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onA
     val mergeLocal by store.mergeLocal.collectAsStateWithLifecycle(initialValue = true)
     val activeLocal = store.session.collectAsStateWithLifecycle(initialValue = null).value?.type == ServerType.LOCAL
     // the device's files join only with leave to read them; leaving them out never asks
-    val requestMergeLocal = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+    val requestMergeLocal = rememberPermissionRequest(audioPermission) { granted ->
         if (granted) scope.launch { store.setMergeLocal(true) }
     }
     val catalogue by store.catalogueMatch.collectAsStateWithLifecycle(initialValue = com.aurora.music.data.CatalogueMatchPrefs())
@@ -362,7 +363,7 @@ fun SourcesSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onA
                         toggleable = !activeLocal && (!deviceIn || serversIn > 0)) {
                         if (deviceIn) scope.launch { store.setMergeLocal(false) }
                         else scope.launch {
-                            if (container.localLibrary.canReadLibrary()) store.setMergeLocal(true) else requestMergeLocal.launch(audioPermission)
+                            if (container.localLibrary.canReadLibrary()) store.setMergeLocal(true) else requestMergeLocal()
                         }
                     }
                 }

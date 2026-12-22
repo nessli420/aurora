@@ -61,6 +61,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.text.style.TextOverflow
 import com.aurora.music.ui.theme.screenEnter
+import com.aurora.music.ui.components.rememberPermissionRequest
 import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
@@ -210,7 +211,7 @@ private fun PlacesSettings(enabled: Boolean) {
         onDispose { lifecycle.removeObserver(observer) }
     }
     val background = remember(refresh) { placesStore.permittedInBackground() }
-    val requestBackground = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh++ }
+    val requestBackground = rememberPermissionRequest(Manifest.permission.ACCESS_BACKGROUND_LOCATION) { refresh++ }
     val requestLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         refresh++
         if (result.values.any { it }) scope.launch { container.settingsStore.setInsightsPlaces(true) }
@@ -247,7 +248,7 @@ private fun PlacesSettings(enabled: Boolean) {
             }
             if (!background && Build.VERSION.SDK_INT >= 29) {
                 Note(appString(R.string.insights_background_needed))
-                TextButton(onClick = { requestBackground.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION) }, modifier = Modifier.padding(horizontal = 8.dp)) {
+                TextButton(onClick = requestBackground, modifier = Modifier.padding(horizontal = 8.dp)) {
                     Text(appString(R.string.insights_allow_background))
                 }
             }
@@ -277,7 +278,7 @@ private fun LocationHistorySettings(enabled: Boolean, onOpenMap: () -> Unit) {
     }
     LaunchedEffect(refresh, enabled) { count = container.listeningDetails.locationCount() }
     val background = remember(refresh) { placesStore.permittedInBackground() }
-    val requestBackground = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh++ }
+    val requestBackground = rememberPermissionRequest(Manifest.permission.ACCESS_BACKGROUND_LOCATION) { refresh++ }
     val requestLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         refresh++
         if (result.values.any { it }) scope.launch { container.settingsStore.setInsightsLocationHistory(true) }
@@ -295,7 +296,7 @@ private fun LocationHistorySettings(enabled: Boolean, onOpenMap: () -> Unit) {
         Note(appString(R.string.insights_location_history_guide))
         if (enabled && !background && Build.VERSION.SDK_INT >= 29) {
             Note(appString(R.string.insights_background_needed))
-            TextButton(onClick = { requestBackground.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION) }, modifier = Modifier.padding(horizontal = 8.dp)) {
+            TextButton(onClick = requestBackground, modifier = Modifier.padding(horizontal = 8.dp)) {
                 Text(appString(R.string.insights_allow_background))
             }
         }
