@@ -16,6 +16,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 import java.io.IOException
+import java.util.Base64
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
@@ -85,6 +86,21 @@ class SoundCloudClientTest {
         }
         try { SoundCloudClient(null, http = site, savedClientId = { old }).get("/tracks/1"); fail("allowed") }
         catch (e: SoundCloudRefusedException) { assertEquals(false, e.gone) }
+    }
+
+    @Test fun aRefusalAfterTheLoginWasRenewedIsNoExpiredLogin() = runBlocking {
+        fun login(name: String) = "h." + Base64.getUrlEncoder().withoutPadding().encodeToString("""{"exp":4102444800,"name":"$name"}""".toByteArray()) + ".s"
+        val http = answering { chain ->
+            when {
+                chain.request().url.encodedPath == "/n/api/refresh-token" -> chain.reply(200, "", "Set-Cookie" to "oauth_token=${login("new")}; Path=/")
+                chain.request().url.host == "soundcloud.com" -> chain.reply(200, """<script src="https://a-v2.sndcdn.com/assets/app.js">""")
+                chain.request().url.host == "a-v2.sndcdn.com" -> chain.reply(200, """client_id:"$old"""")
+                else -> chain.reply(if (chain.request().header("Authorization") == "OAuth ${login("new")}") 403 else 401)
+            }
+        }
+        val client = SoundCloudClient({ SoundCloudWebSession("oauth_token=${login("old")}; oauth_refresh_token=r1") }, http = http, savedClientId = { old })
+        try { client.get("/tracks/1"); fail("allowed") }
+        catch (e: IOException) { assertEquals(SoundCloudRefusedException::class.java, e.javaClass) }
     }
 
     @Test fun aRequestEndsWithTheWaitForIt() = runBlocking {

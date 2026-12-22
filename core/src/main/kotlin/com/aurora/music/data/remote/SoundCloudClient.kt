@@ -107,7 +107,7 @@ class SoundCloudClient(
         val sent = System.nanoTime()
         val first = attempt(base, id, false, method, payload, prompt)
         first.answer ?: attempt(base, clientIdAfter(sent, first.code), true, method, payload, prompt).answer
-            ?: (auth()?.let { if (refreshLogin(it.token)) attempt(base, clientId(), false, method, payload, prompt).answer else null })
+            ?: (auth()?.let { if (refreshLogin(it.token)) attempt(base, clientId(), true, method, payload, prompt).answer else null })
             ?: throw if (session == null) IOException("Sign in to SoundCloud to do this.") else MediaAccountExpiredException()
     }
 
