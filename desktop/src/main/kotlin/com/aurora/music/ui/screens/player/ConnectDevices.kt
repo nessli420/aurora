@@ -42,6 +42,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,7 +61,9 @@ import com.aurora.music.desktop.connect.problem
 import com.aurora.music.localization.appString
 import com.aurora.music.playback.network.endpoint.ConnectCommand
 import com.aurora.music.playback.network.endpoint.DiscoveredRenderer
+import com.aurora.music.playback.network.endpoint.EndpointTls
 import com.aurora.music.ui.theme.themedCorner
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -70,7 +73,9 @@ fun ConnectDevicesSection(onDismiss: () -> Unit) {
     val active by connect.active.collectAsState()
     val remote = active as? com.aurora.music.desktop.connect.RemotePlayerController
     val status = remote?.session?.status?.collectAsState()?.value
-    var pairing by remember { mutableStateOf<DiscoveredRenderer?>(null) }
+    val scope = rememberCoroutineScope()
+    var checking by remember { mutableStateOf<String?>(null) }
+    var pairing by remember { mutableStateOf<Pair<DiscoveredRenderer, String>?>(null) }
     LaunchedEffect(Unit) { connect.scan() }
     val unpaired = state.discovered.filter { found -> found.connect && state.paired.none { it.id == found.id } }
     val colors = MaterialTheme.colorScheme
@@ -81,7 +86,15 @@ fun ConnectDevicesSection(onDismiss: () -> Unit) {
         val selected = state.controlling?.id == peer.id
         DeviceRow(Icons.Filled.Devices, peer.name, if (selected) status?.current?.title else null, selected) { connect.control(peer); onDismiss() }
     }
-    unpaired.forEach { found -> DeviceRow(Icons.Filled.Add, found.name, appString(R.string.connect_pair_title, found.name), false) { pairing = found } }
+    unpaired.forEach { found ->
+        val detail = if (checking == found.id) appString(R.string.connect_idle_connecting) else appString(R.string.connect_pair_title, found.name)
+        DeviceRow(Icons.Filled.Add, found.name, detail, false) {
+            if (checking == null) {
+                checking = found.id
+                scope.launch { try { pairing = connect.identify(found)?.let { found to it } } finally { checking = null } }
+            }
+        }
+    }
     if (state.scanning && unpaired.isEmpty() && state.paired.isEmpty()) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
@@ -115,7 +128,10 @@ fun ConnectDevicesSection(onDismiss: () -> Unit) {
     if (remote != null) Text(appString(R.string.connect_sources_note), Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
         style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
     HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), color = colors.outlineVariant.copy(alpha = 0.5f))
-    pairing?.let { found -> ConnectPairDialog(found.name, null, onPair = { code -> connect.pairDiscovered(found, code); pairing = null }, onDismiss = { pairing = null }) }
+    pairing?.let { (found, fingerprint) ->
+        ConnectPairDialog(found.name, EndpointTls.shortKey(fingerprint),
+            onPair = { code -> connect.pairDiscovered(found, fingerprint, code); pairing = null }, onDismiss = { pairing = null })
+    }
 }
 
 // the one row of every output list: connect peers and audio devices
@@ -145,17 +161,15 @@ internal fun DeviceRow(icon: ImageVector, label: String, detail: String?, select
 }
 
 @Composable
-fun ConnectPairDialog(name: String, key: String?, onPair: (String) -> Unit, onDismiss: () -> Unit) {
+fun ConnectPairDialog(name: String, key: String, onPair: (String) -> Unit, onDismiss: () -> Unit) {
     var code by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(appString(R.string.connect_pair_title, name), maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                key?.let {
-                    Text(appString(R.string.connect_device_key, it), style = MaterialTheme.typography.titleMedium)
-                    Text(appString(R.string.connect_device_key_help), style = MaterialTheme.typography.bodySmall)
-                }
+                Text(appString(R.string.connect_device_key, key), style = MaterialTheme.typography.titleMedium)
+                Text(appString(R.string.connect_device_key_help), style = MaterialTheme.typography.bodySmall)
                 Text(appString(R.string.connect_enter_code, name), style = MaterialTheme.typography.bodyMedium)
                 OutlinedTextField(code, { code = it.filter(Char::isDigit).take(6) }, label = { Text(appString(R.string.text_pairing_code_309e30)) }, singleLine = true)
             }

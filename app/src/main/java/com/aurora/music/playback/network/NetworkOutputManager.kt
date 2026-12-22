@@ -211,11 +211,19 @@ class NetworkOutputManager(private val context: Context) {
         }
     }
 
-    fun pairDiscovered(found: DiscoveredRenderer, code: String) {
+    // the certificate behind a device in the list, or null with the reason in the state
+    suspend fun identify(found: DiscoveredRenderer): String? {
+        update { it.copy(error = null) }
+        return try { withContext(Dispatchers.IO) { ConnectPairing.identify(found) } }
+        catch (e: CancellationException) { throw e }
+        catch (e: Exception) { update { it.copy(error = (e as? RendererException)?.message ?: "Cannot reach that device.") }; null }
+    }
+
+    fun pairDiscovered(found: DiscoveredRenderer, confirmed: String, code: String) {
         scope.launch {
             update { it.copy(preparing = true, error = null) }
             try {
-                val paired = withContext(Dispatchers.IO) { ConnectPairing.pairDiscovered(found, code, android.os.Build.MODEL) }
+                val paired = withContext(Dispatchers.IO) { ConnectPairing.pairDiscovered(found, confirmed, code, android.os.Build.MODEL) }
                 trust.saveRenderer(paired)
                 update { it.copy(paired = trust.renderers()) }
                 control(paired)

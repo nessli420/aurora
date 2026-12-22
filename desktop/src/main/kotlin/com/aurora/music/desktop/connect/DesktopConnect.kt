@@ -113,8 +113,16 @@ class DesktopConnect(private val container: DesktopContainer, private val local:
         }
     }
 
-    fun pairDiscovered(found: DiscoveredRenderer, code: String) = pairing {
-        trust.saveRenderer(ConnectPairing.pairDiscovered(found, code, name))
+    // the certificate behind a device in the list, or null with the reason in the state
+    suspend fun identify(found: DiscoveredRenderer): String? {
+        mutable.update { it.copy(error = null) }
+        return try { withContext(Dispatchers.IO) { ConnectPairing.identify(found) } }
+        catch (e: CancellationException) { throw e }
+        catch (e: Exception) { mutable.update { it.copy(error = (e as? RendererException)?.message ?: "Cannot reach that device.") }; null }
+    }
+
+    fun pairDiscovered(found: DiscoveredRenderer, confirmed: String, code: String) = pairing {
+        trust.saveRenderer(ConnectPairing.pairDiscovered(found, confirmed, code, name))
         trust.renderers().firstOrNull { it.id == found.id }
     }
 

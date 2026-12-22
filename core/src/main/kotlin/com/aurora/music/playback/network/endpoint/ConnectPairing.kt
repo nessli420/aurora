@@ -28,14 +28,23 @@ object ConnectPairing {
         return EndpointAddress.parse("https://${if (':' in host) "[$host]" else host}:$port#$fingerprint")
     }
 
-    // the advertised id is the first half of the certificate hash, so a spoofed answer can't pass
-    fun pairDiscovered(found: DiscoveredRenderer, code: String, name: String): PairedRenderer {
-        val uri = URI(found.address)
-        val fingerprint = EndpointTls.probe(uri.host.trim('[', ']'), uri.port)
+    // anybody on the network can announce a familiar name with its own certificate, so the key of this fingerprint
+    // has to be compared with the one on the real device before the code goes out
+    fun identify(found: DiscoveredRenderer): String {
+        val fingerprint = fingerprintAt(found.address)
         if (!fingerprint.startsWith(found.id)) throw RendererException("certificate_mismatch", "That device's identity changed. Search again.")
-        return RendererClient(found.address, fingerprint).use { it.pair(name, code.trim()) }
+        return fingerprint
     }
+
+    // only talks to the certificate the listener compared, whoever answers at that address by now
+    fun pairDiscovered(found: DiscoveredRenderer, confirmed: String, code: String, name: String): PairedRenderer =
+        RendererClient(found.address, confirmed).use { it.pair(name, code.trim()) }
 
     fun withAddress(known: PairedRenderer, address: String): PairedRenderer =
         if (address == known.address || address in known.addresses) known else known.copy(addresses = (known.addresses + address).takeLast(8))
+
+    private fun fingerprintAt(address: String): String {
+        val uri = URI(address)
+        return EndpointTls.probe(uri.host.trim('[', ']'), uri.port)
+    }
 }

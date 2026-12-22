@@ -19,6 +19,7 @@ import okhttp3.tls.HeldCertificate
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -26,11 +27,14 @@ import java.security.SecureRandom
 import javax.net.ssl.SSLContext
 
 class ConnectEndpointTest {
-    private val held = HeldCertificate.Builder().ecdsa256().commonName("Aurora test").build()
-    private val identity = HandshakeCertificates.Builder().heldCertificate(held).build().sslContext() to EndpointTls.fingerprint(held.certificate)
+    private val identity = newIdentity()
     private val noAds = object : EndpointAdvertiser {
         override fun start(name: String, id: String, port: Int, connect: Boolean) = Unit
         override fun stop() = Unit
+    }
+
+    private fun newIdentity() = HeldCertificate.Builder().ecdsa256().commonName("Aurora test").build().let { held ->
+        HandshakeCertificates.Builder().heldCertificate(held).build().sslContext() to EndpointTls.fingerprint(held.certificate)
     }
 
     private class FakeHost : ConnectHost {
@@ -130,6 +134,32 @@ class ConnectEndpointTest {
             http.connectionPool.evictAll()
             http.dispatcher.executorService.shutdown()
         } finally { server.stop() }
+    }
+
+    @Test fun theCodeOnlyGoesToTheCertificateThatWasCompared() {
+        val desk = EndpointServer("Desk", { identity }, emptyList(), {}, noAds, { "127.0.0.1" }, "windows", connect = FakeHost())
+        val impostorIdentity = newIdentity()
+        val impostor = EndpointServer("Desk", { impostorIdentity }, emptyList(), {}, noAds, { "127.0.0.1" }, "windows", connect = FakeHost())
+        try {
+            val real = desk.start(port = 0)
+            val fake = impostor.start(port = 0)
+            val code = desk.beginPairing().code
+            val open = impostor.beginPairing()
+            val spoofed = DiscoveredRenderer(fake.fingerprint.take(32), "Desk", fake.address, true)
+            assertNotEquals(EndpointTls.shortKey(real.fingerprint), EndpointTls.shortKey(ConnectPairing.identify(spoofed)))
+            assertEquals("certificate_mismatch", assertThrows(RendererException::class.java) {
+                ConnectPairing.pairDiscovered(spoofed, real.fingerprint, open.code, "Phone")
+            }.code)
+            assertTrue(impostor.clients.value.isEmpty())
+            assertEquals(open, impostor.pairing.value)
+            // borrowing the id of the real device doesn't get as far as a key to compare
+            assertEquals("certificate_mismatch", assertThrows(RendererException::class.java) {
+                ConnectPairing.identify(spoofed.copy(id = real.fingerprint.take(32)))
+            }.code)
+            val found = DiscoveredRenderer(real.fingerprint.take(32), "Desk", real.address, true)
+            assertEquals(found.id, ConnectPairing.pairDiscovered(found, ConnectPairing.identify(found), code, "Phone").id)
+            assertEquals("Phone", desk.clients.value.single().name)
+        } finally { desk.stop(); impostor.stop() }
     }
 
     @Test fun aDeviceCannotPairUnderTheIdOfAnotherOne() {
