@@ -24,6 +24,7 @@ class RadioAddressTest {
             "http:radio.example.com/live" to "http://radio.example.com/live",
             "Https:/radio.example.com/Live" to "https://radio.example.com/Live",
             "https://https://radio.example.com/live" to "https://radio.example.com/live",
+            "радио.рф:8000/Эфир 1" to "http://xn--80aimyg.xn--p1ai:8000/%D0%AD%D1%84%D0%B8%D1%80%201",
         )) assertEquals(typed, url, radioStreamUrl(typed))
     }
 
@@ -43,6 +44,7 @@ class RadioAddressTest {
         val station = customStation(" ", "radio.example.com:8000/stream", "Custom")!!
         assertEquals("http://radio.example.com:8000/stream", station.streamUrl)
         assertEquals("radio.example.com", station.name)
+        assertEquals("a name to read, not xn--80aimyg", "радио.рф", customStation("", "http://радио.рф/stream", "Custom")!!.name)
         assertTrue(station.custom == true && station.toSong().isRadio())
         assertEquals("Night Radio", customStation(" Night Radio ", "https://a.b/c", "Custom")!!.name)
         assertNull(customStation("Night Radio", "not a url", "Custom"))

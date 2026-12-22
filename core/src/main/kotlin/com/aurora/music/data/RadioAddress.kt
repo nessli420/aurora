@@ -4,6 +4,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import java.net.IDN
 import java.util.concurrent.TimeUnit
 
 // in any case, with slashes missing, or twice after pasting behind one that was typed
@@ -23,7 +24,9 @@ fun radioStreamUrl(typed: String): String? {
         // http, as many stations have nothing else
         else -> "http://$text"
     }
-    return url.takeIf { it.toHttpUrlOrNull() != null }
+    val parsed = url.toHttpUrlOrNull() ?: return null
+    // the desktop decoder only finds радио.рф as xn--80aimyg.xn--p1ai
+    return if (url.all { it in '!'..'~' }) url else parsed.toString()
 }
 
 fun customStation(name: String, address: String, tags: String): RadioStation? {
@@ -31,7 +34,7 @@ fun customStation(name: String, address: String, tags: String): RadioStation? {
     return RadioStation(
         // from the text as typed, like older versions did, so adding a station again replaces it
         uuid = "custom:${address.trim().hashCode()}",
-        name = name.trim().ifBlank { url.toHttpUrl().host },
+        name = name.trim().ifBlank { IDN.toUnicode(url.toHttpUrl().host) },
         streamUrl = url,
         tags = tags,
         custom = true,
