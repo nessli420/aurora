@@ -1261,9 +1261,9 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     private val anchors = java.util.concurrent.ConcurrentHashMap<String, Song>()
     override fun anchor(song: Song): Song = anchors[song.id] ?: song
 
-    override fun swapCurrent(song: Song) {
+    override fun swapCurrent(song: Song, replacing: String?) {
         val index = currentIndex()
-        val current = engine.state.value.current?.song ?: return
+        val current = engine.state.value.current?.song?.takeIf { replacing == null || it.id == replacing } ?: return
         if (index !in 0 until queueSize()) return
         val target = if (song.id == current.id) current else song
         if (target.id != current.id) anchors[target.id] = anchors[current.id] ?: current

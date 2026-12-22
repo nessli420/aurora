@@ -1612,12 +1612,14 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     private var anchors: Map<String, Song> = emptyMap()
     fun anchor(song: Song): Song = anchors[song.id] ?: queued(song)
 
-    // the playing song from another source, or itself after its match changed, carrying on where it was
-    fun swapCurrent(song: Song) {
+    // the playing song from another source, or itself after its match changed, carrying on where it was;
+    // with [replacing], only while the song with that id is still the playing one
+    fun swapCurrent(song: Song, replacing: String? = null) {
         val c = controller ?: return
         if (remoteSession != null) return
         val index = c.currentMediaItemIndex.takeIf { it in 0 until c.mediaItemCount } ?: return
         val old = c.getMediaItemAt(index)
+        if (replacing != null && old.mediaId != replacing) return
         val target = if (song.id == old.mediaId) queued(song) else song
         val fresh = toMediaItem(target)
         val extras = Bundle(fresh.mediaMetadata.extras ?: Bundle.EMPTY).apply {

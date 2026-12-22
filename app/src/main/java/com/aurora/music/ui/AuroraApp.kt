@@ -2193,7 +2193,7 @@ fun AuroraApp() {
     if (selection.selecting.active && !playerState.expanded && !showQueue) BackHandler { selection.selecting.clear() }
     com.aurora.music.ui.playlist.SelectionDialogs(selection)
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { playerVM.previews.stop() }
-    matchSong?.let { com.aurora.music.ui.components.MatchPickerSheet(it, onSwap = playerVM::swapCurrent) { matchSong = null } }
+    matchSong?.let { song -> com.aurora.music.ui.components.MatchPickerSheet(song, onSwap = { playerVM.swapCurrent(it, replacing = song.id) }) { matchSong = null } }
     com.aurora.music.ui.components.GuestLikesPrompt(savedSessions, container.guestLikes, container::moveGuestLikes, container::guestLikesHeld,
         onMoved = { playerVM.refreshLikes() }, notify = ::confirm, canTake = container::acceptsGuestLikes)
     com.aurora.music.ui.components.TagRepairPrompt(container.tagEditor, container::finishTagEdits, notify = ::confirm)

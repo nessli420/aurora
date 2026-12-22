@@ -514,6 +514,20 @@ class DesktopPlayerTest {
         assertEquals(songs(6).map { it.id }, engine.state.value.shuffleRestoreIds)
     }
 
+    @Test fun aMatchPickedAfterItsSongEndedLeavesTheNextSongAlone() {
+        val engine = FakeEngine()
+        val player = player(engine)
+        on { player.playAll(listOf(song("a"), song("b")), 0) }
+        on { engine.next() }
+        settle()
+        on { player.swapCurrent(song("copy"), replacing = "a") }
+        settle()
+        assertEquals(listOf("a", "b"), engine.ids())
+        on { player.swapCurrent(song("copy"), replacing = "b") }
+        settle()
+        assertEquals(listOf("a", "copy"), engine.ids())
+    }
+
     @Test fun severalSongsJoinTheQueueInTheOrderGiven() {
         val engine = FakeEngine()
         val player = player(engine)

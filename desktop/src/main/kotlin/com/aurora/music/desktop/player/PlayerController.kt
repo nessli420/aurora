@@ -134,8 +134,9 @@ interface PlayerController {
     fun seekChapter(target: SpokenSeek) {}
     /** Starts [songId] over with its stream looked up again if it is the song playing now, as after its match changed. */
     fun reloadIfPlaying(songId: String) {}
-    /** Plays [song] in place of the current one from the same moment: another source's copy, or itself after its match changed. */
-    fun swapCurrent(song: Song) {}
+    /** Plays [song] in place of the current one from the same moment: another source's copy, or itself after its match changed.
+     *  With [replacing], only while the song with that id is still the current one. */
+    fun swapCurrent(song: Song, replacing: String? = null) {}
     /** The song [song] was swapped in for, or [song] itself. */
     fun anchor(song: Song): Song = song
     fun removeFromQueue(index: Int)

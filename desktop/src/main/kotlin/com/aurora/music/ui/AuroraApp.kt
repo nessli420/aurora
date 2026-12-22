@@ -1167,7 +1167,7 @@ private fun Shell(
             (if (exploreAvailable) PlayerPane.entries else listOf(PlayerPane.LYRICS, PlayerPane.QUEUE)).let { if (aiDjActive) it - PlayerPane.QUEUE else it },
     ) {
     com.aurora.music.ui.playlist.SelectionDialogs(selection)
-    matchSong?.let { com.aurora.music.ui.components.MatchPickerDialog(it, ::confirm, onSwap = player::swapCurrent) { matchSong = null } }
+    matchSong?.let { song -> com.aurora.music.ui.components.MatchPickerDialog(song, ::confirm, onSwap = { player.swapCurrent(it, replacing = song.id) }) { matchSong = null } }
     com.aurora.music.ui.components.GuestLikesPrompt(savedSessions, container.guestLikes, container::moveGuestLikes, container::guestLikesHeld,
         onMoved = { player.refreshLikes() }, notify = ::confirm, canTake = container::acceptsGuestLikes)
     com.aurora.music.ui.components.FollowsPrompt(savedSessions, container.settingsStore.followedArtists.collectAsState(emptyList()).value,
