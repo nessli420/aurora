@@ -282,6 +282,46 @@ class ConnectEndpointTest {
         } finally { scope.cancel(); server.stop() }
     }
 
+    @Test fun playbackMovesStraightFromOneDeviceToTheNext() = runBlocking {
+        val livingRoom = FakeHost()
+        val kitchen = FakeHost()
+        val other = newIdentity()
+        val first = EndpointServer("Living room", { identity }, emptyList(), {}, noAds, { "127.0.0.1" }, "windows", connect = livingRoom)
+        val second = EndpointServer("Kitchen", { other }, emptyList(), {}, noAds, { "127.0.0.1" }, "windows", connect = kitchen)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val here = ConnectCommand.Play(listOf(ConnectTrack("mine", "Left on this device")), 0, 9_000, false)
+        val playing = livingRoom.state.copy(index = 1, positionMs = 60_000, playing = true)
+        try {
+            val from = RendererClient(first.start(port = 0)).use { it.pair("Phone", first.beginPairing().code) }
+            val to = RendererClient(second.start(port = 0)).use { it.pair("Phone", second.beginPairing().code) }
+            suspend fun change(behaviour: Int, local: ConnectCommand.Play? = here): Boolean {
+                livingRoom.state = playing; livingRoom.executed.clear(); kitchen.executed.clear()
+                val old = ConnectSession(from, scope)
+                withTimeout(15_000) { old.status.first { it != null } }
+                return ConnectSession(to, scope).use { it.handOff(behaviour, local, old) }
+            }
+            assertTrue(change(ConnectSwitch.KEEP))
+            assertTrue(change(ConnectSwitch.PAUSE))
+            assertTrue(livingRoom.executed.isEmpty() && kitchen.executed.isEmpty())
+            for (local in listOf(here, null)) {
+                assertTrue(change(ConnectSwitch.MOVE, local))
+                val moved = kitchen.executed.single() as ConnectCommand.Play
+                assertEquals(playing.queue, moved.tracks)
+                assertEquals(1, moved.index)
+                assertTrue(moved.playing && moved.positionMs in 60_000..90_000)
+                assertEquals(listOf<ConnectCommand>(ConnectCommand.Playing(false)), livingRoom.executed)
+            }
+            kitchen.playable = false
+            assertFalse(change(ConnectSwitch.MOVE))
+            assertTrue(livingRoom.executed.isEmpty())
+            kitchen.playable = true
+            kitchen.state = kitchen.state.copy(queue = emptyList(), index = 0)
+            assertTrue(change(ConnectSwitch.PAUSE))
+            assertEquals(listOf<ConnectCommand>(here), kitchen.executed)
+            assertTrue(livingRoom.executed.isEmpty())
+        } finally { scope.cancel(); first.stop(); second.stop() }
+    }
+
     @Test fun aLostDeviceDoesNotStartTheMusicHere() = runBlocking {
         val host = FakeHost()
         host.state = host.state.copy(playing = true)

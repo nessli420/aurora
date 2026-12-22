@@ -863,6 +863,8 @@ class PlaybackService : MediaLibraryService() {
         alarm.dismiss()
         if (mixPlayer != null) stopMix()
         old?.release()
+        // the session to the device before stays open until its queue has moved on
+        container.networkOutput.release(old?.session)
         val session = container.networkOutput.openSession(peer)
         val remote = com.aurora.music.playback.network.RemoteSessionPlayer(this, session)
         val play = if (player.mediaItemCount == 0) null else {
@@ -887,9 +889,10 @@ class PlaybackService : MediaLibraryService() {
                 updateSignalPath(); publishNowPlaying()
             }
         })
-        // a queue the other device can't play comes straight back here instead of leaving both silent
-        scope.launch {
-            if (session.handOff(behaviour, play) || remotePlayer !== remote) return@launch
+        // a queue the other device can't play comes straight back here instead of leaving both silent;
+        // undispatched, so the session to the device before is closed even when the service ends right now
+        scope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+            if (session.handOff(behaviour, play, old?.session) || remotePlayer !== remote) return@launch
             val message = session.problem() ?: com.aurora.music.localization.appString(com.aurora.music.R.string.connect_error_lost, session.name)
             leaveRemote(remote, moveBack = false)
             if (resume) player.play()

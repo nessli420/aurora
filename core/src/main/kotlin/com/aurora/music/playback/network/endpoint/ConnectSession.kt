@@ -1,6 +1,7 @@
 package com.aurora.music.playback.network.endpoint
 
 import com.aurora.music.model.Song
+import com.aurora.music.playback.network.endpoint.RendererJson.MAX_POSITION_MS
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -89,12 +90,23 @@ class ConnectSession(
     } catch (e: CancellationException) { throw e }
     catch (e: Exception) { fail(e, "The command didn't reach the device."); false }
 
-    // move hands the queue over, pause only when the other device has nothing of its own queued
-    suspend fun handOff(behaviour: Int, play: ConnectCommand.Play?): Boolean {
-        if (play == null || behaviour == ConnectSwitch.KEEP) return true
-        val remote = withTimeoutOrNull(lostAfterMs) { status.filterNotNull().first() } ?: return true
-        if (behaviour == ConnectSwitch.PAUSE && remote.queue.isNotEmpty()) return true
-        return send(play)
+    // move hands the queue over, pause only when the other device has nothing of its own queued;
+    // coming straight from another device, the queue to move is the one over there
+    suspend fun handOff(behaviour: Int, play: ConnectCommand.Play?, from: ConnectSession? = null): Boolean {
+        val source = from?.takeIf { behaviour == ConnectSwitch.MOVE && it.takeover() != null }
+        try {
+            if (behaviour == ConnectSwitch.KEEP || (source == null && play == null)) return true
+            val remote = withTimeoutOrNull(lostAfterMs) { status.filterNotNull().first() } ?: return true
+            if (behaviour == ConnectSwitch.PAUSE && remote.queue.isNotEmpty()) return true
+            // read this late, because that device plays on until this one has the queue
+            if (!send(source?.takeover() ?: play ?: return true)) return false
+            source?.send(ConnectCommand.Playing(false))
+            return true
+        } finally { from?.close() }
+    }
+
+    private fun takeover(): ConnectCommand.Play? = mutableStatus.value?.takeIf { it.current != null }?.let {
+        ConnectCommand.Play(it.queue, it.index - it.offset, positionMs().coerceIn(0, MAX_POSITION_MS), it.playing)
     }
 
     fun post(command: ConnectCommand) { scope.launch { send(command) } }

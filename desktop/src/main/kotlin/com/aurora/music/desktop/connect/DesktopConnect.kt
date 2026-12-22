@@ -193,7 +193,8 @@ class DesktopConnect(private val container: DesktopContainer, private val local:
                 old?.let { leave(it, behaviour == ConnectSwitch.MOVE) }
                 return@launch
             }
-            old?.let { it.close(); it.session.close() }
+            // its session stays open until the queue over there has moved on
+            old?.close()
             val fresh = trust.renderers().firstOrNull { it.id == peer.id } ?: peer
             val session = ConnectSession(fresh, scope)
             val controller = RemotePlayerController(session, scope, File(container.paths.cache, "connect-art")) { control(null) }
@@ -217,7 +218,7 @@ class DesktopConnect(private val container: DesktopContainer, private val local:
                 mutableMessages.tryEmit(message)
             }
             // a queue the other device can't play comes straight back here instead of leaving both silent
-            if (session.handOff(behaviour, play) || remote !== controller) return@launch
+            if (session.handOff(behaviour, play, old?.session) || remote !== controller) return@launch
             val message = session.problem() ?: appString(R.string.connect_error_lost, session.name)
             leave(controller, moveBack = false)
             if (here.isPlaying && !local.state.value.isPlaying) local.togglePlay()
