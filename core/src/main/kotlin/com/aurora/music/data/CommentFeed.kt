@@ -18,8 +18,8 @@ data class CommentFeed(
     val hasMore: Boolean get() = !loaded || next != null
     val empty: Boolean get() = loaded && comments.isEmpty()
 
-    // a failed page ends the feed, so scrolling past it does not retry forever
-    fun plus(page: CommentPage?) = CommentFeed((comments + page?.comments.orEmpty()).distinctBy { it.id }, page?.next,
+    // a failed page ends the feed, so scrolling past it does not retry forever; only timed comments have an order of their own
+    fun plus(page: CommentPage?) = CommentFeed((comments + page?.comments.orEmpty()).distinctBy { it.id }.sortedBy { it.timestampMs }, page?.next,
         loaded = true, missing = page == null && comments.isEmpty())
 }
 

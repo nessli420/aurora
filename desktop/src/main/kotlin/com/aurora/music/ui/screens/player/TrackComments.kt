@@ -137,7 +137,8 @@ fun rememberTrackComments(song: Song): TrackComments {
             state.feeds += source to feed.copy(loading = true)
             scope.launch {
                 val page = runCatching { repository.comments(song, source, feed.next) }.getOrNull()
-                if (source in state.sources) state.feeds += source to feed.plus(page)
+                // with a comment posted or liked meanwhile
+                if (source in state.sources) state.feeds += source to (state.feeds[source] ?: feed).plus(page)
             }
         }
     }

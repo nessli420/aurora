@@ -32,6 +32,16 @@ class CommentFeedTest {
         assertEquals("plain <b>", YouTubeComments.text(Description(" plain <b> ", Description.Type.PLAIN_TEXT)))
     }
 
+    @Test fun aPageJoinsWhatWasPostedAndLikedMeanwhile() {
+        val now = CommentFeed(listOf(comment("mine"), comment("a").copy(liked = true)), "next", loading = true, loaded = true)
+        val feed = now.plus(CommentPage(listOf(comment("a"), comment("b"))))
+        assertEquals(listOf("mine", "a", "b"), feed.comments.map { it.id })
+        assertTrue(feed.comments[1].liked && !feed.loading)
+        val timed = CommentFeed(listOf(comment("mine").copy(timestampMs = 5_000)))
+            .plus(CommentPage(listOf(comment("a").copy(timestampMs = 1_000), comment("b").copy(timestampMs = 9_000))))
+        assertEquals("along the song", listOf("a", "mine", "b"), timed.comments.map { it.id })
+    }
+
     @Test fun feedsPageOnAndEndOnTheLastOrAFailedPage() {
         val first = CommentFeed().plus(CommentPage(listOf(comment("a"), comment("b")), "next"))
         assertTrue(first.hasMore && !first.empty)

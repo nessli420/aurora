@@ -1817,7 +1817,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         setCommentFeed(song, source, feed.copy(loading = true))
         val job = viewModelScope.launch {
             val page = runCatching { container.repository.comments(song, source, feed.next) }.getOrNull()
-            setCommentFeed(song, source, feed.plus(page))
+            // with a comment posted or liked meanwhile
+            setCommentFeed(song, source, (_state.value.commentFeeds[source] ?: feed).plus(page))
         }
         if (source.timedComments) commentsJob = job
     }
