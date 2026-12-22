@@ -1898,23 +1898,21 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setSpeed(value: Float) {
         val snapped = (Math.round(value / 0.05f) * 0.05f).coerceIn(0.5f, 2.0f)
-        _state.update { it.copy(speed = snapped) }
-        controller?.playbackParameters = currentParams()
+        changeSpeedPitch { it.copy(speed = snapped) }
     }
 
-    fun setPitch(value: Float) {
-        _state.update { it.copy(pitch = value.coerceIn(-6f, 6f)) }
-        controller?.playbackParameters = currentParams()
-    }
+    fun setPitch(value: Float) = changeSpeedPitch { it.copy(pitch = value.coerceIn(-6f, 6f)) }
 
-    fun setMatchPitch(match: Boolean) {
-        _state.update { it.copy(matchPitch = match) }
-        controller?.playbackParameters = currentParams()
-    }
+    fun setMatchPitch(match: Boolean) = changeSpeedPitch { it.copy(matchPitch = match) }
 
-    fun resetSpeedPitch() {
-        _state.update { it.copy(speed = 1.0f, pitch = 0.0f) }
-        controller?.playbackParameters = currentParams()
+    fun resetSpeedPitch() = changeSpeedPitch { it.copy(speed = 1.0f, pitch = 0.0f) }
+
+    private fun changeSpeedPitch(change: (PlayerUiState) -> PlayerUiState) {
+        val c = controller
+        // speakers in the network play at their own speed
+        if (c?.isCommandAvailable(Player.COMMAND_SET_SPEED_AND_PITCH) == false) return
+        _state.update(change)
+        c?.playbackParameters = currentParams()
     }
 
     private fun currentParams(): PlaybackParameters {
