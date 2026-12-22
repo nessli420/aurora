@@ -42,8 +42,10 @@ internal class OpenTrack(val entry: QueueEntry, val decoder: FfmpegDecoder, val 
     // a live stream has no places to go to
     private val places = info.seekable || durationMs > 0
     private var target = 0L
-    // a stream without a length just ends when its connection breaks, only too soon for the song
-    val cutShort: Boolean get() = decoder.overHttp && !info.seekable && !live && durationMs - decoder.positionMs > maxOf(5_000L, durationMs / 50)
+    // a stream without a length just ends when its connection breaks, only too soon for the song. One with a length does so
+    // when a part of it is refused right after it was opened
+    val cutShort: Boolean get() = decoder.overHttp && !live && (!info.seekable || decodedMs < 1_000) &&
+        durationMs - decoder.positionMs > maxOf(5_000L, durationMs / 50)
     // it ended on the way to the place it was meant to go to
     val fellShort: Boolean get() = decoder.overHttp && !info.seekable && startFrame < target - 2 * rate
     // how far it got since it was opened or last moved

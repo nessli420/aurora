@@ -43,12 +43,11 @@ class LostStreamTest {
 
     @Test fun aStreamThatBreaksOffGoesOnWhereItStopped() {
         val body = markedWav(8_000)
-        val first = AtomicInteger()
         val lookups = AtomicInteger()
         RawServer { request, out ->
             when {
                 "/3.wav" in request -> out.sendFile(request, body)
-                first.getAndIncrement() == 0 -> out.sendFile(request, body, until = body.size / 2)
+                rangeStart(request) < body.size / 2 -> out.sendFile(request, body, until = body.size / 2)
                 // the old link is no longer any good
                 else -> out.sendStatus("403 Forbidden")
             }
@@ -107,10 +106,29 @@ class LostStreamTest {
         }
     }
 
+    // ffmpeg opens a wav with two requests, and takes a refused second one for the end of the song
+    @Test fun aStreamThatIsRefusedRightAfterItWasOpenedIsLookedUpAgain() {
+        val body = markedWav(8_000)
+        val lookups = AtomicInteger()
+        RawServer { request, out ->
+            if ("/1.wav" in request && rangeStart(request) > 0) out.sendStatus("403 Forbidden") else out.sendFile(request, body)
+        }.use { server ->
+            val backend = FakeBackend(speed = 8.0)
+            val engine = engine(backend) { ResolvedStream("${server.base}/${lookups.incrementAndGet()}.wav") }
+            EventLog(engine).use { log ->
+                engine.setQueue(listOf(song("a", 8)))
+                log.await(20_000) { EngineEvent.Ended in it }
+                assertEquals(emptyList<EngineEvent>(), log.all<EngineEvent.Failed>())
+            }
+            assertEquals((1..8_000).toList(), heardMs(backend).distinct())
+            assertEquals(2, lookups.get())
+        }
+    }
+
     @Test fun aServerThatHangsUpAtFirstIsAskedAgain() {
         val body = markedWav(1_000)
         for (cache in listOf(null, cache())) {
-            val hangups = AtomicInteger(if (cache == null) 1 else 2)
+            val hangups = AtomicInteger(3)
             RawServer { request, out -> if (hangups.getAndDecrement() <= 0) out.sendFile(request, body) }.use { server ->
                 val backend = FakeBackend()
                 val engine = engine(backend) { song -> ResolvedStream("${server.base}/a.wav").let { stream -> cache?.resolve(song) { stream } ?: stream } }
@@ -227,6 +245,8 @@ class LostStreamTest {
             }
         }
     }
+
+    private fun rangeStart(request: String) = Regex("(?i)range: bytes=(\\d+)-").find(request)?.groupValues?.get(1)?.toInt() ?: 0
 
     private fun loud(heard: List<Float>, second: Int) = heard.subList(second * 48_000 - 9_600, second * 48_000 + 9_600).any { abs(it) > 0.01f }
 }

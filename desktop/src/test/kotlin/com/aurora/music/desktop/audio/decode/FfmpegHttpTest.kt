@@ -52,6 +52,46 @@ class FfmpegHttpTest {
         }
     }
 
+    // the jdk's server closes a connection when it is asked to, but does not say so, and ffmpeg then seeks on it
+    @Test fun aServerThatClosesConnectionsSilentlyIsSoonAskedAgain() {
+        val body = markedWav(3_000)
+        TestServer { exchange ->
+            val from = exchange.requestHeaders.getFirst("Range")?.substringAfter("bytes=")?.substringBefore('-')?.toInt() ?: 0
+            exchange.responseHeaders.add("Accept-Ranges", "bytes")
+            exchange.responseHeaders.add("Content-Range", "bytes $from-${body.size - 1}/${body.size}")
+            exchange.sendResponseHeaders(206, (body.size - from).toLong())
+            exchange.responseBody.write(body, from, body.size - from)
+        }.use { server ->
+            FfmpegDecoder.open("${server.base}/song.wav", HttpOptions(patient = false)).use { decoder ->
+                assertEquals(3_000 * 48 * 2, decodeAll(decoder).size)
+                decoder.seek(0)
+                assertEquals(3_000 * 48 * 2, decodeAll(decoder).size)
+            }
+        }
+    }
+
+    @Test fun aLinkThatRunsOutOnTheWayIsNotTheEndOfTheSong() {
+        val mp3 = PiecePlaylist(1).answer("/0.mp3")
+        for ((name, body) in mapOf("wav" to markedWav(6_000), "mp3" to ByteArray(mp3.size * 10) { mp3[it % mp3.size] })) {
+            RawServer { request, out ->
+                val from = Regex("bytes=(\\d+)-").find(request)?.groupValues?.get(1)?.toInt() ?: 0
+                when {
+                    from < body.size / 2 -> out.sendFile(request, body, until = body.size / 2)
+                    // the tag at the end of an mp3, which is looked at first
+                    from > body.size - 1_000 -> out.sendFile(request, body)
+                    else -> out.sendStatus("403 Forbidden")
+                }
+            }.use { server ->
+                FfmpegDecoder.open("${server.base}/song.$name").use { decoder ->
+                    val lengthMs = decoder.info.durationMs
+                    val failure = runCatching { decodeAll(decoder) }.exceptionOrNull()
+                    assertTrue("$name $failure", failure is StreamCutException)
+                    assertEquals(name, lengthMs / 2.0, decoder.positionMs.toDouble(), 100.0)
+                }
+            }
+        }
+    }
+
     @Test fun requestsCarryTheConfiguredHeadersAndUserAgent() {
         val mp3 = TestAssets.file("gapless.mp3").readBytes()
         val requests = CopyOnWriteArrayList<Headers>()
@@ -244,7 +284,7 @@ class FfmpegHttpTest {
             server.start()
             val url = "https://localhost:${server.port}/rest/stream.view?u=a&t=b&s=c"
             val failure = runCatching {
-                FfmpegDecoder.open(url, HttpOptions(retryConnect = false, certificates = trusted)).use { assertEquals(10_001 * 2, decodeAll(it).size) }
+                FfmpegDecoder.open(url, HttpOptions(patient = false, certificates = trusted)).use { assertEquals(10_001 * 2, decodeAll(it).size) }
             }.exceptionOrNull()
             failure to server.requestCount
         }

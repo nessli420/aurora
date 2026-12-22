@@ -217,7 +217,7 @@ class FfmpegDecoder private constructor(
             val read = input.readPacket(packet)
             if (read < 0) {
                 if (interrupt.get() || !input.endOfInput(read)) throw input.failure(read, "Could not read ${input.description}")
-                if (input.segmented && endsEarly()) throw StreamCutException("${input.description} ended early")
+                if (input.cutOff() || input.segmented && endsEarly()) throw StreamCutException("${input.description} ended early")
                 avcodec_send_packet(codec, null as AVPacket?)
                 return
             }

@@ -51,8 +51,9 @@ class UnmeasuredStreamTest {
         }
     }
 
+    // ffmpeg reads the first megabyte of a wav before it plays
     @Test fun aVolumeChangeLeavesAReadThatWaitsForTheNetworkAlone() {
-        val body = markedWav(6_000)
+        val body = markedWav(16_000)
         val held = CountDownLatch(1)
         val back = CountDownLatch(1)
         RawServer { _, out ->
@@ -62,9 +63,9 @@ class UnmeasuredStreamTest {
             val backend = FakeBackend(speed = 8.0)
             val engine = engine(backend)
             EventLog(engine).use { log ->
-                engine.setQueue(listOf(song(server, 6)))
+                engine.setQueue(listOf(song(server, 16)))
                 assertTrue(held.await(10, TimeUnit.SECONDS))
-                eventually { heardMs(backend).lastOrNull() ?: 0 > 2_000 }
+                eventually(10_000) { (heardMs(backend).lastOrNull() ?: 0) > 7_000 }
                 Thread.sleep(800)
                 engine.setVolume(0.5f)
                 engine.setVolume(1f)
@@ -77,7 +78,7 @@ class UnmeasuredStreamTest {
     }
 
     @Test fun itKeepsItsPlaceWhenACommandCutsAStalledReadOff() {
-        val body = markedWav(6_000)
+        val body = markedWav(16_000)
         val back = CountDownLatch(1)
         RawServer { _, out ->
             if (requests.incrementAndGet() == 1) out.sendTranscode(body, body.size / 2) { back.await(20, TimeUnit.SECONDS) }
@@ -86,8 +87,8 @@ class UnmeasuredStreamTest {
             val backend = FakeBackend(speed = 8.0)
             val engine = engine(backend)
             EventLog(engine).use { log ->
-                engine.setQueue(listOf(song(server, 6)))
-                eventually { heardMs(backend).lastOrNull() ?: 0 > 2_000 }
+                engine.setQueue(listOf(song(server, 16)))
+                eventually(10_000) { (heardMs(backend).lastOrNull() ?: 0) > 7_000 }
                 Thread.sleep(800)
                 engine.setRepeat(RepeatMode.OFF)
                 log.await { EngineEvent.Ended in it }
@@ -95,7 +96,7 @@ class UnmeasuredStreamTest {
             }
             assertEquals(2, requests.get())
             val heard = heardMs(backend)
-            assertEquals(1 to 6_000, heard.first() to heard.last())
+            assertEquals(1 to 16_000, heard.first() to heard.last())
             assertEquals(emptyList<Pair<Int, Int>>(), jumps(heard))
         }
     }

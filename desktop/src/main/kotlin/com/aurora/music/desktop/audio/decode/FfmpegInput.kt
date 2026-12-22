@@ -22,6 +22,7 @@ import org.bytedeco.ffmpeg.global.avformat.avformat_close_input
 import org.bytedeco.ffmpeg.global.avformat.avformat_find_stream_info
 import org.bytedeco.ffmpeg.global.avformat.avformat_free_context
 import org.bytedeco.ffmpeg.global.avformat.avformat_open_input
+import org.bytedeco.ffmpeg.global.avformat.avio_size
 import org.bytedeco.ffmpeg.global.avutil.AVERROR_EINVAL
 import org.bytedeco.ffmpeg.global.avutil.AVERROR_EIO
 import org.bytedeco.ffmpeg.global.avutil.AVERROR_ENOENT
@@ -64,6 +65,7 @@ internal class FfmpegInput(source: String, http: HttpOptions, val interrupt: Ato
     // hls and dash fetch their segments themselves; the byte reader only holds the playlist, which was read to its end long ago
     var segmented = false
         private set
+    private var size = -1L
     val streamIndex: Int
     val stream: AVStream
     val parameters: AVCodecParameters
@@ -88,6 +90,7 @@ internal class FfmpegInput(source: String, http: HttpOptions, val interrupt: Ato
             ok(result) { "Could not open $description" }
             opened = true
             segmented = format.iformat().name().string.split(',').any { it in SEEKS_BY_TIME }
+            if (overHttp && !segmented) size = avio_size(format.pb())
             ok(fetch { avformat_find_stream_info(format, null as PointerPointer<*>?) }) { "Could not read $description" }
             if (interrupt.get()) throw DecoderInterruptedException()
             streamIndex = ok(av_find_best_stream(format, AVMEDIA_TYPE_AUDIO, -1, -1, null as PointerPointer<*>?, 0)) {
@@ -127,6 +130,9 @@ internal class FfmpegInput(source: String, http: HttpOptions, val interrupt: Ato
         val io = format.pb()?.takeUnless { segmented } ?: return code == AVERROR_EOF
         return (code == AVERROR_EOF || io.eof_reached() != 0) && io.error() == 0
     }
+
+    // when a dropped connection is answered with an error page, ffmpeg takes the end of that page for the end of the file
+    fun cutOff(): Boolean = size > 0 && format.pb()?.let { it.eof_reached() != 0 && it.pos() < size } == true
 
     fun readPacket(packet: AVPacket): Int = fetch { av_read_frame(format, packet) }
 
@@ -268,7 +274,9 @@ private fun httpOptions(http: HttpOptions): List<Pair<String, String>> = buildLi
     if (http.rangedRequests) add("request_size" to (4L shl 20).toString())
     if (http.reconnect) {
         add("reconnect" to "1")
-        if (http.retryConnect) add("reconnect_on_network_error" to "1")
+        // some servers close a connection without saying so, which ffmpeg only finds out when it seeks
+        add("reconnect_on_network_error" to "1")
+        if (!http.patient) add("reconnect_max_retries" to "1")
         add("reconnect_delay_max" to "5")
         // a segment is left out for good once this is used up
         add("seg_max_retry" to "1")

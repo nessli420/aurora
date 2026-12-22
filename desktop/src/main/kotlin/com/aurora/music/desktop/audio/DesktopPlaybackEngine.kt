@@ -688,7 +688,7 @@ class DesktopPlaybackEngine(
 
     private fun open(entry: QueueEntry, interrupt: AtomicBoolean): OpenTrack {
         val stream = resolver.resolve(entry.song)
-        val http = HttpOptions(stream.headers, stream.userAgent, retryConnect = false, live = entry.song.isStation())
+        val http = HttpOptions(stream.headers, stream.userAgent, patient = false, live = entry.song.isStation())
         return OpenTrack(entry, FfmpegDecoder.open(stream.url, http, interrupt), interrupt)
     }
 
@@ -1061,7 +1061,7 @@ class DesktopPlaybackEngine(
         // anything else gets one more try with a fresh link, as long as the song played on since the last one
         val wait = patience(cause, online = true, station = track.live)
             ?: if (track.decoder.overHttp && track.decodedMs >= PLAYED_ON_MS) 0 else return false
-        // ffmpeg already tried for a few seconds, so the first time there is nothing left to wait for
+        // the first time it may only be the link that has run out, so a fresh one is asked for without a wait
         broken = BrokenStream(track.entry, if (track.live) 0 else track.decoder.positionMs, if (lostTries <= 1) 0 else wait, track.live)
         track.interrupt.set(true)
         deck.endInput()
