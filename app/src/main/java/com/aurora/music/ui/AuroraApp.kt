@@ -112,7 +112,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable as navComposable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -551,7 +550,8 @@ fun AuroraApp() {
         container.haptic()
         // tab press lands on the tab root pop pushed detail/settings dont restore the sub-stack
         navController.navigate(route) {
-            popUpTo(navController.graph.findStartDestination().id) { saveState = false }
+            // the page the app started on can be the sign-in, which is gone by now
+            popUpTo(Routes.HOME) { saveState = false }
             launchSingleTop = true
             restoreState = false
         }

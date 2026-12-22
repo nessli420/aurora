@@ -100,7 +100,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -569,7 +568,8 @@ private fun Shell(
     fun navigateTopLevel(route: String) {
         if (navController.currentDestination?.route == route) return
         navController.navigate(route) {
-            popUpTo(navController.graph.findStartDestination().id) { saveState = false }
+            // the page the app started on can be the sign-in, which is gone by now
+            popUpTo(Routes.HOME) { saveState = false }
             launchSingleTop = true
             restoreState = false
         }

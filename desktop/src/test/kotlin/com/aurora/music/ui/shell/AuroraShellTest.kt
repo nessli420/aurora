@@ -33,6 +33,21 @@ class AuroraShellTest {
         }
     }
 
+    // the page the app started on is gone by then, and the tabs must not pile up without it
+    @Test fun afterSigningInBackGoesFromEveryTabStraightHome() {
+        ShellScene("signed-out-tabs").use { scene ->
+            scene.awaitRoute(Routes.SIGN_IN)
+            runBlocking { scene.container.applySession(scene.container.authenticator.local()) }
+            scene.awaitRoute(Routes.HOME)
+            scene.click(107f, 211f)
+            scene.awaitRoute(Routes.LIBRARY)
+            scene.press(Shortcut.SEARCH)
+            scene.awaitRoute(Routes.SEARCH)
+            scene.press(Shortcut.BACK)
+            assertEquals(Routes.HOME, scene.route)
+        }
+    }
+
     @Test fun sidebarDockAndSettingsPanesNavigate() {
         localScene("local").use { scene ->
             scene.awaitRoute(Routes.HOME)
