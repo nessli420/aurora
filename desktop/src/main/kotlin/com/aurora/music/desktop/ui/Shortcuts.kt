@@ -69,6 +69,38 @@ fun KeyEvent.claimsSpace(): Boolean =
 
 fun KeyEvent.shortcut(): Shortcut? = if (mac) macShortcut() else pcShortcut()
 
+/** Turns the window's key events into shortcuts. A key held down repeats, which only volume and seeking follow; the others fire once per press. */
+class ShortcutPresses(private val fire: (Shortcut) -> Boolean, private val now: () -> Long = { System.nanoTime() / 1_000_000 }) {
+    private var held: Key? = null
+    private var pressedAt = 0L
+    private var repeated = false
+
+    // sees every event first, so the release of a key is noticed even when something in the window uses it up
+    fun preview(event: KeyEvent): Boolean {
+        if (event.type == KeyEventType.KeyDown) {
+            val time = now()
+            // a release that never arrived, as when another window took over, must not keep a key held for good
+            repeated = event.key == held && time - pressedAt < LONGEST_REPEAT_DELAY_MS
+            held = event.key
+            pressedAt = time
+        } else if (event.type == KeyEventType.KeyUp) {
+            held = null
+            repeated = false
+        }
+        return event.claimsSpace()
+    }
+
+    fun handle(event: KeyEvent): Boolean {
+        val shortcut = event.shortcut() ?: return false
+        return (repeated && shortcut !in REPEATING) || fire(shortcut)
+    }
+
+    private companion object {
+        const val LONGEST_REPEAT_DELAY_MS = 2_500L
+        val REPEATING = setOf(Shortcut.VOLUME_UP, Shortcut.VOLUME_DOWN, Shortcut.SEEK_BACK, Shortcut.SEEK_FORWARD)
+    }
+}
+
 private fun KeyEvent.macShortcut(): Shortcut? {
     if (type == KeyEventType.Unknown) return Shortcut.PLAY_PAUSE.takeIf { utf16CodePoint == ' '.code && !isMetaPressed && !isCtrlPressed && !isAltPressed }
     if (type != KeyEventType.KeyDown) return null

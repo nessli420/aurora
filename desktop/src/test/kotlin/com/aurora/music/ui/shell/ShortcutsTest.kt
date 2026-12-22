@@ -6,6 +6,7 @@ import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import com.aurora.music.desktop.platform.HostPlatform
 import com.aurora.music.desktop.ui.Shortcut
+import com.aurora.music.desktop.ui.ShortcutPresses
 import com.aurora.music.desktop.ui.claimsSpace
 import com.aurora.music.desktop.ui.shortcut
 import org.junit.Assert.assertEquals
@@ -80,6 +81,47 @@ class ShortcutsTest {
         assertNull(down(Key.B, alt = true).shortcut())
         assertNull(KeyEvent(Key.F, KeyEventType.KeyUp, isCtrlPressed = true).shortcut())
         assertNull(KeyEvent(Key.Escape, KeyEventType.KeyUp).shortcut())
+    }
+
+    private class Window {
+        val fired = mutableListOf<Shortcut>()
+        var time = 0L
+        private val presses = ShortcutPresses(fired::add) { time }
+
+        // whether aurora used the event up, which keeps it from the control in focus
+        fun send(event: KeyEvent) = presses.preview(event) || presses.handle(event)
+
+        fun hold(events: List<KeyEvent>, repeats: Int = 5) = repeat(repeats) {
+            events.forEach { assertTrue("a repeat must not reach a focused button", send(it)) }
+            time += 30
+        }
+    }
+
+    @Test fun aKeyHeldDownFiresOncePerPress() {
+        val window = Window()
+        window.hold(listOf(down(Key.Spacebar), typed(' ')))
+        assertEquals(listOf(Shortcut.PLAY_PAUSE), window.fired)
+        window.send(KeyEvent(Key.Spacebar, KeyEventType.KeyUp))
+        window.hold(listOf(down(Key.Spacebar), typed(' ')), repeats = 1)
+        assertEquals("the next press counts again", List(2) { Shortcut.PLAY_PAUSE }, window.fired)
+        window.hold(listOf(down(Key.DirectionRight, ctrl = true)))
+        window.hold(listOf(down(Key.L, ctrl = true)))
+        assertEquals(listOf(Shortcut.NEXT, Shortcut.LIKE), window.fired.drop(2))
+    }
+
+    @Test fun volumeAndSeekingFollowAKeyHeldDown() {
+        val window = Window()
+        window.hold(listOf(down(Key.DirectionUp, ctrl = true)), repeats = 3)
+        window.hold(listOf(down(Key.DirectionRight, shift = true)), repeats = 3)
+        assertEquals(List(3) { Shortcut.VOLUME_UP } + List(3) { Shortcut.SEEK_FORWARD }, window.fired)
+    }
+
+    @Test fun aReleaseThatNeverArrivedDoesNotBlockTheKey() {
+        val window = Window()
+        window.send(down(Key.F11))
+        window.time += 3_000
+        window.send(down(Key.F11))
+        assertEquals(List(2) { Shortcut.FULLSCREEN }, window.fired)
     }
 
     @Test fun theWindowKeepsSpaceKeyPressesFromFocusedControls() {

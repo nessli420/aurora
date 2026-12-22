@@ -18,8 +18,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
 import com.aurora.music.desktop.platform.TestScreen
 import com.aurora.music.desktop.ui.Shortcut
-import com.aurora.music.desktop.ui.claimsSpace
-import com.aurora.music.desktop.ui.shortcut
+import com.aurora.music.desktop.ui.ShortcutPresses
 import org.junit.Assert.assertEquals
 import org.junit.Assume.assumeFalse
 import org.junit.Test
@@ -51,10 +50,8 @@ class SpaceShortcutWindowTest {
         val probe = Probe(focusText)
         SwingUtilities.invokeAndWait {
             probe.window = ComposeWindow().apply {
-                setContent(
-                    onPreviewKeyEvent = { it.claimsSpace() },
-                    onKeyEvent = { event -> event.shortcut()?.let(probe.shortcuts::add) != null },
-                ) {
+                val presses = ShortcutPresses(probe.shortcuts::add)
+                setContent(onPreviewKeyEvent = presses::preview, onKeyEvent = presses::handle) {
                     val focus = remember { FocusRequester() }
                     var value by remember { mutableStateOf("") }
                     Column {
@@ -91,10 +88,12 @@ class SpaceShortcutWindowTest {
         }
     }
 
-    private fun Component.pressSpace() {
+    private fun Component.pressSpace(repeats: Int = 1) {
         val now = System.currentTimeMillis()
-        dispatchEvent(KeyEvent(this, KeyEvent.KEY_PRESSED, now, 0, KeyEvent.VK_SPACE, ' '))
-        dispatchEvent(KeyEvent(this, KeyEvent.KEY_TYPED, now, 0, KeyEvent.VK_UNDEFINED, ' '))
+        repeat(repeats) {
+            dispatchEvent(KeyEvent(this, KeyEvent.KEY_PRESSED, now, 0, KeyEvent.VK_SPACE, ' '))
+            dispatchEvent(KeyEvent(this, KeyEvent.KEY_TYPED, now, 0, KeyEvent.VK_UNDEFINED, ' '))
+        }
         dispatchEvent(KeyEvent(this, KeyEvent.KEY_RELEASED, now, 0, KeyEvent.VK_SPACE, ' '))
     }
 
@@ -104,6 +103,15 @@ class SpaceShortcutWindowTest {
         edt { pressSpace() }
         assertEquals(listOf(Shortcut.PLAY_PAUSE), shortcuts.toList())
         assertEquals(1, clicks.size)
+    }
+
+    @Test fun spaceHeldDownTogglesPlaybackOnce() = withWindow(focusText = false) {
+        edt { clickAt(30, 30) }
+        edt { pressSpace(repeats = 4) }
+        assertEquals(listOf(Shortcut.PLAY_PAUSE), shortcuts.toList())
+        edt { pressSpace() }
+        assertEquals(2, shortcuts.size)
+        assertEquals("the button in focus never clicks", 1, clicks.size)
     }
 
     @Test fun spaceTypesIntoAFocusedTextField() = withWindow(focusText = true) {

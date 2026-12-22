@@ -41,13 +41,12 @@ import com.aurora.music.desktop.ui.LocalBackdropAvailable
 import com.aurora.music.desktop.ui.LocalTrayAvailable
 import com.aurora.music.desktop.ui.LocalWindowShown
 import com.aurora.music.desktop.ui.Shortcut
+import com.aurora.music.desktop.ui.ShortcutPresses
 import com.aurora.music.desktop.ui.MacTitleBar
 import com.aurora.music.desktop.ui.TitleBar
 import com.aurora.music.desktop.ui.WindowChrome
 import com.aurora.music.desktop.ui.WindowResizeEdges
 import com.aurora.music.ui.theme.GlassLook
-import com.aurora.music.desktop.ui.claimsSpace
-import com.aurora.music.desktop.ui.shortcut
 import com.aurora.music.localization.AppStrings
 import com.aurora.music.ui.AuroraApp
 import com.aurora.music.util.AppLog
@@ -135,6 +134,7 @@ fun main() {
         var caption by remember { mutableStateOf<CaptionFrame?>(null) }
         var quitting by remember { mutableStateOf(false) }
         val quitRequests = remember { QuitRequests() }
+        val presses = remember { ShortcutPresses(shortcuts::tryEmit) }
         var frameReady by remember { mutableStateOf(false) }
         val closeToTray by settings.closeToTray.collectAsState(HostPlatform.isMac)
         val translucentSetting by settings.translucentWindow.collectAsState(initialTranslucent)
@@ -266,8 +266,8 @@ fun main() {
             title = "Aurora",
             icon = icon,
             undecorated = customTitleBar && HostPlatform.isLinux,
-            onPreviewKeyEvent = { it.claimsSpace() },
-            onKeyEvent = { event -> event.shortcut()?.let(shortcuts::tryEmit) == true },
+            onPreviewKeyEvent = presses::preview,
+            onKeyEvent = presses::handle,
         ) {
             var windowHandle by remember { mutableStateOf(0L) }
             var translucent by remember { mutableStateOf(false) }
