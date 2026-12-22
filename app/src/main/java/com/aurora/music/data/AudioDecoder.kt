@@ -20,12 +20,14 @@ object AudioDecoder {
         context: android.content.Context? = null,
     ): Boolean {
         val extractor = MediaExtractor()
+        val clip = CueClip.of(path)
+        val source = clip?.source ?: path
         return try {
-            if (path.startsWith("content://") && context != null) {
-                extractor.setDataSource(context, android.net.Uri.parse(path), null)
-            } else if (path.startsWith("http://") || path.startsWith("https://")) {
-                extractor.setDataSource(path, emptyMap())
-            } else extractor.setDataSource(if (path.startsWith("file:")) android.net.Uri.parse(path).path ?: path else path)
+            if (source.startsWith("content://") && context != null) {
+                extractor.setDataSource(context, android.net.Uri.parse(source), null)
+            } else if (source.startsWith("http://") || source.startsWith("https://")) {
+                extractor.setDataSource(source, emptyMap())
+            } else extractor.setDataSource(if (source.startsWith("file:")) android.net.Uri.parse(source).path ?: source else source)
             var trackIndex = -1
             var inFormat: MediaFormat? = null
             for (i in 0 until extractor.trackCount) {
@@ -36,7 +38,8 @@ object AudioDecoder {
             }
             if (trackIndex < 0 || inFormat == null) return false
             extractor.selectTrack(trackIndex)
-            decodeTrack(extractor, inFormat, onFormat, onPcm, isCancelled)
+            if (clip != null && clip.startMs > 0) extractor.seekTo(clip.startMs * 1000, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+            decodeTrack(extractor, inFormat, onFormat, onPcm, isCancelled, clip)
         } catch (t: Throwable) {
             android.util.Log.w("AudioDecoder", "Decode failed: ${t.javaClass.simpleName}")
             false
@@ -51,8 +54,10 @@ object AudioDecoder {
         onFormat: FormatSink,
         onPcm: PcmSink,
         isCancelled: () -> Boolean,
+        clip: CueClip?,
     ): Boolean {
         val mime = inFormat.getString(MediaFormat.KEY_MIME) ?: return false
+        val endUs = clip?.endMs?.times(1000)
         val codec = MediaCodec.createDecoderByType(mime)
         var sampleRate = inFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE)
         var channels = inFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
@@ -71,7 +76,7 @@ object AudioDecoder {
                     val inIdx = codec.dequeueInputBuffer(10_000)
                     if (inIdx >= 0) {
                         val buf = codec.getInputBuffer(inIdx)!!
-                        val size = extractor.readSampleData(buf, 0)
+                        val size = if (endUs != null && extractor.sampleTime >= endUs) -1 else extractor.readSampleData(buf, 0)
                         if (size < 0) {
                             codec.queueInputBuffer(inIdx, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
                             sawInputEOS = true
@@ -87,23 +92,23 @@ object AudioDecoder {
                         if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) sawOutputEOS = true
                         val outBuf = codec.getOutputBuffer(outIdx)
                         if (outBuf != null && info.size > 0) {
-                            outBuf.position(info.offset)
+                            val float = encoding == android.media.AudioFormat.ENCODING_PCM_FLOAT
+                            val width = if (float) 4 else 2
+                            // of a cue track only its own part of the album file
+                            val part = clip?.framesOf(info.presentationTimeUs, info.size / width / channels, sampleRate)
+                            val n = if (part == null) info.size / width else (part.last - part.first + 1) * channels
+                            outBuf.position(info.offset + (part?.first ?: 0) * channels * width)
                             outBuf.limit(info.offset + info.size)
                             outBuf.order(ByteOrder.LITTLE_ENDIAN)
-                            val n: Int
-                            if (encoding == android.media.AudioFormat.ENCODING_PCM_FLOAT) {
+                            if (shorts.size < n) shorts = ShortArray(n)
+                            if (float) {
                                 val floats = outBuf.asFloatBuffer()
-                                n = floats.remaining()
-                                if (shorts.size < n) shorts = ShortArray(n)
                                 for (k in 0 until n) shorts[k] = (floats.get().coerceIn(-1f, 1f) * 32767).toInt().toShort()
-                            } else {
-                                val sb = outBuf.asShortBuffer()
-                                n = sb.remaining()
-                                if (shorts.size < n) shorts = ShortArray(n)
-                                sb.get(shorts, 0, n)
+                            } else outBuf.asShortBuffer().get(shorts, 0, n)
+                            if (n > 0) {
+                                if (!formatReported) { onFormat.onFormat(sampleRate, channels); formatReported = true }
+                                onPcm.onPcm(shorts, n)
                             }
-                            if (!formatReported) { onFormat.onFormat(sampleRate, channels); formatReported = true }
-                            onPcm.onPcm(shorts, n)
                         }
                         codec.releaseOutputBuffer(outIdx, false)
                     }

@@ -8,6 +8,7 @@ import androidx.media3.common.audio.SonicAudioProcessor
 import androidx.media3.common.util.UnstableApi
 import ai.onnxruntime.*
 import com.aurora.music.data.AudioDecoder
+import com.aurora.music.data.CueClip
 import com.aurora.music.data.diskBytes
 import com.aurora.music.model.Song
 import kotlinx.coroutines.*
@@ -52,7 +53,7 @@ class StemSeparator(private val context: Context, private val resolve: suspend (
         if (!lock.tryLock()) return@withContext false
         try { models.listFiles()?.forEach { it.delete() }; true } finally { lock.unlock() }
     }
-    private fun key(account: String, song: Song) = sha("$account|${song.id}|${song.durationSec}|$MODEL_SHA256".toByteArray())
+    private fun key(account: String, song: Song) = sha("$account|${song.id}|${song.durationSec}|$MODEL_SHA256${CueClip.mark(song.streamUrl)}".toByteArray())
     private fun sha(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
     fun cached(account: String, song: Song): SeparatedStems? {
         val id = key(account, song)

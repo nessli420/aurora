@@ -68,6 +68,9 @@ class SonicEngine(
         val battery = c.getSystemService(BatteryManager::class.java) ?: return false
         return !battery.isCharging && battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) in 0..15
     }
+    // tracks of a cue sheet were once measured as their whole album, only an analysis of their own counts
+    private fun analysed(song: Song, owner: String) = store.has(song.id, owner) && (CueClip.of(song.streamUrl) == null || analyzer.has(owner, song))
+
     // a song that could not be read lately waits until the listener starts the scan
     fun scan(automatic: Boolean = false) {
         if (job?.isActive == true) return
@@ -84,7 +87,7 @@ class SonicEngine(
                 }
                 val failures = store.failures(owner)
                 val unreadable = if (automatic) failures.recent() else emptySet()
-                val todo = all.filter { it.id !in unreadable && !store.has(it.id, owner) }
+                val todo = all.filter { it.id !in unreadable && !analysed(it, owner) }
                 _progress.value = Progress(true, total = todo.size)
                 var waiting = 0
                 for ((i, song) in todo.withIndex()) {

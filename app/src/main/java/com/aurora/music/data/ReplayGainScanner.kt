@@ -2,6 +2,7 @@ package com.aurora.music.data
 
 import android.content.Context
 import android.os.Process
+import com.aurora.music.model.Song
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -81,8 +82,9 @@ class ReplayGainScanner(
                         _progress.value = Progress(true, done, tracks.size, album.last().title)
                         continue
                     }
-                    for (song in album) {
+                    for (songs in album.byFile()) {
                         if (!isActive) break
+                        val song = songs.first()
                         _progress.value = Progress(true, done, tracks.size, song.title)
                         // songs of a chosen folder can often be read only through its grant
                         val source = if (File(song.path).canRead()) song.path else CueClip.source(song.streamUrl)
@@ -91,7 +93,7 @@ class ReplayGainScanner(
                             trackGain[song.path] = integrated(blocks)?.let { lufs -> (RG2_REFERENCE_LUFS - lufs).toFloat() }
                             albumBlocks.addAll(blocks)
                         }
-                        done++
+                        done += songs.size
                         _progress.value = Progress(true, done, tracks.size, song.title)
                     }
                     closeAlbum()
@@ -131,6 +133,9 @@ class ReplayGainScanner(
         return OFFSET + 10 * log10(relGated.average())
     }
 }
+
+// the tracks of a cue sheet share one file and its gain, so it is measured once
+internal fun List<Song>.byFile(): List<List<Song>> = groupBy { it.path }.values.toList()
 
 private class R128State(private val sampleRate: Int, private val channels: Int) {
     private val filters = Array(channels) { KWeighting(sampleRate) }

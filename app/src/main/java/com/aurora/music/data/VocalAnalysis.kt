@@ -72,7 +72,7 @@ class VocalAnalysis(
     }
 
     private fun keyFor(song: Song): String = MessageDigest.getInstance("SHA-1")
-        .digest("${song.id}|${song.playbackSource?.providerId}|${song.durationSec}".toByteArray())
+        .digest("${song.id}|${song.playbackSource?.providerId}|${song.durationSec}${CueClip.mark(song.streamUrl)}".toByteArray())
         .joinToString("") { "%02x".format(it) }
 
     fun bytes(): Long = dir.diskBytes()

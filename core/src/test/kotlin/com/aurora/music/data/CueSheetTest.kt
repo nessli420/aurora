@@ -92,5 +92,24 @@ class CueSheetTest {
         assertEquals(clip, CueClip.of(clip.url))
         assertNull(CueClip.of("file:///C:/Music/a.flac"))
         assertEquals("file:///C:/Music/a.flac", CueClip.source(clip.url))
+        assertEquals("", CueClip.mark("file:///C:/Music/a.flac"))
+        assertEquals(2, listOf(clip, clip.copy(startMs = 0)).map { CueClip.mark(it.url) }.distinct().size)
+    }
+
+    @Test fun aTrackTakesOnlyItsOwnFramesOfTheAlbumFile() {
+        val clip = CueClip("file:///a.flac", 1_000, 2_000)
+        // blocks of a tenth of a second, given the time they start at
+        fun frames(clip: CueClip, atMs: Long) = clip.framesOf(atMs * 1000, 4_800, 48_000)
+        assertTrue(frames(clip, 0).isEmpty())
+        assertTrue(frames(clip, 900).isEmpty())
+        assertEquals(2_400 until 4_800, frames(clip, 950))
+        assertEquals(0 until 4_800, frames(clip, 1_500))
+        assertEquals(0 until 2_400, frames(clip, 1_950))
+        assertTrue(frames(clip, 2_000).isEmpty())
+        assertTrue(frames(clip, 60_000).isEmpty())
+        // the last track plays to the end of the file
+        assertEquals(0 until 4_800, frames(clip.copy(endMs = null), 60_000))
+        // a block around a whole short track
+        assertEquals(480 until 960, CueClip("file:///a.flac", 10, 20).framesOf(0, 4_800, 48_000))
     }
 }

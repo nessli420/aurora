@@ -31,10 +31,11 @@ class MixAnalyzer(private val context: Context, private val resolve: suspend (So
     private val foreground = AtomicInteger()
     private class Yielded : Exception()
     private fun file(account: String, song: Song) = AtomicFile(File(directory,
-        java.security.MessageDigest.getInstance("SHA-256").digest("$account|${song.id}|${song.durationSec}".toByteArray())
+        java.security.MessageDigest.getInstance("SHA-256").digest("$account|${song.id}|${song.durationSec}${CueClip.mark(song.streamUrl)}".toByteArray())
             .joinToString("") { "%02x".format(it) } + ".json"))
 
     suspend fun cached(account: String, song: Song): MixAnalysis? = withContext(Dispatchers.IO) { read(file(account, song)) }
+    fun has(account: String, song: Song) = file(account, song).baseFile.isFile
     fun bytes(): Long = directory.diskBytes()
     fun clear() { directory.listFiles()?.forEach { it.delete() } }
     private fun read(f: AtomicFile): MixAnalysis? = runCatching {

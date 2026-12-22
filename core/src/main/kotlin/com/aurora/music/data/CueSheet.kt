@@ -33,6 +33,13 @@ data class CueSheet(
 data class CueClip(val source: String, val startMs: Long, val endMs: Long?) {
     val url: String get() = source + "#t=" + seconds(startMs) + (endMs?.let { "," + seconds(it) } ?: "")
 
+    /** Which frames of a decoded block of the album file belong to this track, given the time the block starts at. */
+    fun framesOf(atUs: Long, frames: Int, sampleRate: Int): IntRange {
+        fun frame(ms: Long) = ((ms * 1000 - atUs) * sampleRate / 1_000_000).coerceIn(0, frames.toLong()).toInt()
+        val first = frame(startMs)
+        return first until (endMs?.let(::frame) ?: frames).coerceAtLeast(first)
+    }
+
     companion object {
         private val FRAGMENT = Regex("#t=(\\d+(?:\\.\\d+)?)(?:,(\\d+(?:\\.\\d+)?))?$")
 
@@ -44,6 +51,9 @@ data class CueClip(val source: String, val startMs: Long, val endMs: Long?) {
         }
 
         fun source(url: String): String = of(url)?.source ?: url
+
+        // part of a cache key, so what was once made from the whole file does not pass for one of its tracks
+        fun mark(url: String): String = of(url)?.let { "|from ${it.startMs}" }.orEmpty()
 
         private fun millis(seconds: String) = Math.round(seconds.toDouble() * 1000)
         private fun seconds(ms: Long) = String.format(Locale.ROOT, "%d.%03d", ms / 1000, ms % 1000)
