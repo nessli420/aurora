@@ -80,8 +80,7 @@ class DjLatencyTest {
         override val upcoming get() = items.drop(index + 1).also { looks++ }
         override val playing = true
         override fun append(songs: List<Song>) { items += songs }
-        override fun replaceUpcoming(songs: List<Song>) {}
-        override fun skipToNext() {}
+        override fun playInstead(songs: List<Song>) {}
         override fun pause() {}
         override fun play() {}
     }

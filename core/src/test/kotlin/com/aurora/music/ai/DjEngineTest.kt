@@ -94,8 +94,7 @@ class DjEngineTest {
         var looks = 0
         override val upcoming get() = items.drop(index + 1).also { looks++ }
         override fun append(songs: List<Song>) { items += songs }
-        override fun replaceUpcoming(songs: List<Song>) { while (items.size > index + 1) items.removeAt(items.size - 1); items += songs }
-        override fun skipToNext() { index++ }
+        override fun playInstead(songs: List<Song>) { while (items.size > index + 1) items.removeAt(items.size - 1); items += songs; index++ }
         override var playing = true
         override fun pause() { playing = false }
         override fun play() { playing = true }

@@ -43,8 +43,8 @@ class DjMode(
         val upcoming: List<Song>
         val playing: Boolean
         fun append(songs: List<Song>)
-        fun replaceUpcoming(songs: List<Song>)
-        fun skipToNext()
+        /** Goes straight on to the first of [songs], which take the place of all that was still to come. */
+        fun playInstead(songs: List<Song>)
         fun pause()
         fun play()
     }
@@ -168,8 +168,7 @@ class DjMode(
         val set = engine.nextSet(session, queue.current, budgetMs = WAITING_SET_MS) ?: return false
         remember(set)
         val line = speak(DjMoment.Switch(set, engine.memory.nextTurn()), set)
-        queue.replaceUpcoming(listOfNotNull(line) + set.songs)
-        queue.skipToNext()
+        queue.playInstead(listOfNotNull(line) + set.songs)
         queue.play()
         return true
     }
@@ -187,8 +186,7 @@ class DjMode(
         _state.update { it.copy(intent = next.intent, prompt = text.trim()) }
         if (songs.isEmpty()) return false
         val line = speak(DjMoment.Steered(text.trim(), engine.memory.nextTurn()))
-        queue.replaceUpcoming(listOfNotNull(line) + songs)
-        queue.skipToNext()
+        queue.playInstead(listOfNotNull(line) + songs)
         queue.play()
         return true
     }

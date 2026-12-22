@@ -1003,27 +1003,26 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     override val aiDj = deps.aiDj?.let { com.aurora.music.ai.DjMode(it, scope, deps.aiDjVoice, deps.aiDjEars) }
     private var djEntries: Any? = null
     private var djIndex = -1
-    private val djQueue = object : com.aurora.music.ai.DjMode.Queue {
+    internal val djQueue: com.aurora.music.ai.DjMode.Queue = object : com.aurora.music.ai.DjMode.Queue {
         override val current: Song? get() = engine.state.value.current?.song
         override val upcoming: List<Song> get() = engine.state.value.let { s -> s.entries.drop(s.index + 1).map { it.song } }
         override val playing: Boolean get() = engine.state.value.playWhenReady
         override fun pause() = engine.pause()
         override fun play() = engine.play()
+        // when the last set ran out before this one was ready, the engine goes on with it by itself
         override fun append(songs: List<Song>) {
-            // the last set ran out before this one was ready
-            val ended = engine.state.value.phase == EnginePhase.ENDED
             queueGeneration++
             engine.append(songs)
-            if (ended) engine.next()
         }
-        override fun replaceUpcoming(songs: List<Song>) {
+        override fun playInstead(songs: List<Song>) {
             val count = queueSize()
             val current = currentIndex()
+            val ended = engine.state.value.phase == EnginePhase.ENDED
             queueGeneration++
             if (count - 1 > current) engine.remove(current + 1, count)
             engine.append(songs)
+            if (!ended) engine.seekTo(current + 1, 0)
         }
-        override fun skipToNext() = engine.next()
     }
 
     // the dj's queue only moves forward, looping it would replay its lines

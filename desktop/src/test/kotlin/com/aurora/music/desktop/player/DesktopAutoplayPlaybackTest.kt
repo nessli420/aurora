@@ -8,7 +8,9 @@ import com.aurora.music.data.SettingsStore
 import com.aurora.music.desktop.DesktopContainer
 import com.aurora.music.desktop.audio.DesktopPlaybackEngine
 import com.aurora.music.desktop.audio.EnginePhase
+import com.aurora.music.desktop.audio.EventLog
 import com.aurora.music.desktop.audio.FakeBackend
+import com.aurora.music.desktop.audio.TransitionReason
 import com.aurora.music.desktop.audio.await
 import com.aurora.music.desktop.audio.decode.wavBytes
 import com.aurora.music.desktop.closeAndJoin
@@ -94,6 +96,31 @@ class DesktopAutoplayPlaybackTest {
         val finished = engine.await { it.phase == EnginePhase.ENDED }
         readAllowed.complete(Unit)
         assertEquals(listOf("First"), finished.entries.map { it.song.title })
+    }
+
+    @Test fun theDjsNextSetIsHeardFromItsFirstItemEvenWhenTheLastOneRanOut() {
+        runBlocking { container.settingsStore.setAutoplayRadio(false) }
+        fun tune(id: String) = song(id).copy(durationSec = 1, streamUrl = File(root, "$id.wav").apply { writeBytes(wav()) }.toURI().toString())
+        fun ranOut(id: String) = engine.await { it.phase == EnginePhase.ENDED && it.current?.song?.id == id }
+        fun dj(block: com.aurora.music.ai.DjMode.Queue.() -> Unit) = runBlocking(dispatcher) { player.djQueue.block() }
+        EventLog(engine).use { log ->
+            fun heard() = log.transitions().map { it.to?.song?.id to it.reason }
+            play(tune("a"))
+            ranOut("a")
+            dj { append(listOf(tune("line"), tune("b"))) }
+            ranOut("b")
+            assertEquals(listOf("line" to TransitionReason.AUTO, "b" to TransitionReason.AUTO), heard().drop(1))
+            dj { playInstead(listOf(tune("line2"), tune("c"))); play() }
+            ranOut("c")
+            assertEquals(listOf("line2" to TransitionReason.AUTO, "c" to TransitionReason.AUTO), heard().drop(3))
+            // and while something plays, straight away
+            dj { append(listOf(tune("d"), tune("e"))) }
+            engine.await { it.isPlaying && it.current?.song?.id == "d" }
+            dj { playInstead(listOf(tune("line3"), tune("f"))); play() }
+            ranOut("f")
+            assertEquals(listOf("line3" to TransitionReason.SEEK, "f" to TransitionReason.AUTO), heard().drop(6))
+            assertEquals(listOf("a", "line", "b", "line2", "c", "d", "line3", "f"), engine.state.value.entries.map { it.song.id })
+        }
     }
 
     @Test fun lateSubsonicFallbackPlaysItsFirstPick() = checkLateSubsonicFallback(pause = false)

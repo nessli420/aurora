@@ -37,14 +37,15 @@ internal class AiDjPlaybackQueue(
         if (p.playbackState == Player.STATE_IDLE) p.prepare()
     }
 
-    override fun replaceUpcoming(songs: List<Song>) {
+    override fun playInstead(songs: List<Song>) {
         val p = live()
         val from = p.currentMediaItemIndex + 1
         if (from < p.mediaItemCount) p.removeMediaItems(from, p.mediaItemCount)
+        val ended = p.playbackState == Player.STATE_ENDED
         append(songs)
+        // after the end, append is on the first of them already
+        if (!ended) p.seekToNextMediaItem()
     }
-
-    override fun skipToNext() = live().seekToNextMediaItem()
 
     override fun pause() = live().pause()
 
