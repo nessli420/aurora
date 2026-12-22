@@ -1076,7 +1076,8 @@ class PlaybackService : MediaLibraryService() {
         val mix = com.aurora.music.mix.MixPlayer(this, request, musicSourceFactory, container.mixController,
             device = { am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS).firstOrNull { it.id == container.preferredAudioDeviceId.value } },
             startSec = container.mixController.pendingPosition, audioConfig = mixAudioConfig(),
-            tracklist = container.mixController.pendingTracklist)
+            tracklist = container.mixController.pendingTracklist,
+            skipped = { container.report(com.aurora.music.localization.appString(com.aurora.music.R.string.playback_song_skipped, it.title)) })
         mixPlayer = mix
         mix.addListener(object : Player.Listener {
             override fun onEvents(player: Player, events: Player.Events) { publishNowPlaying(); updateSignalPath() }
@@ -1195,7 +1196,7 @@ class PlaybackService : MediaLibraryService() {
         const val ACTION_RECEIVER_START = "com.aurora.music.action.RECEIVER_START"
         const val ACTION_RECEIVER_STOP = "com.aurora.music.action.RECEIVER_STOP"
         // reading, parsing and decoding, media3's 2xxx to 4xxx, say something about the song; output errors don't
-        private val SONG_ERRORS = 2000..4999
+        internal val SONG_ERRORS = 2000..4999
         const val CMD_EXIT_MIX = "com.aurora.music.EXIT_MIX"
         const val CMD_QUEUE_APPEND = "com.aurora.music.QUEUE_APPEND"
         const val QUEUE_TOKEN = "aurora_queue_token"

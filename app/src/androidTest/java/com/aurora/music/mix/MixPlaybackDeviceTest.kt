@@ -325,19 +325,43 @@ class MixPlaybackDeviceTest {
         main { assertTrue(players.none { it.isPlaying }) }
     }
 
-    @Test fun testBadSourceStopsAllDecksWithAnError() {
+    @Test fun testATrackThatCannotPlayIsPassedOver() {
         val tone = song(wav())
+        val skipped = CopyOnWriteArrayList<String>()
+        val bus = MixController()
+        val project = MixProject(clips = listOf(MixClip(song = tone, fadeOutSec = 0f),
+            MixClip(song = tone.copy(id = "missing", streamUrl = "file:///does-not-exist.wav"), startSec = 11f, fadeOutSec = 0f),
+            MixClip(song = tone.copy(id = "after"), startSec = 20f, fadeOutSec = 0f)))
+        main {
+            mix = MixPlayer(context, project, DefaultMediaSourceFactory(DefaultDataSource.Factory(context)), bus, { null },
+                startSec = 8f, skipped = { skipped += it.id })
+            mix!!.play()
+        }
+        // The missing track is opened ahead of its turn and must leave the one before it alone.
+        await("first track plays on") { bus.state.value.playing && bus.state.value.positionSec > 10f }
+        await("mix moves on") { bus.state.value.playing && bus.state.value.positionSec > 21f }
+        assertEquals(listOf("missing"), skipped.toList())
+        assertNull(bus.state.value.error)
+    }
+
+    @Test fun testAMixWithNothingToPlayStopsAndPlayTriesAgain() {
+        val file = wav()
+        val away = File(file.path + ".away").also { files.add(it) }
+        assertTrue(file.renameTo(away))
         val bus = MixController()
         main {
-            mix = MixPlayer(context, MixProject(clips = listOf(MixClip(song = tone), MixClip(song = tone.copy(id = "missing", streamUrl = "file:///does-not-exist.wav")))),
+            mix = MixPlayer(context, MixProject(clips = listOf(MixClip(song = song(file)))),
                 DefaultMediaSourceFactory(DefaultDataSource.Factory(context)), bus, { null })
             mix!!.play()
         }
         // A denied audio-focus request also has a bus message; require a real source error.
         await("source error") { main { mix?.playerError != null } }
         assertFalse(bus.state.value.playing)
-        val players = decks()
-        main { assertTrue(players.none { it.isPlaying }) }
+        assertTrue(decks().isEmpty())
+        assertTrue(away.renameTo(file))
+        main { mix!!.prepare(); mix!!.play() }
+        await("track plays once it is back") { bus.state.value.playing && bus.state.value.positionSec > .5f }
+        assertNull(main { mix?.playerError })
     }
 
     @Test fun testSavedMixRoundTripAndAccountIsolation() = runBlocking {

@@ -33,6 +33,11 @@ data class MixClip(
 ) {
     val durationSec: Float get() = (cueOutSec - cueInSec).coerceAtLeast(0.1f) / speed.coerceIn(0.5f, 2f)
     val endSec: Float get() = startSec + durationSec
+
+    /** Whether both are read from the same place at the same pace, so that a player can go on with what it has open. */
+    fun readsLike(other: MixClip) = startSec == other.startSec && cueInSec == other.cueInSec && speed == other.speed &&
+        stem == other.stem && stemUri == other.stemUri
+
     fun normalized(): MixClip {
         val duration = song.durationSec.toFloat().coerceAtLeast(1f)
         val cueIn = cueInSec.finite(0f).coerceIn(0f, duration - 0.1f)

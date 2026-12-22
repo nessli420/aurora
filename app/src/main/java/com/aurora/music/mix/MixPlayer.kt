@@ -11,6 +11,9 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.*
 import androidx.media3.exoplayer.audio.*
 import androidx.media3.exoplayer.source.MediaSource
+import com.aurora.music.R
+import com.aurora.music.localization.appString
+import com.aurora.music.model.Song
 import com.aurora.music.playback.*
 import com.aurora.music.data.DspMode
 import com.aurora.music.playback.chain.activeFor
@@ -27,6 +30,9 @@ data class MixAudioConfig(val params: DspParams = DspParams(), val mode: Int = D
     val rackImpulses: Map<String, ImpulseResponse> = emptyMap(), val tpdfDither: Boolean = false,
     val relativeVolume: Double = 1.0, val noiseShaping: Boolean = false)
 
+/** Whether playback comes back after another app has had its say. A second interruption takes nothing away from that. */
+internal fun resumesAfterLoss(playing: Boolean, waiting: Boolean, change: Int) = (playing || waiting) && change != AudioManager.AUDIOFOCUS_LOSS
+
 /** One session transport controls every deck, including lock-screen pause, seek and audio-focus loss. */
 @UnstableApi
 class MixPlayer(
@@ -38,18 +44,22 @@ class MixPlayer(
     startSec: Float = 0f,
     audioConfig: MixAudioConfig = MixAudioConfig(),
     private val tracklist: Boolean = false,
+    private val skipped: (Song) -> Unit = {},
 ) : SimpleBasePlayer(Looper.getMainLooper()) {
     private data class Deck(val player: ExoPlayer, val dsp: AuroraDspProcessor, var clip: MixClip,
         val globalProcessor: PrecisionRackAudioProcessor, val routedOutput: ConfirmedAudioRoute,
         var started: Boolean = false, var bassCut: Float = 0f)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private var project = initial.normalized()
+    private var timeline = MixTimeline(initial.normalized())
+    private val project: MixProject get() = timeline.project
     private val decks = mutableListOf<Deck>()
+    private val recovery = MixRecovery()
+    private var failure: PlaybackException? = null
     private var wanted = false
     private var loading = true
     private var ended = false
     private var error: PlaybackException? = null
-    private var position = startSec.coerceIn(0f, project.durationSec)
+    private var position = startSec.coerceIn(0f, timeline.durationSec)
     private var lastTick = SystemClock.elapsedRealtime()
     private var resumeAfterFocus = false
     private var sleepEndMs = 0L
@@ -69,7 +79,7 @@ class MixPlayer(
             if (change == AudioManager.AUDIOFOCUS_GAIN) {
                 if (resumeAfterFocus) { wanted = true; resumeAfterFocus = false; lastTick = SystemClock.elapsedRealtime(); invalidateState(); wake.trySend(Unit) }
             } else {
-                resumeAfterFocus = wanted && change != AudioManager.AUDIOFOCUS_LOSS
+                resumeAfterFocus = resumesAfterLoss(wanted, resumeAfterFocus, change)
                 wanted = false
                 decks.forEach { it.player.pause() }
                 invalidateState()
@@ -88,7 +98,7 @@ class MixPlayer(
         scope.launch(Dispatchers.Main) {
             while (isActive) {
                 tick()
-                if (wanted) delay(16) else withTimeoutOrNull(250) { wake.receive() }
+                withTimeoutOrNull(if (!wanted) 250 else if (needsFrames()) 16 else 100) { wake.receive() }
             }
         }
     }
@@ -121,19 +131,49 @@ class MixPlayer(
             configureGlobal(deck, globalConfig, true)
             p.addListener(object : Player.Listener {
                 override fun onPlayerError(e: PlaybackException) {
-                    error = PlaybackException("Could not play ${clip.song.title}. Check the source and retry.", e, e.errorCode)
-                    wanted = false
-                    decks.forEach { it.player.pause() }
-                    invalidateState()
+                    android.util.Log.w("AuroraMix", "A track of the mix failed: ${e.errorCodeName}")
+                    recovery.fail(clip.id)
+                    failure = e
+                    // without a working audio output the other tracks would fare no better
+                    if (e.errorCode !in PlaybackService.SONG_ERRORS) stopAt(clip)
+                    wake.trySend(Unit)
                 }
             })
             p.prepare()
     }
 
+    private fun stopAt(clip: MixClip) {
+        error = PlaybackException(appString(R.string.playback_song_failed, clip.song.title), failure,
+            failure?.errorCode ?: PlaybackException.ERROR_CODE_UNSPECIFIED)
+        wanted = false
+        decks.forEach { it.player.pause() }
+        invalidateState()
+    }
+
+    // where nothing but a track that can't play is due, the mix goes on with the next one
+    private fun passFailedTracks() {
+        when (val step = recovery.step(timeline, position, project.loop || repeat == Player.REPEAT_MODE_ALL)) {
+            is MixRecovery.Step.Skip -> if (tracklist && repeat == Player.REPEAT_MODE_ONE) stopAt(step.skipped) else {
+                skipped(step.skipped.song)
+                seekInternal(step.next.startSec + if (tracklist) step.next.fadeInSec / 2 else 0f)
+            }
+            is MixRecovery.Step.Stop -> stopAt(step.failed)
+            null -> Unit
+        }
+        syncDecks()
+    }
+
+    // asked for again, everything is worth another try
+    private fun retry() {
+        recovery.reset()
+        error = null
+    }
+
     /** Keep a bounded set of active/upcoming decoders, regardless of collection length. */
     private fun syncDecks() {
-        val near = project.clips.filter { it.endSec > position && it.startSec <= position + 15f }
-            .sortedBy { it.startSec }.take(MixProject.MAX_LAYERS)
+        val around = timeline.between(position, position + 15f)
+        recovery.forgetOutside(around)
+        val near = around.filter { it.id !in recovery.failed }.take(MixProject.MAX_LAYERS)
         val ids = near.map { it.id }.toSet()
         val obsolete = decks.filter { it.clip.id !in ids }
         obsolete.forEach { it.player.volume = 0f; it.player.release(); it.routedOutput.close() }
@@ -196,19 +236,20 @@ class MixPlayer(
         val next = updated.normalized()
         var reposition = false
         if (AutoMixPlanner.maxLayers(next) > MixProject.MAX_LAYERS) return
+        recovery.failed.filter { id -> !project.clips.first { it.id == id }.readsLike(next.clips.first { it.id == id }) }.forEach(recovery::retry)
         decks.forEach { deck ->
             val c = next.clips.first { it.id == deck.clip.id }
             if (deck.clip != c) {
-                reposition = reposition || deck.clip.startSec != c.startSec || deck.clip.cueInSec != c.cueInSec || deck.clip.speed != c.speed
+                reposition = reposition || !deck.clip.readsLike(c)
                 if (c.stem != deck.clip.stem || c.stemUri != deck.clip.stemUri) {
                     deck.player.pause()
                     deck.player.setMediaItem(MediaItem.fromUri(if (c.stem == StemMode.FULL) c.song.streamUrl else c.stemUri))
-                    deck.player.prepare(); reposition = true
+                    deck.player.prepare()
                 }
                 deck.clip = c; configure(deck)
             }
         }
-        project = next
+        timeline = MixTimeline(next)
         bus.activeProject = project
         if (reposition) seekInternal(position)
         invalidateState()
@@ -218,9 +259,19 @@ class MixPlayer(
     fun sleepFade(milliseconds: Int) {
         sleepLengthMs = milliseconds.coerceAtLeast(0)
         sleepEndMs = SystemClock.elapsedRealtime() + sleepLengthMs
+        wake.trySend(Unit)
     }
 
     fun refreshOutputDevice() { decks.forEach { it.player.setPreferredAudioDevice(device()) } }
+
+    // while nothing fades, starts or waits and no screen shows the mix, it is enough to look now and then
+    private fun needsFrames() = loading || sleepLengthMs > 0 || bus.state.subscriptionCount.value > 0 ||
+        timeline.changing(position, .5f) || timeline.between(position, position).isEmpty()
+
+    private fun replayGain(song: Song): Float {
+        val db = when (globalConfig.replayGain) { 1 -> song.replayGainTrack; 2 -> song.replayGainAlbum; else -> 0f }
+        return if (db.isFinite()) MixMath.amplitude(db).coerceIn(0.1f, 1f) else 1f
+    }
 
     private fun tick() {
         val beforeTrack = if (tracklist) currentTrack() else 0
@@ -228,6 +279,7 @@ class MixPlayer(
         val elapsed = (now - lastTick).coerceIn(0, 100) / 1000f
         lastTick = now
         syncDecks()
+        if (wanted && recovery.failed.isNotEmpty()) passFailedTracks()
         val active = decks.filter { position >= it.clip.startSec && position < it.clip.endSec }
         val buffering = active.any { it.player.playbackState != Player.STATE_READY && it.player.playbackState != Player.STATE_ENDED }
         if (loading != buffering) { loading = buffering; invalidateState() }
@@ -241,24 +293,20 @@ class MixPlayer(
                 position = max(position, audible)
                 if (clockDeck.player.playbackState == Player.STATE_ENDED) position = max(position, clockDeck.clip.endSec)
             } else if (active.isEmpty()) position += elapsed
+            active.lastOrNull()?.let { recovery.heard(it.clip.id, (elapsed * 1000).toLong()) }
         }
         if (tracklist && repeat == Player.REPEAT_MODE_ONE && wanted) {
             val clip = project.clips[beforeTrack]
             val boundary = project.clips.getOrNull(beforeTrack + 1)?.startSec ?: clip.endSec
             if (position >= boundary) seekInternal(clip.startSec + clip.fadeInSec / 2)
         }
-        if (position >= project.durationSec) {
+        if (position >= timeline.durationSec) {
             if ((project.loop || repeat == Player.REPEAT_MODE_ALL) && wanted) seekInternal(0f)
-            else { position = project.durationSec; ended = true; wanted = false; invalidateState() }
+            else { position = timeline.durationSec; ended = true; wanted = false; invalidateState() }
         }
         var master = if (sleepLengthMs > 0) ((sleepEndMs - now).toFloat() / sleepLengthMs).coerceIn(0f, 1f) else 1f
         if (sleepLengthMs > 0 && now >= sleepEndMs) { wanted = false; sleepLengthMs = 0; master = 0f; invalidateState() }
-        val levels = MixMath.gains(project, position).mapIndexed { index, gain ->
-            val song = project.clips[index].song
-            val db = when (globalConfig.replayGain) { 1 -> song.replayGainTrack; 2 -> song.replayGainAlbum; else -> 0f }
-            gain * master * if (db.isFinite()) MixMath.amplitude(db).coerceIn(0.1f, 1f) else 1f
-        }
-        val levelById = project.clips.mapIndexed { i, c -> c.id to levels[i] }.toMap()
+        val levels = timeline.levels(position, recovery.failed)
         decks.forEach { deck ->
             if (deck.clip.bassSwap) {
                 val c = deck.clip
@@ -274,10 +322,10 @@ class MixPlayer(
                 if (abs(deck.player.currentPosition - sourceMs) > 80) deck.player.seekTo(sourceMs)
                 deck.started = true
             }
-            deck.player.volume = levelById[deck.clip.id] ?: 0f
+            deck.player.volume = (levels[deck.clip.id] ?: 0f) * master * replayGain(deck.clip.song)
             if (deck.player.playWhenReady != play) deck.player.playWhenReady = play
         }
-        bus.state.value = MixPlaybackState(project.id, wanted, loading, position, error?.message ?: focusError, levels)
+        bus.state.value = MixPlaybackState(project.id, wanted, loading, position, error?.message ?: focusError)
         if (tracklist && publishedTrack != currentTrack()) {
             publishedTrack = currentTrack()
             invalidateState()
@@ -285,7 +333,7 @@ class MixPlayer(
     }
 
     // Studio uses the continuous timeline; MediaSession controls use source-song time.
-    fun seekTimeline(seconds: Float) = seekInternal(seconds)
+    fun seekTimeline(seconds: Float) { retry(); seekInternal(seconds) }
 
     private fun currentTrack(): Int = project.clips.indexOfLast {
         position >= it.startSec + it.fadeInSec / 2
@@ -297,7 +345,7 @@ class MixPlayer(
     }
 
     private fun seekInternal(seconds: Float) {
-        position = seconds.coerceIn(0f, project.durationSec)
+        position = seconds.coerceIn(0f, timeline.durationSec)
         ended = false
         syncDecks()
         lastTick = SystemClock.elapsedRealtime()
@@ -325,7 +373,7 @@ class MixPlayer(
             MediaItemData.Builder(clip.id).setMediaItem(media)
                 .setDurationUs(song.durationSec * 1_000_000L).setIsSeekable(true).build()
         } else listOf(MediaItemData.Builder(project.id).setMediaItem(item)
-            .setDurationUs((project.durationSec * 1_000_000).toLong()).setIsSeekable(true).build())
+            .setDurationUs((timeline.durationSec * 1_000_000).toLong()).setIsSeekable(true).build())
         val commands = Player.Commands.Builder().addAll(Player.COMMAND_PLAY_PAUSE, Player.COMMAND_PREPARE,
                 Player.COMMAND_STOP, Player.COMMAND_RELEASE, Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM,
                 Player.COMMAND_GET_CURRENT_MEDIA_ITEM, Player.COMMAND_GET_TIMELINE, Player.COMMAND_GET_METADATA)
@@ -351,16 +399,21 @@ class MixPlayer(
         resumeAfterFocus = false
         wanted = playWhenReady && manager.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
         focusError = if (playWhenReady && !wanted) "Audio focus is unavailable. Try again when the other audio finishes." else null
-        if (playWhenReady) sleepLengthMs = 0
+        if (playWhenReady) { sleepLengthMs = 0; retry() }
         if (wanted && ended) seekInternal(0f)
         if (!wanted) decks.forEach { it.player.pause() }
         lastTick = SystemClock.elapsedRealtime()
         wake.trySend(Unit)
         return Futures.immediateVoidFuture()
     }
-    override fun handlePrepare(): ListenableFuture<*> = Futures.immediateVoidFuture()
+    override fun handlePrepare(): ListenableFuture<*> {
+        retry()
+        wake.trySend(Unit)
+        return Futures.immediateVoidFuture()
+    }
     override fun handleSeek(mediaItemIndex: Int, positionMs: Long, seekCommand: Int): ListenableFuture<*> {
         val seconds = if (positionMs == C.TIME_UNSET) 0f else positionMs / 1000f
+        retry()
         if (tracklist) {
             val clip = project.clips[mediaItemIndex.coerceIn(project.clips.indices)]
             // Skip enters after the overlap midpoint so the requested track owns the session.
