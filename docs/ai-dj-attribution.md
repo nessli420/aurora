@@ -10,7 +10,7 @@ Model SHA-256: `57d1997790d1744fba5b40a7317df71ea5e2acee28c47e78f0cce39c0703f8cf
 
 ## Talking to the DJ
 
-Holding the AI button in the player records a short clip and transcribes it on the device. The audio is never saved or sent anywhere. The DJ's spoken lines use the natural voice below when it's downloaded, otherwise voices already installed on the system: Android's text-to-speech with offline voices only, Windows SAPI, or `espeak-ng` on Linux when it's installed.
+Holding the AI button in the player records a short clip and transcribes it on the device. The audio is never saved or sent anywhere. The DJ's spoken lines use the natural voice below when it's downloaded, otherwise voices already installed on the system: Android's text-to-speech with offline voices only, Windows SAPI, `say` on macOS, or `espeak-ng` on Linux when it's installed. Only voices that speak the app's language are used; without one, the DJ plays its sets without talking.
 
 - Model: **Whisper base** by OpenAI, MIT License, https://github.com/openai/whisper
 - Quantized file: `ggml-base-q5_1.bin` from https://huggingface.co/ggerganov/whisper.cpp, revision `5359861c739e955e79d9a303bcbc70fb988958b1`

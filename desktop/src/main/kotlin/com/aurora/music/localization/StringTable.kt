@@ -10,9 +10,13 @@ internal class StringTable(val locale: Locale) {
     private val strings: Array<String?>
     private val plurals: Array<Array<String?>?>
 
+    /** What the texts are written in, english where there is no translation. */
+    val language: String
+
     init {
         val chain = listOf(locale.toLanguageTag(), locale.language, "default").distinct().mapNotNull(::read)
         val fallback = chain.last()
+        language = if (chain.size > 1) locale.language else "en"
         strings = Array(fallback.strings.size) { index -> chain.firstNotNullOfOrNull { it.strings[index] } }
         plurals = Array(fallback.plurals.size) { index -> chain.firstNotNullOfOrNull { it.plurals[index] } }
     }

@@ -54,8 +54,10 @@ class AppStringsTest {
     @Test fun regionalTagFallsBackToLanguage() {
         AppStrings.setLocale("ru-RU")
         assertEquals("Как в системе", appString(R.string.language_system))
+        assertEquals("ru", AppStrings.language)
         AppStrings.setLocale("sv")
         assertEquals("System Default", appString(R.string.language_system))
+        assertEquals("en", AppStrings.language)
     }
 
     @Test fun localeChangesArePublished() {

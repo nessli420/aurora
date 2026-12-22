@@ -14,6 +14,8 @@ object AppStrings {
 
     val locale: Locale get() = table.locale
 
+    val language: String get() = table.language
+
     internal val table: StringTable
         get() = loaded ?: synchronized(this) { loaded ?: StringTable(localeOf(selected.value)).also { loaded = it } }
 

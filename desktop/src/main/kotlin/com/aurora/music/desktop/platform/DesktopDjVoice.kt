@@ -13,13 +13,39 @@ import com.aurora.music.ui.screens.aidj.aiDjScript
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import javax.sound.sampled.AudioFormat
 import javax.sound.sampled.AudioSystem
 import javax.sound.sampled.TargetDataLine
 import kotlin.concurrent.thread
 
-// the downloaded voice, otherwise windows' own sapi voices or espeak-ng on linux; nothing leaves the machine
+// one line of "say -v ?" is "Anna                de_DE    # Hallo! Ich heiße Anna."
+private val SAY_VOICE = Regex("(.+?)\\s+([a-z]{2,3})[_-]\\w+\\s+#.*")
+
+// the list starts with joke voices, all american, and the names in brackets are robots that speak every language
+internal fun sayVoice(list: String, language: String): String? =
+    list.lines().mapNotNull { SAY_VOICE.matchEntire(it)?.destructured }.filter { (_, code) -> code == language }.map { (name) -> name }
+        .minByOrNull { if (it == "Samantha") 0 else if ('(' !in it) 1 else 2 }
+
+// written as 16-bit wave so the player reads it like the other platforms' files
+internal fun sayCommand(text: String, file: File, voice: String?): List<String> =
+    listOf("/usr/bin/say") + (if (voice == null) emptyList() else listOf("-v", voice)) +
+        listOf("-o", file.path, "--file-format=WAVE", "--data-format=LEI16@22050", "--", text)
+
+// the text can start with an artist like -M-
+internal fun espeakCommand(text: String, file: File, language: String): List<String> = listOf("espeak-ng", "-v", language, "-w", file.path, "--", text)
+
+/** What the program prints, null when it is missing, fails or takes too long. */
+internal fun programOutput(command: List<String>, seconds: Long): String? = runCatching {
+    val process = ProcessBuilder(command).redirectErrorStream(true).start()
+    CompletableFuture.delayedExecutor(seconds, TimeUnit.SECONDS).execute { process.destroyForcibly() }
+    val output = process.inputStream.readBytes().decodeToString()
+    output.takeIf { process.waitFor() == 0 }
+}.getOrNull()
+
+// the downloaded voice, otherwise one the system has for the language: sapi on windows, say on macos, espeak-ng on linux. nothing leaves the
+// machine, and without a fitting voice the music starts without a line
 class DesktopDjVoice(cache: File, private val speaker: DjSpeaker, private val spoken: suspend () -> Boolean) : DjVoice {
     private val dir = File(cache, "dj-speech")
 
@@ -33,26 +59,22 @@ class DesktopDjVoice(cache: File, private val speaker: DjSpeaker, private val sp
         if (!spoken()) return@withContext null
         dir.mkdirs()
         val file = fileFor(id)
-        val ok = speaker.speak(text, AppStrings.locale.language, file) ||
+        val language = AppStrings.language
+        val ok = speaker.speak(text, language, file) ||
             when {
-                HostPlatform.isWindows -> SpeechNative.toWave(text, file.path)
-                HostPlatform.isMac -> say(text, file)
-                else -> espeak(text, file)
+                HostPlatform.isWindows -> SpeechNative.toWave(text, file.path, language)
+                HostPlatform.isMac -> say(text, file, language)
+                else -> programOutput(espeakCommand(text, file, language), 10) != null
             }
         if (ok && file.length() > 44) DjAudio(desktopFileUri(file.path), wavSeconds(file)) else null
     }
 
-    // the system voice, written as 16-bit wave so the player reads it like the other platforms' files
-    private fun say(text: String, file: File): Boolean = runCatching {
-        val process = ProcessBuilder("/usr/bin/say", "-o", file.path, "--file-format=WAVE", "--data-format=LEI16@22050", "--", text)
-            .redirectErrorStream(true).start()
-        process.waitFor(20, TimeUnit.SECONDS) && process.exitValue() == 0
-    }.getOrDefault(false)
-
-    private fun espeak(text: String, file: File): Boolean = runCatching {
-        val process = ProcessBuilder("espeak-ng", "-w", file.path, text).redirectErrorStream(true).start()
-        process.waitFor(10, TimeUnit.SECONDS) && process.exitValue() == 0
-    }.getOrDefault(false)
+    private fun say(text: String, file: File, language: String): Boolean {
+        // the voice picked in macos already speaks the system's language
+        val voice = if (language == System.getProperty("user.language")) null
+            else sayVoice(programOutput(listOf("/usr/bin/say", "-v", "?"), 10).orEmpty(), language) ?: return false
+        return programOutput(sayCommand(text, file, voice), 20) != null
+    }
 }
 
 class DesktopDjMic : DjMic {
