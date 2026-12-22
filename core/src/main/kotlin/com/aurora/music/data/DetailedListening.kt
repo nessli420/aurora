@@ -1,5 +1,7 @@
 package com.aurora.music.data
 
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import java.util.UUID
 
 data class InsightsPrefs(
@@ -98,6 +100,12 @@ interface DetailedListeningRepository : DetailedPlaySink {
     suspend fun clear()
     suspend fun plays(from: Long, to: Long): List<DetailedPlay>
     suspend fun firstArtistPlays(): Map<String, Long>
+}
+
+// finishes even when the page is left, or the old plays would be in and nothing new be recorded
+suspend fun DetailedListeningRepository.switchOn(history: List<PlayEvent>, enable: suspend () -> Unit) = withContext(NonCancellable) {
+    if (history.isNotEmpty()) importHistory(history)
+    enable()
 }
 
 // imported rows reuse the history timestamp in their id so importing twice changes nothing

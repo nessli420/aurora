@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material3.AlertDialog
 import com.aurora.music.ui.theme.Button
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import com.aurora.music.ui.theme.TextButton
@@ -42,6 +43,7 @@ import com.aurora.music.AuroraApplication
 import com.aurora.music.R
 import com.aurora.music.data.InsightsPrefs
 import com.aurora.music.data.InsightsSummary
+import com.aurora.music.data.switchOn
 import com.aurora.music.data.Place
 import com.aurora.music.data.Places
 import android.Manifest
@@ -78,6 +80,7 @@ fun DetailedStatsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOpe
     var audioPath by rememberSaveable { mutableStateOf(true) }
     var importExisting by rememberSaveable { mutableStateOf(true) }
     var busy by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     LaunchedEffect(prefs?.enabled, refresh) {
         if (prefs?.enabled == true) summary = container.listeningDetails.summary()
@@ -121,17 +124,25 @@ fun DetailedStatsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOpe
                 item {
                     Button(onClick = {
                         busy = true
+                        failed = false
                         scope.launch {
                             try {
-                                store.setInsightsDevice(device)
-                                store.setInsightsAudioPath(audioPath)
-                                if (importExisting) container.listeningDetails.importHistory(container.playHistory.snapshot())
-                                store.setInsightsEnabled(true)
+                                container.listeningDetails.switchOn(if (importExisting) container.playHistory.snapshot() else emptyList()) {
+                                    store.setInsightsDevice(device)
+                                    store.setInsightsAudioPath(audioPath)
+                                    store.setInsightsEnabled(true)
+                                }
+                            } catch (e: kotlinx.coroutines.CancellationException) {
+                                throw e
+                            } catch (_: Exception) {
+                                failed = true
                             } finally { busy = false }
                         }
                     }, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
-                        Text(appString(R.string.insights_enable))
+                        Text(appString(if (busy && importExisting) R.string.history_import_saving else R.string.insights_enable))
                     }
+                    if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 20.dp))
+                    if (failed) Note(appString(R.string.text_save_failed_0a4444))
                 }
             } else {
                 item {
@@ -217,14 +228,14 @@ private fun PlacesSettings(enabled: Boolean) {
         if (result.values.any { it }) scope.launch { container.settingsStore.setInsightsPlaces(true) }
         else status = appString(R.string.insights_location_denied)
     }
-    val radius = places.home?.radiusM ?: places.work?.radiusM ?: 250
+    var picked by rememberSaveable { mutableStateOf<Int?>(null) }
     fun setHere(apply: (Places, Place) -> Places) {
         status = null
         scope.launch {
             val location = placesStore.currentLocation()
             if (location == null) status = appString(R.string.insights_location_failed)
             else {
-                placesStore.update { apply(it, Place(location.latitude, location.longitude, radius)) }
+                placesStore.update { apply(it, Place(location.latitude, location.longitude, it.radius(picked))) }
                 status = appString(R.string.insights_place_saved)
             }
         }
@@ -243,7 +254,8 @@ private fun PlacesSettings(enabled: Boolean) {
             SettingsRowDivider()
             PlaceRow(Icons.Filled.Home, appString(R.string.insights_zone_home), places.home != null) { setHere { p, place -> p.copy(home = place) } }
             PlaceRow(Icons.Filled.Work, appString(R.string.insights_zone_work), places.work != null) { setHere { p, place -> p.copy(work = place) } }
-            SegmentedRow(appString(R.string.insights_radius), RADII.map { "$it m" }, RADII.indexOf(radius).coerceAtLeast(0)) { i ->
+            SegmentedRow(appString(R.string.insights_radius), RADII.map { "$it m" }, RADII.indexOf(places.radius(picked)).coerceAtLeast(0)) { i ->
+                picked = RADII[i]
                 placesStore.update { it.copy(home = it.home?.copy(radiusM = RADII[i]), work = it.work?.copy(radiusM = RADII[i])) }
             }
             if (!background && Build.VERSION.SDK_INT >= 29) {

@@ -1,5 +1,7 @@
 package com.aurora.music.data
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -57,6 +59,28 @@ class InsightsTest {
     }
 
     @Test
+    fun switchingOnFinishesWhenThePageIsLeft() = runBlocking {
+        val importing = CompletableDeferred<Unit>()
+        val finish = CompletableDeferred<Unit>()
+        val details = object : DetailedListeningRepository {
+            override fun save(play: DetailedPlay) = Unit
+            override suspend fun summary() = InsightsSummary(0)
+            override suspend fun importHistory(events: List<PlayEvent>): Int { importing.complete(Unit); finish.await(); return events.size }
+            override suspend fun removeHistory(events: List<PlayEvent>) = Unit
+            override suspend fun clear() = Unit
+            override suspend fun plays(from: Long, to: Long) = emptyList<DetailedPlay>()
+            override suspend fun firstArtistPlays() = emptyMap<String, Long>()
+        }
+        var on = false
+        val page = launch { details.switchOn(listOf(PlayEvent("a", "A", "Artist", "", "", "", "", 200, 0, 60_000))) { on = true } }
+        importing.await()
+        page.cancel()
+        finish.complete(Unit)
+        page.join()
+        assertTrue(on)
+    }
+
+    @Test
     fun placesBadgesAndSlices() {
         val plays = List(12) { i ->
             play("s$i", at(i % 7, 23), 10, genre = if (i % 2 == 0) "Ambient" else "Shoegaze",
@@ -78,6 +102,8 @@ class InsightsTest {
         assertEquals(PlaceZones.WORK, PlaceZones.zoneFor(52.0101, 5.0, 20f, places))
         assertEquals(PlaceZones.AWAY, PlaceZones.zoneFor(52.1, 5.1, 20f, places))
         assertNull(PlaceZones.zoneFor(52.0, 5.0, 20f, Places()))
+        // what was picked before anything is saved counts until a place says otherwise
+        assertEquals(listOf(250, 500, 200), listOf(Places().radius(null), Places().radius(500), places.radius(500)))
     }
 
     private val root: File = Files.createTempDirectory("aurora-insights").toFile()

@@ -10,6 +10,8 @@ data class Place(val latitude: Double, val longitude: Double, val radiusM: Int =
 
 data class Places(val home: Place? = null, val work: Place? = null) {
     val configured: Boolean get() = home != null || work != null
+    // a radius picked before a place is saved counts for the first one
+    fun radius(picked: Int?): Int = home?.radiusM ?: work?.radiusM ?: picked ?: 250
 }
 
 object PlaceZones {
