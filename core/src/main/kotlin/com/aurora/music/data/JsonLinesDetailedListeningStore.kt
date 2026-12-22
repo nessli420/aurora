@@ -33,21 +33,30 @@ class JsonLinesDetailedListeningStore(private val file: File, private val platfo
 
     override suspend fun importHistory(events: List<PlayEvent>): Int = withContext(dispatcher) {
         val plays = events.mapNotNull { it.toImportedPlay(platform) }
-        synchronized(lock) { write(plays) }
+        synchronized(lock) {
+            val measured = MeasuredPlays()
+            loaded().values.forEach { if (!it.imported) measured.add(it.track.songId, it.startedAt, it.endedAt) }
+            val (twice, new) = plays.partition { it in measured }
+            // earlier versions brought these in on top of the measured ones
+            remove(twice.map { it.id })
+            write(new)
+        }
         plays.size
     }
 
     override suspend fun removeHistory(events: List<PlayEvent>) = withContext(dispatcher) {
-        synchronized(lock) {
-            val map = loaded()
-            val before = map.size
-            events.forEach { map.remove(it.importedPlayId) }
-            if (map.size != before) {
-                file.parentFile?.mkdirs()
-                persistBackupFileAtomically(file, map.values.joinToString("") { gson.toJson(it) + "\n" }.toByteArray(Charsets.UTF_8))
-                lines = map.size
-            }
-        }
+        synchronized(lock) { remove(events.map { it.importedPlayId }) }
+    }
+
+    // caller holds lock
+    private fun remove(ids: List<String>) {
+        val map = loaded()
+        val before = map.size
+        ids.forEach { map.remove(it) }
+        if (map.size == before) return
+        file.parentFile?.mkdirs()
+        persistBackupFileAtomically(file, map.values.joinToString("") { gson.toJson(it) + "\n" }.toByteArray(Charsets.UTF_8))
+        lines = map.size
     }
 
     override suspend fun clear() = withContext(dispatcher) {

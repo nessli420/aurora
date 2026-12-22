@@ -102,4 +102,26 @@ class InsightsTest {
         reloaded.clear()
         assertEquals(0, JsonLinesDetailedListeningStore(file, "windows").summary().plays)
     }
+
+    @Test
+    fun theHistoryBringsInOnlyPlaysThatWereNotMeasured() = runBlocking {
+        val store = JsonLinesDetailedListeningStore(File(root, "details.jsonl"), "windows")
+        val measured = play("a", at(0, 9), 3)
+        // the play history stamps a play with the first seconds it keeps
+        val same = PlayEvent("a", "a", "Artist", "Album", "al", "ar", "", 180, measured.startedAt + 5_000, 180_000)
+        val again = same.copy(timestamp = at(0, 10))
+        val other = same.copy(songId = "b")
+        // a short song on repeat, heard right before measuring was switched on
+        val before = same.copy(timestamp = measured.startedAt - 20_000, listenedMs = 20_000)
+        // this is what earlier versions left behind: the same play from both sides
+        store.importHistory(listOf(same))
+        store.save(measured)
+        assertEquals(2, store.summary().plays)
+        val history = listOf(again, same, other, before)
+        repeat(2) {
+            store.importHistory(history)
+            assertEquals(setOf(measured.id, again.importedPlayId, other.importedPlayId, before.importedPlayId), store.plays(0, Long.MAX_VALUE).map { it.id }.toSet())
+        }
+        assertEquals(4, JsonLinesDetailedListeningStore(File(root, "details.jsonl"), "windows").summary().plays)
+    }
 }

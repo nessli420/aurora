@@ -55,7 +55,15 @@ class DetailedListeningStore(context: Context) : DetailedListeningRepository {
         val db = helper.writableDatabase
         db.beginTransaction()
         try {
-            plays.forEach { db.insertWithOnConflict("plays", null, values(it), SQLiteDatabase.CONFLICT_REPLACE) }
+            val measured = MeasuredPlays()
+            db.rawQuery("SELECT song_id, started_at, ended_at FROM plays WHERE imported = 0", null).use { c ->
+                while (c.moveToNext()) measured.add(c.getString(0), c.getLong(1), c.getLong(2))
+            }
+            plays.forEach {
+                // earlier versions brought these in on top of the measured ones
+                if (it in measured) db.delete("plays", "id = ?", arrayOf(it.id))
+                else db.insertWithOnConflict("plays", null, values(it), SQLiteDatabase.CONFLICT_REPLACE)
+            }
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()

@@ -111,6 +111,20 @@ fun PlayEvent.toImportedPlay(platform: String): DetailedPlay? {
 
 val PlayEvent.importedPlayId: String get() = "history:$timestamp:$songId"
 
+// the play history also holds the plays that were measured live, so bringing it in must leave those out
+class MeasuredPlays {
+    private val spans = HashMap<String, MutableList<LongRange>>()
+
+    fun add(songId: String, startedAt: Long, endedAt: Long) {
+        spans.getOrPut(songId) { ArrayList(1) } += startedAt - TICK_MS..endedAt + TICK_MS
+    }
+
+    // the history stamps a play in its first seconds, or at the pause or skip that ended it earlier
+    operator fun contains(play: DetailedPlay): Boolean = spans[play.track.songId]?.any { play.startedAt in it } == true
+
+    private companion object { const val TICK_MS = 3_000L }
+}
+
 // one row per uninterrupted run of a track, rewritten while it plays so a killed process loses only seconds
 class DetailedListeningRecorder(private val sink: DetailedPlaySink, private val platform: String = "android",
     private val clock: () -> Long = System::currentTimeMillis, private val crossfadeMs: () -> Long = { 0L }) {
