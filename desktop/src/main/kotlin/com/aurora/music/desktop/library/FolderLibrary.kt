@@ -8,6 +8,7 @@ import com.aurora.music.data.LocalCatalogIndex
 import com.aurora.music.desktop.audio.decode.FfmpegDecoder
 import com.aurora.music.desktop.audio.decode.ProbeResult
 import com.aurora.music.desktop.audio.decode.SampleKind
+import com.aurora.music.desktop.platform.HostPlatform
 import com.aurora.music.desktop.platform.pathKey
 import com.aurora.music.model.Album
 import com.aurora.music.model.Artist
@@ -53,6 +54,8 @@ class FolderLibrary(
     private val gainProvider: (String) -> Pair<Float, Float>? = { null },
     private val separatorsProvider: suspend () -> ArtistSeparators = { ArtistSeparators() },
     private val probe: (File, AtomicBoolean) -> ProbeResult = FfmpegDecoder::probe,
+    // the folder a drive is mounted on is still there without the drive, but empty; on windows it goes with the drive
+    private val drivesLeaveFolders: Boolean = !HostPlatform.isWindows,
 ) : LocalCatalog, AutoCloseable {
     private val index = LibraryIndex(File(dir, "index.json"))
     private val covers = File(dir, "covers")
@@ -186,10 +189,11 @@ class FolderLibrary(
         }
     }
 
-    // the folder a drive is mounted on is still there without the drive, but empty
+    private fun mayMissItsDrive(folder: File) = drivesLeaveFolders && folder.list()?.isEmpty() == true
+
     private fun isThere(root: String, previous: List<IndexedTrack>): Boolean {
         val folder = File(root).takeIf(File::isDirectory) ?: return false
-        return folder.list()?.isEmpty() != true || previous.none { pathKey(root) in upwards(it.path) }
+        return !mayMissItsDrive(folder) || previous.none { pathKey(root) in upwards(it.path) }
     }
 
     private class AudioFiles {
@@ -246,8 +250,7 @@ class FolderLibrary(
         plain.forEach { walk(it, realPath(it)) }
         linked.associateWithTo(links, ::realPath)
         while (links.isNotEmpty()) links.pollFirstEntry().let { (place, target) ->
-            // the drive behind it can be away too, see isThere
-            if (target.toFile().list()?.isEmpty() == true) out.unread += place.toString() else walk(place, target)
+            if (mayMissItsDrive(target.toFile())) out.unread += place.toString() else walk(place, target)
         }
         return out
     }

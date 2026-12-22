@@ -89,8 +89,9 @@ class FolderLibraryTest {
 
     private fun wav(seconds: Int) = wavBytes(44_100, 2, 16, 44_100 * seconds) { frame, _ -> frame % 64 }
 
-    private fun library(vararg roots: File, scope: CoroutineScope = this.scope) = FolderLibrary(index, folders = { roots.map { it.path } },
-        fileUri = ::desktopFileUri, scope = scope, probe = { file, interrupt -> probes.incrementAndGet(); FfmpegDecoder.probe(file, interrupt) })
+    private fun library(vararg roots: File, scope: CoroutineScope = this.scope, drivesLeaveFolders: Boolean = true) =
+        FolderLibrary(index, folders = { roots.map { it.path } }, fileUri = ::desktopFileUri, scope = scope,
+            probe = { file, interrupt -> probes.incrementAndGet(); FfmpegDecoder.probe(file, interrupt) }, drivesLeaveFolders = drivesLeaveFolders)
 
     @Test fun aGuestOnOneTrackKeepsTheAlbumsArtist() = runBlocking {
         fun track(artist: String) = taggedFlac(TestAssets.file("lowbits-24.flac").readBytes(), listOf("ALBUM=Discovery", "ARTIST=$artist"), flacCover)
@@ -278,6 +279,35 @@ class FolderLibraryTest {
         library.refresh()
         assertEquals(4, library.songs.size)
         assertEquals(2, File(index, "covers").list()!!.size)
+    }
+
+    @Test fun anEmptiedFolderLosesItsTracksWhereDrivesTakeTheirFolderAlong() = runBlocking {
+        val old = temp.newFolder("Old")
+        val song = File(old, "moved.wav").apply { writeBytes(wav(seconds = 1)) }
+        val library = library(music, old, drivesLeaveFolders = false)
+        library.ensureLoaded()
+        assertEquals(5, library.songs.size)
+        assertTrue(song.renameTo(File(music, "Loose/moved.wav")))
+        library.refresh()
+        assertEquals("listed once, at its new place", 5, library.songs.size)
+        // the drive is away with its folder
+        File(old, "another.wav").writeBytes(wav(seconds = 1))
+        library.refresh()
+        assertTrue(old.renameTo(File(temp.root, "Away")))
+        library.refresh()
+        assertEquals(6, library.songs.size)
+    }
+
+    @Test fun aLinkToAnEmptiedFolderLosesItsTracksThereToo() = runBlocking {
+        val far = temp.newFolder("Far")
+        val song = File(far, "far.wav").apply { writeBytes(wav(seconds = 1)) }
+        link(File(music, "Another Disk"), far)
+        val library = library(music, drivesLeaveFolders = false)
+        library.ensureLoaded()
+        assertEquals(5, library.songs.size)
+        assertTrue(song.delete())
+        library.refresh()
+        assertEquals(4, library.songs.size)
     }
 
     @Test fun aFolderThatCannotBeReadKeepsItsTracks() = runBlocking {
