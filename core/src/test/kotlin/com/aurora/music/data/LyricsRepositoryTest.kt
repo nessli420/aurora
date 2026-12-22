@@ -3,10 +3,13 @@ package com.aurora.music.data
 import com.aurora.music.model.Song
 import com.google.gson.Gson
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
@@ -16,6 +19,8 @@ import org.junit.Assert.*
 import org.junit.Test
 import java.lang.reflect.Proxy
 import java.net.UnknownHostException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 class LyricsRepositoryTest {
     private val song = Song("song", "FRIDAY", "First, Second & Third", "Album", "", 180)
@@ -28,7 +33,7 @@ class LyricsRepositoryTest {
     private fun repository(
         calls: MutableList<HttpUrl>, separators: ArtistSeparators = ArtistSeparators(),
         backend: MediaBackend? = null, enabled: Boolean = true,
-        clock: () -> Long = System::currentTimeMillis,
+        clock: () -> Long = System::currentTimeMillis, onFound: (Song, Lyrics) -> Unit = { _, _ -> },
         respond: (HttpUrl) -> String? = { null },
     ): LyricsRepository {
         val http = OkHttpClient.Builder().addInterceptor { chain ->
@@ -39,7 +44,7 @@ class LyricsRepositoryTest {
                 .code(if (body != null || request.url.encodedPath.endsWith("search")) 200 else 404).message("Fixture")
                 .body((body ?: if (request.url.encodedPath.endsWith("search")) "[]" else "{}").toResponseBody()).build()
         }.build()
-        return LyricsRepository({ backend }, { enabled }, { separators }, http, clock = clock)
+        return LyricsRepository({ backend }, { enabled }, { separators }, http, clock = clock, onFound = onFound)
     }
     private fun List<HttpUrl>.getArtists() = filter { it.encodedPath.endsWith("get") }.map { it.queryParameter("artist_name") }
 
@@ -49,6 +54,14 @@ class LyricsRepositoryTest {
         assertTrue(lyrics!!.synced)
         assertEquals(1, calls.size)
         assertEquals(listOf(song.artist), calls.getArtists())
+    }
+
+    @Test fun lyricsAreThereBeforeTheyAreSaved() = runBlocking {
+        val go = CountDownLatch(1)
+        val saved = CompletableDeferred<Song>()
+        val repository = repository(mutableListOf(), onFound = { found, _ -> go.await(20, TimeUnit.SECONDS); saved.complete(found) }) { result(song.artist) }
+        try { assertNotNull(withTimeoutOrNull(15_000) { repository.lyricsFor(song) }) } finally { go.countDown() }
+        assertEquals(song, withTimeout(20_000) { saved.await() })
     }
 
     @Test fun failedFullCreditSearchTriesPrimaryThenEveryCollaboratorAndStopsOnMatch() = runBlocking {

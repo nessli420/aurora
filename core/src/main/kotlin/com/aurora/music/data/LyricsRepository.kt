@@ -4,9 +4,12 @@ import com.aurora.music.model.Song
 import com.aurora.music.util.TrackMatch
 import com.google.gson.Gson
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -50,8 +53,11 @@ class LyricsRepository(
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<List<Any?>, CachedLyrics>?) = size > 32
     }
     private var cacheBackend: MediaBackend? = null
+    private val saving = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    suspend fun lyricsFor(song: Song): Lyrics? = withContext(Dispatchers.IO) { lookup(song)?.also { onFound(song, it) } }
+    // the first save after a start reads every lyric saved so far, so nobody waits for it
+    suspend fun lyricsFor(song: Song): Lyrics? = withContext(Dispatchers.IO) { lookup(song) }
+        ?.also { found -> saving.launch { runCatching { onFound(song, found) } } }
 
     // sources are asked in the chosen order; synced lyrics win over an earlier plain result
     private suspend fun lookup(song: Song): Lyrics? {
