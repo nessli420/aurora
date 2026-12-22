@@ -11,10 +11,12 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import com.aurora.music.playback.VisualizerController
 import com.aurora.music.ui.screens.visualizer.Cymatic
+import com.aurora.music.ui.screens.visualizer.DriftField
 import com.aurora.music.ui.screens.visualizer.Harmonograph
 import com.aurora.music.ui.screens.visualizer.ParticleField
 import com.aurora.music.ui.screens.visualizer.StrangeAttractor
 import com.aurora.music.ui.screens.visualizer.VizColors
+import com.aurora.music.ui.screens.visualizer.WormholeFlight
 import org.jetbrains.skia.Bitmap
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -102,5 +104,33 @@ class VisualizerMotionTest {
         for (fps in listOf(30, 144, 240)) halfASecondAt(fps).zip(usual) { (name, other), (_, value) ->
             assertEquals("$name at $fps a second", value, other, 0.02f)
         }
+    }
+
+    @Test fun theWormholeOnlyGoesForward() {
+        val flight = WormholeFlight()
+        flight.update(0.5f, 600f) // ten minutes in, a change of the bass used to move the rings by whole lengths
+        var before = flight.way
+        for (i in 1..600) {
+            flight.update(if (i % 2 == 0) 0.2f else 0.9f, 600f + i / 60f)
+            val step = (flight.way - before + 1f) % 1f
+            assertTrue("moved by $step", step in 0.01f..0.04f)
+            before = flight.way
+        }
+    }
+
+    @Test fun aLouderMomentLeavesTheCloudsWhereTheyAre() {
+        val field = DriftField(40)
+        fun at(time: Float, level: Float): Bitmap {
+            field.update(music(level), time, 600f, 600f)
+            return picture(600) { field.draw(this, colors) }
+        }
+        val quiet = at(600f, 0.6f)
+        val louder = at(600f + 1 / 60f, 0.8f)
+        val difference = louder.differenceTo(quiet)
+        println("nebula: $difference")
+        assertTrue("the clouds jumped ($difference)", difference < 0.1f)
+        var later = louder
+        for (i in 2..1_200) later = at(600f + i / 60f, 0.6f)
+        assertTrue("and they do drift", later.differenceTo(quiet) > 0.1f)
     }
 }

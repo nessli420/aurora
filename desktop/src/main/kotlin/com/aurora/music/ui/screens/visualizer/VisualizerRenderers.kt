@@ -932,6 +932,8 @@ class DriftField(requested: Int) {
     private var seed = 0x51ED2701
     private fun rnd(): Float { seed = seed * 1664525 + 1013904223; return ((seed ushr 8) and 0xFFFFFF) / 16777216f }
     private var inited = false
+    private val clock = FrameTime()
+    private var way = 0.0
     private var w = 0f; private var h = 0f; private var time = 0f
     private var rms = 0f; private var level = 0f
 
@@ -943,10 +945,12 @@ class DriftField(requested: Int) {
         }
         // louder passages drift a touch faster, keeping calm tracks gentle
         val drift = 0.85f + 0.6f * level
+        // added up, as time * drift would throw the clouds about whenever the level changes
+        way += clock.since(t) * drift
         for ((i, b) in bs.withIndex()) {
             // slow lissajous drift keeps motion organic and non-repetitive
-            b.x = w * (0.5f + 0.42f * sin(time * 0.07f * drift * (0.6f + b.bx) + b.ph))
-            b.y = h * (0.5f + 0.42f * sin(time * 0.06f * drift * (0.6f + b.by) + b.ph * 1.7f + i))
+            b.x = w * (0.5f + 0.42f * sin((way * 0.07f * (0.6f + b.bx)).toFloat() + b.ph))
+            b.y = h * (0.5f + 0.42f * sin((way * 0.06f * (0.6f + b.by)).toFloat() + b.ph * 1.7f + i))
         }
     }
 
@@ -1060,21 +1064,28 @@ class InkBloom {
     }
 }
 
-fun DrawScope.drawWormhole(f: VisualizerController.Frame, c: VizColors, time: Float) {
+// how far through the tunnel, in rings. added up, as time * speed would throw the rings back and forth with the bass
+class WormholeFlight {
+    private val clock = FrameTime()
+    var way = 0f
+        private set
+
+    fun update(bass: Float, time: Float) { way = (way + clock.since(time) * (0.6f + bass * 1.4f)) % 1f }
+}
+
+fun DrawScope.drawWormhole(f: VisualizerController.Frame, c: VizColors, time: Float, way: Float) {
     val cx = size.width / 2f; val cy = size.height / 2f
     val minDim = min(size.width, size.height)
     val focal = minDim * 0.9f
     val RINGS = 18; val SIDES = 14
     val bands = f.bands; val bn = bands.size
     val PIf = PI.toFloat()
-    val speed = 0.6f + f.bass * 1.4f
-    val frac = (time * speed) % 1f
     val zNear = 0.20f; val zStep = 0.42f
     val baseR = 0.5f * (1f + 0.25f * f.bass)
     val cyBob = cy + sin(time) * 8f
     val zFar = zNear + (RINGS + 1) * zStep
     for (i in RINGS - 1 downTo 0) {
-        val z = zNear + (i + frac) * zStep
+        val z = zNear + (i + way) * zStep
         if (z <= 0.02f) continue
         val rProj = focal * baseR / z
         val ringTwist = z * 0.35f + time * 0.2f

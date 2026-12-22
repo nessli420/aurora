@@ -37,6 +37,7 @@ fun VisualizerCanvas(
     val drift = remember(prefs.particleCount) { DriftField(prefs.particleCount.coerceIn(10, 60)) }
     val harmonograph = remember { Harmonograph() }
     val inkBloom = remember { InkBloom() }
+    val wormhole = remember { WormholeFlight() }
 
     Canvas(modifier) {
         tick // read so canvas redraws each frame
@@ -73,7 +74,7 @@ fun VisualizerCanvas(
             VisualizerStyle.STRANGE_ATTRACTOR -> { attractor.update(f, timeSec, size.width, size.height); attractor.draw(this, colors) }
             VisualizerStyle.CYMATIC -> { cymatic.update(f, timeSec, size.width, size.height); cymatic.draw(this, colors) }
             VisualizerStyle.SUPERFORMULA_BLOOM -> drawSuperformulaBloom(f, colors, timeSec)
-            VisualizerStyle.WORMHOLE -> drawWormhole(f, colors, timeSec)
+            VisualizerStyle.WORMHOLE -> { wormhole.update(f.bass, timeSec); drawWormhole(f, colors, timeSec, wormhole.way) }
             VisualizerStyle.PLASMA -> drawPlasma(f, colors, timeSec)
             VisualizerStyle.SILK_VEIL -> drawSilkVeil(f, colors, timeSec)
             VisualizerStyle.NEBULA -> { drift.update(f, timeSec, size.width, size.height); drift.draw(this, colors) }
