@@ -14,10 +14,14 @@ private val BRACKETED_FEATURE = Regex("\\s*[\\[(](?:feat\\.?|ft\\.?|featuring)\\
 private val TRAILING_FEATURE = Regex("\\s+(?:feat\\.?|ft\\.?|featuring)\\s+.*$", RegexOption.IGNORE_CASE)
 private val CREDIT_SEPARATOR = Regex("\\s+(?:&|and)\\s+|\\s*[,;]\\s*")
 
+// a tag can hold any amount of text, and the patterns take far longer than the length of it
+private const val LONGEST_TITLE = 500
+internal fun shortened(title: String): String = if (title.length > LONGEST_TITLE) title.take(LONGEST_TITLE) else title
+
 fun recordingTitle(title: String): String {
-    // neither pattern can match without one of these words
-    val plain = !title.contains("ft", ignoreCase = true) && !title.contains("feat", ignoreCase = true)
-    return (if (plain) title else title.replace(BRACKETED_FEATURE, "").replace(TRAILING_FEATURE, "")).trim()
+    var s = shortened(title)
+    if (s.contains("ft", ignoreCase = true) || s.contains("feat", ignoreCase = true)) s = s.replace(BRACKETED_FEATURE, "").replace(TRAILING_FEATURE, "")
+    return s.trim()
 }
 
 // the title a recording is filed under, for finding it among another source's songs
@@ -38,7 +42,7 @@ private val SPACES = Regex("\\s+")
 
 // the title without version and feat noise; lyrics are listed once for all of a song's versions
 internal fun plainTitle(title: String): String {
-    var s = PAREN_NOISE.replace(title, " ")
+    var s = PAREN_NOISE.replace(shortened(title), " ")
     s = DASH_NOISE.replace(s, " ")
     s = TRAIL_FEAT.replace(s, " ")
     return s.replace(SPACES, " ").trim().ifBlank { title }

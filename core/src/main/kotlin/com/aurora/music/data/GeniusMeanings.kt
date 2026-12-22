@@ -83,7 +83,7 @@ class GeniusMeanings(private val client: GeniusClient, private val store: Genius
         private val INSIDE = Regex("""[(\[]([^)\]]*)[)\]]""")
 
         internal fun coreTitle(title: String): String =
-            FEAT.replace(DASH_SUFFIX.replace(BRACKETS.replace(title, " "), ""), "").trim().ifBlank { title.trim() }
+            FEAT.replace(DASH_SUFFIX.replace(BRACKETS.replace(shortened(title), " "), ""), "").trim().ifBlank { title.trim() }
 
         private fun mainArtist(artist: String) = FEAT.replace(artist, "").trim().ifBlank { artist }
 
