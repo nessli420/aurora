@@ -19,6 +19,31 @@ class NetworkWait(private val online: () -> Boolean, private var leftMs: Long = 
     }
 }
 
+/**
+ * Spots a song that waits for a network without having been heard at all, while others behind it may be on the device.
+ * One that was playing keeps waiting in its place.
+ */
+class OfflineHold(private val patienceMs: Long = 15_000) {
+    private var heard = false
+    private var since: Long? = null
+
+    fun songChanged() {
+        heard = false
+        since = null
+    }
+
+    fun heard() { heard = true }
+
+    /** True each time it has waited for [patienceMs]. */
+    fun check(nowMs: Long, waiting: Boolean, online: Boolean): Boolean {
+        val start = since
+        if (!waiting || online || heard) { since = null; return false }
+        if (start != null && nowMs - start < patienceMs) return false
+        since = nowMs
+        return start != null
+    }
+}
+
 /** Tells the failed tries of a load since the network came back from those without one, which say nothing about the server. */
 class OnlineTries {
     private val offline = ConcurrentHashMap<Long, Int>()

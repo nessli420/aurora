@@ -137,6 +137,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private val recovery = PlaybackRecovery()
+    private val offlineHold = OfflineHold()
     private lateinit var musicSourceFactory: YoutubeMediaSourceFactory
     private val endStall = EndOfTrackStall()
     private val stallHandler = android.os.Handler(android.os.Looper.getMainLooper())
@@ -147,6 +148,7 @@ class PlaybackService : MediaLibraryService() {
             val p = player
             if (!p.isPlaying) { endStall.reset(); return }
             recovery.heard(EndOfTrackStall.CHECK_INTERVAL_MS)
+            offlineHold.heard()
             if (!fades.xfadeActive && p.repeatMode != Player.REPEAT_MODE_ONE && endStall.check(android.os.SystemClock.elapsedRealtime(), true, p.hasNextMediaItem(), p.currentPosition, p.duration)) {
                 android.util.Log.w("AuroraPlayback", "Stuck at the end of the track, moving to the next one")
                 p.seekToNextMediaItem()
@@ -304,6 +306,7 @@ class PlaybackService : MediaLibraryService() {
                 if (events.contains(Player.EVENT_TIMELINE_CHANGED)) { fades.onTimelineChanged(); alarm.queueChanged(); networkBridge?.queueReplaced() }
                 if (events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) {
                     recovery.songChanged()
+                    offlineHold.songChanged()
                     // next after a song that failed: a stopped player only moves its title
                     if (p.playerError != null && p.playWhenReady && p.playbackState == Player.STATE_IDLE) p.prepare()
                 }
@@ -407,6 +410,16 @@ class PlaybackService : MediaLibraryService() {
     // a file, a stream the cache holds all of, or a match with a copy on the phone
     private fun playsOffline(item: MediaItem): Boolean = isLocalItem(container.audioCache.prepare(item)) ||
         item.localConfiguration?.uri?.scheme in YoutubeMediaSourceFactory.SCHEMES && container.localCopy(songOf(item)) != null
+
+    // songs on the phone don't wait behind one that never started for want of a network
+    private fun passOfflineSong() {
+        val waiting = mediaSession?.player === player && player.playWhenReady && player.playbackState == Player.STATE_BUFFERING
+        if (!offlineHold.check(android.os.SystemClock.elapsedRealtime(), waiting, container.networkUp)) return
+        if (player.currentMediaItem?.let(::isLocalItem) != false) return
+        val next = songAfter(lost = true) ?: return
+        reportSong(com.aurora.music.R.string.playback_song_skipped)
+        player.seekToDefaultPosition(next)
+    }
 
     private fun startAudioObservers() {
         val store = container.settingsStore
@@ -523,6 +536,7 @@ class PlaybackService : MediaLibraryService() {
                     output.hardwareVolume?.poll()
                     delay(1000)
                     trackPlayback()
+                    passOfflineSong()
                 } while (refreshEngaged())
                 updateSignalPath()
             }
