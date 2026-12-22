@@ -82,7 +82,8 @@ data class HistoryImportPreview(
 data class HistoryImportRecord(val origin: String, val service: HistoryService, val importedAt: Long, val plays: Int, val from: Long, val to: Long)
 
 // links a play to a library song only when exactly one recording fits
-class HistoryLinker(songs: Collection<Song>) {
+// copies are the same songs on other sources of a merged library; an export can name one of those by its id
+class HistoryLinker(songs: Collection<Song>, copies: Collection<Song> = emptyList()) {
     private val byTrackId = HashMap<String, Song>()
     private val byKey = HashMap<String, MutableList<Song>>()
 
@@ -94,6 +95,11 @@ class HistoryLinker(songs: Collection<Song>) {
             if (s.title.isBlank() || s.artist.isBlank()) continue
             val list = byKey.getOrPut(TrackMatch.key(s.artist, s.title)) { ArrayList(1) }
             if (list.none { it.id == s.id }) list += s
+        }
+        for (s in copies) {
+            val raw = stripMergeNamespace(s.id)
+            if (!TRACK_ID.matches(raw) || raw in byTrackId) continue
+            byTrackId[raw] = byKey[TrackMatch.key(s.artist, s.title)]?.firstOrNull { abs(it.durationSec - s.durationSec) <= TrackMatch.DURATION_TOLERANCE_SEC } ?: s
         }
     }
 
@@ -152,10 +158,11 @@ object HistoryImports {
 
     // what the exports would add: duplicates, plays aurora recorded itself and rows that are no music play are left out
     fun plan(rows: List<ExportedPlay>, skipped: Map<ImportSkip, Int>, files: List<String>, history: List<PlayEvent>,
-             library: Collection<Song>, importedAt: Long, now: Long = importedAt, room: Int = PlayHistoryStore.MAX - history.size): HistoryImportPreview {
+             library: List<Song>, importedAt: Long, now: Long = importedAt, room: Int = PlayHistoryStore.MAX - history.size,
+             distinct: (List<Song>) -> List<Song> = { it }): HistoryImportPreview {
         val skips = EnumMap<ImportSkip, Int>(ImportSkip::class.java).apply { putAll(skipped) }
         fun skip(reason: ImportSkip, n: Int = 1) { if (n > 0) skips.merge(reason, n, Int::plus) }
-        val linker = HistoryLinker(library + history.asSequence().filter { it.origin == null }.distinctBy { it.songId }.map { it.asSong() }.toList())
+        val linker = HistoryLinker(distinct(library) + history.asSequence().filter { it.origin == null }.distinctBy { it.songId }.map { it.asSong() }, library)
         val names = SpanIndex()
         // aurora names every artist of a song where an export names one, but both know the track's id
         val ids = SpanIndex()
@@ -198,11 +205,11 @@ object HistoryImports {
             fit.count { !isImportedSongId(it.songId) }, fit.count { it.timeUnknown }, skips, fit.count { it.artist.isBlank() })
     }
 
-    suspend fun scan(sources: List<ExportSource>, history: () -> List<PlayEvent>, library: suspend () -> Collection<Song>, importedAt: Long,
-                     progress: (HistoryScanProgress) -> Unit = {}): HistoryImportPreview = withContext(Dispatchers.IO) {
+    suspend fun scan(sources: List<ExportSource>, history: () -> List<PlayEvent>, library: suspend () -> List<Song>, importedAt: Long,
+                     distinct: (List<Song>) -> List<Song> = { it }, progress: (HistoryScanProgress) -> Unit = {}): HistoryImportPreview = withContext(Dispatchers.IO) {
         val read = HistoryExports.read(sources, progress)
         val songs = library()
-        withContext(Dispatchers.Default) { plan(read.plays, read.skipped, read.files, history(), songs, importedAt) }
+        withContext(Dispatchers.Default) { plan(read.plays, read.skipped, read.files, history(), songs, importedAt, distinct = distinct) }
     }
 
     // both steps or none: whoever cancels halfway must not leave plays the detailed statistics never hear of
@@ -305,7 +312,7 @@ class HistoryImporter(
 
     suspend fun scan(sources: List<ExportSource>, progress: (HistoryScanProgress) -> Unit = {}): HistoryImportPreview = coroutineScope {
         val songs = async { liked() + library() }
-        HistoryImports.scan(sources, store::snapshot, { songs.await() }, clock(), progress)
+        HistoryImports.scan(sources, store::snapshot, { songs.await() }, clock(), { repository.distinct(SearchResults(it)).songs }, progress)
     }
 
     // both go on when the page that asked is left, so its answer is always the real one
@@ -325,7 +332,7 @@ class HistoryImporter(
     private suspend fun library(): List<Song> {
         val sources = repository.sourceViews.associateWith { LinkedHashMap<String, Song>() }
         withTimeoutOrNull(libraryMs) { coroutineScope { sources.forEach { (view, songs) -> launch { read(view, songs) } } } }
-        return repository.distinct(SearchResults(sources.values.flatMap { it.values })).songs
+        return sources.values.flatMap { it.values }
     }
 
     private suspend fun read(view: String?, songs: LinkedHashMap<String, Song>) {

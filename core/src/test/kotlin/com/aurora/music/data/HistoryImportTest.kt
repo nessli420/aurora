@@ -461,6 +461,22 @@ class HistoryImportTest {
         assertEquals(setOf(few.id(500), "imported:artist|song 05500"), linked(together(few, stuck), 1_000))
     }
 
+    @Test fun aTrackIdLinksToTheCopyTheMergedLibraryKeeps() = runBlocking {
+        val ids = listOf("0SynthGlassHarbor00001", "0SynthPaperTides000002")
+        val server = Shelf(listOf(Song("s1", "Glass Harbor", "Artist", "Album", "", 200, suffix = "flac")), name = "server")
+        val service = Shelf(listOf(Song(ids[0], "Glass Harbor", "Artist", "", "", 201), Song(ids[1], "Paper Tides", "Artist", "", "", 180)), name = "service")
+        val export = ExportSource("Streaming_History_Audio.json") {
+            ids.joinToString(",", "[", "]") { id ->
+                "{\"ts\":\"2024-03-01T21:07:42Z\",\"ms_played\":60000,\"master_metadata_track_name\":\"Named otherwise $id\"," +
+                    "\"master_metadata_album_artist_name\":\"Artist\",\"spotify_track_uri\":\"spotify:track:$id\"}"
+            }.byteInputStream()
+        }
+        val both = MergedBackend(listOf(server, service), server.session)
+        val plays = HistoryImporter(PlayHistoryStore(root), MusicRepository({ both }, DownloadManager(root, { it }, { null })), { FakeDetails() }, { false })
+            .scan(listOf(export)).plays
+        assertEquals(listOf(mergeNamespace(server.session) + "\u0001s1", mergeNamespace(service.session) + "\u0001" + ids[1]), plays.map { it.songId })
+    }
+
     @Test fun importedEndingsCountInInsightsNextToAurorasOwn() {
         val imported = PlayEvent("a", "A", "B", "", "", "", "", 0, at("2024-03-01T10:00:00Z"), 120_000, "spotify@1", true, PlayEnding.SKIPPED).toImportedPlay("android")!!
         val own = DetailedPlay("x", at("2024-03-01T11:00:00Z"), at("2024-03-01T11:03:00Z"), 180_000,
