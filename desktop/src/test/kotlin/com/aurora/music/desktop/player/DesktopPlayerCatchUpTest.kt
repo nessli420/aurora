@@ -175,6 +175,18 @@ class DesktopPlayerCatchUpTest {
         assertAt("one", 30_000)
     }
 
+    @Test fun leavingItBeforeTheAnswerDoesNotMakeTheOldPlaceTheNewest() {
+        open(book + song("other"))
+        on { engine.play() }
+        on { engine.at(8_000) }
+        settle()
+        on { engine.seekTo(2, 0) }
+        settle()
+        assertAt("other", 0)
+        assertEquals(0L, container.resumePoints.spokenSavedAtMs(book[0].spokenPart!!))
+        assertTrue(shelf.reports.none { it.song.spokenPart != null })
+    }
+
     @Test fun theAnswerLeavesAQueuePickedMeanwhileAlone() {
         open()
         waiting = mutableListOf()
@@ -183,6 +195,23 @@ class DesktopPlayerCatchUpTest {
         on { workOff() }
         settle()
         assertAt("a", 0)
+    }
+
+    @Test fun skippingPastAHalfHeardBookKeepsItsPlace() {
+        container.resumePoints.recordSpoken(book[0].spokenPart!!, 40_000)
+        open(saved = emptyList())
+        on { player.playAll(listOf(song("a"), book[0], song("b")), 0) }
+        on { engine.at(9_000) }
+        settle()
+        waiting = mutableListOf()
+        on { engine.seekTo(1, 0) }
+        settle()
+        assertEquals("it goes on where it was left", 1, on { waiting?.count { (name) -> name == "seekTo" } })
+        // and the next one is pressed before that shows
+        on { workOff(); engine.seekTo(2, 0) }
+        settle()
+        assertAt("b", 0)
+        assertEquals(40_000L, savedPlace())
     }
 
     @Test fun aQueueStartedByHandOrBroughtBackByUndoAsksNothing() {

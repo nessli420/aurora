@@ -55,9 +55,11 @@ class ResumeTracker(private val points: ResumePoints, private val scope: Corouti
             val p = player ?: return
             val moved = oldPosition.mediaItem?.mediaId != newPosition.mediaItem?.mediaId
             val auto = reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION
+            // left before its server answered, so where it played until now is still the place from days ago
+            val unsure = asking
             if (reason == Player.DISCONTINUITY_REASON_SEEK) catchUp.moved(p.playWhenReady)
             if (auto) oldPosition.mediaItem?.let { record(it, oldPosition.positionMs, null, finished = true) }
-            else if (moved) oldPosition.mediaItem?.let { record(it, oldPosition.positionMs, null) }
+            else if (moved) oldPosition.mediaItem?.let { if (!unsure) record(it, oldPosition.positionMs, null) }
             else if (reason == Player.DISCONTINUITY_REASON_SEEK) newPosition.mediaItem?.let { record(it, newPosition.positionMs, p) }
             if (moved && (auto || reason == Player.DISCONTINUITY_REASON_SEEK)) enter(p, oldPosition.mediaItem, newPosition)
         }

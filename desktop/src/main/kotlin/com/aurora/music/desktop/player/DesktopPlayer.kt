@@ -229,6 +229,8 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     private var resumePositionMs = 0L
     private var resumeDurationSec = 0
     private var resumeSavedAt = 0L
+    // false until it plays from its own place, and while its server is asked for a newer one
+    private var resumeKnown = false
     private var privateSession = false
     private val likes = com.aurora.music.data.Likes(scope, deps.repository, deps.toggleMixLike, deps.settingsStore, deps.settingsStore::setPlaylistLiked)
     private val scrobbles = com.aurora.music.data.ScrobbleTracker(
@@ -384,6 +386,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
                 // the old place must not be saved once more on the way into another file
                 resumePart = entries[start.index].song.spokenPart
                 resumePositionMs = start.positionMs
+                resumeKnown = true
                 engine.seekTo(start.index, start.positionMs)
             }
         }
@@ -478,7 +481,8 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
             s.phase != EnginePhase.ENDED) return
         val duration = maxOf(song.durationSec, (s.durationMs.coerceAtLeast(0) / 1000).toInt())
         if (song.id != resumeId) {
-            saveResume(points)
+            if (resumeKnown) saveResume(points)
+            resumeKnown = false
             val left = resumePart
             // a new queue already starts where it should, this is for moving on in one
             val movedOn = resumeContext == smartContext
@@ -498,7 +502,8 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         resumeFinished = s.phase == EnginePhase.ENDED
         resumeDurationSec = duration
         // it may be a place from days ago, which must not pass for the newest one
-        if (catchUp?.asking != true && (!s.effectivelyPlaying || uptime() - resumeSavedAt >= RESUME_SAVE_MS)) {
+        resumeKnown = catchUp?.asking != true
+        if (resumeKnown && (!s.effectivelyPlaying || uptime() - resumeSavedAt >= RESUME_SAVE_MS)) {
             resumeSavedAt = uptime()
             saveResume(points)
         }

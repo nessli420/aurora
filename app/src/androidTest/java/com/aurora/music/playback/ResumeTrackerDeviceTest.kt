@@ -62,6 +62,15 @@ class ResumeTrackerDeviceTest {
         fixture.main { assertEquals(0, player.currentMediaItemIndex); assertEquals(30_000L, player.currentPosition) }
     }
 
+    @Test fun leavingItBeforeTheAnswerDoesNotMakeTheOldPlaceTheNewest() = withPlayer { player, points, items ->
+        val queue = items(newRestoredToken())
+        val song = queue[0].buildUpon().setMediaId("song").setMediaMetadata(MediaMetadata.EMPTY).build()
+        fixture.main { player.setMediaItems(queue + song, 0, 5_000); player.prepare(); player.play() }
+        fixture.await("plays from here while the server is asked") { fixture.main { asked.size == 1 && player.currentPosition > 6_500 } }
+        fixture.main { player.seekTo(2, 0) }
+        assertEquals(0L, points.spokenSavedAtMs(files[0]))
+    }
+
     @Test fun aQueueThatWasJustPickedAsksNothing() = withPlayer { player, _, items ->
         fixture.main { player.setMediaItems(items("picked"), 0, 0); player.prepare(); player.play() }
         fixture.await("plays") { fixture.main { player.isPlaying } }
