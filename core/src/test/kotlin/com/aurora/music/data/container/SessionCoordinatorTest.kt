@@ -56,13 +56,14 @@ class SessionCoordinatorTest {
     private val accountChanges = CopyOnWriteArrayList<Session?>()
     private val forgotten = AtomicInteger()
     @Volatile private var backend: MediaBackend? = null
+    @Volatile private var connected = true
 
     private fun coordinator(
         supports: ((Session) -> Boolean)? = null,
         build: (Session) -> MediaBackend? = { LocalBackend(catalog, localStore, it) },
     ) = SessionCoordinator(store, store, scope, { session, unified, mergeKeys, _, withLocal -> builds += Build(session, unified, mergeKeys, withLocal); build(session) },
         backend = { backend }, setBackend = { backend = it }, rememberRestored = { restored += it }, rememberApplied = {},
-        onAccountChanged = { accountChanges += it }, forgetLibrary = { forgotten.incrementAndGet() }, supports = supports, offlineMode = store.offlineMode)
+        onAccountChanged = { accountChanges += it }, forgetLibrary = { forgotten.incrementAndGet() }, supports = supports, offlineMode = store.offlineMode, connected = { connected })
 
     @After fun tearDown() {
         scope.cancel()
@@ -155,6 +156,26 @@ class SessionCoordinatorTest {
         assertEquals(3, builds.size)
         assertEquals(2, sessions.libraryReload.value)
         assertEquals(0, sessions.accountEpoch.value)
+    }
+
+    @Test fun aLostConnectionLeavesTheServersOutOnlyWhereTheyJoinTheDevice() = runBlocking {
+        connected = false
+        store.saveSession(device)
+        store.setUnifiedLibrary(true)
+        val sessions = coordinator().also { it.start() }
+        until { accountChanges.size == 1 }
+        // there is no server to leave out yet
+        assertFalse(sessions.serversLeftOut)
+        store.addSavedSession(a)
+        store.setMergeSources(setOf(a.accountKey()))
+        until { builds.last().mergeKeys == setOf(a.accountKey()) }
+        assertTrue(sessions.serversLeftOut)
+        connected = true
+        assertFalse(sessions.serversLeftOut)
+        // a server that leads has its downloads listed anyway
+        connected = false
+        sessions.applySession(a)
+        assertFalse(sessions.serversLeftOut)
     }
 
     @Test fun offlineModeDoesNotRebuildAServersLibrary() = runBlocking {

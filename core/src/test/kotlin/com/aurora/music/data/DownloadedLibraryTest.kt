@@ -22,6 +22,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.IOException
 
 class DownloadedLibraryTest {
     @get:Rule val folder = TemporaryFolder()
@@ -266,7 +267,8 @@ class DownloadedLibraryTest {
                 sourceProviderId = tracks[0].playbackSource?.providerId))))
         val store = LocalStore(folder.newFolder())
         val own = "${mergeNamespace(device)}$MERGE_NAMESPACE_SEP${store.createPlaylist("Mine")}"
-        val library = MergedBackend(listOf(LocalBackend(object : LocalCatalog by NoDeviceFiles {}, store, device)), device)
+        val files = LocalBackend(object : LocalCatalog by NoDeviceFiles {}, store, device)
+        var library = MergedBackend(listOf(files), device)
         var leftOut = false
         val repository = MusicRepository({ library }, DownloadManager(dir, { "file://$it" }, { null }), offlineProvider = { false }, serversLeftOut = { leftOut })
         assertTrue(repository.downloadedLibrary().songs.isEmpty())
@@ -281,5 +283,14 @@ class DownloadedLibraryTest {
         assertEquals(listOf("${merged}s1"), repository.queueTracks("playlist", "${merged}half").map { it.id })
         assertTrue(repository.songFor("${merged}s1")!!.streamUrl.startsWith("file:"))
         assertEquals("Mine", repository.detail("playlist", own)!!.info.title)
+
+        // without a connection it is still one of the sources, but nobody answers there
+        library = MergedBackend(listOf(files, object : MediaBackend by SubsonicBackend(SubsonicClient(server), { 0 }, { it }) {
+            override suspend fun detail(kind: String, id: String): DetailData? = null
+            override suspend fun collectionTracks(kind: String, id: String): List<Song> = throw IOException()
+        }), device)
+        assertEquals("Mine", repository.detail("playlist", own)!!.info.title)
+        assertEquals("Road trip", repository.detail("playlist", "${merged}mix")!!.info.title)
+        assertEquals(listOf("${merged}s1"), repository.collectionTracks("album", "${merged}record").map { it.id })
     }
 }

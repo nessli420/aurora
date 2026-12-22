@@ -35,6 +35,7 @@ class SessionCoordinator(
     // null means every account builds a backend, so ready follows the session alone
     private val supports: ((Session) -> Boolean)? = null,
     private val offlineMode: Flow<Boolean> = flowOf(false),
+    private val connected: () -> Boolean = { true },
 ) {
     @Volatile private var unifiedLibrary: Boolean = false
     @Volatile private var mergeSourceKeys: Set<String> = emptySet()
@@ -62,8 +63,9 @@ class SessionCoordinator(
     private val _onlyDevice = MutableStateFlow(false)
     val onlyDevice: StateFlow<Boolean> = _onlyDevice.asStateFlow()
 
-    // offline mode keeps the device's own files when its account leads, so it leaves out the servers merged into it instead
-    val serversLeftOut: Boolean get() = leavesServersOut(lastSession) && !_onlyDevice.value
+    // offline mode keeps the device's own files when its account leads, so it leaves out the servers merged into it instead.
+    // without a connection none of them answers, so their downloads stand in for them too
+    val serversLeftOut: Boolean get() = (leavesServersOut(lastSession) || lastSession?.type == ServerType.LOCAL && !connected()) && !_onlyDevice.value
     private fun leavesServersOut(session: Session?) = offline && unifiedLibrary && session?.type == ServerType.LOCAL
 
     fun reloadLibrary() { _libraryReload.value++ }

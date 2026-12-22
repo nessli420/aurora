@@ -502,7 +502,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
         rememberApplied = { settingsStore.addSavedSession(it) }, onAccountChanged = ::onAccountChanged, forgetLibrary = ::forgetAiDjLibrary,
         // single build so read the stored spotify client id instead of racing its collector
         beforeRebuild = { if (it?.type == ServerType.SPOTIFY) spotifyClientIdValue = settingsStore.spotifyClientId.first() },
-        offlineMode = settingsStore.offlineMode)
+        offlineMode = settingsStore.offlineMode, connected = { networkUp || serverAtHome })
 
     val sessionReady: StateFlow<Boolean?> = sessions.sessionReady
     val accountEpoch: StateFlow<Int> = sessions.accountEpoch
