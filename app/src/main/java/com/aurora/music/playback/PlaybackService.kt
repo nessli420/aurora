@@ -1175,6 +1175,8 @@ class PlaybackService : MediaLibraryService() {
             return
         }
         alarm.dismiss()
+        // the mix plays here, so the controls come back too
+        remotePlayer?.let { leaveRemote(it, moveBack = false) }
         stopMix()
         fades.cancel()
         player.pause()
