@@ -80,6 +80,7 @@ fun EngineState.signalPath(report: DspChainReport?, before: PcmLevels?, after: P
             "Compiled processor delay; output buffer and hardware latency are not included"),
         measurements = AudioMeasurements(before, after, isPlaying, after != null, crossfading),
         nodeMeters = nodeMeters,
+        songId = current?.song?.id,
     )
 }
 

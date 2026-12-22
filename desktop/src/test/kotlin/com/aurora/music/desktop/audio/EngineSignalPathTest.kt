@@ -24,6 +24,7 @@ class EngineSignalPathTest {
         assertTrue(path.bitPerfect)
         assertEquals("${outputApi(true)} exclusive", path.output)
         assertEquals(24, path.outputStage.format?.bitDepth)
+        assertEquals("a", path.songId)
         assertEquals(listOf("Driver and DAC behavior beyond the exclusive ${outputApi(true)} stream are not verified"), path.reasons)
     }
 

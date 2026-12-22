@@ -6,6 +6,14 @@ enum class Preservation { PRESERVED, MODIFIED, UNKNOWN }
 // the playing item's source format, published apart from the signal path so watching it stays cheap
 data class StreamFormat(val mediaId: String, val codec: String, val sampleRateHz: Int, val bitDepth: Int, val bitrateKbps: Int)
 
+private val LOSSLESS_FILES = setOf("flac", "alac", "wav", "aiff", "aif", "ape", "wv", "dsf", "dff")
+
+/** An m4a or mp4 holds aac as often as alac, so its [suffix] says nothing and the codec being played has to. */
+fun suffixHidesCodec(suffix: String): Boolean = suffix.lowercase() in setOf("m4a", "mp4")
+
+fun isLossless(suffix: String, codec: String?): Boolean =
+    if (suffixHidesCodec(suffix)) PlayContext.losslessCodec(codec) == true else suffix.lowercase() in LOSSLESS_FILES
+
 data class SignalFormat(
     val rateHz: Int? = null,
     val bitDepth: Int? = null,
@@ -51,6 +59,8 @@ data class SignalPath(
     val audioTrackUnderruns: Long? = null,
     val usbDiagnostics: UsbDiagnostics? = null,
     val nodeMeters: List<com.aurora.music.playback.engine.RackNodeMeter> = emptyList(),
+    /** The song this describes, where the player tells; never part of the report. */
+    val songId: String? = null,
 ) {
     val stages: List<SignalStage> get() = listOf(source, decoder, processing, resampling, outputStage, device, latency)
 

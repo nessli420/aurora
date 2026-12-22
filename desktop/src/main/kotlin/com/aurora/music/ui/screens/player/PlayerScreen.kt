@@ -159,6 +159,8 @@ import com.aurora.music.data.GesturePrefs
 import com.aurora.music.data.PlayerStyle
 import com.aurora.music.data.SeekStyle
 import com.aurora.music.data.ThemeStyle
+import com.aurora.music.data.isLossless
+import com.aurora.music.data.suffixHidesCodec
 import com.aurora.music.data.rules.RuleSource
 import com.aurora.music.desktop.player.PlayerUiState
 import com.aurora.music.desktop.player.RepeatMode
@@ -185,6 +187,8 @@ import com.aurora.music.ui.theme.styleColorScheme
 import com.aurora.music.util.speedText
 import kotlin.math.pow
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
@@ -543,7 +547,7 @@ fun PlayerScreen(
                         ).padding(horizontal = 10.dp, vertical = 3.dp),
                     ) { Text(source, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
-                if (isLossless(song.suffix)) {
+                if (isLossless(song.suffix, playedCodec(song))) {
                     Box(
                         Modifier.clip(if (classic) RoundedCornerShape(50) else MaterialTheme.shapes.extraSmall).background(accent).padding(horizontal = 8.dp, vertical = 3.dp),
                     ) { Text(appString(R.string.text_lossless_32e74a), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Black, color = onAccent) }
@@ -1036,8 +1040,15 @@ private fun formatBadge(song: com.aurora.music.model.Song): String {
     return parts.joinToString(" · ")
 }
 
-private fun isLossless(suffix: String): Boolean =
-    suffix.lowercase() in setOf("flac", "alac", "wav", "aiff", "aif", "ape", "wv", "dsf", "dff", "m4a")
+/** What the engine decodes this song from, watched only where the file type leaves it open. */
+@Composable
+private fun playedCodec(song: com.aurora.music.model.Song): String? {
+    if (!suffixHidesCodec(song.suffix)) return null
+    val player = LocalPlayer.current
+    return remember(player, song.id) {
+        player.signalPath.map { path -> path.codec.takeIf { path.songId == song.id } }.distinctUntilChanged()
+    }.collectAsState(null).value
+}
 
 @Composable
 private fun HeaderButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, active: Boolean = false, enabled: Boolean = true,

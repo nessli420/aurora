@@ -167,6 +167,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.CompositionLocalProvider
 import com.aurora.music.data.SeekStyle
 import com.aurora.music.data.ThemeStyle
+import com.aurora.music.data.isLossless
 import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.components.PlayPauseIcon
 import com.aurora.music.ui.components.MarqueeText
@@ -703,8 +704,9 @@ fun PlayerScreen(
             // youtube music and spotify carry no file facts, so the decoder's view of the stream fills in
             val streamFormat by (androidx.compose.ui.platform.LocalContext.current.applicationContext as com.aurora.music.AuroraApplication)
                 .container.streamFormat.collectAsStateWithLifecycle()
+            val played = streamFormat?.takeIf { it.mediaId == song.id }
             val badge = formatBadge(song).ifEmpty {
-                streamFormat?.takeIf { it.mediaId == song.id }?.let { formatBadge(song.copy(suffix = codecLabel(it.codec),
+                played?.let { formatBadge(song.copy(suffix = codecLabel(it.codec),
                     sampleRateHz = it.sampleRateHz, bitDepth = it.bitDepth, bitrateKbps = it.bitrateKbps)) }.orEmpty()
             }
             val source = sourceLabel(song)
@@ -730,7 +732,7 @@ fun PlayerScreen(
                         ).padding(horizontal = 10.dp, vertical = 3.dp),
                     ) { Text(source, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
-                if (isLossless(song.suffix)) {
+                if (isLossless(song.suffix, played?.codec)) {
                     Box(
                         Modifier.then(if (glassStyle) Modifier.glassChip(selected = true)
                             else Modifier.clip(if (classic) RoundedCornerShape(50) else MaterialTheme.shapes.extraSmall).background(playerAccent)).padding(horizontal = 8.dp, vertical = 3.dp),
@@ -1582,9 +1584,6 @@ private fun codecLabel(codec: String): String = when (codec) {
     "RAW" -> "PCM"
     else -> codec
 }
-
-private fun isLossless(suffix: String): Boolean =
-    suffix.lowercase() in setOf("flac", "alac", "wav", "aiff", "aif", "ape", "wv", "dsf", "dff", "m4a")
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
