@@ -70,6 +70,8 @@ class MixPlayer(
     private var publishedTrack = -1
     private var repeat = Player.REPEAT_MODE_OFF
     private var transportParams = PlaybackParameters.DEFAULT
+    // no deck plays while the mix waits for a song or has a silent part, and the phone could fall asleep
+    private val stayAwake = com.aurora.music.playback.network.NetworkAwake(context)
     // paused decks only need a slow tick until a control wakes the loop
     private val wake = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
     private val manager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -280,6 +282,7 @@ class MixPlayer(
         val now = SystemClock.elapsedRealtime()
         val elapsed = (now - lastTick).coerceIn(0, 100) / 1000f
         lastTick = now
+        stayAwake(wanted)
         syncDecks()
         if (wanted && recovery.failed.isNotEmpty()) passFailedTracks()
         val active = decks.filter { position >= it.clip.startSec && position < it.clip.endSec }
@@ -439,6 +442,7 @@ class MixPlayer(
     }
     override fun handleRelease(): ListenableFuture<*> {
         scope.cancel(); decks.forEach { it.player.release(); it.routedOutput.close() }; decks.clear()
+        stayAwake(false)
         manager.abandonAudioFocusRequest(focus)
         runCatching { context.unregisterReceiver(noisy) }
         bus.state.value = MixPlaybackState()
