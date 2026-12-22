@@ -81,11 +81,18 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aurora.music.desktop.DesktopContainer
 import com.aurora.music.desktop.audio.DesktopPlaybackEngine
+import com.aurora.music.desktop.audio.PlaybackEngine
 import com.aurora.music.desktop.audio.RepeatMode
 import com.aurora.music.desktop.audio.EnginePhase
+import com.aurora.music.desktop.player.PausedForPreview
 import com.aurora.music.desktop.player.PlayerController
+import com.aurora.music.desktop.player.volumeGain
 import com.aurora.music.desktop.ui.FilePickers
 import com.aurora.music.desktop.ui.LocalDesktopContainer
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
@@ -140,14 +147,19 @@ fun RecapStoryDialog(window: RecapWindow, onDismiss: () -> Unit, onOpenStats: ((
         }
     }
     val scope = rememberCoroutineScope()
-    val soundtrack = remember { StorySoundtrack(container, scope) }
+    val soundtrack = remember {
+        StorySoundtrack(scope, container::storySong, { container.desktopSettings.output.first().deviceId }, player?.volume ?: MutableStateFlow(1f)) {
+            DesktopPlaybackEngine(resolver = container.streamResolver)
+        }
+    }
     // the music that was playing pauses for the story and carries on after it
     DisposableEffect(Unit) {
         val wasPlaying = player?.state?.value?.isPlaying == true
-        if (wasPlaying) player?.togglePlay()
+        val waiting = player?.let(::PausedForPreview)
+        waiting?.hold()
         onDispose {
             soundtrack.close()
-            if (wasPlaying && player?.state?.value?.isPlaying == false) player.togglePlay()
+            waiting?.release(resume = wasPlaying)
         }
     }
     var status by remember { mutableStateOf<String?>(null) }
@@ -170,30 +182,46 @@ fun RecapStoryDialog(window: RecapWindow, onDismiss: () -> Unit, onOpenStats: ((
 }
 
 // one engine per song, queued at its start point before its slide comes up, so music starts with the slide;
-// engines of their own, so story songs never touch the queue, the play history or scrobbling
-private class StorySoundtrack(private val container: DesktopContainer, private val scope: CoroutineScope) {
-    private val engines = HashMap<String, DesktopPlaybackEngine>()
-    private val levels = HashMap<DesktopPlaybackEngine, Float>()
-    private val playing = HashSet<DesktopPlaybackEngine>()
+// engines of their own, so story songs never touch the queue, the play history or scrobbling. They play on the
+// device the listener chose and at the player's volume, which nothing else would apply to them
+internal class StorySoundtrack(
+    private val scope: CoroutineScope,
+    private val lookup: suspend (PlayEvent) -> Song?,
+    private val device: suspend () -> String?,
+    private val volume: StateFlow<Float>,
+    private val open: () -> PlaybackEngine,
+) {
+    private val engines = HashMap<String, PlaybackEngine>()
+    private val levels = HashMap<PlaybackEngine, Float>()
+    private val playing = HashSet<PlaybackEngine>()
     private val found = HashMap<String, Song>()
     private var job: Job? = null
     private var wanted: List<PlayEvent>? = null
-    private var current: DesktopPlaybackEngine? = null
+    private var current: PlaybackEngine? = null
     var muted = false
         set(value) { field = value; engines.values.forEach { level(it, if (value || it !== current) 0f else 1f) } }
 
+    init { scope.launch { volume.collect { engines.values.forEach { level(it, levels[it] ?: 0f) } } } }
+
     // starts inside the song rather than at its intro, and loops so a long story never runs out of music
-    private fun engineFor(song: Song) = engines.getOrPut(song.id) {
-        DesktopPlaybackEngine(resolver = container.streamResolver).apply {
-            setVolume(0f)
-            setRepeat(RepeatMode.ONE)
-            setQueue(listOf(song), 0, song.durationSec * 400L, play = false)
+    private suspend fun engineFor(song: Song): PlaybackEngine {
+        engines[song.id]?.let { return it }
+        val deviceId = device()
+        // the story may have closed while its song was looked up
+        currentCoroutineContext().ensureActive()
+        return engines.getOrPut(song.id) {
+            open().apply {
+                setOutput(deviceId, exclusive = false)
+                setVolume(0f)
+                setRepeat(RepeatMode.ONE)
+                setQueue(listOf(song), 0, song.durationSec * 400L, play = false)
+            }
         }
     }
 
     // finds every slide's song up front and queues it
     fun warm(tracks: List<List<PlayEvent>>) {
-        scope.launch { tracks.distinct().take(MAX_SONGS).forEach { list -> list.firstNotNullOfOrNull { find(it) }?.let(::engineFor) } }
+        scope.launch { tracks.distinct().take(MAX_SONGS).forEach { list -> list.firstNotNullOfOrNull { find(it) }?.let { engineFor(it) } } }
     }
 
     // a slide sharing the playing song lets it run on
@@ -228,21 +256,22 @@ private class StorySoundtrack(private val container: DesktopContainer, private v
         }
     }
 
-    private fun level(engine: DesktopPlaybackEngine, value: Float) {
+    private fun level(engine: PlaybackEngine, value: Float) {
         levels[engine] = value
-        engine.setVolume(value)
+        engine.setVolume(volumeGain(volume.value) * value)
     }
 
-    // its own id first, then the same recording on the active source
-    private suspend fun find(play: PlayEvent): Song? = found[play.songId] ?: ((if (isImportedSongId(play.songId)) null
-        else runCatching { container.repository.songFor(play.songId) }.getOrNull())
-        ?: container.repository.findOnActive(Song(play.songId, play.title, play.artist, play.album, play.artworkUrl, play.durationSec)))
-        ?.also { found[play.songId] = it }
+    private suspend fun find(play: PlayEvent): Song? = found[play.songId] ?: lookup(play)?.also { found[play.songId] = it }
 
     fun close() { job?.cancel(); engines.values.forEach { it.close() } }
 
     private companion object { const val MAX_SONGS = 6 }
 }
+
+// its own id first, then the same recording on the active source
+private suspend fun DesktopContainer.storySong(play: PlayEvent): Song? = (if (isImportedSongId(play.songId)) null
+    else runCatching { repository.songFor(play.songId) }.getOrNull())
+    ?: repository.findOnActive(Song(play.songId, play.title, play.artist, play.album, play.artworkUrl, play.durationSec))
 
 // desktop windows have no system bars to recolour
 @Composable
