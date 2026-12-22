@@ -184,6 +184,28 @@ class SearchControllerTest {
         assertTrue(fake.scatteredToo.last())
     }
 
+    @Test fun aRecentSearchComesBackTheWayItWasMade() = runTest {
+        val search = controller("library")
+        search.setFilters(SearchFilters(1980..1989, 0..239)); search.onQuery("blue")
+        val recent = search.typed
+        search.setFilters(SearchFilters(lyrics = true)); search.onQuery("")
+        search.recall(recent); runCurrent()
+        assertEquals("blue", search.state.value.query)
+        assertEquals(SearchFilters(1980..1989, 0..239), search.state.value.filters)
+        assertEquals(listOf("Blue Monday"), search.titles)
+        // the year can be changed again
+        search.setFilters(SearchFilters()); runCurrent()
+        assertEquals(listOf("Blue", "Blue Monday"), search.titles)
+        search.recall("lyrics:some words")
+        assertEquals("some words", search.state.value.query)
+        assertEquals(SearchFilters(lyrics = true), search.state.value.filters)
+        search.recall("queen lyrics:gunpowder year:1974")
+        assertEquals("queen lyrics:gunpowder", search.state.value.query)
+        assertEquals(SearchFilters(1974..1974), search.state.value.filters)
+        search.recall("red")
+        assertEquals(SearchFilters(), search.state.value.filters)
+    }
+
     @Test fun theLibraryIsOnlyReadAheadWhereItIsSearched() = runTest {
         val search = controller("spotify")
         search.open()

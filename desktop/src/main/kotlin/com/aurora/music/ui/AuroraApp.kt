@@ -1425,7 +1425,7 @@ private fun Shell(
                                     onRemoveDownload = onRemoveDownload,
                                     canDownload = !localMode,
                                     recentSearches = recentSearches,
-                                    onRecentClick = { searchVM.onQuery(it) },
+                                    onRecentClick = searchVM::recall,
                                     onRemoveRecent = { searchVM.removeRecent(it) },
                                     onClearRecents = { searchVM.clearRecents() },
                                     onCommitSearch = { searchVM.commit() },

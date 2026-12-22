@@ -178,14 +178,14 @@ class SearchQuery private constructor(
             return (from..to).takeIf { !it.isEmpty() && value.length > 1 }
         }
 
-        internal fun yearText(r: IntRange) = when {
+        fun yearText(r: IntRange) = when {
             r.first == r.last -> "${r.first}"
             r.first <= 0 -> "-${r.last}"
             r.last >= LAST_YEAR -> "${r.first}-"
             else -> "${r.first}-${r.last}"
         }
 
-        internal fun lengthText(r: IntRange) = when {
+        fun lengthText(r: IntRange) = when {
             r.first <= 0 -> "<${time(r.last + 1)}"
             r.last >= LONGEST -> ">${time(r.first - 1)}"
             else -> "${time(r.first)}-${time(r.last)}"

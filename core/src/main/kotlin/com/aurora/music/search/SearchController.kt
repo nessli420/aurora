@@ -85,6 +85,15 @@ class SearchController(private val scope: CoroutineScope, private val backend: S
         run()
     }
 
+    // a recent search comes back the way it was made: year, length and lyrics among the filters, the words in the field
+    fun recall(text: String) {
+        val query = SearchQuery.parse(text)
+        val sung = query.lyrics != null && query.text.isBlank()
+        val words = if (sung) query.lyrics.orEmpty() else listOfNotNull(query.text, query.lyrics?.let { "lyrics:$it" }).joinToString(" ")
+        _state.update { it.copy(query = words, filters = SearchFilters(query.years, query.seconds, sung)) }
+        run()
+    }
+
     // a spoken search looks in your own library first
     fun speak(text: String) {
         _state.update { now ->

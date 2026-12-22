@@ -1,0 +1,125 @@
+package com.aurora.music.ui.search
+
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.InternalComposeUiApi
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SkikoComposeUiTest
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasStateDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyPress
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.runSkikoComposeUiTest
+import com.aurora.music.data.PageLayout
+import com.aurora.music.data.SearchResults
+import com.aurora.music.data.UiPrefs
+import com.aurora.music.model.Song
+import com.aurora.music.search.SearchFilters
+import com.aurora.music.ui.auth.AccountEnvironment
+import com.aurora.music.ui.home.Sample
+import com.aurora.music.ui.playlist.LocalSongSelecting
+import com.aurora.music.ui.playlist.SongSelecting
+import com.aurora.music.ui.screens.search.SearchScreen
+import com.aurora.music.viewmodel.SearchUiState
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+@OptIn(ExperimentalTestApi::class, InternalComposeUiApi::class)
+class SearchPageTest {
+    private val layouts = listOf(PageLayout.CLASSIC, PageLayout.SPOTLIGHT, PageLayout.CONSOLE, PageLayout.DRIFT)
+    private val events = mutableListOf<String>()
+    private val selecting = SongSelecting()
+    private var state by mutableStateOf(SearchUiState())
+    private var recents by mutableStateOf(emptyList<String>())
+    private var open by mutableStateOf(true)
+
+    private fun songs(name: String, count: Int = 60) = List(count) { Song("$name$it", "$name number $it", "Lunar Tide", "Nocturne", "", 200) }
+    private fun found(query: String, songs: List<Song> = Sample.songs, albums: Int = 0, artists: Int = 0) =
+        SearchUiState(query = query, results = SearchResults(songs, Sample.albums.take(albums), Sample.artists.take(artists)))
+
+    @Composable
+    private fun Page() = SearchScreen(
+        contentPadding = PaddingValues(), state = state, likedIds = emptySet(), currentSongId = "", isPlaying = false,
+        // what the app does with it: an empty field has no results
+        onQuery = { events += "query:$it"; state = if (it.isEmpty()) SearchUiState() else state.copy(query = it) },
+        onPlayAll = { songs, index -> events += "play:${songs[index].id}" }, onAddToQueue = {}, onPlayNext = {}, onToggleLike = {},
+        onOpenDetail = { kind, id -> events += "$kind:$id" }, downloadedIds = emptySet(), onDownload = {}, onRemoveDownload = {},
+        recentSearches = recents, onRecentClick = { events += "recent:$it"; state = found(it) }, onRemoveRecent = { recents = recents - it },
+        onClearRecents = { recents = emptyList() }, onCommitSearch = { events += "commit" }, onFilters = { events += "filters:${it.with("")}" },
+    )
+
+    private fun page(layout: Int = PageLayout.CLASSIC, width: Float = 1208f, height: Float = 820f, body: SkikoComposeUiTest.() -> Unit) = AccountEnvironment().use { environment ->
+        events.clear()
+        runSkikoComposeUiTest(size = Size(width, height)) {
+            setContent {
+                environment.Content(UiPrefs(pageLayout = layout)) {
+                    CompositionLocalProvider(LocalSongSelecting provides selecting) {
+                        val places = rememberSaveableStateHolder()
+                        if (open) places.SaveableStateProvider("search") { Page() }
+                    }
+                }
+            }
+            body()
+        }
+        selecting.clear()
+    }
+
+    private fun drained() = events.toList().also { events.clear() }
+    private fun SkikoComposeUiTest.field() = onNode(hasSetTextAction())
+    private fun SkikoComposeUiTest.tab(label: String) = onNode(isSelectable() and hasText(label))
+    private fun SkikoComposeUiTest.clear() = onNodeWithContentDescription("Clear").performClick()
+
+    // letters go to whatever has the keyboard, each with the awt event a text field takes them from
+    private fun SkikoComposeUiTest.type(text: String) = text.forEach { char ->
+        val typed = java.awt.event.KeyEvent(javax.swing.JLabel(), java.awt.event.KeyEvent.KEY_TYPED, 0, 0, java.awt.event.KeyEvent.VK_UNDEFINED, char)
+        onRoot().performKeyPress(KeyEvent(Key.Unknown, KeyEventType.Unknown, codePoint = char.code, nativeEvent = typed))
+        waitForIdle()
+    }
+
+    private fun SkikoComposeUiTest.press(key: Key) {
+        onRoot().performKeyPress(KeyEvent(key, KeyEventType.KeyDown))
+        onRoot().performKeyPress(KeyEvent(key, KeyEventType.KeyUp))
+        waitForIdle()
+    }
+
+    // rows in the list; the card of the best match stays where it is
+    private fun SkikoComposeUiTest.listed(name: String) =
+        (0 until 60).filter { onAllNodes(hasText("$name number $it") and hasAnyAncestor(hasScrollToIndexAction())).fetchSemanticsNodes().isNotEmpty() }
+
+    @Test fun aRangeThatWasTypedShowsOnItsChip() {
+        state = found("queen").copy(filters = SearchFilters(1994..1994, 180..270))
+        page {
+            onNode(isSelectable() and hasText("1994")).assertIsSelected()
+            onNode(isSelectable() and hasText("3:00-4:30")).assertIsSelected()
+        }
+    }
+}

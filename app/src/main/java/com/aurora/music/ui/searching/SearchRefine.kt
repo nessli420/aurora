@@ -37,6 +37,7 @@ import com.aurora.music.data.ServerType
 import com.aurora.music.localization.appString
 import com.aurora.music.search.SearchFilters
 import com.aurora.music.search.SearchNote
+import com.aurora.music.search.SearchQuery
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.viewmodel.SearchUiState
 import java.time.LocalDate
@@ -45,6 +46,10 @@ private val LENGTHS = listOf("< 3:00" to 0..179, "3:00–5:00" to 180..300, "5:0
 
 private fun decades(): List<Pair<String, IntRange>> =
     (LocalDate.now().year / 10 * 10 downTo 1950 step 10).map { "$it–${it + 9}" to it..it + 9 } + ("< 1950" to 0..1949)
+
+// a recent search can bring back a range that was typed and isn't on offer
+private fun yearName(range: IntRange) = decades().firstOrNull { it.second == range }?.first ?: SearchQuery.yearText(range)
+private fun lengthName(range: IntRange) = LENGTHS.firstOrNull { it.second == range }?.first ?: SearchQuery.lengthText(range)
 
 private fun SearchNote.text(source: String): String = when (this) {
     SearchNote.ALBUM_YEARS_ONLY -> appString(R.string.search_note_album_years, source)
@@ -67,8 +72,8 @@ fun SearchRefine(state: SearchUiState, open: Boolean, onFilters: (SearchFilters)
     Column(modifier) {
         if (chips || soundcloud) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (chips) {
-                Pick(appString(R.string.text_year_879e32), decades(), filters.years) { onFilters(filters.copy(years = it)) }
-                Pick(appString(R.string.text_duration_137000), LENGTHS, filters.seconds) { onFilters(filters.copy(seconds = it)) }
+                Pick(filters.years?.let(::yearName) ?: appString(R.string.text_year_879e32), decades(), filters.years != null) { onFilters(filters.copy(years = it)) }
+                Pick(filters.seconds?.let(::lengthName) ?: appString(R.string.text_duration_137000), LENGTHS, filters.seconds != null) { onFilters(filters.copy(seconds = it)) }
                 FilterChip(selected = filters.lyrics, onClick = { onFilters(filters.copy(lyrics = !filters.lyrics)) }, label = { Text(appString(R.string.text_lyrics_8670cb), maxLines = 1) })
             }
             if (soundcloud) FilterChip(selected = state.longForm, onClick = onToggleLongForm, label = { Text(appString(R.string.soundcloud_dj_sets_podcasts)) })
@@ -86,10 +91,10 @@ fun SearchRefine(state: SearchUiState, open: Boolean, onFilters: (SearchFilters)
 }
 
 @Composable
-private fun Pick(label: String, options: List<Pair<String, IntRange>>, picked: IntRange?, onPick: (IntRange?) -> Unit) {
+private fun Pick(label: String, options: List<Pair<String, IntRange>>, picked: Boolean, onPick: (IntRange?) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        FilterChip(selected = picked != null, onClick = { open = true }, label = { Text(options.firstOrNull { it.second == picked }?.first ?: label, maxLines = 1) },
+        FilterChip(selected = picked, onClick = { open = true }, label = { Text(label, maxLines = 1) },
             trailingIcon = { Icon(Icons.Filled.ArrowDropDown, null, Modifier.size(18.dp)) })
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(text = { Text(appString(R.string.text_any_322444)) }, onClick = { open = false; onPick(null) })

@@ -33,6 +33,7 @@ class SearchViewModel(private val container: DesktopContainer) : ViewModel() {
 
     fun open() = search.open()
     fun onQuery(q: String) = search.onQuery(q)
+    fun recall(recent: String) = search.recall(recent)
 
     // for words that come from elsewhere, like a station's song: the filters of the last search don't apply
     fun searchFor(query: String) { search.speak(query); commit() }

@@ -35,6 +35,7 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
 
     fun open() = search.open()
     fun onQuery(q: String) = search.onQuery(q)
+    fun recall(recent: String) = search.recall(recent)
     fun selectSource(id: String) = search.selectSource(id)
     fun toggleLongForm() = search.toggleLongForm()
     fun setFilters(filters: SearchFilters) = search.setFilters(filters)
