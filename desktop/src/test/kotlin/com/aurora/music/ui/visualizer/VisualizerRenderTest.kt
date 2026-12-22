@@ -14,8 +14,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.snapshots.Snapshot
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -24,7 +22,6 @@ import androidx.compose.ui.test.SkikoComposeUiTest
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.runSkikoComposeUiTest
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -163,14 +160,13 @@ class VisualizerRenderTest {
         }
     }
 
-    private fun ImageComposeScene.settle(frames: Int, realMillis: Long = 0, onFrame: (Int) -> Unit = {}): Image {
+    private fun EdtScene.settle(frames: Int, realMillis: Long = 0, onFrame: (Int) -> Unit = {}): Image {
         repeat(frames) { i ->
-            onFrame(i)
-            render(i * 16_000_000L)
-            Snapshot.sendApplyNotifications()
+            edt { onFrame(i) }
+            frame(16)
             if (realMillis > 0) Thread.sleep(realMillis)
         }
-        return render(frames * 16_000_000L)
+        return frame(16)
     }
 
     @Test fun everyStyleDrawsAndAnimates() {
@@ -181,7 +177,7 @@ class VisualizerRenderTest {
         val count = VisualizerStyle.count
         val rows = (count + cols - 1) / cols
         val controller = VisualizerController(CoroutineScope(Dispatchers.Unconfined))
-        val scene = ImageComposeScene(cols * cellW, rows * (labelH + canvasH), Density(1f)) {
+        val scene = EdtScene(cols * cellW, rows * (labelH + canvasH)) {
             Providers {
                 Column(Modifier.fillMaxSize().background(Color(0xFF101014))) {
                     (0 until rows).forEach { r ->
@@ -218,7 +214,7 @@ class VisualizerRenderTest {
     @Test fun screenRunsTheAnalyserWhileVisible() = withContainer { container, controller ->
         runBlocking { container.settingsStore.setVisualizer(VisualizerPrefs(style = VisualizerStyle.RADIAL_BARS, background = VizBackground.GRADIENT, colorSource = VizColor.GRADIENT)) }
         var closed = 0
-        val scene = ImageComposeScene(1440, 900, Density(1f)) {
+        val scene = EdtScene(1440, 900) {
             Providers(container) { VisualizerScreen(PlayerUiState(current = song, isPlaying = true), onClose = { closed++ }) }
         }
         val image = scene.settle(45, realMillis = 12)
@@ -237,7 +233,7 @@ class VisualizerRenderTest {
 
     @Test fun settingsPreviewFollowsPrefs() = withContainer { container, controller ->
         runBlocking { container.settingsStore.setVisualizer(VisualizerPrefs(style = VisualizerStyle.SPECTRUM_LINE, colorSource = VizColor.GRADIENT)) }
-        val scene = ImageComposeScene(1080, 900, Density(1f)) {
+        val scene = EdtScene(1080, 900) {
             Providers(container) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     VisualizerSettingsScreen(PaddingValues(0.dp), onBack = {})
