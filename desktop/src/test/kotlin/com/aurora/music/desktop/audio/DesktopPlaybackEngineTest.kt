@@ -11,6 +11,7 @@ import com.aurora.music.desktop.natives.DeviceKind
 import com.aurora.music.desktop.natives.OutputEncoding
 import com.aurora.music.desktop.natives.WasapiException
 import com.aurora.music.model.Song
+import com.aurora.music.model.SpokenPart
 import com.aurora.music.playback.VisualizerController
 import com.aurora.music.playback.chain.DspChainSettings
 import com.aurora.music.playback.engine.BandlimitedResampler
@@ -500,6 +501,24 @@ class DesktopPlaybackEngineTest {
             assertEquals("yt" to "after", log.transitions().last().let { it.from?.song?.id to it.to?.song?.id })
         }
         assertArrayEquals(floats(samples, 16), backend.last.heardFloats(), 0f)
+    }
+
+    @Test fun aSongOnRepeatAndAFileOfABookAreNotReplacedByTheNext() {
+        val (file, _) = tone("after", 48_000, 16, 600) { frame, _ -> frame }
+        fun part(startMs: Long) = SpokenPart("book", startMs, 60_000, totalDurationMs = 120_000)
+        val broken = Song("yt", "Video", "Artist", "Album", "", 30, streamUrl = "aurora-yt://video/abcdefghijk")
+        for (book in listOf(false, true)) {
+            val engine = engine(FakeBackend())
+            EventLog(engine).use { log ->
+                if (!book) engine.setRepeat(RepeatMode.ONE)
+                engine.setQueue(if (book) listOf(broken.copy(spokenPart = part(0)), tracks.song(file).copy(spokenPart = part(60_000)))
+                    else listOf(broken, tracks.song(file)), 0, 5_000)
+                val stopped = engine.await { it.error != null }
+                assertEquals("book: $book", 0, stopped.index)
+                assertEquals(5_000L, stopped.positionMs)
+                assertEquals(1, log.all<EngineEvent.Failed>().size)
+            }
+        }
     }
 
     @Test fun ratesTheChainCannotPlayAreSkippedAsUnsupported() {

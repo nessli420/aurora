@@ -353,23 +353,60 @@ class PlaybackService : MediaLibraryService() {
 
     // the error left the player stopped: opens the song again, moves on or stays stopped, see PlaybackRecovery
     private fun recover(error: androidx.media3.common.PlaybackException) {
-        val title = player.currentMediaItem?.mediaMetadata?.title?.toString().orEmpty()
         val youtube = isYoutubeStreamFailure(error)
         // without a working audio output the next song would fare no better
-        val next = player.nextMediaItemIndex.takeIf { youtube || error.errorCode in SONG_ERRORS } ?: C.INDEX_UNSET
-        val step = recovery.failed(otherSongNext = next != C.INDEX_UNSET && next != player.currentMediaItemIndex)
+        val next = if (youtube || error.errorCode in SONG_ERRORS) songAfter(lost = connectionLost(error)) else null
+        val step = recovery.failed(otherSongNext = next != null)
         android.util.Log.w("AuroraPlayback", "Playback failed (${error.errorCodeName}): $step")
         when (step) {
             PlaybackRecovery.Step.REOPEN -> player.prepare()
             PlaybackRecovery.Step.SKIP -> {
-                container.report(com.aurora.music.localization.appString(
-                    if (youtube) com.aurora.music.R.string.stand_in_skipped else com.aurora.music.R.string.playback_song_skipped, title))
-                player.seekToNextMediaItem()
+                reportSong(if (youtube) com.aurora.music.R.string.stand_in_skipped else com.aurora.music.R.string.playback_song_skipped)
+                player.seekToDefaultPosition(checkNotNull(next))
                 player.prepare()
             }
-            PlaybackRecovery.Step.STOP -> container.report(com.aurora.music.localization.appString(com.aurora.music.R.string.playback_song_failed, title))
+            PlaybackRecovery.Step.STOP -> reportSong(com.aurora.music.R.string.playback_song_failed)
         }
     }
+
+    private fun reportSong(message: Int) =
+        container.report(com.aurora.music.localization.appString(message, player.currentMediaItem?.mediaMetadata?.title?.toString().orEmpty()))
+
+    // whether the song failed because its server or the network is away, and not because of the song
+    private fun connectionLost(error: androidx.media3.common.PlaybackException): Boolean {
+        if (player.currentMediaItem?.let(::isLocalItem) != false) return false
+        val status = generateSequence<Throwable>(error) { it.cause }.take(8)
+            .firstNotNullOfOrNull { (it as? androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException)?.responseCode }
+        return if (status != null) LostConnection.isTemporary(status) else !container.networkUp || LostConnection.isConnectionLoss(error)
+    }
+
+    /** The song that may play instead of the current one. While the connection is [lost], one that comes without it. */
+    private fun songAfter(lost: Boolean): Int? {
+        val current = player.currentMediaItem ?: return null
+        val following = player.nextMediaItemIndex.takeIf { it != C.INDEX_UNSET && it != player.currentMediaItemIndex } ?: return null
+        val offline = lost && !container.networkUp
+        val onDevice = if (offline) nextOnDevice(following) else null
+        val next = onDevice ?: following
+        fun MediaItem.server() = localConfiguration?.uri?.takeIf { it.scheme == "http" || it.scheme == "https" }?.authority
+        fun MediaItem.book() = mediaMetadata.extras.spokenPart()?.itemId
+        return next.takeIf {
+            PlaybackRecovery.mayMoveOn(playing = player.playWhenReady, repeatOne = player.repeatMode == Player.REPEAT_MODE_ONE,
+                sameBook = current.book() != null && current.book() == player.getMediaItemAt(following).book(), connectionLost = lost,
+                nextNeedsIt = if (offline) onDevice == null else current.server() != null && current.server() == player.getMediaItemAt(next).server())
+        }
+    }
+
+    private fun nextOnDevice(from: Int): Int? {
+        val timeline = player.currentTimeline
+        val repeat = if (player.repeatMode == Player.REPEAT_MODE_ALL) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF
+        return generateSequence(from) { index ->
+            timeline.getNextWindowIndex(index, repeat, player.shuffleModeEnabled).takeIf { it != C.INDEX_UNSET && it != player.currentMediaItemIndex }
+        }.take(timeline.windowCount).firstOrNull { playsOffline(player.getMediaItemAt(it)) }
+    }
+
+    // a file, a stream the cache holds all of, or a match with a copy on the phone
+    private fun playsOffline(item: MediaItem): Boolean = isLocalItem(container.audioCache.prepare(item)) ||
+        item.localConfiguration?.uri?.scheme in YoutubeMediaSourceFactory.SCHEMES && container.localCopy(songOf(item)) != null
 
     private fun startAudioObservers() {
         val store = container.settingsStore

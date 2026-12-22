@@ -22,6 +22,7 @@ import com.aurora.music.playback.ImpulseResponse
 import com.aurora.music.playback.LostConnection
 import com.aurora.music.playback.PcmConstants
 import com.aurora.music.playback.PcmLevelMeter
+import com.aurora.music.playback.PlaybackRecovery
 import com.aurora.music.playback.VisualizerController
 import com.aurora.music.playback.chain.ChainFormat
 import com.aurora.music.playback.chain.DspChain
@@ -760,7 +761,10 @@ class DesktopPlaybackEngine(
         val failure = PlaybackFailure(kind, cause.message ?: appString(R.string.text_the_track_could_not_be_opened_5719af))
         failed(entry, failure)
         val next = nextPlayable(queue.indexOf(entry.uid))
-        if (!playWhenReady || failures >= config.maxConsecutiveFailures || next < 0) return stopWithError(failure)
+        val book = entry.song.spokenPart?.itemId
+        val moveOn = next >= 0 && PlaybackRecovery.mayMoveOn(playWhenReady, queue.repeat == RepeatMode.ONE,
+            sameBook = book != null && queue[next].song.spokenPart?.itemId == book)
+        if (!moveOn || failures >= config.maxConsecutiveFailures) return stopWithError(failure)
         restart(next, 0, TransitionReason.SEEK)
     }
 
@@ -1391,7 +1395,7 @@ class DesktopPlaybackEngine(
         val index = queue.indexOf(entry.uid)
         var candidate = if (index < 0) -1 else queue.next(index, auto = true)
         var guard = queue.size
-        while (candidate >= 0 && queue[candidate].uid in skipped && guard-- > 0) candidate = queue.next(candidate, auto = false)
+        while (queue.repeat != RepeatMode.ONE && candidate >= 0 && queue[candidate].uid in skipped && guard-- > 0) candidate = queue.next(candidate, auto = false)
         successorKey = entry.uid
         successorVersion = queue.version
         successorSkips = skipVersion

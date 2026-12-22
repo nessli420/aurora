@@ -29,4 +29,14 @@ class PlaybackRecovery(private val maxSkips: Int = 5, private val realPlaybackMs
             else -> { skips = 0; Step.STOP }
         }
     }
+
+    companion object {
+        /**
+         * Whether another song may take the place of one that can't be played. A book stays in the file where it was left, a song
+         * on repeat would hand its repeat over, and while a server can't be reached ([connectionLost]) one that comes from there
+         * too ([nextNeedsIt]) would only fail as well.
+         */
+        fun mayMoveOn(playing: Boolean, repeatOne: Boolean, sameBook: Boolean, connectionLost: Boolean = false, nextNeedsIt: Boolean = false): Boolean =
+            playing && !repeatOne && !sameBook && !(connectionLost && nextNeedsIt)
+    }
 }

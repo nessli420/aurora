@@ -9,6 +9,9 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
+import androidx.test.platform.app.InstrumentationRegistry
+import com.aurora.music.AuroraApplication
+import com.aurora.music.model.SpokenPart
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -97,6 +100,28 @@ class LostConnectionDeviceTest {
         val until = SystemClock.elapsedRealtime() + 20_000
         while (SystemClock.elapsedRealtime() < until && !fixture.main { player.isPlaying && player.currentMediaItem?.mediaId == "next" }) SystemClock.sleep(50)
         fixture.main { assertEquals("next", player.currentMediaItem?.mediaId); assertTrue(player.isPlaying) }
+    }
+
+    // each file moved on to used to be saved as the place in the book
+    @Test fun aBookWhoseFilesAreRefusedStaysWhereItWasLeft() = serving({ MockResponse().setResponseCode(404) }) { player, url, requests ->
+        val points = (InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as AuroraApplication).container.resumePoints
+        val id = "book-${System.nanoTime()}"
+        val parts = List(4) { SpokenPart(id, it * 60_000L, 60_000, totalDurationMs = 240_000) }
+        points.recordSpoken(parts[1], 34_000)
+        fixture.main {
+            player.setMediaItems(parts.mapIndexed { i, part ->
+                MediaItem.Builder().setMediaId("$id-$i").setUri(url)
+                    .setMediaMetadata(MediaMetadata.Builder().setTitle("File $i").setExtras(Bundle().apply { putSpokenPart(part) }).build()).build()
+            }, 1, 34_000)
+            player.prepare()
+            player.play()
+        }
+        val until = SystemClock.elapsedRealtime() + 20_000
+        while (SystemClock.elapsedRealtime() < until && !fixture.main { player.playerError != null && player.playbackState == Player.STATE_IDLE }) SystemClock.sleep(50)
+        SystemClock.sleep(1_000)
+        assertTrue(requests.get() > 0)
+        fixture.main { assertNotNull(player.playerError); assertEquals(1, player.currentMediaItemIndex) }
+        assertEquals(94_000L, points.spokenPositionMs(parts[1]))
     }
 
     private fun play(player: MediaController, item: MediaItem) {

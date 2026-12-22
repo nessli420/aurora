@@ -2,6 +2,8 @@ package com.aurora.music.playback
 
 import com.aurora.music.playback.PlaybackRecovery.Step
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PlaybackRecoveryTest {
@@ -46,6 +48,26 @@ class PlaybackRecoveryTest {
         recovery.heard(200_000)
         recovery.songChanged()
         assertEquals(Step.SKIP, recovery.failed(otherSongNext = true))
+    }
+
+    private fun mayMoveOn(playing: Boolean = true, repeatOne: Boolean = false, sameBook: Boolean = false, connectionLost: Boolean = false, nextNeedsIt: Boolean = false) =
+        PlaybackRecovery.mayMoveOn(playing, repeatOne, sameBook, connectionLost, nextNeedsIt)
+
+    @Test fun aBookStaysInTheFileItWasLeftInAndAnotherEpisodeMayFollow() {
+        assertFalse(mayMoveOn(sameBook = true))
+        assertTrue(mayMoveOn(sameBook = false))
+        assertEquals(Step.STOP, PlaybackRecovery().failed(otherSongNext = mayMoveOn(sameBook = true)))
+    }
+
+    @Test fun aPausedQueueAndASongOnRepeatStayWhereTheyAre() {
+        assertFalse(mayMoveOn(playing = false))
+        assertFalse(mayMoveOn(repeatOne = true))
+    }
+
+    @Test fun whileAServerIsAwayOnlyASongFromSomewhereElseMayFollow() {
+        assertFalse(mayMoveOn(connectionLost = true, nextNeedsIt = true))
+        assertTrue("it is on the phone", mayMoveOn(connectionLost = true, nextNeedsIt = false))
+        assertTrue("only this song is broken", mayMoveOn(connectionLost = false, nextNeedsIt = true))
     }
 
     @Test fun pressingPlayAfterAStopTriesTheWholeCapAgain() {
