@@ -61,6 +61,7 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.awt.Dimension
 import java.awt.Frame
@@ -143,10 +144,15 @@ fun main() {
         val glassLook by settings.glassLook.collectAsState(GlassLook())
         val trayAvailable = remember { runCatching { SystemTray.isSupported() }.getOrDefault(false) }
         val icon = if (HostPlatform.isWindows) painterResource("aurora-paper.svg") else rememberVectorPainter(AuroraLogo)
-        var systemAccent by remember { mutableStateOf(SystemAccent.current()?.let { Color(it) }) }
+        // linux asks the desktop portal, which can take its time and must not hold back the window
+        var systemAccent by remember { mutableStateOf(if (HostPlatform.isLinux) null else SystemAccent.current()?.let { Color(it) }) }
         DisposableEffect(Unit) {
             val watch = SystemAccent.listen { systemAccent = Color(it) }
             onDispose { watch?.close() }
+        }
+        if (HostPlatform.isLinux) LaunchedEffect(Unit) {
+            val accent = withContext(Dispatchers.IO) { SystemAccent.current() }
+            if (accent != null && systemAccent == null) systemAccent = Color(accent)
         }
 
         fun placement(): SavedWindow? {

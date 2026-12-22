@@ -4,6 +4,8 @@ import org.freedesktop.dbus.DBusPath
 import org.freedesktop.dbus.Struct
 import org.freedesktop.dbus.annotations.Position
 import org.freedesktop.dbus.connections.impl.DBusConnection
+import org.freedesktop.dbus.errors.NoReply
+import org.freedesktop.dbus.errors.UnknownMethod
 import org.freedesktop.dbus.exceptions.DBusExecutionException
 import org.freedesktop.dbus.types.UInt32
 import org.freedesktop.dbus.types.Variant
@@ -64,6 +66,24 @@ class PortalTest {
             portal.accent = null
             assertNull(PortalAccent.read(client))
         }
+    }
+
+    private class Portal(private val refusal: DBusExecutionException, private val accent: Rgb?) : PortalSettings {
+        val asked = mutableListOf<String>()
+        override fun getObjectPath() = PATH
+        override fun ReadOne(namespace: String, key: String): Variant<*> { asked += "ReadOne"; throw refusal }
+        override fun Read(namespace: String, key: String): Variant<*> { asked += "Read"; return Variant(Variant(accent ?: throw refusal)) }
+    }
+
+    @Test fun aPortalThatDoesNotAnswerIsAskedOnlyOnce() {
+        val hanging = Portal(NoReply("No reply within specified time"), accent = null)
+        assertNull(PortalAccent.ask(hanging))
+        assertEquals(listOf("ReadOne"), hanging.asked)
+    }
+
+    @Test fun anOlderPortalIsAskedTheOldWay() {
+        val old = Portal(UnknownMethod("ReadOne"), Rgb(0.0, 0.0, 1.0))
+        assertEquals(0xFF0000FF.toInt(), PortalAccent.ask(old))
     }
 
     @Test fun anUnsetAccentIsIgnored() {

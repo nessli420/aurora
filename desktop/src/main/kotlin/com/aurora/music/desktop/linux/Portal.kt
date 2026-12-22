@@ -4,6 +4,7 @@ import com.aurora.music.R
 import com.aurora.music.localization.appString
 import org.freedesktop.dbus.Struct
 import org.freedesktop.dbus.connections.impl.DBusConnection
+import org.freedesktop.dbus.errors.NoReply
 import org.freedesktop.dbus.types.UInt32
 import org.freedesktop.dbus.types.Variant
 import kotlin.math.roundToInt
@@ -15,10 +16,16 @@ object PortalAccent {
     private const val NAMESPACE = "org.freedesktop.appearance"
     private const val KEY = "accent-color"
 
-    fun read(bus: DBusConnection? = SessionBus.connection()): Int? {
-        val settings = bus?.getRemoteObject(PORTAL_BUS, PORTAL_PATH, PortalSettings::class.java) ?: return null
+    fun read(bus: DBusConnection? = SessionBus.connection()): Int? =
+        bus?.getRemoteObject(PORTAL_BUS, PORTAL_PATH, PortalSettings::class.java)?.let { ask(it) }
+
+    internal fun ask(settings: PortalSettings): Int? {
         val value = runCatching { settings.ReadOne(NAMESPACE, KEY).value }
-            .recoverCatching { settings.Read(NAMESPACE, KEY).value.let { (it as? Variant<*>)?.value ?: it } }
+            .recoverCatching {
+                // an older portal refuses at once; one that hangs would only take its 20 seconds again
+                if (it is NoReply) throw it
+                settings.Read(NAMESPACE, KEY).value.let { (it as? Variant<*>)?.value ?: it }
+            }
             .getOrNull()
         return argb(value)
     }
