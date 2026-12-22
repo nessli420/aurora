@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="alarm_exact">"Dokładny"</string>
+    <string name="alarm_approximate">"Przybliżony"</string>
+    <string name="value_choose">"Wybierz"</string>
+    <string name="tuning_use_target">"Użyj celu"</string>
+    <string name="tuning_use_measurement">"Użyj pomiaru"</string>
+    <string name="backup_restored">"Kopia zapasowa przywrócona. Uruchom Aurora ponownie."</string>
+    <string name="backup_restored_without_impulses">"Kopia zapasowa przywrócona bez odpowiedzi impulsowych. Zaimportuj je jeszcze raz i uruchom Aurora ponownie."</string>
+</resources>

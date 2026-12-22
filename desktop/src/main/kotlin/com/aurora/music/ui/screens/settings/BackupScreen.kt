@@ -22,6 +22,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.aurora.music.data.BackupManager
+import com.aurora.music.data.RestoredBackup
 import com.aurora.music.desktop.ui.FilePickers
 import com.aurora.music.util.writeAtomically
 import kotlinx.coroutines.Dispatchers
@@ -55,7 +56,8 @@ fun BackupScreen(contentPadding: PaddingValues, backupManager: BackupManager, on
                 val result = withContext(Dispatchers.IO) { runCatching {
                     file.inputStream().use { backupManager.importArchive(it).getOrThrow() }
                 } }
-                confirm(result.getOrElse { it.message ?: appString(R.string.text_couldn_t_read_that_backup_db4478) })
+                confirm(result.fold({ appString(if (it == RestoredBackup.WHOLE) R.string.backup_restored else R.string.backup_restored_without_impulses) },
+                    { it.message ?: appString(R.string.text_couldn_t_read_that_backup_db4478) }))
             } finally { busy = false }
         }
     }

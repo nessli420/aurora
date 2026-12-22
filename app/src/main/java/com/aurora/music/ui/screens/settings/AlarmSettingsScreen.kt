@@ -170,7 +170,7 @@ fun alarmSettingsSummary(): String {
         AlarmScheduleMode.FAILED -> if (alarm.enabled) appString(R.string.text_alarm_could_not_be_scheduled_89c0e4) else appString(R.string.text_could_not_turn_off_alarm_a8caac)
         AlarmScheduleMode.EXACT, AlarmScheduleMode.INEXACT -> {
             val time = schedule.nextTriggerMs?.let { formatScheduledAlarm(context, it) } ?: appString(R.string.text_checking_time_d916f1)
-            "$time · ${if (schedule.mode == AlarmScheduleMode.EXACT) "Exact" else "Approximate"}"
+            "$time · ${appString(if (schedule.mode == AlarmScheduleMode.EXACT) R.string.alarm_exact else R.string.alarm_approximate)}"
         }
     }
 }

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="alarm_exact">"Точно"</string>
+    <string name="alarm_approximate">"Приблизительно"</string>
+    <string name="value_choose">"Выбрать"</string>
+    <string name="tuning_use_target">"Использовать цель"</string>
+    <string name="tuning_use_measurement">"Использовать измерение"</string>
+    <string name="backup_restored">"Резервная копия восстановлена. Перезапустите Aurora."</string>
+    <string name="backup_restored_without_impulses">"Резервная копия восстановлена без импульсных характеристик. Импортируйте их ещё раз и перезапустите Aurora."</string>
+</resources>

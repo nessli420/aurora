@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="alarm_exact">"Exato"</string>
+    <string name="alarm_approximate">"Aproximado"</string>
+    <string name="value_choose">"Escolher"</string>
+    <string name="tuning_use_target">"Usar alvo"</string>
+    <string name="tuning_use_measurement">"Usar medição"</string>
+    <string name="backup_restored">"Backup restaurado. Reinicie o Aurora."</string>
+    <string name="backup_restored_without_impulses">"Backup restaurado sem as respostas ao impulso. Importe-as novamente e reinicie o Aurora."</string>
+</resources>

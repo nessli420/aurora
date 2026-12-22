@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="alarm_exact">"Tam zamanlı"</string>
+    <string name="alarm_approximate">"Yaklaşık"</string>
+    <string name="value_choose">"Seç"</string>
+    <string name="tuning_use_target">"Hedefi kullan"</string>
+    <string name="tuning_use_measurement">"Ölçümü kullan"</string>
+    <string name="backup_restored">"Yedek geri yüklendi. Aurora'yı yeniden başlatın."</string>
+    <string name="backup_restored_without_impulses">"Yedek, dürtü yanıtları olmadan geri yüklendi. Onları tekrar içe aktarın ve Aurora'yı yeniden başlatın."</string>
+</resources>

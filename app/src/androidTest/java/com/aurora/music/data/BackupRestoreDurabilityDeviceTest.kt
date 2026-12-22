@@ -93,7 +93,7 @@ class BackupRestoreDurabilityDeviceTest {
         val marker = "backup_concurrent_marker" to UUID.randomUUID().toString()
         val invalid = original.copy(floats = original.floats + ("dsp_balance" to 2f))
         coroutineScope {
-            val restored = CompletableDeferred<Result<String>>()
+            val restored = CompletableDeferred<Result<RestoredBackup>>()
             synchronized(historyLock) {
                 launch(Dispatchers.IO) { restored.complete(manager.importArchive(input(invalid))) }
                 val deadline = SystemClock.elapsedRealtime() + 5_000
@@ -114,7 +114,7 @@ class BackupRestoreDurabilityDeviceTest {
         val invalid = original.copy(floats = original.floats + ("dsp_balance" to 2f))
         var added = ""
         val result = coroutineScope {
-            val restored = CompletableDeferred<Result<String>>()
+            val restored = CompletableDeferred<Result<RestoredBackup>>()
             synchronized(historyLock) {
                 launch(Dispatchers.IO) { restored.complete(manager.importArchive(input(invalid))) }
                 val deadline = SystemClock.elapsedRealtime() + 5_000

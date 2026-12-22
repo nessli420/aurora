@@ -36,6 +36,9 @@ data class AuroraBackup(
     val listeningProfiles: String? = null,
 )
 
+/** What came back from a backup. An older one can name impulse responses it doesn't contain. */
+enum class RestoredBackup { WHOLE, WITHOUT_IMPULSES }
+
 class BackupManager(
     private val settingsStore: SettingsStore,
     private val localStore: LocalStore,
@@ -70,7 +73,7 @@ class BackupManager(
         }
     }
 
-    suspend fun importArchive(input: InputStream): Result<String> = withContext(Dispatchers.IO) {
+    suspend fun importArchive(input: InputStream): Result<RestoredBackup> = withContext(Dispatchers.IO) {
         backupResult {
             val source = PushbackInputStream(input, 2)
             val signature = ByteArray(2)
@@ -99,7 +102,7 @@ class BackupManager(
                         requireNotNull(installed[key]).absolutePath to key
                     }
                     restoreValidated(resolved)
-                    "Backup restored with ${installed.size} impulse responses. Restart Aurora."
+                    RestoredBackup.WHOLE
                 }
             } else {
                 val backup = BackupArchive.readJsonStream(source)
@@ -108,8 +111,7 @@ class BackupManager(
                     ImpulseLibraryCodec.decodeLibrary(backup.prefs.strings[BackupArchive.ACTIVE_RACK_IR_KEY]).getOrThrow().isNotEmpty() ||
                     ImpulseLibraryCodec.decodeLibrary(backup.prefs.strings[ImpulseLibraryCodec.PREFERENCE_KEY]).getOrThrow().isNotEmpty()
                 restoreValidated(withoutExternalIr(backup))
-                if (hadIr) "Legacy backup restored without impulse responses. Import them again and restart Aurora."
-                else "Backup restored. Restart Aurora."
+                if (hadIr) RestoredBackup.WITHOUT_IMPULSES else RestoredBackup.WHOLE
             }
         }
     }

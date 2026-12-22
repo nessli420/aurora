@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="alarm_exact">"\u2067عین وقت پر\u2069"</string>
+    <string name="alarm_approximate">"\u2067تقریباً\u2069"</string>
+    <string name="value_choose">"\u2067منتخب کریں\u2069"</string>
+    <string name="tuning_use_target">"\u2067ٹارگٹ استعمال کریں\u2069"</string>
+    <string name="tuning_use_measurement">"\u2067پیمائش استعمال کریں\u2069"</string>
+    <string name="backup_restored">"\u2067بیک اپ بحال ہو گیا۔ Aurora دوبارہ شروع کریں۔\u2069"</string>
+    <string name="backup_restored_without_impulses">"\u2067بیک اپ امپلس رسپانسز کے بغیر بحال ہوا۔ انہیں دوبارہ امپورٹ کریں اور Aurora دوبارہ شروع کریں۔\u2069"</string>
+</resources>

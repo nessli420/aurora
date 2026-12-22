@@ -244,7 +244,7 @@ private fun RuleConditionEditor(initial: PresetRuleCondition?, input: PresetRule
 private fun RuleChoice(label: String, selected: String, options: List<Pair<String, String>>, onSelect: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        OutlinedButton(onClick = { open = true }) { Text("$label: ${options.firstOrNull { it.first == selected }?.second ?: "Choose"}", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        OutlinedButton(onClick = { open = true }) { Text("$label: ${options.firstOrNull { it.first == selected }?.second ?: appString(R.string.value_choose)}", maxLines = 1, overflow = TextOverflow.Ellipsis) }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             options.forEach { (value, title) -> DropdownMenuItem(text = { Text(title) }, onClick = { onSelect(value); open = false }) }
         }

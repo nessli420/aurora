@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.aurora.music.AuroraApplication
+import com.aurora.music.data.RestoredBackup
 import com.aurora.music.ui.components.launchOrTell
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -62,7 +63,8 @@ fun BackupScreen(contentPadding: PaddingValues, onBack: () -> Unit, confirm: (St
                 val result = withContext(Dispatchers.IO) { runCatching {
                     requireNotNull(ctx.contentResolver.openInputStream(uri)).use { container.backupManager.importArchive(it).getOrThrow() }
                 } }
-                confirm(result.getOrElse { it.message ?: appString(R.string.text_couldn_t_read_that_backup_db4478) })
+                confirm(result.fold({ appString(if (it == RestoredBackup.WHOLE) R.string.backup_restored else R.string.backup_restored_without_impulses) },
+                    { it.message ?: appString(R.string.text_couldn_t_read_that_backup_db4478) }))
             } finally { busy = false }
         }
     }

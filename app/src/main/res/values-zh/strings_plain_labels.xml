@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="alarm_exact">"精确"</string>
+    <string name="alarm_approximate">"大致"</string>
+    <string name="value_choose">"选择"</string>
+    <string name="tuning_use_target">"使用目标"</string>
+    <string name="tuning_use_measurement">"使用测量"</string>
+    <string name="backup_restored">"备份已恢复。请重启 Aurora。"</string>
+    <string name="backup_restored_without_impulses">"备份已恢复，但不含脉冲响应。请重新导入，然后重启 Aurora。"</string>
+</resources>

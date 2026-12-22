@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="alarm_exact">"\u2067دقيق\u2069"</string>
+    <string name="alarm_approximate">"\u2067تقريبي\u2069"</string>
+    <string name="value_choose">"\u2067اختر\u2069"</string>
+    <string name="tuning_use_target">"\u2067استخدام الهدف\u2069"</string>
+    <string name="tuning_use_measurement">"\u2067استخدام القياس\u2069"</string>
+    <string name="backup_restored">"\u2067تمت استعادة النسخة الاحتياطية. أعد تشغيل Aurora.\u2069"</string>
+    <string name="backup_restored_without_impulses">"\u2067تمت استعادة النسخة الاحتياطية من دون الاستجابات النبضية. استوردها مجددًا وأعد تشغيل Aurora.\u2069"</string>
+</resources>

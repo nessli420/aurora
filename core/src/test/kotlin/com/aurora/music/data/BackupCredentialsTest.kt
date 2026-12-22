@@ -37,6 +37,15 @@ class BackupCredentialsTest {
 
     @After fun clean() { scope.cancel(); directory.deleteRecursively() }
 
+    // the page puts the answer into the listener's language, so it may not be a finished sentence
+    @Test fun restoringTellsWhetherTheImpulseResponsesCameBackToo() = runBlocking {
+        fun old(prefs: PrefsBackup) = Gson().toJson(AuroraBackup(prefs = prefs)).toByteArray().inputStream()
+        assertEquals(RestoredBackup.WHOLE, manager.importArchive(archive(includeSignIns = false).inputStream()).getOrThrow())
+        assertEquals(RestoredBackup.WHOLE, manager.importArchive(old(store.exportPrefs())).getOrThrow())
+        val named = store.exportPrefs().let { it.copy(strings = it.strings + (BackupArchive.IR_PATH_KEY to "/another/phone/impulse.wav")) }
+        assertEquals(RestoredBackup.WITHOUT_IMPULSES, manager.importArchive(old(named)).getOrThrow())
+    }
+
     @Test fun exportedArchiveHasNoCredentials() = runBlocking {
         store.importPrefs(PrefsBackup(strings = secrets, ints = mapOf("ui_theme_mode" to 2)))
         val json = json(archive(includeSignIns = false))

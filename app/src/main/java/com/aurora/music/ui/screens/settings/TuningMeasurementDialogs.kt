@@ -112,7 +112,7 @@ internal fun TuningMeasurementImportDialog(slot: TuningMeasurementSlot, previous
     }, confirmButton = { TextButton(enabled = !busy && source.isNotBlank() && name.isNotBlank(), onClick = {
         val preview = parsed
         if (preview == null) parse() else onAccept(preview)
-    }) { Text(if (parsed == null) appString(R.string.text_preview_f1fbb2) else appString(R.string.text_use_5cc455, (if (slot == TuningMeasurementSlot.TARGET) "target" else "measurement"))) } },
+    }) { Text(if (parsed == null) appString(R.string.text_preview_f1fbb2) else appString(if (slot == TuningMeasurementSlot.TARGET) R.string.tuning_use_target else R.string.tuning_use_measurement)) } },
         dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text(appString(R.string.text_cancel_77dfd2)) } })
 }
 

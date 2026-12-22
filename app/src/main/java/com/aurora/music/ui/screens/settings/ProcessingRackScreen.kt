@@ -637,7 +637,9 @@ private fun RackNodeKind.label(): String = when (this) {
 private fun ProcessingRackNode.summary(): String = when (kind) {
     RackNodeKind.LEGACY_DSP -> appString(R.string.text_original_effect_order_949d7d)
     RackNodeKind.GAIN -> rackDb(audio.dspPreampDb)
-    RackNodeKind.EQ -> appString(R.string.text_parametric_bands_68b3db, (audio.dspParametric.size), (eqChannel.name.lowercase()))
+    RackNodeKind.EQ -> appString(R.string.text_parametric_bands_68b3db, audio.dspParametric.size, appString(when (eqChannel) {
+        RackEqChannel.BOTH -> R.string.text_both_1f4698; RackEqChannel.LEFT -> R.string.text_left_8ae1c3; RackEqChannel.RIGHT -> R.string.text_right_954daa
+    }))
     RackNodeKind.SATURATION -> appString(R.string.text_drive_7a34a5, ((audio.dspSaturation * 100).roundToInt()))
     RackNodeKind.STEREO -> appString(R.string.text_2f_width_52a8cc).format(audio.dspWidth)
     RackNodeKind.CROSSFEED -> "${(audio.dspCrossfeed * 100).roundToInt()}%"

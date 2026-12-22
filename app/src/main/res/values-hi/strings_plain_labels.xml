@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="alarm_exact">"सटीक"</string>
+    <string name="alarm_approximate">"लगभग"</string>
+    <string name="value_choose">"चुनें"</string>
+    <string name="tuning_use_target">"टारगेट इस्तेमाल करें"</string>
+    <string name="tuning_use_measurement">"माप इस्तेमाल करें"</string>
+    <string name="backup_restored">"बैकअप रीस्टोर हो गया। Aurora रीस्टार्ट करें।"</string>
+    <string name="backup_restored_without_impulses">"बैकअप इम्पल्स रिस्पॉन्स के बिना रीस्टोर हुआ। उन्हें फिर से इंपोर्ट करें और Aurora रीस्टार्ट करें।"</string>
+</resources>

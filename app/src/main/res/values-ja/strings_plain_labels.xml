@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="alarm_exact">"正確"</string>
+    <string name="alarm_approximate">"おおよそ"</string>
+    <string name="value_choose">"選択"</string>
+    <string name="tuning_use_target">"ターゲットを使用"</string>
+    <string name="tuning_use_measurement">"測定を使用"</string>
+    <string name="backup_restored">"バックアップを復元しました。Aurora を再起動してください。"</string>
+    <string name="backup_restored_without_impulses">"インパルス応答を除いてバックアップを復元しました。もう一度インポートしてから Aurora を再起動してください。"</string>
+</resources>

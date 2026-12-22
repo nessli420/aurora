@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="alarm_exact">"Tepat waktu"</string>
+    <string name="alarm_approximate">"Perkiraan"</string>
+    <string name="value_choose">"Pilih"</string>
+    <string name="tuning_use_target">"Gunakan target"</string>
+    <string name="tuning_use_measurement">"Gunakan pengukuran"</string>
+    <string name="backup_restored">"Cadangan dipulihkan. Mulai ulang Aurora."</string>
+    <string name="backup_restored_without_impulses">"Cadangan dipulihkan tanpa respons impulsnya. Impor lagi, lalu mulai ulang Aurora."</string>
+</resources>
