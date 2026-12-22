@@ -292,6 +292,8 @@ class PlaybackService : MediaLibraryService() {
                 if (fades.xfadeActive && (events.contains(Player.EVENT_IS_PLAYING_CHANGED) || events.contains(Player.EVENT_PLAY_WHEN_READY_CHANGED))) {
                     fades.followLive(p.isPlaying)
                 }
+                // a stopped player lets go of its file, so the deck that waits with the next song must too
+                if (events.contains(Player.EVENT_PLAYBACK_STATE_CHANGED) && p.playbackState == Player.STATE_IDLE && p.playerError == null) fades.cancel()
                 refreshEngaged()
                 if (events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION) || events.contains(Player.EVENT_MEDIA_METADATA_CHANGED) ||
                     events.contains(Player.EVENT_TIMELINE_CHANGED)
