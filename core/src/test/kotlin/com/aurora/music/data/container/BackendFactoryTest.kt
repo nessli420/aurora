@@ -17,9 +17,11 @@ import com.aurora.music.data.SoundCloudPendingLikes
 import com.aurora.music.data.SourceLocalizer
 import com.aurora.music.data.SpotifyWebBackend
 import com.aurora.music.data.SubsonicBackend
+import com.aurora.music.data.inNamespace
 import com.aurora.music.data.remote.SoundCloudBrowser
 import com.aurora.music.data.remote.SpotifyGraphql
 import com.aurora.music.data.remote.testClientInfo
+import com.aurora.music.data.toSavedTrack
 import com.aurora.music.model.Song
 import com.google.gson.JsonObject
 import kotlinx.coroutines.CoroutineScope
@@ -76,10 +78,11 @@ class BackendFactoryTest {
         eligible: (Session) -> Boolean = { true },
         platform: (Session, (Song) -> Song) -> MediaBackend? = { _, _ -> null },
         localizer: SourceLocalizer? = null,
+        localStore: LocalStore? = null,
     ): BackendFactory {
         val dir = temp.newFolder()
         val localizer = localizer ?: SourceLocalizer(localSession, DownloadManager(dir, { "file://$it" }, { null }), { false }, { emptyList() }, { false }, { _, _, _ -> null })
-        return BackendFactory(testClientInfo, store, localizer, catalog, LocalStore(dir), localSession, SoundCloudPendingLikes(), com.aurora.music.data.GuestLikes(),
+        return BackendFactory(testClientInfo, store, localizer, catalog, localStore ?: LocalStore(dir), localSession, SoundCloudPendingLikes(), com.aurora.music.data.GuestLikes(),
             http = { http.incrementAndGet(); OkHttpClient() }, maxBitrate = { 0 }, youtubeMusicLogin = { "" },
             signatureTimestamp = { signature.incrementAndGet(); { null } },
             spotifyWeb = { spotifyWeb.incrementAndGet(); graphql }, spotifyLogin = { "" },
@@ -137,6 +140,20 @@ class BackendFactoryTest {
         assertNull(noJellyfin.buildActive(jellyfin, true, emptySet(), emptyList()))
         val withoutJellyfin = noJellyfin.buildActive(subsonic, true, emptySet(), listOf(jellyfin)) as MergedBackend
         assertEquals(listOf(localSession, subsonic), withoutJellyfin.sources.map { it.session })
+    }
+
+    @Test fun songsOfAReplacedPlexSignInMoveToTheNewOneWhenTheLibraryIsBuilt() {
+        val old = Session("http://127.0.0.1:9", "Den", "", "first", ServerType.PLEX, userId = "machine")
+        val renewed = old.copy(token = "second")
+        val playlists = LocalStore(temp.newFolder())
+        val id = playlists.createPlaylist("Mine")
+        val song = Song("1", "Title", "Artist", "Album", "", 200, streamUrl = "http://127.0.0.1:9/library/parts/1/1/file.flac?X-Plex-Token=first").inNamespace(old)
+        playlists.addTracks(id, listOf(song.id), listOf(song.toSavedTrack()))
+        val backends = factory(localStore = playlists)
+        backends.buildActive(renewed, true, emptySet(), listOf(old, renewed))
+        assertEquals(listOf(song.id), playlists.playlist(id)!!.trackIds)
+        backends.buildActive(renewed, false, emptySet(), listOf(renewed))
+        assertEquals(listOf(song.copy(id = "1").inNamespace(renewed).id), playlists.playlist(id)!!.trackIds)
     }
 
     @Test fun aMergeWithoutTheDeviceKeepsOnlyAurorasPlaylistsAndNeverLooksForDeviceCopies() = runBlocking {

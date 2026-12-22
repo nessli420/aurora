@@ -420,6 +420,7 @@ class MergedBackend(
         val (i, oid) = router.unwrap(id) ?: return if (SEP in id) "" else router.primary?.coverArtUrl(id, size) ?: ""
         return sources.getOrNull(i)?.coverArtUrl(oid, size) ?: ""
     }
+    override fun refreshed(song: Song): Song = router.refreshed(song) ?: song
 
     override suspend fun createPlaylist(name: String): Boolean = router.primary?.createPlaylist(name) ?: false
     override val playlistTargets: List<PlaylistTarget> get() = sources.mapIndexedNotNull { i, source ->

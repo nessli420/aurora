@@ -384,6 +384,9 @@ class PlexBackend(
 
     override suspend fun serverLyrics(song: Song): Lyrics? = plexLyrics(client, song.id)
     override fun streamUrl(songId: String, maxBitrate: Int, lossless: Boolean): String = client.streamUrl(songId, maxBitrate, lossless)
+    // a long recording stays an original, as in its lists
+    override fun refreshed(song: Song): Song =
+        if (LongForm.skips(song.id, song.durationSec, song.genre)) song else streamedAt(song, maxBitrateProvider())
     override fun coverArtUrl(id: String, size: Int): String = client.coverArtUrl(id, size)
 
     private suspend inline fun safely(block: () -> Boolean): Boolean = try { block() }

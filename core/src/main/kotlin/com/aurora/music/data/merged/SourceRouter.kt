@@ -8,6 +8,7 @@ import com.aurora.music.data.ServerType
 import com.aurora.music.data.Session
 import com.aurora.music.data.accountKey
 import com.aurora.music.data.mergeNamespace
+import com.aurora.music.data.remote.ServerLinks
 import com.aurora.music.model.Album
 import com.aurora.music.model.Artist
 import com.aurora.music.model.Playlist
@@ -103,8 +104,11 @@ internal class SourceRouter(
     } }) }
 
     // songs another source lent a local playlist keep their ids; ones from a source no longer merged drop out
-    fun mixed(entries: List<Song>, index: Int) =
-        entries.mapNotNull { if (SEP in it.id) it.takeIf { song -> unwrap(song.id) != null } else wrap(it, index) }
+    fun mixed(entries: List<Song>, index: Int) = entries.mapNotNull { if (SEP in it.id) refreshed(it) else wrap(it, index) }
+
+    fun refreshed(song: Song): Song? = unwrap(song.id)?.let { (i, id) ->
+        if (ServerLinks.needsLogin(song.streamUrl)) sources[i].refreshed(song.copy(id = id)).copy(id = song.id) else song
+    }
 
     // A Spotify library request can include starting the web player before fetching its first page.
     fun libraryTimeout(source: MediaBackend) = if (source.session.type == ServerType.SPOTIFY || nested && isCatalogue(source)) LIKED_TIMEOUT_MS else SOURCE_TIMEOUT_MS

@@ -427,6 +427,8 @@ class SubsonicBackend(
     override fun streamUrl(songId: String, maxBitrate: Int, lossless: Boolean): String =
         c.streamUrl(songId, maxBitrate, if (lossless) "raw" else null)
 
+    override fun refreshed(song: Song): Song = streamedAt(song, maxBitrateProvider())
+
     override fun coverArtUrl(id: String, size: Int): String = c.coverArtUrl(id, size)
 }
 

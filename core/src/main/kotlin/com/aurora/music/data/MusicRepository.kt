@@ -481,7 +481,7 @@ class MusicRepository(
     private fun ownTracks(playlist: LocalPlaylist, source: MediaBackend): List<Song> {
         val prefix = ownPrefix(source) ?: return emptyList()
         val saved = playlist.foreign.orEmpty().associateBy { it.id }
-        return playlist.trackIds.orEmpty().mapNotNull { id -> saved[id]?.takeIf { id.startsWith(prefix) }?.toSong()?.let { tag(it.copy(id = id.removePrefix(prefix)), source) } }
+        return playlist.trackIds.orEmpty().mapNotNull { id -> saved[id]?.takeIf { id.startsWith(prefix) }?.toSong()?.let { tag(source.refreshed(it.copy(id = id.removePrefix(prefix))), source) } }
     }
 
     private fun savedMix(kind: String, id: String): LocalPlaylist? {

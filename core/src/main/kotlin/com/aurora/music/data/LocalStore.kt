@@ -104,6 +104,34 @@ class LocalStore(filesDir: File) {
         persist()
     }
 
+    /**
+     * A new Plex token makes another account, and songs the old one lent to a playlist would drop out along with it. They
+     * move to the account that is on the same server now. [accounts] are all of them, the last used one last.
+     */
+    fun adoptSongs(accounts: List<Session>) {
+        val plex = accounts.filter { it.type == ServerType.PLEX }.ifEmpty { return }
+        val known = accounts.map(::mergeNamespace).toSet()
+        synchronized(lock) {
+            val playlists = state.playlists.orEmpty().map { playlist ->
+                val moved = HashMap<String, SavedTrack>()
+                for (track in playlist.foreign.orEmpty()) {
+                    val id = track.id ?: continue
+                    val gone = id.substringBefore(MERGE_NAMESPACE_SEP, "").takeIf { it.isNotEmpty() && it !in known } ?: continue
+                    val heir = ServerLinks.accountsFor(track.streamUrl.orEmpty(), plex).lastOrNull() ?: continue
+                    fun own(id: String?) = id.orEmpty().removePrefix("$gone$MERGE_NAMESPACE_SEP")
+                    fun renamed(id: String?) = own(id).let { if (it.isEmpty()) it else "${mergeNamespace(heir)}$MERGE_NAMESPACE_SEP$it" }
+                    moved[id] = track.copy(id = renamed(id), albumId = renamed(track.albumId), artistId = renamed(track.artistId),
+                        playbackSource = PlaybackSourceIdentity.fromSession(heir, own(track.albumId)))
+                }
+                if (moved.isEmpty()) playlist else playlist.copy(trackIds = playlist.trackIds.orEmpty().map { moved[it]?.id ?: it }.distinct(),
+                    foreign = playlist.foreign.orEmpty().map { moved[it.id] ?: it }.distinctBy { it.id })
+            }
+            if (playlists == state.playlists.orEmpty()) return
+            state = state.copy(playlists = playlists)
+            persist()
+        }
+    }
+
     fun exportJson(): String = gson.toJson(state)
     fun importJson(json: String) = synchronized(lock) {
         runCatching { gson.fromJson(json, object : TypeToken<LocalState>() {}.type) as? LocalState }.getOrNull()?.let {

@@ -397,5 +397,7 @@ class JellyfinBackend(
     override fun streamUrl(songId: String, maxBitrate: Int, lossless: Boolean): String =
         client.streamUrl(songId, maxBitrate, lossless)
 
+    override fun refreshed(song: Song): Song = streamedAt(song, maxBitrateProvider())
+
     override fun coverArtUrl(id: String, size: Int): String = client.coverArtUrl(id, size)
 }

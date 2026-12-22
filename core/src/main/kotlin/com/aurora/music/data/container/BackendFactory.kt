@@ -107,6 +107,7 @@ class BackendFactory(
 
     fun buildActive(session: Session, unified: Boolean, mergeKeys: Set<String>, saved: List<Session>, withLocal: Boolean = true): MediaBackend? {
         if (!eligible(session)) return null
+        if (saved.isNotEmpty()) localStore.adoptSongs(saved + session)
         if (!unified || !session.type.supportsMergedLibrary) return build(session).also { localizer.deviceLibrary = true }
         return localizer.mergedBackend(session, mergeKeys, saved, { files -> LocalBackend(if (files) localLibrary else NoDeviceFiles, localStore, localSession) },
             eligible = eligible, build = ::build, withDevice = withLocal)

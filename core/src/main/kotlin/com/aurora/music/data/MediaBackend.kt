@@ -1,5 +1,6 @@
 package com.aurora.music.data
 
+import com.aurora.music.data.remote.ServerLinks
 import com.aurora.music.model.Album
 import com.aurora.music.model.Artist
 import com.aurora.music.model.Playlist
@@ -234,6 +235,16 @@ interface MediaBackend {
     }
 
     fun coverArtUrl(id: String, size: Int = 600): String
+
+    /** A song saved long ago, at the address this source gives it today: its quality follows the setting. */
+    fun refreshed(song: Song): Song = song
+}
+
+// a station or a file keeps its own address, and plex knows the one of an original only once it has listed the song
+internal fun MediaBackend.streamedAt(song: Song, bitrate: Int): Song {
+    if (!ServerLinks.needsLogin(song.streamUrl)) return song
+    val link = runCatching { streamUrl(song.id, bitrate, bitrate <= 0 || song.bitrateKbps in 1..bitrate) }.getOrDefault("")
+    return if (link.isBlank()) song else song.copy(streamUrl = link)
 }
 
 // one home shelf; a failure leaves it empty and its siblings running
