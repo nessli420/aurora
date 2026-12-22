@@ -711,7 +711,10 @@ private fun Modifier.lyricsEdgeFade() = graphicsLayer { compositingStrategy = Co
 private fun LyricsTransport(state: PlayerUiState, source: String?, onTogglePlay: () -> Unit,
     onPrevious: () -> Unit, onNext: () -> Unit, onSeek: (Float) -> Unit,
     enabled: Boolean, onSeeking: (Boolean) -> Unit) {
-    var seeking by remember(state.current.id) { mutableStateOf<Float?>(null) }
+    // with the song it began in: the next one neither follows a drag nor seeks when it ends
+    val song = state.current.id
+    var drag by remember { mutableStateOf<Pair<String, Float>?>(null) }
+    val seeking = drag?.takeIf { it.first == song }?.second
     val reportSeeking by rememberUpdatedState(onSeeking)
     LaunchedEffect(seeking != null) { reportSeeking(seeking != null) }
     DisposableEffect(Unit) { onDispose { reportSeeking(false) } }
@@ -719,9 +722,9 @@ private fun LyricsTransport(state: PlayerUiState, source: String?, onTogglePlay:
     val progress = seeking ?: if (state.durationSec > 0) positionSec / state.durationSec else 0f
     Column(Modifier.fillMaxWidth().padding(horizontal = 28.dp).padding(bottom = 12.dp)) {
         if (state.durationSec > 0) {
-            Slider(value = progress.coerceIn(0f, 1f), onValueChange = { seeking = it },
+            Slider(value = progress.coerceIn(0f, 1f), onValueChange = { drag = (drag?.first ?: song) to it },
                 enabled = enabled,
-                onValueChangeFinished = { seeking?.let(onSeek); seeking = null },
+                onValueChangeFinished = { drag?.takeIf { it.first == song }?.let { onSeek(it.second) }; drag = null },
                 thumb = { Box(Modifier.size(width = 3.dp, height = 16.dp).background(Color.White, CircleShape)) },
                 track = { slider ->
                     Box(Modifier.fillMaxWidth().height(3.dp).paperClip(CircleShape).background(Color.White.copy(alpha = .2f))) {

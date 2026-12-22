@@ -212,8 +212,10 @@ private fun DockSeek(state: PlayerUiState, onSeek: (Float) -> Unit, showTimes: B
     val seekTarget = tint.takeOrElse { com.aurora.music.ui.theme.LocalContextAccent.current.color ?: colors.primary }
     val seekBrush = com.aurora.music.ui.theme.rememberColorSweep(seekTarget)
     val thumbColor by animateColorAsState(seekTarget, androidx.compose.animation.core.tween(750), label = "dockThumb")
-    var dragging by remember(state.current.id) { mutableStateOf<Float?>(null) }
-    var pending by remember(state.current.id) { mutableStateOf<Float?>(null) }
+    // with the song it began in: the next one neither follows a drag nor seeks when it ends
+    val song = state.current.id
+    var drag by remember { mutableStateOf<Pair<String, Float>?>(null) }
+    var pending by remember(song) { mutableStateOf<Float?>(null) }
     val progress = state.progressAt(LocalPlaybackPosition.current.value)
     LaunchedEffect(progress) {
         pending?.let { if (abs(progress - it) <= 0.02f) pending = null }
@@ -221,14 +223,14 @@ private fun DockSeek(state: PlayerUiState, onSeek: (Float) -> Unit, showTimes: B
     LaunchedEffect(pending) {
         if (pending != null) { delay(1500); pending = null }
     }
-    val value = dragging ?: pending ?: progress
+    val value = drag?.takeIf { it.first == song }?.second ?: pending ?: progress
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         if (showTimes) Text(formatTime((value * duration).toInt()), style = MaterialTheme.typography.labelSmall,
             color = colors.onSurfaceVariant, modifier = Modifier.widthIn(min = 40.dp))
         Slider(
             value = value.coerceIn(0f, 1f),
-            onValueChange = { dragging = it },
-            onValueChangeFinished = { dragging?.let { onSeek(it); pending = it }; dragging = null },
+            onValueChange = { drag = (drag?.first ?: song) to it },
+            onValueChangeFinished = { drag?.takeIf { it.first == song }?.let { (_, to) -> onSeek(to); pending = to }; drag = null },
             modifier = Modifier.weight(1f).height(24.dp).semantics { contentDescription = appString(R.string.tablet_seek) },
             colors = SliderDefaults.colors(thumbColor = colors.primary, activeTrackColor = colors.primary),
             thumb = { Box(Modifier.size(12.dp).paperClip(CircleShape).background(thumbColor)) },

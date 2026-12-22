@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -18,6 +19,8 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertRangeInfoEquals
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -29,6 +32,7 @@ import androidx.compose.ui.test.runSkikoComposeUiTest
 import com.aurora.music.R
 import com.aurora.music.data.SeekStyle
 import com.aurora.music.localization.appString
+import com.aurora.music.ui.components.DockSeek
 import com.aurora.music.ui.components.Waveform
 import com.aurora.music.ui.components.formatTime
 import com.aurora.music.ui.playing.SeekThumb
@@ -50,9 +54,10 @@ class SeekSliderTest {
     private fun Bar(style: Int) = SeekBar(progress = position / 240f, positionSec = position, durationSec = 240, isLive = false,
         accent = Color.Red, seed = track, seekStyle = style, waveBars = 60, onSeek = { seeks += it })
 
+    // the player around the bar takes clicks too
     private fun bar(style: Int = SeekStyle.BAR, test: ComposeUiTest.() -> Unit) = runSkikoComposeUiTest(size = Size(400f, 140f)) {
         mainClock.autoAdvance = false
-        setContent { Bar(style) }
+        setContent { Box(Modifier.clickable {}) { Bar(style) } }
         mainClock.advanceTimeByFrame()
         test()
     }
@@ -97,9 +102,47 @@ class SeekSliderTest {
         runOnIdle { track = 2; position = 0 }
         mainClock.advanceTimeBy(32)
         onNodeWithText("0:00").assertExists()
+        onNodeWithContentDescription(label).performMouseInput { moveTo(Offset(width * 0.9f, center.y)) }
+        mainClock.advanceTimeBy(32)
+        onNodeWithText("0:00").assertExists()
         onNodeWithContentDescription(label).performMouseInput { release() }
         mainClock.advanceTimeBy(32)
         assertEquals(emptyList<Float>(), seeks)
+        // the next drag is for the song that plays now
+        drag(0.5f, 0.6f)
+        onNodeWithContentDescription(label).performMouseInput { release() }
+        mainClock.advanceTimeBy(32)
+        assertEquals(0.6f, seeks.single(), 0.02f)
+    }
+
+    @Test fun theNextSongEndsADragOnTheDockToo() {
+        var state by mutableStateOf(PlayerFixtures.playing)
+        runSkikoComposeUiTest(size = Size(400f, 60f)) {
+            mainClock.autoAdvance = false
+            setContent { DockSeek(state, { seeks += it }, showTimes = false) }
+            mainClock.advanceTimeByFrame()
+            drag(0.5f, 0.8f)
+            mainClock.advanceTimeBy(32)
+            runOnIdle { state = state.copy(current = state.queue[2], positionSec = 0f) }
+            mainClock.advanceTimeBy(32)
+            onNodeWithContentDescription(label).assertRangeInfoEquals(ProgressBarRangeInfo(0f, 0f..1f))
+            onNodeWithContentDescription(label).performMouseInput { moveTo(Offset(width * 0.9f, center.y)); release() }
+            mainClock.advanceTimeBy(32)
+            assertEquals(emptyList<Float>(), seeks)
+            drag(0.5f, 0.6f)
+            onNodeWithContentDescription(label).performMouseInput { release() }
+            mainClock.advanceTimeBy(32)
+            assertEquals(0.6f, seeks.single(), 0.02f)
+        }
+    }
+
+    @Test fun theBarStaysFocusedWhenTheNextSongStarts() = bar {
+        onNodeWithContentDescription(label).performSemanticsAction(SemanticsActions.RequestFocus)
+        mainClock.advanceTimeBy(32)
+        onNodeWithContentDescription(label).assertIsFocused()
+        runOnIdle { track = 2; position = 0 }
+        mainClock.advanceTimeBy(32)
+        onNodeWithContentDescription(label).assertIsFocused()
     }
 
     @Test fun aScreenReaderHearsThePlaceAndCanMoveItInBothStyles() {
@@ -108,6 +151,8 @@ class SeekSliderTest {
             position = 60
             bar(style) {
                 val bar = onNodeWithContentDescription(label)
+                // a control of its own, not a part of the player
+                bar.assertHasNoClickAction()
                 bar.assertRangeInfoEquals(ProgressBarRangeInfo(0.25f, 0f..1f))
                 bar.performSemanticsAction(SemanticsActions.SetProgress) { it(0.5f) }
                 mainClock.advanceTimeBy(32)

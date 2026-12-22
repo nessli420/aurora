@@ -8,7 +8,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -72,19 +71,17 @@ internal fun SeekSlider(
     colors: SliderColors = SliderDefaults.colors(),
     onDragging: (Boolean) -> Unit = {},
 ) {
-    // the next song ends a drag, and neither that nor letting go seeks in it
-    val now by rememberUpdatedState(thumb)
-    key(thumb) {
-        val report by rememberUpdatedState(onDragging)
-        LaunchedEffect(thumb.dragging) { report(thumb.dragging) }
-        DisposableEffect(Unit) { onDispose { thumb.cancel(); report(false) } }
-        Slider(
-            value = (thumb.held ?: progress).coerceIn(0f, 1f),
-            onValueChange = thumb::drag,
-            modifier = modifier.semantics { contentDescription = label },
-            enabled = enabled,
-            onValueChangeFinished = { if (now === thumb) thumb.drop(progress)?.let(onSeek) },
-            colors = colors,
-        )
-    }
+    // the next song has a thumb of its own, which neither follows a drag that began before it nor seeks when that ends
+    var grabbed by remember { mutableStateOf<SeekThumb?>(null) }
+    val report by rememberUpdatedState(onDragging)
+    LaunchedEffect(thumb, thumb.dragging) { report(thumb.dragging) }
+    DisposableEffect(thumb) { onDispose { thumb.cancel(); report(false) } }
+    Slider(
+        value = (thumb.held ?: progress).coerceIn(0f, 1f),
+        onValueChange = { to -> (grabbed ?: thumb.also { grabbed = it }).drag(to) },
+        modifier = modifier.semantics { contentDescription = label },
+        enabled = enabled,
+        onValueChangeFinished = { if (grabbed === thumb) thumb.drop(progress)?.let(onSeek); grabbed = null },
+        colors = colors,
+    )
 }
