@@ -1,6 +1,7 @@
 package com.aurora.music.playback.network.endpoint
 
 import com.aurora.music.data.DownloadManager
+import com.aurora.music.data.DownloadedSong
 import com.aurora.music.data.MediaBackend
 import com.aurora.music.data.MergedBackend
 import com.aurora.music.data.MusicRepository
@@ -10,12 +11,14 @@ import com.aurora.music.data.ServerType
 import com.aurora.music.data.Session
 import com.aurora.music.data.mergeNamespace
 import com.aurora.music.model.Song
+import com.google.gson.Gson
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.File
 import java.lang.reflect.Proxy
 
 /** A queue from a device whose library is put together in another way. */
@@ -25,6 +28,7 @@ class ConnectSongsTest {
     private class Server(val name: String, vararg val held: Pair<String, String>, address: String = name) : MediaBackend by (Proxy.newProxyInstance(
         MediaBackend::class.java.classLoader, arrayOf(MediaBackend::class.java)) { _, method, _ -> throw UnsupportedOperationException(method.name) } as MediaBackend) {
         override val session = Session("https://$address.invalid", name, "salt", "token", ServerType.SUBSONIC, "user-$name")
+        override val supportsOfflineBrowsing = false
         val asked = java.util.concurrent.CopyOnWriteArrayList<String>()
         override fun libraryView(view: String) = this
         override fun distinct(results: SearchResults) = results
@@ -61,6 +65,27 @@ class ConnectSongsTest {
         val away = Server("home", *home.held, address = "home-away")
         assertEquals(listOf("1" to "One") to 0, play(away, both.take(1), 0))
         assertEquals(listOf(at(away, "1") to "One") to 0, play(merged(other, away), both.take(1), 0))
+    }
+
+    @Test fun aListThatIsOnlyPartlyHereIsStillFound() {
+        val held = (30..59).map { "$it" to "Song $it" }
+        val later = Server("later", *held.toTypedArray())
+        val all = (0..59).map { track("$it", "Song $it") }
+        assertEquals(held.map { (id, title) -> at(later, id) to title }, play(merged(other, later), all, 0).first)
+    }
+
+    @Test fun withoutTheServersEveryDownloadCounts() {
+        val away = Server("away")
+        val dir = folder.newFolder()
+        val saved = listOf(at(away, "1") to "One", at(home, "2") to "Two", "3" to "Three")
+        File(dir, "index.json").writeText(Gson().toJson(saved.mapIndexed { i, (id, title) ->
+            DownloadedSong(id, title, "Artist", "", "", "", 200, File(dir, "$i.audio").apply { writeText("x") }.path, "")
+        }))
+        val repository = MusicRepository({ home }, DownloadManager(dir, { it }, { null }), offlineProvider = { true })
+        fun found(vararg tracks: ConnectTrack) = runBlocking { repository.resolveConnectTracks(tracks.toList(), 0).songs.map { it.id } }
+        // one of a server that has no part in this library, the others from before and after the sources were merged
+        assertEquals(saved.map { it.first }, found(track(at(away, "1"), "1. one.mp3"), track("2", "Two"), track(at(home, "3"), "Three")))
+        assertEquals("another song under the same id", emptyList<String>(), found(track(at(other, "1"), "Another")))
     }
 
     @Test fun librariesArrangedTheSameWayAskOnlyOnce() {

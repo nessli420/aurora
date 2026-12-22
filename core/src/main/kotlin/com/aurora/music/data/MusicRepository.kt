@@ -782,6 +782,7 @@ class MusicRepository(
     /**
      * Songs as another device knows them, looked up here; null for one that isn't. One library can be merged and the other a single source,
      * and the same server can have another address there, so ids that name no source of this one are tried with each.
+     * Without their servers all downloads count, under the id each had in the library it was saved from.
      */
     suspend fun songsFrom(elsewhere: List<Song>): List<Song?> = coroutineScope {
         val gate = Semaphore(8)
@@ -789,21 +790,33 @@ class MusicRepository(
             songs.map { song -> async { gate.withPermit { tryLoad { songFor(id(song)) }.getOrNull() } } }.awaitAll()
         // another server can have a different song under the same id
         suspend fun findIn(source: String, songs: List<Song>) = find(songs) { source + stripMergeNamespace(it.id) }
-            .mapIndexed { i, song -> song?.takeIf { it.title.equals(songs[i].title, true) || sameRecording(songs[i], it) } }
+            .mapIndexed { i, song -> song?.takeIf { isSong(it, songs[i]) } }
         val merged = backend as? MergedBackend
+        val saved = if (everyDownload) withContext(mapping) { (offlineSongs() + cachedSongs()).groupBy { stripMergeNamespace(it.id) } } else emptyMap()
+        val found = HashMap<String, Song?>()
+        elsewhere.forEach { song ->
+            val copies = saved[stripMergeNamespace(song.id)].orEmpty()
+            (copies.firstOrNull { it.id == song.id } ?: copies.firstOrNull { isSong(it, song) })?.let { found[song.id] = it }
+        }
         // what came from one source over there comes from one source here
-        val found = elsewhere.distinctBy { it.id }.groupBy { it.id.substringBefore(MERGE_NAMESPACE_SEP, "") }.values.flatMap { songs ->
+        elsewhere.filter { it.id !in found }.distinctBy { it.id }.groupBy { it.id.substringBefore(MERGE_NAMESPACE_SEP, "") }.values.forEach { songs ->
             val id = songs[0].id
-            songs.map { it.id }.zip(when {
+            val here = when {
                 merged?.holds(id) ?: (MERGE_NAMESPACE_SEP !in id) -> find(songs) { it.id }
                 merged == null -> findIn("", songs)
-                else -> merged.sourceViews.map { "$it$MERGE_NAMESPACE_SEP" }
-                    .firstOrNull { source -> withTimeoutOrNull(PROBE_MS) { findIn(source, songs.take(3)) }.orEmpty().any { it != null } }
-                    ?.let { findIn(it, songs) }.orEmpty()
-            })
-        }.toMap()
+                else -> {
+                    val some = songs.chunked((songs.size + 7) / 8) { it[0] }
+                    merged.sourceViews.map { "$it$MERGE_NAMESPACE_SEP" }
+                        .firstOrNull { source -> withTimeoutOrNull(PROBE_MS) { findIn(source, some) }.orEmpty().any { it != null } }
+                        ?.let { findIn(it, songs) }.orEmpty()
+                }
+            }
+            songs.zip(here) { song, own -> found[song.id] = own }
+        }
         elsewhere.map { found[it.id] }
     }
+
+    private fun isSong(found: Song, wanted: Song) = found.title.equals(wanted.title, true) || sameRecording(wanted, found)
 
     // the same recording on the active source, for a song known only by name or from a source that isn't active now
     suspend fun findOnActive(song: Song): Song? = withContext(mapping) {
