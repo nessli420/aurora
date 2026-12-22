@@ -25,8 +25,9 @@ class MixedLocalPlaylistTest {
         }
     } as LocalCatalog
 
-    private val server = Proxy.newProxyInstance(MediaBackend::class.java.classLoader, arrayOf(MediaBackend::class.java)) { _, method, _ ->
+    private val server = Proxy.newProxyInstance(MediaBackend::class.java.classLoader, arrayOf(MediaBackend::class.java)) { _, method, args ->
         when (method.name) {
+            "refreshed" -> args!![0]
             "getSession" -> Session("https://server.invalid", "Listener", "", "token", ServerType.SUBSONIC)
             "allSongs" -> listOf(serverSong)
             "playbackSourceIdentity" -> null

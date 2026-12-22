@@ -212,7 +212,7 @@ internal class PlaybackLibraryBrowser(private val context: Context, private val 
         }
     }
 
-    fun songItem(song: Song): MediaItem = MediaItem.Builder().setMediaId(song.id).setUri(song.streamUrl)
+    fun songItem(song: Song): MediaItem = MediaItem.Builder().setMediaId(song.id).setUri(repository.refreshed(song).streamUrl)
         .setMediaMetadata(songMetadata(song).setExtras(PresetContextPublisher.extras(song, repository.playbackSourceIdentity(song))).build())
         .build()
 

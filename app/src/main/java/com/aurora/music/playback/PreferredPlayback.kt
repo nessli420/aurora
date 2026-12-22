@@ -71,6 +71,8 @@ object PreferredPlayback {
         return probe(candidates.take(6 - own.size)) ?: item
     }
 
+    fun found(extras: Bundle): Boolean = extras.getString(URI) != null
+
     fun applyTo(song: Song, item: MediaItem?): Song {
         val extras = item?.mediaMetadata?.extras ?: return song
         val uri = extras.getString(URI) ?: return song

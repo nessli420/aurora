@@ -4,11 +4,14 @@ import android.net.Uri
 import android.os.Bundle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Player
 import com.aurora.music.data.MusicRepository
 import com.aurora.music.data.artwork.ArtworkUrls
+import com.aurora.music.data.PlaybackSourceIdentity
 import com.aurora.music.model.Song
 import com.aurora.music.model.SpokenPart
 import com.google.gson.Gson
+import kotlinx.coroutines.yield
 
 private val spokenJson = Gson()
 
@@ -30,6 +33,8 @@ internal fun Bundle.putRadioNowPlaying(now: com.aurora.music.data.RadioNowPlayin
 fun MediaMetadata.queuedTitle(): String = extras?.getString(RADIO_STATION) ?: title?.toString().orEmpty()
 fun MediaMetadata.queuedArtist(): String = extras?.getString(RADIO_TAGS) ?: artist?.toString().orEmpty()
 private const val SPOKEN_PART = "aurora.spokenPart"
+// enough for most queues at once, and short enough not to hold up the screen
+private const val REFRESH_BATCH = 120
 
 internal fun Bundle.putSpokenPart(part: SpokenPart) = putString(SPOKEN_PART, spokenJson.toJson(part))
 
@@ -48,7 +53,7 @@ fun MediaMetadata.cover(): String = ArtworkUrls.original(artworkUri?.toString().
 
 fun songMediaItem(song: Song, repository: MusicRepository): MediaItem = MediaItem.Builder()
     .setMediaId(song.id)
-    .setUri(song.streamUrl)
+    .setUri(repository.refreshed(song).streamUrl)
     .setMediaMetadata(
         MediaMetadata.Builder()
             .setTitle(song.title)
@@ -59,3 +64,35 @@ fun songMediaItem(song: Song, repository: MusicRepository): MediaItem = MediaIte
             .build()
     )
     .build()
+
+/** The item at the address its song streams from today, or the very same item. */
+fun MediaItem.refreshed(repository: MusicRepository): MediaItem {
+    val address = localConfiguration?.uri?.toString() ?: return this
+    val extras = mediaMetadata.extras ?: return this
+    // one that found a better copy looks for it again each time it opens
+    if (PreferredPlayback.found(extras)) return this
+    val song = Song(extras.getString("aurora.songId") ?: mediaId, "", "", "", "", extras.getInt("aurora.durationSec"), streamUrl = address,
+        bitrateKbps = extras.getInt("aurora.bitrate"), genre = extras.getStringArrayList("aurora.rules.genres")?.firstOrNull().orEmpty(),
+        playbackSource = extras.getString("aurora.rules.provider")?.let { PlaybackSourceIdentity(it) })
+    val today = repository.refreshed(song).streamUrl
+    return if (today == address) this else buildUpon().setUri(today).build()
+}
+
+/** Gives the songs around the playing one the address they stream from today; that one keeps playing as it is. */
+suspend fun refreshQueue(repository: MusicRepository, player: () -> Player) {
+    var from = 0
+    while (from < player().mediaItemCount) {
+        val queue = player()
+        val current = queue.currentMediaItemIndex
+        if (from == current) { from++; continue }
+        val end = minOf(from + REFRESH_BATCH, if (from < current) current else queue.mediaItemCount)
+        val items = (from until end).map(queue::getMediaItemAt)
+        val today = items.map { it.refreshed(repository) }
+        val changed = items.indices.filter { today[it] !== items[it] }
+        if (changed.isNotEmpty()) {
+            queue.replaceMediaItems(from + changed.first(), from + changed.last() + 1, today.subList(changed.first(), changed.last() + 1))
+            yield()
+        }
+        from = end
+    }
+}

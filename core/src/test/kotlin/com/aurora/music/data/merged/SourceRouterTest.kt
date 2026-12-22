@@ -29,6 +29,7 @@ class SourceRouterTest {
                 "hashCode" -> System.identityHashCode(proxy)
                 "getSession" -> session
                 "playbackSourceIdentity" -> PlaybackSourceIdentity.fromSession(session, (args!![0] as Song).albumId)
+                "refreshed" -> args!![0]
                 else -> error("Unexpected ${method.name}")
             }
         } as MediaBackend

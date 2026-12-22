@@ -132,8 +132,10 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
         )
     }
 
-    @Volatile
-    private var maxBitrate: Int = 0
+    // the streaming quality for the connection in use, in kbps; 0 plays originals
+    private val _streamLimit = MutableStateFlow(0)
+    val streamLimit: StateFlow<Int> = _streamLimit.asStateFlow()
+    private val maxBitrate: Int get() = _streamLimit.value
 
     @Volatile
     private var downloadBitrate: Int = 0
@@ -575,6 +577,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
         localPlaybackCopy = ::localCopy,
         unsentPlaces = unsentPlaces,
         serversLeftOut = { sessions.serversLeftOut },
+        keptWhole = { audioCache.holds(it) },
     )
 
     private val scheduledPlaylistJob = java.util.concurrent.atomic.AtomicReference<Job?>(null)
@@ -641,7 +644,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     private fun forgetAiDjLibrary() { if (aiDjDelegate.isInitialized()) aiDj.forgetLibrary(); madeForYou.invalidate() }
 
     private fun recomputeBitrate() {
-        maxBitrate = if (onWifi) {
+        _streamLimit.value = if (onWifi) {
             streamWifi
         } else {
             if (dataSaver) (if (streamCellular == 0) DATA_SAVER_KBPS else minOf(streamCellular, DATA_SAVER_KBPS)) else streamCellular

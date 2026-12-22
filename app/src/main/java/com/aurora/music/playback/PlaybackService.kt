@@ -37,6 +37,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
@@ -425,6 +426,10 @@ class PlaybackService : MediaLibraryService() {
         }
         scope.launch {
             container.preferredAudioDeviceId.collect { id -> applyPreferredDevice(id) }
+        }
+        scope.launch {
+            // wi-fi and mobile data can take turns for a moment
+            container.streamLimit.drop(1).collectLatest { delay(2_000); refreshQueue(container.repository) { player } }
         }
         scope.launch {
             container.settingsStore.musicHapticsPrefs.collect { musicHaptics.setPrefs(it) }
@@ -972,7 +977,7 @@ class PlaybackService : MediaLibraryService() {
             attach(player, items.size)
             shuffleQueue.originalOrder = shuffleOrder
             player.repeatMode = repeat
-            if (items.isNotEmpty()) { player.setMediaItems(items, index.coerceAtMost(items.lastIndex), position); player.prepare() }
+            if (items.isNotEmpty()) { player.setMediaItems(items.map { it.refreshed(container.repository) }, index.coerceAtMost(items.lastIndex), position); player.prepare() }
             else player.clearMediaItems()
             player.playWhenReady = false
             container.networkOutput.update { it.copy(receiverName = null, receiverKind = null, preparing = false, detail = "", error = null) }

@@ -142,6 +142,8 @@ class MusicRepository(
     private val unsentPlaces: UnsentPlaces? = null,
     // offline mode while the device's own library leads: its files stay, and of the servers merged into it only what was downloaded
     private val serversLeftOut: () -> Boolean = { false },
+    // whether all of a song is kept under the address it has, so it plays without a connection
+    private val keptWhole: (Song) -> Boolean = { false },
 ) {
     private val backend: MediaBackend? get() = backendProvider()
     private val offline: Boolean get() = offlineProvider() && backend?.supportsOfflineBrowsing != true
@@ -175,6 +177,24 @@ class MusicRepository(
         }
         return PlaybackSourceIdentity(source = source)
     }
+
+    /** [song] at the address it streams from today: one that was listed, queued or saved earlier still has the quality chosen then. */
+    fun refreshed(song: Song): Song {
+        val source = backend ?: return song
+        // a queue outlives its account and the merged library it came from
+        if (MERGE_NAMESPACE_SEP in song.id && source !is MergedBackend) return song
+        val identity = playbackSourceIdentity(song)
+        if (identity?.providerId != null && identity.providerId != source.playbackSourceIdentity(song.copy(playbackSource = null, streamUrl = ""))?.providerId) return song
+        val today = source.refreshed(song)
+        if (today.streamUrl == song.streamUrl) return song
+        // a copy that needs no data stays, unless a better one can be fetched
+        val best = everyDownload || qualityAt(song.streamUrl) >= qualityAt(today.streamUrl)
+        return if (best && keptWhole(song.copy(playbackSource = identity))) song else today
+    }
+
+    // the bitrate a server converts to at this address; nothing beats an original
+    private fun qualityAt(address: String): Int =
+        if ("format=raw" in address) Int.MAX_VALUE else CONVERTED.find(address)?.groupValues?.get(1)?.toIntOrNull() ?: Int.MAX_VALUE
 
     private fun artwork(song: Song): Song = song.copy(artworkUrl = coverUrl(song.artworkUrl, song.artist, song.album, song.title, song.durationSec))
     private fun artwork(album: Album): Album = album.copy(artworkUrl = coverUrl(album.artworkUrl, album.artist, album.title, "", 0))
@@ -1163,5 +1183,6 @@ class MusicRepository(
         const val PING_MS = 8_000L
         const val PAGE_TRIES = 3
         const val PAGE_RETRY_MS = 1_000L
+        val CONVERTED = Regex("[?&](?:maxBitRate|MaxStreamingBitrate|musicBitrate)=([0-9]+)")
     }
 }

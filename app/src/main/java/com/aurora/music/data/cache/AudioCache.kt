@@ -99,6 +99,12 @@ class AudioCache(context: Context, private val settings: SettingsStore?,
         return item.buildUpon().setCustomCacheKey(key).apply { if (cached != null) setUri(cached.streamUrl) }.build()
     }
 
+    /** Whether all of the song is here under the address it has, so it plays without a connection. */
+    fun holds(song: Song): Boolean {
+        val url = "$SCHEME://${keyFor(song.streamUrl, song.playbackSource?.providerId.orEmpty())}"
+        return mutableSongs.value.any { it.streamUrl == url }
+    }
+
     fun factory(upstream: DataSource.Factory): DataSource.Factory = DataSource.Factory {
         object : DataSource {
             private var source: DataSource? = null

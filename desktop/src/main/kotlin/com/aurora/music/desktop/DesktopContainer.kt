@@ -212,7 +212,9 @@ class DesktopContainer(
 
     val pinnedPlayback: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
-    val streamResolver = com.aurora.music.desktop.audio.StreamResolver { song ->
+    val streamResolver = com.aurora.music.desktop.audio.StreamResolver { queued ->
+        // a queue from another day still has the quality chosen then
+        val song = repository.refreshed(queued)
         (if (song.id in pinnedPlayback) null else localCopy(song))?.let { com.aurora.music.desktop.audio.StreamResolver.Default.resolve(it) }
             ?: audioCache.resolve(song) { resolveUpstream(song) }
     }

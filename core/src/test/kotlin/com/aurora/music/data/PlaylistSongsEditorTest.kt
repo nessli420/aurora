@@ -23,6 +23,7 @@ class PlaylistSongsEditorTest {
                 "getSession" -> Session(host, "Listener", "", "token", ServerType.SUBSONIC)
                 "allSongs" -> library
                 "playbackSourceIdentity" -> null
+                "refreshed" -> args!![0]
                 "getAcceptsForeignTracks" -> false
                 "playlistAccepts" -> true
                 "playlistEntries" -> null
