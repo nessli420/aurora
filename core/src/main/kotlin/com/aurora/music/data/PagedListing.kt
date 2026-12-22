@@ -23,12 +23,14 @@ internal class PagedListing<T : Any>(private val key: (T) -> Any, private val ne
 
     val started: Long = System.nanoTime()
     val idleMs: Long get() = (System.nanoTime() - lastRead) / 1_000_000
+    // all there is so far, which can be more than was asked for
+    val read: List<T> get() = items
 
     // callers take turns page by page, so whoever needs only the start doesn't wait for the whole list
     suspend fun upTo(count: Int): List<T> {
         while (items.size < count && !ended) lock.withLock {
             if (items.size < count && !ended) {
-                val page = page()
+                val page = twice(next)
                 items = items + page.items.filter { keys.add(key(it)) }
                 lastRead = System.nanoTime()
                 ended = page.last
@@ -39,15 +41,13 @@ internal class PagedListing<T : Any>(private val key: (T) -> Any, private val ne
 
     // whether part goes to the end of the list; only then is something it lacks not on the list
     fun isWhole(part: List<T>): Boolean = ended && part.size == items.size
+}
 
-    // a refusal has a type of its own and won't be any different a second later
-    private suspend fun page(): Page<T> = try { next() } catch (e: IOException) {
-        if (e.javaClass != IOException::class.java) throw e
-        delay(RETRY_MS)
-        next()
-    }
-
-    private companion object { const val RETRY_MS = 1_000L }
+// a connection that was lost may be back a second later. a refusal has a type of its own and won't be any different by then
+internal suspend fun <T> twice(ask: suspend () -> T): T = try { ask() } catch (e: IOException) {
+    if (e.javaClass != IOException::class.java) throw e
+    delay(1_000)
+    ask()
 }
 
 // one account's listings, each dropped a minute after its last page came so that a large library doesn't stay in memory

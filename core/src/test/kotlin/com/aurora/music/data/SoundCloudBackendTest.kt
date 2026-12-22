@@ -6,14 +6,24 @@ import com.aurora.music.playback.PlaybackReportSnapshot
 import com.aurora.music.playback.PlaybackReportTracker
 import com.google.gson.JsonParser
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.yield
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.*
 import org.junit.Test
+import java.io.IOException
 import java.util.Base64
 
 class SoundCloudBackendTest {
@@ -268,11 +278,11 @@ class SoundCloudBackendTest {
 
     // an account with this many likes, 200 to a page
     private fun likesPage(path: String, total: Int): com.google.gson.JsonElement = likesPage(path, (0 until total).toList())
-    private fun likesPage(path: String, liked: List<Int>): com.google.gson.JsonElement {
+    private fun likesPage(path: String, liked: List<Int>, bare: Set<Int> = emptySet()): com.google.gson.JsonElement {
         assertTrue(path, path.startsWith("/users/42/track_likes?limit=200"))
         val offset = path.substringAfter("&offset=", "0").toInt()
         val next = if (offset + 200 < liked.size) "\"/users/42/track_likes?limit=200&offset=${offset + 200}\"" else "null"
-        return JsonParser.parseString("""{"collection":[${liked.drop(offset).take(200).joinToString(",") { "{\"track\":{\"id\":$it,\"title\":\"Track $it\"}}" }}],"next_href":$next}""")
+        return JsonParser.parseString("""{"collection":[${liked.drop(offset).take(200).joinToString(",") { "{\"track\":${if (it in bare) stub(it) else "{\"id\":$it,\"title\":\"Track $it\"}"}}" }}],"next_href":$next}""")
     }
 
     @Test fun thousandsOfLikesAllComeBack() = runBlocking {
@@ -343,6 +353,7 @@ class SoundCloudBackendTest {
             val pending = SoundCloudPendingLikes()
             val backend = SoundCloudBackend(session, object : SoundCloudTransport {
                 override suspend fun get(path: String): com.google.gson.JsonElement {
+                    if (path == "/tracks?ids=900") return JsonParser.parseString("[]")
                     halfway?.takeIf { "offset=200" in path }?.let { it.complete(Unit); goOn.await() }
                     return likesPage(path, liked)
                 }
@@ -375,6 +386,245 @@ class SoundCloudBackendTest {
         })
         assertEquals(3, backend.starredCount())
         assertEquals(3, backend.starredSongs().size)
+    }
+
+    @Test fun pagedLikesRecoverMissingMetadataInTheOriginalOrder() = runBlocking {
+        val requested = mutableListOf<Int>()
+        val backend = SoundCloudBackend(session, SoundCloudTransport { path ->
+            if (path.startsWith("/tracks?ids=")) {
+                val ids = path.substringAfter("ids=").split(",").map(String::toInt)
+                requested += ids
+                JsonParser.parseString(ids.filter { it != 662 }.reversed().joinToString(",", "[", "]") { track(it) })
+            } else {
+                val start = path.substringAfter("offset=", "0").toInt()
+                val end = minOf(start + 200, 662)
+                val rows = (start + 1..end).map { id ->
+                    // 28 resolvable ID-only entries spread across multiple pages, plus an unavailable track.
+                    val item = if (id % 23 == 0 || id == 662) stub(id) else track(id)
+                    """{"track":$item}"""
+                }.toMutableList()
+                if (start > 0) rows.add(0, """{"track":${track(1)}}""")
+                val next = if (end < 662) "\"/users/42/track_likes?offset=$end\"" else "null"
+                JsonParser.parseString("""{"collection":[${rows.joinToString(",")}],"next_href":$next}""")
+            }
+        })
+        assertEquals(661, backend.starredCount())
+        assertEquals((1..661).map { it.toString() }, backend.starredSongs().map { it.id })
+        assertEquals((23..661 step 23).toList() + 662, requested)
+    }
+
+    @Test fun failedMetadataLookupKeepsCompleteLikesAndCanRecover() = runTest {
+        var lookups = 0
+        val backend = SoundCloudBackend(session, SoundCloudTransport { path ->
+            when (path) {
+                "/users/42/track_likes?limit=200" -> JsonParser.parseString("""{"collection":[{"track":${stub(2)}},{"track":${track(1)}}]}""")
+                "/tracks?ids=2" -> {
+                    if (++lookups <= 2) throw java.io.IOException("connection lost")
+                    JsonParser.parseString("[${track(2)}]")
+                }
+                else -> error(path)
+            }
+        })
+        assertEquals(listOf("1"), backend.starredSongs().map { it.id })
+        assertEquals(listOf("2", "1"), backend.starredSongs().map { it.id })
+    }
+
+    @Test fun missingMetadataDoesNotConfirmAnUnlike() = runBlocking {
+        val pending = SoundCloudPendingLikes()
+        pending.set("42", "track:2", PendingLike(false, sentAt = System.currentTimeMillis()))
+        val backend = SoundCloudBackend(session, SoundCloudTransport { path ->
+            JsonParser.parseString(when (path) {
+                "/users/42/track_likes?limit=200" -> """{"collection":[{"track":${stub(2)}},{"track":${track(1)}}]}"""
+                "/tracks?ids=2" -> "[]"
+                else -> error(path)
+            })
+        }, pending = pending)
+        assertEquals(listOf("1"), backend.starredSongs().map { it.id })
+        assertTrue("SoundCloud still lists track 2 as liked", "track:2" in pending.of("42"))
+    }
+
+    // soundcloud lists the [bare] likes without a title. [answer] gets the ids their songs are asked for by and says which of them it has
+    private inner class LikesWithGaps(private val liked: List<Int>, private val bare: Set<Int>, private val answer: suspend (List<Int>) -> List<Int> = { it }) : SoundCloudTransport {
+        val lookups = mutableListOf<List<Int>>()
+        override suspend fun get(path: String): com.google.gson.JsonElement {
+            if ("track_likes" in path) return likesPage(path, liked, bare)
+            if (!path.startsWith("/tracks?ids=")) return JsonParser.parseString("""{"collection":[]}""")
+            val ids = path.substringAfter("ids=").split(",").map(String::toInt)
+            lookups += ids
+            return JsonParser.parseString(answer(ids).joinToString(",", "[", "]") { track(it) })
+        }
+        override suspend fun send(method: String, path: String, body: com.google.gson.JsonObject?, form: Map<String, String>?) = JsonParser.parseString("{}")
+    }
+    private suspend fun SoundCloudBackend.likes() = starredSongs().map { it.id.toInt() }
+
+    @Test fun pagesOfLikesStayFullAndInStepWhenSomeSongsAreGone() = runBlocking {
+        val liked = (1..650).toList()
+        val soundcloud = LikesWithGaps(liked, liked.filter { it % 5 == 0 }.toSet()) { ids -> ids.filter { it % 10 != 0 } }
+        val backend = SoundCloudBackend(session, soundcloud)
+        val pages = (0 until 700 step 100).map { offset -> backend.songsPage(offset, 100).map { it.id.toInt() } }
+        assertEquals(liked.filter { it % 10 != 0 }, pages.flatten())
+        assertEquals("a short page would pass for the last one", listOf(100, 100, 100, 100, 100, 85, 0), pages.map { it.size })
+        assertEquals("each song is asked for once", liked.filter { it % 5 == 0 }, soundcloud.lookups.flatten().sorted())
+        assertTrue("${soundcloud.lookups.map { it.size }}", soundcloud.lookups.all { it.size <= 50 })
+    }
+
+    @Test fun aSongThatIsGoneIsNotAskedForAgainBeforeTheListIsReadAnew() = runBlocking {
+        val soundcloud = LikesWithGaps(listOf(1, 2, 3), setOf(2, 3)) { it - 2 }
+        val backend = SoundCloudBackend(session, soundcloud)
+        repeat(3) { assertEquals(listOf(1, 3), backend.likes()) }
+        assertEquals(2, backend.starredCount())
+        assertEquals(listOf(listOf(2, 3)), soundcloud.lookups)
+        // every change has the lists read anew
+        backend.deletePlaylist("9")
+        assertEquals(listOf(1, 3), backend.likes())
+        assertEquals("a song that was found stays known", listOf(listOf(2, 3), listOf(2)), soundcloud.lookups)
+    }
+
+    @Test fun aLookupAlsoAsksForTheBareLikesThatFollow() = runBlocking {
+        // for each song that is gone the list is read on by one more like, and here that one is gone as well
+        val gone = LikesWithGaps((1..200).toList(), (100..150).toSet()) { emptyList() }
+        assertEquals((1..99) + 151, SoundCloudBackend(session, gone).songsPage(0, 100).map { it.id.toInt() })
+        assertEquals(listOf((100..149).toList(), listOf(150)), gone.lookups)
+        // those that were found stay known, so when the list is read anew the next ones get their room
+        val found = LikesWithGaps((1..200).toList(), (100..200).toSet()) { it - 100 }
+        val backend = SoundCloudBackend(session, found)
+        repeat(2) { backend.songsPage(0, 100); backend.deletePlaylist("9") }
+        assertEquals(listOf((100..149).toList(), listOf(100) + (150..198)), found.lookups)
+        val full = LikesWithGaps((1..200).toList(), (51..200).toSet())
+        SoundCloudBackend(session, full).songsPage(0, 100)
+        assertEquals("a full request brings no other", listOf((51..100).toList()), full.lookups)
+    }
+
+    @Test fun aRefusedLookupIsNotRepeatedAndTheOthersGoOn() = runBlocking {
+        val soundcloud = LikesWithGaps((1..260).toList(), (1..260).toSet()) { ids -> if (1 in ids) throw SoundCloudRefusedException("gone", gone = true) else ids }
+        val backend = SoundCloudBackend(session, soundcloud)
+        repeat(2) { assertEquals((51..260).toList(), backend.likes()) }
+        assertEquals((1..260).toList(), soundcloud.lookups.flatten().sorted())
+    }
+
+    @Test fun aRateLimitLeavesSoundCloudAloneAndCostsOnlyTheBareLikes() = runBlocking {
+        val liked = (1..600).toList()
+        val bare = liked.filter { it % 2 == 0 }.toSet()
+        var limited = true
+        val soundcloud = LikesWithGaps(liked, bare) { ids -> if (limited) throw SoundCloudRateLimitException() else ids }
+        val backend = SoundCloudBackend(session, soundcloud)
+        assertEquals(liked - bare, backend.likes())
+        assertEquals("a few requests at a time, and none after a refusal", 4, soundcloud.lookups.size)
+        assertEquals((1..199 step 2).toList(), backend.songsPage(0, 100).map { it.id.toInt() })
+        backend.deletePlaylist("9")
+        assertEquals(liked - bare, backend.likes())
+        assertEquals("nothing is looked up while the limit lasts", 4, soundcloud.lookups.size)
+        val soon = SoundCloudBackend(session, soundcloud, listingMs = 50)
+        assertEquals(liked - bare, soon.likes())
+        limited = false
+        delay(200)
+        assertEquals(liked, soon.likes())
+    }
+
+    @Test fun readersAtTheSameTimeShareOneLookup() = runBlocking {
+        val asked = CompletableDeferred<Unit>()
+        val goOn = CompletableDeferred<Unit>()
+        val soundcloud = LikesWithGaps(listOf(1, 2), setOf(2)) { asked.complete(Unit); goOn.await(); it }
+        val backend = SoundCloudBackend(session, soundcloud)
+        val readers = listOf(async { backend.likes() }, async { backend.songsPage(0, 100).map { it.id.toInt() } }, async { backend.likes() })
+        asked.await()
+        // as far as the others get in the meantime
+        repeat(50) { yield() }
+        goOn.complete(Unit)
+        assertEquals(List(3) { listOf(1, 2) }, readers.awaitAll())
+        assertEquals(listOf(listOf(2)), soundcloud.lookups)
+    }
+
+    @Test fun aReaderOfTheFirstPageDoesNotWaitForTheSongsOfTheWholeList() = runBlocking {
+        val answers = Channel<Unit>(Channel.UNLIMITED)
+        val soundcloud = LikesWithGaps((1..1000).toList(), (1..1000).toSet()) { answers.receive(); it }
+        val backend = SoundCloudBackend(session, soundcloud)
+        val all = async { backend.likes() }
+        while (soundcloud.lookups.size < 4) yield()
+        val page = async { backend.songsPage(0, 100).map { it.id.toInt() } }
+        repeat(4) { answers.send(Unit) }
+        assertEquals((1..100).toList(), withTimeout(5000) { page.await() })
+        assertFalse(all.isCompleted)
+        repeat(16) { answers.send(Unit) }
+        assertEquals((1..1000).toList(), all.await())
+        assertEquals(20, soundcloud.lookups.size)
+    }
+
+    @Test fun aConnectionLostForAMomentCostsNoSongs() = runTest {
+        var lookups = 0
+        val soundcloud = LikesWithGaps((1..1000).toList(), (1..1000).toSet()) { ids -> if (++lookups == 6) throw IOException("connection lost") else ids }
+        assertEquals((1..1000).toList(), SoundCloudBackend(session, soundcloud).likes())
+        assertEquals(21, soundcloud.lookups.size)
+    }
+
+    @Test fun onlyTheLookupThatFailedIsTriedAgain() = runTest {
+        var down = true
+        val soundcloud = LikesWithGaps((1..120).toList(), (2..120).toSet()) { ids -> if (down && 52 in ids) throw IOException("connection lost") else ids }
+        val backend = SoundCloudBackend(session, soundcloud)
+        assertEquals((1..51) + (102..120), backend.likes())
+        down = false
+        assertEquals((1..120).toList(), backend.likes())
+        assertEquals(listOf(2, 52, 102, 52, 52), soundcloud.lookups.map { it.first() })
+    }
+
+    @Test fun aReadThatCannotLookSongsUpDoesNotKeepTrying() = runTest {
+        val soundcloud = LikesWithGaps((1..450).toList(), (2..450).toSet()) { throw IOException("connection lost") }
+        val backend = SoundCloudBackend(session, soundcloud)
+        assertEquals(listOf(1), backend.likes())
+        assertEquals("a few requests at a time, each of them twice, and none after one failed", 4 * 2, soundcloud.lookups.size)
+        assertEquals(listOf(1), backend.songsPage(0, 100).map { it.id.toInt() })
+        assertEquals("what is read on for a full page isn't looked up either", (4 + 2) * 2, soundcloud.lookups.size)
+    }
+
+    @Test fun afterThreeReadsInARowWithoutAnAnswerNoSongIsLookedUpForAWhile() = runTest {
+        var read = 0
+        // the third read gets one of its two answers, and the count starts again
+        val soundcloud = LikesWithGaps((1..60).toList(), (2..60).toSet()) { ids -> if (read == 3 && 2 in ids) ids else throw IOException("unavailable") }
+        val backend = SoundCloudBackend(session, soundcloud)
+        val lookups = (1..8).map { read = it; backend.likes(); soundcloud.lookups.size }
+        assertEquals(listOf(4, 8, 11, 13, 15, 17, 17, 17), lookups)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test fun aLookupThatHangsHoldsBackTheKnownSongsOnceAndNotForLong() = runTest {
+        // one more like, which soundcloud took but doesn't list yet, needs its song looked up as well
+        val pending = SoundCloudPendingLikes().apply { set("42", "track:9", PendingLike(true, sentAt = System.currentTimeMillis())) }
+        val soundcloud = LikesWithGaps(listOf(1, 2), setOf(2)) { awaitCancellation() }
+        val backend = SoundCloudBackend(session, soundcloud, pending = pending)
+        assertEquals(listOf(1), backend.likes())
+        assertTrue("$currentTime", currentTime in 1..10_000)
+        val waited = currentTime
+        assertEquals(listOf(1), backend.likes())
+        assertEquals("the next read doesn't wait for it again", waited, currentTime)
+        assertEquals(1, soundcloud.lookups.size)
+    }
+
+    @Test fun aReadThatIsCancelledLeavesTheLookupToTheNext() = runBlocking {
+        val asked = CompletableDeferred<Unit>()
+        val soundcloud = LikesWithGaps(listOf(1, 2), setOf(2)) { if (asked.complete(Unit)) awaitCancellation() else it }
+        val backend = SoundCloudBackend(session, soundcloud)
+        val reading = launch { backend.likes(); fail("nobody waits for this any more") }
+        asked.await()
+        reading.cancelAndJoin()
+        assertEquals(listOf(1, 2), backend.likes())
+    }
+
+    @Test fun aLikeWithoutASongKeepsItsHeart() = runBlocking {
+        val soundcloud = LikesWithGaps(listOf(1, 2), setOf(2)) { emptyList() }
+        assertEquals(setOf("2"), SoundCloudBackend(session, soundcloud).likedSongIds(listOf("2", "3")))
+        val backend = SoundCloudBackend(session, soundcloud)
+        assertEquals(setOf("1", "2"), backend.starredIds())
+        assertEquals("a heart doesn't need the song", emptyList<List<Int>>(), soundcloud.lookups)
+        assertEquals(listOf(1), backend.likes())
+        assertEquals(setOf("2"), backend.likedSongIds(listOf("2", "3")))
+    }
+
+    @Test fun likesOfWhichNoSongCouldBeLoadedAreNoEmptyList() = runTest {
+        var down = true
+        val backend = SoundCloudBackend(session, LikesWithGaps(listOf(1, 2), setOf(1, 2)) { if (down) throw IOException("connection lost") else emptyList() })
+        try { backend.starredSongs(); fail("the songs on screen would go") } catch (_: IOException) { }
+        down = false
+        assertEquals("soundcloud no longer has any of them", emptyList<Int>(), backend.likes())
     }
 
     @Test fun pendingLikesSurviveARestartAndSettleOnceSoundCloudAgrees() = runBlocking {

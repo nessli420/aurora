@@ -16,6 +16,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
@@ -32,7 +33,7 @@ class SoundCloudBackend(
     private val localize: (Song) -> Song = { it },
     private val pending: SoundCloudPendingLikes = SoundCloudPendingLikes(),
     private val guestLikes: GuestLikes? = null,
-    listingMs: Long = 60_000,
+    private val listingMs: Long = 60_000,
     private val report: (String) -> Unit = {},
 ) : MediaBackend {
     private val background = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -41,6 +42,10 @@ class SoundCloudBackend(
     private val listings = ListingCache(listingMs)
     // the songs soundcloud lists as liked: its list when last read, with the changes it has taken since
     private val listedLikes = AtomicReference<Set<String>>()
+    private val lookups = Mutex()
+    // no song is looked up before then, after soundcloud let a lookup hang, turned every one away or didn't answer several in a row
+    @Volatile private var lookUpFrom = System.nanoTime()
+    private var unanswered = 0
     private val covers = ConcurrentHashMap<String, String>()
     private val user get() = session.userId
 
@@ -136,23 +141,112 @@ class SoundCloudBackend(
     }
     override suspend fun allSongs(): List<Song> = likedSongs(MAX_LISTED)
 
+    // a like as soundcloud lists it, which can be a bare id. [asked] when there is nothing more to find out about its song
+    private class Like(val id: String, @Volatile var song: Song?) { @Volatile var asked = song != null }
+
+    private fun likeListing() = listing("/users/$user/track_likes?limit=200", Like::id) { page ->
+        val tracks = page.map { it.obj("track") }.filter { it.string("id").isNotBlank() }
+        val known = remember(tracks.mapNotNull(::song)).associateBy { it.id }
+        tracks.map { Like(it.string("id"), known[it.string("id")]) }
+    }
+
     // the newest first: what waits to be sent, then soundcloud's own list, read no further than needed
     private suspend fun likedSongs(count: Int): List<Song> {
         if (!signedIn) return emptyList()
-        val listing = listing("/users/$user/track_likes?limit=200", Song::id) { page -> remember(page.mapNotNull { song(it.obj("track")) }) }
-        val liked = listing.upTo(count + pendingOf(TRACK_LIKE).size)
+        val listing = likeListing()
+        val enough = count + pendingOf(TRACK_LIKE).size
+        var liked: List<Like>
+        var bare = 0
+        var answered = true
+        // a like that stays without its song doesn't count, so the list is read on until there are enough that have one
+        do {
+            val allowed = bare
+            liked = listing.upTo(enough + allowed)
+            if (answered) answered = lookUp(liked, listing.read.drop(liked.size))
+            bare = liked.count { it.song == null }
+        } while (bare > allowed && !listing.isWhole(liked))
+        val waiting = waitingLikes(listing, liked, count)
+        val shown = if (waiting.isEmpty()) liked else {
+            // they stay in front even when a later page has them too, or that page would begin one song too far on
+            val added = waiting.filterValues { it.liked }.keys.reversed().map { Like(it, songs[it]) }
+            lookUp(added)
+            val ids = added.filter { it.song != null }.mapTo(HashSet()) { it.id }
+            added + liked.filter { it.id !in ids && waiting[it.id]?.liked != false }
+        }
+        val known = shown.mapNotNull { it.song }
+        // likes without a single song are a failed request, and must not pass for an account that likes nothing
+        if (known.isEmpty() && shown.any { !it.asked }) throw IOException("Could not load your SoundCloud likes. Please retry.")
+        return known.take(count)
+    }
+
+    // hearts go by the ids, and don't wait for songs to be looked up
+    private suspend fun likedIds(): Set<String> {
+        if (!signedIn) return emptySet()
+        val listing = likeListing()
+        val liked = listing.upTo(MAX_LISTED + pendingOf(TRACK_LIKE).size)
+        val waiting = waitingLikes(listing, liked, MAX_LISTED)
+        return liked.mapTo(HashSet()) { it.id }.also { ids -> waiting.forEach { (id, like) -> if (like.liked) ids += id else ids -= id } }
+    }
+
+    // what still waits, now that soundcloud's list was read this far
+    private fun waitingLikes(listing: PagedListing<Like>, liked: List<Like>, count: Int): Map<String, PendingLike> {
         val whole = listing.isWhole(liked)
         val ids = liked.mapTo(HashSet()) { it.id }
         // an empty answer doesn't outdo a list that had songs, and one begun before soundcloud took a change lacks that change
         if (whole || count >= MAX_LISTED) listedLikes.updateAndGet { known ->
             if (ids.isEmpty() && known != null || !pending.isCurrentPage(user, listing.started)) known else ids
         }
-        val waiting = waiting(TRACK_LIKE, ids, listing.started, whole)
-        if (waiting.isEmpty()) return liked.take(count)
-        // they stay in front even when a later page has them too, or that page would begin one song too far on
-        val added = tracks(waiting.filterValues { it.liked }.keys.reversed())
-        val shown = added.mapTo(HashSet()) { it.id }
-        return (added + liked.filter { it.id !in shown && waiting[it.id]?.liked != false }).take(count)
+        return waiting(TRACK_LIKE, ids, listing.started, whole)
+    }
+
+    // finds the songs of bare likes, once for all who need them at the same time. they take turns, so whoever needs only the
+    // start doesn't wait for the whole list. false when some are still open, and the next read asks for those again.
+    // a request has room for fifty, and what [likes] leave of the last one goes to those [ahead], which are needed next
+    private suspend fun lookUp(likes: List<Like>, ahead: List<Like> = emptyList()): Boolean {
+        while (likes.any { !it.asked }) lookups.withLock {
+            (likes + ahead).filterNot { it.asked }.forEach { like ->
+                like.song = songs[like.id]
+                like.asked = like.song != null || !like.id.matches(TRACK_ID)
+            }
+            val needed = likes.filterNot { it.asked }
+            if (needed.isEmpty()) return true
+            if (System.nanoTime() - lookUpFrom < 0) return false
+            val open = (needed + ahead.filterNot { it.asked }.take((50 - needed.size % 50) % 50)).chunked(50).take(4)
+            // the songs that are known don't wait for a request that hangs
+            val answers = withTimeoutOrNull(LOOKUP_MS) { coroutineScope { open.map { async { ask(it) } }.awaitAll() } }
+            if (answers == null) restLookups("no answer in time")
+            else if (answers.any { it }) unanswered = 0
+            // one lost connection says little, but every read would ask again for as long as it stays lost
+            else if (++unanswered >= MAX_UNANSWERED) restLookups("no answer $unanswered times in a row")
+            if (answers == null || false in answers) return false
+        }
+        return true
+    }
+
+    // whether soundcloud answered. a song its answer lacks isn't asked for again as long as this list is kept
+    private suspend fun ask(likes: List<Like>): Boolean {
+        val found = try { remember(twice { trackBatch(likes.map { it.id }) }).associateBy { it.id } }
+        // these it would refuse again
+        catch (_: SoundCloudRefusedException) { emptyMap() }
+        catch (e: IOException) {
+            // a rate limit, a bot check or an ended login meets every request, a lost connection only this one
+            if (e.javaClass != IOException::class.java) restLookups(e.message)
+            return false
+        }
+        likes.forEach { it.song = found[it.id]; it.asked = true }
+        return true
+    }
+
+    private fun restLookups(why: String?) {
+        com.aurora.music.util.AppLog.w("SoundCloud", "liked songs are not looked up for a while: $why")
+        lookUpFrom = System.nanoTime() + listingMs * 1_000_000
+    }
+
+    // at most 50 at a time. soundcloud leaves out the ones it no longer has
+    private suspend fun trackBatch(ids: List<String>): List<Song> {
+        val answer = api.get("/tracks?ids=${ids.joinToString(",")}")
+        if (!answer.isJsonArray) throw IOException("SoundCloud returned an unreadable response.")
+        return answer.asJsonArray.mapNotNull { e -> e.takeIf { it.isJsonObject }?.let { song(it.asJsonObject) } }
     }
 
     private fun pendingOf(kind: String): Map<String, PendingLike> =
@@ -168,14 +262,6 @@ class SoundCloudBackend(
         val left = pendingOf(kind)
         if (left.values.any { it.sentAt == 0L } && pending.canSend(user, session.token, verify = false)) startLikeSync()
         return left
-    }
-
-    private suspend fun tracks(ids: List<String>): List<Song> {
-        val missing = ids.filterNot(songs::containsKey)
-        missing.chunked(50).forEach { chunk ->
-            runCatching { remember(api.get("/tracks?ids=${chunk.joinToString(",")}").asJsonArray.filter { it.isJsonObject }.mapNotNull { song(it.asJsonObject) }) }
-        }
-        return ids.mapNotNull { songs[it] }
     }
 
     private fun startLikeSync() { background.launch { sync(check = false) } }
@@ -243,7 +329,7 @@ class SoundCloudBackend(
     // the list the liked page shows, not /me's likes_count: that counter keeps likes of removed tracks and drifts from the list
     override suspend fun starredCount() = if (!signedIn) guest?.count(session.type) ?: 0 else allSongs().size
     override suspend fun starredIds(): Set<String> = guest?.ids(session.type) ?: coroutineScope {
-        val tracks = async { allSongs().map { it.id } }
+        val tracks = async { likedIds() }
         val artists = async { allArtists().map { it.id } }
         val collections = async { library().filter { it.string("type").endsWith("-like") }.map { it.obj("playlist").string("id").ifBlank { it.obj("system_playlist").string("urn") } } }
         (tracks.await() + artists.await() + collections.await()).filter { it.isNotBlank() }.toSet()
@@ -251,7 +337,7 @@ class SoundCloudBackend(
     // asked for every list on screen, so it goes by the last read of the liked songs instead of reading them all again
     override suspend fun likedSongIds(ids: List<String>): Set<String> {
         guest?.let { return it.ids(session.type).intersect(ids.toSet()) }
-        val listed = listedLikes.get() ?: allSongs().mapTo(HashSet()) { it.id }
+        val listed = listedLikes.get() ?: likedIds()
         val waiting = pendingOf(TRACK_LIKE)
         return ids.filterTo(HashSet()) { waiting[it]?.liked ?: (it in listed) }
     }
@@ -326,7 +412,7 @@ class SoundCloudBackend(
         val ids = entries.map { it.string("id") }.filter { it.isNotBlank() }
         val known = entries.mapNotNull(::song).associateBy { it.id }
         val loaded = ids.filter { it !in known }.chunked(50).map { chunk ->
-            async { api.get("/tracks?ids=${chunk.joinToString(",")}").asJsonArray.mapNotNull { e -> e.takeIf { it.isJsonObject }?.let { song(it.asJsonObject) } } }
+            async { trackBatch(chunk) }
         }.awaitAll().flatten().associateBy { it.id }
         remember(ids.mapNotNull { known[it] ?: loaded[it] })
     }
@@ -507,6 +593,8 @@ class SoundCloudBackend(
         private const val MAX_LISTED = 20_000
         private const val MAX_PAGES = 500
         private const val MAX_REFUSED = 5
+        private const val MAX_UNANSWERED = 3
+        private const val LOOKUP_MS = 8_000L
 
         fun sentinel(id: String) = "aurora-sc://track/$id"
 
