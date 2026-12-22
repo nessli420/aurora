@@ -109,6 +109,8 @@ class LibraryLoader(
         shown = kept.library
         loadedAt = kept.loadedAt
         loadedOffline = false
+        // the empty lists read meanwhile say nothing about these
+        incomplete = false
         _lists.value = kept.lists.copy(songsLoadingMore = false)
         if (!kept.lists.walked) walk()
     }

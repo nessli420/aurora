@@ -321,16 +321,23 @@ class LibraryLoaderTest {
         advanceUntilIdle()
         val online = loader.now
         val read = library.pages.size
-        offline = true
-        loader.offlineChanged()
+        // on a train it goes more than once
+        repeat(2) {
+            offline = true
+            loader.offlineChanged()
+            advanceUntilIdle()
+            // nothing is downloaded here
+            assertTrue(loader.now.isEmpty)
+            offline = false
+            loader.offlineChanged()
+            advanceUntilIdle()
+            assertEquals(online, loader.now)
+            assertEquals(read, library.pages.size)
+        }
+        loader.loadIfStale()
         advanceUntilIdle()
-        // nothing is downloaded here
-        assertTrue(loader.now.isEmpty)
-        offline = false
-        loader.offlineChanged()
-        advanceUntilIdle()
-        assertEquals(online, loader.now)
-        assertEquals(read, library.pages.size)
+        assertEquals("opening the library does not read it again either", read, library.pages.size)
+        assertEquals(emptyList<Throwable>(), failures)
         // after a while the server may have changed
         offline = true
         loader.offlineChanged()
