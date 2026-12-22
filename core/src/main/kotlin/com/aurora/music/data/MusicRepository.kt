@@ -585,6 +585,9 @@ class MusicRepository(
 
     suspend fun allLibrarySongs(cap: Int = 10000, pageSize: Int = 200, view: String? = null): List<Song> = walkLibrary(cap, pageSize, view).songs
 
+    // a merged library matches its sources page by page only, so copies of a song on different pages are still in there
+    private fun oneOfEach(source: MediaBackend, songs: List<Song>): List<Song> = source.distinct(SearchResults(songs)).songs
+
     // walks the whole library via the paging path (guaranteed to traverse every source, unlike a
     // one-shot request which some servers cap). deduped, capped so a pathological library can't run away.
     suspend fun walkLibrary(cap: Int = 10000, pageSize: Int = 200, view: String? = null, from: Int = 0): LibraryWalk = withContext(mapping) {
@@ -593,13 +596,13 @@ class MusicRepository(
         val out = LinkedHashMap<String, Song>()
         var offset = from
         while (out.size < cap) {
-            val chunk = readPage(b, offset, pageSize) ?: return@withContext LibraryWalk(out.values.toList(), offset, failed = true)
+            val chunk = readPage(b, offset, pageSize) ?: return@withContext LibraryWalk(oneOfEach(b, out.values.toList()), offset, failed = true)
             val before = out.size
             for (s in chunk) if (s.id.isNotEmpty()) out.putIfAbsent(s.id, tag(s, b))
-            if (out.size == before) return@withContext LibraryWalk(out.values.toList()) // malformed servers that ignore paging must not loop forever
+            if (out.size == before) return@withContext LibraryWalk(oneOfEach(b, out.values.toList())) // malformed servers that ignore paging must not loop forever
             offset += pageSize
         }
-        LibraryWalk(out.values.toList(), offset)
+        LibraryWalk(oneOfEach(b, out.values.toList()), offset)
     }
 
     // null when the page can't be read. an empty one is only the end when a source that can be reached says so twice
@@ -614,11 +617,9 @@ class MusicRepository(
     }
 
     /** Every song, once where merged sources share it. Fails when none of them can be read. */
-    suspend fun wholeLibrary(): List<Song> = withContext(mapping) {
+    suspend fun wholeLibrary(): List<Song> =
         // the walk passes over what it can't read, so when it finds nothing the plain request says why
-        val songs = allLibrarySongs(cap = Int.MAX_VALUE, pageSize = 500).ifEmpty { librarySongs(500) }
-        if (offline) songs else backend?.distinct(SearchResults(songs))?.songs ?: songs
-    }
+        allLibrarySongs(cap = Int.MAX_VALUE, pageSize = 500).ifEmpty { librarySongs(500) }
 
     suspend fun starredSongs(): List<Song> = sourceSongs { it.starredSongs() }
 
