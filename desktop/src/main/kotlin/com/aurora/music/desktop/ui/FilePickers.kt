@@ -13,7 +13,29 @@ object FilePickers {
     fun openFiles(title: String): List<File> =
         FileDialog(null as Frame?, title, FileDialog.LOAD).apply { isMultipleMode = true; isVisible = true }.files.toList()
 
-    fun saveFile(title: String, suggestedName: String): File? = dialog(title, FileDialog.SAVE, suggestedName).files.firstOrNull()
+    fun saveFile(title: String, suggestedName: String): File? =
+        saveTarget(suggestedName) { name, folder -> dialog(title, FileDialog.SAVE, name, folder).files.firstOrNull() }
+
+    internal fun saveTarget(suggestedName: String, ask: (name: String, folder: String?) -> File?): File? {
+        var name = suggestedName
+        var folder: String? = null
+        while (true) {
+            val typed = ask(name, folder) ?: return null
+            val complete = withEnding(typed, suggestedName)
+            if (complete == typed || !complete.exists()) return complete
+            // the system asked about replacing the name as typed, so it has to ask about the complete one too
+            name = complete.name
+            folder = complete.parent
+        }
+    }
+
+    // the system hands back a name typed without its ending as it is, and windows then neither opens the file nor lists it in aurora's own dialogs
+    internal fun withEnding(typed: File, suggestedName: String): File {
+        val ending = suggestedName.substringAfterLast('.', "")
+        val own = typed.extension.lowercase()
+        if (ending.isEmpty() || own == ending.lowercase() || own in ENDINGS) return typed
+        return File(typed.parentFile, "${typed.name}.$ending")
+    }
 
     fun pickFolder(title: String, start: File? = null): File? {
         runCatching { UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName()) }
@@ -25,9 +47,13 @@ object FilePickers {
         return if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) chooser.selectedFile else null
     }
 
-    private fun dialog(title: String, mode: Int, file: String?) =
+    private fun dialog(title: String, mode: Int, file: String?, folder: String? = null) =
         FileDialog(null as Frame?, title, mode).apply {
+            if (folder != null) directory = folder
             if (file != null) this.file = file
             isVisible = true
         }
+
+    // what aurora writes or reads, so one of these typed on purpose stays; the 2 of "vol. 2" is not an ending
+    private val ENDINGS = setOf("zip", "json", "m3u", "m3u8", "csv", "tsv", "txt", "xspf", "wav", "flac", "png", "jpg", "jpeg")
 }
