@@ -123,6 +123,7 @@ import com.aurora.music.data.ServerType
 import com.aurora.music.data.TabletSetting
 import com.aurora.music.data.ThemeStyle
 import com.aurora.music.data.accountKey
+import com.aurora.music.desktop.audio.availableDevice
 import com.aurora.music.desktop.player.PlayerController
 import com.aurora.music.desktop.player.PlayerUiState
 import com.aurora.music.desktop.player.settledState
@@ -423,7 +424,7 @@ private fun Shell(
     }
     val previews = remember(container, player) {
         com.aurora.music.data.SongPreviews(scope,
-            com.aurora.music.desktop.player.PreviewEngine({ container.desktopSettings.output.first().deviceId }, player.volume) {
+            com.aurora.music.desktop.player.PreviewEngine(container.desktopSettings::availableDevice, player.volume) {
                 com.aurora.music.desktop.audio.DesktopPlaybackEngine(resolver = container.streamResolver)
             },
             com.aurora.music.desktop.player.PausedForPreview(player),

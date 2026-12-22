@@ -85,7 +85,6 @@ import com.aurora.music.desktop.audio.PlaybackEngine
 import com.aurora.music.desktop.audio.RepeatMode
 import com.aurora.music.desktop.audio.EnginePhase
 import com.aurora.music.desktop.audio.availableDevice
-import com.aurora.music.desktop.audio.defaultOutputBackend
 import com.aurora.music.desktop.player.PausedForPreview
 import com.aurora.music.desktop.player.PlayerController
 import com.aurora.music.desktop.player.volumeGain
@@ -150,7 +149,7 @@ fun RecapStoryDialog(window: RecapWindow, onDismiss: () -> Unit, onOpenStats: ((
     }
     val scope = rememberCoroutineScope()
     val soundtrack = remember {
-        StorySoundtrack(scope, container::storySong, container::storyDevice, player?.volume ?: MutableStateFlow(1f)) {
+        StorySoundtrack(scope, container::storySong, container.desktopSettings::availableDevice, player?.volume ?: MutableStateFlow(1f)) {
             DesktopPlaybackEngine(resolver = container.streamResolver)
         }
     }
@@ -274,12 +273,6 @@ internal class StorySoundtrack(
 private suspend fun DesktopContainer.storySong(play: PlayEvent): Song? = (if (isImportedSongId(play.songId)) null
     else runCatching { repository.songFor(play.songId) }.getOrNull())
     ?: repository.findOnActive(Song(play.songId, play.title, play.artist, play.album, play.artworkUrl, play.durationSec))
-
-// the player falls back to the system's device by itself when the chosen one is unplugged, a new engine doesn't
-private suspend fun DesktopContainer.storyDevice(): String? {
-    val chosen = desktopSettings.output.first().deviceId
-    return withContext(Dispatchers.IO) { defaultOutputBackend().availableDevice(chosen) }
-}
 
 // desktop windows have no system bars to recolour
 @Composable
