@@ -257,6 +257,28 @@ class DesktopPlayerQueueFillTest {
         }
     }
 
+    @Test fun shuffleTurnedOnWhileTheLibraryIsReadMixesTheOthersToo() {
+        val rest = CompletableDeferred<List<Song>>()
+        on { player.playSongs(SongQueue(List(100) { song("s$it") }) { rest.await() }) }
+        on { player.toggleShuffle() }
+        rest.complete(List(400) { song("s$it") })
+        assertTrue(awaitQueue(400).take(100).count { it.drop(1).toInt() >= 100 } > 40)
+        on { player.toggleShuffle(); player.toggleShuffle() }
+        await("the library in order") { !fake.state.value.shuffle }
+        assertEquals(List(400) { "s$it" }, queued())
+    }
+
+    @Test fun shuffleTurnedOffWhileTheLibraryIsReadPutsAllOfItInOrder() {
+        val rest = CompletableDeferred<List<Song>>()
+        on { player.playSongs(SongQueue(List(100) { song("s$it") }) { rest.await() }, shuffle = true) }
+        val playing = on { fake.state.value.current?.song?.id }
+        on { player.toggleShuffle(); player.toggleShuffle() }
+        await("shuffle to be off") { !fake.state.value.shuffle }
+        rest.complete(List(400) { song("s$it") })
+        await("the library in order") { fake.state.value.entries.map { it.song.id } == List(400) { "s$it" } }
+        assertEquals(playing, on { fake.state.value.current?.song?.id })
+    }
+
     @Test fun aQueueEditedMeanwhileStillGetsTheOthers() {
         val rest = CompletableDeferred<List<Song>>()
         on { player.playSongs(SongQueue(List(4) { song("s$it") }) { rest.await() }) }

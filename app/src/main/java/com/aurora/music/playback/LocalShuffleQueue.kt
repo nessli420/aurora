@@ -37,7 +37,7 @@ internal class LocalShuffleQueue(private val live: () -> ExoPlayer) {
             }
             neutralize(player)
         } else {
-            val original = originalOrder
+            val original = providedOrder ?: originalOrder
             if (original != null) {
                 val items = items(player)
                 val order = restoredOrder(items.map { it.mediaId }, original)

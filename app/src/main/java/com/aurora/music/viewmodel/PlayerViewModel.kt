@@ -1372,13 +1372,19 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             val more = container.repository.visible(following.more).let { if (mixed) it.shuffled() else it }
             songById = songById + more.associateBy { it.id }
             var count = delivered
-            for (chunk in more.chunked(QUEUE_BATCH)) {
-                if (!appendQueue(c, token, count, chunk, waitForInitialQueue = count == delivered)) return@launch
+            var held = 0
+            val chunks = more.chunked(QUEUE_BATCH)
+            for ((i, chunk) in chunks.withIndex()) {
+                held += chunk.size
+                // when it was shuffled since it started, they go between the ones still to come
+                val wait = !shuffle && i < chunks.lastIndex && waitsForMore(c, held)
+                if (!appendQueue(c, token, count, chunk, waitForInitialQueue = count == delivered, ordered = !shuffle, more = wait)) return@launch
+                if (!wait) held = 0
                 count += chunk.size
                 delay(40)
             }
             // turning shuffle off puts the whole library in order, not just the first few
-            if (mixed && c.shuffleModeEnabled) setDeliveredShuffle(c, following.order)
+            if (shuffle) { if (c.shuffleModeEnabled) setDeliveredShuffle(c, following.order) else sendShuffle(0, order = following.order) }
         }
         checkSmartAfterQueueFill()
     }
@@ -1762,14 +1768,15 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // target 1 on 0 off -1 toggle service physically reorders and restores original order on disable;
-    // drop = songs to take out of what's still to come first
-    private fun sendShuffle(target: Int, drop: Collection<String> = emptyList()) {
+    // drop = songs to take out of what's still to come first, order = what turning it off goes back to
+    private fun sendShuffle(target: Int, drop: Collection<String> = emptyList(), order: List<String>? = null) {
         val c = controller ?: return
         val command = shuffleTaps.commandId
         val result = c.sendCustomCommand(
             SessionCommand(PlaybackService.CMD_SHUFFLE, android.os.Bundle().apply {
                 putInt("target", target)
                 if (drop.isNotEmpty()) putStringArrayList("drop", ArrayList(drop))
+                order?.let { putStringArrayList("order", ArrayList(it)) }
             }),
             android.os.Bundle.EMPTY,
         )

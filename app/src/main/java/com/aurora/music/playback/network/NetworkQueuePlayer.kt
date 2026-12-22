@@ -594,15 +594,12 @@ class NetworkQueuePlayer(
         val enable = when (target) { 1 -> true; 0 -> false; else -> original == null }
         val current = queue.getOrNull(index)
         if (enable && original == null) {
-            val remaining = queue.toMutableList()
-            original = suppliedOrder?.mapNotNull { id ->
-                remaining.firstOrNull { it.item.mediaId == id }?.also { remaining.remove(it) }?.uid
-            }?.plus(remaining.map { it.uid }) ?: queue.map { it.uid }
+            original = suppliedOrder?.let(::uidsIn) ?: queue.map { it.uid }
             val before = queue.take(index + 1)
             queue = (before + queue.drop(index + 1).shuffled()).toMutableList()
-        } else if (!enable && original != null) {
-            val remaining = queue.toMutableList()
-            queue = (original!!.mapNotNull { uid -> remaining.firstOrNull { it.uid == uid }?.also { remaining.remove(it) } } + remaining).toMutableList()
+        } else if (!enable) (suppliedOrder?.let(::uidsIn) ?: original)?.let { order ->
+            val places = order.withIndex().associate { (place, uid) -> uid to place }
+            queue = queue.sortedBy { places[it.uid] ?: Int.MAX_VALUE }.toMutableList()
             original = null
         }
         index = queue.indexOf(current).coerceAtLeast(0)
@@ -612,11 +609,15 @@ class NetworkQueuePlayer(
 
     fun adoptShuffle(restoreIds: List<String>?) {
         if (refusing) return
-        val remaining = queue.toMutableList()
-        original = restoreIds?.mapNotNull { id ->
-            remaining.firstOrNull { it.item.mediaId == id }?.also { remaining.remove(it) }?.uid
-        }?.plus(remaining.map { it.uid })
+        original = restoreIds?.let(::uidsIn)
         invalidateState()
+    }
+
+    // the queue in the order of these ids, with whatever they don't name behind them
+    private fun uidsIn(ids: List<String>): List<String> {
+        val left = queue.groupByTo(HashMap(), { it.item.mediaId }, { it.uid })
+        val named = ids.mapNotNull { left[it]?.removeFirstOrNull() }
+        return named + (queue.map { it.uid } - named.toSet())
     }
 
     override fun getState(): State {

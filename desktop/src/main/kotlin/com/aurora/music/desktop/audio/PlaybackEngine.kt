@@ -50,6 +50,7 @@ interface PlaybackEngine : SoundTarget, AutoCloseable {
     fun pause()
     fun stop()
     fun setRepeat(mode: RepeatMode)
+    // [originalOrder] is what turning shuffle off goes back to, right away when it is off
     fun setShuffle(target: ShuffleTarget, originalOrder: List<String>? = null)
     fun setSpeed(speed: Float)
     fun setVolume(volume: Float)

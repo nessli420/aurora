@@ -157,7 +157,7 @@ class PlaybackQueue(private val random: Random = Random.Default) {
                 if (items.size > 1) reorder(listOfNotNull(current) + items.filter { it !== current }.shuffled(random))
             }
             else -> {
-                original?.let { order ->
+                (providedOrder?.let(::uidsFor) ?: original)?.let { order ->
                     val rank = order.withIndex().associate { (position, uid) -> uid to position }
                     reorder(items.filter { it.uid in rank }.sortedBy { rank.getValue(it.uid) } + items.filter { it.uid !in rank })
                 }
