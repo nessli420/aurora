@@ -974,9 +974,10 @@ class UsbAudioSink(
      * - `/storage/.../song.flac` (bare path) → as-is
      * - `content://media/external/audio/123` → resolved via ContentResolver
      * - `http://` or `https://` → null (ExoPlayer pipeline handles these)
+     * - a cue sheet's track, `...#t=start,end` → null (the engine only plays whole files)
      */
     private fun resolveTrackPath(uri: Uri?): String? {
-        if (uri == null) return null
+        if (uri == null || !UsbSinkRules.isWholeFile(uri.toString())) return null
         return when (uri.scheme) {
             "file" -> uri.path
             "content" -> resolveContentUri(uri)

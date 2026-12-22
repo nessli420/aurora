@@ -29,6 +29,11 @@ object UsbSinkRules {
         }
     }
 
+    private val cueRange = Regex("#t=\\d+(?:\\.\\d+)?(?:,\\d+(?:\\.\\d+)?)?$")
+
+    /** false for a cue sheet's track, which is only a range of the file in front of the "#" */
+    fun isWholeFile(address: String): Boolean = !cueRange.containsMatchIn(address)
+
     /** where exoplayer's clock puts a song it was sent to. one that follows by itself goes behind the song before it */
     const val SENT_TO_OFFSET_US = 1_000_000_000_000L
 

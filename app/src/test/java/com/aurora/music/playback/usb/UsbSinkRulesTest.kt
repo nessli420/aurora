@@ -2,6 +2,7 @@ package com.aurora.music.playback.usb
 
 import androidx.media3.common.C
 import androidx.media3.common.Player
+import com.aurora.music.data.CueClip
 import com.decent.usbaudio.media3.UsbSinkRules
 import com.decent.usbaudio.media3.UsbSinkRules.SongEnd
 import org.junit.Assert.*
@@ -47,6 +48,14 @@ class UsbSinkRulesTest {
         // media3 doesn't publish its number
         val field = Class.forName("androidx.media3.exoplayer.MediaPeriodQueue").getDeclaredField("INITIAL_RENDERER_POSITION_OFFSET_US")
         assertEquals(sentTo, field.apply { isAccessible = true }.getLong(null))
+    }
+
+    @Test fun aCueTrackIsNotAWholeFile() {
+        assertFalse(UsbSinkRules.isWholeFile(CueClip("file:///music/album.flac", 65_000, 190_500).url))
+        assertFalse(UsbSinkRules.isWholeFile(CueClip("content://media/external/audio/media/12", 190_500, null).url))
+        assertTrue(UsbSinkRules.isWholeFile("file:///music/album.flac"))
+        assertTrue(UsbSinkRules.isWholeFile("/music/a #1.flac"))
+        assertTrue(UsbSinkRules.isWholeFile("/music/song #t=5.flac"))
     }
 
     @Test fun theEngineCountsFromTheStartOfItsFileWhereverPlaybackBegins() {
