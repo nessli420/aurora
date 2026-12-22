@@ -11,7 +11,7 @@ import com.aurora.music.desktop.audio.OutputBackend
 import com.aurora.music.desktop.audio.ResolvedStream
 import com.aurora.music.desktop.audio.decode.FfmpegDecoder
 import com.aurora.music.desktop.audio.decode.HttpOptions
-import com.aurora.music.desktop.natives.OutputEncoding
+import com.aurora.music.desktop.audio.openShared
 import com.aurora.music.playback.ImpulseResponse
 import com.aurora.music.playback.compare.ComparisonAudio
 import com.aurora.music.playback.compare.ComparisonMatching
@@ -150,8 +150,9 @@ object ComparisonRenderer {
     }
 }
 
+// gain is the player's volume, as nothing else turns this output down
 class ComparisonPlayback(private val backend: OutputBackend, private val deviceId: String?, private val audio: ComparisonAudio,
-    private val onInvalidated: (String) -> Unit) : AutoCloseable {
+    private val gain: () -> Float = { 1f }, private val onInvalidated: (String) -> Unit) : AutoCloseable {
     private val running = AtomicBoolean(false)
     private val mixer = ComparisonMixer(audio)
     @Volatile private var requestedA = true
@@ -167,19 +168,22 @@ class ComparisonPlayback(private val backend: OutputBackend, private val deviceI
         worker = Thread({
             var output: AudioOutput? = null
             try {
-                output = backend.open(deviceId, false, audio.rate, OutputEncoding.F32, 100)
+                output = backend.openShared(deviceId, audio.rate, 100) { !running.get() }
                 output.resume()
                 val frames = 256
                 val block = FloatArray(frames * 2)
                 val bytes = ByteBuffer.allocate(block.size * 4).order(ByteOrder.LITTLE_ENDIAN)
                 var seen = -1L
+                var level = gain()
                 ready.complete(Unit)
                 while (running.get()) {
                     val next = revision
                     if (next != seen) { mixer.select(requestedA); seen = next }
                     mixer.render(block, frames)
                     bytes.clear()
-                    block.forEach(bytes::putFloat)
+                    val target = gain()
+                    for (i in block.indices) bytes.putFloat(block[i] * (level + (target - level) * (i / 2) / frames))
+                    level = target
                     var written = 0
                     while (written < bytes.capacity() && running.get()) {
                         val count = output.write(bytes.array(), written, bytes.capacity() - written, 200)

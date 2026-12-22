@@ -11,6 +11,7 @@ import com.aurora.music.desktop.audio.compare.ComparisonPlayback
 import com.aurora.music.desktop.audio.compare.ComparisonRenderer
 import com.aurora.music.desktop.audio.defaultOutputBackend
 import com.aurora.music.desktop.player.PlayerController
+import com.aurora.music.desktop.player.volumeGain
 import com.aurora.music.localization.appString
 import com.aurora.music.playback.compare.AbxResult
 import com.aurora.music.playback.compare.AbxTrial
@@ -42,6 +43,7 @@ class ComparisonViewModel(private val container: DesktopContainer, private val p
     private var restorePlaying = false
     private var originalId: String? = null
     private var frozen = false
+    private var sharing = false
     private var generation = 0L
     private var measuredLevels: ComparisonLevels? = null
     private val output by lazy(backend)
@@ -60,20 +62,24 @@ class ComparisonViewModel(private val container: DesktopContainer, private val p
                 originalId = playing.current.id.takeIf { it.isNotEmpty() }
                 restorePlaying = playing.isPlaying
                 if (playing.isPlaying) player.togglePlay()
+                // a player in exclusive mode keeps the device while it is paused
+                player.shareOutput(true); sharing = true
                 val deviceId = withContext(kotlinx.coroutines.Dispatchers.IO) {
                     val key = store.processingRoutes.current.route.key
                     output.devices().firstOrNull { com.aurora.music.desktop.player.RulePublisher.routeKey(it.id) == key }?.id
                 }
                 val rate = withContext(kotlinx.coroutines.Dispatchers.IO) { output.mixRate(deviceId) } ?: 48_000
                 val audio = withTimeoutOrNull(120_000) {
-                    ComparisonRenderer.prepare(source, startSeconds, a, b, rate, player.volume.value.toDouble().coerceIn(0.0, 1.0))
+                    ComparisonRenderer.prepare(source, startSeconds, a, b, rate, volumeGain(player.volume.value).toDouble())
                 } ?: error(appString(R.string.text_preparing_the_comparison_timed_out_fe2312))
                 if (player.state.value.isPlaying || player.state.value.current.id.takeIf { it.isNotEmpty() } != originalId) {
                     restorePlaying = false
                     error(appString(R.string.text_playback_output_or_volume_changed_prepare_the_comparison_again_f65441))
                 }
                 measuredLevels = audio.levels
-                val sound = ComparisonPlayback(output, deviceId, audio) { reason -> viewModelScope.launch { if (generation == session) stop(reason) } }
+                val sound = ComparisonPlayback(output, deviceId, audio, { volumeGain(player.volume.value) }) { reason ->
+                    viewModelScope.launch { if (generation == session) stop(reason) }
+                }
                 playback = sound
                 sound.start()
                 sound.awaitReady()
@@ -141,11 +147,14 @@ class ComparisonViewModel(private val container: DesktopContainer, private val p
         playback = null
         val unfreeze = frozen
         frozen = false
+        val unshare = sharing
+        sharing = false
         val resume = restorePlaying && sound?.invalidationReason == null
         val mediaId = originalId
         restorePlaying = false
         fun complete() {
             if (unfreeze) store.presetRuleContext.setFrozen(false)
+            if (unshare) player.shareOutput(false)
             if (resume && player.state.value.current.id == mediaId && !player.state.value.isPlaying) player.togglePlay()
         }
         if (sound == null) complete() else {

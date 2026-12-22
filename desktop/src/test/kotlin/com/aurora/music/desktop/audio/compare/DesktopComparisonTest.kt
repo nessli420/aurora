@@ -9,6 +9,7 @@ import com.aurora.music.data.RackNodeKind
 import com.aurora.music.desktop.audio.FakeBackend
 import com.aurora.music.desktop.audio.ResolvedStream
 import com.aurora.music.desktop.audio.decode.wavBytes
+import com.aurora.music.desktop.audio.eventually
 import com.aurora.music.desktop.natives.OutputEncoding
 import com.aurora.music.desktop.platform.desktopFileUri
 import kotlinx.coroutines.runBlocking
@@ -45,6 +46,32 @@ class DesktopComparisonTest {
         assertTrue("frames ${audio.frames}", audio.frames in 48_000 * 14..48_000 * 16)
         assertTrue("residual ${audio.levels}", abs(audio.levels.residualDb) < 0.2)
         assertFalse("identical renders", audio.a.contentEquals(audio.b))
+    }
+
+    @Test fun thePlayersVolumeAppliesFromTheFirstSampleOn() = runBlocking {
+        val audio = ComparisonRenderer.prepare(source(), 0, preset("plain", RackNodeKind.GAIN), preset("warm", RackNodeKind.SATURATION, AudioPrefs(dspSaturation = 0.8f)), 48_000)
+        fun heard(gain: () -> Float): FloatArray {
+            val backend = FakeBackend(speed = 4.0)
+            val playback = ComparisonPlayback(backend, null, audio, gain) { }
+            playback.start()
+            eventually(5_000) { backend.opened.isNotEmpty() && backend.last.heardFrames() > 24_000 }
+            playback.close()
+            return backend.last.heardFloats().copyOf(48_000)
+        }
+        val full = heard { 1f }
+        assertTrue(full.maxOf { abs(it) } > 0.1f)
+        val quiet = heard { 0.125f }
+        full.indices.forEach { assertEquals(full[it] * 0.125f, quiet[it], 0.00001f) }
+        assertTrue(heard { 0f }.all { it == 0f })
+        // the slider is heard while the comparison plays
+        var gain = 1f
+        val backend = FakeBackend(speed = 1.0, ringFrames = 2_048)
+        val playback = ComparisonPlayback(backend, null, audio, { gain }) { }
+        playback.start()
+        eventually(5_000) { backend.opened.isNotEmpty() && backend.last.heardFrames() > 4_800 }
+        gain = 0f
+        eventually(5_000) { backend.last.heardFloats().takeLast(2_000).all { it == 0f } }
+        playback.close()
     }
 
     @Test fun playsTheSelectionAndSwitchesBetweenRenders() = runBlocking {
