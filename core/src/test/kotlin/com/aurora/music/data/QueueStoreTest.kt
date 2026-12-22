@@ -90,6 +90,18 @@ class QueueStoreTest {
         assertEquals(queue("a", "b", position = 7), QueueStore(root).get("alice"))
     }
 
+    // the dj makes its lines anew each time, with the same content
+    @Test fun aMovedPlaceDoesNotRewriteAQueueWithADjLine() {
+        val writes = mutableListOf<String>()
+        val store = QueueStore(root) { target, bytes -> synchronized(writes) { writes += target.name }; persistBackupFileAtomically(target, bytes) }
+        fun lines(position: Int) = SavedQueue(listOf(SavedTrack("a", "A"), SavedTrack("radio:aurora-dj:1", "Aurora DJ")), positionSec = position)
+        store.save("alice", lines(0))
+        store.flushNow()
+        for (second in 1..5) { store.save("alice", lines(second)); store.flushNow() }
+        assertEquals(1, synchronized(writes) { writes.count { it == "queue_state.json" } })
+        assertEquals(5, QueueStore(root).get("alice")!!.positionSec)
+    }
+
     @Test fun songsQueuedUnderARowIdByOlderVersionsGetTheirOwnBack() = kotlinx.coroutines.runBlocking {
         val old = queue("song_a", "b", "song_c", position = 8).copy(shuffle = true, shuffleOrder = listOf("song_c", "song_a", "b"),
             autoplay = listOf("song_c"), smartPicks = listOf("b"))
