@@ -16,7 +16,14 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        maven { url = uri("https://jitpack.io") }
+        // jitpack builds whatever a github repository holds, so it is only asked for the libraries published nowhere else
+        maven {
+            url = uri("https://jitpack.io")
+            content {
+                includeGroup("com.github.TeamNewPipe")
+                includeGroup("com.github.Adonai")
+            }
+        }
     }
 }
 
