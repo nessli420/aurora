@@ -16,10 +16,12 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.awt.image.BufferedImage
 import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
 import javax.imageio.IIOImage
 import javax.imageio.ImageIO
 import javax.imageio.ImageTypeSpecifier
 import javax.imageio.metadata.IIOMetadataNode
+import kotlin.math.abs
 
 class VideoPlayerTest {
     @get:Rule val temp = TemporaryFolder()
@@ -120,6 +122,42 @@ class VideoPlayerTest {
             val wrap = seen.indexOf(colors[9])
             assertTrue("seen ${seen.map { "%06x".format(it) }}", wrap >= 0 && seen.getOrNull(wrap + 1) == colors[0] && seen.getOrNull(wrap + 2) == colors[1])
             assertTrue("clock ${player.positionMs}", player.positionMs > 1_100)
+        }
+    }
+
+    // the player reports the speed with every step of the song
+    @Test fun theClockKeepsTimeHoweverOftenTheSongReportsIn() {
+        VideoPlayer(desktopFileUri(gif().path), loop = true).use { player ->
+            val start = System.nanoTime()
+            player.play()
+            repeat(500) { player.play(); player.setSpeed(1f); Thread.sleep(1) }
+            val elapsed = (System.nanoTime() - start) / 1_000_000
+            assertTrue("${player.positionMs} ms after $elapsed ms", abs(player.positionMs - elapsed) < 50)
+        }
+    }
+
+    @Test fun aFrameWaitsForItsTimeHoweverOftenTheSongReportsIn() = runBlocking {
+        VideoPlayer(desktopFileUri(gif().path)).use { player ->
+            assertTrue("ready", await { player.ready.value })
+            val shown = CopyOnWriteArrayList<Long>()
+            val watch = launch(Dispatchers.Unconfined) { player.frame.drop(1).collect { shown += player.positionMs } }
+            player.play()
+            assertTrue("frames", await { player.play(); player.setSpeed(1f); shown.size >= 5 })
+            watch.cancel()
+            assertTrue("$shown", shown.withIndex().all { (index, at) -> at >= (index + 1) * 100 - 5 })
+        }
+    }
+
+    @Test fun aPauseHoldsBackTheFrameThatIsUpNext() {
+        VideoPlayer(desktopFileUri(gif().path)).use { player ->
+            assertTrue("ready", await { player.ready.value })
+            player.play()
+            assertTrue("second frame", await { player.color() == colors[1] })
+            player.pause()
+            Thread.sleep(700)
+            assertEquals(colors[1], player.color())
+            player.play()
+            assertTrue("third frame", await { player.color() == colors[2] })
         }
     }
 

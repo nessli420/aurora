@@ -86,9 +86,13 @@ class VideoPlayer(private val url: String, private val http: HttpOptions = HttpO
 
     val positionMs: Long get() = if (playing) anchorMedia + ((System.nanoTime() - anchorWall) / 1_000_000.0 * speed).toLong() else anchorMedia
 
-    fun play() = synchronized(lock) { if (!playing) { anchorMedia = positionMs; anchorWall = System.nanoTime(); playing = true }; lock.notifyAll() }
-    fun pause() = synchronized(lock) { anchorMedia = positionMs; anchorWall = System.nanoTime(); playing = false; lock.notifyAll() }
-    fun setSpeed(value: Float) = synchronized(lock) { anchorMedia = positionMs; anchorWall = System.nanoTime(); speed = value.toDouble().coerceIn(0.25, 4.0) }
+    // the song repeats these ten times a second, and every new anchor cuts the clock down to whole milliseconds, so only a change sets one
+    fun play() = synchronized(lock) { if (!playing) { anchorMedia = positionMs; anchorWall = System.nanoTime(); playing = true; lock.notifyAll() } }
+    fun pause() = synchronized(lock) { if (playing) { anchorMedia = positionMs; anchorWall = System.nanoTime(); playing = false; lock.notifyAll() } }
+    fun setSpeed(value: Float) = synchronized(lock) {
+        val next = value.toDouble().coerceIn(0.25, 4.0)
+        if (next != speed) { anchorMedia = positionMs; anchorWall = System.nanoTime(); speed = next; lock.notifyAll() }
+    }
     fun seek(ms: Long) = synchronized(lock) {
         anchorMedia = ms.coerceAtLeast(0)
         anchorWall = System.nanoTime()
@@ -98,6 +102,16 @@ class VideoPlayer(private val url: String, private val http: HttpOptions = HttpO
 
     /** The only safe way to draw: hands out the newest picture and keeps the decoder from painting over it meanwhile. */
     fun withFrame(draw: (ImageBitmap) -> Unit) { synchronized(drawing) { mutableFrame.value?.let(draw) } }
+
+    // a pause holds the frame back; false when a seek or closing makes it pointless
+    private fun awaitTurn(ms: Long): Boolean = synchronized(lock) {
+        while (!closed && pendingSeek == null) {
+            val wait = ((ms - positionMs) / speed).toLong()
+            if (playing && wait <= 0) return true
+            if (playing) lock.wait(wait) else lock.wait()
+        }
+        false
+    }
 
     private fun run() {
         val format: AVFormatContext = avformat_alloc_context() ?: return fail()
@@ -152,8 +166,7 @@ class VideoPlayer(private val url: String, private val http: HttpOptions = HttpO
                     // a frame more than a few frames late is skipped so a slow decoder catches up instead of lagging
                     val wait = ((ms - positionMs) / speed).toLong()
                     if (!preview && wait < -120 && playing) continue
-                    if (wait > 0 && !preview) synchronized(lock) { if (pendingSeek == null) lock.wait(minOf(wait, 500)) }
-                    if (pendingSeek != null) return
+                    if (!preview && !awaitTurn(ms) || pendingSeek != null) return
                     val picture = pictures[next]
                     next = 1 - next
                     sws = sws_getCachedContext(sws, srcW, srcH, frame.format(), dstW, dstH, AV_PIX_FMT_RGBA, SWS_BILINEAR, null, null, null as DoublePointer?)
