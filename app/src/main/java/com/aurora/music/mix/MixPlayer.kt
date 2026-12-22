@@ -49,13 +49,23 @@ class MixPlayer(
     private val skipped: (Song) -> Unit = {},
     private val sleepAtEndOfTrack: MutableStateFlow<Boolean> = MutableStateFlow(false),
 ) : SimpleBasePlayer(Looper.getMainLooper()) {
-    private data class Deck(val player: ExoPlayer, val dsp: AuroraDspProcessor, var clip: MixClip,
-        val globalProcessor: PrecisionRackAudioProcessor, val routedOutput: ConfirmedAudioRoute,
-        var started: Boolean = false, var bassCut: Float = 0f)
+    private inner class Deck(val player: ExoPlayer, val dsp: AuroraDspProcessor, override var clip: MixClip,
+        val globalProcessor: PrecisionRackAudioProcessor, val routedOutput: ConfirmedAudioRoute, val sink: DeckSink,
+        override var started: Boolean = false, var bassCut: Float = 0f) : ClockedDeck {
+        private val period = Timeline.Period()
+        // the track of a cue sheet begins somewhere in its file, and its samples keep the time they have there
+        private val beginSec get() = player.currentTimeline.run {
+            if (isEmpty) 0.0 else -getPeriod(player.currentPeriodIndex, period).positionInWindowUs / 1e6
+        }
+        override val from: Double
+            get() = clip.startSec + ((sink.firstSec?.minus(beginSec) ?: (player.currentPosition / 1000.0)) - clip.cueInSec) / clip.speed
+        override val playingSec: Double? get() = sink.firstSec?.let { from + sink.playedSec * transportParams.speed }
+    }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var timeline = MixTimeline(initial.normalized())
     private val project: MixProject get() = timeline.project
     private val decks = mutableListOf<Deck>()
+    private val clock = DeckClock<Deck>()
     private val recovery = MixRecovery()
     private var failure: PlaybackException? = null
     private var wanted = false
@@ -64,6 +74,7 @@ class MixPlayer(
     private var error: PlaybackException? = null
     private var position = startSec.coerceIn(0f, timeline.durationSec)
     private var lastTick = SystemClock.elapsedRealtime()
+    private var bufferedAt = lastTick
     private var resumeAfterFocus = false
     private var sleepEndMs = 0L
     private var sleepLengthMs = 0
@@ -112,11 +123,11 @@ class MixPlayer(
             val dsp = AuroraDspProcessor().apply { enabled = true }
             val globalProcessor = PrecisionRackAudioProcessor()
             val routedOutput = ConfirmedAudioRoute(context)
+            val sink = DeckSink(DefaultAudioSink.Builder(context).setEnableFloatOutput(false)
+                .setAudioTrackProvider(routedOutput.provider)
+                .setAudioProcessors(arrayOf(MixStereoProcessor(), dsp, globalProcessor)).build()) { routedOutput.track }
             val factory = object : DefaultRenderersFactory(context) {
-                override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink =
-                    DefaultAudioSink.Builder(context).setEnableFloatOutput(false)
-                        .setAudioTrackProvider(routedOutput.provider)
-                        .setAudioProcessors(arrayOf(MixStereoProcessor(), dsp, globalProcessor)).build()
+                override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink = sink
             }
             val p = ExoPlayer.Builder(context, factory).setMediaSourceFactory(sources)
                 .setAudioAttributes(AudioAttributes.DEFAULT, false)
@@ -130,7 +141,7 @@ class MixPlayer(
                     .setAlbumTitle(clip.song.album).setExtras(com.aurora.music.playback.PresetContextPublisher.extras(clip.song))
                     .cover(clip.song.artworkUrl).build()).build())
             p.seekTo((clip.cueInSec * 1000).toLong())
-            val deck = Deck(p, dsp, clip, globalProcessor, routedOutput)
+            val deck = Deck(p, dsp, clip, globalProcessor, routedOutput, sink)
             decks.add(deck)
             configure(deck)
             configureGlobal(deck, globalConfig, true)
@@ -272,7 +283,8 @@ class MixPlayer(
 
     // while nothing fades, starts or waits and no screen shows the mix, it is enough to look now and then
     private fun needsFrames() = loading || sleepLengthMs > 0 || bus.state.subscriptionCount.value > 0 ||
-        timeline.changing(position, .5f) || timeline.between(position, position).isEmpty()
+        timeline.changing(position, .5f) || timeline.between(position, position).isEmpty() ||
+        decks.any { !it.started && it.clip.startSec <= position }
 
     private fun replayGain(song: Song): Float {
         val db = when (globalConfig.replayGain) { 1 -> song.replayGainTrack; 2 -> song.replayGainAlbum; else -> 0f }
@@ -288,12 +300,17 @@ class MixPlayer(
         syncDecks()
         if (wanted && recovery.failed.isNotEmpty()) passFailedTracks()
         val active = decks.filter { position >= it.clip.startSec && position < it.clip.endSec }
-        val buffering = active.any { it.player.playbackState != Player.STATE_READY && it.player.playbackState != Player.STATE_ENDED }
+        val empty = active.any { it.player.playbackState != Player.STATE_READY && it.player.playbackState != Player.STATE_ENDED }
+        if (empty || !wanted) bufferedAt = now
+        // the songs of a transition can only begin together once the first sample of each is known
+        val buffering = empty || wanted && active.size > 1 && active.none { it.started } && now - bufferedAt < 300 && active.any { it.sink.firstSec == null }
+        // and for that a player has to decode, which it does only once a second while it is paused
+        if (wanted) decks.filter { !it.started && it.sink.firstSec == null }.forEach { it.player.createMessage { _, _ -> }.send() }
         if (loading != buffering) { loading = buffering; invalidateState() }
+        val clockDeck = clock.leader(active)
         if (wanted && !loading && error == null && !ended) {
             // AudioTrack can take time to resume after a seek (especially over Bluetooth).
             // Follow the actual source clock while a deck is active; a wall clock would run ahead.
-            val clockDeck = active.firstOrNull { it.started }
             if (clockDeck != null) {
                 val audible = clockDeck.clip.startSec +
                     (clockDeck.player.currentPosition / 1000f - clockDeck.clip.cueInSec) / clockDeck.clip.speed
@@ -313,7 +330,10 @@ class MixPlayer(
         }
         var master = if (sleepLengthMs > 0) ((sleepEndMs - now).toFloat() / sleepLengthMs).coerceIn(0f, 1f) else 1f
         if (sleepLengthMs > 0 && now >= sleepEndMs) { wanted = false; sleepLengthMs = 0; master = 0f; invalidateState() }
-        val levels = timeline.levels(position, recovery.failed)
+        clock.look(decks, active, position)
+        val levels = timeline.levels(clock.ahead.toFloat(), recovery.failed)
+        // songs of different tempos have no beats to bring together, there a change of pace would only be heard
+        val together = !tracklist || active.minByOrNull { it.clip.startSec }?.clip?.bassSwap == true
         decks.forEach { deck ->
             if (deck.clip.bassSwap) {
                 val c = deck.clip
@@ -322,13 +342,16 @@ class MixPlayer(
                 val cut = -18f * max(entrance, exit)
                 if (abs(cut - deck.bassCut) > .25f) { deck.bassCut = cut; configure(deck) }
             } else if (deck.bassCut != 0f) { deck.bassCut = 0f; configure(deck) }
-            val inClip = position >= deck.clip.startSec && position < deck.clip.endSec
-            val play = wanted && !loading && inClip && !ended && error == null
+            // a song on repeat goes back to its start before the next one is due
+            val due = clock.due(deck) && (!tracklist || repeat != Player.REPEAT_MODE_ONE || position >= deck.clip.startSec)
+            val play = wanted && !loading && (deck.started || due) && position < deck.clip.endSec && !ended && error == null
             if (play && !deck.started) {
-                val sourceMs = ((deck.clip.cueInSec + (position - deck.clip.startSec) * deck.clip.speed) * 1000).toLong()
-                if (abs(deck.player.currentPosition - sourceMs) > 80) deck.player.seekTo(sourceMs)
+                if (abs(clock.ahead - deck.from) > .15) deck.player.seekTo(
+                    ((deck.clip.cueInSec + (clock.ahead - deck.clip.startSec).coerceAtLeast(0.0) * deck.clip.speed) * 1000).toLong())
                 deck.started = true
             }
+            // a track still begins some 20 ms sooner or later than asked, and two beats that far apart are heard as two
+            deck.sink.catchUp(if (together) clock.late(deck) else 0.0)
             deck.player.volume = (levels[deck.clip.id] ?: 0f) * master * replayGain(deck.clip.song)
             if (deck.player.playWhenReady != play) deck.player.playWhenReady = play
         }
@@ -359,6 +382,7 @@ class MixPlayer(
     private fun seekInternal(seconds: Float) {
         position = seconds.coerceIn(0f, timeline.durationSec)
         ended = false
+        loading = true
         syncDecks()
         lastTick = SystemClock.elapsedRealtime()
         decks.forEach { deck ->

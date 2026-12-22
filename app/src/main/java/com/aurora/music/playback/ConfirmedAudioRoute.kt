@@ -18,7 +18,8 @@ import com.aurora.music.data.routes.OutputDeviceCategory
 
 @UnstableApi
 class ConfirmedAudioRoute(private val context: Context, private val changed: () -> Unit = {}) {
-    @Volatile private var track: AudioTrack? = null
+    @Volatile var track: AudioTrack? = null
+        private set
     private val handler = Handler(Looper.getMainLooper())
     private val listener = AudioRouting.OnRoutingChangedListener { routing ->
         if (routing === track) changed()

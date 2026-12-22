@@ -3,6 +3,9 @@ package com.aurora.music.mix
 import android.app.Instrumentation
 import android.content.ComponentName
 import android.content.Intent
+import android.media.AudioTimestamp
+import android.media.MediaCodec
+import android.media.MediaFormat
 import android.os.SystemClock
 import androidx.lifecycle.Lifecycle
 import androidx.test.platform.app.InstrumentationRegistry
@@ -14,13 +17,17 @@ import androidx.media3.common.*
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.aurora.music.AuroraApplication
 import com.aurora.music.MainActivity
+import com.aurora.music.data.CueClip
 import com.aurora.music.model.Song
+import com.aurora.music.playback.ConfirmedAudioRoute
 import com.aurora.music.playback.PlaybackActions
 import com.aurora.music.playback.PlaybackService
+import com.aurora.music.playback.cueClipped
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import java.io.File
@@ -67,6 +74,39 @@ class MixPlaybackDeviceTest {
                 le(sample, 2); le(sample, 2)
             }
         }
+        return file
+    }
+    /** The same sound as a flac file, which plays from the start of one of its blocks. They are 93 ms long. */
+    private fun flac(wav: File): File {
+        val file = File(context.cacheDir, "mix-qa-${System.nanoTime()}.flac"); files.add(file)
+        val pcm = wav.readBytes()
+        val coded = java.io.ByteArrayOutputStream()
+        val encoder = MediaCodec.createEncoderByType("audio/flac")
+        encoder.configure(MediaFormat.createAudioFormat("audio/flac", 44100, 2).apply { setInteger(MediaFormat.KEY_FLAC_COMPRESSION_LEVEL, 5) }, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+        encoder.start()
+        val info = MediaCodec.BufferInfo()
+        var at = 44
+        while (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM == 0) {
+            val free = if (at <= pcm.size) encoder.dequeueInputBuffer(5000) else -1
+            if (free >= 0) {
+                val buffer = encoder.getInputBuffer(free)!!
+                val size = minOf(buffer.remaining(), pcm.size - at)
+                buffer.put(pcm, at, size)
+                encoder.queueInputBuffer(free, 0, size, 0, if (size == 0) MediaCodec.BUFFER_FLAG_END_OF_STREAM else 0)
+                at += maxOf(size, 1)
+            }
+            val done = encoder.dequeueOutputBuffer(info, 5000)
+            if (done >= 0) {
+                val buffer = encoder.getOutputBuffer(done)!!
+                coded.write(ByteArray(info.size).also { buffer.position(info.offset); buffer.get(it) })
+                encoder.releaseOutputBuffer(done, false)
+            } else info.flags = 0
+        }
+        encoder.release()
+        // without its length nobody can seek in it, and the encoder doesn't know that at the start
+        val bytes = coded.toByteArray()
+        java.nio.ByteBuffer.wrap(bytes).putInt(22, (pcm.size - 44) / 4)
+        file.writeBytes(bytes)
         return file
     }
     private fun song(file: File, id: String = file.name) = Song(id, "QA tone", "Aurora QA", "", "", 12, streamUrl = file.toURI().toString())
@@ -186,6 +226,102 @@ class MixPlaybackDeviceTest {
         main { assertEquals(0f, players[0].volume, 0f); assertTrue(players[1].volume > 0f); assertEquals(0f, players[2].volume, 0f) }
         main { mix!!.updateProject(project.copy(loop = true)); mix!!.seekTo(11_900) }
         await("mix loop") { bus.state.value.positionSec < 1f && bus.state.value.playing }
+    }
+
+    private fun Any.part(name: String): Any? = this::class.java.getDeclaredField(name).apply { isAccessible = true }.get(this)
+    private fun Any.track() = (part("routedOutput") as ConfirmedAudioRoute).track!!
+
+    /** How much later than planned the newer of two songs is heard next to the older one, by the time android gives for each track's samples. */
+    private fun lateMs(): Double {
+        val samples = (0 until 20).map {
+            SystemClock.sleep(50)
+            main {
+                val (older, newer) = (mix!!.part("decks") as List<*>).take(2).map { deck ->
+                    val clip = deck!!.part("clip") as MixClip
+                    val track = deck.track()
+                    val heard = AudioTimestamp()
+                    assertTrue(track.getTimestamp(heard))
+                    val begin = (CueClip.of(clip.song.streamUrl)?.startMs ?: 0) / 1000.0
+                    val planned = clip.startSec + ((deck.part("sink") as DeckSink).firstSec!! - begin - clip.cueInSec) / clip.speed
+                    heard.nanoTime / 1e6 - heard.framePosition * 1000.0 / track.sampleRate - planned * 1000
+                }
+                newer - older
+            }
+        }
+        return samples.sorted()[samples.size / 2]
+    }
+
+    // a new song every six seconds, each second one a little slower
+    private fun mixed(songs: List<Song>) = songs.mapIndexed { i, song ->
+        val speed = if (i % 2 == 0) 1f else .97f
+        MixClip(song = song, startSec = i * 6f, cueInSec = 1.25f, cueOutSec = 1.25f + 10 * speed, fadeInSec = 4f, fadeOutSec = 4f, speed = speed)
+    }
+
+    private fun assertTheSongsComeInOnTheBeat(songs: List<Song>, sources: MediaSource.Factory = DefaultMediaSourceFactory(DefaultDataSource.Factory(context))) {
+        val clips = mixed(songs)
+        val bus = MixController()
+        main { mix = MixPlayer(context, MixProject(clips = clips), sources, bus, { null }); mix!!.play() }
+        val late = clips.drop(1).map { clip ->
+            await("the song at ${clip.startSec} comes in", 15) { bus.state.value.positionSec > clip.startSec + 1 }
+            lateMs()
+        }
+        instrumentation.sendStatus(2, android.os.Bundle().apply { putString("lateMs", "$late") })
+        assertTrue("the songs came in $late ms late", late.all { abs(it) < 20 })
+    }
+
+    @Test fun testTheNextSongMeetsTheBeat() {
+        val tone = song(wav(30)).copy(durationSec = 30)
+        assertTheSongsComeInOnTheBeat((0..5).map { tone.copy(id = "beat-$it") })
+    }
+
+    @Test fun testATrackOfACueSheetMeetsTheBeat() {
+        val album = song(wav(60)).copy(durationSec = 60)
+        val tracks = listOf(20, 34).map { album.copy(id = "track-$it", durationSec = 14, streamUrl = CueClip(album.streamUrl, it * 1000L, (it + 14) * 1000L).url) }
+        val whole = DefaultMediaSourceFactory(DefaultDataSource.Factory(context))
+        assertTheSongsComeInOnTheBeat(listOf(album) + tracks, object : MediaSource.Factory by whole {
+            override fun createMediaSource(mediaItem: MediaItem) = whole.createMediaSource(cueClipped(mediaItem))
+        })
+    }
+
+    /** For how many milliseconds each song of a mix is audibly off its pitch after a skip to [ms] of its second song. */
+    private fun bentAfterASkip(matched: Boolean, file: File, ms: Long): List<Long> {
+        val tone = song(file).copy(durationSec = 30)
+        val (first, second) = mixed(listOf(tone, tone.copy(id = "next"))).map { it.copy(bassSwap = matched) }
+        val clips = listOf(first.copy(cueOutSec = 15.25f), second)
+        val bus = MixController()
+        main {
+            mix?.release()
+            mix = MixPlayer(context, MixProject(clips = clips), DefaultMediaSourceFactory(DefaultDataSource.Factory(context)), bus, { null }, tracklist = true)
+            mix!!.play()
+        }
+        await("the mix plays") { bus.state.value.positionSec > 1 }
+        main { mix!!.seekTo(1, ms) }
+        val decks = main { mix!!.part("decks") as List<*> }.map { it!! }
+        // a track that was let go for the skip has no position any more
+        await("both songs play on") { main { decks.all { it.part("started") as Boolean && runCatching { it.track().playbackHeadPosition }.getOrDefault(0) > 0 } } }
+        val bent = LongArray(2)
+        var last = SystemClock.elapsedRealtime()
+        while (bus.state.value.positionSec < 11.5f) {
+            SystemClock.sleep(5)
+            val now = SystemClock.elapsedRealtime()
+            decks.forEachIndexed { i, deck -> val track = deck.track(); if (abs(track.playbackRate - track.sampleRate) > track.sampleRate / 100) bent[i] += now - last }
+            last = now
+        }
+        return bent.toList()
+    }
+
+    @Test fun testASkipIntoATransitionBringsTheBeatsTogether() {
+        val tone = wav(30)
+        // where the first block that can play begins at once for one song, and for the other 74 ms later with wav and 68 ms with flac.
+        // bringing those together takes more than two seconds, and the 20 to 45 ms that two tracks start apart up to one and a half
+        for ((file, ms) in listOf(tone to 3578L, flac(tone) to 3248L)) {
+            val bent = bentAfterASkip(matched = true, file, ms)
+            val late = lateMs()
+            instrumentation.sendStatus(2, android.os.Bundle().apply { putString("afterSkip", "${file.extension}: bent $bent ms, late $late ms") })
+            assertTrue("the songs were $late ms apart", abs(late) < 20)
+            assertTrue("${file.extension}: off their pitch for $bent ms", bent.min() == 0L && bent.max() < 1800)
+        }
+        assertEquals("songs that have no beats in common", listOf(0L, 0L), bentAfterASkip(matched = false, tone, 3578))
     }
 
     @Test fun testWholeCollectionUsesBoundedDecksAndSeeksToTheLastTrack() {
