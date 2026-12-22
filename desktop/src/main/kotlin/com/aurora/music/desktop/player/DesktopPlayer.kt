@@ -536,6 +536,14 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         if (SpokenPlayback.resumeEnabled(part, playbackPrefs)) deps.resumePoints?.recordSpoken(part, part.durationMs, finished = true)
     }
 
+    // a new queue can start with the episode that is still loaded, which then goes on at its place like any other
+    private fun leaveEpisode() {
+        if (resumeKnown) deps.resumePoints?.let(::saveResume)
+        resumeKnown = false
+        resumeId = ""
+        resumePart = null
+    }
+
     private fun saveResume(points: com.aurora.music.data.ResumePoints) {
         resumePart?.let { part ->
             if (SpokenPlayback.resumeEnabled(part, playbackPrefs))
@@ -903,6 +911,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
 
     private fun replaceQueue(songs: List<Song>, index: Int, positionMs: Long = 0, play: Boolean = true, origin: String? = null, restored: Boolean = false) {
         cancelQueueFill()
+        leaveEpisode()
         restoredAtMs = positionMs.takeIf { restored }
         this.origin = origin
         autoplayJob?.cancel()
@@ -1033,6 +1042,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         playingAccountKey = deps.accountKey()
         val contextual = songs.map { it.copy(playbackCollection = collection) }
         val first = startIndex.coerceIn(0, songs.lastIndex)
+        leaveEpisode()
         val start = if (positionMs > 0 && !contextual[first].isRadio()) SpokenPlayback.QueueStart(first, positionMs)
             else SpokenPlayback.queueStart(contextual, first, resumeWholeItem, deps.resumePoints, playbackPrefs)
         val idx = start.index

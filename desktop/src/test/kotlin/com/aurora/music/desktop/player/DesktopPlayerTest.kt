@@ -150,6 +150,21 @@ class DesktopPlayerTest {
         assertEquals(900, points.positionSec("podcast:two"))
     }
 
+    @Test fun anEpisodeOrLongMixThatIsStillLoadedGoesOnWhereItWasWhenPickedAgain() {
+        for (long in listOf(song("podcast:loaded"), song("loadedMix")).map { it.copy(durationSec = 1_800) }) {
+            val engine = FakeEngine()
+            val player = player(engine)
+            on { player.playAll(listOf(long), 0) }
+            settle()
+            on { engine.at(900_000) }
+            settle()
+            on { player.playAll(listOf(long, song("next")), 0) }
+            settle()
+            assertEquals(long.id, 900_000L, engine.state.value.positionMs)
+            assertEquals(long.id, 900, container.resumePoints.positionSec(long.id))
+        }
+    }
+
     @Test fun anEpisodeThatPlayedToItsEndStartsOver() {
         fun episode(id: String) = song(id).copy(spokenPart = com.aurora.music.model.SpokenPart(id, 0, 60_000, isPodcast = true, totalDurationMs = 60_000))
         for (eventFirst in listOf(true, false)) {
