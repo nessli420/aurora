@@ -16,6 +16,7 @@ import okio.FileHandle
 import okio.FileSystem
 import okio.ForwardingFileSystem
 import okio.Path
+import okio.Source
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -23,6 +24,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.IOException
 import java.nio.file.Files
 
@@ -66,6 +68,30 @@ class SettingsFileTest {
         store.edit { it[theme] = "dark" }
         first.coroutineContext.job.cancelAndJoin()
         assertEquals("dark", settingsDataStore(file, scope).data.first()[theme])
+    }
+
+    // the first save lands between the reader's two looks at the disk
+    @Test fun aFileThatAppearsWhileItIsLookedForIsRead() = runBlocking {
+        val first = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        settingsDataStore(file, first).edit { it[theme] = "dark" }
+        first.coroutineContext.job.cancelAndJoin()
+        val saved = file.readBytes()
+        assertTrue(file.delete())
+        val late = object : ForwardingFileSystem(FileSystem.SYSTEM) {
+            override fun source(file: Path): Source = try { super.source(file) } catch (e: FileNotFoundException) {
+                file.toFile().writeBytes(saved)
+                throw e
+            }
+        }
+        assertEquals("dark", settingsDataStore(file, scope, late).data.first()[theme])
+    }
+
+    @Test fun aFileThatWouldNotOpenIsNotTakenForAnEmptyOne() {
+        file.writeBytes(byteArrayOf())
+        val held = object : ForwardingFileSystem(FileSystem.SYSTEM) {
+            override fun source(file: Path): Source = throw FileNotFoundException("$file (The process cannot access the file)")
+        }
+        assertThrows(FileNotFoundException::class.java) { runBlocking { settingsDataStore(file, scope, held).data.first() } }
     }
 
     @Test fun earlierCopiesAreNeverReplaced() {

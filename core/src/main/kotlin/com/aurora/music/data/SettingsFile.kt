@@ -12,10 +12,15 @@ import com.aurora.music.util.AppLog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import okio.Buffer
 import okio.BufferedSink
 import okio.FileSystem
+import okio.ForwardingFileSystem
+import okio.Path
 import okio.Path.Companion.toOkioPath
+import okio.Source
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.io.IOException
 
@@ -28,7 +33,7 @@ fun settingsDataStore(
     fileSystem: FileSystem = FileSystem.SYSTEM,
     serializer: OkioSerializer<Preferences> = SyncedPreferencesSerializer,
 ): DataStore<Preferences> = PreferenceDataStoreFactory.create(
-    OkioStorage(fileSystem, serializer) { file.absoluteFile.toOkioPath() },
+    OkioStorage(NewFileIsEmpty(fileSystem), serializer) { file.absoluteFile.toOkioPath() },
     ReplaceFileCorruptionHandler { damage ->
         AppLog.w(TAG, "${file.name} is damaged, its settings start over", damage)
         runCatching { keepCopy(file, "corrupt", file.readBytes()) }
@@ -36,6 +41,18 @@ fun settingsDataStore(
     },
     scope = scope,
 )
+
+// datastore fails when the file of the very first save appears just after it was found missing
+private class NewFileIsEmpty(fileSystem: FileSystem) : ForwardingFileSystem(fileSystem) {
+    override fun source(file: Path): Source = openedOrNew(file) ?: super.source(file)
+
+    // null for a file that is there and would not open, which must never be taken for an empty one
+    private fun openedOrNew(file: Path): Source? = try {
+        super.source(file)
+    } catch (e: FileNotFoundException) {
+        if (exists(file)) null else Buffer()
+    }
+}
 
 object SyncedPreferencesSerializer : OkioSerializer<Preferences> by PreferencesSerializer {
     override suspend fun writeTo(t: Preferences, sink: BufferedSink) {
