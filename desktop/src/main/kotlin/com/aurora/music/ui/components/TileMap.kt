@@ -19,6 +19,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -72,36 +73,61 @@ class MapTiles(private val directory: File, http: OkHttpClient) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val gate = Semaphore(2)
     private val loading = ConcurrentHashMap.newKeySet<String>()
+    @Volatile private var wanted = emptySet<String>()
     internal val images = mutableStateMapOf<String, ImageBitmap>()
 
-    fun request(z: Int, x: Int, y: Int) {
-        val key = "$z/$x/$y"
-        if (images.containsKey(key) || !loading.add(key)) return
+    /** [keys] are the tiles in view. Those the map has moved past are not fetched any more. */
+    fun show(keys: Set<String>) {
+        wanted = keys
+        keys.forEach { if (it !in images) load(it) }
+    }
+
+    fun release() {
+        wanted = emptySet()
+        images.clear()
+    }
+
+    private fun load(key: String) {
+        if (!loading.add(key)) return
         scope.launch {
+            var passed = false
             try {
                 val file = File(directory, "$key.png")
                 val fresh = file.isFile && System.currentTimeMillis() - file.lastModified() < MAX_AGE_MS
-                val bytes = if (fresh) file.readBytes() else gate.withPermit { download(z, x, y) }?.also { bytes ->
+                val bytes = if (fresh) file.readBytes() else gate.withPermit {
+                    passed = key !in wanted
+                    if (passed) null else download(key)
+                }?.also { bytes ->
                     file.parentFile?.mkdirs()
                     file.writeBytes(bytes)
                 } ?: file.takeIf { it.isFile }?.readBytes()
-                bytes?.let { org.jetbrains.skia.Image.makeFromEncoded(it).toComposeImageBitmap() }?.let { images[key] = it }
+                val image = bytes?.let { org.jetbrains.skia.Image.makeFromEncoded(it).toComposeImageBitmap() } ?: return@launch
+                if (key in wanted) keep(key, image) else passed = true
             } catch (_: Exception) {
             } finally {
                 loading.remove(key)
+                if (passed && key in wanted) load(key) // the map came back to it in the meantime
             }
         }
     }
 
-    private fun download(z: Int, x: Int, y: Int): ByteArray? = runCatching {
-        http.newCall(Request.Builder().url("https://tile.openstreetmap.org/$z/$x/$y.png").header("User-Agent", USER_AGENT).build()).execute().use {
+    // what goes is still on disk
+    private fun keep(key: String, image: ImageBitmap) {
+        images[key] = image
+        val shown = wanted
+        if (images.size > maxOf(MOST_IMAGES, 2 * shown.size)) images.toMap().keys.forEach { if (it !in shown) images.remove(it) }
+    }
+
+    private fun download(key: String): ByteArray? = runCatching {
+        http.newCall(Request.Builder().url("https://tile.openstreetmap.org/$key.png").header("User-Agent", USER_AGENT).build()).execute().use {
             if (it.isSuccessful) it.body?.bytes() else null
         }
     }.getOrNull()
 
-    private companion object {
-        const val USER_AGENT = "Aurora-Desktop/3 (+https://github.com/nessli420/aurora)"
-        const val MAX_AGE_MS = 14L * 24 * 60 * 60 * 1000
+    internal companion object {
+        private const val USER_AGENT = "Aurora-Desktop/3 (+https://github.com/nessli420/aurora)"
+        private const val MAX_AGE_MS = 14L * 24 * 60 * 60 * 1000
+        const val MOST_IMAGES = 256
     }
 }
 
@@ -189,6 +215,7 @@ fun <K> TileMap(tiles: MapTiles, markers: List<MapMarker<K>>, focus: MapPoint?, 
     }
 
     LaunchedEffect(markers, focus, size) { camera.follow(markers, focus) }
+    DisposableEffect(tiles) { onDispose { tiles.release() } }
 
     Box(modifier.clipToBounds().background(placeholder).onSizeChanged { size = it }) {
         Canvas(Modifier.fillMaxSize()
@@ -217,16 +244,18 @@ fun <K> TileMap(tiles: MapTiles, markers: List<MapMarker<K>>, focus: MapPoint?, 
             val firstY = floor(top / TILE).toInt().coerceAtLeast(0)
             val lastX = floor((left + this.size.width / scale) / TILE).toInt()
             val lastY = floor((top + this.size.height / scale) / TILE).toInt().coerceAtMost(count - 1)
+            val visible = HashSet<String>()
             for (tx in firstX..lastX) for (ty in firstY..lastY) {
                 val wrapped = ((tx % count) + count) % count
                 val key = "$level/$wrapped/$ty"
+                visible += key
                 val image = tiles.images[key]
-                if (image == null) tiles.request(level, wrapped, ty)
                 val dx = ((tx * TILE - left) * scale).toFloat()
                 val dy = ((ty * TILE - top) * scale).toFloat()
                 if (image != null) drawImage(image, dstOffset = IntOffset(dx.toInt(), dy.toInt()),
                     dstSize = IntSize(tileSize.toInt() + 1, tileSize.toInt() + 1))
             }
+            tiles.show(visible)
             current.sortedBy { it.active }.forEach { marker ->
                 val at = screen(marker.point)
                 val radius = (if (marker.active) 13 else 9).dp.toPx()

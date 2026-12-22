@@ -37,6 +37,9 @@ import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
+import java.util.Collections
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import javax.imageio.ImageIO
 import kotlin.math.PI
 import kotlin.math.cos
@@ -94,6 +97,29 @@ class ListeningMapTest {
             Thread.sleep(500)
             assertTrue(scene.shot().distinctColors() > 20)
         }
+    }
+
+    @Test fun tilesTheMapHasMovedPastAreNotFetchedAndOldOnesAreLetGo() {
+        val asked = Collections.synchronizedList(ArrayList<String>())
+        val network = CountDownLatch(1)
+        val tiles = MapTiles(temp.newFolder("online"), online { asked += it; network.await(20, TimeUnit.SECONDS); 0 })
+        tiles.show((0 until 60).mapTo(HashSet()) { "6/$it/0" })
+        await("two at a time") { asked.size == 2 }
+        val street = setOf("16/1/1", "16/1/2", "16/2/1")
+        tiles.show(street)
+        network.countDown()
+        await("the street") { tiles.images.keys.containsAll(street) }
+        assertEquals("$asked", 5, asked.size)
+        assertEquals(street, tiles.images.keys.toSet())
+
+        repeat(12) { row ->
+            val view = (0 until 40).mapTo(HashSet()) { "10/$it/$row" }
+            tiles.show(view)
+            await("row $row") { tiles.images.keys.containsAll(view) }
+            assertTrue("${tiles.images.size}", tiles.images.size < MapTiles.MOST_IMAGES + 40)
+        }
+        tiles.release()
+        assertTrue(tiles.images.isEmpty())
     }
 
     @Test fun theMapStaysAtTheDotThatWasClicked() {
