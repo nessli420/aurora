@@ -1,8 +1,10 @@
 package com.aurora.music.data
 
 import android.content.ContextWrapper
+import android.net.Uri
 import androidx.test.platform.app.InstrumentationRegistry
 import com.aurora.music.AuroraApplication
+import com.aurora.music.ui.screens.settings.exportBackup
 import com.google.gson.Gson
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -99,6 +101,22 @@ class BackupArchiveDeviceTest {
         assertTrue(manager.importArchive(ByteArrayInputStream(broken.toByteArray())).isFailure)
         assertEquals(prefs, store.exportPrefs()); assertEquals(playlists, local.exportJson()); assertEquals(events, history.snapshot())
         assertFalse(File(root, "files/processing-presets").exists())
+    }
+
+    // the document that was chosen may hold a longer backup from before
+    @Test fun aShorterBackupTakesThePlaceOfALongerOne() = fixture { manager, local, _, root ->
+        val document = File(root, "aurora-backup.zip").apply { writeBytes(ByteArray(4_000_000) { 1 }) }
+        context.exportBackup(manager, Uri.fromFile(document), false)
+        local.setLiked("later", true)
+        document.inputStream().use { manager.importArchive(it) }.getOrThrow()
+        assertTrue(local.likedIds().isEmpty())
+    }
+
+    @Test fun anExportThatFailsLeavesTheBackupFromBefore() = fixture { manager, _, _, root ->
+        val document = File(root, "aurora-backup.zip").apply { writeText("from before") }
+        store.setDspConvIr(File(root, "gone.wav").absolutePath, "Gone.wav"); store.setDspConvEnabled(true)
+        assertTrue(runCatching { context.exportBackup(manager, Uri.fromFile(document), false) }.isFailure)
+        assertEquals("from before", document.readText())
     }
 
     @Test fun legacyJsonRestoresWithoutTrustingOldAbsoluteIrPaths() = fixture { manager, _, _, _ ->

@@ -67,7 +67,7 @@ fun ComparisonScreen(contentPadding: PaddingValues, onBack: () -> Unit,
             scope.launch {
                 exported = runCatching {
                     withContext(Dispatchers.IO) {
-                        requireNotNull(context.contentResolver.openOutputStream(uri)).bufferedWriter().use { out ->
+                        requireNotNull(context.contentResolver.openOutputStream(uri, "wt")).bufferedWriter().use { out ->
                             out.appendLine("Aurora ABX")
                             out.appendLine(appString(R.string.text_protocol_fixed_trials_independent_random_x_per_trial_8b5cae, (result.planned)))
                             out.appendLine(appString(R.string.text_answered_dc317a, (result.answered)))

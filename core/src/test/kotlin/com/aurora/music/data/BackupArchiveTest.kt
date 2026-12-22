@@ -300,6 +300,14 @@ class BackupArchiveTest {
         assertNull(BackupArchive.decodeJson("""{"version":2,"prefs":{}}""").parts)
     }
 
+    // what is left when a document provider doesn't cut the file it overwrites
+    @Test fun aShortBackupWithTheEndOfALongerOneBehindItIsRefused() {
+        val short = export(AuroraBackup())
+        val long = export(AuroraBackup(playHistory = List(200) { event(it) }))
+        assertTrue(long.size > short.size)
+        assertFails { BackupArchive.read(ByteArrayInputStream(short + long.drop(short.size)), directory) }
+    }
+
     @Test fun sixtyFourBandRackSurvivesTheAppBackupEnvelope() {
         val bands = List(64) { ParamBand(30f + it * 200f, (it % 3 - 1).toFloat(), 1f, it % 3) }
         val rack = ProcessingRack(enabled = true, name = "64 bands", nodes = listOf(ProcessingRackNode(

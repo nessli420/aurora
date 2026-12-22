@@ -174,7 +174,7 @@ fun RecapStoryDialog(window: RecapWindow, onDismiss: () -> Unit, onOpenStats: ((
         pending = null
         if (uri != null && image != null) scope.launch {
             status = withContext(Dispatchers.IO) {
-                runCatching { context.contentResolver.openOutputStream(uri)?.use { check(image.compress(Bitmap.CompressFormat.PNG, 100, it)) } ?: error("no output") }
+                runCatching { context.contentResolver.openOutputStream(uri, "wt")?.use { check(image.compress(Bitmap.CompressFormat.PNG, 100, it)) } ?: error("no output") }
                     .fold({ appString(R.string.text_picture_saved_32803b) }, { appString(R.string.text_could_not_save_picture_please_try_again_80043a) })
             }
         }

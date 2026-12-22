@@ -3,6 +3,9 @@ package com.aurora.music.ui.screens.settings
 import com.aurora.music.localization.appString
 import com.aurora.music.R
 
+import android.content.Context
+import android.net.Uri
+import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -29,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import com.aurora.music.AuroraApplication
 import com.aurora.music.data.RestoredBackup
 import com.aurora.music.ui.components.launchOrTell
+import com.aurora.music.data.BackupManager
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -47,9 +52,7 @@ fun BackupScreen(contentPadding: PaddingValues, onBack: () -> Unit, confirm: (St
             busy = true
             try {
                 val result = withContext(Dispatchers.IO) { runCatching {
-                    requireNotNull(ctx.contentResolver.openOutputStream(uri)).use {
-                        container.backupManager.exportArchive(System.currentTimeMillis(), it, includeSignIns).getOrThrow()
-                    }
+                    ctx.exportBackup(container.backupManager, uri, includeSignIns)
                 } }
                 confirm(result.fold({ appString(R.string.text_backup_exported_with_processing_presets_and_impulse_responses_fa67a8) },
                     { it.message ?: appString(R.string.text_export_failed_d6c17e) }))
@@ -95,4 +98,26 @@ fun BackupScreen(contentPadding: PaddingValues, onBack: () -> Unit, confirm: (St
 @Composable
 private fun ActionRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
     RowScaffold(icon, title, subtitle, onClick) {}
+}
+
+// finished before the chosen document is opened, so an export that fails leaves an older backup there as it was
+internal suspend fun Context.exportBackup(manager: BackupManager, uri: Uri, includeSignIns: Boolean) {
+    val archive = File(cacheDir, "backup-export.zip")
+    var opened = false
+    try {
+        archive.outputStream().use { manager.exportArchive(System.currentTimeMillis(), it, includeSignIns).getOrThrow() }
+        // "w" alone can leave the end of a longer file behind the new one
+        requireNotNull(contentResolver.openOutputStream(uri, "wt")).use { out ->
+            opened = true
+            archive.inputStream().use { it.copyTo(out) }
+        }
+    } catch (e: Exception) {
+        // the picker has already made an empty document
+        runCatching {
+            if (opened || contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize } == 0L) DocumentsContract.deleteDocument(contentResolver, uri)
+        }
+        throw e
+    } finally {
+        archive.delete()
+    }
 }

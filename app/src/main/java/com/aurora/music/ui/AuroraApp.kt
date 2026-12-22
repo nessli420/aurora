@@ -1514,7 +1514,7 @@ fun AuroraApp() {
                         val exportM3uLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/x-mpegurl")) { uri ->
                             scope.launch(kotlinx.coroutines.Dispatchers.IO) {
                                 if (uri == null) { stagedM3u.discard(); return@launch }
-                                val ok = stagedM3u.moveTo { context.contentResolver.openOutputStream(uri) }
+                                val ok = stagedM3u.moveTo { context.contentResolver.openOutputStream(uri, "wt") }
                                 confirm(if (ok) appString(R.string.text_playlist_exported_0efbda) else appString(R.string.text_export_failed_d6c17e))
                             }
                         }
