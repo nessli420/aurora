@@ -267,8 +267,7 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
                 runCatching {
                     when (s.type) {
                         ServerType.SUBSONIC -> {
-                            val session = SubsonicClient.buildSession(server, s.username, s.password)
-                            val resp = SubsonicClient(session).api.ping().response
+                            val (session, resp) = SubsonicClient.signIn(server, s.username, s.password)
                             if (!resp.isOk) throw IllegalStateException(resp.error?.message ?: appString(R.string.text_login_rejected_3f73ee))
                             session
                         }

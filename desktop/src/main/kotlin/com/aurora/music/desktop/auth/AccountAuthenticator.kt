@@ -72,8 +72,7 @@ class AccountAuthenticator(private val clientInfo: ClientInfo) {
     }
 
     private suspend fun subsonicSession(server: String, username: String, password: String): Session {
-        val session = SubsonicClient.buildSession(server, username, password)
-        val response = SubsonicClient(session).api.ping().response
+        val (session, response) = SubsonicClient.signIn(server, username, password)
         if (!response.isOk) throw IllegalStateException(response.error?.message?.takeIf(String::isNotBlank) ?: appString(R.string.text_login_rejected_3f73ee))
         return session
     }
