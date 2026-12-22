@@ -3,6 +3,7 @@ package com.aurora.music.data
 import android.content.Context
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.os.SystemClock
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import com.aurora.music.model.Song
@@ -30,18 +31,69 @@ object MusicFolderTree {
     }
 }
 
+// unread counts the files left for a later scan
+internal class GrantedSongs(val songs: List<Song>, val albumArtists: Map<String, String>, val unread: Int)
+
+internal data class FolderEntry(val id: String, val name: String, val mime: String, val size: Long, val modified: Long) {
+    val isAudio get() = name.substringAfterLast('.', "").lowercase() in LocalRescan.AUDIO_EXTENSIONS || mime.startsWith("audio/")
+}
+internal data class MusicDirectory(val id: String, val path: String)
+internal class FolderListing(val documents: MutableMap<String, MusicDocument>, val complete: Boolean = true, val late: Boolean = false)
+
+// children is null for a directory that can't be listed. Such a directory, and all that is left when the time is up, keeps the files known from before.
+internal suspend fun listFolder(root: MusicDirectory, excluded: Set<String>, previous: Map<String, MusicDocument>, timeUp: () -> Boolean = { false },
+                                children: (MusicDirectory) -> List<FolderEntry>?): FolderListing {
+    val roots = listOf(root.path)
+    val queue = ArrayDeque(listOf(root))
+    val visited = hashSetOf<String>()
+    val documents = linkedMapOf<String, MusicDocument>()
+    val unlisted = mutableListOf<MusicDirectory>()
+    var late = false
+    while (queue.isNotEmpty()) {
+        currentCoroutineContext().ensureActive()
+        late = timeUp()
+        if (late) break
+        // Deepest first, so there are files to show even when the time runs out.
+        val dir = queue.removeLast()
+        if (!visited.add(dir.id) || !LocalRescan.inScope(dir.path, roots, excluded)) continue
+        val entries = children(dir)
+        if (entries == null) {
+            unlisted += dir
+            continue
+        }
+        for (entry in entries) {
+            val path = "${dir.path}/${entry.name}"
+            if (entry.mime == Document.MIME_TYPE_DIR) {
+                queue.add(MusicDirectory(entry.id, path))
+                continue
+            }
+            if (!entry.isAudio) continue
+            if (!LocalRescan.inScope(path, roots, excluded)) continue
+            val cached = previous[entry.id]?.takeIf {
+                !it.retryTags && entry.modified > 0 && it.modified == entry.modified && it.size == entry.size && it.path == path
+            }
+            documents[entry.id] = cached ?: MusicDocument(path, entry.size, entry.modified)
+        }
+    }
+    val left = (unlisted + queue).mapTo(hashSetOf()) { it.path }
+    if (left.isNotEmpty()) for ((id, document) in previous) {
+        val above = generateSequence(document.path.substringBeforeLast('/')) { it.substringBeforeLast('/', "").ifEmpty { null } }
+        if (above.any(left::contains) && LocalRescan.inScope(document.path, roots, excluded)) documents.putIfAbsent(id, document)
+    }
+    return FolderListing(documents, complete = unlisted.isEmpty() && !late, late)
+}
+
 // MediaStore can omit files on a removable card. Read only the trees the user explicitly chose.
 internal class GrantedMusicScanner(private val context: Context) {
-    private data class Directory(val id: String, val path: String)
-    private data class Entry(val id: String, val name: String, val mime: String, val size: Long, val modified: Long)
-    private data class Listing(val documents: MutableMap<String, MusicDocument>, val complete: Boolean)
     private val index by lazy { MusicFolderIndex(context) }
 
-    suspend fun songs(folders: Collection<String>, excluded: Collection<String>, indexed: Collection<Song>,
-                      rescan: Boolean, dsdStamps: MutableMap<String, String>): List<Song> {
+    // The tags of thousands of files on a slow card take minutes. Whatever does not fit in the time is left for the next scan,
+    // which goes on from there because all that was read is saved.
+    suspend fun songs(folders: Collection<String>, excluded: Collection<String>, indexed: Collection<Song>, rescan: Boolean,
+                      dsdStamps: MutableMap<String, String>, listFor: Long = Long.MAX_VALUE, readFor: Long = Long.MAX_VALUE): GrantedSongs {
         val trees = folders.mapNotNull(MusicFolderTree::uri)
         index.retain(trees)
-        if (trees.isEmpty()) return emptyList()
+        if (trees.isEmpty()) return GrantedSongs(emptyList(), emptyMap(), 0)
         val grants = context.contentResolver.persistedUriPermissions.filter { it.isReadPermission }.mapTo(hashSetOf()) { it.uri }
         val excludedPaths = excluded.mapTo(hashSetOf(), MusicFolderTree::path)
         val indexedPaths = indexed.mapTo(HashSet()) { it.path.lowercase() }
@@ -49,50 +101,61 @@ internal class GrantedMusicScanner(private val context: Context) {
             .mapValues { (_, songs) -> songs.distinctBy { it.albumId }.singleOrNull() }
         val visited = hashSetOf<String>()
         val result = mutableListOf<Song>()
+        val albumArtists = HashMap<String, String>()
+        var unread = 0
+        var timeLeft = readFor
 
         for (tree in trees) {
             if (tree !in grants || !rootIsAvailable(tree)) continue
             val previous = index.read(tree)
-            val cached = previous?.takeIf { !rescan && it.excluded == excludedPaths }
-            val listing = cached?.let { Listing(it.documents, complete = true) }
-                ?: scanTree(tree, excludedPaths, previous?.documents.orEmpty())
+            val settled = previous?.takeIf { !it.partial && it.excluded == excludedPaths }
+            val cached = settled?.takeIf { !rescan }
+            val listing = cached?.let { FolderListing(it.documents) } ?: scanTree(tree, excludedPaths, previous?.documents.orEmpty(), listFor)
+            if (listing.late) unread++
             var changed = cached == null
-            val entries = listing.documents.entries.iterator()
-            while (entries.hasNext()) {
-                currentCoroutineContext().ensureActive()
-                val row = entries.next()
-                val id = row.key
-                var document = row.value
-                if (document.path.lowercase() in indexedPaths) {
-                    if (document.song != null) { document.song = null; changed = true }
-                    continue
-                }
-                val key = MusicFolderTree.documentKey(tree, id)
-                if (key in visited) continue
-                val uri = DocumentsContract.buildDocumentUriUsingTree(tree, id)
-                // If a MediaStore row disappeared, distinguish a de-indexed file from a deleted one.
-                if (cached != null && document.song == null) {
-                    val current = queryEntries(uri) ?: continue
-                    val entry = current.firstOrNull { it.id == id && it.isAudio() }
-                    if (entry == null) {
-                        entries.remove()
-                        changed = true
+            val started = SystemClock.elapsedRealtime()
+            try {
+                val entries = listing.documents.entries.iterator()
+                while (entries.hasNext()) {
+                    currentCoroutineContext().ensureActive()
+                    val row = entries.next()
+                    val id = row.key
+                    var document = row.value
+                    if (document.path.lowercase() in indexedPaths) {
+                        if (document.song != null) { document.song = null; changed = true }
                         continue
                     }
-                    document = MusicDocument(document.path.substringBeforeLast('/') + "/" + entry.name, entry.size, entry.modified)
-                    row.setValue(document)
+                    val key = MusicFolderTree.documentKey(tree, id)
+                    if (key in visited) continue
+                    if (document.song == null && SystemClock.elapsedRealtime() - started > timeLeft) { unread++; continue }
+                    val uri = DocumentsContract.buildDocumentUriUsingTree(tree, id)
+                    // If a MediaStore row disappeared, distinguish a de-indexed file from a deleted one.
+                    if (cached != null && document.song == null) {
+                        val current = queryEntries(uri) ?: continue
+                        val entry = current.firstOrNull { it.id == id && it.isAudio }
+                        if (entry == null) {
+                            entries.remove()
+                            changed = true
+                            continue
+                        }
+                        document = MusicDocument(document.path.substringBeforeLast('/') + "/" + entry.name, entry.size, entry.modified)
+                        row.setValue(document)
+                    }
+                    visited += key
+                    val song = document.song ?: readSong(uri, key, document).also { document.song = it; changed = true }
+                    if (document.modified > 0 && (song.suffix == "dsf" || song.suffix == "dff"))
+                        dsdStamps[song.id] = "${document.modified}:${document.size}"
+                    document.albumArtist?.let { albumArtists[song.id] = it }
+                    val sibling = indexedAlbums[document.path.substringBeforeLast('/').lowercase() to song.album.lowercase()]
+                    result += if (sibling == null) song else song.copy(albumId = sibling.albumId, artworkUrl = sibling.artworkUrl)
                 }
-                visited += key
-                val song = document.song ?: readSong(uri, key, document).also { document.song = it; changed = true }
-                if (document.modified > 0 && (song.suffix == "dsf" || song.suffix == "dff"))
-                    dsdStamps[song.id] = "${document.modified}:${document.size}"
-                val sibling = indexedAlbums[document.path.substringBeforeLast('/').lowercase() to song.album.lowercase()]
-                result += if (sibling == null) song else song.copy(albumId = sibling.albumId, artworkUrl = sibling.artworkUrl)
+            } finally {
+                timeLeft -= SystemClock.elapsedRealtime() - started
+                // Also when the scan is stopped early.
+                if (changed) index.write(tree, MusicFolderSnapshot(excludedPaths, listing.documents, partial = !listing.complete && settled == null))
             }
-            currentCoroutineContext().ensureActive()
-            if (changed && listing.complete) index.write(tree, MusicFolderSnapshot(excludedPaths, listing.documents))
         }
-        return result
+        return GrantedSongs(result, albumArtists, unread)
     }
 
     // A persisted grant can outlive a removed card. Probe the root without enumerating its children.
@@ -105,44 +168,16 @@ internal class GrantedMusicScanner(private val context: Context) {
         catch (_: Exception) { false }
     }
 
-    private suspend fun scanTree(tree: Uri, excluded: Set<String>, previous: Map<String, MusicDocument>): Listing {
-        val root = MusicFolderTree.path(tree.toString())
-        val roots = listOf(root)
-        val queue = ArrayDeque<Directory>()
-        queue.add(Directory(DocumentsContract.getTreeDocumentId(tree), root))
-        val visited = hashSetOf<String>()
-        val documents = linkedMapOf<String, MusicDocument>()
-        var complete = true
-        while (queue.isNotEmpty()) {
-            currentCoroutineContext().ensureActive()
-            val dir = queue.removeFirst()
-            if (!visited.add(dir.id) || MusicFolderTree.documentKey(tree, dir.id) in excluded ||
-                !LocalRescan.inScope(dir.path, roots, excluded)) continue
-            val entries = queryEntries(DocumentsContract.buildChildDocumentsUriUsingTree(tree, dir.id))
-            if (entries == null) {
-                complete = false
-                continue
-            }
-            for (entry in entries) {
-                val path = "${dir.path}/${entry.name}"
-                if (entry.mime == Document.MIME_TYPE_DIR) {
-                    queue.add(Directory(entry.id, path))
-                    continue
-                }
-                if (!entry.isAudio()) continue
-                if (!LocalRescan.inScope(path, roots, excluded)) continue
-                val cached = previous[entry.id]?.takeIf {
-                    !it.retryTags && entry.modified > 0 && it.modified == entry.modified && it.size == entry.size && it.path == path
-                }
-                documents[entry.id] = cached ?: MusicDocument(path, entry.size, entry.modified)
-            }
+    private suspend fun scanTree(tree: Uri, excluded: Set<String>, previous: Map<String, MusicDocument>, listFor: Long): FolderListing {
+        val started = SystemClock.elapsedRealtime()
+        val root = MusicDirectory(DocumentsContract.getTreeDocumentId(tree), MusicFolderTree.path(tree.toString()))
+        return listFolder(root, excluded, previous, timeUp = { SystemClock.elapsedRealtime() - started > listFor }) { dir ->
+            if (MusicFolderTree.documentKey(tree, dir.id) in excluded) emptyList()
+            else queryEntries(DocumentsContract.buildChildDocumentsUriUsingTree(tree, dir.id))
         }
-        return Listing(documents, complete)
     }
 
-    private fun Entry.isAudio() = name.substringAfterLast('.', "").lowercase() in LocalRescan.AUDIO_EXTENSIONS || mime.startsWith("audio/")
-
-    private fun queryEntries(uri: Uri): List<Entry>? {
+    private fun queryEntries(uri: Uri): List<FolderEntry>? {
         return try {
             context.contentResolver.query(uri, columns, null, null, null)?.use { rows ->
                 if (rows.extras.getBoolean(DocumentsContract.EXTRA_LOADING) || rows.extras.containsKey(DocumentsContract.EXTRA_ERROR)) return null
@@ -150,7 +185,7 @@ internal class GrantedMusicScanner(private val context: Context) {
                     while (rows.moveToNext()) {
                         val id = rows.getString(0) ?: continue
                         val name = rows.getString(1)?.takeIf { it.isNotEmpty() } ?: continue
-                        add(Entry(id, name, rows.getString(2).orEmpty(), rows.getLong(3), rows.getLong(4)))
+                        add(FolderEntry(id, name, rows.getString(2).orEmpty(), rows.getLong(3), rows.getLong(4)))
                     }
                 }
             }
@@ -177,7 +212,8 @@ internal class GrantedMusicScanner(private val context: Context) {
             fun tag(key: Int) = reader.extractMetadata(key)?.trim()?.takeIf { it.isNotEmpty() }
             val album = tag(MediaMetadataRetriever.METADATA_KEY_ALBUM)
             val artist = tag(MediaMetadataRetriever.METADATA_KEY_ARTIST)
-            val albumArtist = tag(MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST) ?: artist
+            document.albumArtist = tag(MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST)
+            val albumArtist = document.albumArtist ?: artist
             base.copy(title = tag(MediaMetadataRetriever.METADATA_KEY_TITLE) ?: base.title, artist = artist ?: base.artist,
                 album = album ?: base.album, albumId = if (album == null) base.albumId else "local-doc-album-" + sha256Hex("${albumArtist.orEmpty()}\u0000$album"),
                 durationSec = ((tag(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0) / 1000).toInt(),

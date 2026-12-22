@@ -18,9 +18,15 @@ import com.aurora.music.model.Song
 import com.aurora.music.playback.dsd.DsdMetadataReader
 import com.aurora.music.util.AppLog
 import com.aurora.music.util.accentArgbFor
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -46,10 +52,18 @@ class LocalLibrary(
     private val trackCoversProvider: suspend () -> Boolean = { false },
     // chosen folders (empty = whole device) and excluded folders
     private val foldersProvider: suspend () -> Pair<Set<String>, Set<String>> = { emptySet<String>() to emptySet() },
+    // new files that take longer are read here while the rest of the library is up already
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    private val onFilesRead: () -> Unit = {},
 ) : LocalCatalog {
 
     @Volatile private var loaded = false
+    // the media store could not be read, so what is shown is older than it should be
+    @Volatile private var missed = false
+    // one scan at a time; mutex guards only the moment the lists change, so pages never wait for a long scan
+    private val scanning = Mutex()
     private val mutex = Mutex()
+    @Volatile private var reading: Job? = null
     private val grantedMusic = GrantedMusicScanner(context)
     @Volatile private var indexedSignature: List<Long>? = null
     // dsd tags outlive the process so a cold start does not reopen every dsf and dff
@@ -63,7 +77,7 @@ class LocalLibrary(
     @Volatile override var albums: List<Album> = emptyList(); private set
     @Volatile override var artists: List<Artist> = emptyList(); private set
     private var byId: Map<String, Song> = emptyMap()
-    private var rawSongs: List<Song> = emptyList()
+    @Volatile private var rawSongs: List<Song> = emptyList()
     private var scannedTreeFiles = 0
     @Volatile private var artistIndex = LocalArtistIndex(emptyList(), ArtistSeparators())
     @Volatile private var appliedSeparators: ArtistSeparators? = null
@@ -81,15 +95,50 @@ class LocalLibrary(
     override suspend fun ensureLoaded() {
         val separators = separatorsProvider()
         if (loaded && separators == appliedSeparators && trackCoversProvider() == appliedTrackCovers) return
+        if (!loaded) scanning.withLock { if (!loaded) look() }
         mutex.withLock {
             val current = separatorsProvider()
             val covers = trackCoversProvider()
-            if (!loaded) { scan(current, covers, rescanFolders = false); loaded = canReadLibrary() }
-            else if (current != appliedSeparators || covers != appliedTrackCovers) withContext(Dispatchers.IO) { indexArtists(current, covers) }
+            if (loaded && (current != appliedSeparators || covers != appliedTrackCovers)) withContext(Dispatchers.IO) { indexArtists(current, covers) }
         }
     }
 
-    val inUse: Boolean get() = loaded
+    val inUse: Boolean get() = loaded || missed
+
+    // the tags of a whole card can take minutes to read, so after a few seconds the rest follows in the background
+    private suspend fun look() {
+        if (scan(rescanFolders = false, readFor = FIRST_LOOK_MS, listFor = FIRST_LOOK_MS) > 0) readRest()
+    }
+
+    private fun readRest() {
+        reading?.cancel()
+        reading = scope.launch {
+            try { if (scanAll(rescanFolders = false)) onFilesRead() }
+            catch (e: CancellationException) { throw e }
+            catch (e: Exception) { AppLog.w(TAG, "Could not read the chosen folders", e) }
+        }
+    }
+
+    // in steps, so the songs of a slow card show up, and stay when the app is closed, while the rest is still being read
+    private suspend fun scanAll(rescanFolders: Boolean): Boolean {
+        val before = rawSongs
+        var readFor = STEP_MS
+        var left = scanning.withLock { scan(rescanFolders, readFor) }
+        while (left > 0) {
+            onFilesRead()
+            val still = scanning.withLock { scan(rescanFolders = false, readFor) }
+            // damaged dsd files are tried again in every step, enough of them would use up the time
+            if (still >= left) readFor = Long.MAX_VALUE
+            left = still
+        }
+        return rawSongs != before
+    }
+
+    // for work that needs every song, also those still being read
+    suspend fun ensureComplete() {
+        ensureLoaded()
+        reading?.join()
+    }
 
     suspend fun scanReport(): String = withContext(Dispatchers.IO) {
         ensureLoaded()
@@ -110,13 +159,14 @@ class LocalLibrary(
         }
     }
 
-    suspend fun refresh(): Boolean = refresh(rescanFolders = true)
-
-    private suspend fun refresh(rescanFolders: Boolean): Boolean = mutex.withLock {
-        val before = rawSongs
-        scan(separatorsProvider(), trackCoversProvider(), rescanFolders)
-        loaded = canReadLibrary()
-        rawSongs != before
+    suspend fun refresh(): Boolean = try {
+        ensureLoaded()
+        // this scan reads everything itself and goes on where the other one stopped
+        reading?.cancelAndJoin()
+        scanAll(rescanFolders = true)
+    } catch (e: CancellationException) {
+        readRest()
+        throw e
     }
 
     suspend fun rescan(full: Boolean = false, folder: String? = null): LocalRescanResult {
@@ -143,21 +193,27 @@ class LocalLibrary(
     suspend fun syncWithMediaStore(): Boolean {
         val current = withContext(Dispatchers.IO) { mediaSignature() }
         if (current != null && current == indexedSignature) return false
-        return refresh(rescanFolders = false)
+        reading?.cancelAndJoin()
+        return scanning.withLock {
+            val before = rawSongs
+            look()
+            rawSongs != before
+        }
     }
 
     private fun mediaSignature(): List<Long>? = runCatching {
-        rowSignature(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, "${MediaStore.Audio.Media.IS_MUSIC} != 0", null) +
-            rowSignature(MediaStore.Files.getContentUri("external"), DSD_SELECTION, DSD_ARGS)
+        rowSignature(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, "${MediaStore.Audio.Media.IS_MUSIC} != 0", null)?.let { music ->
+            rowSignature(MediaStore.Files.getContentUri("external"), DSD_SELECTION, DSD_ARGS)?.let { music + it }
+        }
     }.getOrNull()
 
-    private fun rowSignature(uri: Uri, selection: String, args: Array<String>?): List<Long> {
+    private fun rowSignature(uri: Uri, selection: String, args: Array<String>?): List<Long>? {
         val generations = Build.VERSION.SDK_INT >= 30
         val columns = if (generations) arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DATE_MODIFIED, MediaStore.MediaColumns.GENERATION_MODIFIED)
             else arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DATE_MODIFIED)
         var rows = 0L
         var hash = 17L
-        val cursor = context.contentResolver.query(uri, columns, selection, args, "${MediaStore.MediaColumns._ID} ASC") ?: return listOf(-1L)
+        val cursor = context.contentResolver.query(uri, columns, selection, args, "${MediaStore.MediaColumns._ID} ASC") ?: return null
         cursor.use { c ->
             while (c.moveToNext()) {
                 rows++
@@ -246,9 +302,10 @@ class LocalLibrary(
         }
     }
 
+    private fun knownDsdTags(song: Song, stamp: String?): DsdTags? = dsdCache[song.streamUrl]?.takeIf { stamp != null && it.first == stamp }?.second
+
     @androidx.annotation.OptIn(UnstableApi::class)
-    private fun dsdMetadata(song: Song, stamp: String?): DsdTags? {
-        if (stamp != null) dsdCache[song.streamUrl]?.takeIf { it.first == stamp }?.let { return it.second }
+    private fun readDsdMetadata(song: Song, stamp: String?): DsdTags? {
         val read = DsdMetadataReader.read(context, Uri.parse(song.streamUrl))?.let { file ->
             val tags = file.metadata
             DsdTags(tags.title?.toString(), tags.artist?.toString(), tags.albumTitle?.toString(), tags.albumArtist?.toString(),
@@ -268,8 +325,9 @@ class LocalLibrary(
         } catch (_: Exception) { dsdFile.failWrite(output) }
     }
 
+    // returns how many new files are left for the next scan
     @androidx.annotation.OptIn(UnstableApi::class)
-    private suspend fun scan(separators: ArtistSeparators, trackCovers: Boolean, rescanFolders: Boolean) = withContext(Dispatchers.IO) {
+    private suspend fun scan(rescanFolders: Boolean, readFor: Long, listFor: Long = Long.MAX_VALUE): Int = withContext(Dispatchers.IO) {
         val started = SystemClock.elapsedRealtime()
         val signature = mediaSignature()
         val (folders, excluded) = foldersProvider()
@@ -316,7 +374,7 @@ class LocalLibrary(
         val dirs = HashMap<String, String>()
         val order = HashMap<String, Int>()
         val stamps = HashMap<String, String>()
-        runCatching {
+        val music = runCatching {
             context.contentResolver.query(collection, projection, selection, null, sort)?.use { c ->
                 val idCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
                 val titleCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
@@ -398,9 +456,20 @@ class LocalLibrary(
                     )
                 }
             }
+        }.getOrNull()
+        // the provider restarts or a card is being mounted; taking that for an empty phone would stick
+        missed = music == null && canReadAudio()
+        if (missed) AppLog.w(TAG, "The media store could not be read")
+        if (missed && loaded) {
+            indexedSignature = null
+            return@withContext 0
         }
-        out += visibleDsdFiles(out.mapTo(hashSetOf()) { it.id }, dirs, stamps, keep)
-        val fromTrees = grantedMusic.songs(folders, excluded, out, rescanFolders, stamps)
+        val dsdFiles = visibleDsdFiles(out.mapTo(hashSetOf()) { it.id }, dirs, stamps, keep)
+        out += dsdFiles.orEmpty()
+        val granted = grantedMusic.songs(folders, excluded, out, rescanFolders, stamps, listFor, readFor)
+        var unread = granted.unread
+        albumArtists += granted.albumArtists
+        val fromTrees = granted.songs
         for (song in fromTrees) {
             dirs[song.id] = song.path.substringBeforeLast('/')
             if (song.trackNumber > 0 || song.discNumber > 0) order[song.id] = song.discNumber * 10_000 + song.trackNumber
@@ -411,12 +480,16 @@ class LocalLibrary(
             out.sortBy { it.title.lowercase() }
         }
         val queried = SystemClock.elapsedRealtime()
-        if (dsdCache.keys.retainAll(out.filter { it.suffix == "dsf" || it.suffix == "dff" }.mapTo(HashSet()) { it.streamUrl })) dsdChanged = true
+        // only a complete list tells which files are gone
+        if (!missed && dsdFiles != null && unread == 0 &&
+            dsdCache.keys.retainAll(out.filter { it.suffix == "dsf" || it.suffix == "dff" }.mapTo(HashSet()) { it.streamUrl })) dsdChanged = true
         for (index in out.indices) {
             currentCoroutineContext().ensureActive()
             val song = out[index]
             if (song.suffix != "dsf" && song.suffix != "dff") continue
-            val tags = dsdMetadata(song, stamps[song.id]) ?: continue
+            val known = knownDsdTags(song, stamps[song.id])
+            if (known == null && SystemClock.elapsedRealtime() - queried > readFor) { unread++; continue }
+            val tags = known ?: readDsdMetadata(song, stamps[song.id]) ?: continue
             tags.albumArtist?.let { albumArtists[song.id] = it }
             val artist = tags.artist?.takeIf(String::isNotBlank) ?: song.artist
             val album = tags.album?.takeIf(String::isNotBlank) ?: song.album
@@ -460,41 +533,47 @@ class LocalLibrary(
         val split = SystemClock.elapsedRealtime()
         out += SacdLibrary(context).songs()
         val imported = SystemClock.elapsedRealtime()
-        indexedSignature = signature
-        positions = order
-        rawSongs = out
-        scannedTreeFiles = fromTrees.size
-        indexArtists(separators, trackCovers)
-        matchIndex = LocalCatalogIndex.matchIndex(out)
-        dirOf = dirs
-        folderRoot = LocalCatalogIndex.commonDir(dirs.values)
-        albums = out.groupBy { it.albumId }
-            .map { (aid, tracks) ->
-                val f = tracks.first()
-                Album(
-                    id = aid,
-                    title = f.album,
-                    artist = LocalCatalogIndex.albumCredit(tracks.map { albumArtists[it.id] }, tracks.map { it.artist }),
-                    artworkUrl = tracks.firstOrNull { it.artworkUrl.isNotBlank() }?.artworkUrl ?: "",
-                    year = albumYear[aid] ?: 0,
-                    songCount = tracks.size,
-                    durationSec = tracks.sumOf { it.durationSec },
-                )
-            }
-            .sortedByDescending { albumDateAdded[it.id] ?: 0L }
+        mutex.withLock {
+            // without a signature the next check scans again
+            indexedSignature = signature.takeIf { !missed && dsdFiles != null }
+            positions = order
+            rawSongs = out
+            scannedTreeFiles = fromTrees.size
+            indexArtists(separatorsProvider(), trackCoversProvider())
+            matchIndex = LocalCatalogIndex.matchIndex(out)
+            dirOf = dirs
+            folderRoot = LocalCatalogIndex.commonDir(dirs.values)
+            albums = out.groupBy { it.albumId }
+                .map { (aid, tracks) ->
+                    val f = tracks.first()
+                    Album(
+                        id = aid,
+                        title = f.album,
+                        artist = LocalCatalogIndex.albumCredit(tracks.map { albumArtists[it.id] }, tracks.map { it.artist }),
+                        artworkUrl = tracks.firstOrNull { it.artworkUrl.isNotBlank() }?.artworkUrl ?: "",
+                        year = albumYear[aid] ?: 0,
+                        songCount = tracks.size,
+                        durationSec = tracks.sumOf { it.durationSec },
+                    )
+                }
+                .sortedByDescending { albumDateAdded[it.id] ?: 0L }
+            loaded = !missed && canReadLibrary()
+        }
         AppLog.d(TAG, "scanned ${out.size} songs (${fromTrees.size} from folder grants) in ${SystemClock.elapsedRealtime() - started} ms: query ${queried - started}, " +
             "dsd ${tagged - queried}, cue ${split - tagged}, sacd ${imported - split}")
+        unread
     }
 
+    // null when the media store could not be read
     private fun visibleDsdFiles(indexed: Set<String>, dirs: MutableMap<String, String>, stamps: MutableMap<String, String>,
-                                keep: (String) -> Boolean): List<Song> {
+                                keep: (String) -> Boolean): List<Song>? {
         val collection = MediaStore.Files.getContentUri("external")
         val columns = arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME,
             MediaStore.MediaColumns.MIME_TYPE, MediaStore.MediaColumns.DATE_ADDED,
             MediaStore.MediaColumns.DATE_MODIFIED, MediaStore.MediaColumns.SIZE,
             @Suppress("DEPRECATION") MediaStore.MediaColumns.DATA)
         val files = ArrayList<Song>()
-        runCatching {
+        return runCatching {
             context.contentResolver.query(collection, columns, DSD_SELECTION, DSD_ARGS, null)?.use { cursor ->
                 val idColumn = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
                 val nameColumn = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DISPLAY_NAME)
@@ -525,9 +604,9 @@ class LocalLibrary(
                         dateAddedSec = cursor.getLong(addedColumn),
                     )
                 }
+                files
             }
-        }
-        return files
+        }.getOrNull()
     }
 
     // albums keep mediastore's one cover per album; with track covers on, songs show their own file's embedded art
@@ -552,6 +631,8 @@ class LocalLibrary(
         const val SCAN_TIMEOUT_MS = 60_000L
         const val FULL_SCAN_TIMEOUT_MS = 300_000L
         const val MAX_LEGACY_SCAN_FILES = 20_000
+        const val FIRST_LOOK_MS = 3_000L
+        const val STEP_MS = 40_000L
         // a whole album in one file; shorter files are not worth a folder lookup
         const val CUE_MIN_SEC = 600
         val DSD_SELECTION = "${MediaStore.MediaColumns.DISPLAY_NAME} LIKE ? OR ${MediaStore.MediaColumns.DISPLAY_NAME} LIKE ?"

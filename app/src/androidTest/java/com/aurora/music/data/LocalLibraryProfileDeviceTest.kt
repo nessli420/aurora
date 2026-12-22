@@ -4,10 +4,12 @@ import android.content.ContentProvider
 import android.content.ContentResolver
 import android.content.ContentValues
 import android.content.ContextWrapper
+import android.content.pm.PackageManager
 import android.database.MatrixCursor
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.provider.MediaStore
 import androidx.exifinterface.media.ExifInterface
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
@@ -105,7 +107,8 @@ class LocalLibraryProfileDeviceTest {
             override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?) = 0
             override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?) = 0
             override fun query(uri: Uri, projection: Array<out String>?, selection: String?, selectionArgs: Array<out String>?, sortOrder: String?): MatrixCursor {
-                queries++
+                // only the song table is sorted, the others are change checks and the dsd lookup
+                if (sortOrder?.startsWith("title") == true) queries++
                 val columns = requireNotNull(projection)
                 return MatrixCursor(columns).apply {
                     listOf("Cynthoni, Sewerslvt", "Cynthoni", "AC/DC").forEachIndexed { i, credit ->
@@ -144,5 +147,52 @@ class LocalLibraryProfileDeviceTest {
         library.refresh()
         assertEquals(2, queries)
         assertEquals(2, backend.collectionTracks("artist", cynthoni.id).size)
+    }
+
+    @SdkSuppress(minSdkVersion = 30)
+    @Test fun aMediaStoreThatCannotBeReadKeepsTheLibrary() = runBlocking {
+        val titles = mutableListOf("One", "Two")
+        var away = false
+        val provider = object : ContentProvider() {
+            override fun onCreate() = true
+            override fun getType(uri: Uri) = "vnd.android.cursor.dir/audio"
+            override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+            override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?) = 0
+            override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?) = 0
+            override fun query(uri: Uri, projection: Array<out String>?, selection: String?, selectionArgs: Array<out String>?, sortOrder: String?): MatrixCursor? {
+                if (away) return null
+                val columns = requireNotNull(projection)
+                return MatrixCursor(columns).apply {
+                    if (uri == MediaStore.Audio.Media.EXTERNAL_CONTENT_URI) titles.forEachIndexed { i, title ->
+                        val row = mapOf("_id" to i + 1L, "title" to title, "artist" to if (i == 0) "Host" else "Host feat. Guest $i",
+                            "artist_id" to i + 10L, "album" to "Party", "album_id" to 1L, "duration" to 120000L, "date_added" to 1L,
+                            "_display_name" to "$i.flac", "mime_type" to "audio/flac", "_data" to "/storage/emulated/0/Music/$i.flac")
+                        addRow(columns.map { row[it] }.toTypedArray<Any?>())
+                    }
+                }
+            }
+        }
+        val resolver = ContentResolver.wrap(provider)
+        val isolated = object : ContextWrapper(context) {
+            override fun getContentResolver() = resolver
+            override fun checkSelfPermission(permission: String) = PackageManager.PERMISSION_GRANTED
+        }
+        val library = LocalLibrary(isolated)
+        away = true
+        library.ensureLoaded()
+        assertTrue(library.songs.isEmpty())
+        away = false
+        library.ensureLoaded()
+        assertEquals("An unreadable start is tried again", titles, library.songs.map { it.title })
+        assertEquals("A guest does not hide whose album it is", "Host", library.albums.single().artist)
+
+        away = true
+        assertFalse(library.refresh())
+        assertEquals(titles, library.songs.map { it.title })
+        away = false
+        titles += "Zebra"
+        assertTrue("The next change is noticed", library.syncWithMediaStore())
+        assertEquals(titles, library.songs.map { it.title })
+        assertFalse("Nothing changed since", library.syncWithMediaStore())
     }
 }

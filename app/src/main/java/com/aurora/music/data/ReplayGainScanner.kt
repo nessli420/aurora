@@ -46,7 +46,7 @@ class ReplayGainScanner(
     fun scan(onComplete: () -> Unit = {}) {
         if (job?.isActive == true) return
         job = scope.launch {
-            library.ensureLoaded()
+            library.ensureComplete()
             val tracks = library.songs.filter { it.path.isNotBlank() }
             _progress.value = Progress(running = true, done = 0, total = tracks.size)
 

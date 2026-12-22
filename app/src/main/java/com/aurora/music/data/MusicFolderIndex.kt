@@ -11,8 +11,11 @@ import java.io.FileNotFoundException
 
 // Keys are provider document IDs. MediaStore can gain or lose a matching row between sessions,
 // so keep the document even when MediaStore currently supplies the song.
-internal data class MusicDocument(val path: String, val size: Long, val modified: Long, var song: Song? = null, var retryTags: Boolean = false)
-internal data class MusicFolderSnapshot(val excluded: Set<String>, val documents: MutableMap<String, MusicDocument>)
+// A document without a song has not been read yet, or MediaStore supplies it.
+internal data class MusicDocument(val path: String, val size: Long, val modified: Long, var song: Song? = null, var retryTags: Boolean = false,
+    var albumArtist: String? = null)
+// partial: some of its directories were never listed
+internal data class MusicFolderSnapshot(val excluded: Set<String>, val documents: MutableMap<String, MusicDocument>, val partial: Boolean = false)
 
 internal class MusicFolderIndex(context: Context) {
     private val directory = File(context.noBackupFilesDir, "music-folders-v1")

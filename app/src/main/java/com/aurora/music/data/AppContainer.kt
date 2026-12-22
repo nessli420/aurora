@@ -103,7 +103,8 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     val localLibrary = LocalLibrary(appContext, gainProvider = { path -> replayGainStore.gainsFor(path) },
         separatorsProvider = { settingsStore.artistSeparators.first() },
         trackCoversProvider = { settingsStore.trackCovers.first() },
-        foldersProvider = { settingsStore.localFolders.first() to settingsStore.localExcludedFolders.first() })
+        foldersProvider = { settingsStore.localFolders.first() to settingsStore.localExcludedFolders.first() },
+        scope = scope, onFilesRead = { if (sourceLocalizer.deviceLibrary) sessions.reloadLibrary() })
     private val localStore = LocalStore(appContext.filesDir)
     private val localIndexRequested = java.util.concurrent.atomic.AtomicBoolean(false)
 

@@ -173,7 +173,7 @@ class RemovableMusicFolderDeviceTest {
                 streamUrl = Uri.withAppendedPath(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, "12345").toString())
             suspend fun suppliedByTree(vararg indexedSongs: Song) = GrantedMusicScanner(counted).songs(
                 listOf(tree.toString()), listOf(excluded), indexedSongs.toList(), rescan = false, dsdStamps = mutableMapOf(),
-            )
+            ).songs
             runBlocking {
                 assertFalse("MediaStore takes ownership of an indexed document", suppliedByTree(mediaRow).any { it.id == added.id })
                 assertEquals("The SAF track becomes playable again when only its MediaStore row disappears",
@@ -182,6 +182,21 @@ class RemovableMusicFolderDeviceTest {
                 shell("rm -f $album/$addedTrack")
                 assertFalse("Deleting the file and its MediaStore row must not revive a cached song", suppliedByTree().any { it.id == added.id })
                 assertEquals("Handoffs check an individual document without walking the tree", 0, childQueries)
+            }
+            runBlocking {
+                // No time for reading tags: the known song shows, the new file waits and the next scan goes on without listing again.
+                writeFlac("$album/$addedTrack")
+                val scanner = GrantedMusicScanner(counted)
+                suspend fun songs(rescan: Boolean, readFor: Long) =
+                    scanner.songs(listOf(tree.toString()), listOf(excluded), emptyList(), rescan, dsdStamps = mutableMapOf(), readFor = readFor)
+                val quick = songs(rescan = true, readFor = -1)
+                assertEquals(listOf(song.id), quick.songs.map { it.id })
+                assertEquals(1, quick.unread)
+                childQueries = 0
+                val rest = songs(rescan = false, readFor = Long.MAX_VALUE)
+                assertEquals(setOf(track, addedTrack), rest.songs.mapTo(hashSetOf()) { it.path.substringAfterLast('/') })
+                assertEquals(0, rest.unread)
+                assertEquals(0, childQueries)
             }
             runBlocking {
                 // Keep any pre-existing animated-cover selection and its Android grant intact.
