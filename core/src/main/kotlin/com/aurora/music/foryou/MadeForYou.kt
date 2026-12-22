@@ -175,9 +175,9 @@ class MadeForYou(
         val part = clock().part
         val kinds = enabled
         var shown = cache?.takeIf { mine(it.account) }?.mixes.orEmpty().filter { it.kind in kinds && (it.part == null || it.part == part) && it.songs.isNotEmpty() }
-        // offline only downloads can play, and a mix that loses most of itself is not shown
+        // offline only what is on this device can play, and a mix that loses most of itself is not shown
         if (repository.isOffline) shown = shown.mapNotNull { mix ->
-            mix.copy(songs = mix.songs.mapNotNull { s -> if (repository.isDownloaded(s.id)) repository.songFor(s.id) else null }).takeIf { it.songs.size >= MixBuilder.MIN_DISCOVER }
+            mix.copy(songs = mix.songs.mapNotNull(repository::withoutConnection)).takeIf { it.songs.size >= MixBuilder.MIN_DISCOVER }
         }
         _mixes.value = shown
     }

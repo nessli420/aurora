@@ -73,6 +73,13 @@ class MergedBackend(
     override val localHome: HomeFeedChoice? get() = if (nested || sources.none(::readsDevice) || sources.none(router::isCatalogue)) null
         else HomeFeedChoice(LOCAL_HOME_FEED, if (sources.any { !router.isCatalogue(it) && it.session.type != ServerType.LOCAL }) LOCAL_AND_SERVERS else "On This Device")
 
+    /** The files on this device, by the ids they have here: the part that needs no connection. */
+    val onDevice: MergedBackend? by lazy {
+        sources.filter(::readsDevice).takeIf { it.isNotEmpty() }
+            ?.let { MergedBackend(it, session, priority, downloads, catalogueMatch, nested = true, downUntil = downUntil) }
+    }
+    fun holds(id: String): Boolean = router.unwrap(id) != null
+
     private val views = HashMap<String, MediaBackend>()
 
     // views reuse the same namespaced ids, so anything they hand out still routes through this backend
@@ -574,7 +581,6 @@ class MergedBackend(
         perSource.flatMapIndexed { i, list -> list.map { wrap(it, i) } }
 
     private companion object {
-        const val LOCAL_AND_SERVERS = "Local & Servers"
         // left of the router's time for turning over what a slow source has listed so far
         const val HAND_OVER_MS = 2_000L
         const val SEARCH_MS = 8_000L
@@ -595,6 +601,7 @@ fun Song.inNamespace(session: Session): Song = if (MERGE_NAMESPACE_SEP in id) th
 
 // home feed of the device and servers alone, beside the combined home every merged source fills
 const val LOCAL_HOME_FEED = "local"
+internal const val LOCAL_AND_SERVERS = "Local & Servers"
 
 // liked songs id for every source's likes together, beside the per-view ids
 const val ALL_LIKED_ID = ALL_LIBRARY_VIEW

@@ -1,0 +1,115 @@
+package com.aurora.music.data
+
+import com.aurora.music.model.Album
+import com.aurora.music.model.Artist
+import com.aurora.music.model.Song
+import com.google.gson.Gson
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.lang.reflect.Proxy
+
+/** A merged library led by a server, without a connection: the files on the device are still there. */
+class OfflineDeviceLibraryTest {
+    @get:Rule val folder = TemporaryFolder()
+
+    private val server = Session("https://navidrome.example", "listener", "salt", "token", ServerType.SUBSONIC)
+    private val device = Session("On this device", "Local Library", "", "local", ServerType.LOCAL)
+    private val onDevice = "${mergeNamespace(device)}$MERGE_NAMESPACE_SEP"
+    private val onServer = "${mergeNamespace(server)}$MERGE_NAMESPACE_SEP"
+
+    private fun file(id: String, title: String) = Song(id, title, "Me", "Own Record", "", 200, streamUrl = "content://media/$id", albumId = "a1", artistId = "m1")
+    private class Files(override var songs: List<Song>) : LocalCatalog by NoDeviceFiles {
+        override val folderRoot = "/music"
+        override val albums = listOf(Album("a1", "Own Record", "Me", "", 2020, 2))
+        override val artists = listOf(Artist("m1", "Me", "", 1))
+        override fun song(id: String) = songs.firstOrNull { it.id == id }
+        override fun songsByAlbumId(albumId: String) = songs.filter { it.albumId == albumId }
+        override fun songsByArtistId(artistId: String) = songs.filter { it.artistId == artistId }
+        override fun albumsByArtistId(artistId: String) = albums
+        override fun artist(id: String) = artists.firstOrNull { it.id == id }
+        override fun browse(path: String) = emptyList<String>() to songs
+    }
+
+    // whatever asks the server for something fails the test
+    private val unreachable = Proxy.newProxyInstance(MediaBackend::class.java.classLoader, arrayOf(MediaBackend::class.java)) { _, method, args ->
+        when (method.name) {
+            "getSession" -> server
+            "getSupportsOfflineBrowsing", "getAcceptsForeignTracks", "getSupportsFolders", "getSupportsPlaylistFolders" -> false
+            "refreshed" -> args!![0]
+            "playbackSourceIdentity" -> PlaybackSourceIdentity.fromSession(server, "")
+            "playbackCollectionIdentity" -> null
+            "hashCode" -> 1
+            "equals" -> false
+            "toString" -> "unreachable"
+            else -> error("Asked the server for ${method.name}")
+        }
+    } as MediaBackend
+
+    private val files = Files(listOf(file("l1", "On Disk"), file("l2", "Beside It")))
+    private val store by lazy { LocalStore(folder.newFolder()) }
+    private val library by lazy { MergedBackend(listOf(unreachable, LocalBackend(files, store, device)), server) }
+
+    private fun repository(): MusicRepository {
+        val dir = folder.newFolder()
+        val saved = listOf("s1" to "Saved", "s2" to "Loved").map { (id, title) ->
+            DownloadedSong("$onServer$id", title, "Somebody", "Server Record", "${onServer}record", "${onServer}artist", 120,
+                File(dir, "server/$id.audio").apply { parentFile.mkdirs(); writeText("audio $id") }.absolutePath, "", serverId = server.server,
+                playbackSource = PlaybackSourceIdentity.fromSession(server, "record"), liked = id == "s2")
+        }
+        File(dir, "index.json").writeText(Gson().toJson(saved))
+        return MusicRepository({ library }, DownloadManager(dir, { "file://$it" }, { null }), offlineProvider = { true })
+    }
+
+    @Test fun theDevicesOwnMusicIsListedBesideTheDownloads() = runBlocking {
+        val repository = repository()
+        val all = listOf("${onDevice}l2", "${onServer}s2", "${onDevice}l1", "${onServer}s1")
+        assertEquals(all, repository.allSongs().map { it.id })
+        assertEquals(all, repository.librarySongs().map { it.id })
+        assertEquals(all.take(2), repository.songsPage(0, 2).map { it.id })
+        assertEquals(all.drop(2), repository.walkLibrary(from = 2).songs.map { it.id })
+        assertEquals(listOf("Own Record", "Server Record"), repository.allAlbums().map { it.title })
+        assertEquals(listOf("Me", "Somebody"), repository.allArtists().map { it.name })
+        assertEquals("On Disk", repository.songFor("${onDevice}l1")!!.title)
+        assertEquals(listOf("On Disk"), repository.search("disk").songs.map { it.title })
+        assertEquals(listOf("Own Record"), repository.home().newReleases.map { it.title })
+        // one library, so there is nothing to switch between
+        assertTrue(repository.libraryViews.isEmpty())
+        assertTrue(repository.supportsFolders)
+        assertEquals(2, repository.browseFolder("")!!.songs.size)
+    }
+
+    @Test fun itsAlbumsArtistsLikesAndPlaylistsOpen() = runBlocking {
+        val mine = store.createPlaylist("Mine")
+        store.addTracks(mine, listOf("l1", "${onServer}s1", "${onServer}elsewhere"), listOf("s1", "elsewhere").map { id ->
+            Song("$onServer$id", id, "Somebody", "", "", 120, streamUrl = "https://navidrome.example/$id").toSavedTrack() })
+        store.setLiked("l2", true)
+        val repository = repository()
+        assertEquals(setOf("${onDevice}l1", "${onDevice}l2"), repository.detail("album", "${onDevice}a1")!!.tracks.mapTo(HashSet()) { it.id })
+        assertEquals(2, repository.detail("artist", "${onDevice}m1")!!.tracks.size)
+        assertEquals(setOf("${onDevice}l2", "${onServer}s2"), repository.detail("liked", "liked")!!.tracks.mapTo(HashSet()) { it.id })
+        assertEquals(2, repository.starredCount())
+        assertEquals(listOf("Mine"), repository.allPlaylists().map { it.title })
+        // of the playlist's songs from the server only the one that was downloaded can play
+        val playlist = repository.detail("playlist", "$onDevice$mine")!!.tracks
+        assertEquals(listOf("${onDevice}l1", "${onServer}s1"), playlist.map { it.id })
+        assertTrue(playlist.last().streamUrl.startsWith("file:"))
+        val record = repository.allAlbums().single { it.title == "Server Record" }.id
+        assertEquals(listOf("${onServer}s2", "${onServer}s1"), repository.detail("album", record)!!.tracks.map { it.id })
+        assertNull(repository.detail("album", "${onServer}missing"))
+    }
+
+    @Test fun theListIsOnlyPutTogetherAgainAfterAScan() = runBlocking {
+        val repository = repository()
+        val first = repository.allSongs()
+        assertSame(first, repository.allSongs())
+        files.songs = files.songs + file("l3", "New File")
+        assertTrue(repository.allSongs().any { it.title == "New File" })
+    }
+}

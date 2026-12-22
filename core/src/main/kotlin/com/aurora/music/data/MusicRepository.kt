@@ -214,8 +214,7 @@ class MusicRepository(
 
     val libraryViews: List<LibraryViewChoice> get() {
         if (!offline) return backend?.libraryViews.orEmpty()
-        val sources = offlineSources()
-        return if (sources.isEmpty()) emptyList() else listOf(allLibraryView) + sources.map { LibraryViewChoice(it.viewId, it.label) }
+        return offlineSources(::LibraryViewChoice).let { if (it.isEmpty()) it else listOf(allLibraryView) + it }
     }
 
     // null is the whole backend; a view narrows a composite one to the library the user picked
@@ -255,7 +254,7 @@ class MusicRepository(
         if (kind != "playlist") return null
         if (offline) return downloadManager.collections.value.filter { it.kind == kind && it.id == id }.singleOrNull()?.let {
             it.playbackCollection ?: PlaybackCollectionIdentity(name = it.title)
-        }
+        } ?: backend?.takeIf { onDevice(id) }?.let { collectionIdentities[CollectionKey(it, kind, id)] }
         return backend?.let { collectionIdentities[CollectionKey(it, kind, id)] }
     }
 
@@ -325,9 +324,17 @@ class MusicRepository(
     fun downloadedSongs(): List<Song> = visibleDownloads()
         .sortedBy { it.title }.map { artwork(it.toSong(downloadManager.fileUri)) }
 
-    // offline gets one view per source that has downloads; a single source needs no switch
-    private fun offlineSources(): List<DownloadSource> =
-        visibleDownloads().map(DownloadSource::of).distinct().sorted().takeIf { it.size > 1 }.orEmpty()
+    // the device's own files in a merged library need no connection; the library's view holds them, as it does online
+    private fun deviceIn(view: String?): MergedBackend? =
+        (backend as? MergedBackend)?.onDevice?.takeIf { (DownloadSource.forView(view) ?: DownloadSource.SERVER) == DownloadSource.SERVER }
+    private fun onDevice(id: String): Boolean = deviceIn(null)?.holds(id) == true
+
+    // offline gets one view per source that has something to play; a single source needs no switch
+    private fun <T> offlineSources(choice: (String, String) -> T): List<T> {
+        val own = deviceIn(null) != null
+        val sources = visibleDownloads().mapTo(sortedSetOf()) { DownloadSource.of(it) }.apply { if (own) add(DownloadSource.SERVER) }
+        return sources.takeIf { it.size > 1 }.orEmpty().map { choice(it.viewId, if (own && it == DownloadSource.SERVER) LOCAL_AND_SERVERS else it.label) }
+    }
 
     private fun inView(download: DownloadedSong, view: String?): Boolean =
         DownloadSource.forView(view)?.let { it == DownloadSource.of(download) } ?: true
@@ -344,37 +351,74 @@ class MusicRepository(
         return rows.filter { inView(it.first, view) }.map { it.second }
     }
 
+    private class OfflineLibrary(val view: String?, val saved: Map<String, DownloadedSong>, val files: List<List<Song>>, val songs: List<Song>)
+    @Volatile private var offlineLibrary: OfflineLibrary? = null
+
+    // the downloads and the device's own files, which stay the same lists until a download or a scan ends
+    private suspend fun offlineLibrary(view: String? = null): List<Song> {
+        val own = deviceIn(view) ?: return offlineSongs(view)
+        val saved = downloadManager.downloads.value
+        val files = own.sources.map { it.allSongs() }
+        offlineLibrary?.let { last ->
+            if (last.view == view && last.saved === saved && last.files.size == files.size && files.indices.all { last.files[it] === files[it] }) return last.songs
+        }
+        val all = SearchResults(own.allSongs().map { tag(it, own) } + offlineSongs(view))
+        return (backend?.distinct(all) ?: all).songs.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+            .also { offlineLibrary = OfflineLibrary(view, saved, files, it) }
+    }
+
+    /** [song] as it plays without a connection: a file on this device, its download, or a copy that is kept whole. */
+    fun withoutConnection(song: Song): Song? = when {
+        song.streamUrl.startsWith("file:") || song.streamUrl.startsWith("content:") -> song
+        else -> downloadManager.get(song.id)?.let { artwork(it.toSong(downloadManager.fileUri)) } ?: song.takeIf(keptWhole)
+    }
+
+    private suspend fun deviceDetail(kind: String, id: String): DetailData? =
+        backend?.takeIf { onDevice(id) }?.let { onlineDetail(it, kind, id) }?.let { it.copy(tracks = it.tracks.mapNotNull(::withoutConnection)) }
+
     private fun cachedSongs(): List<Song> = cachedSongsProvider().map { song ->
         song.copy(id = "cached:${song.streamUrl.substringAfter("://")}",
             playbackSource = song.playbackSource?.let { it.copy(songId = it.songId ?: song.id) })
     }
 
     // downloads from liked songs, or of songs liked anywhere before they were saved
-    private fun offlineLiked(view: String?): List<Song> {
+    private suspend fun offlineLiked(view: String?): List<Song> {
         val selected = likedNamespaces(view)
-        return offlineSongs(view).filter { song ->
+        val saved = offlineSongs(view).filter { song ->
             song.liked && (selected == null || song.id.substringBefore(MERGE_NAMESPACE_SEP) in selected ||
                 song.playbackSource?.providerId?.let(::providerNamespace) in selected)
         }
+        val own = deviceIn(view)?.takeIf { selected == null || it.sources.any { source -> mergeNamespace(source.session) in selected } } ?: return saved
+        val all = SearchResults(own.starredSongs().map { tag(it, own) } + saved)
+        return (backend?.distinct(all) ?: all).songs
     }
 
-    private fun offlineArtists(view: String?): List<Artist> = offlineSongs(view).filter { it.artistId.isNotBlank() }
-        .groupBy { it.artistId }.map { (id, songs) -> Artist(id, songs.first().artist, songs.first().artworkUrl, 0) }.sortedBy { it.name }
+    private suspend fun offlineArtists(view: String?): List<Artist> {
+        val saved = offlineSongs(view).filter { it.artistId.isNotBlank() }
+            .groupBy { it.artistId }.map { (id, songs) -> Artist(id, songs.first().artist, songs.first().artworkUrl, 0) }
+        val all = SearchResults(artists = deviceIn(view)?.allArtists().orEmpty() + saved)
+        return (if (all.artists.size == saved.size) all else backend?.distinct(all) ?: all).artists.sortedBy { it.name }
+    }
 
-    private fun offlinePlaylists(view: String?): List<Playlist> {
+    private suspend fun offlinePlaylists(view: String?): List<Playlist> {
         val byId = downloadManager.downloads.value
-        return downloadManager.collections.value.filter { col ->
+        val saved = downloadManager.collections.value.filter { col ->
             col.kind == "playlist" && (col.trackIds.firstNotNullOfOrNull { byId[it] }?.let { inView(it, view) }
                 ?: (view == null || view == ALL_LIBRARY_VIEW))
         }.map { Playlist(it.id, it.title, it.subtitle, fileUri(it.coverPath), it.trackIds.size, accentArgbFor(it.id)) }
+        return (deviceIn(view)?.allPlaylists().orEmpty() + saved).distinctBy { it.id }
     }
 
-    private fun offlineAlbums(view: String? = null): List<Album> = offlineSongs(view).filter { it.albumId.isNotBlank() }
-        .groupBy { it.playbackSource?.providerId to it.albumId }.map { (_, songs) ->
-            val first = songs.first()
-            Album(first.playbackSource?.albumId ?: first.albumId, first.album, first.artist, first.artworkUrl, songs.maxOf { it.year }, songs.size,
-                durationSec = songs.sumOf { it.durationSec })
-        }.sortedBy { it.title }
+    private suspend fun offlineAlbums(view: String? = null): List<Album> {
+        val saved = offlineSongs(view).filter { it.albumId.isNotBlank() }
+            .groupBy { it.playbackSource?.providerId to it.albumId }.map { (_, songs) ->
+                val first = songs.first()
+                Album(first.playbackSource?.albumId ?: first.albumId, first.album, first.artist, first.artworkUrl, songs.maxOf { it.year }, songs.size,
+                    durationSec = songs.sumOf { it.durationSec })
+            }
+        val all = SearchResults(albums = deviceIn(view)?.allAlbums().orEmpty().map { artwork(it) } + saved)
+        return (if (all.albums.size == saved.size) all else backend?.distinct(all) ?: all).albums.sortedBy { it.title }
+    }
 
     private fun fileUri(path: String): String = if (path.isBlank()) "" else downloadManager.fileUri(path)
 
@@ -452,8 +496,7 @@ class MusicRepository(
         }
         .sortedBy { it.title }
 
-    val homeFeeds: List<HomeFeedChoice> get() = if (offline) offlineSources().map { HomeFeedChoice(it.viewId, it.label) }
-        else backend?.homeFeeds.orEmpty()
+    val homeFeeds: List<HomeFeedChoice> get() = if (offline) offlineSources(::HomeFeedChoice) else backend?.homeFeeds.orEmpty()
     val localHome: HomeFeedChoice? get() = if (offline) null else backend?.localHome
 
     suspend fun playbackCandidates(song: Song): List<Song> = if (offline) emptyList() else backend?.playbackCandidates(song).orEmpty().map { artwork(it) }
@@ -473,7 +516,11 @@ class MusicRepository(
     suspend fun home(feed: String = "library"): HomeData = withContext(mapping) {
         if (offline) {
             val albums = offlineAlbums(feed)
-            return@withContext HomeData(newReleases = albums, recentlyPlayed = albums, starred = offlineSongs(feed))
+            val saved = HomeData(newReleases = albums, recentlyPlayed = albums, starred = offlineSongs(feed))
+            val own = deviceIn(feed) ?: return@withContext saved
+            val shelves = tagHome(own.home(), own)
+            return@withContext shelves.copy(newReleases = shelves.newReleases.ifEmpty { albums }, recentlyPlayed = albums.filterNot { onDevice(it.id) },
+                starred = shelves.starred + saved.starred)
         }
         val source = backend ?: return@withContext HomeData()
         tagHome(source.home(feed), source)
@@ -488,7 +535,8 @@ class MusicRepository(
 
     // home's starred row is capped for display; playing it asks for the whole list
     suspend fun homeStarred(feed: String = "library"): List<Song> =
-        if (offline) withContext(mapping) { offlineSongs(feed) } else sourceSongs(feed) { it.starredSongs() }
+        if (offline) withContext(mapping) { deviceIn(feed)?.let { own -> own.starredSongs().map { tag(it, own) } }.orEmpty() + offlineSongs(feed) }
+        else sourceSongs(feed) { it.starredSongs() }
 
     val supportsExplore: Boolean get() = !offline && backend?.supportsExplore == true
 
@@ -572,15 +620,15 @@ class MusicRepository(
     }
 
     suspend fun allSongs(): List<Song> = withContext(mapping) {
-        if (offline) offlineSongs() else sourceSongs { it.allSongs() }
+        if (offline) offlineLibrary() else sourceSongs { it.allSongs() }
     }
 
     suspend fun librarySongs(limit: Int = 2000): List<Song> = withContext(mapping) {
-        if (offline) offlineSongs() else sourceSongs { it.librarySongs(limit) }
+        if (offline) offlineLibrary() else sourceSongs { it.librarySongs(limit) }
     }
 
     suspend fun songsPage(offset: Int, count: Int = 100, view: String? = null): List<Song> = withContext(mapping) {
-        if (offline) offlineSongs(view).drop(offset).take(count) else sourceSongs(view) { it.songsPage(offset, count) }
+        if (offline) offlineLibrary(view).drop(offset).take(count) else sourceSongs(view) { it.songsPage(offset, count) }
     }
 
     suspend fun allLibrarySongs(cap: Int = 10000, pageSize: Int = 200, view: String? = null): List<Song> = walkLibrary(cap, pageSize, view).songs
@@ -591,7 +639,7 @@ class MusicRepository(
     // walks the whole library via the paging path (guaranteed to traverse every source, unlike a
     // one-shot request which some servers cap). deduped, capped so a pathological library can't run away.
     suspend fun walkLibrary(cap: Int = 10000, pageSize: Int = 200, view: String? = null, from: Int = 0): LibraryWalk = withContext(mapping) {
-        if (offline) return@withContext LibraryWalk(offlineSongs(view).drop(from))
+        if (offline) return@withContext LibraryWalk(offlineLibrary(view).drop(from))
         val b = viewOf(view) ?: return@withContext LibraryWalk(emptyList())
         val out = LinkedHashMap<String, Song>()
         var offset = from
@@ -632,7 +680,7 @@ class MusicRepository(
         // the walk passes over what it can't read, so when it finds nothing the plain request says why
         allLibrarySongs(cap = Int.MAX_VALUE, pageSize = 500).ifEmpty { librarySongs(500) }
 
-    suspend fun starredSongs(): List<Song> = sourceSongs { it.starredSongs() }
+    suspend fun starredSongs(): List<Song> = if (offline) withContext(mapping) { offlineLiked(null) } else sourceSongs { it.starredSongs() }
 
     /** In a merged library only what is there after [limitMs], unless that is nothing yet. */
     suspend fun starredSongs(limitMs: Long): List<Song> = sourceSongs { (it as? MergedBackend)?.starredSongs(limitMs) ?: it.starredSongs() }
@@ -719,6 +767,7 @@ class MusicRepository(
             if (everyDownload || sameSource) return@withContext artwork(song)
         }
         if (offline) return@withContext (offlineSongs() + cachedSongs()).firstOrNull { it.id == id }
+            ?: source?.takeIf { onDevice(id) }?.let { own -> own.songFor(id)?.let { tag(it, own) } }
         if (source == null) return@withContext null
         source.songFor(id)?.let { tag(it, source) }
     }
@@ -755,7 +804,7 @@ class MusicRepository(
     fun searchedCatalogue(sourceId: String): ServerType? = if (offline) null else backend?.catalogueSearched(sourceId)
 
     // changes when what [searchLibrary] would read comes from somewhere else
-    val searchLibraryKey: Any get() = if (offline) downloadManager.downloads.value to downloadManager.collections.value else backend ?: Unit
+    val searchLibraryKey: Any get() = if (offline) Triple(downloadManager.downloads.value, downloadManager.collections.value, backend) else backend ?: Unit
 
     private val searchedView: String? get() = LOCAL_HOME_FEED.takeIf { !offline && backend is MergedBackend }
 
@@ -796,7 +845,11 @@ class MusicRepository(
             val q = query.trim()
             val songs = offlineSongs().filter { it.title.contains(q, true) || it.artist.contains(q, true) || it.album.contains(q, true) }
             val albums = downloadedAlbums().filter { it.title.contains(q, true) || it.artist.contains(q, true) }
-            return@withContext SearchResults(songs = songs, albums = albums, artists = emptyList())
+            val saved = SearchResults(songs = songs, albums = albums, artists = emptyList())
+            val own = deviceIn(null) ?: return@withContext saved
+            val found = own.search(query, "library")
+            val both = found.copy(songs = found.songs.map { tag(it, own) } + songs, albums = found.albums.map { artwork(it) } + albums)
+            return@withContext backend?.distinct(both) ?: both
         }
         val source = backend ?: return@withContext SearchResults()
         source.search(query, sourceId).let { it.copy(songs = it.songs.map { song -> tag(song, source) }, albums = it.albums.map { album -> artwork(album) }) }
@@ -1097,11 +1150,11 @@ class MusicRepository(
                 tracks,
             )
         }
-        if (!offline) backend?.let { onlineDetail(it, kind, id) }?.let { return it }
+        (if (offline) deviceDetail(kind, id) else backend?.let { onlineDetail(it, kind, id) })?.let { return it }
         if (everyDownload) {
             return when (kind) {
                 "liked" -> offlineLiked(id).let { tracks ->
-                    DetailData(DetailInfo("Liked Songs", "${tracks.size} downloaded songs you love", "",
+                    DetailData(DetailInfo("Liked Songs", "${tracks.size} ${if (tracks.any { onDevice(it.id) }) "" else "downloaded "}songs you love", "",
                         accentArgbFor("liked"), false, tracks.size, "Liked"), tracks)
                 }
                 "album" -> offlineAlbumTracks(id).takeIf { it.isNotEmpty() }?.let { tracks ->
@@ -1221,7 +1274,7 @@ class MusicRepository(
 
     fun isHidden(song: Song): Boolean = hiddenSongs().hides(song)
 
-    val supportsFolders: Boolean get() = !offline && backend?.supportsFolders == true
+    val supportsFolders: Boolean get() = (if (offline) deviceIn(null) else backend)?.supportsFolders == true
 
     val supportsServerTagEdit: Boolean get() = !offline && backend?.supportsServerTagEdit == true
 
@@ -1232,8 +1285,7 @@ class MusicRepository(
         if (offline) false else backend?.updateMetadata(songId, tags) ?: false
 
     suspend fun browseFolder(folderId: String): FolderContent? = withContext(mapping) {
-        if (offline) return@withContext null
-        val source = backend ?: return@withContext null
+        val source = (if (offline) deviceIn(null) else backend) ?: return@withContext null
         source.browseFolder(folderId)?.let { it.copy(songs = it.songs.map { song -> tag(song, source) }) }
     }
 
