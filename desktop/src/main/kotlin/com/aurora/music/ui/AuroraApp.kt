@@ -1768,6 +1768,8 @@ private fun Shell(
                                     currentSongId = playerState.current.id,
                                     onBack = { navController.popBackStack() },
                                     onPlay = { s -> player.playAll(listOf(s), 0) },
+                                    error = dupState.error,
+                                    onRetry = dupVM::scan,
                                 )
                             }
                             composable(Routes.STATS) {

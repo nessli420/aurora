@@ -1846,6 +1846,8 @@ fun AuroraApp() {
                             currentSongId = playerState.current.id,
                             onBack = { navController.popBackStack() },
                             onPlay = { s -> playerVM.playAll(listOf(s), 0) },
+                            error = dupState.error,
+                            onRetry = dupVM::scan,
                         )
                     }
                     composable(Routes.STATS) {

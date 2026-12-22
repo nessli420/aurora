@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.Text
@@ -64,6 +65,8 @@ fun DuplicatesScreen(
     currentSongId: String,
     onBack: () -> Unit,
     onPlay: (Song) -> Unit,
+    error: String? = null,
+    onRetry: () -> Unit = {},
 ) {
     val gutter = LocalPageGutter.current
     Column(Modifier.fillMaxSize()) {
@@ -71,10 +74,11 @@ fun DuplicatesScreen(
             R.string.duplicates_counts, appPlural(R.plurals.group_count, (groups.size)), appPlural(R.plurals.track_count, (groups.sumOf { it.songs.size })), (scanned),
         )
         PageHeader(appString(R.string.text_duplicates_889a9c), Modifier.padding(horizontal = gutter), subtitle = counts, onBack = onBack)
-        Crossfade(if (loading) 0 else if (groups.isEmpty()) 1 else 2, animationSpec = Motion.state(), label = "duplicatesPane") { shown ->
+        Crossfade(if (loading) 0 else if (error != null) 3 else if (groups.isEmpty()) 1 else 2, animationSpec = Motion.state(), label = "duplicatesPane") { shown ->
         when (shown) {
             0 -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LottieLoader(modifier = Modifier.size(72.dp)) }
             1 -> EmptyState(Icons.Outlined.CheckCircle, appString(R.string.text_no_duplicates_found_across_tracks_8af6bb, (scanned)), Modifier.fillMaxSize())
+            3 -> EmptyState(Icons.Filled.CloudOff, error.orEmpty(), Modifier.fillMaxSize(), action = appString(R.string.text_try_again_042c86), onAction = onRetry)
             else -> {
                 val bottom = contentPadding.calculateBottomPadding() + 24.dp
                 val gridState = rememberLazyGridState()
