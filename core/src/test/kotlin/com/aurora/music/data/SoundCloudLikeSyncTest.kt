@@ -123,6 +123,26 @@ class SoundCloudLikeSyncTest {
         assertEquals(listOf("SoundCloud could not find this item."), told)
     }
 
+    @Test fun removedTracksAtBothEndsDoNotHoldUpWhatIsBetweenThem() = runBlocking {
+        val backend = SoundCloudBackend(session, answering { _, path ->
+            if (path.endsWith("/1") || path.endsWith("/4")) throw SoundCloudRefusedException("gone", gone = true)
+        }, pending = pending)
+        waiting("track:1" to true, "track:2" to true, "track:3" to true, "track:4" to true)
+        assertTrue(backend.verify())
+        assertEquals(setOf("track:2", "track:3"), pending.of("42").filterValues { it.sentAt > 0 }.keys)
+        assertEquals("the removed ones are dropped", 2, pending.of("42").size)
+        assertEquals(4, sent.size)
+    }
+
+    @Test fun changesStayQueuedWhileEverythingSeemsGone() = runBlocking {
+        val store = SoundCloudPendingLikes(retryDelayMs = 60_000)
+        val backend = SoundCloudBackend(session, answering { _, _ -> throw SoundCloudRefusedException("gone", gone = true) }, pending = store)
+        (1..50).forEach { store.set("42", "track:$it", PendingLike(true)) }
+        assertFalse(backend.verify())
+        assertEquals(50, store.waiting("42"))
+        assertEquals("not every one of them is tried", 5, sent.size)
+    }
+
     @Test fun changesStayQueuedWhileSoundCloudTurnsDownAllOfThem() = runBlocking {
         val told = CopyOnWriteArrayList<String>()
         val store = SoundCloudPendingLikes(retryDelayMs = 60_000)

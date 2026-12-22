@@ -192,8 +192,8 @@ class SoundCloudBackend(
         try {
             while (true) {
                 if (!pending.canSend(user, session.token, verify = false)) return@withLock false
-                // after a refusal the newest change shows whether soundcloud takes any at all right now
-                if (!takesChanges && refused.size > 1) break
+                // after a refusal the newest changes show whether soundcloud takes any at all right now, which an item that is gone doesn't tell
+                if (!takesChanges && (refused.values.count { !it.cause.gone } > 1 || refused.size >= MAX_REFUSED)) break
                 val left = pending.of(user).entries.filter { it.value.sentAt == 0L && refused[it.key]?.like !== it.value }
                 val (key, like) = (if (takesChanges || refused.isEmpty()) left.firstOrNull() else left.lastOrNull()) ?: break
                 val kind = key.substringBefore(':')
@@ -505,6 +505,7 @@ class SoundCloudBackend(
         // soundcloud hands out at most 200 at a time, so this many still come within the wait a merged library allows
         private const val MAX_LISTED = 20_000
         private const val MAX_PAGES = 500
+        private const val MAX_REFUSED = 5
 
         fun sentinel(id: String) = "aurora-sc://track/$id"
 
