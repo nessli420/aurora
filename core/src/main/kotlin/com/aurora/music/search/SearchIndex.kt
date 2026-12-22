@@ -258,7 +258,8 @@ class SearchIndex(val songs: List<Song>, val albums: List<Album>, val artists: L
         for (match in matches) {
             fun own(found: List<Int>?) = found.orEmpty().filter { query.fits(songs[it], years[it]) && sameArtist(songs[it].artist, match.artist) }
             // a remaster or a live take has the same words, so it stands in for a song that isn't here itself
-            val own = own(recordings[recordingKey(match.title)]).ifEmpty { own(versions[recordingKey(plainTitle(match.title))]) }
+            val same = own(recordings[recordingKey(match.title)])
+            val own = same.filter { songs[it].title.equals(match.title, ignoreCase = true) }.ifEmpty { same }.ifEmpty { own(versions[recordingKey(plainTitle(match.title))]) }
             own.forEach { lines.putIfAbsent(it, match.line) }
         }
         // words typed beside the line are found in a song the way they are without one

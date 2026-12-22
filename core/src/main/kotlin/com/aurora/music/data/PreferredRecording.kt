@@ -12,6 +12,7 @@ fun recordingTitlesMatch(a: Song, b: Song): Boolean =
 
 private val BRACKETED_FEATURE = Regex("\\s*[\\[(](?:feat\\.?|ft\\.?|featuring)\\s+[^)\\]]*[)\\]]", RegexOption.IGNORE_CASE)
 private val TRAILING_FEATURE = Regex("\\s+(?:feat\\.?|ft\\.?|featuring)\\s+.*$", RegexOption.IGNORE_CASE)
+private val REMASTER = Regex("\\s*(?:[-\u2013]\\s*|[(\\[]\\s*)(?:\\d{4}\\s+)?(?:digital(?:ly)?\\s+)?remaster(?:ed)?(?:\\s+(?:version|edition|\\d{4}))*\\s*[)\\]]?\\s*$", RegexOption.IGNORE_CASE)
 private val CREDIT_SEPARATOR = Regex("\\s+(?:&|and)\\s+|\\s*[,;]\\s*")
 
 // a tag can hold any amount of text, and the patterns take far longer than the length of it
@@ -20,6 +21,8 @@ internal fun shortened(title: String): String = if (title.length > LONGEST_TITLE
 
 fun recordingTitle(title: String): String {
     var s = shortened(title)
+    // no pattern can match without its word
+    if (s.contains("remaster", ignoreCase = true)) s = s.replace(REMASTER, "").ifBlank { s }
     if (s.contains("ft", ignoreCase = true) || s.contains("feat", ignoreCase = true)) s = s.replace(BRACKETED_FEATURE, "").replace(TRAILING_FEATURE, "")
     return s.trim()
 }
