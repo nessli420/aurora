@@ -150,6 +150,25 @@ class VisualizerController(private val scope: CoroutineScope) {
                     p += frameBytes
                 }
             }
+            // little-endian whatever the buffer says, as in PcmLevelMeter
+            PcmConstants.ENCODING_PCM_24BIT, PcmConstants.ENCODING_PCM_32BIT -> {
+                val sampleBytes = if (encoding == PcmConstants.ENCODING_PCM_24BIT) 3 else 4
+                val frameBytes = sampleBytes * ch
+                var p = pos
+                while (p + frameBytes <= lim) {
+                    var s = 0f; var c = 0
+                    while (c < ch) {
+                        // the top three bytes are all that a float can hold
+                        val at = p + (c + 1) * sampleBytes - 3
+                        s += ((buffer.get(at + 2).toInt() shl 16) or ((buffer.get(at + 1).toInt() and 0xFF) shl 8) or
+                            (buffer.get(at).toInt() and 0xFF)) / 8388608f
+                        c++
+                    }
+                    ring[w] = s / ch
+                    w = (w + 1) and ringMask
+                    p += frameBytes
+                }
+            }
             PcmConstants.ENCODING_PCM_FLOAT -> {
                 val frameBytes = 4 * ch
                 var p = pos

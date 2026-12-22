@@ -98,6 +98,20 @@ class VisualizerControllerTest {
         assertFalse("no screen left", visualizer.active)
     }
 
+    @Test fun hearsEveryKindOfSample() {
+        for (encoding in listOf(PcmConstants.ENCODING_PCM_16BIT, PcmConstants.ENCODING_PCM_24BIT, PcmConstants.ENCODING_PCM_32BIT, PcmConstants.ENCODING_PCM_FLOAT)) {
+            visualizer { visualizer ->
+                visualizer.start()
+                val bytes = toneBytes(encoding)
+                eventually("encoding $encoding was not heard as the tone it is") {
+                    visualizer.pushPcm(bytes, encoding, 2, 48_000)
+                    visualizer.frame.rms in 0.34f..0.37f
+                }
+                assertEquals("left for the real sink", 0, bytes.position())
+            }
+        }
+    }
+
     @Test fun thePictureSettlesWhenThePlayerPauses() = visualizer { visualizer ->
         visualizer.start()
         val bytes = toneBytes(PcmConstants.ENCODING_PCM_16BIT)
