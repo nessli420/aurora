@@ -20,6 +20,7 @@ class MprisSessionTest {
     private class Recorder : MediaSession.Callbacks {
         val events = CopyOnWriteArrayList<String>()
         override fun onButton(button: SmtcButton) { events += "button:$button" }
+        override fun onToggle() { events += "toggle" }
         override fun onSeek(positionMs: Long) { events += "seek:$positionMs" }
         override fun onShuffle(enabled: Boolean) { events += "shuffle:$enabled" }
         override fun onRepeat(mode: SmtcRepeat) { events += "repeat:$mode" }
@@ -68,14 +69,14 @@ class MprisSessionTest {
                 remote.SetPosition(DBusPath("/com/aurora/music/track/other"), 10_000_000)
                 properties.Set(PLAYER, "Shuffle", false)
                 properties.Set(PLAYER, "LoopStatus", "Track")
-                assertEquals(listOf("button:NEXT", "button:PAUSE", "seek:30000", "shuffle:false", "repeat:TRACK"), recorder.events.toList())
+                assertEquals(listOf("button:NEXT", "toggle", "seek:30000", "shuffle:false", "repeat:TRACK"), recorder.events.toList())
 
                 val changed = CompletableFuture<Properties.PropertiesChanged>()
                 client.addSigHandler(Properties.PropertiesChanged::class.java) { if ("PlaybackStatus" in it.propertiesChanged) changed.complete(it) }
                 session.status(SmtcStatus.PAUSED)
                 assertEquals("Paused", changed.get(5, TimeUnit.SECONDS).propertiesChanged["PlaybackStatus"]?.value)
                 remote.PlayPause()
-                assertEquals("button:PLAY", recorder.events.last())
+                assertEquals("toggle", recorder.events.last())
                 client.getRemoteObject(NAME, PATH, MediaPlayer2::class.java).Raise()
                 assertEquals("raise", recorder.events.last())
             }

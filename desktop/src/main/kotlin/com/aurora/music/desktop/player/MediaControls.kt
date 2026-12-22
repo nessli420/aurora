@@ -147,6 +147,11 @@ class MediaControls internal constructor(
             }
         }
 
+        // the published status is up to half a second old, so the player decides
+        override fun onToggle() {
+            scope.launch { player.togglePlay() }
+        }
+
         override fun onSeek(positionMs: Long) {
             scope.launch {
                 val duration = player.state.value.durationSec

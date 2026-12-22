@@ -34,6 +34,26 @@ class MediaControlsTest {
     // the controls look at the player twice a second
     private fun soon(condition: () -> Boolean) = eventually(10_000, condition)
 
+    @Test fun aSecondPressOfThePlayKeyUndoesTheFirst() {
+        val here = player("here", playing = true)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val session = Session()
+        lateinit var keys: MediaSession.Callbacks
+        val controls = MediaControls(here, scope) { null }
+        try {
+            controls.attach(MutableStateFlow<PlayerController>(here), onRaise = {}) { keys = it; session }
+            soon { session.status == SmtcStatus.PLAYING }
+            keys.onToggle()
+            soon { !here.state.value.isPlaying }
+            keys.onToggle()
+            soon { here.state.value.isPlaying }
+            assertEquals(listOf("togglePlay", "togglePlay"), here.calls.toList())
+        } finally {
+            controls.close()
+            scope.cancel()
+        }
+    }
+
     @Test fun mediaKeysAndTheirDisplayFollowTheDeviceBeingControlled() {
         val here = player("here", playing = false)
         val there = player("there", playing = true)

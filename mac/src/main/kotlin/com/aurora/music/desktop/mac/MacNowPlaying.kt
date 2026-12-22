@@ -59,7 +59,7 @@ class MacNowPlaying private constructor(private val callbacks: MediaSession.Call
         when (name) {
             "playCommand" -> callbacks.onButton(SmtcButton.PLAY)
             "pauseCommand", "stopCommand" -> callbacks.onButton(SmtcButton.PAUSE)
-            "togglePlayPauseCommand" -> callbacks.onButton(if (playing) SmtcButton.PAUSE else SmtcButton.PLAY)
+            "togglePlayPauseCommand" -> callbacks.onToggle()
             "nextTrackCommand" -> callbacks.onButton(SmtcButton.NEXT)
             "previousTrackCommand" -> callbacks.onButton(SmtcButton.PREVIOUS)
             "changePlaybackPositionCommand" -> callbacks.onSeek((ObjC.msgDouble(event, "positionTime") * 1000).toLong())

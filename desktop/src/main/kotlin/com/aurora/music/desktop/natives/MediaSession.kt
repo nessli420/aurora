@@ -3,6 +3,7 @@ package com.aurora.music.desktop.natives
 interface MediaSession : AutoCloseable {
     interface Callbacks {
         fun onButton(button: SmtcButton) {}
+        fun onToggle() {}
         fun onSeek(positionMs: Long) {}
         fun onShuffle(enabled: Boolean) {}
         fun onRepeat(mode: SmtcRepeat) {}

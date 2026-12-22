@@ -178,7 +178,7 @@ class MprisSession private constructor(
         override fun Pause() = callbacks.onButton(SmtcButton.PAUSE)
         override fun Play() = callbacks.onButton(SmtcButton.PLAY)
         override fun Stop() = callbacks.onButton(SmtcButton.STOP)
-        override fun PlayPause() = callbacks.onButton(if (synchronized(this@MprisSession) { status } == SmtcStatus.PLAYING) SmtcButton.PAUSE else SmtcButton.PLAY)
+        override fun PlayPause() = callbacks.onToggle()
         override fun OpenUri(uri: String) {}
 
         override fun Seek(offset: Long) {
