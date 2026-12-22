@@ -211,4 +211,19 @@ class ServerLibraryRequestsTest {
         }
     }
 
+    @Test fun jellyfinAsksForTheFormatWhereverItLooksForSongs() = runBlocking {
+        MockWebServer().use { server ->
+            val seen = server.answer { json("""{"Items":[{"Id":"1","Name":"Song","Type":"Audio","MediaSources":[{"Container":"flac","Bitrate":900000}]}]}""") }
+            val source = jellyfin(server)
+            val song = source.search("song").songs.single()
+            assertEquals("flac" to 900, song.suffix to song.bitrateKbps)
+            assertEquals("flac", source.matchingSongs(song).single().suffix)
+            assertEquals("flac", source.radio("1").single().suffix)
+            assertEquals(3, seen.size)
+            seen.map { it.requestUrl!! }.forEach { url ->
+                assertTrue("${url.encodedPath} leaves the format out", "MediaSources" in (url.queryParameter("Fields") ?: url.queryParameter("fields")).orEmpty())
+            }
+        }
+    }
+
 }

@@ -165,7 +165,7 @@ class JellyfinBackend(
         runCatching { client.api.item(uid, id).toSong() }.getOrNull()
 
     override suspend fun search(query: String): SearchResults {
-        val all = items(mapOf("SearchTerm" to query, "Recursive" to "true", "IncludeItemTypes" to "Audio,MusicAlbum,MusicArtist", "Limit" to "60"))
+        val all = items(mapOf("SearchTerm" to query, "Recursive" to "true", "IncludeItemTypes" to "Audio,MusicAlbum,MusicArtist", "Limit" to "60", "Fields" to "MediaSources,Genres,DateCreated"))
         return SearchResults(
             songs = all.filter { it.Type == "Audio" }.map { it.toSong() },
             albums = all.filter { it.Type == "MusicAlbum" }.map { it.toAlbum() },
@@ -202,11 +202,11 @@ class JellyfinBackend(
     }
 
     override suspend fun matchingSongs(song: Song): List<Song> = items(mapOf("SearchTerm" to recordingTitle(song.title),
-        "Recursive" to "true", "IncludeItemTypes" to "Audio", "Limit" to "200")).map { it.toSong() }
+        "Recursive" to "true", "IncludeItemTypes" to "Audio", "Limit" to "200", "Fields" to "MediaSources,Genres,DateCreated")).map { it.toSong() }
 
     override suspend fun radio(seedId: String): List<Song> {
         val similar = runCatching {
-            client.api.similar(seedId, mapOf("userId" to uid, "limit" to "30")).Items
+            client.api.similar(seedId, mapOf("userId" to uid, "limit" to "30", "fields" to "MediaSources,Genres,DateCreated")).Items
         }.getOrDefault(emptyList()).filter { it.Type == "Audio" }.map { it.toSong() }
         return similar.ifEmpty { allSongs().shuffled().take(30) }
     }
