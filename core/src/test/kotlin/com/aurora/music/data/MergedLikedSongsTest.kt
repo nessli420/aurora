@@ -228,6 +228,18 @@ class MergedLikedSongsTest {
         assertEquals(2, merged.starredCount())
     }
 
+    @Test fun theViewOfOneStreamingAccountListsTwoAlikeSongsAsTwo() = runBlocking {
+        val alike = listOf(song("11", "Days", "Band", 199), song("33", "Days", "Band", 199))
+        val cloud = Source(Session("https://soundcloud.invalid", "listener", "", "fixture", ServerType.SOUNDCLOUD), alike, emptySet())
+        val server = source("server", alike)
+        val merged = MergedBackend(listOf(cloud, server), server.session)
+        suspend fun lists(library: MediaBackend) = listOf(library.songsPage(0, 100), library.allSongs(), library.librarySongs(100)).map { it.size }
+        assertEquals(listOf(2, 2, 2), lists(merged.libraryView("soundcloud")))
+        // a server has a song on its album and once more on a compilation
+        assertEquals(listOf(1, 1, 1), lists(merged.libraryView("library")))
+        assertEquals(listOf(1, 1, 1), lists(merged))
+    }
+
     @Test fun matchingKeepsOtherScriptsAndFoldsLatinAccents() {
         assertEquals(TrackMatch.key("Beyoncé", "Café"), TrackMatch.key("Beyonce", "Cafe"))
         assertNotEquals(TrackMatch.key("テスト", "夏の雨"), TrackMatch.key("テスト", "冬の星"))

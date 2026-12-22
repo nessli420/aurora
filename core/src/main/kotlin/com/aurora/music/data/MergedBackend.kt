@@ -172,11 +172,13 @@ class MergedBackend(
     private suspend fun <T> longLists(section: String, read: suspend (MediaBackend) -> List<T>): List<List<T>> =
         router.fanOut(router::libraryTimeout, section) { source -> withContext(ListDeadline(router.libraryTimeout(source) - HAND_OVER_MS)) { read(source) } }
     override suspend fun allPlaylists(): List<Playlist> = wrapAll(router.fanOut(router::libraryTimeout, "playlists") { it.allPlaylists() }) { p, i -> p.wrap(i) }
-    override suspend fun allSongs(): List<Song> = matcher.dedupSongs(wrapAll(router.fanOut(router::libraryTimeout, "songs") { it.allSongs() }) { s, i -> s.wrap(i) })
-    override suspend fun librarySongs(limit: Int): List<Song> = matcher.dedupSongs(wrapAll(router.fanOut(router::libraryTimeout, "songs") { it.librarySongs(limit) }) { s, i -> s.wrap(i) })
+    // a server has a song on its album and once more on a compilation, but what one streaming account keeps twice is two songs
+    private fun withoutCopies(songs: List<Song>) = if (sources.size == 1 && router.isCatalogue(sources[0])) songs else matcher.dedupSongs(songs)
+    override suspend fun allSongs(): List<Song> = withoutCopies(wrapAll(router.fanOut(router::libraryTimeout, "songs") { it.allSongs() }) { s, i -> s.wrap(i) })
+    override suspend fun librarySongs(limit: Int): List<Song> = withoutCopies(wrapAll(router.fanOut(router::libraryTimeout, "songs") { it.librarySongs(limit) }) { s, i -> s.wrap(i) })
     // each source pages independently so a page is only locally deduped; cross-page dupes are rare and harmless
     override suspend fun songsPage(offset: Int, count: Int): List<Song> =
-        matcher.dedupSongs(wrapAll(router.fanOut(router::libraryTimeout, "songs") { it.songsPage(offset, count) }) { s, i -> s.wrap(i) }).sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+        withoutCopies(wrapAll(router.fanOut(router::libraryTimeout, "songs") { it.songsPage(offset, count) }) { s, i -> s.wrap(i) }).sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
     override suspend fun starredSongs(): List<Song> =
         matcher.mergeLikedSongs(wrapAll(router.fanOut(router::libraryTimeout, "likes") { it.starredSongs() }) { s, i -> s.wrap(i) })
     /** The liked songs that have arrived after [limitMs], or else the first that do, so a slow source holds back only its own. */
