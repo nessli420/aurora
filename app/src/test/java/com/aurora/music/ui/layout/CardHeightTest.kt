@@ -25,4 +25,13 @@ class CardHeightTest {
             assertTrue("$scale: ${height(scale)} for $text", height(scale) >= text && height(scale) > 76.dp)
         }
     }
+
+    @Test fun aRowOfTwoLinesGrowsOnlyWhenItHasTo() {
+        fun row(least: Int, scale: Float) = Density(1f, scale).cardHeight(least.dp, listOf(title, detail))
+        // the player's up next rows and the songs on a shelf
+        for (least in listOf(46, 60)) {
+            assertEquals(least.dp, row(least, 1f))
+            assertTrue(row(least, 2f) >= 72.dp)
+        }
+    }
 }

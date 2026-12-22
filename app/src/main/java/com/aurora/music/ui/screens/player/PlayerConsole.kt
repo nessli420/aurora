@@ -58,6 +58,7 @@ import com.aurora.music.model.accent
 import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.components.coverTint
 import com.aurora.music.ui.components.formatTime
+import com.aurora.music.ui.layout.cardHeight
 import com.aurora.music.ui.screens.home.ConsoleLabel
 import com.aurora.music.ui.screens.home.ConsoleModule
 import com.aurora.music.ui.screens.home.spotSurface
@@ -155,10 +156,11 @@ private fun ColumnScope.Deck(p: PlayerParts, tint: State<Color>, tools: Boolean)
         if (hasLyrics) LyricsPane(state, p.onSeek, Modifier.fillMaxWidth().height(76.dp).padding(horizontal = 14.dp), ink = colors.onSurface,
             onGlance = { p.onView(StyledView.LYRICS) })
     }
+    val rowHeight = cardHeight(RowHeight, MaterialTheme.typography.bodyMedium, MaterialTheme.typography.bodySmall)
     if (p.hasQueue) BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
         val next = (state.currentIndex + 1).coerceAtLeast(0)
         val upcoming = (state.queue.size - next).coerceAtLeast(0)
-        val rows = ((maxHeight - 44.dp) / RowHeight).toInt().coerceIn(0, upcoming)
+        val rows = ((maxHeight - 44.dp) / rowHeight).toInt().coerceIn(0, upcoming)
         // fills the gap when the height, not the queue, cuts the list
         if (maxHeight >= 44.dp) ConsoleModule(if (rows in 1 until upcoming) Modifier.fillMaxHeight() else Modifier,
             padding = PaddingValues(start = 14.dp, end = 4.dp), onClick = { p.onView(StyledView.QUEUE) }) {
@@ -169,7 +171,7 @@ private fun ColumnScope.Deck(p: PlayerParts, tint: State<Color>, tools: Boolean)
             }
             repeat(rows) { i ->
                 val track = state.queue[next + i]
-                Row(Modifier.height(RowHeight).padding(end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.height(rowHeight).padding(end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("${i + 1}", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = colors.onSurfaceVariant,
                         textAlign = TextAlign.Center, modifier = Modifier.width(20.dp))
                     Spacer(Modifier.width(10.dp))

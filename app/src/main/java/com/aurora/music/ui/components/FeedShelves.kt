@@ -40,6 +40,7 @@ import com.aurora.music.data.HomeFeedItem
 import com.aurora.music.data.HomeFeedSection
 import com.aurora.music.model.Song
 import com.aurora.music.model.accent
+import com.aurora.music.ui.layout.cardHeight
 import com.aurora.music.ui.theme.pressClickable
 
 val LocalStartRadio = androidx.compose.runtime.staticCompositionLocalOf<((Song) -> Unit)?> { null }
@@ -88,24 +89,25 @@ fun FeedSection(
 @Composable
 fun TrackGrid(tracks: List<Song>, gutter: Dp, onPlay: (Int) -> Unit) {
     val rows = GridRows.coerceAtMost(tracks.size)
+    val height = cardHeight(GridRowHeight, MaterialTheme.typography.titleSmall, MaterialTheme.typography.bodySmall)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val cell = GridCellWidth.coerceAtMost(maxWidth - gutter * 2 - 40.dp)
         LazyHorizontalGrid(
             rows = GridCells.Fixed(rows),
-            modifier = Modifier.fillMaxWidth().height(GridRowHeight * rows + 4.dp * (rows - 1)),
+            modifier = Modifier.fillMaxWidth().height(height * rows + 4.dp * (rows - 1)),
             contentPadding = PaddingValues(horizontal = (gutter - 6.dp).coerceAtLeast(0.dp)),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            items(tracks.size, key = { tracks[it].id }) { index -> TrackGridRow(tracks[index], cell) { onPlay(index) } }
+            items(tracks.size, key = { tracks[it].id }) { index -> TrackGridRow(tracks[index], cell, height) { onPlay(index) } }
         }
     }
 }
 
 @Composable
-private fun TrackGridRow(song: Song, width: Dp, onClick: () -> Unit) {
+private fun TrackGridRow(song: Song, width: Dp, height: Dp, onClick: () -> Unit) {
     Row(
-        Modifier.width(width).height(GridRowHeight).clip(MaterialTheme.shapes.small).clickable(onClick = onClick).padding(horizontal = 6.dp),
+        Modifier.width(width).height(height).clip(MaterialTheme.shapes.small).clickable(onClick = onClick).padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Artwork(song.artworkUrl, song.accent, Modifier.size(48.dp), corner = 6.dp)
