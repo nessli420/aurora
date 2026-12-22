@@ -80,6 +80,7 @@ import com.aurora.music.search.SearchText
 import com.aurora.music.ui.searching.LyricLineFound
 import com.aurora.music.ui.searching.RefineToggle
 import com.aurora.music.ui.searching.SearchRefine
+import com.aurora.music.ui.searching.rememberFieldText
 import com.aurora.music.viewmodel.SearchUiState
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -267,9 +268,10 @@ internal fun SearchParts.Field(
     placeholder: @Composable () -> Unit,
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
+    val text = rememberFieldText(state.query)
     BasicTextField(
-        value = state.query,
-        onValueChange = onQuery,
+        value = text.value,
+        onValueChange = { text.type(it, onQuery) },
         modifier = modifier,
         textStyle = style.copy(color = MaterialTheme.colorScheme.onSurface),
         singleLine = true,
@@ -467,9 +469,10 @@ fun SearchScreen(
                 }
             }
         }
+        val text = rememberFieldText(state.query)
         TextField(
-            value = state.query,
-            onValueChange = onQuery,
+            value = text.value,
+            onValueChange = { text.type(it, onQuery) },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).then(if (glass) Modifier.glassCard(RoundedCornerShape(16.dp)) else Modifier),
             placeholder = { Text(appString(R.string.text_artists_albums_or_songs_d1863c)) },
             leadingIcon = { Icon(Icons.Filled.Search, null, tint = MaterialTheme.colorScheme.primary) },

@@ -115,6 +115,14 @@ class SearchPageTest {
     private fun SkikoComposeUiTest.listed(name: String) =
         (0 until 60).filter { onAllNodes(hasText("$name number $it") and hasAnyAncestor(hasScrollToIndexAction())).fetchSemanticsNodes().isNotEmpty() }
 
+    @Test fun typingGoesOnAtTheEndOfWhatIsThere() = layouts.forEach { layout ->
+        state = found("queen")
+        page(layout) {
+            type("s")
+            assertEquals(listOf("query:queens"), drained())
+        }
+    }
+
     @Test fun aRangeThatWasTypedShowsOnItsChip() {
         state = found("queen").copy(filters = SearchFilters(1994..1994, 180..270))
         page {

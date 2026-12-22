@@ -78,11 +78,9 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -126,6 +124,7 @@ import com.aurora.music.search.SearchText
 import com.aurora.music.ui.searching.LyricLineFound
 import com.aurora.music.ui.searching.RefineToggle
 import com.aurora.music.ui.searching.SearchRefine
+import com.aurora.music.ui.searching.rememberFieldText
 import com.aurora.music.viewmodel.SearchUiState
 import kotlin.math.roundToInt
 import com.aurora.music.ui.theme.themedCorner
@@ -324,13 +323,14 @@ fun SearchScreen(
         PageLayout.DRIFT -> return@SongPicking SearchDrift(parts)
     }
 
+    val text = rememberFieldText(state.query)
     Column(Modifier.fillMaxSize()) {
         PageHeader(appString(R.string.text_search_bce064), Modifier.padding(horizontal = gutter))
         Spacer(Modifier.height(8.dp))
         Row(Modifier.fillMaxWidth().padding(horizontal = gutter), verticalAlignment = Alignment.CenterVertically) {
             TextField(
-                value = state.query,
-                onValueChange = onQuery,
+                value = text.value,
+                onValueChange = { text.type(it, onQuery) },
                 modifier = Modifier.weight(1f, fill = false).widthIn(max = PageMetrics.SearchFieldMaxWidth).fillMaxWidth().focusRequester(focus),
                 placeholder = { Text(appString(R.string.text_artists_albums_or_songs_d1863c)) },
                 leadingIcon = { Icon(Icons.Filled.Search, null, tint = MaterialTheme.colorScheme.primary) },
@@ -420,29 +420,14 @@ internal fun SearchInput(
 ) {
     val colors = MaterialTheme.colorScheme
     val square = isPaperTheme()
-    val query = p.state.query
-    var own by remember { mutableStateOf(TextFieldValue(query, TextRange(query.length))) }
-    // the query last seen and the text last typed here: only a query from elsewhere, a recent search or a clear, replaces the field's own
-    val told = remember { arrayOf(query, query) }
-    if (query != told[0]) {
-        told[0] = query
-        if (query != told[1]) {
-            told[1] = query
-            own = TextFieldValue(query, TextRange(query.length))
-        }
-    }
+    val text = rememberFieldText(p.state.query)
+    val own = text.value
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     var hintWidth by remember { mutableStateOf(0) }
     LaunchedEffect(Unit) { runCatching { p.focus.requestFocus() } }
     BasicTextField(
         value = own,
-        onValueChange = {
-            own = it
-            if (it.text != told[1]) {
-                told[1] = it.text
-                p.onQuery(it.text)
-            }
-        },
+        onValueChange = { text.type(it, p.onQuery) },
         modifier = modifier.focusRequester(p.focus),
         textStyle = style.copy(color = colors.onSurface),
         singleLine = true,
