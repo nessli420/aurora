@@ -11,7 +11,10 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.ImageBitmap
@@ -19,10 +22,13 @@ import androidx.compose.ui.graphics.asComposeImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aurora.music.data.AnimatedCover
+import com.aurora.music.desktop.ui.LocalWindowShown
 import com.aurora.music.desktop.video.VideoPlayer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.skia.AnimationDisposalMode
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Canvas
@@ -59,18 +65,32 @@ internal fun AnimatedCoverLayer(cover: CoverKey, modifier: Modifier) {
 @Composable
 private fun CoverVideo(cover: AnimatedCover, modifier: Modifier) {
     val player = remember(cover.file) { VideoPlayer(cover.file.absolutePath, loop = true, maxWidth = 720) }
-    DisposableEffect(player) {
-        player.play()
-        onDispose { player.close() }
-    }
+    DisposableEffect(player) { onDispose { player.close() } }
+    val shown = LocalWindowShown.current
+    LaunchedEffect(player, shown) { if (shown) player.playWhileDrawn() }
     val frame by player.frame.collectAsStateWithLifecycle()
     Faded(frame, modifier)
+}
+
+// a window in the tray draws nothing and often misses even the change of LocalWindowShown, so the decoder also rests when no frame comes
+internal suspend fun VideoPlayer.playWhileDrawn(patienceMs: Long = 2_000) {
+    try {
+        while (!failed.value) {
+            withFrameNanos { }
+            play()
+            while (!failed.value && withTimeoutOrNull(patienceMs) { withFrameNanos { } } != null) delay(patienceMs / 2)
+            pause()
+        }
+    } finally {
+        pause()
+    }
 }
 
 // gif and animated webp through skia's own codec, each frame for its own duration
 @Composable
 private fun CoverAnimation(cover: AnimatedCover, modifier: Modifier) {
     var frame by remember { mutableStateOf<ImageBitmap?>(null) }
+    val shown by rememberUpdatedState(LocalWindowShown.current)
     LaunchedEffect(cover.file) {
         val frames = withContext(Dispatchers.IO) { runCatching { CoverFrames(cover.file.readBytes()) }.getOrNull() } ?: return@LaunchedEffect
         try {
@@ -80,7 +100,9 @@ private fun CoverAnimation(cover: AnimatedCover, modifier: Modifier) {
                 frame = next.image
                 if (frames.still) break
                 due = maxOf(due + next.millis * 1_000_000L, System.nanoTime())
+                withFrameNanos { } // comes once the window draws, so nothing is decoded for one in the tray
                 delay((due - System.nanoTime()) / 1_000_000)
+                if (!shown) snapshotFlow { shown }.first { it }
             }
         } finally {
             frames.close()
