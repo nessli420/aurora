@@ -605,6 +605,17 @@ class MusicRepository(
         LibraryWalk(oneOfEach(b, out.values.toList()), offset)
     }
 
+    private var rulesLibrary: Triple<Any, Long, List<Song>>? = null
+
+    // several smart playlists are often opened one after the other, so what was just read serves them all
+    private suspend fun rulesLibrary(): List<Song> {
+        val key = searchLibraryKey
+        rulesLibrary?.let { (of, at, songs) -> if (of == key && System.currentTimeMillis() - at < RULES_LIBRARY_MS) return songs }
+        val walk = walkLibrary(cap = 50_000, pageSize = 500)
+        if (!walk.failed) rulesLibrary = Triple(key, System.currentTimeMillis(), walk.songs)
+        return walk.songs
+    }
+
     // null when the page can't be read. an empty one is only the end when a source that can be reached says so twice
     private suspend fun readPage(source: MediaBackend, offset: Int, count: Int): List<Song>? {
         repeat(PAGE_TRIES) { failures ->
@@ -1079,7 +1090,8 @@ class MusicRepository(
         if (kind == com.aurora.music.foryou.MIX_KIND) return mixes(id)
         if (kind == "smart") {
             val sp = smartPlaylistsProvider().firstOrNull { it.id == id } ?: return null
-            val tracks = smartEngine?.evaluate(sp, librarySongs()).orEmpty()
+            val liked = if (sp.rules.orEmpty().none { it.field == "liked" }) emptySet() else attempt(emptyList()) { starredSongs(LIKES_WAIT_MS) }.mapTo(HashSet()) { it.id }
+            val tracks = smartEngine?.evaluate(sp, rulesLibrary(), liked).orEmpty()
             return DetailData(
                 DetailInfo(sp.name ?: "Smart Playlist", "Smart Playlist • ${tracks.size} songs", tracks.firstOrNull()?.artworkUrl ?: "", accentArgbFor(id), false, tracks.size, "Smart Playlist"),
                 tracks,
@@ -1229,6 +1241,8 @@ class MusicRepository(
         const val PING_MS = 8_000L
         const val PAGE_TRIES = 3
         const val PAGE_RETRY_MS = 1_000L
+        const val LIKES_WAIT_MS = 15_000L
+        const val RULES_LIBRARY_MS = 5 * 60_000L
         val CONVERTED = Regex("[?&](?:maxBitRate|MaxStreamingBitrate|musicBitrate)=([0-9]+)")
     }
 }

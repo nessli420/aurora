@@ -25,8 +25,9 @@ class SmartPlaylistEngine(
     private val downloadManager: DownloadManager,
 ) {
 
-    fun evaluate(sp: SmartPlaylist, source: List<Song>): List<Song> {
-        val events = playHistory.snapshot()
+    // [liked] adds the likes of sources that don't mark them on the songs they list
+    fun evaluate(sp: SmartPlaylist, source: List<Song>, liked: Set<String> = emptySet()): List<Song> {
+        val events = playHistory.snapshot().filter { it.qualifiesAsPlay }
         val playCounts = events.groupingBy { it.songId }.eachCount()
         val lastPlayed = HashMap<String, Long>()
         for (e in events) lastPlayed[e.songId] = maxOf(lastPlayed[e.songId] ?: 0L, e.timestamp)
@@ -38,8 +39,8 @@ class SmartPlaylistEngine(
         val filtered = source.filter { s ->
             when {
                 rules.isEmpty() -> true
-                matchAll -> rules.all { matches(it, s, playCounts, lastPlayed, downloaded, now) }
-                else -> rules.any { matches(it, s, playCounts, lastPlayed, downloaded, now) }
+                matchAll -> rules.all { matches(it, s, playCounts, lastPlayed, downloaded, liked, now) }
+                else -> rules.any { matches(it, s, playCounts, lastPlayed, downloaded, liked, now) }
             }
         }.distinctBy { it.id }
 
@@ -63,6 +64,7 @@ class SmartPlaylistEngine(
         playCounts: Map<String, Int>,
         lastPlayed: Map<String, Long>,
         downloaded: Set<String>,
+        liked: Set<String>,
         now: Long,
     ): Boolean = when (r.field) {
         "title", "artist", "album", "genre", "format" -> {
@@ -100,7 +102,7 @@ class SmartPlaylistEngine(
                 }
             }
         }
-        "liked" -> if (r.op == "isFalse") !s.liked else s.liked
+        "liked" -> (s.liked || s.id in liked) == (r.op != "isFalse")
         "downloaded" -> if (r.op == "isFalse") s.id !in downloaded else s.id in downloaded
         else -> true
     }

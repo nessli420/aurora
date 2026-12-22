@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.aurora.music.data.DownloadedLibrary
 import com.aurora.music.AuroraApplication
 import com.aurora.music.data.ALL_LIBRARY_VIEW
+import com.aurora.music.data.qualifiesAsPlay
 import com.aurora.music.model.Album
 import com.aurora.music.model.Artist
 import com.aurora.music.model.LibraryFilter
@@ -122,7 +123,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
             // listening ticks only grow the newest event so counts change with size or a new head
             container.playHistory.history
                 .distinctUntilChanged { a, b -> a.size == b.size && a.firstOrNull()?.songId == b.firstOrNull()?.songId && a.firstOrNull()?.timestamp == b.firstOrNull()?.timestamp }
-                .map { events -> events.groupingBy { it.songId }.eachCount() }
+                .map { events -> events.filter { it.qualifiesAsPlay }.groupingBy { it.songId }.eachCount() }
                 .distinctUntilChanged()
                 .flowOn(Dispatchers.Default)
                 .collect { counts -> _state.update { s -> s.copy(localPlayCounts = counts) } }

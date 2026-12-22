@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aurora.music.data.DownloadedLibrary
 import com.aurora.music.data.ALL_LIBRARY_VIEW
+import com.aurora.music.data.qualifiesAsPlay
 import com.aurora.music.desktop.DesktopContainer
 import com.aurora.music.model.Album
 import com.aurora.music.model.Artist
@@ -111,7 +112,7 @@ class LibraryViewModel(private val container: DesktopContainer) : ViewModel() {
             // listening ticks keep the size and head timestamp, so only new plays regroup
             container.playHistory.history
                 .distinctUntilChangedBy { it.size to it.firstOrNull()?.timestamp }
-                .map { e -> e.groupingBy { it.songId }.eachCount() }
+                .map { e -> e.filter { it.qualifiesAsPlay }.groupingBy { it.songId }.eachCount() }
                 .flowOn(Dispatchers.Default)
                 .collect { counts -> _state.update { s -> s.copy(localPlayCounts = counts) } }
         }
