@@ -222,8 +222,8 @@ fun ProcessingRackScreen(contentPadding: PaddingValues, onBack: () -> Unit,
                                 canDuplicate = current.nodes.size < 16 && (node.kind !in listOf(RackNodeKind.CONVOLUTION, RackNodeKind.SPACE) || current.nodes.count { it.kind == node.kind } < 4) &&
                                     (node.kind !in listOf(RackNodeKind.EQ, RackNodeKind.LEGACY_DSP) ||
                                         current.parametricBandCount() + node.audio.dspParametric.size <= ProcessingRackCodec.MAX_TOTAL_PARAMETRIC_BANDS),
-                                onDuplicate = { change { it.copy(nodes = it.nodes + node.copy(
-                                    id = UUID.randomUUID().toString(), name = appString(R.string.text_copy_37e469, (node.name.take(70))))) } },
+                                onDuplicate = { change { RackStages.duplicate(it, node.id, UUID.randomUUID().toString(),
+                                    appString(R.string.text_copy_37e469, (node.name.take(70)))) } },
                                 onRemove = { removeTarget = node })
                         }
                         item {
@@ -242,7 +242,7 @@ fun ProcessingRackScreen(contentPadding: PaddingValues, onBack: () -> Unit,
                                                 val node = ProcessingRackNode(UUID.randomUUID().toString(), kind.label(), kind,
                                                     wet = if (kind == RackNodeKind.SPACE) .25f else 1f,
                                                     audio = AudioPrefs(dspLimiterEnabled = false, dspLimiterCeilingDb = -1f))
-                                                change { it.copy(nodes = it.nodes + node) }
+                                                change { RackStages.append(it, listOf(node)) }
                                                 editingId = node.id
                                             })
                                     }

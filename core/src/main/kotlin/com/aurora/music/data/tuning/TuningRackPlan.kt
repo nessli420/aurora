@@ -6,6 +6,7 @@ import com.aurora.music.data.ProcessingRackCodec
 import com.aurora.music.data.ProcessingRackNode
 import com.aurora.music.data.RackEqChannel
 import com.aurora.music.data.RackNodeKind
+import com.aurora.music.data.RackStages
 import java.util.UUID
 
 // storage applies this plan atomically against the current rack.
@@ -43,7 +44,6 @@ object TuningRackPlan {
         require(neededBands <= remainingBands) { "Correction needs $neededBands bands; the rack has $remainingBands remaining. Reduce the fit budget or remove existing EQ bands." }
         val remainingNodes = ProcessingRackCodec.MAX_NODES - rack.nodes.size
         require(nodes.size <= remainingNodes) { "Correction needs ${nodes.size} stages; the rack has $remainingNodes remaining. Remove stages before applying." }
-        val position = if (rack.nodes.lastOrNull()?.kind == RackNodeKind.LIMITER) rack.nodes.lastIndex else rack.nodes.size
-        return ProcessingRackCodec.validate(rack.copy(nodes = rack.nodes.take(position) + nodes + rack.nodes.drop(position)))
+        return ProcessingRackCodec.validate(RackStages.append(rack, nodes, beforeLimiter = true))
     }
 }

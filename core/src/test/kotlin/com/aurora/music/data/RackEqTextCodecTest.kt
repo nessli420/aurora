@@ -146,6 +146,18 @@ class RackEqTextCodecTest {
         }
     }
 
+    @Test fun importedFiltersBecomeTheOutputOfARackWithACustomMix() {
+        val first = node(); val second = node()
+        val rack = ProcessingRack(nodes = listOf(first, second), output = listOf(RackInput(first.id)))
+        val result = RackEqTextCodec.appendToRack(rack, ParsedEq(-4f, listOf(band)), "Imported").getOrThrow()
+        assertEquals(listOf(RackInput(first.id)), result.nodes[2].inputs)
+        assertNull(result.nodes[3].inputs)
+        assertEquals(listOf(RackInput(result.nodes[3].id)), result.output)
+        val serial = RackEqTextCodec.appendToRack(rack.copy(output = listOf(RackInput(second.id))), ParsedEq(0f, listOf(band)), "Imported").getOrThrow()
+        assertNull(serial.output)
+        assertNull(serial.nodes.last().inputs)
+    }
+
     @Test fun nodeCapacityIsCheckedForTheCompleteImportBeforeReturningANewGraph() {
         val fifteen = ProcessingRack(nodes = List(15) { node() })
         val frozen = ProcessingRackCodec.encode(fifteen)

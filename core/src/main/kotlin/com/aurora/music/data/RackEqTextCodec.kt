@@ -157,7 +157,7 @@ object RackEqTextCodec {
             title.take(73) + " · Gain", RackNodeKind.GAIN, audio = AudioPrefs(dspPreampDb = valid.preampDb))
         added += ProcessingRackNode(UUID.randomUUID().toString(), title, RackNodeKind.EQ,
             audio = AudioPrefs(dspGraphicBands = emptyList(), dspParametric = valid.bands))
-        ProcessingRackCodec.validate(existing.copy(nodes = existing.nodes + added))
+        ProcessingRackCodec.validate(RackStages.append(existing, added))
     }
 
     private fun validate(profile: ParsedEq): ParsedEq {

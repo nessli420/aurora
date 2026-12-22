@@ -6,6 +6,7 @@ import com.aurora.music.data.ProcessingRack
 import com.aurora.music.data.ProcessingRackCodec
 import com.aurora.music.data.ProcessingRackNode
 import com.aurora.music.data.RackEqChannel
+import com.aurora.music.data.RackInput
 import com.aurora.music.data.RackNodeKind
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
@@ -31,6 +32,19 @@ class TuningRackPlanTest {
         assertEquals(listOf(RackEqChannel.LEFT, RackEqChannel.RIGHT), added.filter { it.kind == RackNodeKind.EQ }.map { it.eqChannel })
         assertEquals(listOf(input, limiter), rack.nodes)
         assertEquals(result, ProcessingRackCodec.decode(ProcessingRackCodec.encode(result)).getOrThrow())
+    }
+
+    @Test fun correctionIsConnectedBehindACustomOutputMixAndBeforeARoutedLimiter() = runBlocking {
+        val source = tuningTestProject(stereo = true)
+        val project = source.copy(generatedFit = TuningFitter.fit(source))
+        val eq = node(); val spare = node()
+        val mixed = TuningRackPlan.append(ProcessingRack(nodes = listOf(eq, spare), output = listOf(RackInput(eq.id))), project)
+        assertEquals(listOf(RackInput(eq.id)), mixed.nodes[2].inputs)
+        assertEquals(listOf(RackInput(mixed.nodes.last().id)), mixed.output)
+        val limiter = node(RackNodeKind.LIMITER).copy(inputs = listOf(RackInput(eq.id)))
+        val limited = TuningRackPlan.append(ProcessingRack(nodes = listOf(eq, spare, limiter)), project)
+        assertEquals(listOf(RackInput(eq.id)), limited.nodes[2].inputs)
+        assertEquals(limiter.copy(inputs = null), limited.nodes.last())
     }
 
     @Test fun explicitlyLinkedAverageAppliesOneBothChannelEqualizer() = runBlocking {

@@ -214,7 +214,8 @@ private fun AdvancedSlider(title: String, value: Double, range: ClosedFloatingPo
 @Composable
 internal fun RackRoutingDialog(title: String, available: List<ProcessingRackNode>, initial: List<RackInput>?, onDismiss: () -> Unit,
     onSave: (List<RackInput>?) -> Unit) {
-    var inputs by remember { mutableStateOf(initial ?: listOf(RackInput(available.lastOrNull()?.id ?: RackInput.INPUT))) }
+    val serial = remember { listOf(RackInput(available.lastOrNull()?.id ?: RackInput.INPUT)) }
+    var inputs by remember { mutableStateOf(initial ?: serial) }
     var error by remember { mutableStateOf<String?>(null) }
     AlertDialog(containerColor = com.aurora.music.ui.theme.solidColors().surfaceContainerHigh, onDismissRequest = onDismiss, title = { AudioDialogTitle(title) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -244,7 +245,9 @@ internal fun RackRoutingDialog(title: String, available: List<ProcessingRackNode
             error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         }
     }, confirmButton = { TextButton(onClick = {
-        if (inputs.map { it.source to it.channel }.distinct().size != inputs.size) error = appString(R.string.text_choose_distinct_inputs_00550b) else onSave(inputs)
+        if (inputs.map { it.source to it.channel }.distinct().size != inputs.size) error = appString(R.string.text_choose_distinct_inputs_00550b)
+        // saving what serial routing does anyway must not pin the stages of today
+        else onSave(inputs.takeUnless { initial == null && it == serial })
     }) { Text(appString(R.string.text_save_efc007)) } }, dismissButton = {
         Row { TextButton(onClick = { onSave(null) }) { Text(appString(R.string.text_serial_83f8c3)) }; TextButton(onClick = onDismiss) { Text(appString(R.string.text_cancel_77dfd2)) } }
     })
