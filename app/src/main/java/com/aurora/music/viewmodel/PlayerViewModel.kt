@@ -1096,16 +1096,16 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                         val songs = request.resolve(container.repository::search, container.repository::collectionTracks,
                             container.repository::allPlaylists)
                         ensureActive()
-                        if (container.accountEpoch.value == epoch && container.currentAccountKey() == account &&
-                            container.sessionReady.value == true && songs.isNotEmpty()) {
+                        if (container.accountEpoch.value == epoch && container.currentAccountKey() == account && container.sessionReady.value == true) {
+                            if (songs.isEmpty()) throw java.util.NoSuchElementException(request.query)
                             mediaSearchJob = null
                             playAll(songs)
                         }
                     }
                 }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
+            } catch (failed: Exception) {
+                // running out of time is a cancellation too, but not one the listener asked for
+                if (failed is CancellationException && failed !is kotlinx.coroutines.TimeoutCancellationException) throw failed
                 android.widget.Toast.makeText(getApplication(), appString(R.string.text_couldn_t_play_this_search_a68a3a), android.widget.Toast.LENGTH_SHORT).show()
             }
         }

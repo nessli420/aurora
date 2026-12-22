@@ -38,6 +38,18 @@ class MediaSearchRequestTest {
         ))).map { it.id })
     }
 
+    @Test fun anotherSpellingIsStillTheSong() = runBlocking {
+        fun ask(title: String, artist: String) = MediaSearchRequest(MediaSearchRequest.Kind.SONG, title, artist, "Greatest Hits")
+        for (own in listOf("Don\u2019t Stop Me Now", "Don't Stop Me Now - Remastered 2011", "Don't Stop Me Now (Live)"))
+            assertEquals(own, listOf("own"), resolve(ask("Don't Stop Me Now", "Queen"), SearchResults(songs = listOf(song("own", own, "Queen")))).map { it.id })
+        assertEquals(listOf("own"), resolve(ask("Under Pressure", "Queen"), SearchResults(songs = listOf(
+            song("cover", "Under Pressure", "Tribute Band"), song("own", "Under Pressure", "Queen & David Bowie")))).map { it.id })
+        // a common title is asked for again with its artist
+        val both = ask("One", "Wanted").resolve({ asked -> SearchResults(songs = listOf(if ("Wanted" in asked) song("right", "One", "Wanted") else song("wrong", "One", "Other"))) },
+            { _, _ -> emptyList() }, { emptyList() })
+        assertEquals(listOf("right"), both.map { it.id })
+    }
+
     @Test fun albumRequestResolvesTracksInAlbumOrder() = runBlocking {
         val expected = listOf(song("second", "Second"), song("first", "First"))
         val request = MediaSearchRequest(MediaSearchRequest.Kind.ALBUM, "Album", "Artist")

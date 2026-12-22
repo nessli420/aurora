@@ -1,6 +1,9 @@
 package com.aurora.music.playback
 
 import com.aurora.music.data.SearchResults
+import com.aurora.music.data.artistsMatch
+import com.aurora.music.data.plainTitle
+import com.aurora.music.data.recordingKey
 import com.aurora.music.model.Playlist
 import com.aurora.music.model.Song
 
@@ -24,13 +27,16 @@ data class MediaSearchRequest(
         }
         val results = search(query)
         val tracks = when (kind) {
-            Kind.SONG -> results.songs.filter { it.title.matches(query) && it.artist.accepts(artist) && it.album.accepts(album) }.take(1)
+            Kind.SONG -> listOfNotNull(song(results.songs)
+                ?: artist.takeIf { it.isNotEmpty() }?.let { by -> song(search("$query $by").songs) ?: results.songs.firstOrNull { it.artist.credits(by) } })
             Kind.ARTIST -> results.artists.firstOrNull { it.name.matches(query) }?.let {
                 collectionTracks("artist", it.id)
-            } ?: results.songs.filter { it.artist.matches(query) }
-            Kind.ALBUM -> results.albums.firstOrNull { it.title.matches(query) && it.artist.accepts(artist) }?.let {
+            } ?: results.songs.filter { it.artist.credits(query) }
+            Kind.ALBUM -> results.albums.filter { it.artist.credits(artist) }.let { own ->
+                own.firstOrNull { it.title.matches(query) } ?: own.firstOrNull { plainTitle(it.title).matches(plainTitle(query)) }
+            }?.let {
                 collectionTracks("album", it.id)
-            } ?: results.songs.filter { it.album.matches(query) && it.artist.accepts(artist) }
+            } ?: results.songs.filter { it.album.matches(query) && it.artist.credits(artist) }
             Kind.GENRE -> results.songs.filter { it.genre.matches(query) }
             Kind.TEXT -> results.songs.ifEmpty {
                 results.albums.firstOrNull()?.let { collectionTracks("album", it.id) }
@@ -40,6 +46,10 @@ data class MediaSearchRequest(
         }
         return tracks.playable()
     }
+
+    // the assistant names a song as its own catalogue does, which is rarely how the library spells it
+    private fun song(found: List<Song>): Song? = found.filter { it.title.matches(query) && it.artist.credits(artist) }
+        .let { own -> own.firstOrNull { album.isEmpty() || it.album.matches(album) } ?: own.firstOrNull() }
 
     companion object {
         fun parse(query: String?, focus: String? = null, title: String? = null, artist: String? = null,
@@ -70,8 +80,10 @@ data class MediaSearchRequest(
             return null
         }
 
-        private fun String.matches(other: String) = trim().equals(other.trim(), ignoreCase = true)
-        private fun String.accepts(filter: String) = filter.isEmpty() || matches(filter)
+        // nothing is left to compare of a name made of signs only
+        private fun String.matches(other: String) = trim().equals(other.trim(), ignoreCase = true) ||
+            recordingKey(this).let { it.isNotEmpty() && it == recordingKey(other) }
+        private fun String.credits(name: String) = name.isEmpty() || matches(name) || artistsMatch(this, name)
         private fun List<Song>.playable() = filter { it.id.isNotBlank() && it.streamUrl.isNotBlank() }
     }
 }
