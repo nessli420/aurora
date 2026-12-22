@@ -55,7 +55,8 @@ class NetworkRendererServiceDeviceTest {
         var originalShuffle = false
         var originalPlaying = false
         try {
-            runBlocking { store.setBitPerfectUsb(false); store.setSkipSilence(false); store.setCrossfade(0) }
+            // and nothing but the songs it queues itself
+            runBlocking { store.setBitPerfectUsb(false); store.setSkipSilence(false); store.setCrossfade(0); store.setAutoplayRadio(false) }
             foreground = true
             fixture.keepTargetForegroundForAudioFocus()
             val session = fixture.main {
