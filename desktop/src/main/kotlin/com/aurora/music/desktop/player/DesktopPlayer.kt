@@ -376,7 +376,8 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         restoredAtMs = null
         val part = entry.song.spokenPart ?: return
         catchUp?.ask(entry.song.id, part, from) { place ->
-            val entries = engine.state.value.entries
+            // a new queue is on its way, and the place isn't meant for that one
+            val entries = engine.state.value.entries.takeIf { it !== retiredEntries } ?: return@ask
             val start = SpokenPlayback.fileAt(entries.size, part.itemId, place) { entries[it].song.spokenPart }
             if (start != null && SpokenPlayback.resumeEnabled(part, playbackPrefs)) {
                 reporting.abandon()

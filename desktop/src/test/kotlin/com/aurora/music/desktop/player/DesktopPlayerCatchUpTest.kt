@@ -11,6 +11,7 @@ import com.aurora.music.data.Session
 import com.aurora.music.data.toSavedTrack
 import com.aurora.music.desktop.DesktopContainer
 import com.aurora.music.desktop.audio.EngineEvent
+import com.aurora.music.desktop.audio.PlaybackEngine
 import com.aurora.music.desktop.closeAndJoin
 import com.aurora.music.desktop.platform.DesktopPaths
 import com.aurora.music.model.Song
@@ -59,6 +60,13 @@ class DesktopPlayerCatchUpTest {
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val shelf = Shelf()
     private val engine = FakeEngine()
+    // the audio thread gets to the player's commands a moment later, so with a list here they wait in it
+    private var waiting: MutableList<Pair<String, () -> Any?>>? = null
+    private val commands = Proxy.newProxyInstance(javaClass.classLoader, arrayOf(PlaybackEngine::class.java)) { _, method, args ->
+        val call = { method.invoke(engine, *args.orEmpty()) }
+        val list = waiting?.takeIf { method.returnType == Void.TYPE }
+        if (list == null) call() else { list += method.name to call; null }
+    } as PlaybackEngine
     private val book = listOf(part("one", 0), part("two", 60_000))
     private lateinit var player: DesktopPlayer
 
@@ -84,21 +92,27 @@ class DesktopPlayerCatchUpTest {
         }
     }
 
-    private fun open(saved: Boolean = true) {
-        if (saved) container.queueStore.save("abs|alice", SavedQueue(book.map { it.toSavedTrack() }, currentIndex = 0, positionSec = 5))
+    private fun open(saved: List<Song> = book) {
+        if (saved.isNotEmpty()) container.queueStore.save("abs|alice", SavedQueue(saved.map { it.toSavedTrack() }, currentIndex = 0, positionSec = 5))
         player = on {
-            DesktopPlayer(engine, container.playerDependencies().copy(
+            DesktopPlayer(commands, container.playerDependencies().copy(
                 scope = scope, sessionReady = MutableStateFlow(true), accountKey = { "abs|alice" }, reportingAllowed = { true },
                 playbackReports = PlaybackReportDispatcher(scope),
                 repository = MusicRepository(backendProvider = { shelf }, downloadManager = container.downloadManager, mapping = EmptyCoroutineContext),
             ))
         }
-        if (saved) waitFor("the server is asked") { shelf.asked.size == 1 }
+        if (saved.isNotEmpty()) waitFor("the server is asked") { shelf.asked.size == 1 }
     }
 
     private fun answer(placeMs: Long?, updatedAtMs: Long = Long.MAX_VALUE) {
         shelf.answer.complete(placeMs?.let { SpokenPart("book", resumeMs = it, resumeUpdatedAtMs = updatedAtMs) })
         settle()
+    }
+
+    private fun workOff() {
+        val calls = waiting.orEmpty()
+        waiting = null
+        calls.forEach { (_, call) -> call() }
     }
 
     private fun assertAt(id: String, positionMs: Long) {
@@ -161,8 +175,18 @@ class DesktopPlayerCatchUpTest {
         assertAt("one", 30_000)
     }
 
+    @Test fun theAnswerLeavesAQueuePickedMeanwhileAlone() {
+        open()
+        waiting = mutableListOf()
+        on { player.playAll(listOf(song("a"), song("b")), 0) }
+        answer(72_500)
+        on { workOff() }
+        settle()
+        assertAt("a", 0)
+    }
+
     @Test fun aQueueStartedByHandOrBroughtBackByUndoAsksNothing() {
-        open(saved = false)
+        open(saved = emptyList())
         on { player.playAll(book, 0) }
         settle()
         on { player.play(song("other")) }
