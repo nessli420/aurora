@@ -122,7 +122,7 @@ class LyricsRepository(
                 for (title in titles) {
                     attempt(stopOnIo) { lrcGet(artist, title, song.album, song.durationSec) }?.let { dto ->
                         if (plausible(dto, song, cTitle, artists, separators)) {
-                            syncedFrom(dto)?.let { return@withContext it }
+                            syncedFrom(dto, song)?.let { return@withContext it }
                             candidates += dto
                         }
                     }
@@ -133,8 +133,8 @@ class LyricsRepository(
                 attempt(stopOnIo) { lrcSearchQ("$artist $cTitle") }?.let { candidates += it }
                 val plausible = candidates.filter { plausible(it, song, cTitle, artists, separators) }
                     .sortedByDescending { score(it, song) }
-                plausible.firstNotNullOfOrNull(::syncedFrom)?.let { return@withContext it }
-                if (plain == null) plain = plausible.firstNotNullOfOrNull(::lyricsFrom)
+                plausible.firstNotNullOfOrNull { syncedFrom(it, song) }?.let { return@withContext it }
+                if (plain == null) plain = plausible.firstNotNullOfOrNull(::plainFrom)
             }
         } catch (_: IOException) {
             // a dead host would stall every remaining call
@@ -180,9 +180,15 @@ class LyricsRepository(
         .replace(MARKS, "").lowercase(Locale.ROOT)
         .replace(NON_WORD, " ").trim()
 
+    // another take of the song has the right words at the wrong times
+    private fun fits(dto: LrcLibDto, song: Song): Boolean {
+        val length = dto.duration?.takeIf { it > 0 } ?: return true
+        return song.durationSec <= 0 || abs(length - song.durationSec) <= SAME_TAKE_SEC
+    }
+
     private fun score(dto: LrcLibDto, song: Song): Int {
         var s = 0
-        if (!dto.syncedLyrics.isNullOrBlank()) s += 1000
+        if (!dto.syncedLyrics.isNullOrBlank() && fits(dto, song)) s += 1000
         val dur = dto.duration?.toInt()
         if (dur != null && song.durationSec > 0) {
             val d = abs(dur - song.durationSec)
@@ -193,15 +199,13 @@ class LyricsRepository(
     }
 
     // anybody can upload there, so an entry that breaks the parser is only skipped
-    private fun syncedFrom(dto: LrcLibDto): Lyrics? =
-        dto.syncedLyrics?.takeIf { it.isNotBlank() }?.let { runCatching { parseLrc(it) }.getOrNull() }?.takeIf { lines -> lines.any { it.text.isNotBlank() } }
-            ?.let { Lyrics(it, true, "LRCLIB") }
+    private fun timed(dto: LrcLibDto): List<LyricLine>? = dto.syncedLyrics?.takeIf { it.isNotBlank() }
+        ?.let { runCatching { parseLrc(it) }.getOrNull() }?.takeIf { lines -> lines.any { it.text.isNotBlank() } }
 
-    private fun lyricsFrom(dto: LrcLibDto): Lyrics? {
-        syncedFrom(dto)?.let { return it }
-        return dto.plainLyrics?.takeIf { it.isNotBlank() }
-            ?.let { Lyrics(it.lines().map { l -> LyricLine(-1, l) }, false, "LRCLIB") }
-    }
+    private fun syncedFrom(dto: LrcLibDto, song: Song): Lyrics? = if (fits(dto, song)) timed(dto)?.let { Lyrics(it, true, "LRCLIB") } else null
+
+    private fun plainFrom(dto: LrcLibDto): Lyrics? = (dto.plainLyrics?.takeIf { it.isNotBlank() }?.lines() ?: timed(dto)?.map { it.text })
+        ?.let { Lyrics(it.map { l -> LyricLine(-1, l) }, false, "LRCLIB") }
 
     private fun lrcGet(artist: String, title: String, album: String, durationSec: Int): LrcLibDto? {
         val url = buildString {
@@ -251,6 +255,7 @@ class LyricsRepository(
 
     companion object {
         private const val MISS_TTL_MS = 10 * 60_000L
+        private const val SAME_TAKE_SEC = 8
         // a chorus line can carry a time for every repeat, but not thousands of them
         private const val MOST_STARTS = 200
         private const val MOST_COPIES = 50_000

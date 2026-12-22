@@ -152,6 +152,20 @@ class LyricsRepositoryTest {
         }
     }
 
+    @Test fun theTimesOfAnotherTakeAreNotUsed() = runBlocking {
+        val live = result(song.artist, seconds = 260)
+        fun lyrics(vararg entries: String, of: Song = song) = runBlocking {
+            repository(mutableListOf()) { url -> if (url.encodedPath.endsWith("search")) entries.joinToString(",", "[", "]") else null }.lyricsFor(of)!!
+        }
+        val words = lyrics(live)
+        assertFalse(words.synced)
+        assertEquals("Plain lyrics", words.lines.single().text)
+        val onlyTimed = Gson().toJson(mapOf("trackName" to song.title, "artistName" to song.artist, "duration" to 260, "syncedLyrics" to "[00:02.00]Two\n[00:01.00]One"))
+        assertEquals(listOf("One", "Two") to false, lyrics(onlyTimed).let { it.lines.map { line -> line.text } to it.synced })
+        assertTrue("the take that fits wins", lyrics(live, result(song.artist, seconds = 185)).synced)
+        assertTrue("nothing to compare with", lyrics(live, of = song.copy(durationSec = 0)).synced)
+    }
+
     @Test fun anEntryThatCannotBeReadDoesNotHideTheNextOne() = runBlocking {
         val lyrics = repository(mutableListOf()) { url ->
             if (url.encodedPath.endsWith("search")) "[${result(song.artist, timed = "[00:01.00]".repeat(5_000))},${result(song.artist, seconds = 182)}]" else null
