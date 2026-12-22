@@ -72,6 +72,7 @@ import com.aurora.music.data.MERGE_NONE
 import com.aurora.music.data.ServerType
 import com.aurora.music.data.accountKey
 import com.aurora.music.ui.components.rememberPermissionRequest
+import com.aurora.music.ui.components.launchOrTell
 import kotlinx.coroutines.launch
 
 private fun tierLabel(t: String) = when (t) {
@@ -237,7 +238,7 @@ fun SourcesSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onA
                     RowScaffold(null, appString(R.string.text_artist_separators_4a3dc4), null, onClick = onArtistSeparators) {
                         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    TextButton(onClick = { importImage.launch(arrayOf("*/*")) }, enabled = !importBusy,
+                    TextButton(onClick = { importImage.launchOrTell(ctx, arrayOf("*/*")) }, enabled = !importBusy,
                         modifier = Modifier.padding(horizontal = 12.dp)) {
                         Text(if (importBusy) appString(R.string.text_importing_820599) else appString(R.string.text_import_sacd_image_dd7548))
                     }
@@ -245,7 +246,7 @@ fun SourcesSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onA
                         Text(importStatus.orEmpty(), style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
                     }
-                    TextButton(onClick = { pickCueFolder.launch(null) }, enabled = !cueBusy, modifier = Modifier.padding(horizontal = 12.dp)) {
+                    TextButton(onClick = { pickCueFolder.launchOrTell(ctx, null) }, enabled = !cueBusy, modifier = Modifier.padding(horizontal = 12.dp)) {
                         Text(appString(R.string.cue_add_folder))
                     }
                     Text(cueStatus ?: appString(R.string.cue_folder_summary), style = MaterialTheme.typography.bodySmall,
@@ -287,19 +288,19 @@ fun SourcesSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onA
                             else requestWholeDevice.launch(audioPermission)
                         }
                         ScopeRow(appString(R.string.local_folders_chosen), appString(R.string.local_folders_chosen_summary), chosenFolders.isNotEmpty()) {
-                            if (chosenFolders.isEmpty()) pickFolder.launch(null)
+                            if (chosenFolders.isEmpty()) pickFolder.launchOrTell(ctx, null)
                         }
                     }
                     chosenFolders.sortedBy(MusicFolderTree::path).forEach { value ->
                         FolderRow(MusicFolderTree.path(value), onGrant = if (value in grantedFolders) null else ({
-                            pickFolder.launch(MusicFolderTree.uri(value))
+                            pickFolder.launchOrTell(ctx, MusicFolderTree.uri(value))
                         })) { changeFolders(R.string.cue_folder_remove_failed) { container.folderGrants.removeMusic(value) } }
                     }
-                    if (chosenFolders.isNotEmpty()) TextButton(onClick = { pickFolder.launch(null) }, modifier = Modifier.padding(horizontal = 12.dp)) {
+                    if (chosenFolders.isNotEmpty()) TextButton(onClick = { pickFolder.launchOrTell(ctx, null) }, modifier = Modifier.padding(horizontal = 12.dp)) {
                         Text(appString(R.string.local_folders_add))
                     }
                     SettingsRowDivider()
-                    TextButton(onClick = { pickExcluded.launch(null) }, modifier = Modifier.padding(horizontal = 12.dp)) {
+                    TextButton(onClick = { pickExcluded.launchOrTell(ctx, null) }, modifier = Modifier.padding(horizontal = 12.dp)) {
                         Text(appString(R.string.local_folders_exclude))
                     }
                     excludedFolders.sorted().forEach { path -> FolderRow(path) { scope.launch { store.setLocalExcludedFolders(excludedFolders - path) } } }

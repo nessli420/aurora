@@ -63,8 +63,12 @@ fun AboutSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
                 modifier = Modifier.verticalScroll(rememberScrollState())) },
             confirmButton = { TextButton(onClick = { showDstLicense = false }) { Text(appString(R.string.text_close_bbfa77)) } },
             dismissButton = { TextButton(onClick = {
-                context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
-                    android.net.Uri.parse("https://github.com/nessli420/aurora/tree/main/app/src/main/cpp/dst")))
+                try {
+                    context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
+                        android.net.Uri.parse("https://github.com/nessli420/aurora/tree/main/app/src/main/cpp/dst")))
+                } catch (_: android.content.ActivityNotFoundException) {
+                    android.widget.Toast.makeText(context, appString(R.string.text_no_browser_available_to_open_github_7ec2eb), android.widget.Toast.LENGTH_SHORT).show()
+                }
             }) { Text(appString(R.string.text_source_6da13a)) } })
     }
     if (showFontLicenses) {

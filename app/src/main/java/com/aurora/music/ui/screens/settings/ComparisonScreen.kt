@@ -31,6 +31,7 @@ import com.aurora.music.AuroraApplication
 import com.aurora.music.data.ProcessingPreset
 import com.aurora.music.data.ProcessingPresetLibrary
 import com.aurora.music.playback.compare.ComparisonSelection
+import com.aurora.music.ui.components.launchOrTell
 import com.aurora.music.viewmodel.ComparisonViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -115,7 +116,7 @@ fun ComparisonScreen(contentPadding: PaddingValues, onBack: () -> Unit,
                 }
                 item {
                     if (sourceLabel.isNotBlank()) Text(sourceLabel, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    OutlinedButton(onClick = { pick.launch(arrayOf("audio/*")) }, modifier = Modifier.fillMaxWidth()) { Text(appString(R.string.text_choose_audio_ea6db7)) }
+                    OutlinedButton(onClick = { pick.launchOrTell(context, arrayOf("audio/*")) }, modifier = Modifier.fillMaxWidth()) { Text(appString(R.string.text_choose_audio_ea6db7)) }
                     if (currentSource.isNotBlank() && source != currentSource) TextButton(onClick = {
                         source = currentSource; sourceLabel = currentTitle
                     }) { Text(appString(R.string.text_use_current_track_5c31d5)) }
@@ -171,7 +172,7 @@ fun ComparisonScreen(contentPadding: PaddingValues, onBack: () -> Unit,
                 Text(if (result.interrupted) appString(R.string.text_test_interrupted_ae8398) else appString(R.string.text_correct_out_of_763a9d, (result.correct), (result.planned)), style = MaterialTheme.typography.titleLarge)
                 result.probability?.let { Text(String.format(Locale.ROOT, appString(R.string.text_chance_probability_4f_3166a5), it)) }
                 if (result.interrupted) Text(appString(R.string.text_answers_recorded_no_significance_result_5be219, (result.answered)))
-                TextButton(onClick = { export.launch("aurora-abx.txt") }) { Text(appString(R.string.text_export_result_efc657)) }
+                TextButton(onClick = { export.launchOrTell(context, "aurora-abx.txt") }) { Text(appString(R.string.text_export_result_efc657)) }
             } }
             val failure = state.error ?: library.error ?: if (exported == false) appString(R.string.text_could_not_export_the_result_151bea) else null
             if (failure != null) item { Text(failure, color = MaterialTheme.colorScheme.error) }

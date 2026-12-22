@@ -103,6 +103,7 @@ import com.aurora.music.R
 import com.aurora.music.AuroraApplication
 import kotlinx.coroutines.launch
 import com.aurora.music.data.ServerType
+import com.aurora.music.ui.components.launchOrTell
 import com.aurora.music.ui.theme.AuroraRose
 import com.aurora.music.viewmodel.AuthStep
 import com.aurora.music.viewmodel.AuthUiState
@@ -232,7 +233,7 @@ fun SignInScreen(
                     }, style = MaterialTheme.typography.bodyLarge, color = palette.onSurfaceVariant)
                 }
                 when (step) {
-                    AuthStep.TYPE -> TypeStep(onSelectType, requestLocal, permDenied, { pickMusicFolder.launch(null) }, folderFailed,
+                    AuthStep.TYPE -> TypeStep(onSelectType, requestLocal, permDenied, { pickMusicFolder.launchOrTell(ctx, null) }, folderFailed,
                         savedSessions, onUseSaved, !state.loading)
                     AuthStep.SERVER -> ServerStep(state, onScheme, onHost, canContinueServer, onContinueServer)
                     AuthStep.CREDENTIALS -> CredentialsStep(state, onUsername, onPassword, onBack, canSubmit, onSignIn, onQuickConnect, onCancelQuickConnect)

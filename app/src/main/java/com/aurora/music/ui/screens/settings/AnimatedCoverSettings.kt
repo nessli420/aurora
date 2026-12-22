@@ -22,11 +22,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aurora.music.AuroraApplication
 import com.aurora.music.R
 import com.aurora.music.data.AnimatedCovers
+import com.aurora.music.ui.components.launchOrTell
 import kotlinx.coroutines.launch
 
 @Composable
 internal fun AnimatedCoverSettings() {
-    val container = (LocalContext.current.applicationContext as AuroraApplication).container
+    val context = LocalContext.current
+    val container = (context.applicationContext as AuroraApplication).container
     val covers = container.animatedCovers
     val config by covers.config.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -42,7 +44,7 @@ internal fun AnimatedCoverSettings() {
         SettingsRowDivider()
         SettingsNavRow(Icons.Outlined.FolderOpen, stringResource(R.string.animated_covers_folder),
             value = if (config.folder.isBlank()) stringResource(R.string.animated_covers_folder_none) else AnimatedCovers.label(config.folder)) {
-            pick.launch(null)
+            pick.launchOrTell(context, null)
         }
         SettingsRowDivider()
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {

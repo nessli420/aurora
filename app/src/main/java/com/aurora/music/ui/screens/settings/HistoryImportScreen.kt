@@ -56,6 +56,7 @@ import com.aurora.music.data.InsightsPrefs
 import com.aurora.music.localization.appPlural
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.components.EmptyState
+import com.aurora.music.ui.components.launchOrTell
 import com.aurora.music.ui.theme.Button
 import com.aurora.music.ui.theme.Motion
 import com.aurora.music.ui.theme.OutlinedButton
@@ -118,7 +119,7 @@ fun HistoryImportScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
                     AnimatedContent(phase, transitionSpec = { fadeIn(Motion.enter()) togetherWith fadeOut(Motion.exit()) using null },
                         contentKey = { it::class }, label = "historyImport") { current ->
                         when (current) {
-                            ImportPhase.Idle -> PickRow { picker.launch(arrayOf("*/*")) }
+                            ImportPhase.Idle -> PickRow { picker.launchOrTell(context, arrayOf("*/*")) }
                             is ImportPhase.Reading -> ProgressBlock(appString(R.string.history_import_reading), current.progress) {
                                 job?.cancel(); phase = ImportPhase.Idle
                             }

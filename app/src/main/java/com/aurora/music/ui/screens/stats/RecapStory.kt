@@ -100,6 +100,7 @@ import com.aurora.music.localization.appPlural
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.components.LoadingState
+import com.aurora.music.ui.components.launchOrTell
 import com.aurora.music.ui.theme.Button
 import com.aurora.music.ui.theme.Motion
 import com.aurora.music.ui.theme.OutlinedButton
@@ -186,7 +187,7 @@ fun RecapStoryDialog(window: RecapWindow, onDismiss: () -> Unit, onOpenStats: ((
             else -> StoryPlayer(window, loaded.first, loaded.second, soundtrack, status, onDismiss, onOpenStats) { image ->
                 val bitmap = image.asAndroidBitmap()
                 pending = if (bitmap.config == Bitmap.Config.HARDWARE) bitmap.copy(Bitmap.Config.ARGB_8888, false) else bitmap
-                save.launch("Aurora-story-${window.key.replace(':', '-')}.png")
+                save.launchOrTell(context, "Aurora-story-${window.key.replace(':', '-')}.png")
             }
         }
     }

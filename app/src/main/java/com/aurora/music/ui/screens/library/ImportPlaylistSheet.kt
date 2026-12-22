@@ -64,6 +64,7 @@ import com.aurora.music.data.ImportResult
 import com.aurora.music.data.ImportSource
 import com.aurora.music.data.PlaylistImporter
 import com.aurora.music.localization.appString
+import com.aurora.music.ui.components.launchOrTell
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -163,7 +164,7 @@ internal fun ImportPlaylistSheet(importer: PlaylistImporter, onOpen: (String) ->
                     modifier = Modifier.fillMaxWidth().padding(top = 20.dp).height(54.dp)) {
                     Text(appString(R.string.text_cancel_77dfd2), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 } else Row(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(onClick = { pickFile.launch(arrayOf("*/*")) }, shape = com.aurora.music.ui.theme.paperSquare(RoundedCornerShape(18.dp)),
+                    OutlinedButton(onClick = { pickFile.launchOrTell(context, arrayOf("*/*")) }, shape = com.aurora.music.ui.theme.paperSquare(RoundedCornerShape(18.dp)),
                         modifier = Modifier.weight(1f).height(54.dp)) {
                         Icon(Icons.Outlined.FileOpen, null, modifier = Modifier.size(18.dp))
                         Text(appString(R.string.import_file), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp))

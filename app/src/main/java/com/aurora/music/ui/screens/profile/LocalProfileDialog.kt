@@ -12,15 +12,18 @@ import androidx.compose.material3.*
 import com.aurora.music.ui.theme.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aurora.music.ui.components.Artwork
+import com.aurora.music.ui.components.launchOrTell
 import com.aurora.music.viewmodel.LocalProfileViewModel
 
 @Composable
 fun LocalProfileDialog(onDismiss: () -> Unit) {
     val vm: LocalProfileViewModel = viewModel()
+    val context = LocalContext.current
     val state by vm.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.begin() }
     val avatar = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { it?.let { uri -> vm.image(uri, false) } }
@@ -34,9 +37,9 @@ fun LocalProfileDialog(onDismiss: () -> Unit) {
                     enabled = !state.busy, label = { Text(appString(R.string.text_display_name_c7874a)) }, placeholder = { Text(appString(R.string.text_local_library_a4b3e0)) },
                     isError = state.profile.name.orEmpty().length > 80, modifier = Modifier.fillMaxWidth())
                 ProfileImageEditor(appString(R.string.text_avatar_7631b2), state.preview.avatarUrl, false, state.busy,
-                    onChoose = { avatar.launch("image/*") }, onRemove = { vm.removeImage(false) })
+                    onChoose = { avatar.launchOrTell(context, "image/*") }, onRemove = { vm.removeImage(false) })
                 ProfileImageEditor(appString(R.string.text_banner_c8af83), state.preview.bannerUrl, true, state.busy,
-                    onChoose = { banner.launch("image/*") }, onRemove = { vm.removeImage(true) })
+                    onChoose = { banner.launchOrTell(context, "image/*") }, onRemove = { vm.removeImage(true) })
                 if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }

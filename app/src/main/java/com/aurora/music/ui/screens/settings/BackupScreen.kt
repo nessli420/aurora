@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.aurora.music.AuroraApplication
+import com.aurora.music.ui.components.launchOrTell
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -71,13 +72,13 @@ fun BackupScreen(contentPadding: PaddingValues, onBack: () -> Unit, confirm: (St
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = contentPadding.calculateBottomPadding() + 24.dp)) {
             SettingsGroup {
                 ActionRow(Icons.Filled.Backup, appString(R.string.text_export_backup_6043b4), appString(R.string.text_settings_racks_presets_impulse_responses_playlists_and_history_22c4f0)) {
-                    if (!busy) exportLauncher.launch("aurora-backup.zip")
+                    if (!busy) exportLauncher.launchOrTell(ctx, "aurora-backup.zip")
                 }
                 SettingsRowDivider()
                 SettingsSwitchRow(Icons.Filled.Lock, appString(R.string.backup_include_sign_ins), appString(R.string.backup_include_sign_ins_summary), includeSignIns) { includeSignIns = it }
                 SettingsRowDivider()
                 ActionRow(Icons.Filled.Restore, appString(R.string.text_restore_backup_a65eaa), appString(R.string.text_overwrites_current_settings_playlists_40eadc)) {
-                    if (!busy) importLauncher.launch(arrayOf("application/zip", "application/json", "application/octet-stream"))
+                    if (!busy) importLauncher.launchOrTell(ctx, arrayOf("application/zip", "application/json", "application/octet-stream"))
                 }
             }
             Text(

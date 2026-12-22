@@ -26,6 +26,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.aurora.music.data.label
+import com.aurora.music.ui.components.launchOrTell
 
 enum class RecapStyle { MIDNIGHT, PAPER, AURORA }
 
@@ -94,7 +95,7 @@ fun RecapSummary(recap: ListeningRecap) {
         Box(Modifier.fillMaxWidth().aspectRatio(1080f / 1600f)) {
             picture?.let { (_, bitmap) -> Image(bitmap.asImageBitmap(), appString(R.string.text_recap_picture_preview_with_top_five_artists_and_songs_30bda2), Modifier.fillMaxSize()) }
         }
-        Button(onClick = { picture?.let { (name, bitmap) -> pending = bitmap; save.launch(name) } }, enabled = picture != null, modifier = Modifier.fillMaxWidth()) { Text(appString(R.string.text_save_picture_ccdb19)) }
+        Button(onClick = { picture?.let { (name, bitmap) -> pending = bitmap; save.launchOrTell(context, name) } }, enabled = picture != null, modifier = Modifier.fillMaxWidth()) { Text(appString(R.string.text_save_picture_ccdb19)) }
         AnimatedVisibility(status.isNotEmpty(), enter = fadeIn(Motion.enter()) + expandVertically(Motion.enter())) { Text(status) }
     }
 }
