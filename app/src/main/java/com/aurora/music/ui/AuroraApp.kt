@@ -166,6 +166,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import com.aurora.music.model.accent
+import com.aurora.music.ui.components.launchOrTell
 
 private const val LIKES_RESUME_INTERVAL_MS = 5 * 60_000L
 
@@ -1510,18 +1511,12 @@ fun AuroraApp() {
                         androidx.compose.runtime.LaunchedEffect(libraryState.songs.size) {
                             playerVM.checkLikedList(libraryState.songs)
                         }
-                        // m3u export staged here written once the user picks a file
-                        var pendingM3u by remember { mutableStateOf<String?>(null) }
+                        val stagedM3u = remember { com.aurora.music.util.StagedExport(java.io.File(context.cacheDir, "playlist-export.m3u8")) }
                         val exportM3uLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/x-mpegurl")) { uri ->
-                            val text = pendingM3u
-                            pendingM3u = null
-                            if (uri != null && text != null) {
-                                scope.launch(kotlinx.coroutines.Dispatchers.IO) {
-                                    val ok = runCatching {
-                                        context.contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray()) } != null
-                                    }.getOrDefault(false)
-                                    confirm(if (ok) appString(R.string.text_playlist_exported_0efbda) else appString(R.string.text_export_failed_d6c17e))
-                                }
+                            scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                                if (uri == null) { stagedM3u.discard(); return@launch }
+                                val ok = stagedM3u.moveTo { context.contentResolver.openOutputStream(uri) }
+                                confirm(if (ok) appString(R.string.text_playlist_exported_0efbda) else appString(R.string.text_export_failed_d6c17e))
                             }
                         }
                         var showImport by rememberSaveable { mutableStateOf(false) }
@@ -1578,8 +1573,8 @@ fun AuroraApp() {
                                 onExportPlaylist = { id, kind, title -> taps.load {
                                     val text = container.repository.exportPlaylist(kind, id)
                                     if (text == null) confirm(appString(R.string.text_nothing_to_export_7faf33)) else {
-                                        pendingM3u = text
-                                        exportM3uLauncher.launch("$title.m3u8")
+                                        val staged = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { stagedM3u.write(text) }.isSuccess }
+                                        if (staged) exportM3uLauncher.launchOrTell(context, "$title.m3u8") else confirm(appString(R.string.text_export_failed_d6c17e))
                                     }
                                 } },
                                 onOpenFolders = { navController.navigate(Routes.folders()) },
