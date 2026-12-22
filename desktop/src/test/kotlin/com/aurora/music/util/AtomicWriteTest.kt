@@ -5,7 +5,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.FileInputStream
 import java.io.IOException
+import kotlin.concurrent.thread
 
 class AtomicWriteTest {
     @get:Rule val temp = TemporaryFolder()
@@ -28,6 +30,16 @@ class AtomicWriteTest {
         assertTrue(failure.exceptionOrNull() is IOException)
         assertEquals("old backup", target.readText())
         assertEquals(listOf("aurora-backup.zip"), temp.root.list()!!.toList())
+    }
+
+    // windows doesn't replace a file that an antivirus or the search indexer has open
+    @Test fun aFileSomebodyLooksAtIsReplacedAMomentLater() {
+        val target = temp.newFile("settings.preferences_pb").apply { writeText("old") }
+        val open = FileInputStream(target)
+        val reader = thread { Thread.sleep(150); open.close() }
+        target.writeAtomically { it.write("new".toByteArray()) }
+        reader.join()
+        assertEquals("new", target.readText())
     }
 
     @Test fun createsANewFile() {

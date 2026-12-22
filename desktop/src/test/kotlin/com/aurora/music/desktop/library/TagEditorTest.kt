@@ -18,6 +18,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.FileInputStream
+import kotlin.concurrent.thread
 
 class TagEditorTest {
     @get:Rule val temp = TemporaryFolder()
@@ -70,6 +72,15 @@ class TagEditorTest {
             assertEquals("Fixed", tag.getFirst(FieldKey.TITLE))
             several.forEach { (key, values) -> assertEquals(fixture, values, tag.getAll(key)) }
         }
+    }
+
+    @Test fun aSongSomebodyLooksAtIsSavedAMomentLater() = runBlocking {
+        val file = TestAssets.file("lowbits-24.flac").copyTo(temp.newFile("scanned.flac"), overwrite = true)
+        val open = FileInputStream(file)
+        val reader = thread { Thread.sleep(300); open.close() }
+        assertTrue(TagEditor().write(file.path, tags))
+        reader.join()
+        assertEquals(tags, TagEditor().read(file.path))
     }
 
     @Test fun missingFilesFailCleanly() = runBlocking {

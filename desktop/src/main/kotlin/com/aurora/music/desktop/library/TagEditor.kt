@@ -1,6 +1,7 @@
 package com.aurora.music.desktop.library
 
 import com.aurora.music.data.AudioTags
+import com.aurora.music.data.retryWhileInUse
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jaudiotagger.audio.AudioFileIO
@@ -70,7 +71,7 @@ class TagEditor {
             val written = if (mp4) rewritten.also { output ->
                 RandomAccessFile(copy, "r").use { input -> RandomAccessFile(output, "rw").use { Mp4TagWriter().write(audio, input, it) } }
             } else copy.also { audio.commit() }
-            Files.move(written.toPath(), original.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+            retryWhileInUse { Files.move(written.toPath(), original.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE) }
             true
         } catch (e: Exception) {
             com.aurora.music.util.AppLog.w("TagEditor", "Could not write tags to $path", e)
