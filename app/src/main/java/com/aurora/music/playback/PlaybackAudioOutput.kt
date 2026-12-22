@@ -125,6 +125,13 @@ internal class PlaybackAudioOutput(
             changed()
         }
     }
+    // android forgets the permission for a dac that is unplugged
+    private val dacReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: android.content.Intent?) {
+            if (intent != null) openDac(androidx.core.content.IntentCompat.getParcelableExtra(intent,
+                android.hardware.usb.UsbManager.EXTRA_DEVICE, android.hardware.usb.UsbDevice::class.java))
+        }
+    }
     private val initialEvidence = SinkEvidence()
 
     init {
@@ -232,12 +239,12 @@ internal class PlaybackAudioOutput(
         if (bitPerfect && usbMode == UsbOutputMode.DIRECT) hardwareVolume = UsbHardwareVolumeController(context)
 
         // usb host permission isnt persisted across process restarts so re-acquire on startup else sink silently falls back to normal output
-        if (bitPerfect) {
-            runCatching {
-                val dev = com.decent.usbaudio.UsbAudioDevice.getInstance(context)
-                dev.findUsbAudioDevice()?.let { d -> if (!dev.hasPermission(d)) dev.requestPermission(d) {} }
-            }
-        }
+        if (bitPerfect) runCatching { openDac(com.decent.usbaudio.UsbAudioDevice.getInstance(context).findUsbAudioDevice()) }
+    }
+
+    private fun openDac(device: android.hardware.usb.UsbDevice?) {
+        val usb = com.decent.usbaudio.UsbAudioDevice.getInstance(context)
+        if (device != null && usb.isAudioOutput(device)) usb.requestPermission(device) { granted -> if (granted) processedUsbSink?.retryUsb() }
     }
 
     fun newFadeDeck(build: (DefaultRenderersFactory) -> ExoPlayer): ExoPlayer {
@@ -326,11 +333,14 @@ internal class PlaybackAudioOutput(
             .registerAudioDeviceCallback(outputCallback, android.os.Handler(context.mainLooper))
         androidx.core.content.ContextCompat.registerReceiver(context, volumeReceiver,
             android.content.IntentFilter(VOLUME_ACTION), androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
+        if (bitPerfect) androidx.core.content.ContextCompat.registerReceiver(context, dacReceiver,
+            android.content.IntentFilter(android.hardware.usb.UsbManager.ACTION_USB_DEVICE_ATTACHED), androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
     }
 
     fun release() {
         runCatching { (context.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager).unregisterAudioDeviceCallback(outputCallback) }
         runCatching { context.unregisterReceiver(volumeReceiver) }
+        if (bitPerfect) runCatching { context.unregisterReceiver(dacReceiver) }
         hardwareVolume?.close()
         requestBitPerfect(null, null, false)
     }

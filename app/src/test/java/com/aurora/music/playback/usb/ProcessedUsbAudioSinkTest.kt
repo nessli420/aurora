@@ -1,0 +1,124 @@
+package com.aurora.music.playback.usb
+
+import androidx.media3.common.C
+import androidx.media3.common.Format
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.PlaybackParameters
+import androidx.media3.exoplayer.audio.AudioSink
+import com.aurora.music.playback.PrecisionBlockProcessor
+import com.aurora.music.playback.engine.OutputRatePolicy
+import org.junit.Assert.*
+import org.junit.Test
+import java.io.ByteArrayOutputStream
+import java.lang.reflect.Proxy
+import java.nio.ByteBuffer
+
+class ProcessedUsbAudioSinkTest {
+    @Test fun theDacTakesOverAgainOnceItIsPluggedBackIn() {
+        val android = Android(); val dac = Dac(); var opened = 0; var plugged = false
+        val sink = sink(android, allowed = true) { opened++; check(plugged) { "The USB DAC is gone." }; dac }
+        try {
+            sink.configure(format(), 0, null); sink.play()
+            feed(sink, pcm(480, 1), 0)
+            assertTrue(sink.useAndroidAfterFailure())
+            sink.reset(); plugged = true
+            // an error alone doesn't lead back to the dac: it may be this very song that fails there
+            sink.configure(format(), 0, null)
+            feed(sink, pcm(480, 2), 0)
+            assertEquals(1, opened)
+            sink.retryUsb()
+            feed(sink, pcm(480, 3), 10_000)
+            feed(sink, pcm(480, 4), 20_000)
+            assertEquals(2, opened)
+            assertTrue(sink.telemetry.active)
+            assertNull(sink.telemetry.fallbackReason)
+            end(sink)
+            assertArrayEquals(pcm(480, 1).array() + pcm(480, 2).array() + pcm(480, 3).array(), android.samples.toByteArray())
+            assertArrayEquals(pcm(480, 4).array(), dac.bytes())
+            assertEquals(30_000L, sink.getCurrentPositionUs(true))
+        } finally { sink.reset() }
+    }
+
+    @Test fun aDacThatStillFailsIsTriedOnceAndTheSongGoesOnWithAndroid() {
+        val android = Android(); var opened = 0
+        val sink = sink(android, allowed = true) { opened++; error("The USB DAC is gone.") }
+        try {
+            sink.configure(format(), 0, null); sink.play()
+            sink.retryUsb()
+            for (i in 0 until 5) feed(sink, pcm(480, i), i * 10_000L)
+            assertEquals(2, opened)
+            assertArrayEquals((0 until 5).map { pcm(480, it).array() }.reduce(ByteArray::plus), android.samples.toByteArray())
+        } finally { sink.reset() }
+    }
+
+    @Test fun pausingOnTheDacAlsoPausesTheAndroidOutputThatPlayedBefore() {
+        val android = Android(); val dac = Dac(); var plugged = false
+        val sink = sink(android, allowed = true) { check(plugged) { "The USB DAC is gone." }; dac }
+        try {
+            sink.configure(format(), 0, null); sink.play()
+            feed(sink, pcm(480, 1), 0)
+            assertTrue(android.playing)
+            plugged = true; sink.retryUsb()
+            feed(sink, pcm(480, 2), 10_000); feed(sink, pcm(480, 3), 20_000)
+            assertTrue(sink.telemetry.active)
+            sink.pause()
+            assertFalse(android.playing)
+        } finally { sink.reset() }
+    }
+
+    private fun sink(android: Android, allowed: Boolean, factory: () -> UsbPcmTransport) =
+        ProcessedUsbAudioSink(android.delegate, UsbGraphProcessor(PrecisionBlockProcessor(), { OutputRatePolicy() }), factory, allowed)
+
+    private fun format() = Format.Builder().setSampleMimeType(MimeTypes.AUDIO_RAW)
+        .setPcmEncoding(C.ENCODING_PCM_24BIT).setChannelCount(2).setSampleRate(48_000).build()
+
+    private fun pcm(frames: Int, seed: Int): ByteBuffer = ByteBuffer.allocate(frames * 6).apply {
+        repeat(frames * 2) { i -> val value = seed * 100_000 + i; repeat(3) { put((value shr (8 * it)).toByte()) } }
+        flip()
+    }
+
+    private fun feed(sink: AudioSink, buffer: ByteBuffer, timeUs: Long) = await { sink.handleBuffer(buffer, timeUs, 1) }
+    private fun end(sink: AudioSink) = await { sink.playToEndOfStream(); sink.isEnded }
+    private fun await(check: () -> Boolean) {
+        val until = System.nanoTime() + 10_000_000_000L
+        while (!check()) { assertTrue("the sink must go on", System.nanoTime() < until); Thread.sleep(1) }
+    }
+
+    private class Dac : UsbPcmTransport {
+        private val written = ByteArrayOutputStream()
+        fun bytes(): ByteArray = synchronized(written) { written.toByteArray() }
+        override fun capabilities(source: Format) = UsbPcmCapabilities(intArrayOf(48_000), 24, 32)
+        override fun start(format: Format) = Unit
+        override fun write(bytes: ByteArray, encoding: Int) = synchronized(written) { written.write(bytes) }
+        override fun finish() = Unit
+        override fun status() = UsbPcmStatus(bytes().size / 6L)
+        override fun interrupt() = Unit
+        override fun close() = Unit
+    }
+
+    /** android's own output */
+    private class Android {
+        val samples = ByteArrayOutputStream()
+        var playing = false
+        private var ended = false
+        val delegate = Proxy.newProxyInstance(AudioSink::class.java.classLoader, arrayOf(AudioSink::class.java)) { _, method, arguments ->
+            when (method.name) {
+                "configure" -> { ended = false; null }
+                "handleBuffer" -> { val input = arguments[0] as ByteBuffer; samples.write(ByteArray(input.remaining()).also(input::get)); true }
+                "play" -> { playing = true; null }
+                "pause" -> { playing = false; null }
+                "playToEndOfStream" -> { ended = true; null }
+                "isEnded" -> ended
+                "getCurrentPositionUs" -> AudioSink.CURRENT_POSITION_NOT_SET
+                "getPlaybackParameters" -> PlaybackParameters.DEFAULT
+                else -> when (method.returnType) {
+                    java.lang.Boolean.TYPE -> false
+                    java.lang.Integer.TYPE -> 0
+                    java.lang.Long.TYPE -> 0L
+                    java.lang.Float.TYPE -> 0f
+                    else -> null
+                }
+            }
+        } as AudioSink
+    }
+}

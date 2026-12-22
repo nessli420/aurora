@@ -36,6 +36,7 @@ class ProcessedUsbAudioSink(
     private var playerVolume = 1f
     @Volatile private var trimNext = true
     @Volatile private var forcedFallback: String? = null
+    @Volatile private var retry = false
     @Volatile private var lastFailure: String? = null
     @Volatile private var evidence = ProcessedUsbTelemetry()
     val telemetry: ProcessedUsbTelemetry get() = evidence.copy(status = transport?.status() ?: evidence.status,
@@ -56,6 +57,7 @@ class ProcessedUsbAudioSink(
 
     private fun activate() {
         val config = pending ?: return
+        retry = false
         closeTransport()
         current = config; pending = null
         ending = false; queueEnded = false; inputSeen = false; firstTimeUs = C.TIME_UNSET
@@ -97,7 +99,13 @@ class ProcessedUsbAudioSink(
             }
             activate()
         }
-        if (queue == null) { inputSeen = true; return super.handleBuffer(buffer, presentationTimeUs, encodedAccessUnitCount) }
+        if (queue == null) {
+            inputSeen = true
+            val done = super.handleBuffer(buffer, presentationTimeUs, encodedAccessUnitCount)
+            // the dac goes on with the next buffer, exactly where android stops
+            if (done && retry) { pending = current; trimNext = false }
+            return done
+        }
         checkFailure()
         if (firstTimeUs == C.TIME_UNSET) firstTimeUs = presentationTimeUs
         inputSeen = true
@@ -156,7 +164,8 @@ class ProcessedUsbAudioSink(
     }
 
     override fun play() { playing = true; queue?.play() ?: super.play() }
-    override fun pause() { playing = false; queue?.pause() ?: super.pause() }
+    // android's output too: it may have played before the dac came back, and must not start by itself if it is needed again
+    override fun pause() { playing = false; queue?.pause(); super.pause() }
     override fun setVolume(volume: Float) { playerVolume = volume; super.setVolume(volume) }
     override fun setOutputStreamOffsetUs(outputStreamOffsetUs: Long) {
         this.outputStreamOffsetUs = outputStreamOffsetUs
@@ -174,6 +183,10 @@ class ProcessedUsbAudioSink(
         forcedFallback = lastFailure
         return true
     }
+
+    /** the dac is there again, so what moved to android's output returns to it */
+    fun retryUsb() { forcedFallback = null; retry = true }
+
     override fun flush() {
         val hadInput = inputSeen
         closeTransport()
