@@ -123,12 +123,49 @@ private fun latitudeAt(y: Double, zoom: Double): Double {
     return Math.toDegrees(atan(0.5 * (exp(n) - exp(-n))))
 }
 
+/** Where the map looks. The whole set of dots is framed when it changes, a chosen dot is brought into view, the rest is up to the listener. */
+internal class MapCamera {
+    var size by mutableStateOf(IntSize.Zero)
+    var center by mutableStateOf(MapPoint(30.0, 0.0))
+    var zoom by mutableStateOf(MIN_ZOOM)
+    private var framed = emptySet<Any?>()
+    private var overview: Pair<MapPoint, Double>? = null
+    private var focused: MapPoint? = null
+
+    fun follow(markers: List<MapMarker<*>>, focus: MapPoint?) {
+        if (size.width == 0 || size.height == 0) return
+        val keys = markers.mapTo(HashSet<Any?>()) { it.key }
+        val changed = keys != framed
+        framed = keys
+        // an overview nobody has moved keeps fitting a window that is resized
+        if (keys.isNotEmpty() && (changed || overview == (center to zoom))) {
+            frame(markers.map { it.point })
+            overview = center to zoom
+        }
+        if (focus != null && (changed || focus != focused)) {
+            center = focus
+            zoom = maxOf(zoom, 16.0)
+        }
+        focused = focus
+    }
+
+    private fun frame(points: List<MapPoint>) {
+        val lats = points.map { it.latitude }
+        val lons = points.map { it.longitude }
+        center = MapPoint((lats.min() + lats.max()) / 2, (lons.min() + lons.max()) / 2)
+        val spanX = (worldX(lons.max(), 0.0) - worldX(lons.min(), 0.0)).coerceAtLeast(1e-6)
+        val spanY = (worldY(lats.min(), 0.0) - worldY(lats.max(), 0.0)).coerceAtLeast(1e-6)
+        zoom = minOf(log2(size.width / 1.3 / spanX), log2(size.height / 1.3 / spanY)).coerceIn(MIN_ZOOM, 16.0)
+    }
+}
+
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun <K> TileMap(tiles: MapTiles, markers: List<MapMarker<K>>, focus: MapPoint?, onSelect: (K) -> Unit, modifier: Modifier = Modifier) {
-    var size by remember { mutableStateOf(IntSize.Zero) }
-    var center by remember { mutableStateOf(MapPoint(30.0, 0.0)) }
-    var zoom by remember { mutableStateOf(MIN_ZOOM) }
+    val camera = remember { MapCamera() }
+    var size by camera::size
+    var center by camera::center
+    var zoom by camera::zoom
     val current by rememberUpdatedState(markers)
     val select by rememberUpdatedState(onSelect)
     val accent = MaterialTheme.colorScheme.primary
@@ -151,22 +188,7 @@ fun <K> TileMap(tiles: MapTiles, markers: List<MapMarker<K>>, focus: MapPoint?, 
         center = MapPoint(latitudeAt(ny, next), longitudeAt(nx, next))
     }
 
-    // the whole set of dots is framed when it changes, and a chosen dot is brought into view
-    LaunchedEffect(markers.map { it.key }, size) {
-        if (size.width == 0 || markers.isEmpty()) return@LaunchedEffect
-        if (markers.size == 1) { center = markers.first().point; zoom = 16.0; return@LaunchedEffect }
-        val lats = markers.map { it.point.latitude }
-        val lons = markers.map { it.point.longitude }
-        center = MapPoint((lats.min() + lats.max()) / 2, (lons.min() + lons.max()) / 2)
-        val spanX = (worldX(lons.max(), 0.0) - worldX(lons.min(), 0.0)).coerceAtLeast(1e-6)
-        val spanY = (worldY(lats.min(), 0.0) - worldY(lats.max(), 0.0)).coerceAtLeast(1e-6)
-        zoom = minOf(log2(size.width / 1.3 / spanX), log2(size.height / 1.3 / spanY)).coerceIn(MIN_ZOOM, 16.0)
-    }
-    LaunchedEffect(focus) {
-        focus ?: return@LaunchedEffect
-        center = focus
-        if (zoom < 16.0) zoom = 16.0
-    }
+    LaunchedEffect(markers, focus, size) { camera.follow(markers, focus) }
 
     Box(modifier.clipToBounds().background(placeholder).onSizeChanged { size = it }) {
         Canvas(Modifier.fillMaxSize()
