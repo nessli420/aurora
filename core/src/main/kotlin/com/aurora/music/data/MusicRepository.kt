@@ -613,6 +613,13 @@ class MusicRepository(
         return null
     }
 
+    /** Every song, once where merged sources share it. Fails when none of them can be read. */
+    suspend fun wholeLibrary(): List<Song> = withContext(mapping) {
+        // the walk passes over what it can't read, so when it finds nothing the plain request says why
+        val songs = allLibrarySongs(cap = Int.MAX_VALUE, pageSize = 500).ifEmpty { librarySongs(500) }
+        if (offline) songs else backend?.distinct(SearchResults(songs))?.songs ?: songs
+    }
+
     suspend fun starredSongs(): List<Song> = sourceSongs { it.starredSongs() }
 
     /** In a merged library only what is there after [limitMs], unless that is nothing yet. */

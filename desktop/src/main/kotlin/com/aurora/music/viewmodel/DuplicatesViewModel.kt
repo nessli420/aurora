@@ -28,8 +28,8 @@ class DuplicatesViewModel(private val container: DesktopContainer) : ViewModel()
     fun scan() {
         viewModelScope.launch {
             _state.update { it.copy(loading = true, error = null) }
-            tryLoad { container.repository.librarySongs(5000) }
-                .onSuccess { songs -> _state.update { it.copy(loading = false, scanned = songs.size, groups = DuplicateFinder.find(songs)) } }
+            tryLoad { DuplicateFinder.scan(container.repository) }
+                .onSuccess { found -> _state.update { it.copy(loading = false, scanned = found.scanned, groups = found.groups) } }
                 .onFailure { e -> _state.update { it.copy(loading = false, error = loadErrorText(e, container.repository.activeSession)) } }
         }
     }
