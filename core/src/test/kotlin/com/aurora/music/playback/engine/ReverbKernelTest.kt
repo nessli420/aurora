@@ -198,6 +198,21 @@ class ReverbKernelTest {
         assertTrue(echo - direct in 450..500 && abs(out[echo * 2]) > 0.05 * abs(out[direct * 2]))
     }
 
+    @Test fun loudMastersStayBelowFullScaleUnderStudioReverb() {
+        val random = java.util.Random(4)
+        // as dense and as close to full scale as a limited master
+        val master = DoubleArray(rate * 2 * 2) { (random.nextGaussian() * 0.5).coerceIn(-0.89, 0.89) }
+        for (mix in listOf(0.25f, 0.75f)) {
+            val prefs = ReverbPrefs(enabled = true, mix = mix)
+            fun stage() = ReverbKernel().apply { configure(rate); settings = prefs }
+            val loud = { frame: Int, channel: Int -> master[frame * 2 + channel] }
+            assertTrue(run(kernel(prefs), rate * 2, loud).maxOf { abs(it) } <= 1.0)
+            assertTrue("a stage in a rack leaves its peaks to the ones behind it", run(stage(), rate * 2, loud).maxOf { abs(it) } > 1.0)
+            val quiet = { frame: Int, channel: Int -> master[frame * 2 + channel] * 0.1 }
+            assertTrue(run(kernel(prefs), rate, quiet).contentEquals(run(stage(), rate, quiet)))
+        }
+    }
+
     @Test fun concertSwitchedOffLeavesStudioReverbAlone() {
         val source = noise(30)
         val plain = run(kernel(ReverbPrefs(enabled = true, concert = null)), rate * 2, source)

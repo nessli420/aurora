@@ -174,6 +174,7 @@ class ReverbKernel(concertCapable: Boolean = false) {
         val r = rate.toDouble()
         val f = filter
         val fs = filterState
+        val last = renderer != null
         for (frame in 0 until frames) {
             send += (sendTarget - send) * k; dry += (dryTarget - dry) * k; wet += (wetTarget - wet) * k
             early += (earlyTarget - early) * k; width += (widthTarget - width) * k
@@ -254,8 +255,9 @@ class ReverbKernel(concertCapable: Boolean = false) {
             val wr = outR * wetNorm + erR * early
             val mid = (wl + wr) * 0.5; val side = (wl - wr) * 0.5 * width
             if (!live) {
-                samples[frame * 2] = inL * dry + (mid + side) * wet
-                samples[frame * 2 + 1] = inR * dry + (mid - side) * wet
+                val left = inL * dry + (mid + side) * wet; val right = inR * dry + (mid - side) * wet
+                samples[frame * 2] = if (last) soften(left) else left
+                samples[frame * 2 + 1] = if (last) soften(right) else right
             } else {
                 // concert: every source and reflection placed around your head, a boomy tail, crossfaded against the studio mix
                 val tm = (outL + outR) * 0.5 * wetNorm; var ts = (outL - outR) * 0.5 * wetNorm * width
@@ -382,7 +384,7 @@ class ReverbKernel(concertCapable: Boolean = false) {
         filter[at + 4] = (1 - alpha) / a0
     }
 
-    // concert output only: a soft knee above -0.9 dBFS so boosted rigs never clip the sink
+    // only where nothing follows but the sink: a soft knee above -0.9 dBFS, so loud masters and boosted rigs never clip there
     private fun soften(x: Double): Double {
         val a = kotlin.math.abs(x)
         return if (a <= KNEE) x else kotlin.math.sign(x) * (KNEE + (1 - KNEE) * kotlin.math.tanh((a - KNEE) / (1 - KNEE)))
