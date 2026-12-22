@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_dj_model_delete_message">这会释放 %1$s 空间。你可以随时重新下载。</string>
+</resources>

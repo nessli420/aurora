@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_dj_model_delete_message">%1$s の空きができます。いつでも再ダウンロードできます。</string>
+</resources>

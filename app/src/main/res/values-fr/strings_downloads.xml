@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_dj_model_delete_message">Cela libère %1$s. Vous pourrez relancer le téléchargement à tout moment.</string>
+</resources>

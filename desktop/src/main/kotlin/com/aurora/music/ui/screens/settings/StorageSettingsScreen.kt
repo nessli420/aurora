@@ -290,7 +290,7 @@ private fun AiDjModelRow(
             val delete = appString(R.string.storage_delete)
             StorageRow(Icons.Filled.AutoAwesome, title, storageDetail(bytes, store.spec.name), delete,
                 working = key in working, destructive = true) {
-                ask(appString(R.string.storage_model_delete_title), appString(R.string.storage_model_delete_message), delete) {
+                ask(appString(R.string.text_delete_137cdc, title), appString(R.string.ai_dj_model_delete_message, storageSize(bytes)), delete) {
                     perform(key, R.string.storage_cleared) { onDelete(); true }
                 }
             }

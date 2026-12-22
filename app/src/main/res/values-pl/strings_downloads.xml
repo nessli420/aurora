@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_dj_model_delete_message">Zwolni to %1$s. W dowolnej chwili możesz pobrać to ponownie.</string>
+</resources>

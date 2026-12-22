@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_dj_model_delete_message">Bu işlem %1$s yer açar. İstediğiniz zaman yeniden indirebilirsiniz.</string>
+</resources>

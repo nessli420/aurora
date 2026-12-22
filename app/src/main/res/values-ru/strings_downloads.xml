@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_dj_model_delete_message">Это освободит %1$s. Скачать снова можно в любой момент.</string>
+</resources>
