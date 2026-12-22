@@ -66,6 +66,7 @@ class PlaybackService : MediaLibraryService() {
     private var connectHost: com.aurora.music.playback.network.AndroidConnectHost? = null
     private lateinit var networkMedia: NetworkMediaPreparer
     private var networkSwitchJob: kotlinx.coroutines.Job? = null
+    private var networkSleepJob: kotlinx.coroutines.Job? = null
     private var networkOriginalStream = false
     private var handoffPlayWhenReady: Boolean? = null
     @Volatile private var networkDisposed = false
@@ -745,8 +746,14 @@ class PlaybackService : MediaLibraryService() {
             CMD_SKIP_FORWARD -> skipBy(session.player, LongForm.SKIP_SEC)
             CMD_FINISH_SPOKEN -> finishSpoken(session)
             CMD_SLEEP_FADE -> {
-                if (networkPlayer != null || remotePlayer != null) return Futures.immediateFuture(SessionResult(androidx.media3.session.SessionError.ERROR_NOT_SUPPORTED))
+                if (remotePlayer != null) return Futures.immediateFuture(SessionResult(androidx.media3.session.SessionError.ERROR_NOT_SUPPORTED))
                 val ms = extras.getInt("fadeMs", 0)
+                networkSleepJob?.cancel()
+                if (networkPlayer != null) {
+                    // a speaker's volume is its own, so it plays on as it is and stops when the fade would be over
+                    if (ms > 0) networkSleepJob = scope.launch { delay(ms.toLong()); networkPlayer?.pause() }
+                    return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+                }
                 mixPlayer?.let { it.sleepFade(ms); return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS)) }
                 fades.sleepFade(ms)
                 refreshEngaged()
