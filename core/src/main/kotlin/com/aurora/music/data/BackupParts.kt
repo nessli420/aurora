@@ -10,6 +10,9 @@ import java.io.File
 interface BackupPart {
     val backupName: String
 
+    /** Whether it has ids that files of this device can have too, so that the device has to be asked. */
+    val asksDevice: Boolean get() = false
+
     /** Null when there is nothing to save. What only means something on this [device] stays out. */
     fun exportBackup(device: LocalCatalog?): String?
 

@@ -119,6 +119,9 @@ class ResumePoints(dir: File, private val persist: (File, ByteArray) -> Unit = :
 
     override val backupName = "resume_points"
 
+    // files on a phone have plain numbers, and so do the songs of some servers
+    override val asksDevice: Boolean get() = synchronized(lock) { points.keys.any { stripMergeNamespace(it).substringBefore('-').toLongOrNull() != null } }
+
     // a long recording of this device stays out: on another one its id can be that of another recording
     override fun exportBackup(device: LocalCatalog?): String? = synchronized(lock) { HashMap(points) }
         .filterKeys { id -> !onDevice(id, device) { LongForm.applies(id, it.durationSec) } }

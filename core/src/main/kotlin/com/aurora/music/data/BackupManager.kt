@@ -79,8 +79,9 @@ class BackupManager(
 
     private suspend fun snapshot(version: Int, nowMs: Long, includeSignIns: Boolean): AuroraBackup {
         val device = deviceSongs()
+        val stores = parts()
         // likes and playlists of files on this device are saved with what those files are
-        if (device != null && localStore.holdsDeviceSongs) try {
+        if (device != null && (localStore.holdsDeviceSongs || stores.any { it.asksDevice })) try {
             device.ensureLoaded()
             localStore.follow(device)
         } catch (cancelled: CancellationException) {
@@ -88,13 +89,13 @@ class BackupManager(
         } catch (failure: Exception) {
             AppLog.w("Backup", "On-device songs are saved without their files: ${failure.javaClass.simpleName}")
         }
-        val stores = parts().mapNotNull { store ->
+        val saved = stores.mapNotNull { store ->
             val json = store.exportBackup(device)?.let(ServerLinks::withoutLogins) ?: return@mapNotNull null
             // one that couldn't be read back would make the whole backup useless
             if (BackupArchive.validPart(json)) store.backupName to json else { AppLog.w("Backup", "Left out ${store.backupName}"); null }
         }.toMap()
         return AuroraBackup(version, nowMs, settingsStore.exportPrefs(includeSignIns), localStore.exportJson(), playHistory.snapshot(),
-            listeningLevels?.exportProfiles(), stores.ifEmpty { null })
+            listeningLevels?.exportProfiles(), saved.ifEmpty { null })
     }
 
     suspend fun export(nowMs: Long, includeSignIns: Boolean = false): String = gson.toJson(snapshot(1, nowMs, includeSignIns))

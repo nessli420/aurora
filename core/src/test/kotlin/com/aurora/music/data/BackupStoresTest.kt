@@ -39,9 +39,12 @@ class BackupStoresTest {
         val guest = GuestLikes(dir)
         val choices = TrackChoices(dir)
         val points = ResumePoints(dir)
+        // nothing has read the files on this device when a backup is started
         private val files = object : LocalCatalog by NoDeviceFiles {
-            override val songs = device
-            override fun song(id: String) = device.firstOrNull { it.id == id }
+            private var loaded = false
+            override suspend fun ensureLoaded() { loaded = true }
+            override val songs get() = if (loaded) device else emptyList()
+            override fun song(id: String) = songs.firstOrNull { it.id == id }
         }
         val manager = BackupManager(settings, local, history, dir, dir, null, { files }) { listOf(guest, choices, points, SavedMixes(mixes)) }
 
