@@ -1,6 +1,7 @@
 package com.aurora.music.ui.screens.player
 
 import com.aurora.music.ui.playing.PlayingBars
+import com.aurora.music.ui.playing.queueMoves
 import com.aurora.music.localization.appPlural
 import com.aurora.music.ui.theme.paperClip
 
@@ -307,7 +308,8 @@ fun QueueContent(
                             song = queue[i],
                             index = vi + 1,
                             rowHeight = rowHeight,
-                            modifier = if (dragging) Modifier.alpha(0f) else Modifier,
+                            modifier = (if (dragging) Modifier.alpha(0f) else Modifier)
+                                .then(if (editable) Modifier.queueMoves(i, startIdx, queue.size - 1, onMove) else Modifier),
                             onClick = { onJump(i) },
                             onRemove = if (editable) ({ onRemove(i) }) else null,
                             picked = queue[i].id in smartPicks,

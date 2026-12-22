@@ -528,7 +528,7 @@ private fun FavouriteCard(songs: List<Song>, scale: Float, modifier: Modifier, o
             }
             Spacer(Modifier.height(14.dp * scale))
             Spacer(Modifier.weight(1f))
-            Waveform(progress = 0.0f, accent = featured.accent, onSeek = {}, seed = featured.id.hashCode(),
+            Waveform(progress = 0.0f, accent = featured.accent, onSeek = null, seed = featured.id.hashCode(),
                 barCount = bars, height = wave * scale, barWidth = 3.dp)
             Spacer(Modifier.height(8.dp * scale))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

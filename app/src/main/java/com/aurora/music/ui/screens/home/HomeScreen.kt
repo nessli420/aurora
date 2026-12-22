@@ -298,7 +298,7 @@ fun HomeScreen(
                                 }
                             }
                             Spacer(Modifier.height(14.dp * favouriteScale))
-                            Waveform(progress = 0.0f, accent = featured.accent, onSeek = {}, seed = featured.id.hashCode(),
+                            Waveform(progress = 0.0f, accent = featured.accent, onSeek = null, seed = featured.id.hashCode(),
                                 barCount = if (tablet) 72 else 56, height = 40.dp * favouriteScale)
                             Spacer(Modifier.height(8.dp * favouriteScale))
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

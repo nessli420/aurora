@@ -1,22 +1,35 @@
 package com.aurora.music.ui.player
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertRangeInfoEquals
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import com.aurora.music.R
 import com.aurora.music.data.SeekStyle
 import com.aurora.music.localization.appString
+import com.aurora.music.ui.components.Waveform
 import com.aurora.music.ui.components.formatTime
 import com.aurora.music.ui.playing.SeekThumb
 import com.aurora.music.ui.screens.player.SeekBar
@@ -87,6 +100,36 @@ class SeekSliderTest {
         onNodeWithContentDescription(label).performMouseInput { release() }
         mainClock.advanceTimeBy(32)
         assertEquals(emptyList<Float>(), seeks)
+    }
+
+    @Test fun aScreenReaderHearsThePlaceAndCanMoveItInBothStyles() {
+        for (style in listOf(SeekStyle.BAR, SeekStyle.WAVEFORM)) {
+            seeks.clear()
+            position = 60
+            bar(style) {
+                val bar = onNodeWithContentDescription(label)
+                bar.assertRangeInfoEquals(ProgressBarRangeInfo(0.25f, 0f..1f))
+                bar.performSemanticsAction(SemanticsActions.SetProgress) { it(0.5f) }
+                mainClock.advanceTimeBy(32)
+                assertEquals(listOf(0.5f), seeks)
+                onNodeWithText("2:00").assertExists()
+            }
+        }
+        position = 60
+        bar(SeekStyle.WAVEFORM) {
+            onNodeWithContentDescription(label).assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "1:00 / 4:00"))
+        }
+    }
+
+    @Test fun aWaveThatIsOnlyAPictureLeavesTheTapToItsCard() = runSkikoComposeUiTest(size = Size(400f, 140f)) {
+        var taps = 0
+        setContent { Box(Modifier.clickable { taps++ }) { Waveform(0.3f, Color.Red, onSeek = null, Modifier.testTag("wave")) } }
+        val wave = onNodeWithTag("wave", useUnmergedTree = true)
+        wave.assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ProgressBarRangeInfo))
+        wave.assert(SemanticsMatcher.keyNotDefined(SemanticsActions.SetProgress))
+        wave.performMouseInput { click(center) }
+        waitForIdle()
+        assertEquals(1, taps)
     }
 
     @Test fun theThumbWaitsWhereItWasLetGoUntilPlaybackIsThere() {

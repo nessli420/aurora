@@ -1,10 +1,12 @@
 package com.aurora.music.ui
 
 import android.content.Intent
+import android.os.Bundle
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
@@ -34,6 +36,17 @@ class SeekBarDeviceTest {
     private val seeks = CopyOnWriteArrayList<Float>()
     private val dragging = CopyOnWriteArrayList<Boolean>()
     private var bounds = Rect.Zero
+
+    @Test fun aScreenReaderHearsThePlaceAndMovesItInBothStyles() {
+        for (style in listOf(SeekStyle.WAVEFORM, SeekStyle.BAR)) withSeekBar(style) {
+            seeks.clear()
+            val seek = seekNode()
+            assertEquals(.25f, seek.rangeInfo.current, .01f)
+            val half = Bundle().apply { putFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, .5f) }
+            assertTrue(seek.performAction(AccessibilityAction.ACTION_SET_PROGRESS.id, half))
+            await("one seek to the middle") { seeks.toList() == listOf(.5f) }
+        }
+    }
 
     @Test fun aDragOnThePlainBarSeeksOnceWhenItIsLetGo() = withSeekBar(SeekStyle.BAR) { activity ->
         seekNode()

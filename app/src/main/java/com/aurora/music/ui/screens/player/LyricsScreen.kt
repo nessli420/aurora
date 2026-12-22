@@ -277,7 +277,7 @@ private fun WideLyrics(
                         com.aurora.music.ui.components.Waveform(
                             progress = state.progressAt(positionSec), accent = Color.White, onSeek = onSeek,
                             modifier = Modifier.fillMaxWidth(), seed = song.id.hashCode(),
-                            barCount = ui.playerWaveBars.coerceIn(24, 96), height = 40.dp,
+                            barCount = ui.playerWaveBars.coerceIn(24, 96), height = 40.dp, durationSec = state.durationSec,
                         ) { preview ->
                             SeekTimecodes(positionSec.toInt(), state.durationSec, preview,
                                 style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = .65f))

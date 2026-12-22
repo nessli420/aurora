@@ -1,6 +1,7 @@
 package com.aurora.music.ui.screens.player
 
 import com.aurora.music.ui.playing.PlayingBars
+import com.aurora.music.ui.playing.queueMoves
 import com.aurora.music.localization.appPlural
 import com.aurora.music.ui.theme.paperClip
 
@@ -215,6 +216,7 @@ fun QueueContent(
                     onClick = { onJump(i) },
                     onRemove = if (editable) ({ onRemove(i) }) else null,
                     onPlayNext = if (editable && i != startIdx) ({ onMove(i, startIdx) }) else null,
+                    moves = if (editable) Modifier.queueMoves(i, startIdx, queue.size - 1, onMove) else Modifier,
                     picked = queue[i].id in smartPicks,
                     // key on i/startIdx so gesture re-captures fresh indices when current advances or rows shift
                     dragHandle = if (!editable) null else Modifier.pointerInput(queue.size, i, startIdx) {
@@ -304,6 +306,7 @@ private fun QueueTrackRow(
     onRemove: (() -> Unit)?,
     dragHandle: Modifier?,
     onPlayNext: (() -> Unit)? = null,
+    moves: Modifier = Modifier,
     picked: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
@@ -333,7 +336,7 @@ private fun QueueTrackRow(
             },
     ) {
         Row(
-            Modifier
+            moves
                 .fillMaxWidth()
                 .height(rowHeight)
                 .paperClip(RoundedCornerShape(themedCorner(12.dp)))

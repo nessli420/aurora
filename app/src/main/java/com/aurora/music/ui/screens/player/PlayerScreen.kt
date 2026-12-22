@@ -1648,6 +1648,7 @@ internal fun SeekBar(
                 onSeek = onSeek,
                 seed = seed,
                 barCount = waveBars.coerceIn(16, 120),
+                durationSec = durationSec,
                 modifier = Modifier.fillMaxWidth(),
             ) { preview -> SeekTimecodes(positionSec, durationSec, preview) }
         }

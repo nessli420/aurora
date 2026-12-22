@@ -27,10 +27,19 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.aurora.music.R
+import com.aurora.music.localization.appString
 import kotlinx.coroutines.delay
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.random.Random
 
 private data class WaveformSeek(val fraction: Float, val origin: Float, val dragged: Boolean, val sequence: Int) {
@@ -38,17 +47,19 @@ private data class WaveformSeek(val fraction: Float, val origin: Float, val drag
         fraction == origin || (position >= fraction - 0.002f && abs(position - fraction) < abs(position - origin))
 }
 
-// gesture claimed on touch-down so the player overlay cant steal it
+// gesture claimed on touch-down so the player overlay cant steal it; without onSeek it is only a picture
 @Composable
 fun Waveform(
     progress: Float,
     accent: Color,
-    onSeek: (Float) -> Unit,
+    onSeek: ((Float) -> Unit)?,
     modifier: Modifier = Modifier,
     seed: Int = 0,
     barCount: Int = 60,
     height: Dp = 52.dp,
     animated: Boolean = true,
+    // what the time a screen reader says is worked out from
+    durationSec: Int = 0,
     timecodes: @Composable (previewFraction: Float?) -> Unit = {},
 ) {
     val bars = remember(seed, barCount) {
@@ -93,13 +104,29 @@ fun Waveform(
         }
     }
 
+    val land: (Float, Boolean) -> Unit = { fraction, dragged ->
+        val request = WaveformSeek(fraction, latestTarget, dragged, ++seekSequence)
+        pending = request
+        seekRequest = request
+        animatingSeek = true
+        seek?.invoke(fraction)
+    }
+    // whole percents, so a screen reader isn't told about every tick
+    val percent = ((touchPosition ?: pending?.fraction ?: target) * 100).roundToInt()
+    val seekLabel = appString(R.string.tablet_seek)
+
     Canvas(
         modifier
             .fillMaxWidth()
             .height(height)
             // own layer so a tick re-records only the bars
             .graphicsLayer {}
-            .pointerInput(seed, barCount, touchSlop) {
+            .then(if (onSeek == null) Modifier else Modifier.semantics {
+                contentDescription = seekLabel
+                progressBarRangeInfo = ProgressBarRangeInfo(percent / 100f, 0f..1f)
+                if (durationSec > 0) stateDescription = "${formatTime(percent * durationSec / 100)} / ${formatTime(durationSec)}"
+                setProgress { land(it.coerceIn(0f, 1f), false); true }
+            }.pointerInput(seed, barCount, touchSlop) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     down.consume()
@@ -127,19 +154,13 @@ fun Waveform(
                             if (moved) dragPosition = last
                             change.consume()
                         }
-                        if (released) {
-                            val request = WaveformSeek(last, latestTarget, moved, ++seekSequence)
-                            pending = request
-                            seekRequest = request
-                            animatingSeek = true
-                            seek(last)
-                        }
+                        if (released) land(last, moved)
                     } finally {
                         touchPosition = null
                         if (!released) dragPosition = null
                     }
                 }
-            },
+            }),
     ) {
         val n = bars.size
         val gapRatio = 0.4f
