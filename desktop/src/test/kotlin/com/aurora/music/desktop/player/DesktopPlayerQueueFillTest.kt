@@ -279,6 +279,18 @@ class DesktopPlayerQueueFillTest {
         assertEquals(playing, on { fake.state.value.current?.song?.id })
     }
 
+    @Test fun aSongPickedToPlayNextStaysNextWhenTheLibraryArrives() {
+        val rest = CompletableDeferred<List<Song>>()
+        on { player.playSongs(SongQueue(List(100) { song("s$it") }) { rest.await() }, shuffle = true) }
+        val playing = on { fake.state.value.current!!.song.id.drop(1).toInt() }
+        on { player.toggleShuffle(); player.toggleShuffle() }
+        await("shuffle to be off") { !fake.state.value.shuffle }
+        on { player.playNext(song("next")) }
+        rest.complete(List(400) { song("s$it") })
+        val expected = List(playing + 1) { "s$it" } + "next" + (playing + 1 until 400).map { "s$it" }
+        await("the library in order") { fake.state.value.entries.map { it.song.id } == expected }
+    }
+
     @Test fun anUndoAfterTheLibraryArrivedKeepsItsOrder() {
         val rest = CompletableDeferred<List<Song>>()
         on { player.playSongs(SongQueue(List(100) { song("s$it") }) { rest.await() }, shuffle = true) }
@@ -297,7 +309,7 @@ class DesktopPlayerQueueFillTest {
         on { player.addToQueue(song("mine")) }
         on { player.removeFromQueue(1) }
         rest.complete(List(10) { song("s$it") })
-        assertEquals(listOf("s0", "s2", "s3", "mine", "s4", "s5", "s6", "s7", "s8", "s9"), awaitQueue(10))
+        assertEquals(listOf("s0", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "mine"), awaitQueue(10))
     }
 
     @Test fun aQueueReplacedOrEmptiedMeanwhileGetsNone() {

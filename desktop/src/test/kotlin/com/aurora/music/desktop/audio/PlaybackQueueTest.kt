@@ -118,6 +118,37 @@ class PlaybackQueueTest {
         assertEquals(listOf(2L, 4L, 3L, 1L), queue.entries.map { it.uid })
     }
 
+    @Test fun whatWasPickedToPlayNextStaysNextWhenShuffleGoesOff() {
+        val queue = queue("a", "b", "c", "d", "e", start = 1)
+        queue.setShuffle(ShuffleTarget.ON)
+        queue.insert(1, listOf(song("x"), song("e")))
+        queue.append(listOf(song("last")))
+        queue.setShuffle(ShuffleTarget.OFF)
+        assertEquals(listOf("a", "b", "x", "e", "c", "d", "e", "last"), queue.ids())
+        assertEquals("b", queue.current?.song?.id)
+        assertEquals(1, queue.index)
+    }
+
+    @Test fun theListGoesOnBehindAPickedSongThatPlaysWhenShuffleGoesOff() {
+        val queue = queue("a", "b", "c", "d", "e", start = 1)
+        queue.setShuffle(ShuffleTarget.ON)
+        queue.insert(1, listOf(song("x")))
+        queue.select(1)
+        queue.setShuffle(ShuffleTarget.OFF)
+        assertEquals(listOf("a", "b", "x", "c", "d", "e"), queue.ids())
+        assertEquals("x", queue.current?.song?.id)
+    }
+
+    @Test fun aListThatArrivesLateLeavesPickedSongsWhereTheyAre() {
+        val queue = queue("a", "c", start = 1)
+        // a song of the list among them, before the list's own is there
+        queue.insert(2, listOf(song("x"), song("b")))
+        queue.fill(listOf(song("b"), song("d")))
+        queue.setShuffle(ShuffleTarget.OFF, listOf("a", "b", "c", "d"))
+        assertEquals(listOf("a", "b", "c", "x", "b", "d"), queue.ids())
+        assertEquals("c", queue.current?.song?.id)
+    }
+
     @Test fun replacingKeepsTheEntryOnlyForTheSameStream() {
         val queue = queue("a", "b")
         val uid = queue[0].uid

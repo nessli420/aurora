@@ -1,5 +1,6 @@
 package com.aurora.music.data
 
+import java.util.TreeMap
 import kotlin.random.Random
 
 /** Where the songs of a long list go that arrive once it plays, whatever was added, moved or removed since. "Listed" are those of the list. */
@@ -19,6 +20,27 @@ object QueueFill {
         val end = following(size, current, listed) ?: return null
         val picked = (current + 1 until end).firstOrNull(listed) ?: end
         return maxOf(picked, current + 2).coerceAtMost(end) until end
+    }
+
+    /**
+     * A shuffled queue back in the order of its list, as the index each song has now. [place] is where one stands in the list, or null when
+     * somebody put it in: up to the next song of the list those stay behind the one they follow, any others go to the end.
+     */
+    fun inOrder(size: Int, current: Int, place: (Int) -> Int?): List<Int> {
+        val places = List(size, place)
+        val last = places.indexOfLast { it != null }
+        val listed = TreeMap<Int, ArrayList<Int>>()
+        val end = ArrayList<Int>()
+        var follows = -1
+        var near = true
+        places.forEachIndexed { index, at ->
+            if (at != null) {
+                follows = at
+                near = near && index <= current
+            }
+            (if (at != null || near && index < last) listed.getOrPut(follows) { ArrayList() } else end).add(index)
+        }
+        return listed.values.flatten() + end
     }
 
     /** [more] at random places between the songs [ahead], which keep their order. */

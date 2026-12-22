@@ -56,6 +56,12 @@ class LocalShuffleQueueTest {
         assertEquals(listOf(1, 3, 0, 4, 2), LocalShuffleQueue.restoredOrder(queue, original))
     }
 
+    @Test fun aCopyPickedToPlayNextStaysNextAndNeverTakesTheListsPlace() {
+        val queue = listOf("d", "b", "c", "x", "a", "c", "last")
+        val order = LocalShuffleQueue.restoredOrder(queue, listOf("a", "b", "c", "d"), current = 1) { it in listOf(2, 3, 6) }
+        assertEquals(listOf(4, 1, 2, 3, 5, 0, 6), order)
+    }
+
     @Test fun restoringAHugeQueueStaysLinear() {
         val original = List(50_000) { "t$it" }
         val queue = original.shuffled()

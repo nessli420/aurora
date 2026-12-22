@@ -159,7 +159,7 @@ class PlaybackQueue(private val random: Random = Random.Default) {
             else -> {
                 (providedOrder?.let(::uidsFor) ?: original)?.let { order ->
                     val rank = order.withIndex().associate { (position, uid) -> uid to position }
-                    reorder(items.filter { it.uid in rank }.sortedBy { rank.getValue(it.uid) } + items.filter { it.uid !in rank })
+                    reorder(QueueFill.inOrder(items.size, index) { rank[items[it].uid] }.map(items::get))
                 }
                 original = null
             }
@@ -168,8 +168,9 @@ class PlaybackQueue(private val random: Random = Random.Default) {
         changed()
     }
 
+    // a copy somebody put in never takes the place of the list's own song
     private fun uidsFor(ids: List<String>): List<Long> {
-        val unused = items.groupByTo(HashMap(), { it.song.id }, { it.uid })
+        val unused = items.sortedBy { it.uid in added }.groupByTo(HashMap(), { it.song.id }, { it.uid })
         return ids.mapNotNull { id -> unused[id]?.takeIf { it.isNotEmpty() }?.removeAt(0) }
     }
 

@@ -40,7 +40,7 @@ internal class LocalShuffleQueue(private val live: () -> ExoPlayer) {
             val original = providedOrder ?: originalOrder
             if (original != null) {
                 val items = items(player)
-                val order = restoredOrder(items.map { it.mediaId }, original)
+                val order = restoredOrder(items.map { it.mediaId }, original, player.currentMediaItemIndex) { items[it].queueToken() == null }
                 val at = order.indexOf(player.currentMediaItemIndex)
                 if (at >= 0) arrange(player, order.subList(0, at).map(items::get), order.subList(at + 1, order.size).map(items::get))
             }
@@ -102,17 +102,12 @@ internal class LocalShuffleQueue(private val live: () -> ExoPlayer) {
     }
 
     companion object {
-        fun restoredOrder(queue: List<String>, original: List<String>): List<Int> {
-            val unused = queue.indices.groupByTo(HashMap(), queue::get)
-            val placed = BooleanArray(queue.size)
-            val order = ArrayList<Int>(queue.size)
-            for (id in original) {
-                val index = unused[id]?.removeFirstOrNull() ?: continue
-                placed[index] = true
-                order += index
-            }
-            queue.indices.filterTo(order) { !placed[it] }
-            return order
+        // a copy somebody [added] never takes the place of the list's own song
+        fun restoredOrder(queue: List<String>, original: List<String>, current: Int = 0, added: (Int) -> Boolean = { false }): List<Int> {
+            val unused = queue.indices.sortedBy(added).groupByTo(HashMap(), queue::get)
+            val places = arrayOfNulls<Int>(queue.size)
+            original.forEachIndexed { place, id -> unused[id]?.removeFirstOrNull()?.let { places[it] = place } }
+            return QueueFill.inOrder(queue.size, current, places::get)
         }
     }
 }

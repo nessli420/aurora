@@ -46,6 +46,22 @@ class QueueFillTest {
         assertNull(ahead("X", 0))
     }
 
+    // where a song stands in the alphabet is its place in the list
+    private fun inOrder(queue: String, current: Int) =
+        QueueFill.inOrder(queue.length, current) { i -> (queue[i] - 'a').takeIf { queue[i].isLowerCase() } }.joinToString("") { "${queue[it]}" }
+
+    @Test fun aShuffledQueueGoesBackToItsListAndKeepsWhatWasPutIn() {
+        assertEquals("abcd", inOrder("cadb", 0))
+        assertEquals("picked to play next", "abXYcd", inOrder("cbXYda", 1))
+        assertEquals("the picked song plays, and the list goes on behind it", "aXYbcd", inOrder("caXYdb", 2))
+        assertEquals("added to the end", "abcdXY", inOrder("cbdaXY", 1))
+        assertEquals("both", "abXcdY", inOrder("cbXdaY", 1))
+        assertEquals("one that isn't next goes to the end", "abcdX", inOrder("cbdXa", 1))
+        assertEquals("before the first song of the list", "Xabc", inOrder("Xbac", 1))
+        assertEquals("nothing of the list is left", "XY", inOrder("XY", 0))
+        assertEquals("", inOrder("", -1))
+    }
+
     @Test fun mixingSpreadsTheNewSongsAndLosesNone() {
         val ahead = List(100) { it }
         val mixed = QueueFill.mix(ahead, List(900) { 100 + it }, Random(5))

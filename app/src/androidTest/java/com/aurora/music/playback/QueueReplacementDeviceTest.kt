@@ -14,6 +14,8 @@ import com.aurora.music.AuroraApplication
 import com.aurora.music.data.CollectionShuffle
 import com.aurora.music.model.Song
 import com.aurora.music.viewmodel.PlayerViewModel
+import com.aurora.music.viewmodel.SongQueue
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -219,6 +221,19 @@ class QueueReplacementDeviceTest {
         assertTrue("songs from before the picked one come up early too", shuffled.take(200).count { it in earlier } > 40)
         shuffle(controller, 0)
         awaitQueue(controller, ids)
+    }
+
+    @Test fun aSongPickedToPlayNextStaysNextWhenTheLibraryArrivesAfterAShuffle() = withQueue(songCount = 300) { vm, controller, songs ->
+        val ids = songs.map { it.id }
+        val library = CompletableDeferred<List<Song>>()
+        fixture.main { vm.playSongs(SongQueue(songs.take(60)) { library.await() }, shuffle = true); controller.pause() }
+        fixture.await("the first songs are shuffled", controller) { fixture.main { controller.shuffleModeEnabled && controller.mediaItemCount in 2..60 } }
+        val playing = ids.indexOf(fixture.main { controller.currentMediaItem!!.mediaId })
+        shuffle(controller, 0)
+        val next = songs[0].copy(id = "${ids[0]}-next")
+        fixture.main { vm.playNext(next) }
+        library.complete(songs)
+        awaitQueue(controller, ids.take(playing + 1) + next.id + ids.drop(playing + 1))
     }
 
     @Test fun clearingDuringBackfillKeepsOnlyThePlayingSong() = withQueue { vm, controller, songs ->

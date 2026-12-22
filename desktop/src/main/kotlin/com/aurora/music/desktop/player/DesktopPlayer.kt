@@ -1260,8 +1260,8 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
             if (queueSize() == 0) return@launch
             val more = deps.repository.visible(following.more)
             val mixed = _state.value.shuffle
-            // shuffled since it started, so these go between the ones still to come
-            if (mixed && !shuffle) engine.fill(more) else engine.append(if (mixed) more.shuffled() else more)
+            // in a queue that was shuffled since it started these go between the ones still to come
+            if (mixed && shuffle) engine.append(more.shuffled()) else engine.fill(more)
             libraryOrder = following.order
             // turning shuffle off puts the whole library in order, not just the first few
             if (shuffle) { if (mixed) setDeliveredShuffle(following.order) else engine.setShuffle(ShuffleTarget.OFF, following.order) }
