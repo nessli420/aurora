@@ -163,13 +163,14 @@ class SearchController(private val scope: CoroutineScope, private val backend: S
     }
 
     private fun own(index: SearchIndex, query: SearchQuery, found: SearchResults?): SearchResults {
-        val results = index.search(query, found)
+        var results = index.search(query, found)
         // a remembered line typed as it is finds its song too, after everything with the words in its name
-        if (query.text.count { it == ' ' } < 2) return results
-        val sung = index.withLyrics(SearchQuery.parse("", SearchFilters(query.years, query.seconds)), backend.savedLyrics(query.text, scattered = false))
-        val known = results.songs.mapTo(HashSet()) { it.id }
-        val more = sung.songs.filter { it.id !in known }
-        return if (more.isEmpty()) results else results.copy(songs = results.songs + more, lyricLines = sung.lyricLines - known)
+        if (query.text.count { it == ' ' } >= 2) {
+            val sung = index.withLyrics(SearchQuery.parse("", SearchFilters(query.years, query.seconds)), backend.savedLyrics(query.text, scattered = false))
+            val known = results.songs.mapTo(HashSet()) { it.id }
+            results = results.copy(songs = results.songs + sung.songs.filter { it.id !in known }, lyricLines = sung.lyricLines - known)
+        }
+        return backend.current(results)
     }
 
     private suspend fun lyrics(query: SearchQuery, phrase: String) {
@@ -178,13 +179,13 @@ class SearchController(private val scope: CoroutineScope, private val backend: S
         val known = heard?.takeIf { it.first == phrase }?.second
         // one word is in too many songs to be worth asking about
         val online = known == null && !backend.offline && SearchText.words(phrase).size > 1
-        show(withContext(work) { index.withLyrics(query, saved + known.orEmpty()) }, loading = online)
+        show(withContext(work) { backend.current(index.withLyrics(query, saved + known.orEmpty())) }, loading = online)
         if (!online) return
         delay(PAUSE_MS)
         val more = try { backend.lyricsOnline(phrase).also { currentCoroutineContext().ensureActive(); heard = phrase to it } }
             catch (e: CancellationException) { throw e }
             catch (e: Exception) { if (saved.isEmpty()) throw e else emptyList() }
-        show(withContext(work) { index.withLyrics(query, backend.savedLyrics(phrase) + more) }, loading = false)
+        show(withContext(work) { backend.current(index.withLyrics(query, backend.savedLyrics(phrase) + more)) }, loading = false)
     }
 
     private suspend fun catalogue(query: SearchQuery, source: String, type: ServerType, longForm: Boolean) {

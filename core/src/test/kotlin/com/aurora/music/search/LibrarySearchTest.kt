@@ -68,11 +68,14 @@ class LibrarySearchTest {
     private var source: MediaBackend = server
     @Volatile private var now = 0L
     @Volatile private var offline = false
+    @Volatile private var limit = 0
+    @Volatile private var copies = emptyMap<String, String>()
     private val repository by lazy {
-        MusicRepository({ source }, DownloadManager(folder.newFolder(), { "file://$it" }, { null }), offlineProvider = { offline })
+        MusicRepository({ source }, DownloadManager(folder.newFolder(), { "file://$it" }, { null }), offlineProvider = { offline },
+            localPlaybackCopy = { song -> copies[song.id]?.let { song.copy(streamUrl = it, bitrateKbps = 128) } })
     }
     private val search by lazy {
-        LibrarySearch(repository, SavedLyrics(folder.newFile()), { GeniusClient() }, CoroutineScope(job + Dispatchers.Default), clock = { now })
+        LibrarySearch(repository, SavedLyrics(folder.newFile()), { GeniusClient() }, CoroutineScope(job + Dispatchers.Default), maxBitrate = { limit }, clock = { now })
     }
 
     @After fun stop() = job.cancel()
@@ -167,6 +170,26 @@ class LibrarySearchTest {
         assertEquals(pages, server.pages)
         away.songs = there
         assertEquals(1_230, later(6 * MINUTE).songs.size)
+    }
+
+    @Test fun songsPlayAtTodaysQualityAndFromTodaysCopies() = runBlocking {
+        server.songs = listOf(song("big", 900), song("small", 64), song("saved", 900), song("catalogue"))
+        val held = search.index()
+        fun addresses() = search.current(SearchResults(held.songs)).songs.associate { it.id to it.streamUrl.substringAfterLast('/') }
+        assertEquals(mapOf("big" to "big?raw", "small" to "small?raw", "saved" to "saved?raw", "catalogue" to "aurora-yt:catalogue"), addresses())
+        // the same song comes back when nothing changed
+        assertTrue(search.current(SearchResults(held.songs)).songs.zip(held.songs).all { (a, b) -> a === b })
+        limit = 96
+        assertEquals(mapOf("big" to "big?limit=96", "small" to "small?raw", "saved" to "saved?limit=96", "catalogue" to "aurora-yt:catalogue"), addresses())
+        copies = mapOf("saved" to "file:///saved")
+        assertEquals("saved", addresses()["saved"])
+        val saved = search.current(SearchResults(held.songs)).songs.first { it.id == "saved" }
+        assertEquals("file:///saved", saved.streamUrl)
+        // the copy is gone again, and what is left of it doesn't say how good the original is
+        copies = emptyMap()
+        assertEquals("saved?limit=96", search.current(SearchResults(listOf(saved))).songs.single().streamUrl.substringAfterLast('/'))
+        offline = true
+        assertEquals("file:///saved", search.current(SearchResults(listOf(saved))).songs.single().streamUrl)
     }
 
     private companion object {

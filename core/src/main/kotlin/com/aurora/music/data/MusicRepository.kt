@@ -170,11 +170,10 @@ class MusicRepository(
     private fun artwork(song: Song): Song = song.copy(artworkUrl = coverUrl(song.artworkUrl, song.artist, song.album, song.title, song.durationSec))
     private fun artwork(album: Album): Album = album.copy(artworkUrl = coverUrl(album.artworkUrl, album.artist, album.title, "", 0))
 
-    private fun tag(song: Song, source: MediaBackend): Song {
-        val identity = if (downloadedCopy(song) != null || song.playbackSource != null) playbackSourceIdentity(song)
-            else source.playbackSourceIdentity(song)
-        return artwork(song.copy(playbackSource = identity))
-    }
+    private fun identity(song: Song, source: MediaBackend): PlaybackSourceIdentity? =
+        if (downloadedCopy(song) != null || song.playbackSource != null) playbackSourceIdentity(song) else source.playbackSourceIdentity(song)
+
+    private fun tag(song: Song, source: MediaBackend): Song = artwork(song.copy(playbackSource = identity(song, source)))
 
     private suspend fun sourceSongs(view: String? = null, block: suspend (MediaBackend) -> List<Song>): List<Song> {
         val source = viewOf(view) ?: return emptyList()
@@ -670,6 +669,19 @@ class MusicRepository(
     }
 
     suspend fun searchPlaylists(): List<Playlist> = attempt(emptyList()) { allPlaylists(searchedView) }
+
+    /** [song] from a library read earlier, with the address it would get now: the quality limit and the copies on this device change under it. */
+    fun withCurrentAddress(song: Song, maxBitrate: Int): Song {
+        val source = backend?.takeUnless { offline } ?: return song
+        // a copy on this device says nothing about the quality the server has
+        val original = maxBitrate == 0 || song.streamUrl.startsWith("http") && song.bitrateKbps in 1..maxBitrate
+        val address = source.streamUrl(song.id, maxBitrate, original)
+        // files and catalogues have only the one
+        if (!address.startsWith("http")) return song
+        val streamed = song.copy(streamUrl = address, playbackSource = null)
+        val now = localPlaybackCopy(streamed.copy(id = stripMergeNamespace(song.id))) ?: streamed
+        return if (now.streamUrl == song.streamUrl) song else now.copy(id = song.id, playbackSource = identity(now.copy(id = song.id), source))
+    }
 
     suspend fun search(query: String): SearchResults = search(query, "discovery")
 

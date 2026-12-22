@@ -395,7 +395,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     private val lrclibEnabled = settingsStore.lrclibEnabled.stateIn(scope, SharingStarted.Eagerly, true)
 
     val savedLyrics by lazy { com.aurora.music.search.SavedLyrics(java.io.File(appContext.cacheDir, com.aurora.music.search.SAVED_LYRICS)) }
-    val librarySearch by lazy { com.aurora.music.search.LibrarySearch(repository, savedLyrics, { geniusClient }, scope, epoch = { accountEpoch.value to libraryReload.value }) }
+    val librarySearch by lazy { com.aurora.music.search.LibrarySearch(repository, savedLyrics, { geniusClient }, scope, epoch = { accountEpoch.value to libraryReload.value }, maxBitrate = { maxBitrate }) }
 
     val lyricsRepository by lazy {
         LyricsRepository(backendProvider = { backend }, lrclibEnabledProvider = { lrclibEnabled.value },

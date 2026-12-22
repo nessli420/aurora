@@ -30,6 +30,8 @@ interface SearchBackend {
     fun warm()
     suspend fun ask(text: String, source: String): SearchResults
     suspend fun withDurations(results: SearchResults): SearchResults
+    // songs as they would play now: the quality limit and the downloads may have changed since the library was read
+    fun current(results: SearchResults): SearchResults = results
     // [scattered] also takes the songs that only have all the words somewhere
     fun savedLyrics(phrase: String, scattered: Boolean = true): List<LyricMatch>
     suspend fun lyricsOnline(phrase: String): List<LyricMatch>
@@ -42,6 +44,7 @@ class LibrarySearch(
     private val scope: CoroutineScope,
     // moves on when accounts or files change under the same library
     private val epoch: () -> Any? = { null },
+    private val maxBitrate: () -> Int = { 0 },
     private val clock: () -> Long = System::currentTimeMillis,
 ) : SearchBackend {
     // [doubted] is how much the last read brought, where that was too little to go by before a second one agrees
@@ -136,6 +139,10 @@ class LibrarySearch(
 
     override suspend fun ask(text: String, source: String) = repository.search(text, source)
     override suspend fun withDurations(results: SearchResults) = repository.enrichSearchDurations(results)
+    override fun current(results: SearchResults): SearchResults {
+        val limit = maxBitrate()
+        return results.copy(songs = results.songs.map { repository.withCurrentAddress(it, limit) })
+    }
     override fun savedLyrics(phrase: String, scattered: Boolean) = lyrics.find(phrase, scattered)
     override suspend fun lyricsOnline(phrase: String): List<LyricMatch> = if (offline) emptyList() else
         runInterruptible(Dispatchers.IO) { genius().byLyrics(phrase) }.map { LyricMatch(it.title, it.artist, it.line) }
