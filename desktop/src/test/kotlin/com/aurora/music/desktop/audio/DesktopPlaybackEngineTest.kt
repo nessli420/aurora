@@ -128,6 +128,30 @@ class DesktopPlaybackEngineTest {
         assertFalse(state.processing.dspActive)
     }
 
+    @Test fun aDeviceThatOpensInAnotherFormatThanAskedForGetsItsOwnBytes() {
+        val (file, samples) = tone("odd", 44_100, 16, 4_000) { frame, channel -> (frame * 7 + channel * 11) % 60_000 - 30_000 }
+        for (own in OutputEncoding.entries - OutputEncoding.F32) {
+            val fake = FakeBackend(exclusive = hiRes)
+            val stubborn = object : OutputBackend by fake {
+                override fun open(deviceId: String?, exclusive: Boolean, sampleRate: Int, encoding: OutputEncoding, bufferMs: Int) =
+                    fake.open(deviceId, exclusive, sampleRate, if (exclusive) own else encoding, bufferMs)
+            }
+            val engine = engine(stubborn)
+            engine.setOutput(null, exclusive = true)
+            EventLog(engine).use { log ->
+                engine.setQueue(listOf(tracks.song(file)))
+                log.await { EngineEvent.Ended in it }
+            }
+            val size = own.bytesPerSample
+            // little endian, with the sample at the top
+            val expected = ByteArray(samples.size * size) { i -> (samples[i / size] shl 16 ushr (4 - size + i % size) * 8).toByte() }
+            assertArrayEquals(own.name, expected, fake.last.heardBytes())
+            val state = engine.await { it.phase == EnginePhase.ENDED }
+            assertEquals(own, state.output?.encoding)
+            assertTrue(state.processing.bitPerfect)
+        }
+    }
+
     @Test fun exclusiveVolumeMovesTheDacAndKeepsTheSamplesBitPerfect() {
         val (file, samples) = hiResTone()
         val dac = FakeDac(db = 0.0)
@@ -686,7 +710,7 @@ class DesktopPlaybackEngineTest {
         engine.pause()
     }
 
-    private fun engine(backend: FakeBackend, config: EngineConfig = EngineConfig()) =
+    private fun engine(backend: OutputBackend, config: EngineConfig = EngineConfig()) =
         DesktopPlaybackEngine(backend, config = config, random = Random(11)).also { engines += it }
 
     private fun tone(name: String, rate: Int, bits: Int, frames: Int, sample: (Int, Int) -> Int): Pair<File, IntArray> {

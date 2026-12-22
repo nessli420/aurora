@@ -810,6 +810,11 @@ class DesktopPlaybackEngine(
         lastFallback = chosen.fallbackReason
         output = opened
         negotiated = chosen
+        if (opened.sampleRate != chosen.sampleRate || opened.encoding != chosen.encoding) {
+            // a device that was in use can't say what it takes, and then opens in the format that is closest to the one asked for
+            negotiated = chosen.copy(sampleRate = opened.sampleRate, encoding = opened.encoding)
+            negotiator.forget(deviceId)
+        }
         openedFor = deviceId
         openedBufferMs = bufferMs
         frameBytes = opened.encoding.bytesPerSample * 2
