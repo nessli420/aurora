@@ -229,9 +229,7 @@ class UsbAudioDevice private constructor(private val context: Context) {
         val format = selectedFormat?.takeIf { it.protocol == 0x20 } ?: return -1
         val bytes = ByteArray(4)
         if (conn.controlTransfer(0xa1, 1, 0x0100, format.clockSourceId shl 8 or format.controlInterfaceId, bytes, 4, 500) != 4) return -1
-        var rate = 0L
-        for (i in 0..3) rate = rate or ((bytes[i].toLong() and 255) shl (i * 8))
-        return rate.takeIf { it in 8000..768000 }?.toInt() ?: -1
+        return UsbAudioDescriptors.parseClockRate(bytes) ?: -1
     }
 
     @Synchronized fun readClockValidity(): Boolean? {

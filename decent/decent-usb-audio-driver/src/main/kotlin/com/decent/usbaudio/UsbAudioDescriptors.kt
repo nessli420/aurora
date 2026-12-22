@@ -266,6 +266,12 @@ object UsbAudioDescriptors {
         }
     }
 
+    // up to 2822400 as native dsd words or as dsd inside pcm, far above any pcm rate
+    fun parseClockRate(data: ByteArray): Int? {
+        require(data.size == 4)
+        return (0..3).fold(0L) { value, i -> value or ((data[i].toLong() and 255) shl (i * 8)) }.takeIf { it in 8000..2822400 }?.toInt()
+    }
+
     // uac2 volume RANGE: count then min/max/res triplets, merged into one span
     fun parseVolumeRange(data: ByteArray): Triple<Int, Int, Int> {
         require(data.size >= 2)

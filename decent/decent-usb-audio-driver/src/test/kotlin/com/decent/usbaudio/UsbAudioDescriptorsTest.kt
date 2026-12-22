@@ -224,6 +224,14 @@ class UsbAudioDescriptorsTest {
         assertNull(choose(1, 16, stereo, rate = 44_100))
     }
 
+    @Test fun clockRatesReachUpToTheLargestDsdCarrier() {
+        fun rate(value: Long) = UsbAudioDescriptors.parseClockRate(ByteArray(4) { (value shr (8 * it)).toByte() })
+        for (hz in listOf(8_000, 44_100, 768_000, 1_411_200, 2_822_400)) assertEquals(hz, rate(hz.toLong()))
+        assertNull(rate(0))
+        assertNull(rate(2_822_401))
+        assertNull(rate(0xffffffffL))
+    }
+
     @Test fun hardwareVolumeMapsPhoneStepsEvenlyInDecibelsAndRoundTrips() {
         val volume = UsbHardwareVolume.of(-59 * 256, 0, 256, -20 * 256, false)!!
         for (step in 0..15) {
