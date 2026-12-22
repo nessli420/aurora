@@ -1,6 +1,7 @@
 package com.aurora.music.data
 
 import com.aurora.music.model.Song
+import com.google.gson.JsonParser
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -37,15 +38,22 @@ class DownloadRecoveryTest {
             .body(given.body.toResponseBody(given.type?.toMediaType())).build()
     }.build()
 
-    private fun manager(dir: File, http: OkHttpClient) = DownloadManager(dir, { it }, { null },
+    private fun manager(dir: File, http: OkHttpClient,
+                        persist: (File, ByteArray) -> Unit = ::persistBackupFileAtomically) = DownloadManager(dir, { it }, { null },
         streamUrlProvider = { id, _, _ -> "${session.server}/stream/$id" },
         currentServerIdProvider = { session.server },
         playbackSourceProvider = { identity },
-        httpProvider = { http })
+        httpProvider = { http }, persist = persist)
 
     private fun song(id: String, url: String = "https://music.example/stream/$id") = Song(id, "Song $id", "Artist", "Album", "", 100, streamUrl = url)
 
     private suspend fun DownloadManager.await(id: String, state: DownloadState) = withTimeout(10_000) { states.first { it[id] == state } }
+
+    private fun waitFor(check: () -> Boolean) {
+        val until = System.currentTimeMillis() + 10_000
+        while (!check() && System.currentTimeMillis() < until) Thread.sleep(10)
+        assertTrue(check())
+    }
 
     @Test fun anErrorPageIsNeverSavedAsASong() = runBlocking {
         val pages = mapOf(
@@ -68,5 +76,20 @@ class DownloadRecoveryTest {
             downloads.await(id, DownloadState.Done)
             assertArrayEquals(audio, File(downloads.get(id)!!.audioPath).readBytes())
         }
+    }
+
+    @Test fun aLongListSharesItsIndexWrites() = runBlocking {
+        val writes = CopyOnWriteArrayList<Int>()
+        val dir = folder.newFolder()
+        val downloads = manager(dir, server { _, _ -> Answer(audio) }, persist = { file, bytes ->
+            if (file.name == "index.json") writes += JsonParser.parseString(bytes.decodeToString()).asJsonArray.size()
+            persistBackupFileAtomically(file, bytes)
+        })
+        val songs = (1..40).map { song("s$it") }
+        assertTrue(downloads.downloadCollection("p", "playlist", "P", "", "", songs))
+        withTimeout(10_000) { downloads.downloads.first { it.size == songs.size } }
+        waitFor { writes.lastOrNull() == songs.size }
+        assertTrue("${writes.size} writes for ${songs.size} songs", writes.size <= 3)
+        withTimeout(10_000) { while (manager(dir, server { _, _ -> Answer(audio) }).downloads.value.size != songs.size) Thread.sleep(50) }
     }
 }

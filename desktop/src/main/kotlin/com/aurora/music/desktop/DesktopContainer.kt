@@ -570,6 +570,7 @@ class DesktopContainer(
 
     override fun close() {
         folderLibrary.close()
+        downloadManager.flushNow()
         queueStore.flushNow()
         resumePoints.flushNow()
         playHistory.flushNow()

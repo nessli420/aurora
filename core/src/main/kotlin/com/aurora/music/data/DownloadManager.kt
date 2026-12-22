@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -131,6 +132,7 @@ class DownloadManager(
     private val downloadUrlResolverProvider: () -> (suspend (String, Int, Boolean) -> String)? = { null },
     private val automaticDownloadsAllowed: (MediaBackend) -> Boolean = { true },
     private val httpProvider: () -> Call.Factory = { AuroraHttp.base },
+    private val persist: (File, ByteArray) -> Unit = ::persistBackupFileAtomically,
 ) {
 
     private data class DownloadRequest(val serverId: String, val url: String, val bitrate: Int, val extension: Boolean, val cached: Boolean,
@@ -666,19 +668,20 @@ class DownloadManager(
             )
             synchronized(this) {
                 if (pendingSongs[song.id] !== pending) return
-                if (!stillRequested(song.id, pending)) {
+                val saved = stillRequested(song.id, pending)
+                if (!saved) {
                     _states.update { it - song.id }
                 } else {
                     val coverSaved = fetchedCover && runCatching {
                         Files.move(cover.toPath(), coverFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
                     }.isSuccess
                     Files.move(audio.toPath(), audioFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
-                    val saved = entry.copy(coverPath = if (coverSaved) entry.coverPath else "", liked = pending.liked)
-                    _downloads.update { it + (song.id to saved) }
-                    saveIndex()
+                    _downloads.update { it + (song.id to entry.copy(coverPath = if (coverSaved) entry.coverPath else "", liked = pending.liked)) }
                     setState(song.id, DownloadState.Done)
                 }
                 finishSongRequest(song.id, pending)
+                // a long list shares its writes
+                if (saved) indexWriter.request(if (pendingSongs.isEmpty()) 0 else INDEX_DELAY_MS)
             }
         } catch (e: Exception) {
             synchronized(this) {
@@ -760,6 +763,9 @@ class DownloadManager(
 
     private fun saveIndex() = indexWriter.request()
 
+    // for an app that is about to close
+    fun flushNow() = listOf(indexWriter, collectionsWriter).forEach { it.write() }
+
     private fun loadCollections(): List<DownloadedCollection> = runCatching {
         if (!collectionsFile.exists()) return@runCatching emptyList<DownloadedCollection>()
         val type = object : TypeToken<List<DownloadedCollection>>() {}.type
@@ -769,16 +775,25 @@ class DownloadManager(
     private fun saveCollections() = collectionsWriter.request()
 
     private inner class ConflatedWrite(private val file: File, private val content: () -> Any) {
-        private val pending = AtomicBoolean(false)
+        private val changed = AtomicBoolean(false)
+        private val soon = AtomicBoolean(false)
+        private val later = AtomicBoolean(false)
 
-        fun request() {
-            if (pending.compareAndSet(false, true)) scope.launch { write() }
+        // changes within the delay share one write
+        fun request(delayMs: Long = 0) {
+            changed.set(true)
+            val scheduled = if (delayMs > 0) later else soon
+            if (scheduled.compareAndSet(false, true)) scope.launch {
+                delay(delayMs)
+                scheduled.set(false)
+                write()
+            }
         }
 
-        private fun write() {
+        fun write() {
             synchronized(this) {
-                pending.set(false)
-                runCatching { persistBackupFileAtomically(file, gson.toJson(content()).toByteArray(Charsets.UTF_8)) }
+                if (!changed.getAndSet(false)) return
+                runCatching { persist(file, gson.toJson(content()).toByteArray(Charsets.UTF_8)) }
             }
         }
     }
@@ -786,5 +801,6 @@ class DownloadManager(
     private companion object {
         const val PARALLEL_DOWNLOADS = 3
         const val PROGRESS_INTERVAL_NS = 250_000_000L
+        const val INDEX_DELAY_MS = 10_000L
     }
 }

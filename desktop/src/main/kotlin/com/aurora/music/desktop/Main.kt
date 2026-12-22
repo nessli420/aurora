@@ -116,7 +116,7 @@ fun main() {
     AppLog.d(TAG, "Player built${since()}")
     val shortcuts = MutableSharedFlow<Shortcut>(extraBufferCapacity = 8)
     val raises = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-    Runtime.getRuntime().addShutdownHook(Thread { container.folderLibrary.close(); container.queueStore.flushNow(); container.playHistory.flushNow() })
+    Runtime.getRuntime().addShutdownHook(Thread { container.folderLibrary.close(); container.queueStore.flushNow(); container.playHistory.flushNow(); container.downloadManager.flushNow() })
 
     application {
         remember { AppLog.d(TAG, "Composing${since()}") }
