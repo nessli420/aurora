@@ -100,8 +100,10 @@ class SeekBarDeviceTest {
 
     private fun seekNode(): AccessibilityNodeInfo {
         val label = appString(R.string.tablet_seek)
+        // compose hands the name of a control that has parts to a child of its own
+        fun named(node: AccessibilityNodeInfo?) = node?.contentDescription?.toString() == label
         fun find(node: AccessibilityNodeInfo): AccessibilityNodeInfo? =
-            if (node.contentDescription?.toString() == label && node.rangeInfo != null) node
+            if (node.rangeInfo != null && (named(node) || (0 until node.childCount).any { named(node.getChild(it)) })) node
             else (0 until node.childCount).firstNotNullOfOrNull { node.getChild(it)?.let(::find) }
         var found: AccessibilityNodeInfo? = null
         await("a seek bar with a range") { found = instrumentation.uiAutomation.rootInActiveWindow?.let(::find); found != null }
