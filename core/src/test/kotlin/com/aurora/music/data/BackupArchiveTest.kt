@@ -249,6 +249,7 @@ class BackupArchiveTest {
             """{"likedIds":[]} {}""",
             """{/* comment */ "likedIds":[]}""",
             """{likedIds:[]}""",
+            """{"files":{"12":{"path":"/Music/A.flac","insteadOf":7}}}""",
         ).forEach { assertFails { parse(it) } }
     }
 

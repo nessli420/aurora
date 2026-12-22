@@ -95,7 +95,7 @@ class LocalStore(filesDir: File, persist: (File, ByteArray) -> Unit = ::persistB
         val ids = used.mapTo(HashSet(), ::now)
         val here = songs.filter { it.id in ids }.associateBy { it.id }
         val current = LinkedHashMap<String, LocalFile>()
-        for (id in used) (here[now(id)]?.let(LocalFiles::of) ?: saved[id])?.let { current[now(id)] = it }
+        for (id in used) (here[now(id)]?.let { LocalFiles.of(it, saved[id]) } ?: saved[id])?.let { current[now(id)] = it }
         val next = copy(files = current.ifEmpty { null })
         return if (moved.isEmpty()) next else next.copy(likedIds = likedIds?.map(::now)?.distinct(),
             playlists = playlists?.map { it.copy(trackIds = it.trackIds?.map(::now)?.distinct()) })

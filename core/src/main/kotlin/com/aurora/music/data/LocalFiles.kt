@@ -10,7 +10,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 // the file behind an on-device id, which is only a row number or a hash of the path and means another song on another device
-data class LocalFile(val path: String? = "", val title: String? = "", val artist: String? = "", val durationSec: Int = 0)
+data class LocalFile(
+    val path: String? = "",
+    val title: String? = "",
+    val artist: String? = "",
+    val durationSec: Int = 0,
+    // where the file was that this one, found elsewhere, stands in for
+    val insteadOf: String? = null,
+)
 
 /** A song saved earlier, as its source has it now. One that is no longer on this device can't be played. */
 suspend fun MusicRepository.songNow(saved: Song, device: LocalCatalog): Song {
@@ -34,25 +41,45 @@ internal object LocalFiles {
 
     fun of(song: Song) = LocalFile(song.path, song.title, song.artist, song.durationSec)
 
+    /** What is saved about [song], which is what became of [before]. */
+    fun of(song: Song, before: LocalFile?): LocalFile {
+        val meant = before?.insteadOf ?: before?.path
+        return of(song).copy(insteadOf = meant?.takeIf { it.isNotEmpty() && path(it) != path(song.path) })
+    }
+
     /** The ids of [files] that changed, old to new. A file that isn't there keeps its id: the card it is on may be out. */
     fun moved(files: Map<String, LocalFile>, songs: List<Song>): Map<String, String> {
         val byId = songs.filter { it.id in files }.associateBy { it.id }
-        val lost = files.filter { (id, file) -> byId[id].let { it == null || path(it.path).isEmpty() || path(it.path) != path(file.path) } }
+        val lost = files.filter { (id, file) -> file.insteadOf != null || byId[id]?.let { inPlace(it, file) } != true }
         if (lost.isEmpty()) return emptyMap()
-        val paths = lost.values.mapTo(HashSet()) { path(it.path) } - ""
+        val paths = lost.values.flatMapTo(HashSet()) { listOf(path(it.path), path(it.insteadOf)) } - ""
         val byPath = if (paths.isEmpty()) emptyMap() else songs.filter { path(it.path) in paths }.groupBy { path(it.path) }
-        val lengths = lost.values.filter { it.durationSec > 0 }
-            .flatMapTo(HashSet()) { it.durationSec - TrackMatch.DURATION_TOLERANCE_SEC..it.durationSec + TrackMatch.DURATION_TOLERANCE_SEC }
-        // a copy that is in the same lists doesn't stand in for the lost one
-        val byTitle = songs.filter { it.durationSec in lengths && (it.id !in files || it.id in lost) }.groupBy { TrackMatch.identity(it.title) }
-        return lost.mapNotNull { (id, file) ->
+        val found = HashMap<String, Song>()
+        for ((id, file) in lost) {
             val here = byId[id]
-            val found = atPath(byPath[path(file.path)].orEmpty(), file)
-                ?: here?.takeIf { sameTitle(it, file) && sameArtist(it, file) && maybeSameLength(it, file) }
-                ?: elsewhere(byTitle[TrackMatch.identity(file.title.orEmpty())].orEmpty(), file)
-                // renamed and retagged in one go
-                ?: here?.takeIf { it.durationSec > 0 && abs(it.durationSec - file.durationSec) <= 1 }
-            val now = found?.id ?: if (here == null) id else MISSING + UUID.randomUUID()
+            // the file that was meant goes before the copy that stood in for it
+            val song = byPath[path(file.insteadOf)]?.firstOrNull { same(it, file) } ?: here?.takeIf { inPlace(it, file) }
+                ?: atPath(byPath[path(file.path)].orEmpty(), file) ?: here?.takeIf { same(it, file) }
+            if (song != null) found[id] = song
+        }
+        val rest = lost - found.keys
+        if (rest.isNotEmpty()) {
+            val lengths = rest.values.filter { it.durationSec > 0 }
+                .flatMapTo(HashSet()) { it.durationSec - TrackMatch.DURATION_TOLERANCE_SEC..it.durationSec + TrackMatch.DURATION_TOLERANCE_SEC }
+            // a copy stands in for one file, and not when it is in the same lists itself
+            val taken = found.values.mapTo(HashSet()) { it.id }.apply { addAll(files.keys - lost.keys) }
+            val byTitle = songs.filter { it.durationSec in lengths && it.id !in taken }.groupBy { TrackMatch.identity(it.title) }
+            for ((id, file) in rest) {
+                val song = elsewhere(byTitle[TrackMatch.identity(file.title.orEmpty())].orEmpty().filter { it.id !in taken }, file)
+                    // renamed and retagged in one go
+                    ?: byId[id]?.takeIf { it.id !in taken && it.durationSec > 0 && abs(it.durationSec - file.durationSec) <= 1 }
+                    ?: continue
+                found[id] = song
+                taken += song.id
+            }
+        }
+        return lost.keys.mapNotNull { id ->
+            val now = found[id]?.id ?: if (id in byId) MISSING + UUID.randomUUID() else id
             if (now == id) null else id to now
         }.toMap()
     }
@@ -66,10 +93,13 @@ internal object LocalFiles {
     private fun elsewhere(songs: List<Song>, file: LocalFile): Song? {
         val known = file.artist.orEmpty().let { it.isNotBlank() && it != UNKNOWN_ARTIST }
         return songs.filter {
-            sameTitle(it, file) && if (known) sameArtist(it, file) && maybeSameLength(it, file)
-            else name(it.path) == name(file.path) && abs(it.durationSec - file.durationSec) <= 1
+            if (known) same(it, file) else abs(it.durationSec - file.durationSec) <= 1 && name(it.path) == name(file.path) && sameTitle(it, file)
         }.maxWithOrNull(compareBy<Song>({ LocalCatalogIndex.sharedTail(it.path, file.path.orEmpty()) }, { -abs(it.durationSec - file.durationSec) }))
     }
+
+    private fun inPlace(song: Song, file: LocalFile) = path(song.path).let { it.isNotEmpty() && it == path(file.path) }
+
+    private fun same(song: Song, file: LocalFile) = maybeSameLength(song, file) && sameTitle(song, file) && sameArtist(song, file)
 
     private fun maybeSameLength(song: Song, file: LocalFile) =
         song.durationSec <= 0 || file.durationSec <= 0 || abs(song.durationSec - file.durationSec) <= TrackMatch.DURATION_TOLERANCE_SEC

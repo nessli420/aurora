@@ -105,6 +105,38 @@ class LocalFilesTest {
         assertEquals(setOf("90"), store.likedIds())
     }
 
+    @Test fun aCopyStandsInOnlyUntilTheCardIsBack() {
+        val store = store()
+        val playlist = store.holding("12")
+        val card = song("12", "A", "/storage/CARD/A.flac")
+        val phone = listOf(song("13", "A", "/storage/emulated/0/Music/A.flac"), song("14", "B"))
+        store.follow(Device(phone + card))
+        val without = Device(phone)
+        store.follow(without)
+        assertEquals(listOf("13"), store.ids(playlist))
+        // with another like and a new start before the card is back
+        store.setLiked("14", true)
+        store.follow(without)
+        assertTrue(store.flushNow())
+        val later = store()
+        later.follow(Device(phone.toList()))
+        later.follow(Device(phone + card))
+        assertEquals(setOf("12", "14"), later.likedIds())
+        assertEquals(listOf("12"), later.ids(playlist))
+    }
+
+    @Test fun aCopyStandsInForOneFileOnly() {
+        val store = store()
+        val playlist = store.holding("1", "2")
+        val card = listOf(song("1", "A", "/storage/CARD/a.flac"), song("2", "A", "/storage/CARD/Best Of/a.flac"))
+        val copy = song("3", "A", "/Music/a.flac")
+        store.follow(Device(card))
+        store.follow(Device(copy))
+        assertEquals(listOf("3", "2"), store.ids(playlist))
+        store.follow(Device(card + copy))
+        assertEquals(listOf("1", "2"), store.ids(playlist))
+    }
+
     @Test fun aRenamedOrRetaggedFileStaysLiked() {
         val store = store()
         store.setLiked("12", true)
