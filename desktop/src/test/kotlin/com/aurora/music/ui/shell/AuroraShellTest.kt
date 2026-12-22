@@ -236,6 +236,8 @@ class AuroraShellTest {
         localScene("language").use { scene ->
             scene.awaitRoute(Routes.HOME)
             scene.navigate(Routes.SETTINGS)
+            scene.click(appString(R.string.settings_search_hint))
+            scene.type("language")
             scene.click(appString(R.string.language_title))
             val english = scene.shot("settings-en")
             assertTrue(scene.shows(appString(R.string.language_description)))
