@@ -9,32 +9,17 @@ import androidx.lifecycle.viewModelScope
 import com.aurora.music.AuroraApplication
 import com.aurora.music.data.RadioStation
 import com.aurora.music.data.observeInternetRadioStations
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-
-data class RadioUiState(
-    val loading: Boolean = false,
-    val popular: List<RadioStation> = emptyList(),
-    val results: List<RadioStation> = emptyList(),
-    val query: String = "",
-    val activeTag: String = "",
-    val failed: Boolean = false,
-)
 
 class RadioViewModel(app: Application) : AndroidViewModel(app) {
     private val container = (app as AuroraApplication).container
 
-    private val _state = MutableStateFlow(RadioUiState())
-    val state: StateFlow<RadioUiState> = _state.asStateFlow()
-
-    private var searchJob: Job? = null
+    private val stations = RadioController(viewModelScope, { container.radioBrowser.topStations() },
+        { container.radioBrowser.search(it) }, { container.radioBrowser.byTag(it) })
+    val state: StateFlow<RadioUiState> = stations.state
 
     val serverStations = container.repository.observeInternetRadioStations(
         container.sessionReady, container.accountEpoch, container.libraryReload, container.offline,
@@ -43,39 +28,10 @@ class RadioViewModel(app: Application) : AndroidViewModel(app) {
     val favorites: StateFlow<List<RadioStation>> =
         container.settingsStore.radioFavorites.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    init { loadPopular() }
-
-    fun loadPopular() {
-        _state.update { it.copy(loading = true, failed = false, query = "", activeTag = "") }
-        viewModelScope.launch {
-            val list = container.radioBrowser.topStations()
-            _state.update { it.copy(popular = list.orEmpty(), results = emptyList(), loading = false, failed = list == null) }
-        }
-    }
-
-    fun search(query: String) {
-        val q = query.trim()
-        searchJob?.cancel()
-        if (q.isBlank()) { clearSearch(); return }
-        _state.update { it.copy(loading = true, failed = false, query = q, activeTag = "") }
-        searchJob = viewModelScope.launch {
-            delay(350)
-            val list = container.radioBrowser.search(q)
-            _state.update { it.copy(results = list.orEmpty(), loading = false, failed = list == null) }
-        }
-    }
-
-    fun byTag(tag: String) {
-        _state.update { it.copy(loading = true, failed = false, query = "", activeTag = tag) }
-        viewModelScope.launch {
-            val list = container.radioBrowser.byTag(tag.lowercase())
-            _state.update { it.copy(results = list.orEmpty(), loading = false, failed = list == null) }
-        }
-    }
-
-    fun clearSearch() {
-        _state.update { it.copy(query = "", activeTag = "", results = emptyList(), failed = false) }
-    }
+    fun search(query: String) = stations.search(query)
+    fun byTag(tag: String) = stations.byTag(tag)
+    fun clearSearch() = stations.clearSearch()
+    fun retry() = stations.retry()
 
     fun isFavorite(uuid: String): Boolean = favorites.value.any { it.uuid == uuid }
 

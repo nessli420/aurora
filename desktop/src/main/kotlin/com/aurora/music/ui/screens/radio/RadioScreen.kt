@@ -90,8 +90,7 @@ fun RadioScreen(
 
     val playStation: (RadioStation) -> Unit = { st -> onPlay(st.toSong()); vm.registerPlay(st) }
     val favoriteUuids = favorites.mapTo(HashSet()) { it.uuid }
-    val browsing = state.query.isBlank() && state.activeTag.isBlank()
-    val listed = if (browsing) state.popular else state.results
+    val listed = if (state.browsing) state.popular else state.results
     val matchingStations = if (state.activeTag.isBlank()) serverStations.filter { it.displayName.contains(state.query, ignoreCase = true) } else emptyList()
 
     Column(Modifier.fillMaxSize().padding(top = topInset)) {
@@ -154,7 +153,7 @@ fun RadioScreen(
                             color = chipInk,
                             modifier = Modifier.paperClip(RoundedCornerShape(50))
                                 .background(chipFill)
-                                .clickable { if (selected) vm.loadPopular() else vm.byTag(tag) }
+                                .clickable { if (selected) vm.clearSearch() else vm.byTag(tag) }
                                 .pointerHoverIcon(PointerIcon.Hand)
                                 .padding(horizontal = 16.dp, vertical = 8.dp),
                         )
