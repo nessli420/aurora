@@ -15,12 +15,14 @@ import com.aurora.music.model.Song
 import com.aurora.music.desktop.DesktopContainer
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class DetailUiState(
     val loading: Boolean = true,
@@ -119,7 +121,8 @@ class DetailViewModel(private val container: DesktopContainer) : ViewModel() {
         edits = edits.remove(songs)
         _state.update { state -> state.copy(data = state.data?.let(edits::over)) }
         viewModelScope.launch {
-            val done = try { container.repository.removeFromPlaylist(id, songs) }
+            // this takes several requests, and leaving the page must not stop it halfway
+            val done = try { withContext(NonCancellable) { container.repository.removeFromPlaylist(id, songs) } }
                 catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { PlaylistWrite(0, complete = false) }
             if (!done.complete && curId == id) {
                 edits = PlaylistEdits()
@@ -142,7 +145,7 @@ class DetailViewModel(private val container: DesktopContainer) : ViewModel() {
         var added = false
         edits = edits.add(listOf(song))
         try {
-            added = container.repository.addSongsToPlaylist(id, listOf(song))
+            added = withContext(NonCancellable) { container.repository.addSongsToPlaylist(id, listOf(song)) }
         } finally {
             if (!added) edits = edits.withoutAdded(song)
         }

@@ -17,6 +17,7 @@ import com.aurora.music.model.Song
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -123,7 +124,8 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
         edits = edits.remove(songs)
         _state.update { state -> state.copy(data = state.data?.let(edits::over)) }
         viewModelScope.launch {
-            val done = try { container.repository.removeFromPlaylist(id, songs) }
+            // this takes several requests, and leaving the page must not stop it halfway
+            val done = try { withContext(NonCancellable) { container.repository.removeFromPlaylist(id, songs) } }
                 catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { PlaylistWrite(0, complete = false) }
             if (!done.complete && curId == id) {
                 edits = PlaylistEdits()
@@ -146,7 +148,7 @@ class DetailViewModel(app: Application) : AndroidViewModel(app) {
         var added = false
         edits = edits.add(listOf(song))
         try {
-            added = container.repository.addSongsToPlaylist(id, listOf(song))
+            added = withContext(NonCancellable) { container.repository.addSongsToPlaylist(id, listOf(song)) }
         } finally {
             if (!added) edits = edits.withoutAdded(song)
         }
