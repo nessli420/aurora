@@ -438,7 +438,7 @@ fun PlayerScreen(
                         } else Modifier
                     )
                     .then(if (canvasPlayer != null) Modifier.onGloballyPositioned { stageBounds.value = it.boundsInWindow() } else Modifier)
-                    .pointerInput(gestures.doubleTapPause) {
+                    .pointerInput(song.id, gestures.doubleTapPause) {
                         detectTapGestures(
                             onDoubleTap = if (gestures.doubleTapPause) ({ onTogglePlay() }) else null,
                             onTap = { if (!showVideo) tap?.invoke() ?: run { showCover = true } },

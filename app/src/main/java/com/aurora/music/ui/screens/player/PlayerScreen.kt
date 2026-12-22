@@ -599,7 +599,7 @@ fun PlayerScreen(
                             )
                         } else Modifier
                     )
-                    .pointerInput(gestures.doubleTapPause) {
+                    .pointerInput(song.id, gestures.doubleTapPause) {
                         detectTapGestures(
                             onDoubleTap = if (gestures.doubleTapPause && !drift) ({ onTogglePlay() }) else null,
                             onLongPress = if (drift) ({ if (!showVideo) showCover = true }) else null,
