@@ -90,7 +90,7 @@ class PlaylistSongsEditorTest {
         assertFalse(catalogue.playlistAccepts(firstList, both[1].id))
 
         val catalog = Proxy.newProxyInstance(LocalCatalog::class.java.classLoader, arrayOf(LocalCatalog::class.java)) { _, method, _ ->
-            when (method.name) { "getSongs" -> emptyList<Song>(); "song" -> null; "ensureLoaded" -> Unit; else -> error("Unexpected ${method.name}") }
+            when (method.name) { "getSongs" -> emptyList<Song>(); "song" -> null; "ensureLoaded" -> Unit; "isLoaded" -> true; else -> error("Unexpected ${method.name}") }
         } as LocalCatalog
         val store = LocalStore(temp.root)
         store.createPlaylist("Mix")

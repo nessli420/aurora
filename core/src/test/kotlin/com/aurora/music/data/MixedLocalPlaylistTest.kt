@@ -22,6 +22,7 @@ class MixedLocalPlaylistTest {
         when (method.name) {
             "getSongs" -> listOf(ownSong)
             "song" -> ownSong.takeIf { it.id == args!![0] }
+            "isLoaded" -> true
             "ensureLoaded" -> Unit
             else -> error("Unexpected ${method.name}")
         }

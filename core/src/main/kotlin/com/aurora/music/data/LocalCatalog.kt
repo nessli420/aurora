@@ -9,6 +9,8 @@ interface LocalCatalog {
     val albums: List<Album>
     val artists: List<Artist>
     val folderRoot: String
+    // false until the device's songs have been read once
+    val isLoaded: Boolean get() = true
     suspend fun ensureLoaded()
     fun song(id: String): Song?
     fun findMatch(artist: String, title: String, durationSec: Int): Song?

@@ -28,6 +28,21 @@ class LocalFilesTest {
 
     private fun LocalStore.ids(playlist: String) = playlist(playlist)!!.trackIds
 
+    @Test fun aPlaylistDoesNotLookEmptyWhileTheSongsAreStillBeingRead() = runBlocking {
+        val device = object : LocalCatalog by NoDeviceFiles {
+            override var songs = emptyList<Song>()
+            override var isLoaded = false
+            override fun song(id: String) = songs.firstOrNull { it.id == id }
+        }
+        val store = store()
+        store.holding("12", "13", "14")
+        val backend = LocalBackend(device, store, Session("local", "Me", "", "local", ServerType.LOCAL))
+        assertEquals(listOf(3 to "3 songs"), backend.allPlaylists().map { it.songCount to it.subtitle })
+        device.songs = listOf(song("12", "A"))
+        device.isLoaded = true
+        assertEquals(listOf(1 to "1 song"), backend.allPlaylists().map { it.songCount to it.subtitle })
+    }
+
     @Test fun likesAndPlaylistsGoWithTheFileWhenItsNumberChanges() {
         val store = store()
         val playlist = store.holding("12", "13")

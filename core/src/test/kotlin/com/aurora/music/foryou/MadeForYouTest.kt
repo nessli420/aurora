@@ -100,6 +100,7 @@ class MadeForYouTest {
         when (method.name) {
             "getSongs", "getAlbums", "getArtists" -> emptyList<Any>()
             "ensureLoaded" -> Unit
+            "isLoaded" -> true
             "song", "artist", "findMatch" -> null
             else -> error("Unexpected ${method.name}")
         }

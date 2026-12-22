@@ -35,12 +35,14 @@ class LocalBackend(
     // the list counts songs from merged sources too; only the merged library can open those, apart from catalogue songs that stream on their own
     private fun LocalPlaylist.toPlaylist(): Playlist {
         val tracks = entries()
+        // the lists show before a large library is read, and nothing asks for them again when it is
+        val count = if (library.isLoaded) tracks.size else trackIds.orEmpty().size
         return Playlist(
             id = id,
             title = title ?: "",
-            subtitle = (subtitle ?: "").ifBlank { "${tracks.size} song${if (tracks.size == 1) "" else "s"}" },
+            subtitle = (subtitle ?: "").ifBlank { "$count song${if (count == 1) "" else "s"}" },
             coverUrl = tracks.firstOrNull { it.artworkUrl.isNotBlank() }?.artworkUrl ?: "",
-            songCount = tracks.size,
+            songCount = count,
             accentArgb = accentArgbFor(id),
         )
     }

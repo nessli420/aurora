@@ -58,6 +58,7 @@ class LocalLibrary(
 ) : LocalCatalog {
 
     @Volatile private var loaded = false
+    override val isLoaded get() = loaded
     // the media store could not be read, so what is shown is older than it should be
     @Volatile private var missed = false
     // one scan at a time; mutex guards only the moment the lists change, so pages never wait for a long scan

@@ -65,6 +65,7 @@ class FolderLibrary(
     @Volatile private var closed = false
 
     @Volatile private var loaded = false
+    override val isLoaded get() = loaded
     @Volatile private var scannedAt = 0L
     @Volatile private var tracks: List<IndexedTrack> = emptyList()
     @Volatile private var cues: List<IndexedCue> = emptyList()
