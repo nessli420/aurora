@@ -237,8 +237,8 @@ class AudioCache(
     @Synchronized private fun port(): Int {
         server?.let { return it.address.port }
         val created = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
-        created.createContext("/a/") { exchange -> serve(exchange) }
-        created.createContext("/media/") { exchange ->
+        created.answer("/a/") { exchange -> serve(exchange) }
+        created.answer("/media/") { exchange ->
             exchange.use {
                 val stream = synchronized(mediaRoutes) { mediaRoutes[exchange.requestURI.path.removePrefix("/media/")] }
                 if (stream == null || exchange.requestMethod !in setOf("GET", "HEAD")) {
@@ -253,6 +253,13 @@ class AudioCache(
         created.start()
         server = created
         return created.address.port
+    }
+
+    // unless it is told that the connection closes, ffmpeg seeks on it: it first reads the rest of the song, which may still
+    // be loading, and then finds nobody there
+    private fun HttpServer.answer(path: String, handler: (HttpExchange) -> Unit) = createContext(path) { exchange ->
+        exchange.responseHeaders.set("Connection", "close")
+        handler(exchange)
     }
 
     private fun serve(exchange: HttpExchange) {

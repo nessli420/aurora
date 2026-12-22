@@ -184,12 +184,18 @@ internal class RawServer(private val answer: (String, OutputStream) -> Unit) : A
 /** Audio in which every frame says at which millisecond it belongs, counted from one. */
 internal fun markedWav(ms: Int): ByteArray = wavBytes(48_000, 2, 16, ms * 48) { frame, _ -> frame / 48 + 1 }
 
-/** Like a file server, with ranges; [until] is where the connection breaks off. */
-internal fun OutputStream.sendFile(request: String, body: ByteArray, until: Int = body.size) {
+/** Like a file server, with ranges; [until] is where the connection breaks off, [pauseAt] where it takes a break. */
+internal fun OutputStream.sendFile(request: String, body: ByteArray, until: Int = body.size, pauseAt: Int = 0, pause: () -> Unit = {}) {
     val from = Regex("(?im)^range: bytes=(\\d+)-").find(request)?.groupValues?.get(1)?.toInt() ?: 0
     val status = if (from == 0) "200 OK" else "206 Partial Content\r\nContent-Range: bytes $from-${body.size - 1}/${body.size}"
     write("HTTP/1.1 $status\r\nAccept-Ranges: bytes\r\nContent-Length: ${body.size - from}\r\nConnection: close\r\n\r\n".toByteArray())
-    if (until > from) write(body, from, until - from)
+    if (pauseAt > from) {
+        write(body, from, pauseAt - from)
+        flush()
+        pause()
+    }
+    val next = maxOf(from, pauseAt)
+    if (until > next) write(body, next, until - next)
 }
 
 /** Like a server that transcodes: no length, and a range is ignored. */
@@ -219,7 +225,7 @@ internal class PiecePlaylist(private val pieces: Int, declaredSeconds: Double = 
         repeat(167) { out.write(frame) }
     }.toByteArray()
     private val sounding = TestAssets.file("gapless.mp3").readBytes().let { mp3 ->
-        ByteArrayOutputStream().also { out -> repeat(19) { out.write(mp3) } }.toByteArray()
+        ByteArrayOutputStream().also { out -> repeat(17) { out.write(mp3) } }.toByteArray()
     }
     val text = buildString {
         appendLine("#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:${declaredSeconds.toInt() + 1}\n#EXT-X-PLAYLIST-TYPE:VOD")

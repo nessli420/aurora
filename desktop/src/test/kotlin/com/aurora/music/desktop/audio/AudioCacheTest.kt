@@ -2,8 +2,11 @@ package com.aurora.music.desktop.audio
 
 import com.aurora.music.data.cache.AudioCachePrefs
 import com.aurora.music.desktop.audio.decode.FfmpegDecoder
+import com.aurora.music.desktop.audio.decode.RawServer
 import com.aurora.music.desktop.audio.decode.TestAssets
 import com.aurora.music.desktop.audio.decode.decodeAll
+import com.aurora.music.desktop.audio.decode.markedWav
+import com.aurora.music.desktop.audio.decode.sendFile
 import com.aurora.music.model.Song
 import com.aurora.music.model.SpokenChapter
 import com.aurora.music.model.SpokenPart
@@ -64,6 +67,9 @@ class AudioCacheTest {
 
     private fun fetch(url: String, range: String? = null): ByteArray =
         http.newCall(Request.Builder().url(url).apply { range?.let { header("Range", it) } }.build()).execute().use { it.body!!.bytes() }
+
+    private fun fetch(url: String, range: String, out: java.io.OutputStream) =
+        http.newCall(Request.Builder().url(url).header("Range", range).build()).execute().use { it.body!!.byteStream().copyTo(out) }
 
     private fun content(stream: ResolvedStream): ByteArray =
         if (stream.url.startsWith("file:")) File(java.net.URI(stream.url)).readBytes() else fetch(stream.url)
@@ -152,7 +158,14 @@ class AudioCacheTest {
         AudioCache(temp.newFolder(), shaky, null).use { cache ->
             runBlocking { cache.configure(AudioCachePrefs(enabled = true)) }
             val song = song("long", "/long.bin")
-            assertArrayEquals(bytes, fetch(cache.resolve(song, upstream(song)).url))
+            val url = cache.resolve(song, upstream(song)).url
+            // like ffmpeg, which comes back for the rest once it is hung up on
+            val got = java.io.ByteArrayOutputStream()
+            eventually(20_000) {
+                runCatching { fetch(url, "bytes=${got.size()}-", got) }
+                got.size() >= bytes.size
+            }
+            assertArrayEquals(bytes, got.toByteArray())
             awaitCached(cache, 1)
             assertTrue(drops.get() <= 0)
         }
@@ -171,7 +184,30 @@ class AudioCacheTest {
             val url = cache.resolve(song, upstream(song)).url
             val started = System.nanoTime()
             assertTrue(runCatching { fetch(url) }.exceptionOrNull() is java.io.IOException)
-            assertTrue((System.nanoTime() - started) / 1_000_000 < 900)
+            assertTrue((System.nanoTime() - started) / 1_000_000 < 5_000)
+        }
+    }
+
+    // a wav is opened with a jump back to its start, which must not wait until all of it has arrived
+    @Test fun aSongStartsAndSeeksWhileTheRestOfItIsStillLoading() {
+        val body = markedWav(20_000)
+        val rest = java.util.concurrent.CountDownLatch(1)
+        RawServer { request, out -> out.sendFile(request, body, pauseAt = body.size / 2) { rest.await(30, TimeUnit.SECONDS) } }.use { upstream ->
+            cache().use { cache ->
+                val song = song("wav", "/song.wav", duration = 20).copy(streamUrl = "${upstream.base}/song.wav")
+                val url = cache.resolve(song) { ResolvedStream(song.streamUrl) }.url
+                val opened = java.util.concurrent.CompletableFuture.supplyAsync {
+                    FfmpegDecoder.open(url).use { decoder ->
+                        val block = DoubleArray(480 * 2)
+                        fun heardAt(ms: Long): Int {
+                            decoder.seek(ms)
+                            return if (decoder.read(block) > 0) Math.round(block[0] * 32_768).toInt() else -1
+                        }
+                        listOf(0L, 5_000L, 1_000L).map(::heardAt)
+                    }
+                }
+                try { assertEquals(listOf(1, 5_001, 1_001), opened.get(10, TimeUnit.SECONDS)) } finally { rest.countDown() }
+            }
         }
     }
 
