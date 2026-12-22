@@ -4,7 +4,9 @@ import com.aurora.music.localization.appString
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.R
 
+import android.Manifest
 import android.app.Activity
+import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
@@ -52,6 +54,7 @@ import com.aurora.music.data.AudioTags
 import com.aurora.music.data.SongAddress
 import com.aurora.music.data.remote.MetadataMatch
 import com.aurora.music.ui.components.Artwork
+import com.aurora.music.ui.components.rememberPermissionRequest
 import com.aurora.music.ui.screens.settings.SettingsTopBar
 import com.aurora.music.viewmodel.TagEditState
 import kotlinx.coroutines.isActive
@@ -76,7 +79,8 @@ fun TagEditScreen(
     confirm: (String) -> Unit,
     releasing: suspend (String, suspend () -> Boolean) -> Boolean = { _, write -> write() },
 ) {
-    val container = (LocalContext.current.applicationContext as AuroraApplication).container
+    val ctx = LocalContext.current
+    val container = (ctx.applicationContext as AuroraApplication).container
     val scope = rememberCoroutineScope()
     var saving by remember { mutableStateOf(false) }
 
@@ -92,9 +96,11 @@ fun TagEditScreen(
             if (saved && isActive) onBack()
         }
     }
-    val consentLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
-        if (result.resultCode == Activity.RESULT_OK) doWrite() else { saving = false; confirm(appString(R.string.text_write_permission_denied_ad9ca7)) }
+    val answered: (Boolean) -> Unit = { granted ->
+        if (granted) doWrite() else { saving = false; confirm(appString(R.string.text_write_permission_denied_ad9ca7)) }
     }
+    val consentLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { answered(it.resultCode == Activity.RESULT_OK) }
+    val askStorage = rememberPermissionRequest(Manifest.permission.WRITE_EXTERNAL_STORAGE, onAnswer = answered)
     val onSave: () -> Unit = {
         saving = true
         if (!state.localFile) {
@@ -107,7 +113,8 @@ fun TagEditScreen(
         } else if (Build.VERSION.SDK_INT >= 30) {
             runCatching { consentLauncher.launch(IntentSenderRequest.Builder(container.tagEditor.writeConsent(listOf(state.uri))).build()) }
                 .onFailure { saving = false; confirm(appString(R.string.text_can_t_write_this_file_b1889c)) }
-        } else doWrite()
+        } else if (ctx.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED) doWrite()
+        else askStorage()
     }
 
     Column(Modifier.fillMaxSize()) {

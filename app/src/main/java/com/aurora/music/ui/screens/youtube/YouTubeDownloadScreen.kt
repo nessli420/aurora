@@ -1,5 +1,9 @@
 package com.aurora.music.ui.screens.youtube
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import android.widget.Toast
 import androidx.compose.foundation.background
 import com.aurora.music.ui.theme.paperClip
 import androidx.compose.foundation.clickable
@@ -57,6 +61,7 @@ import com.aurora.music.playback.YoutubeResolver
 import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.components.EmptyState
 import com.aurora.music.ui.components.LoadingState
+import com.aurora.music.ui.components.rememberPermissionRequest
 import com.aurora.music.ui.screens.settings.SettingsTopBar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -65,7 +70,8 @@ import kotlinx.coroutines.withContext
 
 @Composable
 fun YouTubeDownloadScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOpenSettings: () -> Unit) {
-    val container = (LocalContext.current.applicationContext as AuroraApplication).container
+    val ctx = LocalContext.current
+    val container = (ctx.applicationContext as AuroraApplication).container
     val states by container.youTubeDownloader.states.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val keyboard = LocalSoftwareKeyboardController.current
@@ -74,6 +80,20 @@ fun YouTubeDownloadScreen(contentPadding: PaddingValues, onBack: () -> Unit, onO
     var searching by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     var job by remember { mutableStateOf<Job?>(null) }
+
+    // saving to the public music folder needs leave before android 10
+    var waiting by rememberSaveable { mutableStateOf<String?>(null) }
+    val askStorage = rememberPermissionRequest(Manifest.permission.WRITE_EXTERNAL_STORAGE) { granted ->
+        val videoId = waiting
+        waiting = null
+        if (!granted) Toast.makeText(ctx, appString(R.string.text_write_permission_denied_ad9ca7), Toast.LENGTH_SHORT).show()
+        else if (videoId != null) container.youTubeDownloader.download(videoId)
+    }
+    fun download(videoId: String) {
+        if (Build.VERSION.SDK_INT >= 29 || ctx.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED)
+            container.youTubeDownloader.download(videoId)
+        else { waiting = videoId; askStorage() }
+    }
 
     fun search() {
         val text = query.trim()
@@ -124,7 +144,7 @@ fun YouTubeDownloadScreen(contentPadding: PaddingValues, onBack: () -> Unit, onO
         }
         LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 24.dp)) {
             items(if (searching) emptyList() else results.orEmpty(), key = { it.videoId }) { result ->
-                ResultRow(result, states[result.videoId]) { container.youTubeDownloader.download(result.videoId) }
+                ResultRow(result, states[result.videoId]) { download(result.videoId) }
             }
         }
     }
