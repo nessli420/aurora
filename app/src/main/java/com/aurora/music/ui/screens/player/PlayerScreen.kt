@@ -296,6 +296,7 @@ fun PlayerScreen(
     var requestedVideo by remember(song.id) { mutableStateOf(false) }
     var fullscreenVideo by androidx.compose.runtime.saveable.rememberSaveable(song.id) { mutableStateOf(false) }
     var inlineVideoControlsVisible by remember(song.id) { mutableStateOf(false) }
+    var inlineVideoChoosing by remember(song.id) { mutableStateOf(false) }
     var inlineVideoInteraction by remember(song.id) { mutableStateOf(0) }
     val view = LocalView.current
     val activity = remember(view) { view.context.findActivity() }
@@ -316,8 +317,8 @@ fun PlayerScreen(
         onVideoVisibleChange(showVideo)
         onDispose { if (showVideo) onVideoVisibleChange(false) }
     }
-    LaunchedEffect(showVideo, inlineVideoControlsVisible, inlineVideoInteraction) {
-        if (!showVideo || !inlineVideoControlsVisible) return@LaunchedEffect
+    LaunchedEffect(showVideo, inlineVideoControlsVisible, inlineVideoInteraction, inlineVideoChoosing) {
+        if (!showVideo || !inlineVideoControlsVisible || inlineVideoChoosing) return@LaunchedEffect
         delay(3_000)
         inlineVideoControlsVisible = false
     }
@@ -646,6 +647,7 @@ fun PlayerScreen(
                                         state.videoQualityHeight,
                                         onVideoQualityChange,
                                         onInteraction = { inlineVideoInteraction++ },
+                                        onExpandedChange = { inlineVideoChoosing = it },
                                     )
                                     IconButton(
                                         onClick = { fullscreenVideo = true },
@@ -1282,12 +1284,17 @@ private fun PlayerVideoModeButton(
 }
 
 @Composable
-private fun VideoQualityControl(
+internal fun VideoQualityControl(
     qualityHeight: Int?,
     onQualityChange: (Int?) -> Unit,
     onInteraction: () -> Unit = {},
+    onExpandedChange: (Boolean) -> Unit = {},
 ) {
     var expanded by remember { mutableStateOf(false) }
+    DisposableEffect(expanded) {
+        onExpandedChange(expanded)
+        onDispose { onExpandedChange(false) } // the video can go away under an open menu
+    }
     val label = qualityHeight?.let { "${it}p" } ?: appString(R.string.video_quality_auto)
     Box {
         FilledTonalButton(
@@ -1334,14 +1341,15 @@ private fun FullscreenMusicVideo(
 ) {
     var controlsVisible by remember { mutableStateOf(true) }
     var seeking by remember { mutableStateOf(false) }
+    var choosing by remember { mutableStateOf(false) }
     var interactionVersion by remember { mutableStateOf(0) }
     val registerInteraction: () -> Unit = {
         controlsVisible = true
         interactionVersion++
     }
 
-    LaunchedEffect(controlsVisible, seeking, interactionVersion) {
-        if (!controlsVisible || seeking) return@LaunchedEffect
+    LaunchedEffect(controlsVisible, seeking, choosing, interactionVersion) {
+        if (!controlsVisible || seeking || choosing) return@LaunchedEffect
         delay(3_000)
         controlsVisible = false
     }
@@ -1390,6 +1398,7 @@ private fun FullscreenMusicVideo(
                     qualityHeight,
                     onQualityChange = { registerInteraction(); onVideoQualityChange(it) },
                     onInteraction = registerInteraction,
+                    onExpandedChange = { choosing = it },
                 )
                 IconButton(
                     onClick = { registerInteraction(); onExitFullscreen() },
