@@ -280,7 +280,7 @@ class VisualizerController(private val scope: CoroutineScope) {
                 } else {
                     max(target, smoothed[b] * release) // never below what is playing
                 }
-                if (peakHold) peaks[b] = max(smoothed[b], peaks[b] * fall)
+                peaks[b] = if (peakHold) max(smoothed[b], peaks[b] * fall) else 0f
             }
 
             val wave = FloatArray(256)

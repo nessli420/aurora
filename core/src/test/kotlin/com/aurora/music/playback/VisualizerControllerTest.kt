@@ -142,6 +142,15 @@ class VisualizerControllerTest {
         assertTrue("the bar moves between ${heights.min()} and ${heights.max()}", heights.min() > heights.max() * 0.9f)
     }
 
+    @Test fun peakMarkersGoWhenTheyAreSwitchedOff() = visualizer { visualizer ->
+        visualizer.monoSource = Source { tone(it) }
+        visualizer.start()
+        eventually("no peaks") { visualizer.frame.peaks.max() > 0.2f }
+        visualizer.applyPrefs(VisualizerPrefs(peakHold = false))
+        eventually("the markers stayed where they were", 5_000) { visualizer.frame.peaks.all { it == 0f } }
+        assertTrue(visualizer.frame.bands.max() > 0.2f)
+    }
+
     @Test fun barsFallAtTheSamePaceAtEveryFrameRate() {
         fun fallMillis(fps: Int): Double {
             var took = 0.0
