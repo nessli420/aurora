@@ -82,7 +82,7 @@ class YouTubeDownloadsTest {
 
     // linux counts bytes and allows 255 of them
     @Test fun fileNamesInAnyScriptFitTheFileSystem() {
-        for (title in listOf("夜".repeat(120), "Ночь ".repeat(60), "🎵".repeat(100), "a" + "🎵".repeat(100))) {
+        for (title in listOf("夜".repeat(120), "Ночь ".repeat(60), "🎵".repeat(100), "a" + "🎵".repeat(100), "a".repeat(119) + "🎵")) {
             val name = YouTubeDownloads.fileName(YouTubeTrackTags(title, ""), YouTubeDownloadFormat.OPUS)
             assertTrue("$name has ${name.toByteArray().size} bytes", name.toByteArray().size <= 240)
             assertTrue(name.endsWith(".opus"))
