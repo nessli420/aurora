@@ -1093,9 +1093,12 @@ class MusicRepository(
         }
     }
 
-    suspend fun collectionTracks(kind: String, id: String): List<Song> = withContext(mapping) {
-        playable(kind, id, if (offline || kind == "smart" || kind == com.aurora.music.foryou.MIX_KIND || savedMix(kind, id) != null) detail(kind, id)?.tracks.orEmpty()
-            else sourceSongs { it.collectionTracks(kind, id) })
+    suspend fun collectionTracks(kind: String, id: String): List<Song> = withContext(mapping) { playable(kind, id, allTracks(kind, id)) }
+
+    // everything the page of a collection lists once all of it is loaded, with the songs hidden there
+    suspend fun allTracks(kind: String, id: String): List<Song> = withContext(mapping) {
+        if (offline || kind == "smart" || kind == com.aurora.music.foryou.MIX_KIND || savedMix(kind, id) != null) detail(kind, id)?.tracks.orEmpty()
+        else sourceSongs { it.collectionTracks(kind, id) }
     }
 
     // songs hidden in a playlist stay listed but are left out when it plays

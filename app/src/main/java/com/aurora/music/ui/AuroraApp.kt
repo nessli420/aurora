@@ -847,6 +847,7 @@ fun AuroraApp() {
                 onRemoveSongs = if (ownPlaylist) ({ songs ->
                     detailVM.removeSongs(id, songs) { confirm(com.aurora.music.ui.playlist.removedMessage(it, songs.size)) }
                 }) else null,
+                onAllTracks = remember(kind, id) { { container.repository.allTracks(kind, id) } },
                 suggestions = if (ownPlaylist) remember(detailVM, id) {
                     com.aurora.music.ui.playlist.SuggestionsUi(detailVM.suggestions(id, SUGGESTIONS), SUGGESTIONS, playerVM.previews) { song, added ->
                         confirm(if (added) appString(R.string.suggest_added, song.title) else appString(R.string.track_playlists_save_error))
@@ -1583,6 +1584,7 @@ fun AuroraApp() {
                                 onEditTags = { song -> navController.navigate(Routes.tagEdit(song.id)) },
                                 serverTagEditing = serverTagEditing,
                                 onLoadMoreSongs = libraryVM::loadMoreSongs,
+                                onAllSongs = libraryVM::fullSortedSongs,
                                 onPlayAllSongs = { shuffle ->
                                     scope.launch {
                                         val all = libraryVM.fullSortedSongs()

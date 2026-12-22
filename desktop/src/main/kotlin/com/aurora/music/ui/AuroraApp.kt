@@ -836,6 +836,7 @@ private fun Shell(
                         confirm(com.aurora.music.ui.playlist.removedMessage(it, songs.size))
                     }
                 }) else null,
+                onAllTracks = remember(kind, id) { { repository.allTracks(kind, id) } },
                 suggestions = if (ownPlaylist) remember(detailVM, id, previews) {
                     com.aurora.music.ui.playlist.SuggestionsUi(detailVM.suggestions(id, SUGGESTIONS), SUGGESTIONS, previews) { song, added ->
                         if (added) playlistsVersion++
@@ -1547,6 +1548,7 @@ private fun Shell(
                                                 canDownload = !localMode,
                                                 pins = remember(pins, libraryState.playlists) { pins.current(libraryState.playlists, ::playlistCountLabel) },
                                                 onLoadMoreSongs = libraryVM::loadMoreSongs,
+                                                onAllSongs = libraryVM::fullSortedSongs,
                                                 onPlayAllSongs = { shuffle ->
                                                     scope.launch {
                                                         val all = libraryVM.fullSortedSongs()

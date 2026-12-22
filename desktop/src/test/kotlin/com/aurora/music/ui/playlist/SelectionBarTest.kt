@@ -27,6 +27,7 @@ import com.aurora.music.localization.appString
 import com.aurora.music.model.Song
 import com.aurora.music.ui.library.Samples
 import com.aurora.music.ui.theme.AuroraTheme
+import kotlinx.coroutines.awaitCancellation
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -106,5 +107,19 @@ class SelectionBarTest {
         controller.selecting.toggle(list, songs[0].copy(id = "other"))
         waitForIdle()
         onNodeWithContentDescription("More").assertDoesNotExist()
+    }
+
+    @Test fun halfAListIsNotPlayed() = bar(924f) {
+        list.fetchAll = { awaitCancellation() }
+        controller.selecting.selectAll()
+        waitForIdle()
+        for (name in listOf("Play Next", "Add To Queue")) onNodeWithText(name).performClick()
+        onNodeWithContentDescription("More").performClick()
+        onNodeWithText("Download").assertDoesNotExist()
+        assertTrue(done.isEmpty())
+        // the button that started it also stops it
+        onNodeWithContentDescription("Select All").performClick()
+        onNodeWithText("Play Next").performClick()
+        assertEquals(listOf("next s0s1s2"), done)
     }
 }

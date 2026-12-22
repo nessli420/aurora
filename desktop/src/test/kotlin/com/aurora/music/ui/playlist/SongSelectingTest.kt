@@ -36,6 +36,7 @@ import com.aurora.music.ui.library.Samples
 import com.aurora.music.ui.library.save
 import com.aurora.music.ui.screens.detail.DetailScreen
 import com.aurora.music.viewmodel.DetailUiState
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -45,6 +46,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -60,6 +62,7 @@ class SongSelectingTest {
     private val queued = mutableListOf<List<String>>()
     private var shown by mutableStateOf(songs)
     private var open by mutableStateOf(true)
+    private var rest: (suspend () -> List<Song>)? by mutableStateOf(null)
     private val offered = mutableListOf<Pair<List<String>, Int>>()
     // one that every second song has in its own menu, and one that is asked about
     private val offer = SelectionOffer(Icons.Filled.Download, R.string.text_download_a479c9, { it.id in setOf("s0", "s2", "s4") }) { songs, picked -> offered += songs.ids() to picked }
@@ -98,7 +101,7 @@ class SongSelectingTest {
     private fun page(width: Int = 1100, body: (Harness) -> Unit) = Harness(width, 640) {
         CompositionLocalProvider(LocalSongSelecting provides controller.selecting, LocalSelectionController provides controller) {
             Box(Modifier.fillMaxSize()) {
-                if (open) SongPicking(shown, "list", { removed += it.ids() }) {
+                if (open) SongPicking(shown, "list", { removed += it.ids() }, fetchAll = rest) {
                     Column { shown.forEach { song -> SongRow(song, false, false, onClick = { played += song.id }, onToggleLike = {}) } }
                 }
                 SelectionBar(controller, Modifier.align(Alignment.BottomCenter).padding(12.dp))
@@ -193,6 +196,52 @@ class SongSelectingTest {
         controller.confirmRemove()
         assertEquals(listOf("s1") to 2, offered.last())
         assertFalse(controller.selecting.active)
+    }
+
+    @Test fun selectingAllOfALongListPicksWhatIsNotLoadedYetToo() {
+        val read = CompletableDeferred<List<Song>>()
+        val all = Samples.songs.take(20)
+        rest = { read.await() }
+        page { scene ->
+            controller.selecting.selectAll()
+            scene.settle(150).save(label, "loading").close()
+            assertEquals(songs.ids(), picked())
+            assertFalse("there is more to come", controller.selecting.coversAll)
+            assertTrue(controller.selecting.fetching != null)
+            // one that was dropped in the meantime stays dropped
+            scene.row(2)
+            read.complete(all)
+            scene.settle(200).close()
+            assertEquals(all.ids() - "s2", picked())
+            assertNull(controller.selecting.fetching)
+            assertFalse(controller.selecting.coversAll)
+            scene.row(2)
+            assertTrue(controller.selecting.coversAll)
+            controller.selecting.toggleAll()
+            assertFalse(controller.selecting.active)
+        }
+    }
+
+    @Test fun aLongListThatCantBeReadKeepsWhatIsThere() {
+        val read = CompletableDeferred<List<Song>>()
+        rest = { read.await() }
+        page { scene ->
+            controller.selecting.toggleAll()
+            scene.settle(150).close()
+            // the same button stops it
+            controller.selecting.toggleAll()
+            scene.settle(150).close()
+            assertNull(controller.selecting.fetching)
+            assertEquals(songs.ids(), picked())
+            assertTrue(said.isEmpty())
+            controller.selecting.toggleAll()
+            scene.settle(150).close()
+            read.completeExceptionally(java.io.IOException("down"))
+            scene.settle(200).close()
+            assertNull(controller.selecting.fetching)
+            assertEquals(songs.ids(), picked())
+            assertEquals(listOf("Couldn’t load the whole list. Only the songs loaded so far are selected."), said)
+        }
     }
 
     @Test fun aNarrowWindowKeepsTheMainActionsAsIcons() = page(400) { scene ->

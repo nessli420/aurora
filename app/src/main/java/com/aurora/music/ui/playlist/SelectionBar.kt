@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.PlaylistRemove
 import androidx.compose.material.icons.filled.QueuePlayNext
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -99,6 +100,8 @@ internal class SelectionController(val selecting: SongSelecting, private val act
     var removing by mutableStateOf<Removal?>(null)
     val removable: Boolean get() = selecting.list?.remove != null
 
+    init { selecting.onFetchFailed = { actions.message(appString(R.string.selection_load_failed)) } }
+
     fun addToPlaylist() { adding = selecting.songs }
     fun playNext() = finish(actions.playNext)
     fun addToQueue() = finish(actions.addToQueue)
@@ -148,6 +151,8 @@ internal fun SelectionBar(controller: SelectionController, modifier: Modifier = 
                     SelectionAction(Icons.AutoMirrored.Filled.QueueMusic, R.string.text_add_to_queue_69b498, controller::addToQueue))
                 val everyAction = listOf(add) + queue + listOfNotNull(remove)
                 val offered = remember(selecting.picks) { controller.offers().isNotEmpty() }
+                // half of a list that is still being read isn't what was asked for
+                val ready = selecting.fetching == null
                 val measurer = rememberTextMeasurer()
                 val density = LocalDensity.current
                 fun wide(text: String, style: TextStyle): Dp = with(density) { measurer.measure(text, style, maxLines = 1).size.width.toDp() }
@@ -156,25 +161,28 @@ internal fun SelectionBar(controller: SelectionController, modifier: Modifier = 
                 val (labelled, spelled) = barFit(maxWidth, wide(appString(R.string.selection_count, maxOf(selecting.picks.size, 100)), counted),
                     everyAction.map { wide(appString(it.label), label) }, icons = if (remove != null) 5 else 4, iconsBesideLabels = if (offered) 3 else 2)
                 Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                    BarIcon(Icons.Filled.Close, appString(R.string.insights_clear_selection), selecting::clear)
+                    BarIcon(Icons.Filled.Close, appString(R.string.insights_clear_selection), onClick = selecting::clear)
                     val count = appString(R.string.selection_count, selecting.picks.size)
                     Text(if (spelled) count else "${selecting.picks.size}", Modifier.weight(1f).padding(horizontal = 4.dp)
                         .semantics { liveRegion = LiveRegionMode.Polite; contentDescription = count },
                         style = counted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     val all = selecting.coversAll
-                    BarIcon(if (all) Icons.Filled.Deselect else Icons.Filled.SelectAll,
-                        appString(if (all) R.string.insights_clear_selection else R.string.selection_all), selecting::toggleAll)
+                    Box(contentAlignment = Alignment.Center) {
+                        BarIcon(if (all) Icons.Filled.Deselect else Icons.Filled.SelectAll,
+                            appString(if (all) R.string.insights_clear_selection else R.string.selection_all), onClick = selecting::toggleAll)
+                        if (!ready) CircularProgressIndicator(Modifier.size(40.dp), strokeWidth = 2.dp)
+                    }
                     if (labelled) everyAction.forEach { action ->
-                        TextButton(onClick = action.run, modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)) {
+                        TextButton(onClick = action.run, modifier = Modifier.pointerHoverIcon(PointerIcon.Hand), enabled = ready) {
                             Icon(action.icon, null, Modifier.size(20.dp))
                             Spacer(Modifier.width(8.dp))
                             Text(appString(action.label), maxLines = 1)
                         }
-                    } else (listOf(add) + listOfNotNull(remove)).forEach { BarIcon(it.icon, appString(it.label), it.run) }
+                    } else (listOf(add) + listOfNotNull(remove)).forEach { BarIcon(it.icon, appString(it.label), ready, it.run) }
                     if (offered || !labelled) {
                         var more by remember { mutableStateOf(false) }
                         Box {
-                            BarIcon(Icons.Filled.MoreVert, appString(R.string.text_more_4bab2d)) { more = true }
+                            BarIcon(Icons.Filled.MoreVert, appString(R.string.text_more_4bab2d), ready) { more = true }
                             DropdownMenu(more, { more = false }) {
                                 if (!labelled) queue.forEach { SelectionMenuItem(it) { more = false } }
                                 OfferMenuItems(controller) { more = false }
@@ -223,32 +231,34 @@ internal fun SelectionDialogs(controller: SelectionController) {
 /** The same actions for a right click on a picked song. */
 @Composable
 internal fun SelectionMenuItems(controller: SelectionController, close: () -> Unit) {
-    SelectionMenuItem(SelectionAction(Icons.AutoMirrored.Filled.PlaylistAdd, R.string.track_playlists_add, controller::addToPlaylist), close)
-    SelectionMenuItem(SelectionAction(Icons.Filled.QueuePlayNext, R.string.text_play_next_40d33c, controller::playNext), close)
-    SelectionMenuItem(SelectionAction(Icons.AutoMirrored.Filled.QueueMusic, R.string.text_add_to_queue_69b498, controller::addToQueue), close)
-    OfferMenuItems(controller, close)
-    if (controller.removable) SelectionMenuItem(SelectionAction(Icons.Filled.PlaylistRemove, R.string.selection_remove, controller::remove), close)
-    SelectionMenuItem(SelectionAction(Icons.Filled.Close, R.string.insights_clear_selection, controller.selecting::clear), close)
+    val ready = controller.selecting.fetching == null
+    SelectionMenuItem(SelectionAction(Icons.AutoMirrored.Filled.PlaylistAdd, R.string.track_playlists_add, controller::addToPlaylist), ready, close)
+    SelectionMenuItem(SelectionAction(Icons.Filled.QueuePlayNext, R.string.text_play_next_40d33c, controller::playNext), ready, close)
+    SelectionMenuItem(SelectionAction(Icons.AutoMirrored.Filled.QueueMusic, R.string.text_add_to_queue_69b498, controller::addToQueue), ready, close)
+    OfferMenuItems(controller, ready, close)
+    if (controller.removable) SelectionMenuItem(SelectionAction(Icons.Filled.PlaylistRemove, R.string.selection_remove, controller::remove), ready, close)
+    SelectionMenuItem(SelectionAction(Icons.Filled.Close, R.string.insights_clear_selection, controller.selecting::clear), close = close)
 }
 
 @Composable
-private fun OfferMenuItems(controller: SelectionController, close: () -> Unit) =
+private fun OfferMenuItems(controller: SelectionController, enabled: Boolean = true, close: () -> Unit) =
     remember(controller.selecting.picks) { controller.offers() }.forEach { offer ->
-        SelectionMenuItem(SelectionAction(offer.icon, offer.label) { controller.take(offer) }, close)
+        SelectionMenuItem(SelectionAction(offer.icon, offer.label) { controller.take(offer) }, enabled, close)
     }
 
 internal val LocalSelectionController = staticCompositionLocalOf<SelectionController?> { null }
 
 @Composable
-private fun SelectionMenuItem(action: SelectionAction, close: () -> Unit) = DropdownMenuItem(
+private fun SelectionMenuItem(action: SelectionAction, enabled: Boolean = true, close: () -> Unit) = DropdownMenuItem(
     text = { Text(appString(action.label)) },
     onClick = { close(); action.run() },
     leadingIcon = { Icon(action.icon, null) },
+    enabled = enabled,
 )
 
 @Composable
-private fun BarIcon(icon: ImageVector, label: String, onClick: () -> Unit) =
-    IconButton(onClick = onClick, modifier = Modifier.size(48.dp).pointerHoverIcon(PointerIcon.Hand)) { Icon(icon, label) }
+private fun BarIcon(icon: ImageVector, label: String, enabled: Boolean = true, onClick: () -> Unit) =
+    IconButton(onClick = onClick, modifier = Modifier.size(48.dp).pointerHoverIcon(PointerIcon.Hand), enabled = enabled) { Icon(icon, label) }
 
 /** Swaps the bars at the bottom for the selection bar while picking, without moving the page above them. */
 @Composable

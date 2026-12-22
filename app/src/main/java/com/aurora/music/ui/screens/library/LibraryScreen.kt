@@ -244,6 +244,8 @@ fun LibraryScreen(
     onEditTags: ((Song) -> Unit)? = null,
     serverTagEditing: Boolean = false,
     onLoadMoreSongs: () -> Unit = {},
+    // the whole library, for selecting all of it while it is still loading
+    onAllSongs: (suspend () -> List<Song>)? = null,
     // songs-tab playback covers the whole library, not just the scrolled-in rows
     onPlayAllSongs: (shuffle: Boolean) -> Unit = {},
     onPlaySong: (Song) -> Unit = {},
@@ -483,7 +485,7 @@ fun LibraryScreen(
                 bottom = bottom, canDownload = canDownload, downloadedIds = downloadedIds,
                 onAddToQueue = onAddToQueue, onPlayNext = onPlayNext, onToggleLike = onToggleLike,
                 onOpenDetail = onOpenDetail, onDownload = onDownload, onRemoveDownload = onRemoveDownload,
-                onEditTags = onEditTags, serverTagEditing = serverTagEditing, onLoadMoreSongs = onLoadMoreSongs,
+                onEditTags = onEditTags, serverTagEditing = serverTagEditing, onLoadMoreSongs = onLoadMoreSongs, onAllSongs = onAllSongs,
                 onPlayAllSongs = onPlayAllSongs, onPlaySong = onPlaySong, onVisibleSongs = onVisibleSongs,
             )
             LibraryFilter.DOWNLOADED -> DownloadedLibraryTab(
@@ -901,6 +903,7 @@ private fun SongsTab(
     onEditTags: ((Song) -> Unit)?,
     serverTagEditing: Boolean,
     onLoadMoreSongs: () -> Unit,
+    onAllSongs: (suspend () -> List<Song>)?,
     onPlayAllSongs: (shuffle: Boolean) -> Unit,
     onPlaySong: (Song) -> Unit,
     onVisibleSongs: (List<Song>) -> Unit,
@@ -967,7 +970,7 @@ private fun SongsTab(
     }
     val scope = rememberCoroutineScope()
 
-    com.aurora.music.ui.playlist.SongPicking(songs) {
+    com.aurora.music.ui.playlist.SongPicking(songs, fetchAll = onAllSongs.takeIf { state.canLoadMoreSongs }) {
     Box(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = 8.dp), state = listState, contentPadding = PaddingValues(bottom = bottom)) {
             items(songs.size, contentType = { "song" }) { i ->

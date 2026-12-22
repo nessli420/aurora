@@ -204,6 +204,8 @@ fun DetailScreen(
     onOpenOffline: (() -> Unit)? = null,
     // set where the playlist's songs can be taken out again
     onRemoveSongs: ((List<Song>) -> Unit)? = null,
+    // reads the whole list, for selecting all of one that loads as it scrolls
+    onAllTracks: (suspend () -> List<Song>)? = null,
     suggestions: com.aurora.music.ui.playlist.SuggestionsUi? = null,
     onPlayPlaylist: (List<Song>, Int?, Int, CollectionShuffle) -> Unit = { songs, index, _, mode ->
         if (index == null && mode != CollectionShuffle.OFF) onShufflePlay(songs) else onPlayAll(songs, index ?: 0)
@@ -463,7 +465,8 @@ fun DetailScreen(
     fun numberOf(i: Int) = if (shown === tracks) i + 1 else positions[shown[i].id]
 
     com.aurora.music.ui.playlist.SongPicking(if (info.isArtist && !popularExpanded && !filtering) shown.take(PopularPreview) else shown,
-        collectionKey.orEmpty(), onRemoveSongs) {
+        collectionKey.orEmpty(), onRemoveSongs,
+        fetchAll = onAllTracks.takeIf { (state.canLoadMore || state.loadingMore) && !info.isArtist && shown === tracks }) {
     LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = padding) {
         item(key = "header") {
             DetailHeaderLayout(wideHeader, Modifier.bleed(gutter)) { wide ->

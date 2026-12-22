@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
@@ -36,11 +37,14 @@ import com.aurora.music.data.SongSelection
 import com.aurora.music.localization.appString
 import com.aurora.music.model.Song
 import com.aurora.music.ui.components.LocalHiddenSongs
+import kotlinx.coroutines.CancellationException
 
 /** One tracklist on screen whose songs can be picked; [remove] is set where they can be taken out again. */
 @Stable
 internal class SelectableSongs {
     var songs by mutableStateOf<List<Song>>(emptyList())
+    /** Reads the whole list; set while the page only has the first part of a long one. */
+    var fetchAll by mutableStateOf<(suspend () -> List<Song>)?>(null)
     var remove by mutableStateOf<((List<Song>) -> Unit)?>(null)
 }
 
@@ -53,8 +57,17 @@ internal class SongSelecting {
     var picks by mutableStateOf(SongSelection.NONE)
         private set
 
+    /** The songs a long list had on the page when all of it was asked for, while the rest is on its way. */
+    var fetching by mutableStateOf<Set<String>?>(null)
+        private set
+    // that list in full, once it was read
+    private var whole by mutableStateOf<List<Song>?>(null)
+    var onFetchFailed: () -> Unit = {}
+
     val active: Boolean get() = !picks.isEmpty
-    val coversAll: Boolean get() = list?.let { picks.coversAll(it.songs) } == true
+    val coversAll: Boolean get() = list?.let { from ->
+        picks.coversAll(from.songs) && (from.fetchAll == null || whole?.let(picks::coversAll) == true)
+    } == true
     val songs: List<Song> get() = picks.inOrder(list?.songs.orEmpty())
 
     fun picked(from: SelectableSongs, id: String) = list === from && id in picks
@@ -64,18 +77,37 @@ internal class SongSelecting {
     fun stretchTo(from: SelectableSongs, song: Song) = update(from) { it.stretchTo(song, from.songs) }
 
     fun toggleAll() {
-        val from = list ?: return
-        update(from) { if (it.coversAll(from.songs)) SongSelection.NONE else it.withAll(from.songs) }
+        when {
+            // a second tap keeps what is there
+            fetching != null -> fetching = null
+            coversAll -> clear()
+            else -> selectAll()
+        }
     }
 
     /** Picks everything in the list in use, or in the one opened last. */
     fun selectAll() {
         val from = list ?: lists.lastOrNull() ?: return
         update(from) { it.withAll(from.songs) }
+        if (active && from.fetchAll != null) fetching = from.songs.mapTo(HashSet()) { it.id }
+    }
+
+    /** Picks what the page hasn't loaded yet; a song dropped while that is on its way stays dropped. */
+    suspend fun fetchRest(from: SelectableSongs) {
+        val had = fetching ?: return
+        val read = try { from.fetchAll?.invoke() ?: from.songs } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
+        // ended or stopped in the meantime
+        if (fetching != had) return
+        fetching = null
+        if (read == null) return onFetchFailed()
+        whole = read
+        update(from) { it.withAll(read.filter { song -> song.id !in had }) }
     }
 
     fun clear() {
         list = null
+        fetching = null
+        whole = null
         picks = SongSelection.NONE
     }
 
@@ -87,8 +119,10 @@ internal class SongSelecting {
     }
 
     private fun update(from: SelectableSongs, change: (SongSelection) -> SongSelection) {
-        picks = change(if (list === from) picks else SongSelection.NONE)
-        list = from.takeUnless { picks.isEmpty }
+        val picked = change(if (list === from) picks else SongSelection.NONE)
+        if (list !== from || picked.isEmpty) clear()
+        picks = picked
+        list = from.takeUnless { picked.isEmpty }
     }
 }
 
@@ -96,23 +130,27 @@ internal val LocalSongSelecting = staticCompositionLocalOf<SongSelecting?> { nul
 internal val LocalSelectableSongs = compositionLocalOf<SelectableSongs?> { null }
 
 @Composable
-internal fun rememberSelectableSongs(songs: List<Song>, listKey: String = "", remove: ((List<Song>) -> Unit)? = null): SelectableSongs? {
+internal fun rememberSelectableSongs(songs: List<Song>, listKey: String = "", remove: ((List<Song>) -> Unit)? = null,
+                                     fetchAll: (suspend () -> List<Song>)? = null): SelectableSongs? {
     val selecting = LocalSongSelecting.current ?: return null
     val hidden = LocalHiddenSongs.current
     val list = remember(selecting, listKey) { SelectableSongs() }
     // hidden songs can't be tapped, so selecting everything leaves them alone too
     val visible = remember(songs, hidden) { hidden.visible(songs) }
-    SideEffect { list.songs = visible; list.remove = remove }
+    val read = remember(fetchAll, hidden) { fetchAll?.let { read -> suspend { hidden.visible(read()) } } }
+    SideEffect { list.songs = visible; list.fetchAll = read; list.remove = remove }
     DisposableEffect(list) {
         selecting.show(list)
         onDispose { selecting.leave(list) }
     }
+    selecting.fetching?.takeIf { selecting.list === list }?.let { asked -> LaunchedEffect(asked) { selecting.fetchRest(list) } }
     return list
 }
 
 @Composable
-internal fun SongPicking(songs: List<Song>, listKey: String = "", remove: ((List<Song>) -> Unit)? = null, content: @Composable () -> Unit) =
-    CompositionLocalProvider(LocalSelectableSongs provides rememberSelectableSongs(songs, listKey, remove), content = content)
+internal fun SongPicking(songs: List<Song>, listKey: String = "", remove: ((List<Song>) -> Unit)? = null,
+                         fetchAll: (suspend () -> List<Song>)? = null, content: @Composable () -> Unit) =
+    CompositionLocalProvider(LocalSelectableSongs provides rememberSelectableSongs(songs, listKey, remove, fetchAll), content = content)
 
 /** What a row needs to take part; it changes only with its own state, so the rest of the list stays put. */
 @Stable

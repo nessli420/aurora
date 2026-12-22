@@ -126,6 +126,18 @@ class DownloadedLibraryTest {
         assertEquals(0, repo.removeDownloads(listOf("one", "four")))
     }
 
+    @Test fun theWholeListOfAPlaylistHasTheSongsHiddenInItToo() = runBlocking {
+        val dir = folder.newFolder()
+        File(dir, "index.json").writeText(Gson().toJson(listOf("one", "two", "three").map { entry(it, "record", dir) }))
+        File(dir, "collections.json").writeText(Gson().toJson(listOf(
+            DownloadedCollection("mix", "playlist", "Mix", "", "", listOf("three", "two", "one"), "http://server"))))
+        val choices = TrackChoices(folder.newFolder()) { _, _ -> }
+        choices.setHidden("playlist", "mix", "two", true)
+        val repo = MusicRepository({ null }, DownloadManager(dir, { it }, { null }), offlineProvider = { true }, trackChoices = choices)
+        assertEquals(listOf("three", "two", "one"), repo.allTracks("playlist", "mix").map { it.id })
+        assertEquals(listOf("three", "one"), repo.collectionTracks("playlist", "mix").map { it.id })
+    }
+
     @Test fun individuallyDownloadedSubsonicTracksFollowDiscAndTrackNumbers() = runBlocking {
         MockWebServer().use { server ->
             val trackList = listOf(Triple("Zulu", 1, 1), Triple("Middle", 1, 2), Triple("Alpha", 2, 1))
