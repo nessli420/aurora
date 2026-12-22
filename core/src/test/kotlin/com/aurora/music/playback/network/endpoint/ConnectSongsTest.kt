@@ -10,33 +10,40 @@ import com.aurora.music.data.SearchResults
 import com.aurora.music.data.ServerType
 import com.aurora.music.data.Session
 import com.aurora.music.data.mergeNamespace
+import com.aurora.music.data.stripMergeNamespace
 import com.aurora.music.model.Song
 import com.google.gson.Gson
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.lang.reflect.Proxy
+import kotlin.coroutines.EmptyCoroutineContext
 
 /** A queue from a device whose library is put together in another way. */
 class ConnectSongsTest {
     @get:Rule val folder = TemporaryFolder()
 
-    private class Server(val name: String, vararg val held: Pair<String, String>, address: String = name) : MediaBackend by (Proxy.newProxyInstance(
+    private class Server(val name: String, vararg val held: Pair<String, String>, address: String = name, val waits: Long = 0) : MediaBackend by (Proxy.newProxyInstance(
         MediaBackend::class.java.classLoader, arrayOf(MediaBackend::class.java)) { _, method, _ -> throw UnsupportedOperationException(method.name) } as MediaBackend) {
-        override val session = Session("https://$address.invalid", name, "salt", "token", ServerType.SUBSONIC, "user-$name")
-        override val supportsOfflineBrowsing = false
+        override val session = if (name == PHONE) Session.local() else Session("https://$address.invalid", name, "salt", "token", ServerType.SUBSONIC, "user-$name")
+        override val supportsOfflineBrowsing = name == PHONE
         val asked = java.util.concurrent.CopyOnWriteArrayList<String>()
         override fun libraryView(view: String) = this
         override fun distinct(results: SearchResults) = results
         override fun playbackSourceIdentity(song: Song) = PlaybackSourceIdentity.fromSession(session, "")
         override suspend fun songFor(id: String): Song? {
             asked += id
+            delay(waits)
             return held.firstOrNull { it.first == id }?.let { (_, title) -> Song(id, title, "Artist", "", "", 200, streamUrl = "https://$name.invalid/$id") }
         }
+        override suspend fun matchingSongs(song: Song) = held.filter { it.second == song.title }.mapNotNull { songFor(it.first) }
     }
 
     private val home = Server("home", "1" to "One", "2" to "Two", "3" to "Three")
@@ -88,6 +95,52 @@ class ConnectSongsTest {
         assertEquals("another song under the same id", emptyList<String>(), found(track(at(other, "1"), "Another")))
     }
 
+    @Test fun aDownloadOfAnotherServerWithTheSameNumberIsNotTheSong() {
+        val dir = folder.newFolder()
+        // saved from the other one before both were merged
+        File(dir, "index.json").writeText(Gson().toJson(listOf("1" to "Another", at(home, "1") to "One", "2" to "Different").mapIndexed { i, (id, title) ->
+            DownloadedSong(id, title, "Artist", "", "", "", 200, File(dir, "$i.audio").apply { writeText("x") }.path, "")
+        }))
+        val repository = MusicRepository({ merged(home, other) }, DownloadManager(dir, { it }, { null }), offlineProvider = { true })
+        fun found(vararg tracks: ConnectTrack) = runBlocking { repository.resolveConnectTracks(tracks.toList(), 0).songs.map { it.id } }
+        assertEquals(listOf(at(home, "1")), found(track("1", "One"), track("2", "Two")))
+    }
+
+    @Test fun aServerThatDoesNotAnswerCostsOnlyItsOwnSongs() = runTest {
+        val dead = Server("dead", waits = 15_000)
+        val later = Server("later", *numbered(1..60))
+        suspend fun found(vararg sources: Server, tracks: List<ConnectTrack>) =
+            MusicRepository({ merged(*sources) }, DownloadManager(folder.newFolder(), { it }, { null }), mapping = EmptyCoroutineContext)
+                .resolveConnectTracks(tracks).songs.map { stripMergeNamespace(it.id) }
+        val all = numbered(1..60).map { (id, title) -> track(id, title) }
+        // these name no source, so each is tried
+        assertEquals(all.map { it.id }, found(dead, later, tracks = all))
+        assertTrue("it plays while that one still waits", testScheduler.currentTime < 10_000)
+        val before = testScheduler.currentTime
+        dead.asked.clear()
+        val named = (1..250).map { track(at(dead, "$it"), "Gone $it") } + all.map { it.copy(id = at(later, it.id)) }
+        assertEquals(all.map { it.id }, found(dead, later, tracks = named))
+        assertEquals("it isn't asked for the others", 8, dead.asked.size)
+        assertEquals(15_000, testScheduler.currentTime - before)
+        // but one that only takes long still has them
+        assertEquals(all.map { it.id }, found(home, Server("slow", *numbered(1..60), waits = 7_000), tracks = all))
+    }
+
+    @Test fun aFileOfAnotherDeviceIsNeverTakenForOneOfThisDevice() {
+        val here = Server(PHONE, "7" to "Seven", "9" to "Nine")
+        val expected = listOf("9" to "Nine", "7" to "Seven") to 0
+        val there = listOf("7" to "Nine", "8" to "Seven", "9" to "Ten")
+        assertEquals("the same files under other numbers", expected, play(here, there.map { (id, title) -> track(id, title) }, 0))
+        val merged = there.map { (id, title) -> track(at(here, id), title) }
+        assertEquals(expected, play(here, merged, 0))
+        assertEquals(expected.first.map { (id, title) -> at(here, id) to title } to 0, play(merged(other, here), merged, 0))
+    }
+
+    @Test fun anotherServerThatCountsItsSongsAlikeHasNoneOfThem() {
+        val elsewhere = listOf("1" to "Uno", "2" to "Dos", "3" to "Three").map { (id, title) -> track(id, title) }
+        assertEquals(listOf("3" to "Three") to null, play(home, elsewhere, 0))
+    }
+
     @Test fun librariesArrangedTheSameWayAskOnlyOnce() {
         assertEquals(listOf("1" to "One", "2" to "Two", "1" to "One") to 1, play(home, tracks.map { (id, title) -> track(id, title) }, 2))
         // what a list calls a song doesn't matter there
@@ -96,4 +149,6 @@ class ConnectSongsTest {
         assertEquals(listOf(at(home, "1") to "One") to 0, play(merged(other, home), listOf(track(at(home, "1"), "one")), 0))
         assertEquals(0, other.asked.size)
     }
+
+    private companion object { const val PHONE = "phone" }
 }

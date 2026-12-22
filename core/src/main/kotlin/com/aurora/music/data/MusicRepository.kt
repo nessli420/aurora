@@ -1,13 +1,16 @@
 package com.aurora.music.data
 
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
@@ -23,6 +26,7 @@ import com.aurora.music.model.Song
 import com.aurora.music.util.TrackMatch
 import com.aurora.music.util.accentArgbFor
 import com.aurora.music.util.tryLoad
+import java.util.concurrent.ConcurrentHashMap
 
 const val DOWNLOADED_ALBUM = "downloaded-album"
 
@@ -816,36 +820,78 @@ class MusicRepository(
      * and the same server can have another address there, so ids that name no source of this one are tried with each.
      * Without their servers all downloads count, under the id each had in the library it was saved from.
      */
-    suspend fun songsFrom(elsewhere: List<Song>): List<Song?> = coroutineScope {
-        val gate = Semaphore(8)
-        suspend fun find(songs: List<Song>, id: (Song) -> String) =
-            songs.map { song -> async { gate.withPermit { tryLoad { songFor(id(song)) }.getOrNull() } } }.awaitAll()
-        // another server can have a different song under the same id
-        suspend fun findIn(source: String, songs: List<Song>) = find(songs) { source + stripMergeNamespace(it.id) }
-            .mapIndexed { i, song -> song?.takeIf { isSong(it, songs[i]) } }
+    suspend fun songsFrom(elsewhere: List<Song>): List<Song?> {
         val merged = backend as? MergedBackend
-        val saved = if (everyDownload) withContext(mapping) { (offlineSongs() + cachedSongs()).groupBy { stripMergeNamespace(it.id) } } else emptyMap()
-        val found = HashMap<String, Song?>()
-        elsewhere.forEach { song ->
-            val copies = saved[stripMergeNamespace(song.id)].orEmpty()
-            (copies.firstOrNull { it.id == song.id } ?: copies.firstOrNull { isSong(it, song) })?.let { found[song.id] = it }
+        val found: MutableMap<String, Song> = ConcurrentHashMap()
+        if (everyDownload) {
+            val saved = withContext(mapping) { (offlineSongs() + cachedSongs()).groupBy { stripMergeNamespace(it.id) } }
+            elsewhere.forEach { song ->
+                val copies = saved[stripMergeNamespace(song.id)].orEmpty().sortedByDescending { it.id == song.id }
+                // in a merged library an id without its source can be another server's song
+                val own = copies.firstOrNull { isSong(it, song) } ?: copies.firstOrNull { it.id == song.id && (merged == null || MERGE_NAMESPACE_SEP in it.id) }
+                if (own != null) found[song.id] = own
+            }
         }
-        // what came from one source over there comes from one source here
-        elsewhere.filter { it.id !in found }.distinctBy { it.id }.groupBy { it.id.substringBefore(MERGE_NAMESPACE_SEP, "") }.values.forEach { songs ->
-            val id = songs[0].id
-            val here = when {
-                merged?.holds(id) ?: (MERGE_NAMESPACE_SEP !in id) -> find(songs) { it.id }
-                merged == null -> findIn("", songs)
-                else -> {
-                    val some = songs.chunked((songs.size + 7) / 8) { it[0] }
-                    merged.sourceViews.map { "$it$MERGE_NAMESPACE_SEP" }
-                        .firstOrNull { source -> withTimeoutOrNull(PROBE_MS) { findIn(source, some) }.orEmpty().any { it != null } }
-                        ?.let { findIn(it, songs) }.orEmpty()
+        val wanted = elsewhere.filter { it.id !in found }.distinctBy { it.id }
+        // every device numbers its own files itself
+        val device = if (merged != null) deviceIn(null)?.sources?.firstOrNull() else backend?.takeIf { it.session.type == ServerType.LOCAL }
+        // the device that asks gives up in the end, so a server that doesn't answer costs only its own songs
+        withTimeoutOrNull(FIND_MS) {
+            // what came from one source over there comes from one source here
+            wanted.groupBy { it.id.substringBefore(MERGE_NAMESPACE_SEP, "") }.forEach { (source, songs) ->
+                launch {
+                    val id = songs[0].id
+                    when {
+                        merged == null -> Lookup(found, if (source.isEmpty()) null else "", sure = source.isEmpty() && device == null).find(songs)
+                        merged.holds(id) -> Lookup(found, null, sure = !onDevice(id)).find(songs)
+                        else -> firstWith(songs, merged.sourceViews.map { Lookup(found, "$it$MERGE_NAMESPACE_SEP", sure = false) })?.find(songs)
+                    }
                 }
             }
-            songs.zip(here) { song, own -> found[song.id] = own }
         }
-        elsewhere.map { found[it.id] }
+        // and so does every server, which shows when most songs of a list are others here
+        val plain = if (merged != null || backend?.session?.type?.isCatalogue != false) emptyList()
+            else wanted.filter { MERGE_NAMESPACE_SEP !in it.id && it.id in found }
+        val others = plain.filterNot { isSong(found.getValue(it.id), it) }
+        if (plain.size > 2 && others.size * 2 > plain.size) others.forEach { found.remove(it.id) }
+        if (device != null) wanted.filter { it.id !in found }.forEach { song ->
+            val file = withContext(mapping) { findTwin(device, song) } ?: return@forEach
+            songFor(if (merged != null) file.inNamespace(device.session).id else file.id)?.let { found[song.id] = it }
+        }
+        return elsewhere.map { found[it.id] }
+    }
+
+    // one source, asked for eight songs at a time: under their own ids, or under those it would have with this [prefix].
+    // when [sure] is false they can be other songs
+    private inner class Lookup(private val found: MutableMap<String, Song>, private val prefix: String?, private val sure: Boolean) {
+        private val gate = Semaphore(8)
+
+        suspend fun find(songs: List<Song>) = coroutineScope {
+            val left = songs.filter { it.id !in found }
+            val first = async { any(left.take(8)) }
+            val quick = withTimeoutOrNull(PROBE_MS) { first.await() } != null
+            // one that keeps us waiting for nothing isn't there
+            if (first.await() || quick) any(left.drop(8))
+        }
+
+        suspend fun any(songs: List<Song>): Boolean = coroutineScope {
+            songs.map { song ->
+                async {
+                    val id = prefix?.let { it + stripMergeNamespace(song.id) } ?: song.id
+                    val own = gate.withPermit { tryLoad { songFor(id) }.getOrNull() }?.takeIf { sure || isSong(it, song) }
+                    own?.let { found[song.id] = it } != null
+                }
+            }.awaitAll().any { it }
+        }
+    }
+
+    // the source that has some of these songs has the others too
+    private suspend fun firstWith(songs: List<Song>, sources: List<Lookup>): Lookup? = coroutineScope {
+        val some = songs.chunked((songs.size + 7) / 8) { it[0] }
+        val asked = sources.map { it to async(start = CoroutineStart.LAZY) { it.any(some) } }
+        suspend fun first() = asked.firstOrNull { (_, any) -> withTimeoutOrNull(PROBE_MS) { any.await() } == true }?.first
+        // one that is slow to start can still have them when no other does
+        (first() ?: first()).also { coroutineContext.cancelChildren() }
     }
 
     private fun isSong(found: Song, wanted: Song) = found.title.equals(wanted.title, true) || sameRecording(wanted, found)
@@ -1378,6 +1424,7 @@ class MusicRepository(
 
     private companion object {
         const val PROBE_MS = 5_000L
+        const val FIND_MS = 90_000L
         const val PING_MS = 8_000L
         const val PAGE_TRIES = 3
         const val PAGE_RETRY_MS = 1_000L
