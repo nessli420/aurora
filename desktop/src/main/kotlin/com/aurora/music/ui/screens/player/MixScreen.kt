@@ -386,7 +386,7 @@ private fun ClipEditor(clip: MixClip, project: MixProject, analyses: Map<String,
             } else if (analysis == null) {
                 OutlinedButton(onClick = onAnalyze, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.GraphicEq, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(appString(R.string.text_analyze_waveform_tempo_2c12d4)) }
             } else {
-                Text(if (analysis.bpm > 0) appString(R.string.text_bpm_tempo_estimate_db_rms_652fe5, (number(analysis.bpm, 0)), (if (analysis.confidence > 0.45f) "strong" else "tentative"), (number(analysis.rmsDb)))
+                Text(if (analysis.bpm > 0) appString(R.string.text_bpm_tempo_estimate_db_rms_652fe5, (number(analysis.bpm, 0)), (appString(if (analysis.confidence > 0.45f) R.string.mix_tempo_strong else R.string.mix_tempo_tentative)), (number(analysis.rmsDb)))
                     else appString(R.string.text_waveform_ready_tempo_uncertain_df52c4), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
             }
             PrimaryTabRow(selectedTabIndex = tab) {

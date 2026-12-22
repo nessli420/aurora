@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mix_tempo_strong">"قابلِ اعتماد"</string>
+    <string name="mix_tempo_tentative">"غیر یقینی"</string>
+</resources>

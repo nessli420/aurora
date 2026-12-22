@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- how sure the tempo estimate is, inside text_bpm_tempo_estimate_db_rms_652fe5 -->
+    <string name="mix_tempo_strong">"strong"</string>
+    <string name="mix_tempo_tentative">"tentative"</string>
+</resources>

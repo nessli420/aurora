@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mix_tempo_strong">"betrouwbare"</string>
+    <string name="mix_tempo_tentative">"onzekere"</string>
+</resources>
