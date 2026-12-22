@@ -1183,6 +1183,8 @@ private fun androidx.compose.ui.graphics.GraphicsLayerScope.kenBurns(seconds: Fl
 @Composable
 private fun PaneDivider(onDrag: (Float) -> Unit, onDragEnd: () -> Unit) {
     var dragging by remember { mutableStateOf(false) }
+    val drag by rememberUpdatedState(onDrag)
+    val end by rememberUpdatedState(onDragEnd)
     val alpha by androidx.compose.animation.core.animateFloatAsState(if (dragging) 0.5f else 0.16f, tween(160), label = "dividerAlpha")
     val length by androidx.compose.animation.core.animateDpAsState(if (dragging) 64.dp else 36.dp, tween(160), label = "dividerLength")
     val description = appString(R.string.tablet_resize_panels)
@@ -1192,9 +1194,9 @@ private fun PaneDivider(onDrag: (Float) -> Unit, onDragEnd: () -> Unit) {
             .pointerInput(Unit) {
                 detectHorizontalDragGestures(
                     onDragStart = { dragging = true },
-                    onDragEnd = { dragging = false; onDragEnd() },
-                    onDragCancel = { dragging = false; onDragEnd() },
-                ) { change, amount -> change.consume(); onDrag(amount) }
+                    onDragEnd = { dragging = false; end() },
+                    onDragCancel = { dragging = false; end() },
+                ) { change, amount -> change.consume(); drag(amount) }
             }
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
