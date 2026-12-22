@@ -46,6 +46,7 @@ import com.aurora.music.data.Autoplay
 import com.aurora.music.data.CommentFeed
 import com.aurora.music.data.DroppedSongs
 import com.aurora.music.data.SavedQueue
+import com.aurora.music.data.caughtUp
 import com.aurora.music.data.QueueSaver
 import com.aurora.music.data.QueueUndo
 import com.aurora.music.data.ReplacedQueue
@@ -522,7 +523,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                 val c = controller ?: return@collect
                 val key = container.currentAccountKey()
                 playingAccountKey = key
-                val saved = key.takeIf { it.isNotBlank() }?.let { kotlinx.coroutines.withContext(Dispatchers.IO) { container.queueStore.get(it) } }
+                val saved = kotlinx.coroutines.withContext(Dispatchers.IO) { savedQueue(key, container.settingsStore.playbackPrefs.first()) }
                 // an account switch during the read must not leave this queue under the new key
                 if (playingAccountKey == key && c.mediaItemCount == 0 && saved != null && remoteSession == null) restoreQueue(saved)
                 initialQueueReady.complete(Unit)
@@ -592,11 +593,14 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                 suppressPersist = false
                 val key = container.currentAccountKey()
                 playingAccountKey = key
-                val saved = key.takeIf { it.isNotBlank() }?.let { container.queueStore.get(it) }
+                val saved = savedQueue(key, playbackPrefs)
                 if (saved != null) restoreQueue(saved)
             }
         }
     }
+
+    private fun savedQueue(key: String, prefs: PlaybackPrefs): SavedQueue? =
+        container.queueStore.run { get(key)?.caughtUp(savedAtMs(key), container.resumePoints, prefs) }
 
     fun stopPlayback() {
         undo.clear()

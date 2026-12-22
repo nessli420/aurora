@@ -20,6 +20,7 @@ import com.aurora.music.data.ShuffleTaps
 import com.aurora.music.data.shuffledStartingAt
 import com.aurora.music.data.QueueStore
 import com.aurora.music.data.SavedQueue
+import com.aurora.music.data.caughtUp
 import com.aurora.music.data.QueueUndo
 import com.aurora.music.data.ReplacedQueue
 import com.aurora.music.data.SavedTrack
@@ -298,7 +299,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
                 openRestoreAttempted = true
                 val key = deps.accountKey()
                 playingAccountKey = key
-                val saved = kotlinx.coroutines.withContext(Dispatchers.IO) { savedQueue(key)?.let { it to it.restorableSongs() } }
+                val saved = kotlinx.coroutines.withContext(Dispatchers.IO) { savedQueue(key, deps.settingsStore.playbackPrefs.first())?.let { it to it.restorableSongs() } }
                 // an account switch during the read must not leave this queue under the new key
                 if (playingAccountKey == key && queueSize() == 0 && saved != null) restoreQueue(saved.first, saved.second)
             }
@@ -364,7 +365,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
                 stopPlayback()
                 val key = deps.accountKey()
                 playingAccountKey = key
-                val saved = savedQueue(key)
+                val saved = savedQueue(key, playbackPrefs)
                 if (saved != null) restoreQueue(saved)
             }
         }
@@ -814,6 +815,11 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
             smartPicks = smartIds.takeIf { it.isNotEmpty() }?.let { ids -> s.entries.map { it.song.id }.filter(ids::contains) },
             origin = origin,
         ))
+    }
+
+    private fun savedQueue(key: String, prefs: com.aurora.music.data.PlaybackPrefs): SavedQueue? {
+        val saved = savedQueue(key) ?: return null
+        return deps.resumePoints?.let { saved.caughtUp(deps.queueStore.savedAtMs(key), it, prefs) } ?: saved
     }
 
     // older builds kept the shuffle order in a "<key>#shuffle-order" side entry

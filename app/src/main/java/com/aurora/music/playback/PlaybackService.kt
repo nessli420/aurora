@@ -17,6 +17,7 @@ import androidx.media3.session.SessionResult
 import com.aurora.music.AuroraApplication
 import com.aurora.music.data.DspMode
 import com.aurora.music.data.LongForm
+import com.aurora.music.data.caughtUp
 import com.aurora.music.model.Song
 import com.aurora.music.data.UsbFallbackPolicy
 import com.aurora.music.playback.dsd.DsdExtractorsFactory
@@ -112,7 +113,9 @@ class PlaybackService : MediaLibraryService() {
     private suspend fun resumeQueue(): MediaSession.MediaItemsWithStartPosition {
         check(container.sessionReady.first { it != null } == true) { "No active library" }
         val account = container.currentAccountKey()
-        val saved = withContext(Dispatchers.IO) { container.queueStore.get(account) } ?: throw NoSuchElementException("No saved queue")
+        val prefs = container.settingsStore.playbackPrefs.first()
+        val saved = withContext(Dispatchers.IO) { container.queueStore.run { get(account)?.caughtUp(savedAtMs(account), container.resumePoints, prefs) } }
+            ?: throw NoSuchElementException("No saved queue")
         val queue = withContext(Dispatchers.IO) {
             val tracks = saved.tracks.orEmpty()
             val available = tracks.indices.filter { !tracks[it].id.isNullOrEmpty() && !tracks[it].streamUrl.isNullOrEmpty() }

@@ -60,6 +60,8 @@ class ResumePoints(dir: File, private val persist: (File, ByteArray) -> Unit = :
 
     fun positionSec(id: String): Int? = synchronized(lock) { points[id]?.positionSec }
 
+    fun savedAtMs(id: String): Long = synchronized(lock) { points[id]?.savedAtMs ?: 0 }
+
     fun spokenPositionMs(part: SpokenPart): Long? = synchronized(lock) {
         val local = points["spoken:" + part.itemId]
         if (local != null && local.savedAtMs >= part.resumeUpdatedAtMs) local.positionMs else part.resumeMs

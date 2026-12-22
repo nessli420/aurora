@@ -74,6 +74,8 @@ data class SavedQueue(
     val smartPicks: List<String>? = null,
     // the page whose play button made this queue, see QueueOrigin
     val origin: String? = null,
+    // when it was saved, which older versions didn't write down
+    val savedAtMs: Long? = null,
 )
 
 // per-account so queue survives swipe-away and server switch writes coalesced by periodic flush
@@ -111,25 +113,27 @@ class QueueStore(filesDir: File, private val persist: (File, ByteArray) -> Unit 
         loaded.entries.forEach { it.setValue(it.value.withoutBrowsePrefix()) }
         read(positionsFile).forEach { (key, at) ->
             loaded[key]?.takeIf { at.revision != null && it.revision == at.revision }
-                ?.let { loaded[key] = it.copy(currentIndex = at.currentIndex, positionSec = at.positionSec); positions[key] = at }
+                ?.let { loaded[key] = it.copy(currentIndex = at.currentIndex, positionSec = at.positionSec, savedAtMs = at.savedAtMs); positions[key] = at }
         }
     }
 
     private fun read(from: File): MutableMap<String, SavedQueue> =
         readStoreFile(from) { gson.fromJson<MutableMap<String, SavedQueue>>(it.readText(), object : TypeToken<MutableMap<String, SavedQueue>>() {}.type) } ?: HashMap()
 
-    fun get(accountKey: String): SavedQueue? = synchronized(lock) { map[accountKey]?.copy(revision = null) }
+    fun get(accountKey: String): SavedQueue? = synchronized(lock) { map[accountKey]?.copy(revision = null, savedAtMs = null) }
+
+    fun savedAtMs(accountKey: String): Long = synchronized(lock) { map[accountKey]?.savedAtMs ?: 0 }
 
     fun save(accountKey: String, queue: SavedQueue) {
         if (accountKey.isBlank()) return
         synchronized(lock) {
-            val saved = queue.withoutSpeech()
+            val saved = queue.withoutSpeech().copy(savedAtMs = System.currentTimeMillis())
             val old = map[accountKey]
             // the list on disk has these same songs, so only index and position moved
             if (!dirty && old != null && old.revision != null && old.tracks == saved.tracks && old.shuffle == saved.shuffle && old.repeat == saved.repeat && old.shuffleOrder == saved.shuffleOrder && old.autoplay == saved.autoplay &&
                 old.smartShuffle == saved.smartShuffle && old.smartPicks == saved.smartPicks && old.origin == saved.origin) {
                 map[accountKey] = saved.copy(revision = old.revision)
-                positions[accountKey] = SavedQueue(tracks = null, currentIndex = saved.currentIndex, positionSec = saved.positionSec, revision = old.revision)
+                positions[accountKey] = SavedQueue(tracks = null, currentIndex = saved.currentIndex, positionSec = saved.positionSec, revision = old.revision, savedAtMs = saved.savedAtMs)
                 positionDirty = true
             } else { map[accountKey] = saved; dirty = true }
             scheduleFlush()

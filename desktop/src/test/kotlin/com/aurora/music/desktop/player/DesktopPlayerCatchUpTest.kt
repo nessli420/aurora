@@ -166,6 +166,12 @@ class DesktopPlayerCatchUpTest {
         assertAt("two", 12_500)
     }
 
+    @Test fun aBookHeardInAnotherQueueSinceComesBackAtThatPlace() {
+        container.resumePoints.recordSpoken(book[1].spokenPart!!, 12_500, now = System.currentTimeMillis() + 60_000)
+        open()
+        assertAt("two", 12_000)
+    }
+
     @Test fun aPlacePickedMeanwhileCounts() {
         open()
         on { engine.at(30_000) }

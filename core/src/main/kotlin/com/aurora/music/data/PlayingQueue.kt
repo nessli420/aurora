@@ -20,6 +20,30 @@ fun playingQueue(
     )
 }
 
+/**
+ * This queue, saved at [savedAtMs], at the place its book, episode or long track was heard at since. Playing on from the
+ * queue's own would write that older one over it.
+ */
+fun SavedQueue.caughtUp(savedAtMs: Long, points: ResumePoints, prefs: PlaybackPrefs): SavedQueue {
+    val tracks = tracks.orEmpty()
+    val track = tracks.getOrNull(currentIndex) ?: return this
+    fun moved(byMs: Long) = kotlin.math.abs(byMs) > SAME_PLACE_MS
+    val part = track.spokenPart
+    if (part == null) {
+        val id = track.id.orEmpty()
+        val at = points.positionSec(id)?.takeIf { points.savedAtMs(id) > savedAtMs && LongForm.resumes(id, track.durationSec, prefs) } ?: return this
+        return if (moved((at - positionSec) * 1000L)) copy(positionSec = at) else this
+    }
+    val heardAtMs = points.spokenSavedAtMs(part)
+    if (heardAtMs <= savedAtMs || heardAtMs < part.resumeUpdatedAtMs || !SpokenPlayback.resumeEnabled(part, prefs)) return this
+    val place = points.spokenPositionMs(part)?.takeIf { it > 0 && moved(it - part.startMs - positionSec * 1000L) } ?: return this
+    val start = SpokenPlayback.fileAt(tracks.size, part.itemId, place) { tracks[it].spokenPart } ?: return this
+    return copy(currentIndex = start.index, positionSec = (start.positionMs / 1000).toInt())
+}
+
+// both are saved every 15 seconds, so less than this apart they are the same place
+private const val SAME_PLACE_MS = 30_000L
+
 /** The songs of a saved queue that can be delivered again. */
 val SavedQueue.playable: List<SavedTrack> get() = tracks.orEmpty().filter { !it.id.isNullOrEmpty() && !it.streamUrl.isNullOrEmpty() }
 
