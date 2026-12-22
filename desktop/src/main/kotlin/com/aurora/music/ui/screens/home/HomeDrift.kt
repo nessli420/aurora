@@ -195,7 +195,7 @@ internal fun HomeDrift(
         mixRowsOf(if (state.selectedFeed == "library") mixes else emptyList()).map { (title, row) -> title to row.map { it.asPlaylist() } }
     }
     val history = LocalDesktopContainer.current.playHistory
-    val streak by produceState(0, history) { value = withContext(Dispatchers.Default) { history.streak().first } }
+    val streak by produceState(0, rememberHistoryMark(history)) { value = withContext(Dispatchers.Default) { history.streak().first } }
     val line = listOfNotNull(sourceLabel.takeIf { it.isNotBlank() }, streak.takeIf { it > 0 }?.let { appString(R.string.text_day_streak_661711, it) }).joinToString(" · ")
     val clock = rememberEntrance()
     val fan = { Motion.EaseOut.transform(clock.value) }

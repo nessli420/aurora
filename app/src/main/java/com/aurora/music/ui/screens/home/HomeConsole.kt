@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aurora.music.AuroraApplication
 import com.aurora.music.R
+import com.aurora.music.data.HistoryMark
 import com.aurora.music.data.HomeData
 import com.aurora.music.data.HomeFeedItem
 import com.aurora.music.data.HomeFeedSection
@@ -79,8 +80,10 @@ import com.aurora.music.data.RecapPeriod
 import com.aurora.music.data.RecapWindow
 import com.aurora.music.data.SignalPath
 import com.aurora.music.data.ThemeStyle
+import com.aurora.music.data.historyMark
 import com.aurora.music.data.label
 import com.aurora.music.data.libraryViewIdForFeed
+import com.aurora.music.data.marks
 import com.aurora.music.data.starredQueue
 import com.aurora.music.foryou.GeneratedMix
 import com.aurora.music.foryou.MIX_KIND
@@ -177,9 +180,9 @@ internal fun HomeConsole(
     val stream by container.streamFormat.collectAsStateWithLifecycle()
     // shortcut: read per track, as collecting it switches the service's spectrum taps on; an output change shows a track late, subscribe once those are gated to the inspector
     val path = remember(stream) { container.signalPath.value }
-    val hasHistory = remember { container.playHistory.history.value.isNotEmpty() }
-    val week by produceState<Week?>(null) { value = withContext(Dispatchers.Default) { weekOf(container.playHistory) } }
-    val showWeek = hasHistory || week != null
+    val mark = rememberHistoryMark(container.playHistory)
+    val week by produceState<Week?>(null, mark) { value = withContext(Dispatchers.Default) { weekOf(container.playHistory) } }
+    val showWeek = mark.plays > 0 || week != null
 
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val wide = maxWidth >= WideWidth
@@ -366,6 +369,12 @@ private fun openFeedItem(item: HomeFeedItem, section: HomeFeedSection, onOpenDet
             onPlayAll(tracks, tracks.indexOfFirst { it.id == item.song.id }.coerceAtLeast(0))
         }
     }
+}
+
+@Composable
+private fun rememberHistoryMark(store: PlayHistoryStore): HistoryMark {
+    val mark by remember(store) { store.history.marks() }.collectAsStateWithLifecycle(remember(store) { historyMark(store.history.value) })
+    return mark
 }
 
 private fun weekOf(store: PlayHistoryStore): Week? {
