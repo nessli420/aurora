@@ -47,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.aurora.music.data.ServerType
 import com.aurora.music.data.SpotifyWebBackend
 import com.aurora.music.data.SpotifyWebProfile
 import com.aurora.music.data.remote.AppleMusicClient
@@ -55,22 +56,21 @@ import com.aurora.music.data.remote.SoundCloudWebSession
 import com.aurora.music.data.remote.YouTubeMusicClient
 import com.aurora.music.data.remote.YouTubeMusicLoginRecovery
 import com.aurora.music.data.remote.YouTubeMusicWebSession
+import com.aurora.music.desktop.web.BOT_CHECK_COOKIE
 import com.aurora.music.desktop.web.Chromium
+import com.aurora.music.desktop.web.FINISHED_LOGINS
 import com.aurora.music.desktop.web.SoundCloudWebWriter
 import com.aurora.music.desktop.web.SpotifyOperations
 import com.aurora.music.desktop.web.SpotifyPage
 import com.aurora.music.desktop.web.SpotifyWebPlayer
 import com.aurora.music.desktop.web.WebPage
+import com.aurora.music.desktop.web.cookieSites
 import com.aurora.music.viewmodel.AuthUiState
 import com.google.gson.JsonParser
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-
-private val GOOGLE_HOSTS = listOf("accounts.google.com", "google.com", "music.youtube.com", "www.youtube.com", "youtube.com")
-private val SOUNDCLOUD_HOSTS = listOf("soundcloud.com", "m.soundcloud.com", "secure.soundcloud.com", "api-auth.soundcloud.com")
-private val APPLE_HOSTS = listOf("music.apple.com", "authorize.music.apple.com", "idmsa.apple.com", "apple.com")
 
 // the window every embedded sign-in uses; chromium downloads on first use, so its progress shows here.
 // a plain swing dialog hosts the browser: compose's own windows keep reclaiming the keyboard from it
@@ -202,20 +202,28 @@ private fun ChromiumStatus(status: Chromium.Status) {
 }
 
 // opens a page once chromium is ready and closes it with the window; a shown browser only exists natively
-// once its window does, so it starts on its first address instead of being sent there before it's shown
+// once its window does, so it starts on its first address instead of being sent there before it's shown.
+// signIn: the sites whose old login has to go first, or the window would take that one again; null when nobody signs in
 @Composable
-private fun rememberPage(origins: Set<String>, prepare: suspend () -> Unit, start: String, onOpened: (WebPage) -> Unit = {}): WebPage? {
+private fun rememberPage(origins: Set<String>, signIn: List<String>?, start: String, onOpened: (WebPage) -> Unit = {}): WebPage? {
     var page by remember { mutableStateOf<WebPage?>(null) }
     LaunchedEffect(Unit) {
         val opened = runCatching {
             Chromium.client()
-            prepare()
+            if (signIn != null) Chromium.clearCookies(signIn + FINISHED_LOGINS, keep = setOf(BOT_CHECK_COOKIE))
             Chromium.open(start, hidden = false, origins = origins)
         }.onFailure { com.aurora.music.util.AppLog.w("WebSignIn", "sign-in page could not open", it) }.getOrNull() ?: return@LaunchedEffect
         onOpened(opened)
         page = opened
     }
-    DisposableEffect(Unit) { onDispose { page?.close() } }
+    DisposableEffect(Unit) {
+        onDispose {
+            page?.let {
+                it.close()
+                if (signIn != null) Chromium.forgetCookies(FINISHED_LOGINS)
+            }
+        }
+    }
     return page
 }
 
@@ -244,7 +252,7 @@ fun YouTubeMusicStep(state: AuthUiState, onConnect: (String) -> Unit, onGuest: (
 
 @Composable
 private fun YouTubeMusicBrowser(state: AuthUiState, onClose: () -> Unit, onConnect: (String) -> Unit) {
-    val page = rememberPage(setOf(YouTubeMusicClient.ORIGIN), prepare = { Chromium.clearCookies(GOOGLE_HOSTS) }, start = YouTubeMusicWebSession.LOGIN_URL)
+    val page = rememberPage(setOf(YouTubeMusicClient.ORIGIN), signIn = cookieSites(ServerType.YOUTUBE_MUSIC), start = YouTubeMusicWebSession.LOGIN_URL)
     val url by (page?.url ?: remember { kotlinx.coroutines.flow.MutableStateFlow("") }).collectAsState()
     val pageLoading by (page?.loading ?: remember { kotlinx.coroutines.flow.MutableStateFlow(true) }).collectAsState()
     val failed by (page?.failed ?: remember { kotlinx.coroutines.flow.MutableStateFlow(false) }).collectAsState()
@@ -353,7 +361,7 @@ private fun SpotifyLoginBrowser(state: AuthUiState, operations: SpotifyOperation
     var reading by remember { mutableStateOf(false) }
     val captured by rememberUpdatedState(onCaptured)
     // the profile comes from the signed-in page itself since the public api refuses web player tokens
-    val page = rememberPage(setOf(SpotifyWebPlayer.ORIGIN), prepare = { SpotifyWebPlayer.clearCookies() }, start = SpotifyWebPlayer.LOGIN_URL) { opened ->
+    val page = rememberPage(setOf(SpotifyWebPlayer.ORIGIN), signIn = cookieSites(ServerType.SPOTIFY), start = SpotifyWebPlayer.LOGIN_URL) { opened ->
         val spotify = SpotifyPage(opened, operations)
         var done = false
         spotify.onSignedIn = {
@@ -412,7 +420,7 @@ private fun GuestOption(enabled: Boolean, onClick: () -> Unit) {
 
 @Composable
 private fun SoundCloudBrowserWindow(state: AuthUiState, onClose: () -> Unit, onConnect: (String) -> Unit) {
-    val page = rememberPage(SoundCloudWebSession.ORIGINS.toSet(), prepare = { Chromium.clearCookies(SOUNDCLOUD_HOSTS) }, start = SoundCloudWebSession.LOGIN_URL)
+    val page = rememberPage(SoundCloudWebSession.ORIGINS.toSet(), signIn = cookieSites(ServerType.SOUNDCLOUD), start = SoundCloudWebSession.LOGIN_URL)
     val pageLoading by (page?.loading ?: remember { kotlinx.coroutines.flow.MutableStateFlow(true) }).collectAsState()
     val failed by (page?.failed ?: remember { kotlinx.coroutines.flow.MutableStateFlow(false) }).collectAsState()
     val connect by rememberUpdatedState(onConnect)
@@ -467,7 +475,7 @@ fun AppleMusicStep(state: AuthUiState, onConnect: (String) -> Unit, onGuest: () 
 
 @Composable
 private fun AppleMusicBrowserWindow(state: AuthUiState, onClose: () -> Unit, onConnect: (String) -> Unit) {
-    val page = rememberPage(setOf(AppleMusicClient.WEB), prepare = { Chromium.clearCookies(APPLE_HOSTS) }, start = AppleMusicWebSession.LOGIN_URL)
+    val page = rememberPage(setOf(AppleMusicClient.WEB), signIn = cookieSites(ServerType.APPLE_MUSIC), start = AppleMusicWebSession.LOGIN_URL)
     val pageLoading by (page?.loading ?: remember { kotlinx.coroutines.flow.MutableStateFlow(true) }).collectAsState()
     val failed by (page?.failed ?: remember { kotlinx.coroutines.flow.MutableStateFlow(false) }).collectAsState()
     val connect by rememberUpdatedState(onConnect)
@@ -500,7 +508,7 @@ private fun AppleMusicBrowserWindow(state: AuthUiState, onClose: () -> Unit, onC
 fun SoundCloudCaptchaWindow(writer: SoundCloudWebWriter) {
     val request by writer.captcha.collectAsState()
     val pending = request ?: return
-    val page = rememberPage(setOf(pending.origin), prepare = {}, start = "${pending.origin}/") { opened ->
+    val page = rememberPage(setOf(pending.origin), signIn = null, start = "${pending.origin}/") { opened ->
         opened.startScript = opened.bridgeScript(SoundCloudWebWriter.BRIDGE)
         opened.onMessage = { bridge, data -> if (bridge == SoundCloudWebWriter.BRIDGE && "\"captcha\"" in data) writer.captchaSolved(true) }
     }
@@ -513,7 +521,6 @@ fun SoundCloudCaptchaWindow(writer: SoundCloudWebWriter) {
     }
 }
 
-private val DISCORD_HOSTS = listOf("discord.com", "www.discord.com")
 private const val DISCORD_ORIGIN = "https://discord.com"
 
 // discord scrubs its token from the top window once the app loads, but a fresh iframe's storage still has it
@@ -523,7 +530,7 @@ private const val DISCORD_TOKEN_JS = "(function(){try{var i=document.createEleme
 /** Discord's own login page; the token it stores is read locally and its web session is cleared straight after. */
 @Composable
 fun DiscordLoginWindow(onClose: () -> Unit, onToken: (String) -> Unit) {
-    val page = rememberPage(setOf(DISCORD_ORIGIN), prepare = { Chromium.clearCookies(DISCORD_HOSTS) }, start = "$DISCORD_ORIGIN/login")
+    val page = rememberPage(setOf(DISCORD_ORIGIN), signIn = emptyList(), start = "$DISCORD_ORIGIN/login")
     val pageLoading by (page?.loading ?: remember { kotlinx.coroutines.flow.MutableStateFlow(true) }).collectAsState()
     val capture by rememberUpdatedState(onToken)
     var manual by remember { mutableStateOf("") }
@@ -535,7 +542,7 @@ fun DiscordLoginWindow(onClose: () -> Unit, onToken: (String) -> Unit) {
             val token = runCatching { JsonParser.parseString(view.eval(DISCORD_TOKEN_JS) ?: "null") }.getOrNull()
                 ?.takeIf { it.isJsonPrimitive }?.asString?.trim()?.takeIf { it.isNotBlank() } ?: continue
             runCatching { view.eval("(function(){ localStorage.clear(); sessionStorage.clear(); return true; })()") }
-            Chromium.clearCookies(DISCORD_HOSTS)
+            Chromium.clearCookies(FINISHED_LOGINS)
             capture(token)
             break
         }

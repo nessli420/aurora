@@ -531,17 +531,27 @@ class DesktopContainer(
     suspend fun forgetSavedSession(session: Session) {
         settingsStore.removeSavedSession(session)
         when (session.type) {
-            ServerType.YOUTUBE_MUSIC -> if (!session.isGuest) youtubeMusicCredentials.remove(session.token)
-            ServerType.SOUNDCLOUD -> { backends.forgetSoundCloud(session.token); if (!session.isGuest) soundcloudCredentials.remove(session.token) }
-            ServerType.APPLE_MUSIC -> if (!session.isGuest) appleMusicCredentials.remove(session.token)
+            ServerType.YOUTUBE_MUSIC -> if (!session.isGuest) { youtubeMusicCredentials.remove(session.token); forgetWebLogin(session.type) }
+            ServerType.SOUNDCLOUD -> {
+                backends.forgetSoundCloud(session.token)
+                if (!session.isGuest) { soundcloudCredentials.remove(session.token); forgetWebLogin(session.type) }
+            }
+            ServerType.APPLE_MUSIC -> if (!session.isGuest) { appleMusicCredentials.remove(session.token); forgetWebLogin(session.type) }
             ServerType.SPOTIFY -> if (session.salt == com.aurora.music.data.SpotifyWebBackend.WEB_PLAYER) {
                 spotifyCredentials.remove(session.token)
                 spotifyWeb.reset()
-                runCatching { com.aurora.music.desktop.web.SpotifyWebPlayer.clearCookies() }
+                forgetWebLogin(session.type)
             }
             else -> Unit
         }
         if (backend?.session?.accountKey() == session.accountKey() || sessions.lastSession?.accountKey() == session.accountKey()) signOut()
+    }
+
+    // the embedded browser stays signed in by itself. another account of the service still needs what the bot check knows it by
+    private suspend fun forgetWebLogin(type: ServerType) {
+        val others = settingsStore.savedSessions.first().any { it.type == type && !it.isGuest }
+        com.aurora.music.desktop.web.Chromium.forgetCookies(com.aurora.music.desktop.web.cookieSites(type),
+            keep = if (others) setOf(com.aurora.music.desktop.web.BOT_CHECK_COOKIE) else emptySet())
     }
 
     override fun close() {

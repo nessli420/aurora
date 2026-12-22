@@ -34,7 +34,6 @@ object SpotifyWebPlayer {
     const val ORIGIN = "https://open.spotify.com"
     const val LOGIN_URL = "https://accounts.spotify.com/login?continue=https%3A%2F%2Fopen.spotify.com%2F"
     internal const val BRIDGE = "AuroraSpotify"
-    val HOSTS = listOf("open.spotify.com", "accounts.spotify.com", "www.spotify.com", "spotify.com")
 
     // copies the headers the page sends with its own queries and runs aurora's with them; never reports tokens back
     internal val SCRIPT = """
@@ -184,9 +183,6 @@ object SpotifyWebPlayer {
     """.trimIndent()
 
     suspend fun sessionCookie(): String = Chromium.cookies(ORIGIN).firstOrNull { it.name == "sp_dc" }?.value.orEmpty()
-
-    // signing out of aurora also signs the embedded browser out of spotify
-    suspend fun clearCookies() = Chromium.clearCookies(HOSTS)
 }
 
 // operation hashes change only with a new web player build, so a page start rarely has to rescan

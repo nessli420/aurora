@@ -17,6 +17,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.swing.Swing
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -63,6 +66,8 @@ object Chromium {
     private val lock = Mutex()
     @Volatile private var client: CefClient? = null
     private val pages = ConcurrentHashMap<CefBrowser, WebPage>()
+    private val sweeping = Mutex()
+    private val cleanup = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     fun configure(root: File) {
         this.root = root
@@ -220,16 +225,36 @@ object Chromium {
             true
         }
         // the visitor is never called when there are no cookies
-        if (started) withTimeoutOrNull(1_500) { done.await() }
+        if (started) withTimeoutOrNull(COOKIE_WAIT_MS) { done.await() }
         return synchronized(found) { found.toList() }
     }
 
     suspend fun cookieHeader(url: String): String = cookies(url).joinToString("; ") { "${it.name}=${it.value}" }
 
-    suspend fun clearCookies(hosts: List<String>) {
-        client()
-        val manager = CefCookieManager.getGlobalManager()
-        hosts.forEach { host -> manager.deleteCookies("https://$host", "") }
+    suspend fun clearCookies(sites: Collection<String>, keep: Set<String> = emptySet()) {
+        sweeping.withLock {
+            client()
+            val manager = CefCookieManager.getGlobalManager()
+            val sweep = CookieSweep(sites, keep)
+            if (manager.visitAllCookies(sweep)) withTimeoutOrNull(COOKIE_WAIT_MS) { sweep.done.await() }
+            // answers when the deletions before it are on disk, so neither the next page nor the next start finds the old login
+            val stored = CompletableDeferred<Unit>()
+            if (manager.flushStore { stored.complete(Unit) }) withTimeoutOrNull(COOKIE_WAIT_MS) { stored.await() }
+        }
+    }
+
+    // for a window or an account that is already gone: nobody waits for it, except quitting
+    fun forgetCookies(sites: Collection<String>, keep: Set<String> = emptySet()) {
+        if (!installed) return
+        cleanup.launch {
+            try {
+                clearCookies(sites, keep)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppLog.w(TAG, "Cookies could not be cleared", e)
+            }
+        }
     }
 
     suspend fun setCookie(url: String, cookie: CefCookie) {
@@ -238,11 +263,14 @@ object Chromium {
     }
 
     fun shutdown() {
+        runBlocking { withTimeoutOrNull(CLEANUP_MS) { cleanup.coroutineContext.job.children.toList().joinAll() } }
         if (client == null) return
         runCatching { CefApp.getInstance().dispose() }
     }
 
     private const val TAG = "Chromium"
+    private const val COOKIE_WAIT_MS = 1_500L
+    private const val CLEANUP_MS = 4_000L
     private val wheelPixels = if (HostPlatform.isWindows) 100.0 else 53.0
 }
 
