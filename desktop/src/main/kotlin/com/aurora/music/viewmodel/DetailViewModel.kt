@@ -13,6 +13,7 @@ import com.aurora.music.data.suggestionsFor
 import com.aurora.music.data.withPage
 import com.aurora.music.model.Song
 import com.aurora.music.desktop.DesktopContainer
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.NonCancellable
@@ -157,9 +158,9 @@ class DetailViewModel(private val container: DesktopContainer) : ViewModel() {
         if (name.isBlank()) return
         viewModelScope.launch {
             if (!container.settingsStore.artistEnrichment.first()) return@launch
-            val info = container.artistInfoStore.get(name)
+            val info = withContext(Dispatchers.IO) { container.artistInfoStore.get(name) }
                 ?: runCatching { container.artistInfoClient.lookup(name) }.getOrNull()?.also {
-                    container.artistInfoStore.put(name, it)
+                    withContext(Dispatchers.IO) { container.artistInfoStore.put(name, it) }
                 }
             // only apply if this artist is still on screen
             if (info != null && info.found && _state.value.data?.info?.title == name) {
