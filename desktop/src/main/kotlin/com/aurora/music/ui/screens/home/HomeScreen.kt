@@ -63,8 +63,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -114,6 +116,9 @@ import com.aurora.music.util.accentFor
 import com.aurora.music.viewmodel.HomeUiState
 import kotlinx.coroutines.launch
 import com.aurora.music.ui.theme.themedCorner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import java.time.LocalTime
 
 internal const val HeroCount = 5
 private val FavouritesHeight = 204.dp
@@ -590,7 +595,19 @@ internal fun IconPill(icon: ImageVector, desc: String, onClick: () -> Unit) {
     ) { Icon(icon, desc, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp)) }
 }
 
-internal fun greeting(): String = appString(R.string.text_good_evening_47f6d5)
+internal fun greetingRes(hour: Int): Int = when (hour) {
+    in 5..11 -> R.string.greeting_morning
+    in 12..17 -> R.string.greeting_afternoon
+    else -> R.string.text_good_evening_47f6d5
+}
+
+@Composable
+internal fun greeting(): String {
+    var hour by remember { mutableIntStateOf(LocalTime.now().hour) }
+    // the page can stay open from one evening to the next morning
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { hour = LocalTime.now().hour }
+    return appString(greetingRes(hour))
+}
 
 // looks like the search page's field and opens it, where the cursor is already waiting; the home page itself
 // keeps no focus, so the keyboard shortcuts still work while it's shown

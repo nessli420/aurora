@@ -1,6 +1,7 @@
 package com.aurora.music.ui.home
 
 import androidx.compose.foundation.layout.PaddingValues
+import com.aurora.music.R
 import com.aurora.music.data.HomeData
 import com.aurora.music.data.HomeFeedChoice
 import com.aurora.music.data.HomeFeedItem
@@ -11,6 +12,7 @@ import com.aurora.music.data.ThemeMode
 import com.aurora.music.data.ThemeStyle
 import com.aurora.music.data.UiPrefs
 import com.aurora.music.ui.screens.home.HomeScreen
+import com.aurora.music.ui.screens.home.greetingRes
 import com.aurora.music.ui.testing.distinctColors
 import com.aurora.music.viewmodel.HomeUiState
 import org.junit.Assert.assertEquals
@@ -38,6 +40,11 @@ class HomeScreenTest {
                 assertEquals("layout $layout", listOf("search"), events)
             }
         }
+    }
+
+    @Test fun theGreetingFollowsTheTimeOfDay() {
+        val expected = mapOf(8 to R.string.greeting_morning, 13 to R.string.greeting_afternoon, 20 to R.string.text_good_evening_47f6d5, 2 to R.string.text_good_evening_47f6d5)
+        assertEquals(expected, expected.mapValues { greetingRes(it.key) })
     }
 
     private fun home(name: String, state: HomeUiState, prefs: UiPrefs = UiPrefs(), events: MutableList<String> = mutableListOf(), search: Boolean = false) =

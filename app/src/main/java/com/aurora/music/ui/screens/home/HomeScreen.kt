@@ -76,6 +76,9 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.aurora.music.ui.components.StatusBarScrim
 import com.aurora.music.ui.theme.Motion
 import com.aurora.music.ui.theme.pressClickable
@@ -83,6 +86,9 @@ import com.aurora.music.ui.theme.glassChip
 import com.aurora.music.ui.theme.glassEdge
 import com.aurora.music.ui.theme.glassShelf
 import com.kyant.backdrop.backdrops.layerBackdrop
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import java.time.LocalTime
 
 @Composable
 fun HomeScreen(
@@ -531,4 +537,16 @@ internal fun IconPill(icon: androidx.compose.ui.graphics.vector.ImageVector, des
     ) { Icon(icon, desc, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp)) }
 }
 
-internal fun greeting(): String = appString(R.string.text_good_evening_47f6d5)
+internal fun greetingRes(hour: Int): Int = when (hour) {
+    in 5..11 -> R.string.greeting_morning
+    in 12..17 -> R.string.greeting_afternoon
+    else -> R.string.text_good_evening_47f6d5
+}
+
+@Composable
+internal fun greeting(): String {
+    var hour by remember { mutableIntStateOf(LocalTime.now().hour) }
+    // the page can stay open from one evening to the next morning
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { hour = LocalTime.now().hour }
+    return appString(greetingRes(hour))
+}
