@@ -17,13 +17,20 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SkikoComposeUiTest
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.aurora.music.R
 import com.aurora.music.data.ThemeMode
 import com.aurora.music.data.UiPrefs
 import com.aurora.music.data.VisualizerPrefs
@@ -34,6 +41,7 @@ import com.aurora.music.desktop.DesktopContainer
 import com.aurora.music.desktop.platform.DesktopPaths
 import com.aurora.music.desktop.player.PlayerUiState
 import com.aurora.music.desktop.ui.LocalDesktopContainer
+import com.aurora.music.localization.appString
 import com.aurora.music.model.Song
 import com.aurora.music.playback.VisualizerController
 import com.aurora.music.ui.layout.LocalWindowLayout
@@ -65,6 +73,7 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.sin
 
+@OptIn(ExperimentalTestApi::class)
 class VisualizerRenderTest {
     @get:Rule val temp = TemporaryFolder()
 
@@ -283,6 +292,28 @@ class VisualizerRenderTest {
                 Thread.sleep(4)
             }
             assertTrue("drawn $drawn times in two seconds", drawn in 20..90)
+        }
+    }
+
+    private fun SkikoComposeUiTest.until(what: String, done: () -> Boolean) = eventually(what) {
+        mainClock.advanceTimeBy(48)
+        Thread.sleep(10)
+        done()
+    }
+
+    private fun SkikoComposeUiTest.shows(text: String) = onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+
+    @Test fun trackInfoCanBeSwitchedOff() = withContainer { container, _ ->
+        for (shown in listOf(true, false)) {
+            runBlocking { container.settingsStore.setVisualizer(VisualizerPrefs(showTrackInfo = shown)) }
+            runSkikoComposeUiTest(size = Size(840f, 600f)) {
+                mainClock.autoAdvance = false
+                setContent { Providers(container) { VisualizerScreen(PlayerUiState(current = song, isPlaying = true), onClose = {}) } }
+                val close = appString(R.string.text_close_bbfa77)
+                until("the title is ${if (shown) "missing" else "still there"}") {
+                    onAllNodesWithContentDescription(close).fetchSemanticsNodes().isNotEmpty() && shows(song.title) == shown && shows(song.artist) == shown
+                }
+            }
         }
     }
 }
