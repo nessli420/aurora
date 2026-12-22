@@ -23,6 +23,7 @@ import kotlinx.coroutines.sync.withLock
 import java.io.IOException
 import java.net.URLEncoder
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicReference
 
 class SoundCloudBackend(
     override val session: Session,
@@ -37,6 +38,8 @@ class SoundCloudBackend(
     private val items = ConcurrentHashMap<String, JsonObject>()
     private val songs = ConcurrentHashMap<String, Song>()
     private val listings = ListingCache(listingMs)
+    // the songs soundcloud lists as liked: its list when last read, with the changes it has taken since
+    private val listedLikes = AtomicReference<Set<String>>()
     private val covers = ConcurrentHashMap<String, String>()
     private val user get() = session.userId
 
@@ -139,6 +142,8 @@ class SoundCloudBackend(
         val liked = listing.upTo(count + pendingOf(TRACK_LIKE).size)
         val whole = listing.isWhole(liked)
         val ids = liked.mapTo(HashSet()) { it.id }
+        // an empty answer doesn't outdo a list that had songs
+        if (whole || count >= MAX_LISTED) listedLikes.updateAndGet { known -> if (ids.isEmpty() && known != null) known else ids }
         val waiting = waiting(TRACK_LIKE, ids, listing.started, whole)
         if (waiting.isEmpty()) return liked.take(count)
         // they stay in front even when a later page has them too, or that page would begin one song too far on
@@ -203,6 +208,7 @@ class SoundCloudBackend(
                 catch (e: SoundCloudRefusedException) { refused[key] = Refusal(like, e); continue }
                 takesChanges = true
                 pending.settle(user, key, like, like.copy(sentAt = System.currentTimeMillis()))
+                if (kind == TRACK_LIKE) listedLikes.updateAndGet { known -> known?.let { if (like.liked) it + id else it - id } }
                 listings.clear()
             }
             // a refusal is for good when soundcloud took another change, or when the item is gone and nothing else was refused
@@ -239,7 +245,13 @@ class SoundCloudBackend(
         val collections = async { library().filter { it.string("type").endsWith("-like") }.map { it.obj("playlist").string("id").ifBlank { it.obj("system_playlist").string("urn") } } }
         (tracks.await() + artists.await() + collections.await()).filter { it.isNotBlank() }.toSet()
     }
-    override suspend fun likedSongIds(ids: List<String>) = (guest?.ids(session.type) ?: allSongs().map { it.id }.toSet()).intersect(ids.toSet())
+    // asked for every list on screen, so it goes by the last read of the liked songs instead of reading them all again
+    override suspend fun likedSongIds(ids: List<String>): Set<String> {
+        guest?.let { return it.ids(session.type).intersect(ids.toSet()) }
+        val listed = listedLikes.get() ?: allSongs().mapTo(HashSet()) { it.id }
+        val waiting = pendingOf(TRACK_LIKE)
+        return ids.filterTo(HashSet()) { waiting[it]?.liked ?: (it in listed) }
+    }
 
     override val searchSources = listOf(SearchSourceChoice("soundcloud", "SoundCloud"))
 

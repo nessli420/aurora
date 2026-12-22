@@ -14,6 +14,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 
 class YouTubeMusicBackend(
     override val session: Session,
@@ -22,10 +24,15 @@ class YouTubeMusicBackend(
     private val localize: (Song) -> Song = { it },
     private val guestLikes: GuestLikes? = null,
     private val videoComments: (videoId: String, page: Any?) -> CommentPage? = { _, _ -> null },
+    pageMs: Long = 60_000,
 ) : MediaBackend {
     private val songs = ConcurrentHashMap<String, Song>()
     private val pageCache = ConcurrentHashMap<String, Pair<Long, SearchResults>>()
     private val pageLocks = Array(16) { Mutex() }
+    private val pageNs = pageMs * 1_000_000
+    private val changes = AtomicInteger()
+    // the songs youtube lists as liked, with the changes it has taken since
+    private val listedLikes = AtomicReference<Set<String>>()
     private val albumLookups = ConcurrentHashMap.newKeySet<String>()
     private val playbackTracker = YouTubeMusicPlaybackTracker(api, signatureTimestamp)
     private fun remember(result: SearchResults): SearchResults = result.also { it.songs.forEach { song -> songs[song.id] = song } }
@@ -49,11 +56,21 @@ class YouTubeMusicBackend(
     private suspend fun library(id: String): SearchResults = if (signedIn) pages(id) else SearchResults()
 
     private suspend fun pages(id: String): SearchResults = pageLocks[(id.hashCode() and Int.MAX_VALUE) % pageLocks.size].withLock {
-        pageCache[id]?.takeIf { System.nanoTime() - it.first < 60_000_000_000L }?.let { return@withLock it.second }
-        loadPages(id).also {
-            pageCache[id] = System.nanoTime() to it
-            pageCache.entries.removeIf { entry -> System.nanoTime() - entry.value.first >= 60_000_000_000L }
+        pageCache[id]?.takeIf { System.nanoTime() - it.first < pageNs }?.let { return@withLock it.second }
+        val before = changes.get()
+        loadPages(id).also { loaded ->
+            // a change made while it loaded may be missing from it
+            if (changes.get() != before) return@also
+            pageCache[id] = System.nanoTime() to loaded
+            pageCache.entries.removeIf { entry -> System.nanoTime() - entry.value.first >= pageNs }
+            // an empty answer doesn't outdo a list that had songs
+            if (id == LIKED) listedLikes.updateAndGet { known -> if (loaded.songs.isEmpty() && known != null) known else loaded.songs.mapTo(HashSet()) { it.id } }
         }
+    }
+
+    private fun changed() {
+        changes.incrementAndGet()
+        pageCache.clear()
     }
 
     private suspend fun loadPages(id: String): SearchResults {
@@ -88,7 +105,7 @@ class YouTubeMusicBackend(
     override suspend fun allSongs() = library("FEmusic_liked_videos").songs.distinctBy { it.id }
     override suspend fun librarySongs(limit: Int) = allSongs().take(limit)
     override suspend fun songsPage(offset: Int, count: Int) = allSongs().drop(offset).take(count)
-    override suspend fun starredSongs() = guest?.of(session.type)?.map { localize(it).copy(liked = true) } ?: library("VLLM").songs.distinctBy { it.id }.map { it.copy(liked = true) }
+    override suspend fun starredSongs() = guest?.of(session.type)?.map { localize(it).copy(liked = true) } ?: library(LIKED).songs.distinctBy { it.id }.map { it.copy(liked = true) }
     override suspend fun starredCount() = starredSongs().size
     override suspend fun starredIds(): Set<String> = guest?.ids(session.type) ?: coroutineScope {
         val tracks = async { starredSongs().map { it.id } }
@@ -96,7 +113,11 @@ class YouTubeMusicBackend(
         val artists = async { library("FEmusic_library_corpus_artists").artists.map { it.id } }
         (tracks.await() + albums.await() + artists.await()).toSet()
     }
-    override suspend fun likedSongIds(ids: List<String>) = starredSongs().map { it.id }.toSet().intersect(ids.toSet())
+    // asked for every list on screen, so it goes by the last read of the liked songs instead of reading them all again
+    override suspend fun likedSongIds(ids: List<String>): Set<String> {
+        val liked = guest?.ids(session.type) ?: listedLikes.get() ?: starredSongs().mapTo(HashSet()) { it.id }
+        return ids.filterTo(HashSet()) { it in liked }
+    }
     override suspend fun search(query: String): SearchResults = if (query.isBlank()) SearchResults() else
         remember(parse(api.request("search", json("query" to query.trim()))))
 
@@ -187,7 +208,7 @@ class YouTubeMusicBackend(
         val status = response.string("status")
         if (status.isNotBlank() && status != "STATUS_SUCCEEDED" && status != "SUCCESS")
             throw IOException("YouTube Music did not accept this change.")
-        pageCache.clear()
+        changed()
         return true
     }
 
@@ -210,11 +231,13 @@ class YouTubeMusicBackend(
         else -> rate(id, starred, false)
     }
     private suspend fun rate(id: String, starred: Boolean, playlist: Boolean) = mutation(
-        if (starred) "like/like" else "like/removelike", JsonObject().apply { add("target", json((if (playlist) "playlistId" else "videoId") to id)) })
+        if (starred) "like/like" else "like/removelike", JsonObject().apply { add("target", json((if (playlist) "playlistId" else "videoId") to id)) }).also { done ->
+        if (done && !playlist) listedLikes.updateAndGet { known -> known?.let { if (starred) it + id else it - id } }
+    }
 
     override suspend fun createPlaylist(name: String) = createPlaylistWithId(name) != null
     override suspend fun createPlaylistWithId(name: String): String? = if (!signedIn) null else api.request("playlist/create",
-        json("title" to name, "description" to "", "privacyStatus" to "PRIVATE")).string("playlistId").takeIf { it.isNotBlank() }?.also { pageCache.clear() }
+        json("title" to name, "description" to "", "privacyStatus" to "PRIVATE")).string("playlistId").takeIf { it.isNotBlank() }?.also { changed() }
     override suspend fun updatePlaylist(id: String, name: String?, comment: String?): Boolean {
         val actions = JsonArray().apply {
             name?.let { add(json("action" to "ACTION_SET_PLAYLIST_NAME", "playlistName" to it)) }
@@ -316,6 +339,7 @@ class YouTubeMusicBackend(
 
     companion object {
         private val VIDEO_ID = Regex("[A-Za-z0-9_-]{11}")
+        private const val LIKED = "VLLM"
 
         suspend fun account(api: YouTubeMusicTransport, profileId: String = ""): Triple<String, String, String> {
             val response = api.request("account/account_menu", JsonObject())

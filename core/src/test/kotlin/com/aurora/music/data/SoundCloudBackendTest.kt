@@ -314,6 +314,24 @@ class SoundCloudBackendTest {
         assertEquals(listOf("250") + (0 until 450).filter { it != 250 }.map { "$it" }, pages)
     }
 
+    @Test fun listsAreCheckedAgainstTheLikesLastRead() = runBlocking {
+        val asked = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val backend = SoundCloudBackend(session, object : SoundCloudTransport {
+            override suspend fun get(path: String): com.google.gson.JsonElement {
+                asked += path
+                return if ("track_likes" in path) likesPage(path, 450) else JsonParser.parseString("""{"collection":[]}""")
+            }
+            override suspend fun send(method: String, path: String, body: com.google.gson.JsonObject?, form: Map<String, String>?) = JsonParser.parseString("{}")
+        }, listingMs = 0)
+        assertEquals(450, backend.starredIds().size)
+        asked.clear()
+        assertEquals(setOf("3", "440"), backend.likedSongIds(listOf("3", "440", "900")))
+        backend.setStarred("900", true, "song")
+        backend.setStarred("3", false, "song")
+        assertEquals(setOf("440", "900"), backend.likedSongIds(listOf("3", "440", "900")))
+        assertEquals("nothing is read again", emptyList<String>(), asked)
+    }
+
     @Test fun theLikeCountIsTheListNotSoundCloudsDriftingCounter() = runBlocking {
         val backend = SoundCloudBackend(session, SoundCloudTransport { path ->
             when (path) {

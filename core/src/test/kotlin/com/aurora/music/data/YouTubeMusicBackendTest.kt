@@ -4,6 +4,9 @@ import com.aurora.music.data.remote.*
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
@@ -198,6 +201,43 @@ class YouTubeMusicBackendTest {
         assertEquals(2, requests[1].second.getAsJsonArray("actions").size())
         assertEquals("like/like", requests[2].first)
         assertEquals("abcdefghijk", requests[2].second.getAsJsonObject("target").get("videoId").asString)
+    }
+
+    @Test fun listsAreCheckedAgainstTheLikesLastRead() = runBlocking {
+        val asked = mutableListOf<String>()
+        var liked = track()
+        val backend = YouTubeMusicBackend(session, YouTubeMusicTransport { endpoint, body ->
+            asked += body.string("browseId").ifBlank { endpoint }
+            parsed(if (body.string("browseId") == "VLLM") """{"musicPlaylistShelfRenderer":{"contents":[$liked]}}""" else "{}")
+        }, pageMs = 0)
+        assertEquals(setOf("abcdefghijk"), backend.starredIds())
+        asked.clear()
+        val list = listOf("abcdefghijk", "zyxwvutsrqp")
+        assertEquals(setOf("abcdefghijk"), backend.likedSongIds(list))
+        backend.setStarred("zyxwvutsrqp", true, "song")
+        backend.setStarred("abcdefghijk", false, "song")
+        assertEquals(setOf("zyxwvutsrqp"), backend.likedSongIds(list))
+        assertEquals("nothing is read again", listOf("like/like", "like/removelike"), asked)
+        // an empty answer is no reason to put out every heart
+        liked = ""
+        backend.starredSongs()
+        assertEquals(setOf("zyxwvutsrqp"), backend.likedSongIds(list))
+    }
+
+    @Test fun aListReadWhileASongWasLikedIsNotKept() = runBlocking {
+        val gate = CompletableDeferred<Unit>()
+        var reads = 0
+        val backend = YouTubeMusicBackend(session, YouTubeMusicTransport { _, body ->
+            if (body.string("browseId") != "VLLM") return@YouTubeMusicTransport parsed("{}")
+            if (reads++ == 0) gate.await()
+            parsed("""{"musicPlaylistShelfRenderer":{"contents":[${if (reads == 1) track() else track() + "," + track("zyxwvutsrqp")}]}}""")
+        })
+        val old = async(start = CoroutineStart.UNDISPATCHED) { backend.starredSongs() }
+        backend.setStarred("zyxwvutsrqp", true, "song")
+        gate.complete(Unit)
+        assertEquals(1, old.await().size)
+        assertEquals(listOf("abcdefghijk", "zyxwvutsrqp"), backend.starredSongs().map { it.id })
+        assertEquals(setOf("zyxwvutsrqp"), backend.likedSongIds(listOf("zyxwvutsrqp")))
     }
 
     @Test fun expiredAccountReportsFailureWithoutCrashingScreenOrPretendingToSave() = runBlocking {
