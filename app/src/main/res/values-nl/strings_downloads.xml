@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="download_needs_wifi">Maak verbinding met wifi of zet ‘%1$s’ aan bij ‘%2$s’.</string>
     <string name="downloads_kept_listed">Nummers uit een gedownload album of een gedownloade afspeellijst zijn bewaard.</string>
     <string name="ai_dj_model_delete_message">Hiermee komt %1$s vrij. Je kunt dit altijd opnieuw downloaden.</string>
 </resources>

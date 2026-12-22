@@ -3,6 +3,7 @@ package com.aurora.music.data
 import com.aurora.music.model.Song
 import com.google.gson.Gson
 import com.google.gson.JsonParser
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -13,13 +14,16 @@ import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
 
 class DownloadRecoveryTest {
     @get:Rule val folder = TemporaryFolder()
@@ -39,12 +43,13 @@ class DownloadRecoveryTest {
             .body(given.body.toResponseBody(given.type?.toMediaType())).build()
     }.build()
 
-    private fun manager(dir: File, http: OkHttpClient,
+    private fun manager(dir: File, http: OkHttpClient, allowed: MutableStateFlow<Boolean?> = MutableStateFlow(true),
                         persist: (File, ByteArray) -> Unit = ::persistBackupFileAtomically) = DownloadManager(dir, { it }, { null },
         streamUrlProvider = { id, _, _ -> "${session.server}/stream/$id" },
         currentServerIdProvider = { session.server },
         playbackSourceProvider = { identity },
-        httpProvider = { http }, persist = persist)
+        copyCached = { _, file, _ -> file.writeBytes(audio) },
+        httpProvider = { http }, networkAllowed = { allowed }, persist = persist)
 
     private fun song(id: String, url: String = "https://music.example/stream/$id") = Song(id, "Song $id", "Artist", "Album", "", 100, streamUrl = url)
 
@@ -68,6 +73,70 @@ class DownloadRecoveryTest {
         waitFor { listOf(half.parentFile, older.parentFile, cover).none { it.exists() } }
         assertEquals(setOf("kept"), downloads.downloads.value.keys)
         assertEquals("audio", File(downloads.get("kept")!!.audioPath).readText())
+    }
+
+    @Test fun songsWaitForAConnectionTheyMayUseWhileCopiesGoOn() = runBlocking {
+        val allowed = MutableStateFlow<Boolean?>(null)
+        val downloads = manager(folder.newFolder(), server { _, _ -> Answer(audio) }, allowed)
+        val ids = (1..5).map { "s$it" }
+        assertTrue(downloads.downloadAll(ids.map { song(it) }))
+        assertTrue(downloads.downloadSong(song("cached", "aurora-cache://cached")))
+        downloads.await("cached", DownloadState.Done)
+        allowed.value = false
+        Thread.sleep(200)
+        assertTrue(calls.isEmpty())
+        assertEquals(setOf(DownloadState.Queued), ids.map { downloads.states.value[it] }.toSet())
+        allowed.value = true
+        withTimeout(10_000) { downloads.downloads.first { it.keys.containsAll(ids) } }
+        assertEquals(ids.size, calls.size)
+    }
+
+    @Test fun aSongOnTheDeviceIsCopiedWithoutAConnection() = runBlocking {
+        val held = MutableStateFlow<Boolean?>(false)
+        val downloads = DownloadManager(folder.newFolder(), { it }, { audio.inputStream() },
+            streamUrlProvider = { id, _, _ -> if (id == "local") "content://media/local" else "https://music.example/stream/$id" },
+            networkAllowed = { held })
+        val local = song("local", "content://media/local")
+        // a server's song with a match on the device is still fetched from the server
+        val matched = song("matched", "content://media/other")
+        assertFalse(downloads.needsNetwork(local))
+        assertTrue(downloads.needsNetwork(matched))
+        assertTrue(downloads.downloadAll(listOf(matched, local)))
+        downloads.await("local", DownloadState.Done)
+        assertArrayEquals(audio, File(downloads.get("local")!!.audioPath).readBytes())
+        assertEquals(DownloadState.Queued, downloads.states.value["matched"])
+    }
+
+    @Test fun leavingTheAllowedConnectionPausesASongInsteadOfFailingIt() = runBlocking {
+        val allowed = MutableStateFlow<Boolean?>(true)
+        val downloads = manager(folder.newFolder(), server { _, call ->
+            if (call == 1) { allowed.value = false; throw IOException("unexpected end of stream") }
+            Answer(audio)
+        }, allowed)
+        assertTrue(downloads.downloadSong(song("a")))
+        waitFor { calls.size == 1 }
+        downloads.await("a", DownloadState.Queued)
+        Thread.sleep(200)
+        assertEquals(1, calls.size)
+        allowed.value = true
+        downloads.await("a", DownloadState.Done)
+        assertEquals(2, calls.size)
+    }
+
+    @Test fun aConnectionLeftDuringTheLookupIsNotUsedForTheSong() = runBlocking {
+        val allowed = MutableStateFlow<Boolean?>(true)
+        val http = server { _, _ -> Answer(audio) }
+        val lookups = AtomicInteger()
+        val downloads = DownloadManager(folder.newFolder(), { it }, { null }, httpProvider = { http }, networkAllowed = { allowed },
+            downloadUrlResolverProvider = { { id, _, _ -> if (lookups.incrementAndGet() == 1) allowed.value = false; "https://music.example/stream/$id" } })
+        assertTrue(downloads.downloadSong(song("a")))
+        waitFor { lookups.get() == 1 }
+        downloads.await("a", DownloadState.Queued)
+        Thread.sleep(200)
+        assertTrue(calls.isEmpty())
+        allowed.value = true
+        downloads.await("a", DownloadState.Done)
+        assertEquals(listOf("a"), calls)
     }
 
     @Test fun anErrorPageIsNeverSavedAsASong() = runBlocking {

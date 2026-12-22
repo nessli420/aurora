@@ -272,6 +272,7 @@ class DesktopContainer(
     } ?: openDesktopUri(uri)
 
     private val savedSessions = settingsStore.savedSessions.stateIn(scope, SharingStarted.Eagerly, emptyList())
+    private val downloadsAllowed = settingsStore.offlineMode.map<Boolean, Boolean?> { !it }.stateIn(scope, SharingStarted.Eagerly, null)
 
     val downloadManager: DownloadManager = DownloadManager(
         paths.downloads, ::desktopFileUri, ::openDownloadSource,
@@ -285,6 +286,7 @@ class DesktopContainer(
         downloadUrlResolverProvider = { backend?.let { source -> { id, bitrate, lossless -> source.downloadUrl(id, bitrate, lossless) } } },
         automaticDownloadsAllowed = { source -> backend === source && playlistDownloadsAllowed() },
         copyCached = { uri, file, progress -> audioCache.copyTo(uri, file, progress) },
+        networkAllowed = { downloadsAllowed },
         formerAccount = { former, current -> com.aurora.music.data.formerAccount(savedSessions.value, former, current) },
     )
 

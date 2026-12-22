@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="download_needs_wifi">Połącz się z Wi-Fi lub włącz opcję „%1$s” w sekcji „%2$s”.</string>
     <string name="downloads_kept_listed">Utwory z pobranych albumów i playlist zostały zachowane.</string>
     <string name="ai_dj_model_delete_message">Zwolni to %1$s. W dowolnej chwili możesz pobrać to ponownie.</string>
 </resources>

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="download_needs_wifi">Collegati a una rete Wi-Fi o attiva “%1$s” in “%2$s”.</string>
     <string name="downloads_kept_listed">I brani presenti in un album o in una playlist scaricati sono stati conservati.</string>
     <string name="ai_dj_model_delete_message">In questo modo si liberano %1$s. Puoi ripetere il download in qualsiasi momento.</string>
 </resources>

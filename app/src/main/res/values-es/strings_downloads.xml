@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="download_needs_wifi">Conéctate a una red Wi-Fi o activa «%1$s» en «%2$s».</string>
     <string name="downloads_kept_listed">Se conservaron las canciones que están en un álbum o una lista descargados.</string>
     <string name="ai_dj_model_delete_message">Esto libera %1$s. Puedes repetir la descarga cuando quieras.</string>
 </resources>

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="download_needs_wifi">请连接 Wi-Fi，或在“%2$s”中开启“%1$s”。</string>
     <string name="downloads_kept_listed">已下载的专辑或播放列表中的歌曲已保留。</string>
     <string name="ai_dj_model_delete_message">这会释放 %1$s 空间。你可以随时重新下载。</string>
 </resources>

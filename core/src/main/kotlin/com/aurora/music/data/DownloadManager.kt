@@ -18,6 +18,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
@@ -134,12 +135,17 @@ class DownloadManager(
     private val downloadUrlResolverProvider: () -> (suspend (String, Int, Boolean) -> String)? = { null },
     private val automaticDownloadsAllowed: (MediaBackend) -> Boolean = { true },
     private val httpProvider: () -> Call.Factory = { AuroraHttp.base },
+    // downloads the listener asked for wait until this is true
+    private val networkAllowed: () -> StateFlow<Boolean?> = { ALWAYS_ALLOWED },
     private val formerAccount: (String?, String?) -> FormerAccount = { _, _ -> FormerAccount.ANOTHER },
     private val persist: (File, ByteArray) -> Unit = ::persistBackupFileAtomically,
 ) {
 
     private data class DownloadRequest(val serverId: String, val url: String, val bitrate: Int, val extension: Boolean, val cached: Boolean,
-        val resolveUrl: (suspend (String, Int, Boolean) -> String)?)
+        val overNetwork: Boolean, val resolveUrl: (suspend (String, Int, Boolean) -> String)?)
+    // HELD tries again as soon as the connection may be used
+    private enum class Attempt { ENDED, HELD }
+    private class HeldBack : CancellationException()
 
     private class PendingCollection(val owner: DownloadOwner, var collection: DownloadedCollection)
     internal class OfflineBatch(val key: OfflineBatchKey) {
@@ -147,12 +153,14 @@ class DownloadManager(
         var transfers = 0
         var hasPlaylistManifest = false
     }
-    private class PendingSong(val owner: DownloadOwner, val request: DownloadRequest, var source: MediaBackend?) {
+    private class PendingSong(val owner: DownloadOwner, val song: Song, val request: DownloadRequest, var source: MediaBackend?) {
         val requestedBy = mutableSetOf<String?>() // null is an individual track request
         val batches = mutableSetOf<OfflineBatch>()
         lateinit var job: Job
         var call: Call? = null
         var liked = false
+        // the listener's own requests are kept until they are done, a refresh brings the automatic ones back
+        val byHand get() = source == null || batches.isNotEmpty()
         val wanted get() = requestedBy.isNotEmpty() || batches.isNotEmpty()
     }
 
@@ -561,20 +569,18 @@ class DownloadManager(
             // Audiobookshelf serves the original file and does not transcode downloads.
             val bitrate = if (extension || cached || song.spokenPart != null) 0 else downloadBitrateProvider()
             val streamUrl = source?.let { it::streamUrl } ?: streamUrlProvider
+            val link = if (extension || cached) song.streamUrl else streamUrl(song.id, bitrate, bitrate == 0)
             DownloadRequest(
                 if (extension) "extension://${URI(song.streamUrl).host}" else serverId,
-                if (extension || cached) song.streamUrl else streamUrl(song.id, bitrate, bitrate == 0)?.takeIf { it.isNotBlank() } ?: song.streamUrl,
-                bitrate, extension, cached,
+                link?.takeIf { it.isNotBlank() } ?: song.streamUrl,
+                bitrate, extension, cached, isRemote(link),
                 if (extension || cached) null else source?.let { it::downloadUrl } ?: downloadUrlResolverProvider(),
             )
         }.getOrElse { setState(song.id, DownloadState.Failed); return false }
-        val pending = PendingSong(owner, request, source).apply { claim(collectionId, batch, song.liked) }
+        val pending = PendingSong(owner, song.copy(playbackSource = identity), request, source).apply { claim(collectionId, batch, song.liked) }
         pendingSongs[song.id] = pending
         setState(song.id, DownloadState.Queued)
-        pending.job = scope.launch {
-            leftoversGone.join()
-            downloadGate.withPermit { doDownload(song.copy(playbackSource = identity), pending) }
-        }
+        pending.job = scope.launch { transfer(pending) }
         return true
     }
 
@@ -656,17 +662,47 @@ class DownloadManager(
         pending.batches.forEach { batch -> batch.transfers--; finishBatchIfIdle(batch) }
     }
 
-    private suspend fun doDownload(song: Song, pending: PendingSong) {
+    // copies from the device, the cache or an extension take no connection
+    private fun isRemote(link: String?): Boolean =
+        link == null || listOf("file:", "content:", "aurora-cache:", "aurora-extension:").none { link.startsWith(it) }
+
+    fun needsNetwork(song: Song): Boolean = _downloads.value[song.id]?.hasAudioFile() != true &&
+        isRemote(if (copiedSource(song)) song.streamUrl else runCatching { streamUrlProvider(song.id, 0, true) }.getOrNull())
+
+    // Network, account or power settings may have changed while waiting for a transfer slot.
+    private fun mayTransfer(pending: PendingSong): Boolean {
+        val source = pending.source
+        return if (source != null && !pending.byHand) automaticDownloadsAllowed(source)
+            else !pending.request.overNetwork || networkAllowed().value == true
+    }
+
+    // an automatic download comes back with the next refresh, the listener's own wait for the connection
+    private fun holdBack(pending: PendingSong): Attempt {
+        val id = pending.song.id
+        if (pending.byHand) {
+            setState(id, DownloadState.Queued)
+            return Attempt.HELD
+        }
+        finishSongRequest(id, pending)
+        _states.update { it - id }
+        return Attempt.ENDED
+    }
+
+    private suspend fun transfer(pending: PendingSong) {
+        leftoversGone.join()
+        do {
+            // waiting outside the gate leaves the slots to copies that need no connection
+            if (pending.request.overNetwork && synchronized(this) { pending.byHand }) networkAllowed().first { it == true }
+            val result = downloadGate.withPermit { doDownload(pending) }
+        } while (result == Attempt.HELD)
+    }
+
+    private suspend fun doDownload(pending: PendingSong): Attempt {
+        val song = pending.song
         val request = pending.request
         synchronized(this) {
-            if (pendingSongs[song.id] !== pending) return
-            // Network, account or power settings may have changed while waiting for a transfer slot.
-            val source = pending.source
-            if (source != null && pending.batches.isEmpty() && !automaticDownloadsAllowed(source)) {
-                finishSongRequest(song.id, pending)
-                _states.update { it - song.id }
-                return
-            }
+            if (pendingSongs[song.id] !== pending) return Attempt.ENDED
+            if (!mayTransfer(pending)) return holdBack(pending)
             setState(song.id, DownloadState.Downloading(0f))
         }
         val stem = fileStem(request.serverId, song.id)
@@ -682,6 +718,7 @@ class DownloadManager(
             val calls = object : Call.Factory {
                 override fun newCall(request: Request): Call = synchronized(this@DownloadManager) {
                     if (pendingSongs[song.id] !== pending) throw CancellationException()
+                    if (!mayTransfer(pending)) throw HeldBack()
                     http.newCall(request).also { pending.call = it }
                 }
             }
@@ -725,7 +762,7 @@ class DownloadManager(
                 year = song.year,
             )
             synchronized(this) {
-                if (pendingSongs[song.id] !== pending) return
+                if (pendingSongs[song.id] !== pending) return Attempt.ENDED
                 val saved = stillRequested(song.id, pending)
                 if (!saved) {
                     _states.update { it - song.id }
@@ -741,14 +778,19 @@ class DownloadManager(
                 // a long list shares its writes
                 if (saved) indexWriter.request(if (pendingSongs.isEmpty()) 0 else INDEX_DELAY_MS)
             }
+            return Attempt.ENDED
         } catch (e: Exception) {
             synchronized(this) {
-                if (pendingSongs[song.id] !== pending) return
+                if (pendingSongs[song.id] !== pending) return Attempt.ENDED
                 com.aurora.music.util.AppLog.w("Downloads", "download failed: ${e.message}")
                 if (!stillRequested(song.id, pending)) _states.update { it - song.id }
-                else setState(song.id, DownloadState.Failed)
+                else {
+                    if (e is HeldBack || !mayTransfer(pending)) return holdBack(pending)
+                    setState(song.id, DownloadState.Failed)
+                }
                 finishSongRequest(song.id, pending)
             }
+            return Attempt.ENDED
         } finally {
             staging?.deleteRecursively()
         }
@@ -863,5 +905,6 @@ class DownloadManager(
         const val COVER = "cover_"
         const val COVER_PART = ".part"
         const val INDEX_DELAY_MS = 10_000L
+        val ALWAYS_ALLOWED: StateFlow<Boolean?> = MutableStateFlow(true)
     }
 }

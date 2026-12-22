@@ -455,14 +455,9 @@ private fun Shell(
         unsupportedAccount?.let { confirm("${it.typeLabel.localizedMediaType()}: ${appString(R.string.text_not_supported_on_this_device_a07536)}") }
     }
 
+    val downloadsHeld: () -> String? = { if (offlineMode) appString(R.string.playlist_offline_network) else null }
     val onDownload: (Song) -> Unit = {
-        val already = repository.isDownloaded(it.id)
-        val started = container.downloadManager.downloadSong(it)
-        confirm(when {
-            already -> appString(R.string.text_already_downloaded_8acc8a)
-            !started -> appString(R.string.download_start_failed)
-            else -> appString(R.string.text_downloading_7f12a1, it.title)
-        })
+        confirm(com.aurora.music.ui.offline.downloadSong(repository, container.downloadManager, it, downloadsHeld))
     }
     val onRemoveDownload: (String) -> Unit = {
         if (repository.removeDownload(it)) confirm(appString(R.string.text_removed_download_8ad8f9))
@@ -847,7 +842,7 @@ private fun Shell(
                     detailState.data?.let { data ->
                         scope.launch {
                             confirm(downloadDetail(repository, container.downloadManager,
-                                kind, id, data, account) { !offlineMode })
+                                kind, id, data, account, downloadsHeld))
                         }
                     }
                 },
@@ -1219,7 +1214,7 @@ private fun Shell(
                                 .padding(start = gutter, end = gutter, top = 8.dp, bottom = if (dockVisible) 0.dp else 12.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            if (activeDownloads > 0) {
+                            if (activeDownloads > 0 && !offlineMode) {
                                 DownloadProgressBanner(count = activeDownloads)
                                 Spacer(Modifier.height(8.dp))
                             }

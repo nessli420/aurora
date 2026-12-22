@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="download_needs_wifi">Hubungkan ke Wi-Fi, atau aktifkan “%1$s” di “%2$s”.</string>
     <string name="downloads_kept_listed">Lagu yang ada di album atau playlist yang diunduh tetap disimpan.</string>
     <string name="ai_dj_model_delete_message">Ini mengosongkan %1$s. Kamu bisa mengunduhnya lagi kapan saja.</string>
 </resources>

@@ -172,6 +172,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
         copyCached = audioCache::copyTo,
         downloadUrlResolverProvider = { backend?.let { source -> { id, bitrate, lossless -> source.downloadUrl(id, bitrate, lossless) } } },
         automaticDownloadsAllowed = { source -> backend === source && playlistDownloadsAllowed() },
+        networkAllowed = { playlistNetworkAllowed },
         formerAccount = { former, current -> formerAccount(savedSessions.value, former, current) },
     )
 

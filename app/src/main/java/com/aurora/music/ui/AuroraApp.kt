@@ -284,6 +284,9 @@ fun AuroraApp() {
             states.values.count { it is com.aurora.music.data.DownloadState.Queued || it is com.aurora.music.data.DownloadState.Downloading }
         }.distinctUntilChanged()
     }.collectAsStateWithLifecycle(initialValue = 0)
+    val downloadsAllowed by container.playlistNetworkAllowed.collectAsStateWithLifecycle()
+    // songs that wait for the right connection don't keep the banner up
+    val showDownloads = activeDownloads > 0 && downloadsAllowed == true
 
     val snackbarHostState = remember { SnackbarHostState() }
     val queueUndo by playerVM.queueUndo.collectAsStateWithLifecycle()
@@ -355,14 +358,15 @@ fun AuroraApp() {
         }
     } }
 
+    val downloadsHeld: () -> String? = {
+        when {
+            container.playlistNetworkAllowed.value == true -> null
+            container.offline.value || container.noNetwork.value -> appString(R.string.playlist_offline_network)
+            else -> appString(R.string.download_needs_wifi, appString(R.string.storage_mobile_data), appString(R.string.text_downloads_storage_f7c580))
+        }
+    }
     val onDownload: (com.aurora.music.model.Song) -> Unit = {
-        val already = container.repository.isDownloaded(it.id)
-        val started = container.downloadManager.downloadSong(it)
-        confirm(when {
-            already -> appString(R.string.text_already_downloaded_8acc8a)
-            !started -> appString(R.string.download_start_failed)
-            else -> appString(R.string.text_downloading_7f12a1, (it.title))
-        })
+        confirm(com.aurora.music.ui.offline.downloadSong(container.repository, container.downloadManager, it, downloadsHeld))
     }
     val onRemoveDownload: (String) -> Unit = {
         if (container.repository.removeDownload(it)) confirm(appString(R.string.text_removed_download_8ad8f9))
@@ -834,7 +838,7 @@ fun AuroraApp() {
                     detailState.data?.let { data ->
                         scope.launch {
                             confirm(downloadDetail(container.repository, container.downloadManager,
-                                kind, id, data, account) { container.playlistNetworkAllowed.value == true })
+                                kind, id, data, account, downloadsHeld))
                         }
                     }
                 },
@@ -1261,7 +1265,7 @@ fun AuroraApp() {
                 bottomBar = {
                     val barStyle = if (rail) com.aurora.music.data.BarStyle.CLASSIC else com.aurora.music.ui.components.activeBarStyle()
                     val chromeNotices: @Composable () -> Unit = {
-                        if (activeDownloads > 0) {
+                        if (showDownloads) {
                             DownloadProgressBanner(count = activeDownloads)
                             Spacer(Modifier.height(8.dp))
                         }
@@ -1309,7 +1313,7 @@ fun AuroraApp() {
                             onToggleLike = { playerVM.toggleLikeCurrent() },
                             onNext = { playerVM.next() },
                             onNavigate = { navigateTopLevel(it) }, onMore = { showNavMore = true }, onLongPress = ::onNavLongPress,
-                            notices = chromeNotices.takeIf { activeDownloads > 0 || offlineMode }, navMenu = homeFeedDropdown,
+                            notices = chromeNotices.takeIf { showDownloads || offlineMode }, navMenu = homeFeedDropdown,
                         )
                     } else if (showChrome) {
                         Box(Modifier.fillMaxWidth().then(if (rail) Modifier else Modifier.chromeScrim()), contentAlignment = Alignment.Center) {
