@@ -162,7 +162,8 @@ internal class FfmpegInput(source: String, http: HttpOptions, val interrupt: Ato
             ?: pictures.firstOrNull()
             ?: return null
         val packet = front.attached_pic()
-        return ByteArray(packet.size()).also { packet.data().get(it) }
+        // far beyond any real cover, and copying one could take all memory
+        return if (packet.size() > 32 shl 20) null else ByteArray(packet.size()).also { packet.data().get(it) }
     }
 
     // the last block of icy metadata a radio stream sent, which carries the song it is playing; only on the reading thread,

@@ -244,8 +244,10 @@ class FolderLibrary(
         val modified = attributes.lastModifiedTime().toMillis()
         if (previous != null && previous.size == size && previous.modifiedMs == modified &&
             (previous.cover.isEmpty() || previous.cover in present)) return previous.copy(path = file.path)
-        val result = try { interruptibleProbe(file) } catch (e: Exception) {
-            if (closed) throw CancellationException("Library closed")
+        val result = try { interruptibleProbe(file) } catch (e: Throwable) {
+            if (closed || e is CancellationException) throw CancellationException("Library closed")
+            // one file that needs more memory than there is must not cost the others
+            if (e !is Exception && e !is OutOfMemoryError) throw e
             AppLog.w(TAG, "Skipping ${file.path}", e)
             return previous?.takeIf { !file.isFile } // the drive went away meanwhile
         }

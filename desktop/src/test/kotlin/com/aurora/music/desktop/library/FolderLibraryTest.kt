@@ -350,6 +350,22 @@ class FolderLibraryTest {
         assertEquals(4, probes.get())
     }
 
+    @Test fun aFileThatNeedsMoreMemoryThanThereIsDoesNotCostTheOthers() = runBlocking {
+        val library = FolderLibrary(index, folders = { listOf(music.path) }, fileUri = ::desktopFileUri, scope = scope, probe = { file, interrupt ->
+            if (file.extension == "wav") throw OutOfMemoryError("picture") else FfmpegDecoder.probe(file, interrupt)
+        })
+        library.ensureLoaded()
+        assertEquals(setOf("First", "Second", "Gapless ü 音"), library.songs.map { it.title }.toSet())
+    }
+
+    @Test fun aSongWithAnAbsurdlyBigPictureIsListedWithoutIt() = runBlocking {
+        val big = temp.newFolder("Big")
+        File(big, "big.mp3").writeBytes(taggedMp3(TestAssets.file("gapless.mp3").readBytes(), ByteArray(33 shl 20) { 1 }))
+        val library = library(big)
+        library.ensureLoaded()
+        assertEquals("Gapless ü 音" to "", library.songs.single().let { it.title to it.artworkUrl })
+    }
+
     // a network drive that is switched off can take very long to answer
     @Test fun theCallersThreadNeverWaitsForAFolder() = runBlocking {
         val asked = CopyOnWriteArraySet<String>()
