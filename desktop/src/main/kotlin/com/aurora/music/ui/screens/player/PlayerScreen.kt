@@ -182,6 +182,7 @@ import com.aurora.music.ui.theme.themedCorner
 import com.aurora.music.ui.theme.glassPlayerColorScheme
 import com.aurora.music.ui.theme.playerColorScheme
 import com.aurora.music.ui.theme.styleColorScheme
+import com.aurora.music.util.speedText
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
@@ -634,7 +635,7 @@ fun PlayerScreen(
                 Row(Modifier.weight(1f, fill = false), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (ui.playerShowUtilities) {
                         BottomUtil(
-                            Icons.Filled.Speed, appString(R.string.text_speed_x_72da98, ("%.1f".format(state.speed))), onOpenSpeedPitch,
+                            Icons.Filled.Speed, appString(R.string.text_speed_x_72da98, speedText(state.speed)), onOpenSpeedPitch,
                             active = kotlin.math.abs(state.speed - 1f) > 0.001f, modifier = Modifier.weight(1f, fill = false),
                         )
                         BottomUtil(Icons.Filled.Bedtime, appString(R.string.text_sleep_timer_e90613), onOpenSleep,

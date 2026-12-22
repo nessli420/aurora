@@ -182,6 +182,7 @@ import com.aurora.music.ui.theme.auroraBackdrop
 import com.aurora.music.ui.theme.auroraPanel
 import com.aurora.music.ui.theme.liquidGlass
 import com.aurora.music.ui.theme.glassChip
+import com.aurora.music.util.speedText
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.aurora.music.viewmodel.PlayerUiState
 import com.aurora.music.viewmodel.RepeatMode
@@ -830,7 +831,7 @@ fun PlayerScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     BottomUtil(
-                        Icons.Filled.Speed, appString(R.string.text_speed_x_72da98, ("%.1f".format(state.speed))), onOpenSpeedPitch,
+                        Icons.Filled.Speed, appString(R.string.text_speed_x_72da98, speedText(state.speed)), onOpenSpeedPitch,
                         active = speedActive(state),
                     )
                     if (ownPanes) {

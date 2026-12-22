@@ -64,6 +64,7 @@ import com.aurora.music.ui.screens.home.spotSurface
 import com.aurora.music.ui.theme.LocalUiPrefs
 import com.aurora.music.ui.theme.Motion
 import com.aurora.music.ui.theme.pressClickable
+import com.aurora.music.util.speedText
 
 private val Gap = 10.dp
 private val RowHeight = 46.dp
@@ -183,7 +184,7 @@ private fun ColumnScope.Deck(p: PlayerParts, tint: State<Color>, tools: Boolean)
         }
     } else Spacer(Modifier.weight(1f))
     if (tools) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        ConsoleCell(Icons.Filled.Speed, appString(R.string.text_speed_x_72da98, "%.1f".format(state.speed)), speedActive(state), p.onOpenSpeedPitch)
+        ConsoleCell(Icons.Filled.Speed, appString(R.string.text_speed_x_72da98, speedText(state.speed)), speedActive(state), p.onOpenSpeedPitch)
         ConsoleCell(Icons.Filled.Bedtime, appString(R.string.text_sleep_timer_e90613), state.sleepTimerMinutes > 0 || state.sleepEndOfTrack, p.onOpenSleep)
         ConsoleCell(Icons.Filled.GraphicEq, appString(R.string.text_visualizer_7177c7), false, p.onOpenVisualizer)
         ConsoleCell(Icons.Filled.Speaker, appString(R.string.text_output_4bed33), false, p.onOpenOutput)
