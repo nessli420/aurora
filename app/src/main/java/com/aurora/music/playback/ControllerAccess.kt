@@ -41,6 +41,7 @@ internal class ControllerAccess(private val context: Context) {
                 "1ca8dcc0bed3cbd872d2cb791200c0292ca9975768a82d676b8b424fb65b5295"),
             "com.google.android.wearable.app" to listOf("85cd5973541be6f477d847a0bcc6aa2527684b819cd5968529664cb07157b6fe"),
             "com.google.android.googlequicksearchbox" to listOf("f0fd6c5b410f25cb25c3b53346c8972fae30f8ee7411df910480ad6b2d60db83"),
+            "com.google.android.carassistant" to listOf("74b6fbf710e8d90d44d340125889b42306a62c4379d0e5a66220e3a68abf90e2"),
         )
 
         fun allowed(uid: Int, ownUid: Int, sdk: Int, packages: List<String>, permitted: (String) -> Boolean,
