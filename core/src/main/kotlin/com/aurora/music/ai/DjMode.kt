@@ -181,6 +181,8 @@ class DjMode(
     private suspend fun runSteer(text: String, queue: Queue): Boolean {
         val next = engine.interpret(text, _state.value.intent ?: DjIntent())
         val songs = engine.pick(next.intent, BATCH, session.placed.toSet(), queue.current)
+            // in a small library everything may have had its turn already
+            .ifEmpty { engine.pick(next.intent, BATCH, session.latest.take(BATCH).toSet(), queue.current) }
         session.mark(songs)
         songs.forEach { placed[it.id] = it }
         _state.update { it.copy(intent = next.intent, prompt = text.trim()) }
@@ -242,19 +244,23 @@ class DjMode(
         if (upcoming.size > 2 || job?.isActive == true || current.isDjSpeech()) return
         val last = upcoming.lastOrNull { !it.isDjSpeech() } ?: current
         work {
-            val songs = s.intent?.let { intent ->
+            val steered = s.intent?.let { intent ->
                 val steady = intent.copy(energyStart = intent.energyEnd)
                 val picked = engine.pick(steady, BATCH, session.placed + upcoming.map { it.id }, last).also(session::mark)
                 picked.forEach { placed[it.id] = it }
                 val line = if (picked.isEmpty() || s.prompt.isBlank()) null else speak(DjMoment.More(s.prompt, engine.memory.nextTurn()), patience = BACKGROUND_MS)
                 listOfNotNull(line) + picked
-            } ?: engine.nextSet(session, last)?.let { set ->
-                remember(set)
-                val stats = if (voice == null) null else engine.stats()
-                val fact = engine.memory.nextFact(stats)
-                val line = speak(DjMoment.NextSet(set, stats.takeIf { fact != null }, fact, engine.memory.nextTurn()), set, BACKGROUND_MS)
-                listOfNotNull(line) + set.songs
             }.orEmpty()
+            // a request that has used up its tracks goes on with the dj's own sets
+            val songs = steered.ifEmpty {
+                engine.nextSet(session, last)?.let { set ->
+                    remember(set)
+                    val stats = if (voice == null) null else engine.stats()
+                    val fact = engine.memory.nextFact(stats)
+                    val line = speak(DjMoment.NextSet(set, stats.takeIf { fact != null }, fact, engine.memory.nextTurn()), set, BACKGROUND_MS)
+                    listOfNotNull(line) + set.songs
+                }.orEmpty()
+            }
             if (songs.isNotEmpty() && _state.value.active) queue.append(songs)
             // no network right now shouldn't leave the queue to run out, there may be no track change to try again on
             if (songs.isEmpty()) {

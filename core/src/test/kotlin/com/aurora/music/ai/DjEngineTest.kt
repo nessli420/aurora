@@ -177,6 +177,47 @@ class DjEngineTest {
         assertEquals(new.id, dj.pick(DjIntent(familiarity = DjFamiliarity.DISCOVER), 1).single().id)
     }
 
+    @Test fun aSmallLibraryComesRoundAgain() = runBlocking {
+        val dj = engineFor { Source(library.take(12)) }
+        val session = dj.newSession(Random(1))
+        var last = emptyList<Song>()
+        repeat(8) { round ->
+            val set = dj.nextSet(session, last.lastOrNull(), random = Random(round))
+            assertTrue("set $round", set != null)
+            assertTrue("what just played stays away", set!!.songs.none { it in last.takeLast(3) })
+            last = set.songs
+        }
+    }
+
+    @Test fun aSmallLibraryHeardThisMorningCanStillStartTheDj() = runBlocking {
+        val now = System.currentTimeMillis()
+        val small = library.take(12)
+        small.forEachIndexed { i, s -> history.record(s, now - (3 * 60 - i * 10) * 60_000L) }
+        val set = engineFor { Source(small) }.nextSet(DjSession(), null)!!
+        assertTrue(set.songs.none { it in small.takeLast(3) })
+    }
+
+    @Test fun aSteeredDjGoesOnWhenItsSongsRunOut() = runBlocking {
+        val dj = DjMode(engineFor { Source(library.take(12)) }, CoroutineScope(SupervisorJob() + Dispatchers.Default))
+        val queue = FakeQueue()
+        started(dj, queue)
+        for (wish in listOf("rock", "ambient")) {
+            val before = queue.index
+            dj.steer(wish, queue)
+            dj.settle()
+            assertFalse(wish, dj.state.value.failed)
+            assertEquals(before + 1, queue.index)
+            repeat(4) {
+                queue.index = queue.items.size - 1
+                dj.onQueueChanged(queue)
+                dj.settle()
+                assertFalse("$wish $it", dj.state.value.failed)
+                assertTrue(queue.upcoming.size >= 4)
+            }
+        }
+        dj.stop()
+    }
+
     @Test fun djModeStartsRefillsSwitchesAndSteers() = runBlocking {
         val dj = DjMode(engine, CoroutineScope(SupervisorJob() + Dispatchers.Default))
         val queue = FakeQueue()
@@ -252,7 +293,8 @@ class DjEngineTest {
     }
 
     @Test fun aFailedRefillTriesAgainWithoutATrackChange() = runBlocking {
-        val dj = DjMode(engine, CoroutineScope(SupervisorJob() + Dispatchers.Default), retryMs = 30)
+        // too few songs for a second set
+        val dj = DjMode(engineFor { Source(library.take(4)) }, CoroutineScope(SupervisorJob() + Dispatchers.Default), retryMs = 30)
         val queue = FakeQueue()
         started(dj, queue)
         var tries = 0

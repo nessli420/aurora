@@ -41,6 +41,7 @@ class DjEngine(
     private companion object {
         val FLOW = DjIntent(energyStart = 0, energyEnd = 10)
         const val MIN_SET = 4
+        const val LATEST = 10
         const val LIBRARY_TTL_MS = 6 * 3_600_000L
         const val LIBRARY_RETRY_MS = 15 * 60_000L
         val NOT_GENRES = setOf("unknown", "other", "misc", "none")
@@ -198,7 +199,8 @@ class DjEngine(
     suspend fun nextSet(session: DjSession, after: Song?, count: Int = DjMode.BATCH, random: Random = Random.Default, budgetMs: Long? = null): DjSet? = withContext(Dispatchers.Default) {
         val loadedVectors = async { quietly(10_000, emptyMap<String, FloatArray>()) { vectors() } }
         val cached = library()
-        val taste = DjTaste(history.snapshot(), System.currentTimeMillis())
+        val events = history.snapshot()
+        val taste = DjTaste(events, System.currentTimeMillis())
         lastStats = System.currentTimeMillis() to taste.stats
         val liked = likedNow()
         val likesLoading = liked.isEmpty() && likedJob?.isActive == true
@@ -215,8 +217,8 @@ class DjEngine(
         fun artistsToTry(top: Int) = taste.artists.take(top).withIndex()
             .filter { (_, name) -> name !in session.artists && !memory.artistResting(name) }.associate { (i, name) -> name to top - i }
         fun unheard(s: Song) = s.id !in taste.plays && djTrackKey(s.artist, s.title) !in heard
-        fun build(segment: DjSegment, artist: String?, songs: List<Song>, rest: Boolean = true): DjSet? {
-            val fresh = songs.filterNot { it.id in skip || session.heard(it) || repository.isHidden(it) }
+        fun build(segment: DjSegment, artist: String?, songs: List<Song>, rest: Boolean = true, again: Set<String>? = null): DjSet? {
+            val fresh = songs.filterNot { (if (again == null) it.id in skip || session.heard(it) else it.id in again) || repository.isHidden(it) }
             val usable = if (rest) memory.freshFirst(fresh) else fresh
             val picked = DjPicker.pick(FLOW, usable.take(want).map(::candidate), count, previous = after?.let(::candidate), random = random, flow = true)
             if (picked.size < minOf(MIN_SET, count)) return null
@@ -270,7 +272,13 @@ class DjEngine(
         // with nothing known the mix can't step in, so the segments keep all their time
         val set = if (budgetMs != null && known.isNotEmpty()) withTimeoutOrNull(budgetMs) { segments() } else segments()
         // a small library runs out of rested tracks, repeating beats going quiet
-        set ?: build(DjSegment.MIX, null, known.values.shuffled(random)) ?: build(DjSegment.MIX, null, known.values.shuffled(random), rest = false)
+        set ?: build(DjSegment.MIX, null, known.values.shuffled(random)) ?: build(DjSegment.MIX, null, known.values.shuffled(random), rest = false) ?: run {
+            // everything has had its turn, so all but the latest come round again, however few there are
+            val latest = (session.latest + events.asSequence().map { it.songId }).distinct().take(LATEST).toList()
+            generateSequence(LATEST) { if (it > 0) it / 2 else null }.firstNotNullOfOrNull { n ->
+                build(DjSegment.MIX, null, known.values.shuffled(random), rest = false, again = (latest.take(n) + listOfNotNull(after?.id)).toSet())
+            }
+        }
     }
 
     suspend fun stats(): DjStats? = withContext(Dispatchers.Default) {

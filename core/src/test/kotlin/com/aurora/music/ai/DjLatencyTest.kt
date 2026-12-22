@@ -140,7 +140,8 @@ class DjLatencyTest {
     }
 
     @Test fun failedRefillsBackOff() = runBlocking {
-        val dj = DjMode(newEngine(Source()), CoroutineScope(SupervisorJob() + Dispatchers.Default), retryMs = 30)
+        // too few songs for a second set
+        val dj = DjMode(newEngine(Source(library.take(4))), CoroutineScope(SupervisorJob() + Dispatchers.Default), retryMs = 30)
         val queue = FakeQueue()
         var started: Boolean? = null
         dj.start(queue, { queue.items += it }, { started = it })

@@ -23,12 +23,16 @@ class DjSession(val plan: List<DjSegment> = (DjSegment.entries - DjSegment.MIX).
     val placed = LinkedHashSet<String>()
     val artists = HashSet<String>()
     private val tracks = HashSet<String>()
+    private val order = ArrayList<String>()
 
     private fun key(song: Song) = djTrackKey(song.artist, song.title)
 
     fun heard(song: Song) = key(song) in tracks
 
-    fun mark(songs: List<Song>) = songs.forEach { placed += it.id; tracks += key(it) }
+    // newest first; a track that comes round again counts from its last turn
+    val latest: Sequence<String> get() = order.asReversed().asSequence()
+
+    fun mark(songs: List<Song>) = songs.forEach { placed += it.id; tracks += key(it); order += it.id }
 }
 
 internal class DjTaste(events: List<PlayEvent>, now: Long, offsetMs: Long = TimeZone.getDefault().getOffset(now).toLong()) {
