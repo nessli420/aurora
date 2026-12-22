@@ -21,7 +21,9 @@ data class DevicePlaylist(val id: String = "", val name: String? = "", val descr
 private data class DeviceShelf(val liked: List<String>? = emptyList(), val playlists: List<DevicePlaylist>? = emptyList())
 
 // songs liked while signed out of a catalogue, plus what an account its service keeps no library for saves; they stay on this device until an account that can hold them takes them
-class GuestLikes(filesDir: File? = null, private val persist: (File, ByteArray) -> Unit = ::persistBackupFileAtomically) {
+class GuestLikes(filesDir: File? = null, private val persist: (File, ByteArray) -> Unit = ::persistBackupFileAtomically) : BackupPart {
+    private data class Saved(val songs: Map<String, List<Song>>? = null, val library: Map<String, DeviceShelf>? = null)
+
     private val file = filesDir?.let { File(it, "guest_likes.json") }
     private val shelfFile = filesDir?.let { File(it, "guest_library.json") }
     // a field another version of aurora didn't write gets its default, where gson would leave a null
@@ -153,6 +155,33 @@ class GuestLikes(filesDir: File? = null, private val persist: (File, ByteArray) 
     }
 
     private fun save(to: File?, value: Any) { if (to != null) persist(to, gson.toJson(value).toByteArray(Charsets.UTF_8)) }
+
+    override val backupName = "guest_likes"
+
+    override fun exportBackup(device: LocalCatalog?): String? =
+        if (map.isEmpty() && shelves.isEmpty()) null else gson.toJson(Saved(map, shelves))
+
+    override fun restoreBackup(json: String): () -> Boolean = synchronized(lock) {
+        val saved = requireNotNull(gson.fromJson(json, Saved::class.java))
+        val oldSongs = map
+        val oldLibrary = shelves
+        val songs = oldSongs + saved.songs.orEmpty().named()
+        val library = oldLibrary + saved.library.orEmpty()
+        replace(songs, library)
+        return { synchronized(lock) { (map === songs && shelves === library).also { if (it) replace(oldSongs, oldLibrary) } } }
+    }
+
+    // both files or neither
+    private fun replace(songs: Map<String, List<Song>>, library: Map<String, DeviceShelf>) {
+        save(file, songs)
+        try { save(shelfFile, library) } catch (e: Exception) {
+            runCatching { save(file, map) }.onFailure(e::addSuppressed)
+            throw e
+        }
+        map = songs
+        shelves = library
+        _revision.update { it + 1 }
+    }
 
     companion object {
         // spaces account writes out so a long list doesn't trip the service's request limit

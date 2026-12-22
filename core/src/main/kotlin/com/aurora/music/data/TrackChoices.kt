@@ -14,7 +14,7 @@ data class MatchChoice(val videoId: String = "", val title: String = "", val art
 }
 
 // what the listener decided for single tracks: the video a matched track plays, and the songs a playlist leaves out
-class TrackChoices(dir: File, persist: (File, ByteArray) -> Unit = ::persistBackupFileAtomically) {
+class TrackChoices(dir: File, persist: (File, ByteArray) -> Unit = ::persistBackupFileAtomically) : BackupPart {
     private data class Saved(val matches: Map<String, MatchChoice>? = emptyMap(), val hidden: Map<String, List<String>>? = emptyMap())
 
     private val file = File(dir, "track_choices.json")
@@ -55,6 +55,32 @@ class TrackChoices(dir: File, persist: (File, ByteArray) -> Unit = ::persistBack
 
     private fun json(matches: Map<String, MatchChoice>, hidden: Map<String, Set<String>>) =
         gson.toJson(Saved(matches, hidden.mapValues { it.value.sorted() })).toByteArray(Charsets.UTF_8)
+
+    override val backupName = "track_choices"
+
+    // hidden files of this device stay out: on another one their ids would hide other songs
+    override fun exportBackup(device: LocalCatalog?): String? {
+        val hidden = _hidden.value.mapValues { (key, songs) ->
+            if (LOCAL_PLAYLIST_PREFIX in key) songs.filterNot { onDevice(it, device) }.toSet() else songs
+        }.filterValues { it.isNotEmpty() }
+        return if (_matches.value.isEmpty() && hidden.isEmpty()) null else String(json(_matches.value, hidden), Charsets.UTF_8)
+    }
+
+    override fun restoreBackup(json: String): () -> Boolean = synchronized(lock) {
+        val saved = requireNotNull(gson.fromJson(json, Saved::class.java))
+        val oldMatches = _matches.value
+        val oldHidden = _hidden.value
+        val matches = oldMatches + saved.matches.orEmpty()
+        val hidden = oldHidden + saved.hidden.orEmpty().mapValues { (key, songs) -> oldHidden[key].orEmpty() + songs }
+        replace(matches, hidden)
+        return { synchronized(lock) { (_matches.value == matches && _hidden.value == hidden).also { if (it) replace(oldMatches, oldHidden) } } }
+    }
+
+    private fun replace(matches: Map<String, MatchChoice>, hidden: Map<String, Set<String>>) {
+        writer.replace(json(matches, hidden))
+        _matches.value = matches
+        _hidden.value = hidden
+    }
 
     companion object {
         fun collectionKey(kind: String, id: String) = "$kind:${stripMergeNamespace(id)}"

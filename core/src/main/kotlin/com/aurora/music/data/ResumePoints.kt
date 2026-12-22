@@ -44,7 +44,7 @@ object LongForm {
 data class ResumePoint(val positionSec: Int = 0, val savedAtMs: Long = 0, val positionMs: Long? = null)
 
 // where each episode or long track was left; finished ones and barely started ones are forgotten
-class ResumePoints(dir: File, private val persist: (File, ByteArray) -> Unit = ::persistBackupFileAtomically) {
+class ResumePoints(dir: File, private val persist: (File, ByteArray) -> Unit = ::persistBackupFileAtomically) : BackupPart {
     private val file = File(dir, "resume_points.json")
     private val gson = Gson()
     private val lock = Any()
@@ -113,6 +113,31 @@ class ResumePoints(dir: File, private val persist: (File, ByteArray) -> Unit = :
             }
             runCatching { persist(file, gson.toJson(snapshot).toByteArray(Charsets.UTF_8)) }.onFailure { dirty = true }
         }
+    }
+
+    override val backupName = "resume_points"
+
+    // a long recording of this device stays out: on another one its id can be that of another recording
+    override fun exportBackup(device: LocalCatalog?): String? = synchronized(lock) { HashMap(points) }
+        .filterKeys { id -> !onDevice(id, device) { LongForm.applies(id, it.durationSec) } }
+        .takeIf { it.isNotEmpty() }?.let(gson::toJson)
+
+    // the listener may have gone on here since the backup was made, so the newer place counts
+    override fun restoreBackup(json: String): () -> Boolean = synchronized(writeLock) {
+        synchronized(lock) {
+            val saved = gson.fromJson<Map<String, ResumePoint>>(json, object : TypeToken<Map<String, ResumePoint>>() {}.type)
+            val old = HashMap(points)
+            val restored = old + saved.filter { (id, point) -> point.savedAtMs > (old[id]?.savedAtMs ?: -1) }
+            replace(restored)
+            return { synchronized(writeLock) { synchronized(lock) { (points == restored).also { if (it) replace(old) } } } }
+        }
+    }
+
+    private fun replace(next: Map<String, ResumePoint>) {
+        persist(file, gson.toJson(next).toByteArray(Charsets.UTF_8))
+        points.clear()
+        points.putAll(next)
+        dirty = false
     }
 
     private companion object {

@@ -276,6 +276,30 @@ class BackupArchiveTest {
         assertFails { BackupArchive.decodeJson(Gson().toJson(AuroraBackup(localStore = local.replace("\"mix\"", "7")))) }
     }
 
+    @Test fun aLibraryTooBigForTheManifestIsKeptWhole() {
+        val store = LocalStore(directory)
+        val songs = List(20_000) { SavedTrack("s${"0".repeat(64)}\u0001$it", "A title of common length $it", "Artist $it", "Album $it", "https://example.invalid/cover/$it?" + "x".repeat(900), "https://example.invalid/song/$it") }
+        store.addTracks(store.createPlaylist("Everything"), songs.map { it.id!! }, songs)
+        val backup = AuroraBackup(localStore = store.exportJson(), playHistory = listOf(event(1)), parts = mapOf("resume_points" to """{"a":{"positionSec":60}}"""))
+        val bytes = export(backup)
+        assertEquals(setOf("backup.json", "library.json", "history.json"), unzip(bytes).keys)
+        BackupArchive.read(ByteArrayInputStream(bytes), directory).use { imported ->
+            assertEquals(backup.localStore, imported.backup.localStore)
+            assertEquals(backup.parts, imported.backup.parts)
+            assertEquals(backup.playHistory, imported.backup.playHistory)
+        }
+        // listed twice, one of them could get lost
+        val twice = unzip(bytes) + ("backup.json" to Gson().toJson(AuroraBackup(version = 2, localStore = "{}")).toByteArray())
+        assertFails { BackupArchive.read(ByteArrayInputStream(zip(twice)), directory) }
+    }
+
+    @Test fun smallStoresMustBeWholeJsonObjects() {
+        fun parse(part: String) = BackupArchive.decodeJson(Gson().toJson(AuroraBackup(parts = mapOf("resume_points" to part)))).parts
+        assertEquals(mapOf("resume_points" to """{"a":{"positionSec":60}}"""), parse("""{"a":{"positionSec":60}}"""))
+        for (broken in listOf("", "[]", "7", """{"a":null}""", """{"a":[null]}""", """{"a":1,"a":2}""", """{"a":1""")) assertFails { parse(broken) }
+        assertNull(BackupArchive.decodeJson("""{"version":2,"prefs":{}}""").parts)
+    }
+
     @Test fun sixtyFourBandRackSurvivesTheAppBackupEnvelope() {
         val bands = List(64) { ParamBand(30f + it * 200f, (it % 3 - 1).toFloat(), 1f, it % 3) }
         val rack = ProcessingRack(enabled = true, name = "64 bands", nodes = listOf(ProcessingRackNode(

@@ -146,7 +146,9 @@ class DesktopContainer(
     // edits that were not saved yet, for pages that come back
     val tuningDrafts = com.aurora.music.data.tuning.TuningDrafts()
     var separatorsDraft: com.aurora.music.data.ArtistSeparators? = null
-    val backupManager = BackupManager(settingsStore, localStore, playHistory, paths.roaming, paths.cache, listeningLevels)
+    val backupManager = BackupManager(settingsStore, localStore, playHistory, paths.roaming, paths.cache, listeningLevels, { folderLibrary }) {
+        listOf(guestLikes, trackChoices, resumePoints, com.aurora.music.data.SavedMixes(java.io.File(paths.local, "mixes")))
+    }
 
     val folderLibrary = FolderLibrary(paths.library, folders = { desktopSettings.musicFolders.first() }, fileUri = ::desktopFileUri,
         scope = scope, gainProvider = replayGainStore::gainsFor, separatorsProvider = { settingsStore.artistSeparators.first() })

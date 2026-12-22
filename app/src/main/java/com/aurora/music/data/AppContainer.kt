@@ -117,7 +117,9 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
 
     val tagEditor = TagEditor(appContext)
 
-    val backupManager = BackupManager(settingsStore, localStore, playHistory, appContext.filesDir, appContext.cacheDir, listeningLevels)
+    val backupManager = BackupManager(settingsStore, localStore, playHistory, appContext.filesDir, appContext.cacheDir, listeningLevels, { localLibrary }) {
+        listOf(guestLikes, trackChoices, resumePoints, SavedMixes(java.io.File(appContext.filesDir, "mixes")))
+    }
 
     val musicBrainz by lazy { com.aurora.music.data.remote.MusicBrainzClient(http) }
 

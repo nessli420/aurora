@@ -25,6 +25,8 @@ object BackupArchive {
     const val MAX_HISTORY = 100_000
     private const val MAX_HISTORY_BYTES = 256L * 1024 * 1024
     private const val HISTORY_ENTRY = "history.json"
+    private const val MAX_LIBRARY_BYTES = 48L * 1024 * 1024
+    private const val LIBRARY_ENTRY = "library.json"
     const val MAX_ASSET_BYTES = 64L * 1024 * 1024
     const val MAX_ARCHIVE_BYTES = 512L * 1024 * 1024
     private const val MAX_ASSETS = 1024
@@ -61,10 +63,18 @@ object BackupArchive {
         require(assets.size <= MAX_ASSETS && assets.values.sumOf { it.length() } <= MAX_ARCHIVE_BYTES - MAX_METADATA_BYTES - ZIP_OVERHEAD_BYTES) {
             "Impulse responses exceed the 495 MiB backup asset limit."
         }
-        val inline = if (portable.playHistory.size > MAX_HISTORY) null else gson.toJson(portable).toByteArray(Charsets.UTF_8)
-        // a history too big for the manifest goes whole into its own entry instead of losing its oldest plays
-        val spill = inline == null || inline.size > MAX_METADATA_BYTES
-        val bytes = if (spill) encodeManifest(portable.copy(playHistory = emptyList())) else inline!!
+        // what is too big for the manifest goes whole into entries of its own: the history first, then playlists and likes
+        var manifest = portable
+        var bytes = if (portable.playHistory.size > MAX_HISTORY) null else encode(portable)
+        val spill = bytes == null || bytes.size > MAX_METADATA_BYTES
+        if (spill) { manifest = portable.copy(playHistory = emptyList()); bytes = encode(manifest) }
+        var library: ByteArray? = null
+        if (bytes.size > MAX_METADATA_BYTES) {
+            library = encode(Library(portable.localStore, portable.parts))
+            bytes = encode(manifest.copy(localStore = "", parts = null))
+        }
+        require(bytes.size <= MAX_METADATA_BYTES) { "Backup metadata exceeds 16 MiB." }
+        require(library == null || library.size <= MAX_LIBRARY_BYTES) { "Playlists and likes exceed 48 MiB." }
         val borrowed = object : FilterOutputStream(output) {
             private var written = 0L
             override fun close() = flush()
@@ -79,6 +89,7 @@ object BackupArchive {
         }
         ZipOutputStream(borrowed).use { zip ->
             zip.putNextEntry(ZipEntry("backup.json")); zip.write(bytes); zip.closeEntry()
+            library?.let { zip.putNextEntry(ZipEntry(LIBRARY_ENTRY)); zip.write(it); zip.closeEntry() }
             if (spill) {
                 zip.putNextEntry(ZipEntry(HISTORY_ENTRY))
                 val writer = JsonWriter(OutputStreamWriter(object : FilterOutputStream(zip) { override fun close() = flush() }, Charsets.UTF_8))
@@ -111,11 +122,11 @@ object BackupArchive {
                 val iterator = zip.entries()
                 while (iterator.hasMoreElements()) {
                     val entry = iterator.nextElement()
-                    val validName = entry.name == "backup.json" || entry.name == HISTORY_ENTRY || entry.name.matches(Regex("assets/[0-9a-f]{64}\\.wav"))
-                    require(validName && !entry.isDirectory && entries.size < MAX_ASSETS + 1 && entries.put(entry.name, entry) == null) {
+                    val validName = entry.name in listOf("backup.json", HISTORY_ENTRY, LIBRARY_ENTRY) || entry.name.matches(Regex("assets/[0-9a-f]{64}\\.wav"))
+                    require(validName && !entry.isDirectory && entries.size < MAX_ASSETS + 3 && entries.put(entry.name, entry) == null) {
                         "Backup contains duplicate or unsupported files or paths."
                     }
-                    val cap = when (entry.name) { "backup.json" -> MAX_METADATA_BYTES; HISTORY_ENTRY -> MAX_HISTORY_BYTES; else -> MAX_ASSET_BYTES }
+                    val cap = when (entry.name) { "backup.json" -> MAX_METADATA_BYTES; HISTORY_ENTRY -> MAX_HISTORY_BYTES; LIBRARY_ENTRY -> MAX_LIBRARY_BYTES; else -> MAX_ASSET_BYTES }
                     require(entry.size in 1..cap && entry.compressedSize in 1..MAX_ARCHIVE_BYTES &&
                         entry.method in listOf(ZipEntry.STORED, ZipEntry.DEFLATED)) { "Unsupported or oversized backup entry." }
                     expanded += entry.size
@@ -124,8 +135,14 @@ object BackupArchive {
                 val manifest = entries["backup.json"] ?: error("Backup has no manifest.")
                 val bytes = ByteArrayOutputStream()
                 readEntry(zip, manifest, bytes, MAX_METADATA_BYTES)
-                val parsed = decodeJson(utf8(bytes.toByteArray()))
+                var parsed = decodeJson(utf8(bytes.toByteArray()))
                 require(parsed.version == 2) { "Unsupported portable backup version." }
+                entries[LIBRARY_ENTRY]?.let { entry ->
+                    require(parsed.localStore.isEmpty() && parsed.parts == null) { "Backup lists its playlists twice." }
+                    val json = ByteArrayOutputStream().also { readEntry(zip, entry, it, MAX_LIBRARY_BYTES) }
+                    val (local, parts) = decodeLibrary(parseStrictJson(utf8(json.toByteArray())))
+                    parsed = parsed.copy(localStore = local, parts = parts)
+                }
                 val needed = linkedSetOf<String>()
                 remap(parsed) { path, expected ->
                     val hash = path.removePrefix(PREFIX)
@@ -135,7 +152,7 @@ object BackupArchive {
                     needed += hash
                     path to hash
                 }
-                require(entries.keys - HISTORY_ENTRY == setOf("backup.json") + needed.map { "assets/$it.wav" }) {
+                require(entries.keys - HISTORY_ENTRY - LIBRARY_ENTRY == setOf("backup.json") + needed.map { "assets/$it.wav" }) {
                     "Backup impulse-response dependencies are missing or unreferenced."
                 }
                 needed.forEach { hash ->
@@ -164,18 +181,16 @@ object BackupArchive {
         }
     }
 
-    private fun encodeManifest(backup: AuroraBackup): ByteArray {
-        val bytes = gson.toJson(backup).toByteArray(Charsets.UTF_8)
-        require(bytes.size <= MAX_METADATA_BYTES) { "Backup metadata exceeds 16 MiB." }
-        return bytes
-    }
+    private class Library(val localStore: String, val parts: Map<String, String>?)
+
+    private fun encode(value: Any): ByteArray = gson.toJson(value).toByteArray(Charsets.UTF_8)
 
     fun decodeJson(json: String): AuroraBackup {
         require(json.toByteArray(Charsets.UTF_8).size <= MAX_METADATA_BYTES) { "Backup metadata exceeds 16 MiB." }
         val root = parseStrictJson(json)
         require(root.isJsonObject) { "Backup is not an object." }
         val o = root.asJsonObject
-        require(o.keySet().all { it in setOf("version", "createdAt", "prefs", "localStore", "playHistory", "listeningProfiles") }) { "Unsupported backup fields." }
+        require(o.keySet().all { it in setOf("version", "createdAt", "prefs", "localStore", "playHistory", "listeningProfiles", "parts") }) { "Unsupported backup fields." }
         val version = number(o, "version").toInt()
         require(number(o, "version") == version.toDouble() && version in 1..2) { "Unsupported backup version." }
         val created = o.get("createdAt")?.let { number(o, "createdAt") } ?: 0.0
@@ -204,12 +219,11 @@ object BackupArchive {
                 }
             }
         }
-        val local = o.get("localStore")?.let { require(it.isJsonPrimitive && it.asJsonPrimitive.isString); it.asString } ?: ""
+        val (local, _) = decodeLibrary(o)
         o.get("listeningProfiles")?.takeUnless { it.isJsonNull }?.let {
             require(it.isJsonPrimitive && it.asJsonPrimitive.isString) { "Invalid listening calibrations." }
             o.addProperty("listeningProfiles", portableListeningProfiles(it.asString))
         }
-        validateLocal(local)
         val events = o.get("playHistory") ?: com.google.gson.JsonArray().also { o.add("playHistory", it) }
         require(events.isJsonArray && events.asJsonArray.size() <= MAX_HISTORY) { "Invalid listening history." }
         events.asJsonArray.forEach(::validateEvent)
@@ -310,6 +324,31 @@ object BackupArchive {
     fun readJsonStream(input: InputStream): AuroraBackup {
         val bytes = ByteArrayOutputStream(); copyBounded(input, bytes, MAX_METADATA_BYTES)
         return decodeJson(utf8(bytes.toByteArray()))
+    }
+
+    // playlists, likes and the small stores, from the manifest or from an entry of their own
+    private fun decodeLibrary(root: JsonElement): Pair<String, Map<String, String>?> {
+        require(root.isJsonObject) { "Invalid local library." }
+        val local = root.asJsonObject.get("localStore")?.let { require(it.isJsonPrimitive && it.asJsonPrimitive.isString); it.asString } ?: ""
+        validateLocal(local)
+        val parts = root.asJsonObject.get("parts")?.takeUnless { it.isJsonNull }?.let { parts ->
+            require(parts.isJsonObject && parts.asJsonObject.size() <= 100) { "Invalid backup parts." }
+            parts.asJsonObject.entrySet().associate { (name, json) ->
+                require(json.isJsonPrimitive && json.asJsonPrimitive.isString && validPart(json.asString)) { "Invalid backup part." }
+                name to json.asString
+            }
+        }
+        return local to parts
+    }
+
+    // the small stores never write a null, and gson would hand one on to code that doesn't expect it
+    internal fun validPart(json: String): Boolean {
+        fun complete(value: JsonElement): Boolean = when {
+            value.isJsonObject -> value.asJsonObject.entrySet().all { complete(it.value) }
+            value.isJsonArray -> value.asJsonArray.all { complete(it) }
+            else -> !value.isJsonNull
+        }
+        return runCatching { parseStrictJson(json).let { it.isJsonObject && complete(it) } }.getOrDefault(false)
     }
 
     // a field this version doesn't know is left out; refusing it would cost the listener everything else in the backup

@@ -1,7 +1,9 @@
 package com.aurora.music.data
 
 import com.aurora.music.data.ir.ImpulseLibraryCodec
+import com.aurora.music.data.remote.ServerLinks
 import com.aurora.music.data.rules.PresetRuleSessionCodec
+import com.aurora.music.util.AppLog
 import com.google.gson.Gson
 import java.io.File
 import java.io.InputStream
@@ -34,6 +36,8 @@ data class AuroraBackup(
     val localStore: String = "",
     val playHistory: List<PlayEvent> = emptyList(),
     val listeningProfiles: String? = null,
+    // the small stores by name, each as a json text of its own
+    val parts: Map<String, String>? = null,
 )
 
 /** What came back from a backup. An older one can name impulse responses it doesn't contain. */
@@ -46,21 +50,25 @@ class BackupManager(
     private val filesDir: File,
     private val cacheDir: File,
     private val listeningLevels: com.aurora.music.data.listening.ListeningLevelStore? = null,
+    // asked when a backup runs, since the containers make these after this
+    private val deviceSongs: () -> LocalCatalog? = { null },
+    private val parts: () -> List<BackupPart> = { emptyList() },
 ) {
     private val gson = Gson()
     private val restoreMutex = Mutex()
 
-    suspend fun export(nowMs: Long, includeSignIns: Boolean = false): String {
-        val backup = AuroraBackup(
-            version = 1,
-            createdAt = nowMs,
-            prefs = settingsStore.exportPrefs(includeSignIns),
-            localStore = localStore.exportJson(),
-            playHistory = playHistory.snapshot(),
-            listeningProfiles = listeningLevels?.exportProfiles(),
-        )
-        return gson.toJson(backup)
+    private suspend fun snapshot(version: Int, nowMs: Long, includeSignIns: Boolean): AuroraBackup {
+        val device = deviceSongs()
+        val stores = parts().mapNotNull { store ->
+            val json = store.exportBackup(device)?.let(ServerLinks::withoutLogins) ?: return@mapNotNull null
+            // one that couldn't be read back would make the whole backup useless
+            if (BackupArchive.validPart(json)) store.backupName to json else { AppLog.w("Backup", "Left out ${store.backupName}"); null }
+        }.toMap()
+        return AuroraBackup(version, nowMs, settingsStore.exportPrefs(includeSignIns), localStore.exportJson(), playHistory.snapshot(),
+            listeningLevels?.exportProfiles(), stores.ifEmpty { null })
     }
+
+    suspend fun export(nowMs: Long, includeSignIns: Boolean = false): String = gson.toJson(snapshot(1, nowMs, includeSignIns))
 
     suspend fun import(json: String): Boolean = backupResult {
         restoreValidated(withoutExternalIr(BackupArchive.decodeJson(json)))
@@ -68,8 +76,7 @@ class BackupManager(
 
     suspend fun exportArchive(nowMs: Long, output: OutputStream, includeSignIns: Boolean = false): Result<Unit> = withContext(Dispatchers.IO) {
         backupResult {
-            val snapshot = AuroraBackup(2, nowMs, settingsStore.exportPrefs(includeSignIns), localStore.exportJson(), playHistory.snapshot(), listeningLevels?.exportProfiles())
-            BackupArchive.write(snapshot, output)
+            BackupArchive.write(snapshot(2, nowMs, includeSignIns), output)
         }
     }
 
@@ -120,30 +127,28 @@ class BackupManager(
     private suspend fun restoreValidated(backup: AuroraBackup) = restoreMutex.withLock {
         currentCoroutineContext().ensureActive()
         withContext(NonCancellable + Dispatchers.IO) {
-            var localRollback: LocalStore.BackupRollback? = null
-            var historyRollback: PlayHistoryStore.BackupRollback? = null
-            var listeningRollback: com.aurora.music.data.listening.ListeningLevelStore.BackupRollback? = null
+            // newest first, the way they are taken back
+            val undo = ArrayDeque<suspend () -> Boolean>()
             try {
                 if (backup.localStore.isNotBlank()) {
-                    localRollback = localStore.replaceBackupJson(backup.localStore)
+                    val token = localStore.replaceBackupJson(backup.localStore)
+                    undo.addFirst { localStore.rollbackBackup(token) }
                 }
-                historyRollback = playHistory.replaceBackup(backup.playHistory)
-                backup.listeningProfiles?.let { listeningRollback = listeningLevels?.replaceBackupProfiles(it) }
+                val history = playHistory.replaceBackup(backup.playHistory)
+                undo.addFirst { playHistory.rollbackBackup(history) }
+                if (listeningLevels != null && backup.listeningProfiles != null) {
+                    val token = listeningLevels.replaceBackupProfiles(backup.listeningProfiles)
+                    undo.addFirst { listeningLevels.rollbackBackup(token) }
+                }
+                val stores = parts().associateBy { it.backupName }
+                backup.parts.orEmpty().forEach { (name, json) -> stores[name]?.restoreBackup(json)?.let { back -> undo.addFirst { back() } } }
                 // atomic preference replacement is last and cannot be cancelled
                 settingsStore.restoreBackupPrefs(backup.prefs).getOrThrow()
             } catch (failure: Exception) {
                 val rollbackFailures = mutableListOf<Exception>()
                 var retainedNewerChanges = false
-                listeningRollback?.let { token ->
-                    try { if (listeningLevels?.rollbackBackup(token) == false) retainedNewerChanges = true }
-                    catch (rollback: Exception) { rollbackFailures += rollback }
-                }
-                historyRollback?.let { token ->
-                    try { if (!playHistory.rollbackBackup(token)) retainedNewerChanges = true }
-                    catch (rollback: Exception) { rollbackFailures += rollback }
-                }
-                localRollback?.let { token ->
-                    try { if (!localStore.rollbackBackup(token)) retainedNewerChanges = true }
+                for (step in undo) {
+                    try { if (!step()) retainedNewerChanges = true }
                     catch (rollback: Exception) { rollbackFailures += rollback }
                 }
                 if (failure is CancellationException) {
