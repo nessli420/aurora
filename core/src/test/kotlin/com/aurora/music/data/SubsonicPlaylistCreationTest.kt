@@ -37,6 +37,47 @@ class SubsonicPlaylistCreationTest {
         }
     }
 
+    @Test fun anOlderServersLookUpNeverPicksThePlaylistThatWasThereBefore() = runBlocking {
+        MockWebServer().use { server ->
+            server.enqueue(json("""{"subsonic-response":{"status":"ok"}}"""))
+            server.enqueue(json("""{"subsonic-response":{"status":"ok","playlists":{"playlist":[{"id":"created","name":"Music","songCount":0},{"id":"existing","name":"Music","songCount":40}]}}}"""))
+            server.start()
+            assertEquals("created", backend(server).createPlaylistWithId("Music"))
+        }
+    }
+
+    private val queue = (1..250).map { "song-$it" }
+
+    // the ids travel in the address, which only holds so many
+    @Test fun aLongQueueIsSavedAHundredSongsAtATimeInItsOrder() = runBlocking {
+        MockWebServer().use { server ->
+            server.enqueue(json("""{"subsonic-response":{"status":"ok","playlist":{"id":"created","name":"Queue"}}}"""))
+            repeat(3) { server.enqueue(json("""{"subsonic-response":{"status":"ok"}}""")) }
+            server.start()
+            assertEquals("created", backend(server).createPlaylistWithId("Queue", queue))
+            assertEquals(4, server.requestCount)
+            server.takeRequest()
+            val batches = List(3) { server.takeRequest().requestUrl!!.queryParameterValues("songIdToAdd") }
+            assertEquals(listOf(100, 100, 50), batches.map { it.size })
+            assertEquals(queue, batches.flatten())
+        }
+    }
+
+    @Test fun aPlaylistThatCouldNotBeFilledIsTakenBack() = runBlocking {
+        MockWebServer().use { server ->
+            server.enqueue(json("""{"subsonic-response":{"status":"ok","playlist":{"id":"created","name":"Queue"}}}"""))
+            server.enqueue(json("""{"subsonic-response":{"status":"ok"}}"""))
+            server.enqueue(MockResponse().setResponseCode(414))
+            server.enqueue(json("""{"subsonic-response":{"status":"ok"}}"""))
+            server.start()
+            assertNull(backend(server).createPlaylistWithId("Queue", queue))
+            assertEquals(4, server.requestCount)
+            repeat(3) { server.takeRequest() }
+            val last = server.takeRequest().requestUrl!!
+            assertEquals("/rest/deletePlaylist.view" to "created", last.encodedPath to last.queryParameter("id"))
+        }
+    }
+
     @Test fun successfulCreationWithAnIdDoesNotNeedAFallbackLookup() = runBlocking {
         MockWebServer().use { server ->
             server.enqueue(json("""{"subsonic-response":{"status":"ok","playlist":{"id":"created","name":"Music"}}}"""))

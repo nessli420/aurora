@@ -19,6 +19,7 @@ class PlexPlaylistCreationTest {
         val songs = listOf(Song("101", "Track $host", "Artist", "Album", "", 180))
         val created = mutableListOf<String>()
         val added = mutableListOf<List<String>>()
+        val deleted = mutableListOf<String>()
         var allowAdd = true
         var preferRadio = false
         val radioSeeds = mutableListOf<String>()
@@ -51,7 +52,7 @@ class PlexPlaylistCreationTest {
         }
         override suspend fun createPlaylist(name: String) = true
         override suspend fun updatePlaylist(id: String, name: String?, comment: String?) = true
-        override suspend fun deletePlaylist(id: String) = true
+        override suspend fun deletePlaylist(id: String) = deleted.add(id)
         override suspend fun setStarred(id: String, starred: Boolean, kind: String) = true
         override suspend fun detail(kind: String, id: String): DetailData? = null
         override suspend fun serverLyrics(song: Song): Lyrics? = null
@@ -84,8 +85,10 @@ class PlexPlaylistCreationTest {
         val tracks = listOf("101", "102", "101")
         assertEquals("900", source.createPlaylistWithId("Queue", tracks))
         assertEquals(tracks, source.added.single())
+        assertTrue(source.deleted.isEmpty())
         source.allowAdd = false
         assertNull(source.createPlaylistWithId("Failed", tracks))
+        assertEquals("no empty playlist stays behind", listOf("900"), source.deleted)
     }
 
     @Test fun mergedCreationRejectsEveryForeignTrackBeforeAnyPlaylistIsCreated() = runBlocking {

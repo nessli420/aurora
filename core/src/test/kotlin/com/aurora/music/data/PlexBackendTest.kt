@@ -479,6 +479,25 @@ class PlexBackendTest {
         }
     }
 
+    @Test fun aLongQueueIsSavedAHundredSongsAtATimeAndTakenBackWhenItFails() = runBlocking {
+        Fixture().use { fixture ->
+            var refuses = false
+            fixture.respond = { request -> if (refuses && request.method == "PUT") MockResponse().setResponseCode(403)
+                else page(listOf("""{"ratingKey":"900","type":"playlist","playlistType":"audio","title":"Queue"}""")) }
+            val ids = (1..250).map { it.toString() }
+            val source = backend(fixture)
+            assertEquals("900", source.createPlaylistWithId("Queue", ids))
+            val prefix = "server://machine-fixture/com.plexapp.plugins.library/library/metadata/"
+            val written = fixture.requests.mapNotNull { it.requestUrl!!.queryParameter("uri")?.removePrefix(prefix)?.split(',') }
+            assertEquals(listOf(100, 100, 50), written.map { it.size })
+            assertEquals(ids, written.flatten())
+            assertFalse(fixture.requests.any { it.method == "DELETE" })
+            refuses = true
+            assertNull(source.createPlaylistWithId("Queue", ids))
+            assertEquals("/playlists/900", fixture.requests.single { it.method == "DELETE" }.requestUrl!!.encodedPath)
+        }
+    }
+
     @Test fun failedPlaylistChunkStopsLaterWritesAndReturnsFailure() = runBlocking {
         Fixture().use { fixture ->
             fixture.respond = { request -> if (request.method == "GET")

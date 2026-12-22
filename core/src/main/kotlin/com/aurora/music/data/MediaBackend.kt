@@ -126,7 +126,10 @@ interface MediaBackend {
     suspend fun createPlaylistWithId(name: String, trackIds: List<String>): String? {
         if (name.isBlank()) return null
         val id = createPlaylistWithId(name.trim()) ?: return null
-        return id.takeIf { trackIds.isEmpty() || addToPlaylist(id, trackIds) }
+        if (writeInBatches(trackIds) { addToPlaylist(id, it) } == trackIds.size) return id
+        // the listener hears that nothing was saved, and trying again must not leave another half behind
+        attempt(false) { deletePlaylist(id) }
+        return null
     }
 
     suspend fun addToPlaylist(playlistId: String, trackIds: List<String>): Boolean = false

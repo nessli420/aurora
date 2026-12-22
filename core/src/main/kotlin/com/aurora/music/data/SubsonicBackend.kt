@@ -300,9 +300,9 @@ class SubsonicBackend(
     override suspend fun createPlaylistWithId(name: String): String? = try {
         val created = c.api.createPlaylist(name).response
         if (!created.isOk) null else {
-            // older servers dont return the created playlist fall back to a lookup
+            // older servers dont return the created playlist fall back to a lookup. one with songs was there before
             created.playlist?.id?.takeIf { it.isNotBlank() }
-                ?: c.api.getPlaylists().response.takeIf { it.isOk }?.playlists?.playlist?.lastOrNull { it.name == name }?.id
+                ?: c.api.getPlaylists().response.takeIf { it.isOk }?.playlists?.playlist?.lastOrNull { it.name == name && it.songCount == 0 }?.id
         }
     } catch (e: CancellationException) { throw e }
       catch (_: Exception) { null }

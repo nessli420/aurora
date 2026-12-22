@@ -55,10 +55,10 @@ class PlaylistSongsEditor internal constructor(
 }
 
 // servers take the ids in the request line, which only holds so many
-private const val WRITE_BATCH = 100
+internal const val WRITE_BATCH = 100
 
 /** How many songs were written before a batch failed. */
-internal suspend fun writeInBatches(songs: List<Song>, write: suspend (List<Song>) -> Boolean): Int {
+internal suspend fun <T> writeInBatches(songs: List<T>, write: suspend (List<T>) -> Boolean): Int {
     var done = 0
     for (batch in songs.chunked(WRITE_BATCH)) {
         val written = try { write(batch) }

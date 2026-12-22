@@ -295,7 +295,10 @@ class PlexBackend(
 
     override suspend fun createPlaylistWithId(name: String, trackIds: List<String>): String? {
         if (name.isBlank()) return null
-        return try { client.createPlaylist(name.trim(), trackIds) } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
+        val id = attempt(null) { client.createPlaylist(name.trim(), trackIds.take(WRITE_BATCH)) } ?: return null
+        if (addToPlaylist(id, trackIds.drop(WRITE_BATCH))) return id
+        deletePlaylist(id)
+        return null
     }
 
     override suspend fun updatePlaylist(id: String, name: String?, comment: String?): Boolean = safely {
