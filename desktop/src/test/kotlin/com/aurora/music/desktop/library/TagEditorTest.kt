@@ -8,6 +8,8 @@ import com.aurora.music.desktop.audio.decode.decodeAll
 import com.aurora.music.desktop.audio.decode.encodedTone
 import com.aurora.music.desktop.audio.decode.png
 import kotlinx.coroutines.runBlocking
+import org.jaudiotagger.audio.AudioFileIO
+import org.jaudiotagger.tag.FieldKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -52,6 +54,23 @@ class TagEditorTest {
     @Test fun writesMp3TagsWithoutTouchingTheAudio() = roundTrip("gapless.mp3")
 
     @Test fun writesM4aTagsWithoutTouchingTheAudio() = roundTrip(encodedTone(temp.newFile("tone.m4a"), "ipod", "aac"))
+
+    @Test fun fieldsNobodyEditedKeepAllTheirValues() = runBlocking {
+        val editor = TagEditor()
+        for (fixture in listOf("lowbits-24.flac", "gapless.mp3")) {
+            val file = TestAssets.file(fixture).copyTo(temp.newFile(fixture), overwrite = true)
+            val several = mapOf(FieldKey.ARTIST to listOf("Aurora", "Friends"), FieldKey.GENRE to listOf("Ambient", "Drone"))
+            AudioFileIO.read(file).apply {
+                val tag = tagOrCreateAndSetDefault
+                several.forEach { (key, values) -> tag.deleteField(key); values.forEach { tag.addField(key, it) } }
+                commit()
+            }
+            assertTrue(editor.write(file.path, editor.read(file.path)!!.copy(title = "Fixed")))
+            val tag = AudioFileIO.read(file).tag
+            assertEquals("Fixed", tag.getFirst(FieldKey.TITLE))
+            several.forEach { (key, values) -> assertEquals(fixture, values, tag.getAll(key)) }
+        }
+    }
 
     @Test fun missingFilesFailCleanly() = runBlocking {
         val editor = TagEditor()

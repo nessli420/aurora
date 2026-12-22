@@ -90,8 +90,9 @@ class TagEditor {
 
     private fun Tag.firstOrEmpty(key: FieldKey): String = runCatching { getFirst(key) ?: "" }.getOrDefault("")
 
-    // a blank value deletes the field so clearing actually clears the tag
+    // a blank value deletes the field so clearing actually clears the tag. an unchanged one stays, with the further artists or genres it may have
     private fun Tag.put(key: FieldKey, value: String) {
+        if (value == firstOrEmpty(key)) return
         runCatching { if (value.isBlank()) deleteField(key) else setField(key, value) }
     }
 }
