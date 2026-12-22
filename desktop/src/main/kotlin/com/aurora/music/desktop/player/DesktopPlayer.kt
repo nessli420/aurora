@@ -92,6 +92,7 @@ data class PlayerDependencies(
     val artwork: suspend (String) -> ByteArray?,
     val listeningDetails: com.aurora.music.data.DetailedPlaySink = com.aurora.music.data.DetailedPlaySink { },
     val platform: String = "desktop",
+    val uptimeMs: () -> Long = { System.nanoTime() / 1_000_000 },
     val nowPlaying: (Song, Boolean, Float) -> Unit = { _, _, _ -> },
     val location: (Boolean, Boolean) -> Pair<String?, com.aurora.music.desktop.platform.LocationFix?> = { _, _ -> null to null },
     val sonic: com.aurora.music.data.SonicEngine? = null,
@@ -230,12 +231,13 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     private var resumeSavedAt = 0L
     private var privateSession = false
     private val likes = com.aurora.music.data.Likes(scope, deps.repository, deps.toggleMixLike, deps.settingsStore, deps.settingsStore::setPlaylistLiked)
-    private var lastRecordedId: String? = null
-    private var lastNowPlayingId: String? = null
+    private val scrobbles = com.aurora.music.data.ScrobbleTracker(
+        nowPlaying = { deps.lastfm.nowPlaying(it); deps.listenBrainz.nowPlaying(it) },
+        scrobble = { song, startedAt -> deps.lastfm.scrobble(song, startedAt); deps.listenBrainz.scrobble(song, startedAt) },
+    )
     // account the live queue belongs to so it persists/restores under the right key
     private var playingAccountKey = ""
     private var openRestoreAttempted = false
-    private var playStartMs = 0L
     private var loadingRadio = false
 
     // sync reads these, and the scope runs it straight away inside init, so they're set up first
@@ -359,7 +361,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         }
     }
 
-    private fun uptime(): Long = System.nanoTime() / 1_000_000
+    private fun uptime(): Long = deps.uptimeMs()
 
     // a saved queue, or a long pause: the book in it may have been heard further on another device
     private fun askServer(s: EngineState) {
@@ -460,10 +462,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
             maybeAutoplay(s)
         }
         deps.nowPlaying(cur, s.effectivelyPlaying && cur.id.isNotBlank() && !privateSession, _state.value.positionSec)
-        if (s.effectivelyPlaying) {
-            maybeNowPlaying()
-            recordIfPlayed(_state.value.positionSec)
-        }
+        trackScrobbles(s)
         maybePersist(s)
         trackResume(s)
     }
@@ -575,6 +574,8 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         when (event) {
             is EngineEvent.Transition -> {
                 reporting.transition(event, engine.state.value, uptime())
+                // repeated, or queued twice; another song shows by its id
+                if (event.from?.song?.id == event.to?.song?.id) trackScrobbles(engine.state.value, newPlay = true)
                 if (event.reason == TransitionReason.AUTO) event.from?.song?.let(::heardOut)
                 if (_state.value.sleepEndOfTrack && (event.reason == TransitionReason.AUTO || event.reason == TransitionReason.REPEAT)) sleepNow()
             }
@@ -597,24 +598,10 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         _state.update { it.copy(sleepEndOfTrack = false) }
     }
 
-    private fun maybeNowPlaying() {
-        val cur = _state.value.current
-        if (cur.id.isEmpty() || cur.id == lastNowPlayingId) return
-        lastNowPlayingId = cur.id
-        // radio/podcasts aren't library tracks never scrobble them
-        if (cur.isRadio() || cur.isPodcast() || cur.id.startsWith("aurora-mix:")) return
-        playStartMs = System.currentTimeMillis()
-        if (!privateSession) { deps.lastfm.nowPlaying(cur); deps.listenBrainz.nowPlaying(cur) }
-    }
-
-    private fun recordIfPlayed(posSec: Float) {
-        val cur = _state.value.current
-        if (cur.id.isEmpty() || posSec < 30f || cur.id == lastRecordedId) return
-        lastRecordedId = cur.id
-        if (cur.isRadio() || cur.isPodcast() || cur.id.startsWith("aurora-mix:")) return
-        if (privateSession) return
-        deps.lastfm.scrobble(cur, playStartMs)
-        deps.listenBrainz.scrobble(cur, playStartMs)
+    private fun trackScrobbles(s: EngineState, newPlay: Boolean = false) {
+        // a song that ended counts again when it's started over
+        val song = s.current?.song.takeIf { s.phase != EnginePhase.ENDED }
+        scrobbles.track(song, s.isPlaying, !privateSession, uptime(), System.currentTimeMillis(), newPlay)
     }
 
     // where the songs autoplay queued start in what's still to come, or -1
@@ -910,8 +897,6 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         retiredEntries = engine.state.value.entries
         engine.stop()
         engine.clear()
-        lastRecordedId = null
-        lastNowPlayingId = null
         origin = null
         _state.update {
             it.copy(current = EMPTY_SONG, queue = emptyList(), isPlaying = false, positionSec = 0f, currentIndex = 0, expanded = false, origin = null)

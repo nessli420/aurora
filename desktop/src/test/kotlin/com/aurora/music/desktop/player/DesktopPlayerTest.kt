@@ -552,7 +552,7 @@ class DesktopPlayerTest {
         assertFalse(ui.isPlaying)
     }
 
-    @Test fun scrobblesOncePerTrackAfterThirtySecondsAndHonoursPrivateSession() {
+    @Test fun everyPlayIsScrobbledOnceHalfAMinuteOfItWasHeardAndPrivateSessionsAreNot() {
         val bodies = CopyOnWriteArrayList<String>()
         val http = OkHttpClient.Builder().addInterceptor { chain ->
             bodies += Buffer().also { chain.request().body?.writeTo(it) }.readUtf8()
@@ -563,32 +563,53 @@ class DesktopPlayerTest {
         val listenBrainz = ListenBrainzScrobbler(container.settingsStore, scope, ListenBrainzClient(http))
         waitFor { listenBrainz.isConnected }
         val engine = FakeEngine()
-        val player = player(engine, deps().copy(listenBrainz = listenBrainz))
+        var now = 0L
+        val player = player(engine, deps().copy(listenBrainz = listenBrainz, uptimeMs = { now }))
         fun count(type: String, title: String) = bodies.count { "\"$type\"" in it && title in it }
+        fun listen(seconds: Int, fromMs: Long = engine.positionMs) = repeat(seconds) {
+            on { now += 1_000; engine.at(fromMs + (it + 1) * 1_000) }
+            settle()
+        }
 
         on { player.playAll(listOf(song("a", "Alpha"), song("b", "Beta"))) }
-        on { engine.at(1_000) }
+        settle()
         waitFor { count("playing_now", "Alpha") == 1 }
-        on { engine.at(29_000) }
-        on { engine.at(31_000) }
+        listen(31)
         waitFor { count("single", "Alpha") == 1 }
-        on { engine.at(0) }
-        on { engine.at(45_000) }
+        listen(45, fromMs = 0)
+        // the same song over again is another play
+        val alpha = engine.state.value.entries[0]
+        on { engine.events.tryEmit(EngineEvent.Transition(alpha, alpha, TransitionReason.REPEAT, 200_000)) }
+        settle()
+        waitFor { count("playing_now", "Alpha") == 2 }
+        assertEquals(1, count("single", "Alpha"))
+        listen(31, fromMs = 0)
+        waitFor { count("single", "Alpha") == 2 }
+        // a place further on, picked or restored, says nothing about what was heard
         on { player.next() }
-        on { engine.at(2_000) }
+        settle()
         waitFor { count("playing_now", "Beta") == 1 }
+        listen(20, fromMs = 120_000)
+        // waiting for a lost connection isn't listening either
+        on { engine.phase = EnginePhase.BUFFERING; engine.publish() }
+        settle()
+        repeat(20) { on { now += 1_000; engine.at(engine.positionMs + 1) }; settle() }
+        on { engine.phase = EnginePhase.READY; engine.publish() }
+        settle()
         runBlocking {
             container.settingsStore.setPrivateSession(true)
             container.settingsStore.privateSession.first { it }
         }
         Thread.sleep(200)
         settle()
-        on { engine.at(40_000) }
+        listen(40)
         on { player.jumpTo(0) }
-        on { engine.at(35_000) }
+        settle()
+        listen(40)
         Thread.sleep(500)
-        assertEquals(1, count("single", "Alpha"))
-        assertEquals(1, count("playing_now", "Alpha"))
+        assertEquals(2, count("single", "Alpha"))
+        assertEquals(2, count("playing_now", "Alpha"))
+        assertEquals(1, count("playing_now", "Beta"))
         assertEquals(0, count("single", "Beta"))
     }
 
