@@ -1,6 +1,7 @@
 package com.aurora.music.data
 
 import com.aurora.music.model.Song
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -12,6 +13,7 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
+import java.lang.reflect.Proxy
 import java.nio.file.Files
 import java.time.Instant
 import java.time.LocalDate
@@ -351,6 +353,32 @@ class HistoryImportTest {
         assertEquals(7, details.rows.size)
         assertEquals(7, HistoryImports.undo(preview.plays.first().origin!!, store, details))
         assertTrue(details.rows.isEmpty())
+    }
+
+    private class Shelf(val songs: List<Song>, val stuckFrom: Int = Int.MAX_VALUE) : MediaBackend by (Proxy.newProxyInstance(MediaBackend::class.java.classLoader,
+        arrayOf(MediaBackend::class.java)) { _, method, _ -> throw UnsupportedOperationException(method.name) } as MediaBackend) {
+        override val session = Session("https://shelf.invalid", "shelf", "salt", "token", ServerType.SUBSONIC, "user-shelf")
+        override fun playbackSourceIdentity(song: Song): PlaybackSourceIdentity? = null
+        override suspend fun starredSongs() = emptyList<Song>()
+        override suspend fun librarySongs(limit: Int) = songsPage(0, limit)
+        override suspend fun songsPage(offset: Int, count: Int): List<Song> {
+            if (offset + count > stuckFrom) awaitCancellation()
+            return songs.drop(offset).take(count)
+        }
+    }
+
+    @Test fun playsAreLinkedToTheWholeLibraryOrToWhatArrivedInTime() = runBlocking {
+        val songs = List(6_000) { Song("s$it", "Song %05d".format(it), "Artist", "Album", "", 200) }
+        fun export(vararg numbers: Int) = ExportSource("Streaming_History_Audio.json") {
+            numbers.joinToString(",", "[", "]") { n ->
+                "{\"ts\":\"2024-03-01T21:07:42Z\",\"ms_played\":60000,\"master_metadata_track_name\":\"Song %05d\",\"master_metadata_album_artist_name\":\"Artist\"}".format(n)
+            }.byteInputStream()
+        }
+        suspend fun linked(backend: MediaBackend, wait: Long) = HistoryImporter(PlayHistoryStore(root),
+            MusicRepository({ backend }, DownloadManager(root, { it }, { null })), { FakeDetails() }, { false }, libraryMs = wait)
+            .scan(listOf(export(500, 5_500))).plays.map { it.songId }.toSet()
+        assertEquals(setOf("s500", "s5500"), linked(Shelf(songs), 60_000))
+        assertEquals(setOf("s500", "imported:artist|song 05500"), linked(Shelf(songs, stuckFrom = 1_000), 1_000))
     }
 
     @Test fun importedEndingsCountInInsightsNextToAurorasOwn() {

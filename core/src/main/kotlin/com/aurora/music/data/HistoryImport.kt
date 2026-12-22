@@ -196,10 +196,11 @@ object HistoryImports {
             fit.count { !isImportedSongId(it.songId) }, fit.count { it.timeUnknown }, skips, fit.count { it.artist.isBlank() })
     }
 
-    suspend fun scan(sources: List<ExportSource>, history: List<PlayEvent>, library: Collection<Song>, importedAt: Long,
+    suspend fun scan(sources: List<ExportSource>, history: () -> List<PlayEvent>, library: suspend () -> Collection<Song>, importedAt: Long,
                      progress: (HistoryScanProgress) -> Unit = {}): HistoryImportPreview = withContext(Dispatchers.IO) {
         val read = HistoryExports.read(sources, progress)
-        withContext(Dispatchers.Default) { plan(read.plays, read.skipped, read.files, history, library, importedAt) }
+        val songs = library()
+        withContext(Dispatchers.Default) { plan(read.plays, read.skipped, read.files, history(), songs, importedAt) }
     }
 
     suspend fun commit(preview: HistoryImportPreview, store: PlayHistoryStore, details: DetailedListeningRepository?): Int {
@@ -294,13 +295,13 @@ class HistoryImporter(
     private val detailsOn: suspend () -> Boolean,
     private val changed: () -> Unit = {},
     private val clock: () -> Long = System::currentTimeMillis,
+    private val libraryMs: Long = 180_000,
 ) {
     val records: Flow<List<HistoryImportRecord>> = HistoryImports.records(store.history)
 
     suspend fun scan(sources: List<ExportSource>, progress: (HistoryScanProgress) -> Unit = {}): HistoryImportPreview = coroutineScope {
-        val library = async { bounded(30_000) { repository.librarySongs(5000) } }
-        val liked = bounded(60_000) { repository.starredSongs() }
-        HistoryImports.scan(sources, store.snapshot(), liked + library.await(), clock(), progress)
+        val songs = async { liked() + library() }
+        HistoryImports.scan(sources, store::snapshot, { songs.await() }, clock(), progress)
     }
 
     suspend fun commit(preview: HistoryImportPreview): Int =
@@ -308,7 +309,28 @@ class HistoryImporter(
 
     suspend fun undo(origin: String): Int = HistoryImports.undo(origin, store, details()).also { if (it > 0) changed() }
 
-    private suspend fun bounded(ms: Long, block: suspend () -> List<Song>): List<Song> = try {
-        withTimeoutOrNull(ms) { block() }.orEmpty()
+    private suspend fun liked(): List<Song> = try {
+        withTimeoutOrNull(60_000) { repository.starredSongs() }.orEmpty()
     } catch (e: CancellationException) { throw e } catch (_: Exception) { emptyList() }
+
+    // the whole library page by page; whatever arrived before the time ran out or a page failed still counts
+    private suspend fun library(): List<Song> {
+        val songs = LinkedHashMap<String, Song>()
+        withTimeoutOrNull(libraryMs) {
+            var offset = 0
+            while (true) {
+                val page = try {
+                    if (offset == 0) repository.librarySongs(PAGE) else repository.songsPage(offset, PAGE)
+                } catch (e: CancellationException) { throw e } catch (_: Exception) { break }
+                val before = songs.size
+                page.forEach { if (it.id.isNotEmpty()) songs.putIfAbsent(it.id, it) }
+                if (songs.size == before) break
+                offset += PAGE
+            }
+        }
+        return songs.values.toList()
+    }
+
+    // some servers refuse more at once, and youtube and soundcloud read their whole list again for every page
+    private companion object { const val PAGE = 1_000 }
 }
