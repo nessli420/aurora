@@ -37,15 +37,15 @@ class AutoMixTest {
         assertTrue(on.clips[1].bassSwap)
         assertEquals(1f, AutoMixPlanner.plan("No matching", songs, data, false).clips[1].speed, 0f)
     }
-    /** How far, in beats of the outgoing song, the two are apart where the transition starts. */
-    private fun apart(project: MixProject, data: Map<String, MixAnalysis>): Float {
-        val (out, next) = project.clips
+    /** How far the outgoing and the next song are from a beat of their own where each transition starts, in beats. */
+    private fun offBeat(project: MixProject, data: Map<String, MixAnalysis>) = project.clips.zipWithNext { out, next ->
         val a = data.getValue(out.song.id)
         val b = data.getValue(next.song.id)
-        val outgoing = (out.cueInSec + (next.startSec - out.startSec) * out.speed - a.lastBeat) * a.bpm / 60
-        val incoming = (next.cueInSec - b.beatOffset) * b.bpm / 60
-        return max(abs(outgoing - round(outgoing)), abs(incoming - round(incoming)))
+        val outgoing = (out.cueInSec + (next.startSec.toDouble() - out.startSec) * out.speed - a.lastBeat) * a.bpm / 60
+        val incoming = (next.cueInSec.toDouble() - b.beatOffset) * b.bpm / 60
+        outgoing - round(outgoing) to incoming - round(incoming)
     }
+    private fun apart(project: MixProject, data: Map<String, MixAnalysis>) = offBeat(project, data).single().let { (out, next) -> max(abs(out), abs(next)) }
     private fun exact(bpm: Float) = analysis(bpm).copy(lastBeat = (.12 + floor(179 * bpm / 60) * 60 / bpm).toFloat())
     @Test fun aSongAtHalfOrTwiceTheTempoIsMatchedToo() {
         val songs = listOf(song("a"), song("b"))
@@ -68,6 +68,20 @@ class AutoMixTest {
         }
         val alike = AutoMixPlanner.plan("Alike", songs, mapOf("a" to analysis(124f), "b" to exact(126f))).clips[1]
         assertEquals(124f / 126, alike.speed, .001f)
+    }
+    @Test fun theBeatsStillMeetAfterDaysOfMusic() {
+        val random = java.util.Random(7)
+        val songs = (1..3000).map { song("$it").copy(durationSec = 200 + random.nextInt(80)) }
+        val data = songs.associate {
+            val bpm = 120 + random.nextFloat() * 6
+            val length = it.durationSec.toFloat()
+            val beats = floor((length - .5) * bpm / 60)
+            it.id to analysis(bpm).copy(seconds = length, audibleEnd = length, lastBeat = (.12 + beats * 60 / bpm).toFloat())
+        }
+        val plan = AutoMixPlanner.plan("Days", songs, data)
+        assertTrue(plan.clips.all { it.bassSwap || it == plan.clips.last() })
+        val apart = offBeat(plan, data).maxOf { (out, next) -> abs(out - next) }
+        assertTrue("$apart beats", apart < .01)
     }
     @Test fun aTransitionCutShortStillStartsOnTheBeat() {
         val short = listOf(song("a"), song("b")).map { it.copy(durationSec = 20) }

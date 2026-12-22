@@ -53,8 +53,11 @@ object AutoMixPlanner {
                 beats > 0 -> "$beats beats · ${if (abs(speed - 1) > .001f) "tempo matched" else "steady tempo"} · bass exchange"
                 else -> "Short smooth fade · different tempos"
             }
-            clips += MixClip(song = song, startSec = if (prev == null) 0f else prev.endSec - overlap,
-                cueInSec = cue, cueOutSec = out, fadeInSec = overlap, fadeOutSec = 0f,
+            // hours into a mix a float is milliseconds too coarse for the start, and the cue makes up for it
+            val exact = if (prev == null) 0.0 else prev.startSec + (prev.cueOutSec.toDouble() - prev.cueInSec) / prev.speed - overlap
+            val start = exact.toFloat().let { if (it < exact) it.nextUp() else it }
+            clips += MixClip(song = song, startSec = start,
+                cueInSec = cue + ((start - exact) * speed).toFloat(), cueOutSec = out, fadeInSec = overlap, fadeOutSec = 0f,
                 speed = speed, gainDb = if (a != null && a.rmsDb > -45) (target - a.rmsDb).coerceIn(-12f, 0f) else 0f,
                 transitionNote = note, bassSwap = compatibleTempo)
         }
