@@ -6,18 +6,28 @@ import androidx.media3.common.Player
 import com.aurora.music.data.LongForm
 import com.aurora.music.data.PlaybackPrefs
 import com.aurora.music.data.ResumePoints
+import com.aurora.music.data.SpokenCatchUp
+import com.aurora.music.model.SpokenPart
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 // episodes and audiobooks pick up where they were left, whichever way they come back into play
-class ResumeTracker(private val points: ResumePoints, private val scope: CoroutineScope, prefs: Flow<PlaybackPrefs>) {
+class ResumeTracker(private val points: ResumePoints, private val scope: CoroutineScope, prefs: Flow<PlaybackPrefs>,
+    serverPlace: suspend (songId: String, part: SpokenPart) -> SpokenPart? = { _, _ -> null },
+    // before playback jumps to a place from another device
+    private val goingOn: () -> Unit = {}) {
     private var player: Player? = null
     private var settings = PlaybackPrefs()
     private var ticker: Job? = null
+    private val catchUp = SpokenCatchUp(scope, points, serverPlace)
+    private var restored: String? = null
+
+    val asking: Boolean get() = catchUp.asking
 
     init {
         scope.launch { prefs.collect { settings = it } }
@@ -26,8 +36,14 @@ class ResumeTracker(private val points: ResumePoints, private val scope: Corouti
     private val listener = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             val p = player ?: return
+            catchUp.moved(p.playWhenReady)
             val item = mediaItem ?: return
-            if (item.mediaMetadata.extras.isSpoken()) return
+            val known = restored
+            restored = item.restoredToken() ?: known
+            if (item.mediaMetadata.extras.isSpoken()) {
+                if (restored != known) ask(p, item)
+                return
+            }
             if (p.currentPosition > START_MS) return
             if (!LongForm.resumes(id(item), durationSec(item, p), settings)) return
             val at = points.positionSec(id(item)) ?: return
@@ -38,10 +54,16 @@ class ResumeTracker(private val points: ResumePoints, private val scope: Corouti
             val p = player ?: return
             val moved = oldPosition.mediaItem?.mediaId != newPosition.mediaItem?.mediaId
             val auto = reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION
+            if (reason == Player.DISCONTINUITY_REASON_SEEK) catchUp.moved(p.playWhenReady)
             if (auto) oldPosition.mediaItem?.let { record(it, oldPosition.positionMs, null, finished = true) }
             else if (moved) oldPosition.mediaItem?.let { record(it, oldPosition.positionMs, null) }
             else if (reason == Player.DISCONTINUITY_REASON_SEEK) newPosition.mediaItem?.let { record(it, newPosition.positionMs, p) }
             if (moved && (auto || reason == Player.DISCONTINUITY_REASON_SEEK)) enter(p, oldPosition.mediaItem, newPosition)
+        }
+
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            val p = player ?: return
+            if (catchUp.goesOn(playWhenReady)) p.currentMediaItem?.let { ask(p, it) }
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -66,6 +88,29 @@ class ResumeTracker(private val points: ResumePoints, private val scope: Corouti
         if (start == null) points.recordSpoken(part, to.positionMs) else p.seekTo(start.index, start.positionMs)
     }
 
+    private fun ask(p: Player, item: MediaItem) {
+        val part = item.mediaMetadata.extras.spokenPart() ?: return
+        catchUp.ask(id(item), part, p.currentPosition) { place ->
+            if (SpokenPlayback.resumeEnabled(part, settings)) withTimeoutOrNull(QUEUE_WAIT_MS) { queued(part.itemId, place) }?.let { start ->
+                goingOn()
+                player?.seekTo(start.index, start.positionMs)
+            }
+        }
+    }
+
+    // the rest of a long queue may still be on its way
+    private suspend fun queued(itemId: String, place: Long): SpokenPlayback.QueueStart {
+        var searched = 0
+        while (true) {
+            val p = player
+            if (p != null && p.mediaItemCount != searched) {
+                searched = p.mediaItemCount
+                SpokenPlayback.fileAt(searched, itemId, place) { p.getMediaItemAt(it).mediaMetadata.extras.spokenPart() }?.let { return it }
+            }
+            delay(200)
+        }
+    }
+
     fun resumes(item: MediaItem): Boolean =
         LongForm.resumes(id(item), durationSec(item, null), settings) && points.positionSec(id(item)) != null
 
@@ -75,6 +120,7 @@ class ResumeTracker(private val points: ResumePoints, private val scope: Corouti
         ticker?.cancel()
         player = active
         active?.addListener(listener)
+        if (active != null && catchUp.goesOn(active.playWhenReady)) active.currentMediaItem?.let { ask(active, it) }
     }
 
     fun close() {
@@ -89,7 +135,8 @@ class ResumeTracker(private val points: ResumePoints, private val scope: Corouti
 
     private fun record(item: MediaItem, positionMs: Long, current: Player?, finished: Boolean = false) {
         item.mediaMetadata.extras.spokenPart()?.let { part ->
-            if (SpokenPlayback.resumeEnabled(part, settings)) {
+            // it may be a place from days ago, which must not pass for the newest one
+            if (!asking && SpokenPlayback.resumeEnabled(part, settings)) {
                 points.recordSpoken(part, if (finished && part.durationMs > 0) part.durationMs else positionMs,
                     finished = finished || current?.playbackState == Player.STATE_ENDED)
             }
@@ -112,5 +159,6 @@ class ResumeTracker(private val points: ResumePoints, private val scope: Corouti
     private companion object {
         const val START_MS = 3_000L
         const val SAVE_EVERY_MS = 15_000L
+        const val QUEUE_WAIT_MS = 10_000L
     }
 }

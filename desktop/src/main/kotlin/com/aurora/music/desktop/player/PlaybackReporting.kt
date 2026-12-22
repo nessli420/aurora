@@ -15,6 +15,8 @@ internal class PlaybackReporting(
     targetFor: (Song) -> PlaybackReportTarget?,
     submit: (PlaybackReportTarget, PlaybackReport) -> Unit,
     private val allowed: () -> Boolean,
+    // the place being played may turn out to be an old one
+    private val held: () -> Boolean = { false },
 ) {
     private val tracker = PlaybackReportTracker(targetFor, submit)
     private var tracked: Long? = null
@@ -30,6 +32,7 @@ internal class PlaybackReporting(
         sample(state, nowMs, wallMs, seekFrom = event.fromMs.takeIf { event.entry.uid == tracked && state.current?.uid == tracked })
 
     fun sample(state: EngineState, nowMs: Long, wallMs: Long = System.currentTimeMillis(), repeat: Boolean = false, seekFrom: Long? = null) {
+        if (held()) return
         val entry = state.current
         // a new queue entry is a new occurrence even when it holds the same song
         val newOccurrence = entry != null && tracked != null && (entry.uid != tracked || repeat)
@@ -41,7 +44,10 @@ internal class PlaybackReporting(
         tracked = entry?.uid
     }
 
+    fun abandon() = tracker.abandon()
+
     fun close(state: EngineState, nowMs: Long) {
+        if (held()) { abandon(); return }
         sample(state, nowMs)
         tracker.finish(nowMs, countListen = allowed())
     }

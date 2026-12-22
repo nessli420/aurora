@@ -15,6 +15,13 @@ internal fun JsonObject.rows(key: String): List<JsonObject> = array(key).mapNotN
 private fun JsonObject.ms(key: String): Long = string(key).toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }
     ?.let { (it * 1000.0).roundToLong() } ?: 0
 
+/** With the place the server has in [saved], which is null for something never played. */
+internal fun SpokenPart.at(saved: JsonObject?): SpokenPart {
+    val finished = saved?.string("isFinished") == "true"
+    return copy(resumeMs = saved?.let { if (finished) 0L else it.ms("currentTime") },
+        resumeUpdatedAtMs = saved?.string("lastUpdate")?.toLongOrNull() ?: 0, finished = finished)
+}
+
 // The book file (inode), episode, library item and account must survive a queue restore independently.
 internal data class ShelfTrackId(val account: String, val item: String, val episode: String, val file: String) {
     override fun toString() = "abs:$account:$item:$episode:$file"
@@ -97,14 +104,11 @@ internal class ShelfItem(private val json: JsonObject, private val client: Audio
     private fun makeSong(ref: ShelfTrackId, name: String, length: Long, start: Long, total: Long, index: Int,
                          file: JsonObject, chapters: List<SpokenChapter>, saved: JsonObject?,
                          addedSec: Long = (json.string("addedAt").toLongOrNull() ?: 0) / 1000): Song {
-        val finished = saved?.string("isFinished") == "true"
-        val resume = saved?.let { if (finished) 0L else it.ms("currentTime") }
         return Song(id = ref.toString(), title = name.ifBlank { title }, artist = author, album = title, albumId = id,
             artworkUrl = art, durationSec = (length / 1000).toInt(), streamUrl = client.mediaUrl(id, ref.file),
             suffix = file.string("ext").removePrefix("."), trackNumber = index, genre = type,
             dateAddedSec = addedSec,
             spokenPart = SpokenPart(itemId = "abs:${ref.account}:$id:${ref.episode}", startMs = start, durationMs = length,
-                chapters = chapters, resumeMs = resume, isPodcast = isPodcast, totalDurationMs = total,
-                resumeUpdatedAtMs = saved?.string("lastUpdate")?.toLongOrNull() ?: 0, finished = finished))
+                chapters = chapters, isPodcast = isPodcast, totalDurationMs = total).at(saved))
     }
 }

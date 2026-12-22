@@ -92,4 +92,22 @@ class PlaybackReportingTest {
         assertEquals(listOf(START, STOP), events("b"))
         assertEquals(PlaybackReportEvent.STOP, reports.last().event)
     }
+
+    private fun reporting(held: () -> Boolean) =
+        PlaybackReporting({ song -> PlaybackReportTarget(song) {} }, { _, report -> reports += report }, { allowed }, held)
+
+    @Test fun nothingIsReportedWhileTheServerIsAskedWhereABookWasLeft() {
+        var asking = true
+        val reporting = reporting(held = { asking })
+        reporting.sample(state(a, 1_000), 0)
+        reporting.sample(state(a, 3_000), 2_000)
+        assertTrue(reports.isEmpty())
+        asking = false
+        reporting.sample(state(a, 90_000), 3_000)
+        assertEquals(listOf(START), events("a"))
+        // the app is closed while it asks again
+        asking = true
+        reporting.close(state(a, 95_000), 8_000)
+        assertEquals(listOf(START), events("a"))
+    }
 }

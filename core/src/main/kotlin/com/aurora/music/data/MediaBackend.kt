@@ -93,6 +93,9 @@ interface MediaBackend {
     // marks a whole book or episode listened to, or not, where the server keeps that; false where it can't
     suspend fun setSpokenFinished(songId: String, finished: Boolean): Boolean = false
 
+    // a book or episode with the place its server has for it now, null when it has none
+    suspend fun spokenPlace(songId: String, part: com.aurora.music.model.SpokenPart): com.aurora.music.model.SpokenPart? = null
+
     fun playbackReportTarget(song: Song): PlaybackReportTarget? {
         val provider = PlaybackSourceIdentity.fromSession(session, "").providerId
         val identity = song.playbackSource ?: return null

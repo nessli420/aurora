@@ -10,12 +10,18 @@ import com.aurora.music.util.accentArgbFor
 /** Where an item stood in the queue it was delivered with. */
 internal const val DELIVERY_INDEX = "aurora_queue_index"
 private const val AUTOPLAY_PICK = "aurora.autoplay"
+private const val RESTORED = "restored:"
 
 /** Plays here without being the listener's own queue, so it must not be saved over that: a mix, the alarm, songs another device sent. */
 internal fun MediaItem?.isBorrowed(): Boolean = isAlarm() ||
     this?.mediaId.orEmpty().let { it.startsWith("aurora-mix:") || it.startsWith("aurora-renderer:") }
 
 internal fun MediaItem.queueToken(): String? = mediaMetadata.extras?.getString(PlaybackService.QUEUE_TOKEN)
+
+/** One token for all items of a queue that comes back from storage, by which it is known again as that. */
+internal fun newRestoredToken(): String = RESTORED + java.util.UUID.randomUUID()
+
+internal fun MediaItem.restoredToken(): String? = queueToken()?.takeIf { it.startsWith(RESTORED) }
 
 internal fun MediaItem.isAutoplayPick(): Boolean = mediaMetadata.extras?.getBoolean(AUTOPLAY_PICK) == true
 

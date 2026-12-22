@@ -99,6 +99,15 @@ class AudiobookshelfBackendTest {
         assertFalse(body.has("markAsFinishedTimeRemaining"))
     }
 
+    @Test fun knowsTheNewestPlaceOfABookOrEpisode() = withServer { source, _, _ ->
+        val episode = source.detail("album", "show1")!!.tracks.single()
+        val stale = episode.spokenPart!!.copy(resumeMs = 3_000, resumeUpdatedAtMs = 500, finished = true)
+        assertEquals(episode.spokenPart, source.spokenPlace(episode.id, stale))
+        val book = source.detail("album", "book1")!!.tracks.first()
+        assertNull("the account has none for it", source.spokenPlace(book.id, book.spokenPart!!))
+        assertNull(source.spokenPlace("something-else", stale))
+    }
+
     @Test fun aFinishedMarkHoldsAgainstWhatWasAlreadyPlaying() = withServer { source, _, requests ->
         val song = source.detail("album", "book1")!!.tracks.first()
         fun report(startedAt: Long, event: PlaybackReportEvent = PlaybackReportEvent.PROGRESS) =

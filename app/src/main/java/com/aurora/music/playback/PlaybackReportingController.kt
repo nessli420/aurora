@@ -14,6 +14,8 @@ internal class PlaybackReportingController(
     repository: MusicRepository,
     dispatcher: PlaybackReportDispatcher,
     private val allowed: () -> Boolean,
+    // the place being played may turn out to be an old one
+    private val held: () -> Boolean = { false },
     private val nativePlaying: (Player) -> Boolean,
 ) {
     private val tracker = PlaybackReportTracker(repository::playbackReportTarget, dispatcher::submit)
@@ -45,6 +47,7 @@ internal class PlaybackReportingController(
     }
 
     fun sample(discontinuity: Boolean = false) {
+        if (held()) return
         val active = player
         val item = active?.currentMediaItem
         val snapshot = if (active == null || item == null) null else {
@@ -80,8 +83,10 @@ internal class PlaybackReportingController(
     fun abandon() = tracker.abandon()
 
     fun close() {
-        sample()
-        tracker.finish(SystemClock.elapsedRealtime(), countListen = allowed())
+        if (held()) abandon() else {
+            sample()
+            tracker.finish(SystemClock.elapsedRealtime(), countListen = allowed())
+        }
         player?.removeListener(listener)
         player = null
     }

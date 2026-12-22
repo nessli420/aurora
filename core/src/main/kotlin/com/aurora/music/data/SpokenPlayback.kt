@@ -42,9 +42,22 @@ object SpokenPlayback {
         if (part.itemId == left?.itemId || !resumeEnabled(part, prefs)) return null
         val saved = (points?.spokenPositionMs(part) ?: part.resumeMs ?: 0).takeIf { it > 0 } ?: return null
         if (part.contains(saved)) return QueueStart(index, saved - part.startMs)
-        if (part.startMs > 0) return null
-        for (i in 0 until count) partAt(i)?.let { if (it.itemId == part.itemId && it.contains(saved)) return QueueStart(i, saved - it.startMs) }
+        return if (part.startMs > 0) null else fileAt(count, part.itemId, saved, partAt)
+    }
+
+    /** The queued file of a book or episode that has [placeMs] in it. */
+    fun fileAt(count: Int, itemId: String, placeMs: Long, partAt: (Int) -> SpokenPart?): QueueStart? {
+        for (i in 0 until count) partAt(i)?.let { if (it.itemId == itemId && it.contains(placeMs)) return QueueStart(i, placeMs - it.startMs) }
         return null
+    }
+
+    /**
+     * Where a book or episode was last heard when that was on another device, or null to stay at [positionMs] of its file.
+     * [now] is fresh from the server, and here it was left at [leftAtMs].
+     */
+    fun heardElsewhere(now: SpokenPart, positionMs: Long, leftAtMs: Long): Long? = now.resumeMs?.takeIf {
+        // the server's last word from this device is a little behind it
+        it > 0 && now.resumeUpdatedAtMs > leftAtMs && kotlin.math.abs(it - now.startMs - positionMs) > REPORT_EVERY_MS
     }
 
     /** How much of a book or episode has been heard, from 0 to 1. A finished one keeps its place at the start until it's played again. */
@@ -78,6 +91,8 @@ object SpokenPlayback {
 
     fun resumeEnabled(part: SpokenPart, prefs: PlaybackPrefs): Boolean =
         if (part.isPodcast) prefs.resumePodcasts else prefs.resumeLongTracks
+
+    private const val REPORT_EVERY_MS = 30_000L
 
     private fun SpokenPart.contains(time: Long) =
         time >= startMs && (durationMs <= 0 || time - startMs < durationMs)

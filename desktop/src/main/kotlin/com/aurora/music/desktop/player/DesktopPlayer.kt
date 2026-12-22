@@ -168,9 +168,12 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     }.flowOn(Dispatchers.Default).stateIn(scope, SharingStarted.WhileSubscribed(1_000), SignalPath())
     val mediaControls = MediaControls(this, scope, deps.artwork)
 
-    private val reporting = PlaybackReporting(deps.repository::playbackReportTarget, deps.playbackReports::submit) {
-        deps.reportingAllowed() && !deps.offline() && deps.sessionReady.value == true
-    }
+    private val catchUp = deps.resumePoints?.let { com.aurora.music.data.SpokenCatchUp(scope, it, deps.repository::spokenPlace) }
+    private var caughtUpUid = -1L
+    // where a queue that was just restored goes on
+    private var restoredAtMs: Long? = null
+    private val reporting = PlaybackReporting(deps.repository::playbackReportTarget, deps.playbackReports::submit,
+        allowed = { deps.reportingAllowed() && !deps.offline() && deps.sessionReady.value == true }, held = { catchUp?.asking == true })
     private val history = ListeningHistory(deps.playHistory)
     private val rules = RulePublisher(deps.settingsStore)
     private val details = DesktopListeningDetails(deps.listeningDetails, deps.platform, deps.location)
@@ -352,7 +355,31 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
 
     private fun uptime(): Long = System.nanoTime() / 1_000_000
 
+    // a saved queue, or a long pause: the book in it may have been heard further on another device
+    private fun askServer(s: EngineState) {
+        val entry = s.current?.takeIf { s.entries !== retiredEntries } ?: return
+        val from = if (entry.uid != caughtUpUid) {
+            caughtUpUid = entry.uid
+            catchUp?.moved(s.playWhenReady)
+            restoredAtMs ?: return
+        } else if (catchUp?.goesOn(s.playWhenReady) == true) s.positionMs else return
+        restoredAtMs = null
+        val part = entry.song.spokenPart ?: return
+        catchUp?.ask(entry.song.id, part, from) { place ->
+            val entries = engine.state.value.entries
+            val start = SpokenPlayback.fileAt(entries.size, part.itemId, place) { entries[it].song.spokenPart }
+            if (start != null && SpokenPlayback.resumeEnabled(part, playbackPrefs)) {
+                reporting.abandon()
+                // the old place must not be saved once more on the way into another file
+                resumePart = entries[start.index].song.spokenPart
+                resumePositionMs = start.positionMs
+                engine.seekTo(start.index, start.positionMs)
+            }
+        }
+    }
+
     private fun sync(s: EngineState) {
+        askServer(s)
         reporting.sample(s, uptime())
         // setQueue and setShuffle are separate engine commands. A newly installed queue briefly
         // reports shuffle off while its original order is still being attached.
@@ -462,7 +489,8 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         resumePositionMs = s.positionMs
         resumeFinished = s.phase == EnginePhase.ENDED
         resumeDurationSec = duration
-        if (!s.effectivelyPlaying || uptime() - resumeSavedAt >= RESUME_SAVE_MS) {
+        // it may be a place from days ago, which must not pass for the newest one
+        if (catchUp?.asking != true && (!s.effectivelyPlaying || uptime() - resumeSavedAt >= RESUME_SAVE_MS)) {
             resumeSavedAt = uptime()
             saveResume(points)
         }
@@ -544,7 +572,10 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
                 if (event.reason == TransitionReason.AUTO) event.from?.song?.let(::heardOut)
                 if (_state.value.sleepEndOfTrack && (event.reason == TransitionReason.AUTO || event.reason == TransitionReason.REPEAT)) sleepNow()
             }
-            is EngineEvent.Discontinuity -> reporting.discontinuity(event, engine.state.value, uptime())
+            is EngineEvent.Discontinuity -> {
+                catchUp?.moved(engine.state.value.playWhenReady)
+                reporting.discontinuity(event, engine.state.value, uptime())
+            }
             EngineEvent.Ended -> if (_state.value.sleepEndOfTrack) sleepNow() else maybeAutoplay(engine.state.value)
             is EngineEvent.Failed -> _messages.tryEmit(event.failure.message)
             is EngineEvent.OutputFallback -> _messages.tryEmit(event.reason)
@@ -786,11 +817,11 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         tracks.orEmpty().map { it.toSong() }.filter { it.id.isNotEmpty() && it.streamUrl.isNotEmpty() }
 
     private fun restoreQueue(sq: SavedQueue, songs: List<Song> = sq.restorableSongs(),
-        positionMs: Long = sq.positionSec * 1000L, play: Boolean = false) {
+        positionMs: Long = sq.positionSec * 1000L, play: Boolean = false, fromUndo: Boolean = false) {
         if (songs.isEmpty()) return
         val idx = sq.currentIndex.coerceIn(0, songs.lastIndex)
         val repeat = when (sq.repeat) { 1 -> RepeatMode.ALL; 2 -> RepeatMode.ONE; else -> RepeatMode.OFF }
-        replaceQueue(songs, idx, positionMs, play, origin = sq.origin)
+        replaceQueue(songs, idx, positionMs, play, origin = sq.origin, restored = !fromUndo)
         autoplayIds = sq.autoplay.orEmpty().toSet()
         smartShuffle = sq.shuffle && sq.smartShuffle == true
         smartIds = sq.smartPicks.orEmpty().toSet()
@@ -830,11 +861,12 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     override fun undoQueueReplacement(token: Long) {
         val queue = undo.take(token, deps.accountEpoch.value) ?: return
         if (playingAccountKey != deps.accountKey() || djActive) return
-        restoreQueue(queue.settings, queue.songs, queue.positionMs, queue.playWhenReady)
+        restoreQueue(queue.settings, queue.songs, queue.positionMs, queue.playWhenReady, fromUndo = true)
     }
 
-    private fun replaceQueue(songs: List<Song>, index: Int, positionMs: Long = 0, play: Boolean = true, origin: String? = null) {
+    private fun replaceQueue(songs: List<Song>, index: Int, positionMs: Long = 0, play: Boolean = true, origin: String? = null, restored: Boolean = false) {
         cancelQueueFill()
+        restoredAtMs = positionMs.takeIf { restored }
         this.origin = origin
         autoplayJob?.cancel()
         autoplayIds = emptySet()
@@ -1341,7 +1373,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         val last = engine.state.value
         persistQueue(last)
         deps.queueStore.flushNow()
-        deps.resumePoints?.let { saveResume(it); it.flushNow() }
+        deps.resumePoints?.let { if (catchUp?.asking != true) saveResume(it); it.flushNow() }
         reporting.close(last, uptime())
         history.finish()
         details.finish()

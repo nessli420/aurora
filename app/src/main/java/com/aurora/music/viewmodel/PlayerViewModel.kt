@@ -21,6 +21,7 @@ import com.aurora.music.playback.DELIVERY_INDEX
 import com.aurora.music.playback.asAutoplayPick
 import com.aurora.music.playback.autoplayPicks
 import com.aurora.music.playback.isBorrowed
+import com.aurora.music.playback.newRestoredToken
 import com.aurora.music.playback.queueToken
 import com.aurora.music.playback.radioNowPlaying
 import com.aurora.music.playback.repeatMode
@@ -615,7 +616,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         if (songs.isEmpty()) return
         songById = songs.associateBy { it.id }
         val idx = sq.currentIndex.coerceIn(0, songs.lastIndex)
-        val delivery = deliverQueue(songs, idx, positionMs, restoring = true, origin = sq.origin)
+        val delivery = deliverQueue(songs, idx, positionMs, restoring = true, origin = sq.origin, token = if (fromUndo) newQueueToken() else newRestoredToken())
         autoplayIds = sq.autoplay.orEmpty().toSet()
         smartShuffle = sq.shuffle && sq.smartShuffle == true
         smartIds = sq.smartPicks.orEmpty().toSet()
@@ -1062,6 +1063,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         queueFillJob = null
     }
 
+    private fun newQueueToken(): String = java.util.UUID.randomUUID().toString()
+
     private fun queueItem(song: Song, token: String, index: Int = -1): MediaItem = toMediaItem(song).withExtras {
         putString(PlaybackService.QUEUE_TOKEN, token)
         if (index >= 0) putInt(DELIVERY_INDEX, index)
@@ -1101,13 +1104,14 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     // list in chunks, forward first then the songs before startIndex prepended so skip-back still works.
     // returns whatever was actually included in the synchronous setMediaItems call, and where the
     // "current" song landed within it — the controller resets to a local index for the windowed case.
-    private fun deliverQueue(songs: List<Song>, startIndex: Int, startPositionMs: Long, restoring: Boolean = false, origin: String? = null): QueueDelivery {
+    private fun deliverQueue(songs: List<Song>, startIndex: Int, startPositionMs: Long, restoring: Boolean = false, origin: String? = null,
+        token: String = newQueueToken()): QueueDelivery {
         autoplayJob?.cancel()
         autoplayIds = emptySet()
         newSmartContext()
         cancelQueueFill()
         val c = controller ?: return QueueDelivery(emptyList(), 0)
-        val token = java.util.UUID.randomUUID().toString().also { queueToken = it }
+        queueToken = token
         deliveredSongs = songs
         this.origin = origin
         originToken = token

@@ -58,4 +58,21 @@ class ResumePointsTest {
         reopened.record("podcast:ep1", 1785, 1800)
         assertNull(reopened.positionSec("podcast:ep1"))
     }
+
+    @Test fun aSavedQueueThatIsClosedAgainWithoutPlayingDoesNotMakeItsPlaceTheNewest() {
+        val points = ResumePoints(root)
+        val part = com.aurora.music.model.SpokenPart("book", 60_000, 60_000, totalDurationMs = 120_000)
+        assertEquals(0L, points.spokenSavedAtMs(part))
+        points.recordSpoken(part, 12_640, now = 1_000)
+        // the queue only knows the second
+        points.recordSpoken(part, 12_000, now = 90_000)
+        assertEquals(1_000L, points.spokenSavedAtMs(part))
+        assertEquals(72_640L, points.spokenPositionMs(part))
+        points.recordSpoken(part, 14_000, now = 95_000)
+        assertEquals(95_000L, points.spokenSavedAtMs(part))
+        // the last second still ends it
+        points.recordSpoken(part, 59_500, now = 96_000)
+        points.recordSpoken(part, 60_000, now = 97_000, finished = true)
+        assertEquals(0L, points.spokenPositionMs(part))
+    }
 }

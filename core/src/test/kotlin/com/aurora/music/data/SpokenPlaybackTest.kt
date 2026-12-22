@@ -75,6 +75,18 @@ class SpokenPlaybackTest {
         assertEquals("a newer place on this device wins", SpokenPlayback.QueueStart(1, 30_000), enter(1, left = 0))
     }
 
+    @Test fun onlyANewerPlaceSomewhereElseIsWorthAJump() {
+        val part = second.spokenPart!!
+        fun jump(resumeMs: Long?, updatedAt: Long, positionMs: Long = 12_500, leftAt: Long = 1_000) =
+            SpokenPlayback.heardElsewhere(part.copy(resumeMs = resumeMs, resumeUpdatedAtMs = updatedAt), positionMs, leftAt)
+        assertEquals(110_000L, jump(110_000, updatedAt = 2_000))
+        assertEquals("the chapter was played again there", 20_000L, jump(20_000, updatedAt = 2_000))
+        assertNull("this device played it last", jump(110_000, updatedAt = 900))
+        assertNull("the last this device told, a few seconds behind", jump(60_000, updatedAt = 2_000))
+        assertNull("finished there", jump(0, updatedAt = 2_000))
+        assertNull(jump(null, updatedAt = 0, leftAt = 0))
+    }
+
     @Test fun onlySpeechIsKeptOutOfCrossfades() {
         assertTrue(SpokenPlayback.alone("anything", spoken = true))
         assertTrue(SpokenPlayback.alone("podcast:feed:1", spoken = false))

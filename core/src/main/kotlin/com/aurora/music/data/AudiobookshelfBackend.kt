@@ -9,6 +9,7 @@ import com.aurora.music.model.Artist
 import com.aurora.music.model.DetailInfo
 import com.aurora.music.model.Playlist
 import com.aurora.music.model.Song
+import com.aurora.music.model.SpokenPart
 import com.aurora.music.util.accentArgbFor
 import com.google.gson.JsonObject
 import kotlinx.coroutines.CancellationException
@@ -133,6 +134,12 @@ class AudiobookshelfBackend(override val session: Session) : MediaBackend {
         ShelfTrackId.parse(songId, client.account)?.let { client.mediaUrl(it.item, it.file) }.orEmpty()
 
     override fun coverArtUrl(id: String, size: Int): String = client.mediaUrl(ShelfTrackId.parse(id, client.account)?.item ?: id)
+
+    override suspend fun spokenPlace(songId: String, part: SpokenPart): SpokenPart? =
+        ShelfTrackId.parse(songId, client.account)?.let { progress(it) }?.let(part::at)
+
+    private suspend fun progress(ref: ShelfTrackId): JsonObject? = client.me().rows("mediaProgress")
+        .find { it.string("libraryItemId") == ref.item && it.string("episodeId") == ref.episode }
 
     override suspend fun reportPlayback(report: PlaybackReport) {
         if (report.event != PlaybackReportEvent.PROGRESS && report.event != PlaybackReportEvent.STOP) return

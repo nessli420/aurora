@@ -688,6 +688,11 @@ class MusicRepository(
         return source.playbackReportTarget(original)
     }
 
+    /** [part] with the place its server has for it now. A queue or a download still has the one from back then. */
+    suspend fun spokenPlace(songId: String, part: com.aurora.music.model.SpokenPart): com.aurora.music.model.SpokenPart? = withContext(mapping) {
+        if (offlineProvider()) null else backendSongId(songId)?.let { backend?.spokenPlace(it, part) }
+    }
+
     private fun backendSongId(id: String): String? {
         if (!id.startsWith("cached:")) return id
         val cached = cachedSongsProvider().singleOrNull { "cached:${it.streamUrl.substringAfter("://")}" == id } ?: return null

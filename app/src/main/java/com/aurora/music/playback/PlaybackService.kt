@@ -90,10 +90,11 @@ class PlaybackService : MediaLibraryService() {
         PlaybackListeningDetails({ play -> container.listeningDetails.save(play) }, { container.settingsStore.processingRoutes.current.route },
             { container.signalPath.value }, { processing.lastAudioPrefs }, { processing.lastRack }, { zone, point -> container.placesStore.sample(zone, point) }, { fades.crossfadeMs.toLong() })
     }
-    private val resumeTracker by lazy { ResumeTracker(container.resumePoints, scope, container.settingsStore.playbackPrefs) }
+    private val resumeTracker: ResumeTracker by lazy { ResumeTracker(container.resumePoints, scope, container.settingsStore.playbackPrefs,
+        serverPlace = container.repository::spokenPlace, goingOn = { playbackReporting.abandon() }) }
     private val playbackReporting by lazy { PlaybackReportingController(container.repository, container.playbackReports,
         allowed = { container.playbackReportingAllowed.value && !container.offline.value && container.sessionReady.value == true },
-        nativePlaying = ::nativeUsbPlaying) }
+        held = { resumeTracker.asking }, nativePlaying = ::nativeUsbPlaying) }
     private val scrobbles by lazy { PlaybackScrobbles(
         nowPlaying = { heard(it).let { song -> container.lastfm.nowPlaying(song); container.listenBrainz.nowPlaying(song) } },
         scrobble = { it, startedAt -> heard(it).let { song -> container.lastfm.scrobble(song, startedAt); container.listenBrainz.scrobble(song, startedAt) } },
@@ -116,13 +117,15 @@ class PlaybackService : MediaLibraryService() {
             MediaSession.MediaItemsWithStartPosition(
                 available.map { songMediaItem(tracks[it].toSong(), container.repository) }, index, position)
         }
+        val token = newRestoredToken()
+        val items = withContext(Dispatchers.Default) { queue.mediaItems.map { item -> item.withExtras { putString(QUEUE_TOKEN, token) } } }
         check(container.currentAccountKey() == account) { "The active library changed" }
         // the app may have brought a queue meanwhile
         if (mediaSession?.player === player && player.mediaItemCount == 0) {
             player.repeatMode = saved.repeatMode
-            shuffleQueue.setShuffle(if (saved.shuffle) 1 else 0, if (saved.shuffle) saved.shuffleOrder ?: queue.mediaItems.map { it.mediaId } else null)
+            shuffleQueue.setShuffle(if (saved.shuffle) 1 else 0, if (saved.shuffle) saved.shuffleOrder ?: items.map { it.mediaId } else null)
         }
-        return queue
+        return MediaSession.MediaItemsWithStartPosition(items, queue.startIndex, queue.startPositionMs)
     }
 
     private val recovery = PlaybackRecovery()

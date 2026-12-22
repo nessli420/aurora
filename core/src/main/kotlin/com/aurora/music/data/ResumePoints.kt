@@ -65,6 +65,9 @@ class ResumePoints(dir: File, private val persist: (File, ByteArray) -> Unit = :
         if (local != null && local.savedAtMs >= part.resumeUpdatedAtMs) local.positionMs else part.resumeMs
     }
 
+    /** When a book or episode last played on this device. */
+    fun spokenSavedAtMs(part: SpokenPart): Long = synchronized(lock) { points["spoken:" + part.itemId]?.savedAtMs ?: 0 }
+
     fun recordSpoken(part: SpokenPart, filePositionMs: Long, now: Long = System.currentTimeMillis(), finished: Boolean = false) {
         if (part.itemId.isBlank() || filePositionMs < 0) return
         val absolute = part.startMs + if (part.durationMs > 0) minOf(part.durationMs, filePositionMs) else filePositionMs
@@ -72,6 +75,9 @@ class ResumePoints(dir: File, private val persist: (File, ByteArray) -> Unit = :
         val finalFile = part.startMs + part.durationMs >= total - 1
         val done = total > 0 && (absolute >= total || finished && finalFile && total - absolute <= minOf(1_000L, total / 100))
         val resume = if (done) 0 else absolute
+        // a saved queue comes back to the second, and closing it again without playing isn't listening
+        val left = synchronized(lock) { points["spoken:" + part.itemId]?.positionMs }
+        if (!done && left != null && left > 0 && kotlin.math.abs(left - resume) < 1_000) return
         store("spoken:" + part.itemId, ResumePoint(savedAtMs = now, positionMs = resume))
     }
 
