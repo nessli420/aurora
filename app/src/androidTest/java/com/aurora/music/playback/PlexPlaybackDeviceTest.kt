@@ -6,7 +6,9 @@ import android.os.SystemClock
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.test.platform.app.InstrumentationRegistry
 import com.aurora.music.data.DownloadManager
 import com.aurora.music.data.androidFileUri
@@ -19,9 +21,11 @@ import com.aurora.music.data.PlaybackSourceIdentity
 import com.aurora.music.data.ServerType
 import com.aurora.music.data.Session
 import com.aurora.music.data.remote.PlexClient
+import com.aurora.music.data.remote.ServerMediaAccess
 import com.aurora.music.data.remote.appClientInfo
 import com.aurora.music.model.Song
 import kotlinx.coroutines.runBlocking
+import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -42,6 +46,9 @@ import kotlin.math.sin
 @UnstableApi
 class PlexPlaybackDeviceTest {
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
+
+    // the login is only added on the way out, as in the app
+    private fun signing(session: Session) = OkHttpClient.Builder().addNetworkInterceptor(ServerMediaAccess({ listOf(session) }, { emptyList() })).build()
 
     @Test fun plexOriginalUrlAuthenticatesDecodesAndSeeksOnDevice() = runBlocking {
         val token = "fixture-token+/=&?#"
@@ -78,7 +85,9 @@ class PlexPlaybackDeviceTest {
             val song = requireNotNull(backend.songFor("101"))
             assertEquals("Plex playback fixture", song.title)
             assertEquals(8, song.durationSec)
-            val player = main { ExoPlayer.Builder(instrumentation.targetContext).build().apply { volume = 0f } }
+            assertFalse(song.streamUrl, "fixture-token" in song.streamUrl)
+            val player = main { ExoPlayer.Builder(instrumentation.targetContext)
+                .setMediaSourceFactory(DefaultMediaSourceFactory(OkHttpDataSource.Factory(signing(session)))).build().apply { volume = 0f } }
             try {
                 main {
                     player.setMediaItem(MediaItem.Builder().setMediaId(song.id).setUri(song.streamUrl).build())
@@ -147,7 +156,8 @@ class PlexPlaybackDeviceTest {
                 assertTrue(fresh.streamUrl("101", 0, true).isBlank())
                 val manager = DownloadManager(File(isolated.filesDir, "downloads"), ::androidFileUri, isolated::openUri,
                     currentServerIdProvider = { session.server },
-                    downloadUrlResolverProvider = { { _, bitrate, lossless -> fresh.downloadUrl("101", bitrate, lossless) } })
+                    downloadUrlResolverProvider = { { _, bitrate, lossless -> fresh.downloadUrl("101", bitrate, lossless) } },
+                    httpProvider = signing(session).let { http -> { http } })
                 val firstIdentity = PlaybackSourceIdentity.fromSession(session, "")
                 val otherIdentity = PlaybackSourceIdentity.fromSession(session.copy(token = "another-account-token"), "")
                 fun mergedId(identity: PlaybackSourceIdentity) = "s${identity.providerId!!.removePrefix("provider:")}\u0001101"

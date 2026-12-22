@@ -15,6 +15,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.MediaItem
+import com.aurora.music.playback.cover
 import com.aurora.music.playback.isAlarm
 import com.aurora.music.playback.spokenPart
 import com.aurora.music.playback.queuedArtist
@@ -166,6 +167,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         audioPlayer = { controller },
         currentSong = { _state.value.current },
         canvasFor = { container.repository.canvasUrl(it) },
+        signed = container.serverMedia::signed,
         onStateChanged = { video ->
             _state.update { it.copy(
                 hasVideo = video.ready,
@@ -770,7 +772,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             title = md.queuedTitle(),
             artist = md.queuedArtist(),
             album = md.albumTitle?.toString() ?: "",
-            artworkUrl = md.artworkUri?.toString() ?: "",
+            artworkUrl = md.cover(),
             durationSec = md.extras?.getInt("aurora.durationSec") ?: 0,
             accentArgb = com.aurora.music.util.accentArgbFor(mi.mediaId),
             streamUrl = md.extras?.getString("aurora.preferred.original") ?: mi.localConfiguration?.uri?.toString() ?: "",
@@ -870,7 +872,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         val queued = if (mediaId.orEmpty().startsWith("aurora-mix:")) {
             val metadata = c.currentMediaItem!!.mediaMetadata
             Song(mediaId!!, metadata.title?.toString().orEmpty(), metadata.artist?.toString().orEmpty(), "",
-                metadata.artworkUri?.toString().orEmpty(), (c.duration.coerceAtLeast(0) / 1000).toInt())
+                metadata.cover(), (c.duration.coerceAtLeast(0) / 1000).toInt())
         } else mediaId?.let { songById[it] } ?: remoteSession?.let(::remoteIdle) ?: _state.value.current
         val cur = com.aurora.music.playback.PreferredPlayback.applyTo(queued, c.currentMediaItem)
         companionVideo.clearIfSongChanged(cur.id)

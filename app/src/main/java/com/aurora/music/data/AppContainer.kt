@@ -51,10 +51,12 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     private val _sourceErrors = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 1)
     val sourceErrors = _sourceErrors.asSharedFlow()
 
+    private fun storedSessions(): List<Session> = runBlocking { settingsStore.savedSessions.first() }
+    val serverMedia = com.aurora.music.data.remote.ServerMediaAccess(::storedSessions) { com.aurora.music.data.remote.sessionsOf(backend) }
+
     val http: okhttp3.OkHttpClient by lazy {
-        com.aurora.music.data.remote.AuroraHttp.base.newBuilder().addInterceptor(com.aurora.music.data.remote.YouTubeServers()).addNetworkInterceptor(
-            AudiobookshelfMediaAccess { runBlocking { settingsStore.savedSessions.first() } }
-        ).build()
+        com.aurora.music.data.remote.AuroraHttp.base.newBuilder().addInterceptor(com.aurora.music.data.remote.YouTubeServers())
+            .addNetworkInterceptor(AudiobookshelfMediaAccess(::storedSessions)).addNetworkInterceptor(serverMedia).build()
     }
 
     val settingsStore = SettingsStore(appContext)
@@ -75,7 +77,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
         _sourceErrors.tryEmit(appContext.getString(com.aurora.music.R.string.playback_history_sync_failed))
     }
 
-    val audioCache = com.aurora.music.data.cache.AudioCache(appContext, settingsStore, offline = { offlineFlag })
+    val audioCache = com.aurora.music.data.cache.AudioCache(appContext, settingsStore, offline = { offlineFlag }, signed = serverMedia::signed)
     val appUpdater = com.aurora.music.data.updates.AppUpdater(appContext, http)
     val extensions = com.aurora.music.extensions.ExtensionManager(appContext, settingsStore, scope)
     val listeningLevels = com.aurora.music.data.listening.ListeningLevelStore(
@@ -193,8 +195,8 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     val mixStore = com.aurora.music.mix.MixStore(appContext)
     val mixController = com.aurora.music.mix.MixController()
     @OptIn(UnstableApi::class)
-    val stemSeparator = com.aurora.music.mix.StemSeparator(appContext, ::resolveYtSentinel)
-    val mixAnalyzer = com.aurora.music.mix.MixAnalyzer(appContext, ::resolveYtSentinel) { account, id, vector ->
+    val stemSeparator = com.aurora.music.mix.StemSeparator(appContext, ::openable)
+    val mixAnalyzer = com.aurora.music.mix.MixAnalyzer(appContext, ::openable) { account, id, vector ->
         sonicStore.put(id, vector, account)
     }
     private val canStream: () -> Boolean = { !offlineToggle && networkUp && onWifi && !dataSaver }
@@ -292,6 +294,10 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
         val uri = runCatching { android.net.Uri.parse(sentinel) }.getOrNull() ?: return null
         return youtubeResolver.resolveSentinel(uri)
     }
+
+    // for decoders that open an address themselves: a server's with its login, or the youtube stream behind a song
+    private fun openable(link: String): String? =
+        if (com.aurora.music.data.remote.ServerLinks.needsLogin(link)) serverMedia.signed(link) else resolveYtSentinel(link)
 
     // the downloaded or on-device copy of a song, when it should play instead of the stream
     fun localCopy(song: Song): Song? = sourceLocalizer.localize(song).takeIf { it.streamUrl != song.streamUrl }
@@ -421,9 +427,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
         .stateIn(scope, SharingStarted.Eagerly, null)
     private val powerManager = appContext.getSystemService(PowerManager::class.java)
 
-    val vocalAnalysis = VocalAnalysis(appContext, canStream) { uri ->
-        youtubeResolver.resolveSentinel(android.net.Uri.parse(uri))
-    }
+    val vocalAnalysis = VocalAnalysis(appContext, canStream, ::openable)
 
     val lyricsTranslator = LyricsTranslator(appContext) { canDownload() && !dataSaver }
 

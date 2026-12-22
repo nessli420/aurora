@@ -185,7 +185,7 @@ class PlexClient(
         val url = safeServerUrl(path) ?: return ""
         return url.newBuilder().apply {
             parameters.forEach { (key, value) -> setQueryParameter(key, value) }
-            setQueryParameter("X-Plex-Token", session.token)
+            ServerLinks.account(session).split('=').let { (name, account) -> setQueryParameter(name, account) }
             setQueryParameter("X-Plex-Client-Identifier", clientIdentifier)
             setQueryParameter("X-Plex-Product", clientInfo.product)
             setQueryParameter("X-Plex-Platform", clientInfo.platform)

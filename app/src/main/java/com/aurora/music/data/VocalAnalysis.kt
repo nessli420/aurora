@@ -2,6 +2,7 @@ package com.aurora.music.data
 
 import android.content.Context
 import android.os.Process
+import com.aurora.music.data.remote.ServerLinks
 import com.aurora.music.model.Song
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -16,7 +17,7 @@ import java.util.concurrent.Executors
 class VocalAnalysis(
     private val context: Context,
     private val canStream: () -> Boolean,
-    private val resolveSentinel: (String) -> String? = { null },
+    private val resolve: (String) -> String? = { null },
 ) {
     private val dir = File(context.cacheDir, "vocal-activity")
     private val worker = Executors.newSingleThreadExecutor { task ->
@@ -63,9 +64,9 @@ class VocalAnalysis(
         val url = song.streamUrl
         return when {
             url.startsWith("content://") || url.startsWith("file:") || url.startsWith("/") -> url
-            url.startsWith("http://") || url.startsWith("https://") -> url.takeIf { canStream() }
             // spotify and youtube music play a resolved youtube stream, already cached by playback
-            url.startsWith("aurora-yt://") -> if (canStream()) resolveSentinel(url) else null
+            url.startsWith("aurora-yt://") || ServerLinks.needsLogin(url) -> if (canStream()) resolve(url) else null
+            url.startsWith("http://") || url.startsWith("https://") -> url.takeIf { canStream() }
             else -> null
         }
     }

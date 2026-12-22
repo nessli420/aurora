@@ -17,12 +17,13 @@ import androidx.media3.datasource.cache.ContentMetadataMutations
 import androidx.media3.datasource.cache.SimpleCache
 import com.aurora.music.data.PlaybackSourceIdentity
 import com.aurora.music.data.SettingsStore
+import com.aurora.music.data.remote.ServerLinks
 import com.aurora.music.data.sha256Hex
 import com.aurora.music.data.rules.RuleSource
 import com.aurora.music.model.Song
 import com.aurora.music.model.SpokenPart
+import com.aurora.music.playback.cover
 import com.aurora.music.playback.spokenPart
-import com.google.gson.Gson
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -43,14 +44,15 @@ data class AudioCacheStatus(val bytes: Long = 0, val tracks: Int = 0, val ready:
 
 /** One cache shared by the player and its crossfade/mix decks. Initialization and scans stay off the UI thread. */
 class AudioCache(context: Context, private val settings: SettingsStore?,
-    private val offline: () -> Boolean = { false }, directory: File = File(context.cacheDir, "audio-streams")) {
+    private val offline: () -> Boolean = { false }, directory: File = File(context.cacheDir, "audio-streams"),
+    private val signed: (String) -> String = { it }) {
     private val app = context.applicationContext
     private val root = directory
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val updates = Channel<Unit>(Channel.CONFLATED)
     private val generation = AtomicLong()
     private val pending = ConcurrentHashMap<String, CachedTrack>()
-    private val gson = Gson()
+    private val gson = ServerLinks.gson
     @Volatile private var prefs = AudioCachePrefs()
     private val evictor = ResizableCacheEvictor(prefs.limitBytes) { updates.trySend(Unit) }
     private val storage by lazy { SimpleCache(root, evictor, StandaloneDatabaseProvider(app)) }
@@ -89,7 +91,7 @@ class AudioCache(context: Context, private val settings: SettingsStore?,
             extras?.getString("aurora.rules.source") == RuleSource.RADIO.name ||
             (extras?.getInt("aurora.durationSec") ?: 0) <= 0 || config.drmConfiguration != null ||
             Util.inferContentTypeForUriAndMimeType(config.uri, config.mimeType) != C.CONTENT_TYPE_OTHER) return item
-        val key = keyFor(config.uri.toString(), extras?.getString("aurora.rules.provider").orEmpty())
+        val key = keyFor(ServerLinks.withoutLogin(config.uri.toString()), extras?.getString("aurora.rules.provider").orEmpty())
         pending[key] = CachedTrack.from(item)
         // Queue rebuilding can register many tracks; only opened tracks need persistent metadata.
         if (pending.size > 4096) pending.keys.firstOrNull { it != key }?.let(pending::remove)
@@ -105,6 +107,7 @@ class AudioCache(context: Context, private val settings: SettingsStore?,
             override fun open(dataSpec: DataSpec): Long {
                 val cacheOnly = dataSpec.uri.scheme == SCHEME
                 val key = if (cacheOnly) dataSpec.uri.host else dataSpec.key
+                var spec = dataSpec
                 val registered = key != null && (cacheOnly ||
                     (dataSpec.uri.scheme in listOf("http", "https", "aurora-yt") && pending.containsKey(key)))
                 if (!registered) {
@@ -116,24 +119,34 @@ class AudioCache(context: Context, private val settings: SettingsStore?,
                         null
                     }
                     source = if (cache == null) upstream.createDataSource() else {
-                        if (prefs.enabled) pending[key]?.let { record ->
-                            runCatching { cache.applyContentMetadataMutations(key!!, ContentMetadataMutations().set(TRACK_METADATA, gson.toJson(record))) }
+                        val record = pending[key]
+                        val entry = storedKey(cache, key!!, dataSpec.uri.toString(), record?.provider.orEmpty())
+                        spec = dataSpec.buildUpon().setKey(entry).build()
+                        if (prefs.enabled && record != null) {
+                            runCatching { cache.applyContentMetadataMutations(entry, ContentMetadataMutations().set(TRACK_METADATA, gson.toJson(record))) }
                         }
                         CacheDataSource.Factory().setCache(cache)
                             .setUpstreamDataSourceFactory(if (cacheOnly || offline()) null else upstream)
-                            .setCacheWriteDataSinkFactory(if (cacheOnly || !prefs.enabled) null else DataSink.Factory { guardedSink(key!!) })
+                            .setCacheWriteDataSinkFactory(if (cacheOnly || !prefs.enabled) null else DataSink.Factory { guardedSink(entry) })
                             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
                             .createDataSource()
                     }
                 }
                 listeners.forEach { source!!.addTransferListener(it) }
-                return source!!.open(if (registered) dataSpec.buildUpon().setKey(key).build() else dataSpec)
+                return source!!.open(spec)
             }
             override fun read(buffer: ByteArray, offset: Int, length: Int) = checkNotNull(source).read(buffer, offset, length)
             override fun getUri(): Uri? = source?.uri
             override fun getResponseHeaders(): Map<String, List<String>> = source?.responseHeaders.orEmpty()
             override fun close() { try { source?.close() } finally { source = null; updates.trySend(Unit) } }
         }
+    }
+
+    // older versions cached a server's song under its address with the login inside
+    private fun storedKey(cache: SimpleCache, key: String, link: String, provider: String): String {
+        if (!ServerLinks.needsLogin(link)) return key
+        val stored = cache.keys
+        return if (key in stored) key else keyFor(signed(link), provider).takeIf { it in stored } ?: key
     }
 
     private fun guardedSink(key: String): DataSink = object : DataSink {
@@ -255,7 +268,7 @@ private data class CachedTrack(
             val extras = metadata.extras
             return CachedTrack(extras?.getString("aurora.songId") ?: item.mediaId, metadata.title?.toString(),
                 metadata.artist?.toString(), metadata.albumTitle?.toString(), extras?.getString("aurora.albumId"),
-                extras?.getString("aurora.artistId"), metadata.artworkUri?.toString(), extras?.getInt("aurora.durationSec"),
+                extras?.getString("aurora.artistId"), metadata.cover(), extras?.getInt("aurora.durationSec"),
                 extras?.getString("aurora.rules.container"), extras?.getString("aurora.rules.provider"),
                 extras?.getString("aurora.rules.providerLabel"), extras?.getString("aurora.rules.album"),
                 extras?.getFloat("rgTrack"), extras?.getFloat("rgAlbum"), extras.spokenPart())

@@ -56,7 +56,7 @@ class ArtworkRepository(
             val image = File(root, "$key.img")
             val miss = File(root, "$key.miss")
             val match = File(root, "match-${request.matchKey}.img")
-            val serverArt = request.original?.takeIf(ArtworkUrls::isServerArt)
+            val serverArt = request.original?.takeIf { request.plain || ArtworkUrls.isServerArt(it) }
             val version = synchronized(storage) { generation }
             // A newly embedded local cover takes precedence over an older metadata match.
             val original = request.original?.takeIf { it.isNotBlank() && serverArt == null }?.let { uri ->
@@ -95,7 +95,8 @@ class ArtworkRepository(
                     throw error
                 }
             } else null
-            if (supplied != null && !images.isPlaceholder(supplied)) return@withLock saveAndOpen(image, supplied, version, read, SERVER_ART_TTL)
+            if (supplied != null && (request.plain || !images.isPlaceholder(supplied))) return@withLock saveAndOpen(image, supplied, version, read, SERVER_ART_TTL)
+            if (request.plain) throw FileNotFoundException("No cover at this address")
             synchronized(storage) {
                 if (match.isFile) return@withLock saveAndOpen(image, match.readBytes(), version, read)
             }
@@ -149,7 +150,7 @@ class ArtworkRepository(
      * so its bytes are checked straight away without saving a copy or taking the shared lock.
      */
     suspend fun stamp(request: ArtworkRequest): String? = withContext(Dispatchers.IO) {
-        val local = request.original?.takeIf { it.isNotBlank() && !ArtworkUrls.isServerArt(it) }?.let { uri ->
+        val local = request.original?.takeIf { it.isNotBlank() && !request.plain && !ArtworkUrls.isServerArt(it) }?.let { uri ->
             try { openStream(uri)?.use(::readImage) }
             catch (_: FileNotFoundException) { null }
             catch (_: SecurityException) { null }

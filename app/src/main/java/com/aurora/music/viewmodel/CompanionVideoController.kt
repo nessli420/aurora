@@ -40,6 +40,7 @@ internal class CompanionVideoController(
     private val audioPlayer: () -> Player?,
     private val currentSong: () -> Song,
     private val canvasFor: suspend (Song) -> String? = { null },
+    private val signed: (String) -> String = { it },
     private val onStateChanged: (CompanionVideoStatus) -> Unit,
 ) {
     private var video: ExoPlayer? = null
@@ -103,7 +104,7 @@ internal class CompanionVideoController(
             planCache[cacheKey]?.let { syncPlan = it }
             if (!planCache.containsKey(cacheKey)) {
                 alignJob = scope.launch {
-                    val plan = runCatching { aligner.plan(song.streamUrl, match.videoId) }.getOrNull()
+                    val plan = runCatching { aligner.plan(withContext(Dispatchers.IO) { signed(song.streamUrl) }, match.videoId) }.getOrNull()
                     ensureActive()
                     if (songId != song.id || videoId != match.videoId) return@launch
                     if (plan == null) {

@@ -173,7 +173,7 @@ class PlaybackService : MediaLibraryService() {
         val mediaSourceFactory = YoutubeMediaSourceFactory(
             KnownLengthSources(dataSourceFactory, DsdExtractorsFactory(LocalMp3ExtractorsFactory(), rawOutput = output.dsdWire != null))
                 .setLoadErrorHandlingPolicy(PatientLoadErrors { container.networkUp }), resolver,
-            preferred = { PreferredPlayback.resolve(this, container.repository, it, container::localCopy) }, prepare = { container.audioCache.prepare(cueClipped(it)) },
+            preferred = { PreferredPlayback.resolve(this, container.repository, it, container::localCopy, container.serverMedia::signed) }, prepare = { container.audioCache.prepare(cueClipped(it)) },
             soundcloud = container::resolveSoundCloud, standIn = container::playOrStandIn, online = { container.networkUp })
 
         musicSourceFactory = mediaSourceFactory

@@ -11,7 +11,7 @@ import java.net.URLEncoder
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
-// token in the Authorization header on api calls, ApiKey query param on stream/image urls; 12.0+ rejects X-Emby-Authorization/api_key by default
+// token in the Authorization header on api calls; stream/image urls name their account, see ServerLinks. 12.0+ rejects X-Emby-Authorization/api_key by default
 class JellyfinClient(val session: Session, clientInfo: ClientInfo) {
 
     private val baseUrl: String = session.server.trimEnd('/')
@@ -23,19 +23,20 @@ class JellyfinClient(val session: Session, clientInfo: ClientInfo) {
     }
 
     val api: JellyfinApi = buildApi(baseUrl, token, deviceId, clientInfo)
+    private val account by lazy { ServerLinks.account(session) }
 
     fun coverArtUrl(itemId: String?, size: Int = 600): String {
         if (itemId.isNullOrBlank()) return ""
-        return "$baseUrl/Items/${enc(itemId)}/Images/Primary?fillHeight=$size&fillWidth=$size&quality=90&ApiKey=${enc(token)}"
+        return "$baseUrl/Items/${enc(itemId)}/Images/Primary?fillHeight=$size&fillWidth=$size&quality=90&$account"
     }
 
     // lossless or no bitrate cap streams the original file untouched
     fun streamUrl(songId: String, maxBitrate: Int, lossless: Boolean): String =
         if (lossless || maxBitrate <= 0) {
-            "$baseUrl/Audio/${enc(songId)}/stream?static=true&DeviceId=${enc(deviceId)}&ApiKey=${enc(token)}"
+            "$baseUrl/Audio/${enc(songId)}/stream?static=true&DeviceId=${enc(deviceId)}&$account"
         } else {
             "$baseUrl/Audio/${enc(songId)}/universal?UserId=${enc(userId)}&DeviceId=${enc(deviceId)}" +
-                "&MaxStreamingBitrate=${maxBitrate * 1000}&Container=mp3&AudioCodec=mp3&ApiKey=${enc(token)}"
+                "&MaxStreamingBitrate=${maxBitrate * 1000}&Container=mp3&AudioCodec=mp3&$account"
         }
 
     companion object {

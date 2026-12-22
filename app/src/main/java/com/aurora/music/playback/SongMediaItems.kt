@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import com.aurora.music.data.MusicRepository
+import com.aurora.music.data.artwork.ArtworkUrls
 import com.aurora.music.model.Song
 import com.aurora.music.model.SpokenPart
 import com.google.gson.Gson
@@ -38,6 +39,13 @@ internal fun Bundle?.spokenPart(): SpokenPart? = this?.getString(SPOKEN_PART)?.l
     runCatching { spokenJson.fromJson(it, SpokenPart::class.java) }.getOrNull()
 }
 
+/** Every app may read an item's cover address, so it carries no login and other apps only get the picture through Aurora. */
+fun MediaMetadata.Builder.cover(url: String): MediaMetadata.Builder =
+    apply { ArtworkUrls.published(url).takeIf { it.isNotBlank() }?.let { setArtworkUri(Uri.parse(it)) } }
+
+/** The cover as a [Song] keeps it. */
+fun MediaMetadata.cover(): String = ArtworkUrls.original(artworkUri?.toString().orEmpty())
+
 fun songMediaItem(song: Song, repository: MusicRepository): MediaItem = MediaItem.Builder()
     .setMediaId(song.id)
     .setUri(song.streamUrl)
@@ -46,7 +54,7 @@ fun songMediaItem(song: Song, repository: MusicRepository): MediaItem = MediaIte
             .setTitle(song.title)
             .setArtist(song.artist)
             .setAlbumTitle(song.album)
-            .apply { if (song.artworkUrl.isNotBlank()) setArtworkUri(Uri.parse(song.artworkUrl)) }
+            .cover(song.artworkUrl)
             .setExtras(PresetContextPublisher.extras(song, repository.playbackSourceIdentity(song)))
             .build()
     )

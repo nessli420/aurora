@@ -2,6 +2,7 @@ package com.aurora.music.data
 
 import com.aurora.music.data.remote.PlexClient
 import com.aurora.music.data.remote.PlexException
+import com.aurora.music.data.remote.ServerLinks
 import com.aurora.music.data.remote.testClientInfo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -43,6 +44,7 @@ class PlexBackendTest {
 
     private fun session(fixture: Fixture) = Session(fixture.url, "Fixture", "", token, ServerType.PLEX, "machine-fixture")
     private fun backend(fixture: Fixture) = PlexBackend(PlexClient(session(fixture), testClientInfo, OkHttpClient()), { 0 }, { it })
+    private fun opened(fixture: Fixture, link: String) = ServerLinks.withLogin(link, listOf(session(fixture))).toHttpUrl()
     private fun json(body: String) = MockResponse().setHeader("Content-Type", "application/json").setBody(body)
     private fun page(items: List<String>, total: Int = items.size, offset: Int = 0) =
         json("""{"MediaContainer":{"size":${items.size},"totalSize":$total,"offset":$offset,"Metadata":[${items.joinToString(",")}]}}""")
@@ -229,13 +231,14 @@ class PlexBackendTest {
             fixture.respond = { page(listOf(track("101"))) }
             val source = backend(fixture)
             val song = requireNotNull(source.songFor("101"))
-            val original = source.streamUrl(song.id, 64, true).toHttpUrl()
+            assertFalse("fixture-token" in source.streamUrl(song.id, 64, true) + song.streamUrl + song.artworkUrl)
+            val original = opened(fixture, source.streamUrl(song.id, 64, true))
             assertEquals(fixture.server.port, original.port)
             assertEquals("/library/parts/101/file.flac", original.encodedPath)
             assertEquals(token, original.queryParameter("X-Plex-Token"))
             assertEquals(1, original.queryParameterValues("X-Plex-Token").size)
             assertFalse(original.encodedPath.contains("transcode"))
-            val cover = song.artworkUrl.toHttpUrl()
+            val cover = opened(fixture, song.artworkUrl)
             assertEquals(fixture.server.port, cover.port)
             assertEquals(token, cover.queryParameter("X-Plex-Token"))
         }
@@ -248,7 +251,7 @@ class PlexBackendTest {
             val original = fresh.downloadUrl("101", 0, true).toHttpUrl()
             assertEquals("/library/parts/101/file.flac", original.encodedPath)
             assertTrue(fixture.requests.any { it.requestUrl!!.encodedPath == "/library/metadata/101" })
-            val capped = fresh.streamUrl("101", 192, false).toHttpUrl()
+            val capped = opened(fixture, fresh.streamUrl("101", 192, false))
             assertEquals("/music/:/transcode/universal/start.mp3", capped.encodedPath)
             assertEquals("/library/metadata/101", capped.queryParameter("path"))
             assertEquals("192", capped.queryParameter("musicBitrate"))

@@ -29,7 +29,8 @@ class JellyfinAuthTest {
             assertTrue(authed.getHeader("Authorization")!!.endsWith(", Token=\"tok en\""))
 
             listOf(client.streamUrl("track", 0, true), client.streamUrl("track", 128, false), client.coverArtUrl("album")).forEach {
-                val url = it.toHttpUrl()
+                assertFalse(it, "tok" in it)
+                val url = ServerLinks.withLogin(it, listOf(session)).toHttpUrl()
                 assertEquals("tok en", url.queryParameter("ApiKey"))
                 assertNull(url.queryParameter("api_key"))
             }

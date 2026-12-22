@@ -20,11 +20,13 @@ import com.aurora.music.data.routes.ProcessingRouteKind
 import com.aurora.music.playback.PlaybackService
 import com.aurora.music.playback.compare.*
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 data class ComparisonUiState(val preparing: Boolean = false, val active: Boolean = false,
@@ -92,7 +94,8 @@ class ComparisonViewModel internal constructor(app: Application,
                     }
                 }
                 val audio = withTimeoutOrNull(120_000) {
-                    prepareAudio(getApplication(), uri, startSeconds, a, b, relativeVolume)
+                    val source = withContext(Dispatchers.IO) { Uri.parse(container.serverMedia.signed(uri.toString())) }
+                    prepareAudio(getApplication(), source, startSeconds, a, b, relativeVolume)
                 } ?: error(appString(R.string.text_preparing_the_comparison_timed_out_fe2312))
                 checkContext()
                 measuredLevels = audio.levels

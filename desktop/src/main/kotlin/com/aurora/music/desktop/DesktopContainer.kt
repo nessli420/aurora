@@ -1,6 +1,8 @@
 package com.aurora.music.desktop
 
 import com.aurora.music.data.remote.AudiobookshelfMediaAccess
+import com.aurora.music.data.remote.ServerMediaAccess
+import com.aurora.music.data.remote.sessionsOf
 import coil3.ImageLoader
 import com.aurora.music.R
 import com.aurora.music.data.ArtistInfoStore
@@ -88,9 +90,12 @@ class DesktopContainer(
     private val _sourceErrors = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val sourceErrors: SharedFlow<String> = _sourceErrors.asSharedFlow()
 
+    private fun storedSessions() = runBlocking { settingsStore.savedSessions.first() }
+    val serverMedia = ServerMediaAccess(::storedSessions) { sessionsOf(backend) }
+
     val http: OkHttpClient by lazy { AuroraHttp.base.newBuilder().connectTimeout(10, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS)
         .addInterceptor(com.aurora.music.data.remote.YouTubeServers())
-        .addNetworkInterceptor(AudiobookshelfMediaAccess { runBlocking { settingsStore.savedSessions.first() } })
+        .addNetworkInterceptor(AudiobookshelfMediaAccess(::storedSessions)).addNetworkInterceptor(serverMedia)
         .build() }
 
     init {
@@ -218,7 +223,8 @@ class DesktopContainer(
             } ?: throw java.io.IOException(appString(R.string.stand_in_skipped, song.title))
             url.startsWith("aurora-sc:") -> resolveSoundCloud(song)?.let { com.aurora.music.desktop.audio.ResolvedStream(it) }
                 ?: throw java.io.IOException("SoundCloud could not play ${song.title}")
-            else -> com.aurora.music.desktop.audio.StreamResolver.Default.resolve(song)
+            // ffmpeg opens it itself
+            else -> com.aurora.music.desktop.audio.StreamResolver.Default.resolve(song.copy(streamUrl = serverMedia.signed(url)))
         }
     }
 

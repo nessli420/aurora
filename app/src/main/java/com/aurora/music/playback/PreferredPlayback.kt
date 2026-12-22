@@ -21,13 +21,15 @@ object PreferredPlayback {
     const val PINNED = "aurora.preferred.pinned"
     private val gson = Gson()
 
-    suspend fun resolve(context: Context, repository: MusicRepository, item: MediaItem, localCopy: (Song) -> Song? = { null }): MediaItem {
+    /** [signed] gives a server's address its login, to see whether it answers. */
+    suspend fun resolve(context: Context, repository: MusicRepository, item: MediaItem, localCopy: (Song) -> Song? = { null },
+        signed: (String) -> String = { it }): MediaItem {
         val metadata = item.mediaMetadata
         val extras = metadata.extras
         if (extras?.getBoolean(PINNED) == true) return item
         val song = Song(extras?.getString("aurora.songId") ?: item.mediaId,
             metadata.title?.toString().orEmpty(), metadata.artist?.toString().orEmpty(),
-            metadata.albumTitle?.toString().orEmpty(), metadata.artworkUri?.toString().orEmpty(),
+            metadata.albumTitle?.toString().orEmpty(), metadata.cover(),
             extras?.getInt("aurora.durationSec") ?: 0, explicit = extras?.getBoolean("aurora.explicit") ?: false,
             streamUrl = item.localConfiguration?.uri.toString())
         val deadline = System.nanoTime() + 6_000_000_000L
@@ -38,7 +40,7 @@ object PreferredPlayback {
                 val source = DefaultDataSource.Factory(context, DefaultHttpDataSource.Factory()
                     .setConnectTimeoutMs(2_000).setReadTimeoutMs(2_000)).createDataSource()
                 val available = try {
-                    source.open(DataSpec.Builder().setUri(cueSource(Uri.parse(candidate.streamUrl))).setLength(1).build())
+                    source.open(DataSpec.Builder().setUri(cueSource(Uri.parse(signed(candidate.streamUrl)))).setLength(1).build())
                     source.read(ByteArray(1), 0, 1) == 1
                 } catch (_: Exception) { false }
                 finally { runCatching { source.close() } }

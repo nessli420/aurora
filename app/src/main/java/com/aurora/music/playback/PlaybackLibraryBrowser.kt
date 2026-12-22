@@ -237,7 +237,7 @@ internal class PlaybackLibraryBrowser(private val context: Context, private val 
             song.spokenPart != null -> MediaMetadata.MEDIA_TYPE_AUDIO_BOOK_CHAPTER
             else -> MediaMetadata.MEDIA_TYPE_MUSIC
         })
-        .apply { if (song.artworkUrl.isNotBlank()) setArtworkUri(Uri.parse(song.artworkUrl)) }
+        .cover(song.artworkUrl)
 
     private fun Song.isEpisode() = isPodcast() || spokenPart?.isPodcast == true
 
@@ -352,7 +352,7 @@ internal class PlaybackLibraryBrowser(private val context: Context, private val 
                 .setExtras(styleExtras(STYLE_LIST, STYLE_LIST).apply {
                     if (group != null) putString(MediaConstants.EXTRAS_KEY_CONTENT_STYLE_GROUP_TITLE, group)
                 })
-                .apply { if (art.isNotBlank()) setArtworkUri(Uri.parse(art)) }.build()
+                .cover(art).build()
         ).build().also {
             if (browseCache.size >= MAX_CACHED) browseCache.clear()
             browseCache[id] = it

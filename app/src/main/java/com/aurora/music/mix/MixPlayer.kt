@@ -113,7 +113,7 @@ class MixPlayer(
             p.setMediaItem(MediaItem.Builder().setMediaId(clip.id).setUri(if (clip.stem == StemMode.FULL) clip.song.streamUrl else clip.stemUri)
                 .setMediaMetadata(androidx.media3.common.MediaMetadata.Builder().setTitle(clip.song.title).setArtist(clip.song.artist)
                     .setAlbumTitle(clip.song.album).setExtras(com.aurora.music.playback.PresetContextPublisher.extras(clip.song))
-                    .apply { if (clip.song.artworkUrl.isNotBlank()) setArtworkUri(android.net.Uri.parse(clip.song.artworkUrl)) }.build()).build())
+                    .cover(clip.song.artworkUrl).build()).build())
             p.seekTo((clip.cueInSec * 1000).toLong())
             val deck = Deck(p, dsp, clip, globalProcessor, routedOutput)
             decks.add(deck)
@@ -314,13 +314,13 @@ class MixPlayer(
     override fun getState(): State {
         val item = MediaItem.Builder().setMediaId("aurora-mix:${project.id}").setMediaMetadata(MediaMetadata.Builder()
             .setTitle(project.name).setArtist("Aurora Mix · ${project.clips.size} tracks")
-            .setArtworkUri(project.clips.firstOrNull()?.song?.artworkUrl?.takeIf { it.isNotBlank() }?.let { android.net.Uri.parse(it) })
+            .cover(project.clips.firstOrNull()?.song?.artworkUrl.orEmpty())
             .setIsPlayable(true).build()).build()
         val playlist = if (tracklist) project.clips.map { clip ->
             val song = clip.song
             val media = MediaItem.Builder().setMediaId(song.id).setMediaMetadata(MediaMetadata.Builder()
                 .setTitle(song.title).setArtist(song.artist).setAlbumTitle(song.album)
-                .setArtworkUri(song.artworkUrl.takeIf { it.isNotBlank() }?.let { android.net.Uri.parse(it) })
+                .cover(song.artworkUrl)
                 .setIsPlayable(true).setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC).build()).build()
             MediaItemData.Builder(clip.id).setMediaItem(media)
                 .setDurationUs(song.durationSec * 1_000_000L).setIsSeekable(true).build()

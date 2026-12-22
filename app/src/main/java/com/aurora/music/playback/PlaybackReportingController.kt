@@ -61,7 +61,7 @@ internal class PlaybackReportingController(
             val provider = extras?.getString("aurora.rules.provider")
             val source = provider?.let { PlaybackSourceIdentity(providerId = it, songId = extras?.getString("aurora.playbackSongId")) }
             val song = Song(id, metadata.title?.toString().orEmpty(), metadata.artist?.toString().orEmpty(),
-                metadata.albumTitle?.toString().orEmpty(), metadata.artworkUri?.toString().orEmpty(),
+                metadata.albumTitle?.toString().orEmpty(), metadata.cover(),
                 (duration / 1_000).coerceIn(0, Int.MAX_VALUE.toLong()).toInt(),
                 albumId = extras?.getString("aurora.albumId").orEmpty(),
                 streamUrl = item.localConfiguration?.uri?.toString().orEmpty(), playbackSource = source, spokenPart = spokenPart)

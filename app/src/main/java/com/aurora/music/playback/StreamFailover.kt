@@ -1,6 +1,7 @@
 package com.aurora.music.playback
 
 import com.aurora.music.data.remote.AudiobookshelfMediaAccess
+import com.aurora.music.data.remote.ServerLinks
 import android.net.Uri
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
@@ -69,7 +70,7 @@ class StreamFailover(private val sameFile: (String, String) -> Boolean = { a, b 
 
     private fun server(url: String) = url.substringAfter("://").substringBefore('/')
 
-    /** [youtube] opens YouTube's own media servers, on a client that knows their backups. */
+    /** [youtube] opens YouTube's own media servers, on a client that knows their backups, [accountMedia] what needs the listener's login. */
     fun factory(upstream: DataSource.Factory, youtube: DataSource.Factory, accountMedia: DataSource.Factory? = null) = DataSource.Factory {
         Source(upstream.createDataSource(), youtube.createDataSource(), accountMedia?.createDataSource())
     }
@@ -86,7 +87,7 @@ class StreamFailover(private val sameFile: (String, String) -> Boolean = { a, b 
         override fun close() = upstream.close()
         override fun open(dataSpec: DataSpec): Long {
             val original = dataSpec.uri.toString()
-            val marked = accountMedia != null && AudiobookshelfMediaAccess.marked(original)
+            val marked = accountMedia != null && (AudiobookshelfMediaAccess.marked(original) || ServerLinks.needsLogin(original))
             return open(original, { it is HttpDataSource.InvalidResponseCodeException }, resumed = dataSpec.position > 0, silent = ::noAnswer) { url ->
                 upstream = if (marked) accountMedia!! else if (YouTubeServers.isMedia(Uri.parse(url).host)) youtube else normal
                 try {

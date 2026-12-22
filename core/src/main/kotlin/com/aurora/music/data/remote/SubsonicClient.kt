@@ -46,13 +46,11 @@ class SubsonicClient(val session: Session) {
         .create(SubsonicApi::class.java)
 
     // lazy because gson can leave session fields null, and this must not throw in the constructor
-    private val authQuery: String by lazy {
-        authParams.entries.joinToString("&") { "${it.key}=${enc(it.value)}" }
-    }
+    private val linkQuery: String by lazy { "${ServerLinks.account(session)}&v=$API_VERSION&c=$CLIENT_NAME&f=json" }
 
     fun coverArtUrl(coverArt: String?, size: Int = 600): String {
         if (coverArt.isNullOrBlank()) return ""
-        return "$baseUrl/rest/getCoverArt.view?id=${enc(coverArt)}&size=$size&$authQuery"
+        return "$baseUrl/rest/getCoverArt.view?id=${enc(coverArt)}&size=$size&$linkQuery"
     }
 
     // format "raw" serves the original untouched file true lossless
@@ -61,7 +59,7 @@ class SubsonicClient(val session: Session) {
             if (maxBitrate > 0) add("maxBitRate=$maxBitrate")
             if (!format.isNullOrBlank()) add("format=$format")
         }.joinToString("") { "&$it" }
-        return "$baseUrl/rest/stream.view?id=${enc(songId)}$params&$authQuery"
+        return "$baseUrl/rest/stream.view?id=${enc(songId)}$params&$linkQuery"
     }
 
     suspend fun songInfo(songId: String): SongDto? = runCatching {

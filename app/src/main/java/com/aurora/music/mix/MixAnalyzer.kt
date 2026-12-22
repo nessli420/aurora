@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.AtomicFile
 import com.aurora.music.data.AudioDecoder
 import com.aurora.music.data.diskBytes
+import com.aurora.music.data.remote.ServerLinks
 import com.aurora.music.model.Song
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
@@ -53,7 +54,7 @@ class MixAnalyzer(private val context: Context, private val resolve: (String) ->
         withContext(background ?: Dispatchers.IO) {
             val cache = file(account, song)
             read(cache)?.let { onAnalyzed(account, song.id, it.sonic.toFloatArray()); return@withContext it }
-            val url = song.streamUrl.let { if (it.startsWith("aurora-yt:")) resolve(it).orEmpty() else it }
+            val url = song.streamUrl.let { if (it.startsWith("aurora-yt:") || ServerLinks.needsLogin(it)) resolve(it).orEmpty() else it }
             require(url.isNotBlank()) { "This song has no playable source. Reconnect to its library and try again." }
             val job = currentCoroutineContext()[Job]!!
             fun yielding() = background != null && foreground.get() > 0

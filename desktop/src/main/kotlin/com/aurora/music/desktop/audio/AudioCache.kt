@@ -1,6 +1,7 @@
 package com.aurora.music.desktop.audio
 
 import com.aurora.music.data.remote.AudiobookshelfMediaAccess
+import com.aurora.music.data.remote.ServerLinks
 import com.aurora.music.data.PlaybackSourceIdentity
 import com.aurora.music.data.SettingsStore
 import com.aurora.music.data.cache.AudioCachePrefs
@@ -10,7 +11,6 @@ import com.aurora.music.desktop.platform.desktopFileUri
 import com.aurora.music.model.Song
 import com.aurora.music.model.SpokenPart
 import com.aurora.music.util.AppLog
-import com.google.gson.Gson
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.CoroutineScope
@@ -48,7 +48,7 @@ class AudioCache(
 ) : AutoCloseable {
     private val http = http.newBuilder().retryOnConnectionFailure(true).build()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val gson = Gson()
+    private val gson = ServerLinks.gson
     private val generation = AtomicLong()
     private val downloads = ConcurrentHashMap<String, Download>()
     private val byToken = ConcurrentHashMap<String, Download>()

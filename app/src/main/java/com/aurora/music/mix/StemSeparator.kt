@@ -9,6 +9,7 @@ import androidx.media3.common.util.UnstableApi
 import ai.onnxruntime.*
 import com.aurora.music.data.AudioDecoder
 import com.aurora.music.data.diskBytes
+import com.aurora.music.data.remote.ServerLinks
 import com.aurora.music.model.Song
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
@@ -103,7 +104,7 @@ class StemSeparator(private val context: Context, private val resolve: (String) 
             val vocalFile = File(cache, "$id-vocals.wav")
             val backingFile = File(cache, "$id-backing.wav")
             try {
-                val uri = if (song.streamUrl.startsWith("aurora-yt:")) resolve(song.streamUrl).orEmpty() else song.streamUrl
+                val uri = song.streamUrl.let { if (it.startsWith("aurora-yt:") || ServerLinks.needsLogin(it)) resolve(it).orEmpty() else it }
                 check(uri.isNotBlank()) { "The audio source is unavailable." }
                 progress("Reading audio stream", 0f)
                 decodeStereo(uri, pcm, job) { frames -> progress("Reading audio stream", (frames / 44100f / song.durationSec).coerceIn(0f, 1f)) }

@@ -29,7 +29,7 @@ internal class PlaybackListeningHistory(
         val currentPosition = active.currentPosition
         val metadata = item?.mediaMetadata
         val currentSong = Song(id, metadata?.title?.toString().orEmpty(), metadata?.artist?.toString().orEmpty(),
-            metadata?.albumTitle?.toString().orEmpty(), metadata?.artworkUri?.toString().orEmpty(),
+            metadata?.albumTitle?.toString().orEmpty(), metadata?.cover().orEmpty(),
             metadata?.extras?.getInt("aurora.durationSec")?.takeIf { it > 0 } ?: (active.duration.coerceAtLeast(0) / 1000).toInt(),
             albumId = metadata?.extras?.getString("aurora.albumId").orEmpty(),
             artistId = metadata?.extras?.getString("aurora.artistId").orEmpty())
