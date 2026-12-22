@@ -16,6 +16,10 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.MediaItem
 import com.aurora.music.playback.cover
+import com.aurora.music.playback.ALARM_ITEM
+import com.aurora.music.playback.AlarmState
+import com.aurora.music.playback.holdsAlarm
+import com.aurora.music.playback.isAlarm
 import com.aurora.music.playback.spokenPart
 import com.aurora.music.playback.DELIVERY_INDEX
 import com.aurora.music.playback.asAutoplayPick
@@ -216,6 +220,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     private var originToken: String? = null
     private var originTimeline: androidx.media3.common.Timeline? = null
     private var originLive = false
+    private var alarmTimeline: androidx.media3.common.Timeline? = null
+    private var alarmQueue = false
     private var songById: Map<String, Song> = emptyMap()
     private val remoteSession get() = container.networkOutput.session.value
 
@@ -302,7 +308,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         val c = controller ?: return
         val index = c.currentMediaItemIndex
         val count = c.mediaItemCount
-        if (!autoplayEnabled || c.repeatMode != Player.REPEAT_MODE_OFF || index < 0 || index != count - 1 || c.isCurrentMediaItemLive) return
+        if (!autoplayEnabled || c.repeatMode != Player.REPEAT_MODE_OFF || index < 0 || index != count - 1 || c.isCurrentMediaItemLive || isAlarms(c)) return
         val last = c.getMediaItemAt(index).mediaId
         val tried = "$last#$count"
         if (tried == autoplayTriedFor || autoplayJob?.isActive == true || queueFillJob?.isActive == true || restoreFill?.isActive == true) return
@@ -329,7 +335,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     // shuffle with autoplay: picks like the queue's songs go in after every few of yours, ahead of time
     private fun maybeSmart() {
         val c = controller ?: return
-        if (!smartShuffle || !c.shuffleModeEnabled || smartJob?.isActive == true) return
+        if (!smartShuffle || !c.shuffleModeEnabled || smartJob?.isActive == true || isAlarms(c)) return
         // a queue still paging in gets its picks once it's whole, so they spread over all of it
         if (queueFillJob?.isActive == true || restoreFill?.isActive == true) return
         if (remoteSession != null || aiDj.state.value.active || _state.value.isMix) return
@@ -524,6 +530,14 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         }
         // subsonic can't star playlists so locally-liked ones merge into the same set
         viewModelScope.launch { container.settingsStore.likedPlaylists.collect(likes::setLikedPlaylists) }
+        // a sleep timer from the evening would stop the wake-up alarm
+        viewModelScope.launch {
+            AlarmState.on.collect { on ->
+                if (!on) return@collect
+                sleepJob?.cancel()
+                _state.update { it.copy(sleepTimerMinutes = 0, sleepEndOfTrack = false) }
+            }
+        }
         viewModelScope.launch {
             container.settingsStore.playbackPrefs.collect { p ->
                 playbackPrefs = p
@@ -574,6 +588,10 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         autoplayIds = emptySet()
         newSmartContext()
         smartPending = false
+        showNothing()
+    }
+
+    private fun showNothing() {
         _state.update {
             it.copy(current = EMPTY_SONG, queue = emptyList(), isPlaying = false, currentIndex = 0, expanded = false, origin = null)
         }
@@ -589,7 +607,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         val key = playingAccountKey.ifBlank { container.currentAccountKey() }
         if (key.isBlank()) return
         // don't clear on an empty controller it fires at startup before restore and wipes what we're about to restore
-        if (c.mediaItemCount == 0 || c.currentMediaItem.isBorrowed()) return
+        if (c.mediaItemCount == 0 || c.currentMediaItem.isBorrowed() || isAlarms(c)) return
         // the track list only gets rebuilt when the timeline or the song map changed
         val tracks = savedTracks.takeIf { !savedTracksDirty && savedTracksFor === songById && savedTracksCount == c.mediaItemCount }
             ?: (0 until c.mediaItemCount).mapNotNull { songById[c.getMediaItemAt(it).mediaId] }
@@ -640,7 +658,23 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         if (sq.shuffle || fromUndo) setDeliveredShuffle(c, if (sq.shuffle) sq.shuffleOrder ?: songs.map { it.id } else null)
     }
 
+    // the alarm's until its last song is gone, whatever was added to it; asked on every sync, and a queue can be long
+    private fun isAlarms(c: Player): Boolean {
+        val timeline = c.currentTimeline
+        if (timeline !== alarmTimeline) { alarmTimeline = timeline; alarmQueue = c.holdsAlarm() }
+        return alarmQueue
+    }
+
+    // what was playing before the alarm is still the saved queue
+    private fun rememberQueueBeforeAlarm() {
+        val saved = playingAccountKey.takeIf { it == container.currentAccountKey() }?.let(container.queueStore::get)
+        val songs = saved?.tracks.orEmpty().map { it.toSong() }.filter { it.id.isNotEmpty() && it.streamUrl.isNotEmpty() }
+        if (saved == null || songs.isEmpty()) undo.clear()
+        else undo.offer(ReplacedQueue(songs, saved, saved.positionSec * 1000L, playWhenReady = false), container.accountEpoch.value)
+    }
+
     private fun rememberReplacedQueue(c: MediaController) {
+        if (isAlarms(c)) return rememberQueueBeforeAlarm()
         val count = c.mediaItemCount
         if (count == 0 || playingAccountKey != container.currentAccountKey() || remoteSession != null ||
             aiDj.state.value.active || container.mixController.activeProject != null ||
@@ -693,11 +727,13 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             origin = savedQueue?.origin
             originToken = c.currentMediaItem?.queueToken()
         }
-        if (smartIds.isEmpty() && savedQueue?.smartShuffle == true && c.shuffleModeEnabled) {
+        // the saved queue comes back after the alarm's songs, with its shuffle
+        val own = savedQueue?.tracks.orEmpty().takeIf { isAlarms(c) }
+        if (smartIds.isEmpty() && savedQueue?.smartShuffle == true && (c.shuffleModeEnabled || own != null)) {
             smartShuffle = true
             smartIds = savedQueue.smartPicks.orEmpty().toSet()
         }
-        songById = (0 until c.mediaItemCount).map { i ->
+        songById = own.orEmpty().map { it.toSong() }.associateBy { it.id } + (0 until c.mediaItemCount).map { i ->
             val item = c.getMediaItemAt(i)
             aiDj.known(item.mediaId) ?: saved?.get(item.mediaId)?.toSong() ?: songOf(item)
         }.associateBy { it.id }
@@ -792,6 +828,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             undo.clear()
             songById = songById + clips.associate { it.song.id to it.song }
         }
+        // the alarm's last song must not stay on the screen when there was no queue before it
+        if (alarmQueue && c.mediaItemCount == 0) showNothing()
         val mediaId = c.currentMediaItem?.mediaId
         val queued = if (mediaId.orEmpty().startsWith("aurora-mix:")) {
             val metadata = c.currentMediaItem!!.mediaMetadata
@@ -865,6 +903,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         maybeEnrichLocal(_state.value.current)
         maybeFillAlbum(_state.value.current)
         persistQueue()
+        // the listener's queue is back after the alarm, with its shuffle and the picks in it
+        if (isAlarms(c)) return drainShuffleTaps(c)
         // shuffle went off some other way (a new queue in order, the notification), so its picks go too
         // (only on the change itself: a restored queue is briefly in order until the service shuffles it again)
         val shuffled = c.shuffleModeEnabled
@@ -1467,6 +1507,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         val fresh = toMediaItem(target)
         val extras = Bundle(fresh.mediaMetadata.extras ?: Bundle.EMPTY).apply {
             old.mediaMetadata.extras?.getString(PlaybackService.QUEUE_TOKEN)?.let { putString(PlaybackService.QUEUE_TOKEN, it) }
+            if (old.isAlarm()) putBoolean(ALARM_ITEM, true)
             putBoolean(com.aurora.music.playback.PreferredPlayback.PINNED, true)
         }
         // a late-resolved link gets a new uri, so the stream resolved for the old pick isn't reused

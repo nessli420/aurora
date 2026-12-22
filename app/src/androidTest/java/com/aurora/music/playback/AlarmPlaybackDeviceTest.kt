@@ -9,6 +9,7 @@ import android.media.AudioManager
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.KeyEvent
+import androidx.lifecycle.ViewModelProvider
 import androidx.media3.common.C
 import androidx.media3.common.DeviceInfo
 import androidx.media3.common.MediaItem
@@ -28,6 +29,7 @@ import com.aurora.music.data.ServerType
 import com.aurora.music.data.Session
 import com.aurora.music.data.toSavedTrack
 import com.aurora.music.model.Song
+import com.aurora.music.viewmodel.PlayerViewModel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -259,6 +261,56 @@ class AlarmPlaybackDeviceTest {
             queue(controller) == listOf(OWN, "second") && main { controller.currentMediaItemIndex == 1 && controller.currentPosition in 4_900..5_100 &&
                 controller.repeatMode == Player.REPEAT_MODE_ONE && !controller.playWhenReady }
         }
+    }
+
+    @Test fun theAppKeepsTheListenersQueueApartFromTheAlarms() = withViewModel { fixture, controller, vm ->
+        val evening = listOf(OWN, "b", "c")
+        main { vm.playAll(evening.map { fixture.song.copy(id = it) }, 1) }
+        await("the evening's queue") { queue(controller) == evening && main { controller.isPlaying } }
+        main { controller.pause(); vm.toggleShuffle(); vm.toggleShuffle(); vm.setSleepEndOfTrack() }
+        await("shuffle with autoplay") { vm.state.value.smartShuffle && vm.state.value.sleepEndOfTrack }
+        // autoplay may still add songs from this phone in between
+        fun own() = queue(controller).filter { it in evening }
+        val shuffled = own()
+        startAlarm(fixture, controller)
+        await("the evening's sleep timer is off") { !vm.state.value.sleepEndOfTrack }
+        main { vm.playNext(fixture.song.copy(id = "added")); controller.seekToNextMediaItem() }
+        await("the added song plays") { main { controller.currentMediaItem?.mediaId == "added" && controller.isPlaying } }
+        SystemClock.sleep(300)
+        assertFalse("the alarm was saved as a queue", fixture.song.id in savedIds())
+        assertTrue(savedIds().containsAll(evening))
+        main { controller.pause() }
+        await("the evening's queue is back, with the added song") { own() == shuffled && "added" in queue(controller) && fixture.song.id !in queue(controller) }
+        await("with its shuffle") { vm.state.value.smartShuffle && vm.state.value.queue.map { it.id }.containsAll(evening) }
+    }
+
+    @Test fun aSongPickedDuringTheAlarmCanBeUndone() = withViewModel { fixture, controller, vm ->
+        val evening = listOf(OWN, "b", "c")
+        main { vm.playAll(evening.map { fixture.song.copy(id = it) }, 1) }
+        await("the evening's queue") { queue(controller) == evening && main { controller.isPlaying } }
+        main { controller.pause() }
+        await("it is saved") { savedIds() == evening }
+        startAlarm(fixture, controller)
+        main { vm.play(fixture.song.copy(id = "picked")) }
+        await("the picked song ends the alarm") { queue(controller) == listOf("picked") && !AlarmState.on.value }
+        main { vm.undoQueueReplacement(requireNotNull(vm.queueUndo.value)) }
+        await("Undo leads back to the evening") { queue(controller) == evening && main { controller.currentMediaItemIndex == 1 && !controller.playWhenReady } }
+    }
+
+    private fun savedIds() = container.queueStore.get(container.currentAccountKey())?.tracks.orEmpty().map { it.id }
+
+    // Android gives music of one's own the audio focus only while the app is visible
+    private fun withViewModel(check: (FixtureBackend, MediaController, PlayerViewModel) -> Unit) {
+        val lifecycle = PrecisionPlaybackDeviceTest()
+        lifecycle.keepTargetForegroundForAudioFocus()
+        try {
+            withFixture { fixture, controller ->
+                val vm = main { ViewModelProvider(context.applicationContext as AuroraApplication)[PlayerViewModel::class.java] }
+                main { controller.setMediaItem(own(fixture)) }
+                await("the view model follows the player") { vm.state.value.current.id == OWN }
+                try { check(fixture, controller, vm) } finally { main { vm.stopPlayback() } }
+            }
+        } finally { lifecycle.removeFixturesAndFinishActivity() }
     }
 
     private fun own(fixture: FixtureBackend, id: String = OWN) =
