@@ -177,6 +177,15 @@ class VideoPlayerTest {
         }
     }
 
+    @Test fun musicVideosArePaintedInTheirOwnSizeUpToTheScreens() {
+        assertEquals(listOf(640, 854, 1280, 1920, 2560, 3840), listOf(360, 480, 720, 1080, 1440, 2160).map { paintedWidth(it, 3840) })
+        assertEquals(listOf(1280, 1920, 1920, 1920), listOf(720, 1080, 2160, null).map { paintedWidth(it, 1920) })
+        VideoPlayer(desktopFileUri(photo(1920, 1080, 0x808080).path), maxWidth = paintedWidth(1080, 3840)).use { player ->
+            assertTrue("ready", await { player.ready.value })
+            assertEquals(1920 to 1080, player.width to player.height)
+        }
+    }
+
     @Test fun everyColumnIsPainted() {
         VideoPlayer(desktopFileUri(photo(854, 480, 0xffffff).path)).use { player ->
             assertTrue("ready", await { player.ready.value })

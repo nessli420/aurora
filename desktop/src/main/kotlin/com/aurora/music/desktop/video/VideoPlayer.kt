@@ -135,7 +135,10 @@ class VideoPlayer(private val url: String, private val http: HttpOptions = HttpO
             val stream = format.streams(index)
             val decoder = avcodec_find_decoder(stream.codecpar().codec_id()) ?: return fail()
             codec = avcodec_alloc_context3(decoder)
-            if (avcodec_parameters_to_context(codec, stream.codecpar()) < 0 || avcodec_open2(codec, decoder, null as AVDictionary?) < 0) return fail()
+            if (avcodec_parameters_to_context(codec, stream.codecpar()) < 0) return fail()
+            // one thread is enough up to 720p; each further one holds frames of its own, so not one for every core
+            if (codec.width() > 1280) codec.thread_count(4)
+            if (avcodec_open2(codec, decoder, null as AVDictionary?) < 0) return fail()
             val base = stream.time_base()
             val tick = base.num().toDouble() / base.den() * 1000.0
             val srcW = codec.width(); val srcH = codec.height()

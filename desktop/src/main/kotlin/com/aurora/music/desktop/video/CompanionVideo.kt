@@ -22,11 +22,24 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import java.awt.Dimension
+import java.awt.GraphicsEnvironment
 import java.io.File
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 data class CompanionVideoState(val ready: Boolean = false, val loading: Boolean = false, val qualityHeight: Int? = null,
     val canvas: Boolean = false, val player: VideoPlayer? = null)
+
+/** How wide a music video of this quality is painted: its own size, but never more pixels than the screen has. Null is the best that fits. */
+internal fun paintedWidth(quality: Int?, screenWidth: Int): Int = if (quality == null) screenWidth else minOf((quality * 16 + 8) / 9, screenWidth)
+
+// the window can be moved to any of them
+private fun largestScreen(): Dimension = runCatching {
+    GraphicsEnvironment.getLocalGraphicsEnvironment().screenDevices.map { it.defaultConfiguration }
+        .map { Dimension((it.bounds.width * it.defaultTransform.scaleX).roundToInt(), (it.bounds.height * it.defaultTransform.scaleY).roundToInt()) }
+        .maxBy { it.width * it.height }
+}.getOrDefault(Dimension(1920, 1080))
 
 /** A song's canvas, or its music video kept in step with the audio; the video is always muted. */
 class CompanionVideo(
@@ -89,7 +102,8 @@ class CompanionVideo(
     }
 
     private suspend fun start(url: String, canvas: Boolean, quality: Int?, onUnavailable: () -> Unit) {
-        val player = VideoPlayer(url, HttpOptions(userAgent = YoutubeResolver.USER_AGENT), loop = canvas)
+        val http = HttpOptions(userAgent = YoutubeResolver.USER_AGENT)
+        val player = if (canvas) VideoPlayer(url, http, loop = true) else VideoPlayer(url, http, maxWidth = paintedWidth(quality, largestScreen().width))
         if (!show(player, quality, canvas)) { clear(); onUnavailable() }
     }
 
@@ -165,9 +179,11 @@ class CompanionVideo(
         qualityJob?.cancel()
         mutable.value = current.copy(loading = true)
         qualityJob = scope.launch {
-            val url = withContext(Dispatchers.IO) { runCatching { resolver().resolveVisualStream(id, height?.coerceAtLeast(144)) }.getOrNull() }
+            val screen = largestScreen()
+            val url = withContext(Dispatchers.IO) { runCatching { resolver().resolveVisualStream(id, height?.coerceAtLeast(144) ?: screen.height) }.getOrNull() }
             ensureActive()
-            val shown = url != null && show(VideoPlayer(url, HttpOptions(userAgent = YoutubeResolver.USER_AGENT)), height, canvas = false)
+            val shown = url != null &&
+                show(VideoPlayer(url, HttpOptions(userAgent = YoutubeResolver.USER_AGENT), maxWidth = paintedWidth(height, screen.width)), height, canvas = false)
             if (!shown) synchronized(this@CompanionVideo) { ensureActive(); mutable.value = mutable.value.copy(loading = false) }
         }
     }
