@@ -5,6 +5,7 @@ import kotlinx.coroutines.runBlocking
 import com.aurora.music.localization.mixName
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.collectLatest
 
 import android.content.Context
 import android.app.job.JobInfo
@@ -39,6 +40,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -442,6 +444,12 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     internal val networkUp: Boolean get() = connection.value?.online ?: true
     private val onWifi: Boolean get() = connection.value?.wifi ?: true
 
+    // the connection in use when the system found no internet on it, and whether the library's own server answers there
+    private val noInternet = MutableStateFlow<Network?>(null)
+
+    @Volatile
+    private var serverAtHome: Boolean = false
+
     @Volatile
     private var streamWifi: Int = 0
 
@@ -626,7 +634,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     private fun recomputeOffline() {
         // local-files mode never needs the network so it's never offline
         val local = backend?.session?.type == ServerType.LOCAL
-        offlineFlag = !local && (offlineToggle || !networkUp)
+        offlineFlag = !local && (offlineToggle || !networkUp && !serverAtHome)
         _offline.value = offlineFlag
         _noNetwork.value = !networkUp
     }
@@ -701,6 +709,21 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
             settingsStore.offlineMode.collect { offlineToggle = it; recomputeOffline() }
         }
         scope.launch {
+            kotlinx.coroutines.flow.combine(noInternet, sessionReady, accountEpoch) { network, ready, _ -> network.takeIf { ready == true } }.collectLatest {
+                serverAtHome = false
+                recomputeOffline()
+                if (it == null) return@collectLatest
+                // every connection starts without internet until the system has checked it, and a server may still be starting
+                for (wait in HOME_CHECKS_MS) {
+                    delay(wait)
+                    if (!repository.ownServerAnswers()) continue
+                    serverAtHome = true
+                    recomputeOffline()
+                    break
+                }
+            }
+        }
+        scope.launch {
             settingsStore.dataSaver.collect { dataSaver = it; recomputeBitrate() }
         }
         scope.launch {
@@ -756,7 +779,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
 
     private fun registerConnectivity() {
         val cm = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
-        // require VALIDATED so wifi-without-real-internet counts as offline and we serve downloads
+        // require VALIDATED so wifi-without-real-internet counts as offline and we serve downloads, unless the own server is on it
         fun hasInternet(caps: NetworkCapabilities?) = caps != null &&
             caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
             caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
@@ -765,20 +788,24 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
             recomputeOffline()
             recomputeBitrate()
         }
-        fun publishCapabilities(caps: NetworkCapabilities?) = publishConnectivity(hasInternet(caps),
-            caps?.let { it.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || it.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) } ?: true)
+        fun publishCapabilities(network: Network?, caps: NetworkCapabilities?) {
+            publishConnectivity(hasInternet(caps),
+                caps?.let { it.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || it.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) } ?: true)
+            noInternet.value = network.takeIf { caps != null && !hasInternet(caps) && !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL) }
+        }
         runCatching {
-            publishCapabilities(cm.getNetworkCapabilities(cm.activeNetwork))
+            val network = cm.activeNetwork
+            publishCapabilities(network, cm.getNetworkCapabilities(network))
         }
         runCatching {
             val switch = com.aurora.music.data.remote.NetworkSwitch(http.connectionPool)
             cm.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
-                override fun onLost(network: Network) = publishConnectivity(false, onWifi)
+                override fun onLost(network: Network) { publishConnectivity(false, onWifi); noInternet.value = null }
                 override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
                     // under a vpn the network stays the same and only what carries it changes
                     switch.on(network to listOf(NetworkCapabilities.TRANSPORT_WIFI, NetworkCapabilities.TRANSPORT_CELLULAR,
                         NetworkCapabilities.TRANSPORT_ETHERNET).filter(caps::hasTransport))
-                    publishCapabilities(caps)
+                    publishCapabilities(network, caps)
                 }
             })
         }
@@ -819,6 +846,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     }
 
     private companion object {
+        val HOME_CHECKS_MS = longArrayOf(2_000, 20_000, 60_000)
         const val DATA_SAVER_KBPS = 96
         const val MEDIA_STORE_SETTLE_MS = 2500L
     }

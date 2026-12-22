@@ -227,6 +227,13 @@ class MusicRepository(
         sources.map { async { canReach(it) } }.awaitAll().all { it }
     }
 
+    /** Asked on a connection without internet: a server at home still answers there, the streaming services can't. */
+    suspend fun ownServerAnswers(): Boolean = withContext(mapping) {
+        val servers = backend?.let { (it as? MergedBackend)?.sources ?: listOf(it) }.orEmpty()
+            .filter { it.session.type.supportsMergedLibrary && !it.session.type.isCatalogue && it.session.type != ServerType.LOCAL }
+        servers.map { async { canReach(it) } }.awaitAll().any { it }
+    }
+
     private suspend fun canReach(source: MediaBackend): Boolean =
         tryLoad { withTimeoutOrNull(PING_MS) { source.ping() } }.getOrNull() == true
 
