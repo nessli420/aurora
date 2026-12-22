@@ -208,6 +208,16 @@ class MergedBackend(
 
     override suspend fun search(query: String): SearchResults = search(query, "discovery")
 
+    private val slowSearch = ConcurrentHashMap<Int, Long>()
+
+    // every source is waited for, so one that can't be reached holds up a search once and not each one after it
+    private suspend fun searchOne(index: Int, search: suspend () -> SearchResults): SearchResults? {
+        val late = (slowSearch[index] ?: 0L) > System.nanoTime() - SLOW_SEARCH_NS
+        val found = withTimeoutOrNull(if (late) LATE_SEARCH_MS else SEARCH_MS) { router.reach(index) { search() } }
+        if (found == null) slowSearch[index] = System.nanoTime() else slowSearch.remove(index)
+        return found
+    }
+
     override suspend fun search(query: String, source: String): SearchResults {
         if (source == SOUNDCLOUD_LONG_FORM) {
             val index = router.soundcloudIndex
@@ -223,7 +233,7 @@ class MergedBackend(
         }
         val results = coroutineScope {
             sources.mapIndexed { idx, src -> async { idx to if (router.isCatalogue(src)) null
-                else router.reach(idx) { withTimeoutOrNull(SOURCE_TIMEOUT_MS) { src.search(query) } } } }.awaitAll()
+                else searchOne(idx) { src.search(query) } } }.awaitAll()
         }
         val songs = ArrayList<Song>(); val albums = ArrayList<Album>(); val artists = ArrayList<Artist>(); val playlists = ArrayList<Playlist>()
         for ((idx, r) in results) {
@@ -567,6 +577,9 @@ class MergedBackend(
         const val LOCAL_AND_SERVERS = "Local & Servers"
         // left of the router's time for turning over what a slow source has listed so far
         const val HAND_OVER_MS = 2_000L
+        const val SEARCH_MS = 8_000L
+        const val LATE_SEARCH_MS = 1_500L
+        const val SLOW_SEARCH_NS = 60_000_000_000L
         val VIEW_IDS = setOf(ALL_LIBRARY_VIEW, "library", "youtube", "spotify", "soundcloud", "apple")
         val PLAYLIST_HOMES = setOf(ServerType.LOCAL, ServerType.SUBSONIC, ServerType.JELLYFIN, ServerType.PLEX)
     }
