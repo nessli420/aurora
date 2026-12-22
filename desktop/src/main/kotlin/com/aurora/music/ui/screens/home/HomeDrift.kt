@@ -14,7 +14,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -37,7 +36,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -121,6 +119,7 @@ import com.aurora.music.ui.components.Eyebrow
 import com.aurora.music.ui.components.LocalHiddenSongs
 import com.aurora.music.ui.components.LottieLoader
 import com.aurora.music.ui.components.TrackGrid
+import com.aurora.music.ui.components.chipScroll
 import com.aurora.music.ui.components.coverHover
 import com.aurora.music.ui.layout.LocalPageGutter
 import com.aurora.music.ui.layout.PageMetrics
@@ -382,7 +381,7 @@ internal fun DriftTabs(labels: List<String>, selected: Int, style: TextStyle, mo
     val colors = MaterialTheme.colorScheme
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val square = isPaperTheme()
-    Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(gap)) {
+    Row(modifier.chipScroll(), horizontalArrangement = Arrangement.spacedBy(gap)) {
         labels.forEachIndexed { i, label ->
             val active = i == selected
             val on by animateFloatAsState(if (active) 1f else 0f, Motion.state(), label = "driftTab")

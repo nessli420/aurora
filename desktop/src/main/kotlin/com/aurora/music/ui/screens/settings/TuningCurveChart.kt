@@ -2,12 +2,14 @@ package com.aurora.music.ui.screens.settings
 
 import com.aurora.music.localization.appString
 import com.aurora.music.R
+import com.aurora.music.ui.components.wheelScrollsHorizontally
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -42,7 +44,8 @@ internal fun TuningCurveChart(frequencies: DoubleArray, curves: List<TuningPlotC
     val bottom = floor((lowest - margin) / 3.0) * 3.0
     val top = ceil((highest + margin) / 3.0) * 3.0
     Column(Modifier.padding(horizontal = 20.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        val scroll = rememberLazyListState()
+        LazyRow(Modifier.wheelScrollsHorizontally(scroll), scroll, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             itemsIndexed(curves) { index, curve ->
                 FilterChip(selected = visible[index], onClick = { visible = visible.mapIndexed { i, old -> if (i == index) !old else old } },
                     label = { Text(curve.label, color = palette[index % palette.size]) })

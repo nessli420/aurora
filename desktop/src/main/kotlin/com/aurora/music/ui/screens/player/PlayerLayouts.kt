@@ -5,7 +5,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloseFullscreen
@@ -45,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import com.aurora.music.R
 import com.aurora.music.desktop.player.PlayerUiState
 import com.aurora.music.localization.appString
+import com.aurora.music.ui.components.chipScroll
 import com.aurora.music.ui.screens.home.ConsoleLabel
 import com.aurora.music.ui.theme.Motion
 import com.aurora.music.ui.theme.paperClip
@@ -127,7 +126,7 @@ internal fun PlayerPaneSlot(
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             lead()
             Box(Modifier.weight(1f)) {
-                if (panes.size > 1) PaneSwitcher(pane, onSelect, Modifier.horizontalScroll(rememberScrollState()), panes)
+                if (panes.size > 1) PaneSwitcher(pane, onSelect, Modifier.chipScroll(), panes)
                 else if (eyebrow) ConsoleLabel(pane.label)
                 else Text(pane.label, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }

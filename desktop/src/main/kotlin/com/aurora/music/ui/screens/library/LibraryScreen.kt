@@ -167,6 +167,7 @@ import com.aurora.music.ui.components.PageHeader
 import com.aurora.music.ui.components.PageSection
 import com.aurora.music.ui.components.SongListHeader
 import com.aurora.music.ui.components.SongRow
+import com.aurora.music.ui.components.wheelScrollsHorizontally
 import com.aurora.music.ui.offline.DownloadedLibraryTab
 import com.aurora.music.ui.offline.offlineDetail
 import com.aurora.music.ui.layout.LocalPageGutter
@@ -579,8 +580,10 @@ internal val LibraryViewChoice.displayLabel: String
 @Composable
 private fun LibraryViewTabs(views: List<LibraryViewChoice>, selected: String, onSelect: (String) -> Unit) {
     val insets = LocalLibInsets.current
+    val scroll = rememberLazyListState()
     LazyRow(
-        Modifier.fillMaxWidth().height(48.dp),
+        Modifier.fillMaxWidth().height(48.dp).wheelScrollsHorizontally(scroll),
+        scroll,
         contentPadding = PaddingValues(start = (insets.start - 10.dp).coerceAtLeast(0.dp), end = insets.end),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -615,12 +618,14 @@ private fun LibraryToolbar(
     onTabs: (com.aurora.music.data.LibraryTabs) -> Unit,
 ) {
     val insets = LocalLibInsets.current
+    val scroll = rememberLazyListState()
     Row(
         Modifier.fillMaxWidth().height(52.dp).padding(end = insets.end),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         LazyRow(
-            Modifier.weight(1f),
+            Modifier.weight(1f).wheelScrollsHorizontally(scroll),
+            scroll,
             contentPadding = PaddingValues(start = (insets.start - 10.dp).coerceAtLeast(0.dp), end = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,

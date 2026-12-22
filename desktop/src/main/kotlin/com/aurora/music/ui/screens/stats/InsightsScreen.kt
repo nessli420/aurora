@@ -5,7 +5,6 @@ import com.aurora.music.ui.theme.paperClip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -34,6 +32,7 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.text.style.TextOverflow
 import com.aurora.music.ui.components.EmptyState
 import com.aurora.music.ui.components.LoadingState
+import com.aurora.music.ui.components.chipScroll
 import com.aurora.music.ui.theme.Motion
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -200,7 +199,7 @@ fun InsightsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onSetup: (
 
 @Composable
 internal fun PeriodPicker(window: RecapWindow, onChange: (RecapWindow) -> Unit) {
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(Modifier.fillMaxWidth().chipScroll().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         RecapPeriod.entries.forEach { period ->
             StatChip(window.period == period, period.label) { onChange(RecapWindow.containing(period, if (window.period == RecapPeriod.ALL) LocalDate.now() else window.start)) }
         }
@@ -244,7 +243,7 @@ private fun Overview(report: InsightsReport) {
 
 @Composable
 private fun Badges(badges: List<Badge>) {
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth().chipScroll().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         badges.forEach { badge ->
             val (title, fact) = badgeText(badge)
             Column(Modifier.width(200.dp).paperClip(RoundedCornerShape(themedCorner(18.dp))).background(MaterialTheme.colorScheme.primaryContainer).padding(14.dp)) {

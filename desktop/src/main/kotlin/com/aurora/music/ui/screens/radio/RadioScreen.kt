@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -70,6 +71,7 @@ import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import com.aurora.music.ui.components.EmptyState
 import com.aurora.music.ui.components.LoadingState
+import com.aurora.music.ui.components.wheelScrollsHorizontally
 import com.aurora.music.ui.theme.Motion
 
 @Composable
@@ -138,7 +140,9 @@ fun RadioScreen(
         val bottom = contentPadding.calculateBottomPadding() + 24.dp
         LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = bottom)) {
             item {
+                val scroll = rememberLazyListState()
                 LazyRow(
+                    Modifier.wheelScrollsHorizontally(scroll), scroll,
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {

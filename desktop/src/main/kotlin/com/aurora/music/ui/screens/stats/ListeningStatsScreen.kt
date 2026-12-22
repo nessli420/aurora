@@ -4,8 +4,6 @@ import com.aurora.music.localization.appString
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.R
 
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -68,6 +66,7 @@ import com.aurora.music.ui.components.Artwork
 import com.aurora.music.data.RecapRank
 import com.aurora.music.ui.components.PageHeader
 import com.aurora.music.ui.components.SectionHeader
+import com.aurora.music.ui.components.chipScroll
 import com.aurora.music.ui.layout.LocalPageGutter
 import com.aurora.music.ui.layout.PageMetrics
 import com.aurora.music.ui.layout.pagePadding
@@ -108,7 +107,7 @@ fun ListeningStatsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onPl
             LazyColumn(state = listState, contentPadding = pagePadding(contentPadding)) {
                 item {
                     val chips: @Composable (Modifier) -> Unit = { modifier ->
-                        Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(modifier.chipScroll(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             RecapPeriod.entries.forEach { period ->
                                 StatChip(window.period == period, period.label) { window = RecapWindow.containing(period, if (window.period == RecapPeriod.ALL) java.time.LocalDate.now().minusDays(1) else window.start) }
                             }

@@ -8,7 +8,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -25,7 +24,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -61,6 +59,7 @@ import com.aurora.music.ui.components.Eyebrow
 import com.aurora.music.ui.components.PageSection
 import com.aurora.music.ui.components.PlaylistCard
 import com.aurora.music.ui.components.SectionHeader
+import com.aurora.music.ui.components.chipScroll
 import com.aurora.music.ui.components.coverHover
 import com.aurora.music.ui.components.shelfColumns
 import com.aurora.music.ui.layout.LocalPageGutter
@@ -117,7 +116,7 @@ private fun Band(p: SearchParts, found: SearchResults?, tint: Color, width: Dp, 
     val pills = remember(found) { found?.let(::filtersFor).orEmpty() }
     val chosen = found?.let(p::filterFor)
     val picker: @Composable (Modifier) -> Unit = { row ->
-        Row(row.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(row.chipScroll(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             sources.forEach { source -> SpotlightPill(source.label, source.id == p.state.selectedSource) { p.onSelectSource(source.id) } }
         }
     }
@@ -137,7 +136,7 @@ private fun Band(p: SearchParts, found: SearchResults?, tint: Color, width: Dp, 
             enter = fadeIn(Motion.enter()) + expandVertically(Motion.enter()),
             exit = fadeOut(Motion.exit()) + shrinkVertically(Motion.exit()),
         ) {
-            Row(Modifier.padding(top = 18.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.padding(top = 18.dp).chipScroll(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 pills.forEach { filter -> SpotlightPill(filter.label, filter == chosen) { p.onFilter(filter) } }
             }
         }

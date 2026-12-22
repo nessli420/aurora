@@ -25,6 +25,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -40,12 +42,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -61,10 +65,13 @@ import com.aurora.music.ui.theme.Motion
 import com.aurora.music.ui.theme.auroraPanel
 import com.aurora.music.ui.theme.pressClickable
 import com.aurora.music.ui.theme.themedCorner
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 private const val GridRows = 4
 private val GridRowHeight = 60.dp
 private val GridCellWidth = 330.dp
+private val GridColumnGap = 12.dp
 
 // one streaming feed shelf; a shelf of songs reads like youtube music's quick picks, a compact grid you play from
 @Composable
@@ -97,13 +104,29 @@ fun FeedSection(section: HomeFeedSection, bleed: Dp, onOpenDetail: (String, Stri
 @Composable
 fun TrackGrid(tracks: List<Song>, onPlay: (Int) -> Unit) {
     val rows = GridRows.coerceAtMost(tracks.size)
-    LazyHorizontalGrid(
-        rows = GridCells.Fixed(rows),
-        modifier = Modifier.fillMaxWidth().height(GridRowHeight * rows + 4.dp * (rows - 1)),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        items(tracks.size, key = { tracks[it].id }) { index -> TrackGridRow(tracks[index]) { onPlay(index) } }
+    val height = GridRowHeight * rows + 4.dp * (rows - 1)
+    val state = rememberLazyGridState()
+    val hover = remember { MutableInteractionSource() }
+    val hovered by hover.collectIsHoveredAsState()
+    val scope = rememberCoroutineScope()
+    val column = with(LocalDensity.current) { (GridCellWidth + GridColumnGap).toPx() }
+    fun page(direction: Int) = scope.launch {
+        val shown = (state.layoutInfo.viewportSize.width / column).toInt().coerceAtLeast(1)
+        val at = state.firstVisibleItemIndex / rows + (state.firstVisibleItemScrollOffset / column).roundToInt()
+        state.animateScrollToItem(((at + direction * shown) * rows).coerceIn(0, tracks.size - 1))
+    }
+    // the wheel stays with the page, which so many rows would hold up
+    Box(Modifier.hoverable(hover)) {
+        LazyHorizontalGrid(
+            rows = GridCells.Fixed(rows),
+            modifier = Modifier.fillMaxWidth().height(height),
+            state = state,
+            horizontalArrangement = Arrangement.spacedBy(GridColumnGap),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            items(tracks.size, key = { tracks[it].id }) { index -> TrackGridRow(tracks[index]) { onPlay(index) } }
+        }
+        ShelfArrows(hovered, state, (height - ArrowSize) / 2) { page(it) }
     }
 }
 
@@ -165,7 +188,8 @@ fun FeedTrackCard(song: Song, width: Dp, onClick: () -> Unit) {
 @Composable
 fun ChoiceTabs(options: List<Triple<String, String, ImageVector>>, selected: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier,
     hold: (String) -> (() -> Unit)? = { null }) {
-    LazyRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = 4.dp)) {
+    val scroll = rememberLazyListState()
+    LazyRow(modifier.fillMaxWidth().wheelScrollsHorizontally(scroll), scroll, horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = 4.dp)) {
         items(options.size) { i ->
             val (id, label, icon) = options[i]
             val active = id == selected

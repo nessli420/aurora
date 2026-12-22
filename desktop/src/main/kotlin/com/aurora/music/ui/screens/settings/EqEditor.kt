@@ -1,6 +1,7 @@
 package com.aurora.music.ui.screens.settings
 
 import kotlinx.coroutines.launch
+import com.aurora.music.ui.components.chipScroll
 import com.aurora.music.ui.components.wheelScrollsHorizontally
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
@@ -399,7 +400,7 @@ private fun AdvancedControls(bands: List<ParamBand>, current: Int, maxBands: Int
     onBand: (Int, ParamBand) -> Unit, onAdd: () -> Unit, onRemove: () -> Unit, onEditCustom: () -> Unit,
     limitHint: String?, limitAction: Pair<String, () -> Unit>?) {
     Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
+        Row(Modifier.weight(1f).chipScroll()) {
             bands.forEachIndexed { i, band -> BandTab(i + 1, i == current, band.isEnabled) { onSelect(i) } }
         }
         IconButton(onClick = onRemove, enabled = bands.isNotEmpty(), modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)) { Icon(Icons.Filled.Remove, appString(R.string.text_remove_band_fb769d)) }

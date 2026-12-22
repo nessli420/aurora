@@ -14,7 +14,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -36,7 +35,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -110,6 +108,7 @@ import com.aurora.music.ui.components.PageHeader
 import com.aurora.music.ui.components.PageSection
 import com.aurora.music.ui.components.PlaylistCard
 import com.aurora.music.ui.components.SectionHeader
+import com.aurora.music.ui.components.chipScroll
 import com.aurora.music.ui.components.coverHover
 import com.aurora.music.ui.layout.LocalPageGutter
 import com.aurora.music.ui.layout.PageMetrics
@@ -190,7 +189,7 @@ internal fun HomeSpotlight(
             item(key = "header") {
                 PageHeader(greeting(), titleStyle = MaterialTheme.typography.displaySmall) {
                     if (state.feeds.size > 1) Row(
-                        Modifier.widthIn(max = (width - 320.dp).coerceAtLeast(0.dp)).horizontalScroll(rememberScrollState()),
+                        Modifier.widthIn(max = (width - 320.dp).coerceAtLeast(0.dp)).chipScroll(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         state.feeds.forEach { feed -> SpotlightPill(feed.label, feed.id == state.selectedFeed, onLongClick = state.holdFor(feed.id, onSelectFeed)) { onSelectFeed(feed.id) } }

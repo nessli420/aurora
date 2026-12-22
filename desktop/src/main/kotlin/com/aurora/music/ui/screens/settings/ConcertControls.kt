@@ -1,6 +1,7 @@
 package com.aurora.music.ui.screens.settings
 
 import androidx.compose.foundation.Canvas
+import com.aurora.music.ui.components.wheelScrollsHorizontally
 import com.aurora.music.ui.theme.paperClip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -118,7 +119,7 @@ internal fun ChoiceChips(labels: List<String>, selected: Int, modifier: Modifier
     val inset = with(LocalDensity.current) { 32.dp.roundToPx() }
     val target = starts[selected]
     LaunchedEffect(target) { if (target != null) scroll.animateScrollTo((target - inset).coerceAtLeast(0)) }
-    Row(modifier.fillMaxWidth().horizontalScroll(scroll), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(modifier.fillMaxWidth().wheelScrollsHorizontally(scroll).horizontalScroll(scroll), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         labels.forEachIndexed { id, label ->
             val active = id == selected
             Text(

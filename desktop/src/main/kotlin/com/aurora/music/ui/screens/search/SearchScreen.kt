@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -120,6 +121,7 @@ import com.aurora.music.ui.components.SongListHeader
 import com.aurora.music.ui.components.SongRow
 import com.aurora.music.ui.components.shelfColumns
 import com.aurora.music.ui.components.shelfItemWidth
+import com.aurora.music.ui.components.wheelScrollsHorizontally
 import com.aurora.music.ui.layout.LocalPageGutter
 import com.aurora.music.ui.layout.PageMetrics
 import com.aurora.music.ui.layout.pagePadding
@@ -606,7 +608,9 @@ internal fun SearchParts.Refine(modifier: Modifier = Modifier) = SearchRefine(st
 @Composable
 private fun FilterChips(selected: SearchFilter, results: SearchResults, onSelect: (SearchFilter) -> Unit) {
     val available = filtersFor(results)
+    val scroll = rememberLazyListState()
     LazyRow(
+        Modifier.wheelScrollsHorizontally(scroll), scroll,
         contentPadding = PaddingValues(horizontal = LocalPageGutter.current),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {

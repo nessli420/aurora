@@ -7,7 +7,6 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -29,7 +28,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -74,6 +72,7 @@ import com.aurora.music.model.label
 import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.artwork.LikedSongsArtwork
 import com.aurora.music.ui.components.ReflowingRow
+import com.aurora.music.ui.components.chipScroll
 import com.aurora.music.ui.components.coverHover
 import com.aurora.music.ui.screens.home.DriftButton
 import com.aurora.music.ui.screens.home.DriftHeading
@@ -146,7 +145,7 @@ internal fun LibraryDriftHeader(
         if (!stats.isNullOrBlank()) Text(stats, style = type.titleLarge, fontWeight = FontWeight.Normal, color = colors.onSurfaceVariant,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         if (state.views.size > 1) Row(
-            Modifier.widthIn(max = if (stats.isNullOrBlank()) inner else inner * 0.6f).horizontalScroll(rememberScrollState()),
+            Modifier.widthIn(max = if (stats.isNullOrBlank()) inner else inner * 0.6f).chipScroll(),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             state.views.forEach { view -> SpotlightPill(view.displayLabel, view.id == state.view) { onSelectView(view.id) } }

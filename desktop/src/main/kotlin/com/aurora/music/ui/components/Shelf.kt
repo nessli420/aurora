@@ -11,11 +11,13 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -59,6 +61,8 @@ import com.aurora.music.ui.layout.PageMetrics
 import kotlinx.coroutines.launch
 import kotlin.math.floor
 import kotlin.math.roundToInt
+
+internal val ArrowSize = 36.dp
 
 fun shelfColumns(available: Dp, minItemWidth: Dp = PageMetrics.ShelfMinItemWidth, spacing: Dp = PageMetrics.ShelfSpacing): Int =
     floor((available + spacing) / (minItemWidth + spacing)).toInt().coerceAtLeast(2)
@@ -151,28 +155,33 @@ fun AdaptiveShelf(
         ) {
             items(itemCount, key = key) { i -> Box(Modifier.width(itemWidth)) { itemContent(i, itemWidth) } }
         }
-        val chevronTop = ((artHeight ?: itemWidth) / 2 - 18.dp).coerceAtLeast(0.dp)
-        AnimatedVisibility(
-            visible = hovered && state.canScrollBackward,
-            enter = fadeIn(), exit = fadeOut(),
-            modifier = Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = chevronTop),
-        ) {
-            ShelfChevron(Icons.AutoMirrored.Filled.KeyboardArrowLeft, appString(R.string.text_previous_50f942)) { page(-1) }
-        }
-        AnimatedVisibility(
-            visible = hovered && state.canScrollForward,
-            enter = fadeIn(), exit = fadeOut(),
-            modifier = Modifier.align(Alignment.TopEnd).padding(end = 8.dp, top = chevronTop),
-        ) {
-            ShelfChevron(Icons.AutoMirrored.Filled.KeyboardArrowRight, appString(R.string.text_next_bc9819)) { page(1) }
-        }
+        ShelfArrows(hovered, state, ((artHeight ?: itemWidth) / 2 - ArrowSize / 2).coerceAtLeast(0.dp)) { page(it) }
+    }
+}
+
+/** The arrows at both ends of a sideways list, shown while the mouse is over it. */
+@Composable
+internal fun BoxScope.ShelfArrows(hovered: Boolean, state: ScrollableState, top: Dp, onPage: (Int) -> Unit) {
+    AnimatedVisibility(
+        visible = hovered && state.canScrollBackward,
+        enter = fadeIn(), exit = fadeOut(),
+        modifier = Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = top),
+    ) {
+        ShelfChevron(Icons.AutoMirrored.Filled.KeyboardArrowLeft, appString(R.string.text_previous_50f942)) { onPage(-1) }
+    }
+    AnimatedVisibility(
+        visible = hovered && state.canScrollForward,
+        enter = fadeIn(), exit = fadeOut(),
+        modifier = Modifier.align(Alignment.TopEnd).padding(end = 8.dp, top = top),
+    ) {
+        ShelfChevron(Icons.AutoMirrored.Filled.KeyboardArrowRight, appString(R.string.text_next_bc9819)) { onPage(1) }
     }
 }
 
 @Composable
 private fun ShelfChevron(icon: ImageVector, label: String, onClick: () -> Unit) {
     Box(
-        Modifier.size(36.dp).paperClip(CircleShape)
+        Modifier.size(ArrowSize).paperClip(CircleShape)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh.fade(0.9f))
             .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f), com.aurora.music.ui.theme.paperSquare(CircleShape))
             .clickable(onClickLabel = label, onClick = onClick)

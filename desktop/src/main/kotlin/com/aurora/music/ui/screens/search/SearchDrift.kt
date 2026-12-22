@@ -3,7 +3,6 @@ package com.aurora.music.ui.screens.search
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -23,7 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -53,6 +51,7 @@ import com.aurora.music.R
 import com.aurora.music.localization.appString
 import com.aurora.music.model.Album
 import com.aurora.music.ui.components.Artwork
+import com.aurora.music.ui.components.chipScroll
 import com.aurora.music.ui.components.coverHover
 import com.aurora.music.ui.layout.LocalPageGutter
 import com.aurora.music.ui.layout.PageMetrics
@@ -110,7 +109,7 @@ internal fun SearchDrift(p: SearchParts) {
                     FlowRow(Modifier.fillMaxWidth().padding(top = 6.dp).rise(clock, 1), horizontalArrangement = Arrangement.SpaceBetween) {
                         if (found != null) DriftTabs(filters.map { it.label }, filters.indexOf(p.filterFor(found)), type.titleMedium, Modifier.align(Alignment.CenterVertically),
                             gap = 28.dp, dot = true) { p.onFilter(filters[it]) }
-                        if (sources.size > 1) Row(Modifier.align(Alignment.CenterVertically).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                        if (sources.size > 1) Row(Modifier.align(Alignment.CenterVertically).chipScroll(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                             sources.forEach { source -> Source(source.label, source.id == p.state.selectedSource) { p.onSelectSource(source.id) } }
                         }
                     }

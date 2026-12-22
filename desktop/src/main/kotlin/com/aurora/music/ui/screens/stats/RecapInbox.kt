@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.items as gridItems
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -45,6 +46,7 @@ import com.aurora.music.desktop.ui.LocalDesktopContainer
 import com.aurora.music.data.*
 import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.components.PageHeader
+import com.aurora.music.ui.components.wheelScrollsHorizontally
 import com.aurora.music.ui.layout.LocalPageGutter
 import com.aurora.music.ui.layout.pagePadding
 import com.aurora.music.util.accentFor
@@ -124,7 +126,8 @@ fun RecapInboxScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOpen: 
                 }
             }
             item(span = full) {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val scroll = rememberLazyListState()
+                LazyRow(Modifier.wheelScrollsHorizontally(scroll), scroll, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     item { StatChip(filter == "ALL", appString(R.string.text_all_6a7208)) { filter = "ALL" } }
                     items(RecapPeriod.entries.filter { it != RecapPeriod.ALL }) { period ->
                         StatChip(filter == period.name, period.label) { filter = period.name }

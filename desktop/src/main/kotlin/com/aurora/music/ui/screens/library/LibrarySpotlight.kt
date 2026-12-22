@@ -9,7 +9,6 @@ import androidx.compose.foundation.TooltipArea
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -29,7 +28,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -74,6 +73,8 @@ import com.aurora.music.ui.components.HoverTooltip
 import com.aurora.music.ui.components.PageHeader
 import androidx.compose.ui.platform.LocalDensity
 import com.aurora.music.ui.components.ReflowingRow
+import com.aurora.music.ui.components.chipScroll
+import com.aurora.music.ui.components.wheelScrollsHorizontally
 import com.aurora.music.ui.screens.home.SpotlightPill
 import com.aurora.music.ui.screens.home.rememberEntrance
 import com.aurora.music.ui.screens.home.rise
@@ -117,7 +118,7 @@ internal fun LibrarySpotlightHeader(
 ) {
     val insets = LocalLibInsets.current
     val views: @Composable (Modifier) -> Unit = { modifier ->
-        Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(modifier.chipScroll(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             state.views.forEach { view -> SpotlightPill(view.displayLabel, view.id == state.view) { onSelectView(view.id) } }
         }
     }
@@ -132,9 +133,11 @@ internal fun LibrarySpotlightHeader(
         if (state.signedIn) HeaderAction(Icons.Filled.Add, appString(R.string.text_create_playlist_62c988), onCreate)
     }
     if (state.views.size > 1) AnimatedVisibility(compact) { views(Modifier.padding(start = insets.start, end = insets.end, bottom = 4.dp)) }
+    val scroll = rememberLazyListState()
     Row(Modifier.fillMaxWidth().height(52.dp).padding(end = insets.end), verticalAlignment = Alignment.CenterVertically) {
         LazyRow(
-            Modifier.weight(1f),
+            Modifier.weight(1f).wheelScrollsHorizontally(scroll),
+            scroll,
             contentPadding = PaddingValues(start = insets.start, end = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,

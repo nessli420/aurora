@@ -46,6 +46,7 @@ import com.aurora.music.mix.*
 import com.aurora.music.model.Song
 import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.components.EmptyState
+import com.aurora.music.ui.components.chipScroll
 import com.aurora.music.ui.theme.Motion
 import com.aurora.music.viewmodel.MixViewModel
 import java.util.Locale
@@ -181,7 +182,7 @@ fun MixScreen(vm: MixViewModel, queue: List<Song>, onClose: () -> Unit) {
                     if (selected.transitionNote.isNotBlank()) Text(selected.transitionNote, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                     ElevatedCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(14.dp)) {
                         Text(appString(R.string.text_vocals_backing_d8ce42), style = MaterialTheme.typography.titleSmall)
-                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(Modifier.chipScroll(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             StemMode.entries.forEach { mode -> FilterChip(selected.stem == mode,
                                 onClick = { vm.chooseStem(selected, mode) }, enabled = !state.building,
                                 label = { Text(mode.label) }) }
@@ -412,7 +413,7 @@ private fun ClipEditor(clip: MixClip, project: MixProject, analyses: Map<String,
                 1 -> {
                     TransitionPreview(project, clip, analyses)
                     Row(verticalAlignment = Alignment.CenterVertically) { Switch(clip.bassSwap, { onChange(clip.copy(bassSwap = it)) }); Spacer(Modifier.width(10.dp)); Text(appString(R.string.text_exchange_bass_during_fades_dc9e15)) }
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.chipScroll(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FadeCurve.entries.forEach { curve -> FilterChip(clip.curve == curve, { onChange(clip.copy(curve = curve)) }, label = { Text(curve.label) }) }
                     }
                     ValueSlider(appString(R.string.text_fade_in_6b46f2), clip.fadeInSec, 0f..min(60f, clip.durationSec), "s") { onChange(clip.copy(fadeInSec = it)) }
