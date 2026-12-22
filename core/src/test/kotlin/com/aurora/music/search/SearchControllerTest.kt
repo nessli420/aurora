@@ -40,7 +40,8 @@ class SearchControllerTest {
         override fun warm() { warmed++ }
         override suspend fun ask(text: String, source: String): SearchResults { asked += text; return answer(text) }
         override suspend fun withDurations(results: SearchResults) = results.copy(songs = results.songs.map { if (it.durationSec > 0) it else it.copy(durationSec = 100) })
-        override fun savedLyrics(phrase: String) = saved
+        val scatteredToo = ArrayList<Boolean>()
+        override fun savedLyrics(phrase: String, scattered: Boolean): List<LyricMatch> { scatteredToo += scattered; return saved }
         override suspend fun lyricsOnline(phrase: String): List<LyricMatch> { asked += "lyrics $phrase"; return genius() }
     }
 
@@ -177,6 +178,9 @@ class SearchControllerTest {
         search.onQuery("how does it"); advanceUntilIdle()
         assertEquals(listOf("Red"), search.titles)
         assertEquals("how does it feel", search.state.value.results.lyricLines["Red"])
+        assertFalse(true in fake.scatteredToo)
+        search.setFilters(SearchFilters(lyrics = true)); runCurrent()
+        assertTrue(fake.scatteredToo.last())
     }
 
     @Test fun theLibraryIsOnlyReadAheadWhereItIsSearched() = runTest {

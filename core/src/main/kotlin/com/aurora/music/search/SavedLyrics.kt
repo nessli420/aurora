@@ -110,11 +110,11 @@ class SavedLyrics(private val file: File, private val pauseMs: Long = 5) {
         if (added > 0) changes.value++
     }
 
-    // the words in a row first; songs that merely hold all of them only fill in when that finds little
-    fun find(phrase: String, limit: Int = 60): List<LyricMatch> {
+    // the words in a row first; songs that merely hold all of them only fill in, when [scattered] is set and that finds little
+    fun find(phrase: String, scattered: Boolean = true, limit: Int = 60): List<LyricMatch> {
         val words = SearchText.words(phrase)
         if (words.isEmpty()) return emptyList()
-        val typed = " " + words.joinToString(" ")
+        val typed = begun(words[0]) + words.drop(1).joinToString("") { " $it" }
         val all = synchronized(this) { loaded().values.filter { it.lines.isNotEmpty() } }
         val out = ArrayList<LyricMatch>()
         val seen = HashSet<Entry>()
@@ -125,15 +125,23 @@ class SavedLyrics(private val file: File, private val pauseMs: Long = 5) {
             seen += entry
             out += LyricMatch(entry.title, entry.artist, entry.lineAt(at))
         }
-        if (words.size >= 3 && out.size < 5) {
-            val longest = words.maxBy { it.length }
+        if (scattered && words.size >= 3 && out.size < 5) {
+            // the longest first, which the fewest have
+            val starts = words.sortedByDescending { it.length }.map(::begun)
             for (entry in all) {
                 if (out.size >= limit) break
-                if (entry in seen || " $longest" !in entry.plain || words.any { " $it" !in entry.plain }) continue
+                if (entry in seen || starts.any { it !in entry.plain }) continue
                 out += LyricMatch(entry.title, entry.artist, entry.bestLine(words))
             }
         }
         return out
+    }
+
+    // a match is held to the start of a word, except where a whole line is written without a space
+    private fun begun(word: String): String = when (Character.UnicodeScript.of(word.codePointAt(0))) {
+        Character.UnicodeScript.HAN, Character.UnicodeScript.HIRAGANA, Character.UnicodeScript.KATAKANA, Character.UnicodeScript.THAI,
+        Character.UnicodeScript.LAO, Character.UnicodeScript.KHMER, Character.UnicodeScript.MYANMAR -> word
+        else -> " $word"
     }
 
     private companion object {

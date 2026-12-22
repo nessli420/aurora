@@ -203,6 +203,30 @@ class SearchIndexTest {
         assertTrue(library.withLyrics(SearchQuery.parse("year:1990 lyrics:is this"), listOf(LyricMatch("Bohemian Rhapsody", "Queen", ""))).songs.isEmpty())
     }
 
+    @Test fun lyricsLeadToAnotherVersionWhereTheSongItselfIsMissing() {
+        fun found(listed: String, vararg own: Song, text: String = "lyrics:is this") =
+            index(*own).withLyrics(SearchQuery.parse(text), listOf(LyricMatch(listed, "Queen", ""))).songs.map { it.title }
+        val remaster = song("Bohemian Rhapsody - Remastered 2011", "Queen", year = 2011)
+        assertEquals(listOf(remaster.title), found("Bohemian Rhapsody", remaster))
+        assertEquals(listOf("Under Pressure (Remastered)"), found("Under Pressure", song("Under Pressure (Remastered)", "Queen")))
+        assertEquals(listOf("Under Pressure"), found("Under Pressure (feat. David Bowie) [Live]", song("Under Pressure", "Queen")))
+        assertTrue(found("Pressure", song("Under Pressure", "Queen")).isEmpty())
+        // the song itself comes alone, unless it is somebody else's or from another year
+        assertEquals(listOf("Bohemian Rhapsody"), found("Bohemian Rhapsody", remaster, song("Bohemian Rhapsody", "Queen", year = 1975)))
+        assertEquals(listOf(remaster.title), found("Bohemian Rhapsody", remaster, song("Bohemian Rhapsody", "Panic! At The Disco")))
+        assertEquals(listOf(remaster.title), found("Bohemian Rhapsody", remaster, song("Bohemian Rhapsody", "Queen", year = 1975), text = "year:2011 lyrics:is this"))
+    }
+
+    @Test fun wordsBesideLyricsAreFoundLikeAnyOthers() {
+        val line = listOf(LyricMatch("Killer Queen", "Queen", "Gunpowder, gelatine"), LyricMatch("Thunderstruck", "AC/DC", "gunpowder"))
+        fun found(text: String) = library.withLyrics(SearchQuery.parse(text), line).songs.map { it.title }
+        assertEquals(listOf("Killer Queen"), found("queen lyrics:gunpowder"))
+        assertEquals(listOf("Killer Queen"), found("the queen lyrics:gunpowder"))
+        assertEquals(listOf("Killer Queen"), found("queen - lyrics:gunpowder"))
+        assertEquals(listOf("Thunderstruck"), found("acdc lyrics:gunpowder"))
+        assertTrue(found("abba lyrics:gunpowder").isEmpty())
+    }
+
     @Test fun aLargeLibraryAnswersWithinAKeystroke() {
         val syllables = listOf("ka", "lo", "mi", "ren", "tas", "vo", "shi", "gra", "bel", "dun", "for", "qui", "nex", "pal", "zu", "hem")
         val random = java.util.Random(7)

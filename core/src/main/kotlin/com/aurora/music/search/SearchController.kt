@@ -166,7 +166,7 @@ class SearchController(private val scope: CoroutineScope, private val backend: S
         val results = index.search(query, found)
         // a remembered line typed as it is finds its song too, after everything with the words in its name
         if (query.text.count { it == ' ' } < 2) return results
-        val sung = index.withLyrics(SearchQuery.parse("", SearchFilters(query.years, query.seconds)), backend.savedLyrics(query.text))
+        val sung = index.withLyrics(SearchQuery.parse("", SearchFilters(query.years, query.seconds)), backend.savedLyrics(query.text, scattered = false))
         val known = results.songs.mapTo(HashSet()) { it.id }
         val more = sung.songs.filter { it.id !in known }
         return if (more.isEmpty()) results else results.copy(songs = results.songs + more, lyricLines = sung.lyricLines - known)

@@ -2,6 +2,7 @@ package com.aurora.music.search
 
 import com.aurora.music.data.GenreText
 import com.aurora.music.data.SearchResults
+import com.aurora.music.data.plainTitle
 import com.aurora.music.data.recordingKey
 import com.aurora.music.model.Album
 import com.aurora.music.model.Artist
@@ -199,6 +200,7 @@ class SearchIndex(val songs: List<Song>, val albums: List<Album>, val artists: L
     private val playlistWords = WordIndex(playlists.size, floatArrayOf(1f)) { i, _ -> playlists[i].title }
     private val ids: Set<String> by lazy { songs.mapTo(HashSet()) { it.id } }
     private val recordings: Map<String, List<Int>> by lazy { songs.indices.groupBy { recordingKey(songs[it].title) } }
+    private val versions: Map<String, List<Int>> by lazy { songs.indices.groupBy { recordingKey(plainTitle(songs[it].title)) } }
 
     private class Ranked<T>(val item: T, val score: Float)
 
@@ -232,13 +234,13 @@ class SearchIndex(val songs: List<Song>, val albums: List<Album>, val artists: L
         )
     }
 
-    private fun rankedSongs(query: SearchQuery, enough: Int): List<Ranked<Song>> {
-        val accepts = { i: Int -> query.fits(songs[i], years[i]) }
-        if (query.terms.isEmpty()) return songs.indices.filter(accepts).map { Ranked(songs[it], 0f) }
-        return songWords.search(query.terms, query.typed, accepts, { i, term ->
-            term.years?.contains(years[i]) == true || term.seconds?.contains(songs[i].durationSec) == true
-        }, enough).map { Ranked(songs[it.item], it.score) }
-    }
+    private fun rankedSongs(query: SearchQuery, enough: Int): List<Ranked<Song>> =
+        if (query.terms.isEmpty()) songs.indices.filter { query.fits(songs[it], years[it]) }.map { Ranked(songs[it], 0f) }
+        else songHits(query, enough).map { Ranked(songs[it.item], it.score) }
+
+    private fun songHits(query: SearchQuery, enough: Int): List<WordIndex.Hit> = songWords.search(query.terms, query.typed, { query.fits(songs[it], years[it]) }, { i, term ->
+        term.years?.contains(years[i]) == true || term.seconds?.contains(songs[i].durationSec) == true
+    }, enough)
 
     private fun rankedAlbums(query: SearchQuery, enough: Int): List<Ranked<Album>> {
         val accepts = { i: Int -> query.fits(albums[i]) }
@@ -250,13 +252,15 @@ class SearchIndex(val songs: List<Song>, val albums: List<Album>, val artists: L
     // songs whose lyrics were found somewhere, in the order given, each with the line that matched
     fun withLyrics(query: SearchQuery, matches: List<LyricMatch>): SearchResults {
         val lines = LinkedHashMap<Int, String>()
-        for (match in matches) for (i in recordings[recordingKey(match.title)].orEmpty()) {
-            if (i !in lines && query.fits(songs[i], years[i]) && sameArtist(songs[i].artist, match.artist)) lines[i] = match.line
+        for (match in matches) {
+            fun own(found: List<Int>?) = found.orEmpty().filter { query.fits(songs[it], years[it]) && sameArtist(songs[it].artist, match.artist) }
+            // a remaster or a live take has the same words, so it stands in for a song that isn't here itself
+            val own = own(recordings[recordingKey(match.title)]).ifEmpty { own(versions[recordingKey(plainTitle(match.title))]) }
+            own.forEach { lines.putIfAbsent(it, match.line) }
         }
-        val words = query.terms.flatMap { it.words }
-        val kept = lines.entries.filter { (i, _) ->
-            words.isEmpty() || SearchText.words("${songs[i].title} ${songs[i].artist} ${songs[i].album}").let { own -> words.all { w -> own.any { it.startsWith(w) } } }
-        }.take(SONGS)
+        // words typed beside the line are found in a song the way they are without one
+        val named = if (query.terms.isEmpty() || lines.isEmpty()) lines.keys else songHits(query, WordIndex.ENOUGH).mapTo(HashSet()) { it.item }
+        val kept = lines.entries.filter { it.key in named }.take(SONGS)
         return SearchResults(songs = kept.map { songs[it.key] }, lyricLines = kept.associate { songs[it.key].id to it.value })
     }
 

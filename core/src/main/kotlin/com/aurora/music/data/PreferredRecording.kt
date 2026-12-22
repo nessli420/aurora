@@ -23,6 +23,26 @@ fun recordingTitle(title: String): String {
 // the title a recording is filed under, for finding it among another source's songs
 fun recordingKey(title: String): String = normalized(recordingTitle(title))
 
+private const val VERSIONS =
+    "remaster(ed)?|deluxe|expanded|edition|version|mono|stereo|anniversary|bonus|" +
+    "explicit|clean|radio edit|single version|album version|re-?recorded|re-?master|" +
+    "remix|instrumental|acoustic|demo|live|mix|take \\d+"
+// parenthetical/bracket version tags  e.g. "(Remastered 2011)" "[Deluxe Edition]"
+private val PAREN_NOISE = Regex("""[(\[][^)\]]*\b($VERSIONS)\b[^)\]]*[)\]]""", RegexOption.IGNORE_CASE)
+// trailing dash suffix  e.g. "Song - 2011 Remaster"
+private val DASH_NOISE = Regex("""\s[-\u2013]\s[^-\u2013]*\b($VERSIONS)\b.*$""", RegexOption.IGNORE_CASE)
+// trailing un-bracketed feature credit  e.g. "Song feat. X"
+private val TRAIL_FEAT = Regex("""[(\[]?\s*\b(feat|ft|featuring)\b\.?.*$""", RegexOption.IGNORE_CASE)
+private val SPACES = Regex("\\s+")
+
+// the title without version and feat noise; lyrics are listed once for all of a song's versions
+internal fun plainTitle(title: String): String {
+    var s = PAREN_NOISE.replace(title, " ")
+    s = DASH_NOISE.replace(s, " ")
+    s = TRAIL_FEAT.replace(s, " ")
+    return s.replace(SPACES, " ").trim().ifBlank { title }
+}
+
 // a differently spelled artist still counts when the title and the length agree closely
 fun sameLength(song: Song, copy: Song) = recordingTitlesMatch(song, copy) && song.durationSec > 0 && copy.durationSec > 0 &&
     kotlin.math.abs(song.durationSec - copy.durationSec) <= RELAXED_DURATION_SEC

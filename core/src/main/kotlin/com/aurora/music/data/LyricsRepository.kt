@@ -93,7 +93,7 @@ class LyricsRepository(
     }
 
     private suspend fun fetchLrcLib(song: Song, onError: (Exception) -> Unit): Lyrics? = withContext(Dispatchers.IO) {
-        val cTitle = cleanTitle(song.title)
+        val cTitle = plainTitle(song.title)
         val separators = separatorsProvider()
         val artists = artistNames(song.artist, separators)
         val credits = (listOf(song.artist.trim()) + artists).distinctBy(::artistNameKey)
@@ -151,14 +151,6 @@ class LyricsRepository(
         val names = ArtistSeparators(rules + extras).split(credit)
         return (if (names.size > 1) names.map { it.trim(' ', '(', ')', '[', ']') } else names)
             .filter(String::isNotBlank).distinctBy(::artistNameKey)
-    }
-
-    // strip version/feat noise so the strict lrclib lookup matches mainstream releases
-    private fun cleanTitle(t: String): String {
-        var s = PAREN_NOISE.replace(t, " ")
-        s = DASH_NOISE.replace(s, " ")
-        s = TRAIL_FEAT.replace(s, " ")
-        return s.replace(SPACES, " ").trim().ifBlank { t }
     }
 
     private fun plausible(dto: LrcLibDto, song: Song, cTitle: String, artists: List<String>, separators: ArtistSeparators): Boolean {
@@ -245,22 +237,10 @@ class LyricsRepository(
 
     companion object {
         private const val MISS_TTL_MS = 10 * 60_000L
-        private val SPACES = Regex("\\s+")
         private val MARKS = Regex("""\p{M}+""")
         private val NON_WORD = Regex("""[^\p{L}\p{N}]+""")
 
         private fun enc(s: String): String = URLEncoder.encode(s, "UTF-8")
-
-        private const val VERSIONS =
-            "remaster(ed)?|deluxe|expanded|edition|version|mono|stereo|anniversary|bonus|" +
-            "explicit|clean|radio edit|single version|album version|re-?recorded|re-?master|" +
-            "remix|instrumental|acoustic|demo|live|mix|take \\d+"
-        // parenthetical/bracket version tags  e.g. "(Remastered 2011)" "[Deluxe Edition]"
-        private val PAREN_NOISE = Regex("""[(\[][^)\]]*\b($VERSIONS)\b[^)\]]*[)\]]""", RegexOption.IGNORE_CASE)
-        // trailing dash suffix  e.g. "Song - 2011 Remaster"
-        private val DASH_NOISE = Regex("""\s[-\u2013]\s[^-\u2013]*\b($VERSIONS)\b.*$""", RegexOption.IGNORE_CASE)
-        // trailing un-bracketed feature credit  e.g. "Song feat. X"
-        private val TRAIL_FEAT = Regex("""[(\[]?\s*\b(feat|ft|featuring)\b\.?.*$""", RegexOption.IGNORE_CASE)
 
         private val TAG = Regex("""\[(\d+):(\d{1,2})(?:[.:](\d{1,3}))?]""")
         private val LEADING_TAGS = Regex("""^(?:\s*\[\d+:\d{1,2}(?:[.:]\d{1,3})?])+""")

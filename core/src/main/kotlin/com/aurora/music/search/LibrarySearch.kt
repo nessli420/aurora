@@ -28,7 +28,8 @@ interface SearchBackend {
     fun warm()
     suspend fun ask(text: String, source: String): SearchResults
     suspend fun withDurations(results: SearchResults): SearchResults
-    fun savedLyrics(phrase: String): List<LyricMatch>
+    // [scattered] also takes the songs that only have all the words somewhere
+    fun savedLyrics(phrase: String, scattered: Boolean = true): List<LyricMatch>
     suspend fun lyricsOnline(phrase: String): List<LyricMatch>
 }
 
@@ -89,7 +90,7 @@ class LibrarySearch(
 
     override suspend fun ask(text: String, source: String) = repository.search(text, source)
     override suspend fun withDurations(results: SearchResults) = repository.enrichSearchDurations(results)
-    override fun savedLyrics(phrase: String) = lyrics.find(phrase)
+    override fun savedLyrics(phrase: String, scattered: Boolean) = lyrics.find(phrase, scattered)
     override suspend fun lyricsOnline(phrase: String): List<LyricMatch> = if (offline) emptyList() else
         runInterruptible(Dispatchers.IO) { genius().byLyrics(phrase) }.map { LyricMatch(it.title, it.artist, it.line) }
 

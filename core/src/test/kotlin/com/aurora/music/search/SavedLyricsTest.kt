@@ -33,6 +33,23 @@ class SavedLyricsTest {
         assertEquals(listOf("Phrase", "Scattered"), saved.find("I will love").map { it.title })
     }
 
+    @Test fun aLineTypedAsItIsNeverFindsScatteredWords() {
+        val saved = SavedLyrics(file)
+        saved.add(song("Scattered"), lyrics("letters in the rain", "its over", "better before"))
+        assertEquals(1, saved.find("let it be").size)
+        assertTrue(saved.find("let it be", scattered = false).isEmpty())
+        assertEquals(1, saved.find("in the rain its", scattered = false).size)
+    }
+
+    @Test fun languagesWithoutSpacesAreFoundInsideALine() {
+        val saved = SavedLyrics(file)
+        saved.add(song("Kimi"), lyrics("遠く離れて", "君の名前を呼ぶ"))
+        saved.add(song("Rak"), lyrics("ฉันรักเธอมาก"))
+        assertEquals("君の名前を呼ぶ", saved.find("名前を呼ぶ").single().line)
+        assertEquals("ฉันรักเธอมาก", saved.find("รักเธอ").single().line)
+        assertEquals("Kimi", saved.find("離れ 名前 呼ぶ").single().title)
+    }
+
     @Test fun theSameLyricsAreStoredOnce() {
         val saved = SavedLyrics(file)
         repeat(3) { saved.add(song("One"), lyrics("just the one")) }
