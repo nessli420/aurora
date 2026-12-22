@@ -23,6 +23,7 @@ import com.aurora.music.data.SettingsStore
 import com.aurora.music.data.remote.ServerLinks
 import com.aurora.music.data.remote.YouTubeServers
 import com.aurora.music.data.sha256Hex
+import com.aurora.music.data.stripMergeNamespace
 import com.aurora.music.data.rules.RuleSource
 import com.aurora.music.model.Song
 import com.aurora.music.model.SpokenPart
@@ -69,6 +70,9 @@ class AudioCache(context: Context, private val settings: SettingsStore?,
     val status = mutableStatus.asStateFlow()
     private val mutableSongs = MutableStateFlow<List<Song>>(emptyList())
     val songs = mutableSongs.asStateFlow()
+    // the same by their key, as a queue of thousands asks for each of its songs
+    private class Kept(val songs: Map<String, Song> = emptyMap()) { val ids = songs.values.mapTo(HashSet()) { stripMergeNamespace(it.id) } }
+    @Volatile private var kept = Kept()
 
     init {
         scope.launch {
@@ -100,18 +104,23 @@ class AudioCache(context: Context, private val settings: SettingsStore?,
             extras?.getString("aurora.rules.source") == RuleSource.RADIO.name ||
             (extras?.getInt("aurora.durationSec") ?: 0) <= 0 || config.drmConfiguration != null ||
             Util.inferContentTypeForUriAndMimeType(config.uri, config.mimeType) != C.CONTENT_TYPE_OTHER) return item
-        val key = keyFor(ServerLinks.withoutLogin(config.uri.toString()), extras?.getString("aurora.rules.provider").orEmpty())
-        pending[key] = CachedTrack.from(item)
+        val link = ServerLinks.withoutLogin(config.uri.toString())
+        val provider = extras?.getString("aurora.rules.provider").orEmpty()
+        val key = keyFor(link, provider)
+        val track = CachedTrack.from(item)
+        pending[key] = track
         // Queue rebuilding can register many tracks; only opened tracks need persistent metadata.
         if (pending.size > 4096) pending.keys.firstOrNull { it != key }?.let(pending::remove)
-        val cached = if (offline()) "$SCHEME://$key".let { url -> mutableSongs.value.firstOrNull { it.streamUrl == url } } else null
+        val cached = if (offline()) whole(track.id.orEmpty(), link, provider) else null
         return item.buildUpon().setCustomCacheKey(key).apply { if (cached != null) setUri(cached.streamUrl) }.build()
     }
 
     /** Whether all of the song is here under the address it has, so it plays without a connection. */
-    fun holds(song: Song): Boolean {
-        val url = "$SCHEME://${keyFor(song.streamUrl, song.playbackSource?.providerId.orEmpty())}"
-        return mutableSongs.value.any { it.streamUrl == url }
+    fun holds(song: Song): Boolean = whole(song.id, song.streamUrl, song.playbackSource?.providerId.orEmpty()) != null
+
+    // the second address is where [storedKey] finds a server's song of an older version. it takes a look at the accounts, so only for a song that is here
+    private fun whole(id: String, link: String, provider: String): Song? = kept.let { here ->
+        here.songs[keyFor(link, provider)] ?: if (stripMergeNamespace(id) in here.ids) here.songs[keyFor(signed(link), provider)] else null
     }
 
     // streams knows which files can answer for a song now
@@ -288,11 +297,11 @@ class AudioCache(context: Context, private val settings: SettingsStore?,
 
     // a track whose youtube match changed must not keep playing the old video's audio
     fun forget(songId: String) { scope.launch {
-        val id = com.aurora.music.data.stripMergeNamespace(songId)
+        val id = stripMergeNamespace(songId)
         synchronized(storage) {
             storage.keys.toList().filter { key ->
                 runCatching { gson.fromJson(storage.getContentMetadata(key).get(TRACK_METADATA, ""), CachedTrack::class.java) }.getOrNull()
-                    ?.id?.let { com.aurora.music.data.stripMergeNamespace(it) } == id
+                    ?.id?.let { stripMergeNamespace(it) } == id
             }.forEach { drop(storage, it) }
         }
         refresh()
@@ -335,9 +344,10 @@ class AudioCache(context: Context, private val settings: SettingsStore?,
                 if (length <= 0 || !cache.isCached(key, 0, length)) return@mapNotNull null
                 val record = runCatching { gson.fromJson(metadata.get(TRACK_METADATA, ""), CachedTrack::class.java) }.getOrNull()
                     ?: return@mapNotNull null
-                record.toSong(key)
-            }
-            mutableSongs.value = available.sortedBy { it.title }
+                record.toSong(key)?.let { key to it }
+            }.toMap()
+            kept = Kept(available)
+            mutableSongs.value = available.values.sortedBy { it.title }
             mutableStatus.value = AudioCacheStatus(cache.cacheSpace, available.size, ready = true)
         }
     }

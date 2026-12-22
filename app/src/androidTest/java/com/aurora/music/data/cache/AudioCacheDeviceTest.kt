@@ -14,6 +14,7 @@ import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.TransferListener
 import androidx.media3.datasource.cache.CacheDataSource
+import androidx.media3.datasource.cache.ContentMetadataMutations
 import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
@@ -24,6 +25,9 @@ import com.aurora.music.data.androidFileUri
 import com.aurora.music.data.openUri
 import com.aurora.music.data.MusicRepository
 import com.aurora.music.data.PlaybackSourceIdentity
+import com.aurora.music.data.Session
+import com.aurora.music.data.remote.ServerLinks
+import com.aurora.music.data.remote.ServerMediaAccess
 import com.aurora.music.data.rules.RuleSource
 import com.aurora.music.model.Song
 import com.aurora.music.model.SpokenChapter
@@ -292,6 +296,42 @@ class AudioCacheDeviceTest {
         try {
             ready(cache)
             assertArrayEquals(opus, cache.play(Lookup(link(251, opus, 2) to opus)))
+        } finally { cache.release(); root.deleteRecursively() }
+    }
+
+    // 4.1.0 kept it under its address with the login inside
+    @Test fun aServersSongKeptByAnOlderVersionPlaysAndCountsAsWhole() = runBlocking {
+        val root = directory()
+        val provider = "provider:" + "a".repeat(64)
+        val session = Session("http://music.local:4533", "mia", "5a1b", "0123456789abcdef0123456789abcdef")
+        val address = "http://music.local:4533/rest/stream.view?id=s1&format=raw&u=mia&t=${session.token}&s=${session.salt}&v=1.16.1&c=Aurora&f=json"
+        val key = AudioCache.keyFor(address, provider)
+        val old = SimpleCache(root, ResizableCacheEvictor(1L shl 20) {}, StandaloneDatabaseProvider(context))
+        old.applyContentMetadataMutations(key, ContentMetadataMutations().set("custom_aurora_track_v1",
+            """{"id":"same-id","title":"Cache fixture","artist":"Artist","album":"Album","duration":2,"provider":"$provider"}"""))
+        read(CacheDataSource.Factory().setCache(old).setUpstreamDataSourceFactory { ByteArrayDataSource(aac) },
+            MediaItem.Builder().setUri(address).setCustomCacheKey(key).build())
+        old.release()
+        var offline = false
+        val asked = AtomicInteger()
+        val cache = AudioCache(context, null, { offline }, root, ServerMediaAccess({ asked.incrementAndGet(); listOf(session) }, { emptyList() })::signed)
+        try {
+            ready(cache)
+            val link = ServerLinks.withoutLogin(address)
+            val song = Song("same-id", "Cache fixture", "Artist", "Album", "", 2, streamUrl = link,
+                playbackSource = PlaybackSourceIdentity(provider, "Fixture", RuleSource.STREAM, null))
+            assertTrue(cache.holds(song))
+            assertFalse(cache.holds(song.copy(streamUrl = link.replace("id=s1", "id=s2"))))
+            // a queue asks for each of its songs, and the accounts are read again every time
+            asked.set(0)
+            repeat(100) { assertFalse(cache.holds(song.copy(id = "other $it", streamUrl = link.replace("id=s1", "id=other$it")))) }
+            assertEquals(0, asked.get())
+            assertArrayEquals(aac, read(cache.factory(DataSource.Factory { ByteArrayDataSource(ByteArray(4096)) }), cache.prepare(item(link, provider))))
+            offline = true
+            val here = cache.prepare(item(link, provider))
+            assertEquals(AudioCache.SCHEME, here.localConfiguration!!.uri.scheme)
+            assertArrayEquals(aac, read(cache.factory(DataSource.Factory { error("There is no network") }), here))
+            assertEquals("http", cache.prepare(item(link.replace("id=s1", "id=s2"), provider)).localConfiguration!!.uri.scheme)
         } finally { cache.release(); root.deleteRecursively() }
     }
 
