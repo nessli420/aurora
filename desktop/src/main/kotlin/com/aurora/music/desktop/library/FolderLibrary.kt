@@ -134,19 +134,19 @@ class FolderLibrary(
     private suspend fun configured(): List<String> =
         folders().map { File(it).absoluteFile.normalize().path }.distinctBy { it.lowercase(Locale.ROOT) }
 
-    private suspend fun scan(previous: List<IndexedTrack>, previousCues: List<IndexedCue>, separators: ArtistSeparators, indexedFolders: List<String>? = null) {
+    private suspend fun scan(previous: List<IndexedTrack>, previousCues: List<IndexedCue>, separators: ArtistSeparators,
+        indexedFolders: List<String>? = null) = withContext(Dispatchers.IO) {
         val roots = configured()
         val known = previous.associateBy { key(it.path) }
         _scan.value = LibraryScan(running = true)
         try {
             val (available, missing) = withContext(Dispatchers.IO) { roots.partition { File(it).isDirectory } }
             val sheets = ArrayList<File>()
-            val files = withContext(Dispatchers.IO) { available.flatMap { audioFiles(it, sheets) }.distinctBy { key(it.first.path) } }
-            val foundCues = withContext(Dispatchers.IO) {
-                sheets.distinctBy { key(it.path) }.mapNotNull { file -> runCatching { IndexedCue(file.path, CueSheets.decode(file.readBytes())) }.getOrNull() }
-            }
+            val files = available.flatMap { audioFiles(it, sheets) }.distinctBy { key(it.first.path) }
+            val foundCues = sheets.distinctBy { key(it.path) }
+                .mapNotNull { file -> runCatching { IndexedCue(file.path, CueSheets.decode(file.readBytes())) }.getOrNull() }
             _scan.value = LibraryScan(true, 0, files.size)
-            val present = withContext(Dispatchers.IO) { covers.list()?.toHashSet().orEmpty() }
+            val present = covers.list()?.toHashSet().orEmpty()
             val found = coroutineScope {
                 files.map { (file, attributes) ->
                     async(prober) {
@@ -158,13 +158,11 @@ class FolderLibrary(
             val next = found + previous.filter { track -> missing.any { isUnder(track.path, it) } }
             val nextCues = foundCues + previousCues.filter { cue -> missing.any { isUnder(cue.path, it) } }
             val changed = next.toSet() != tracks.toSet() || nextCues.toSet() != cues.toSet()
-            if (!changed && roots == indexedFolders) return
-            withContext(Dispatchers.IO) {
-                index.write(roots, next, nextCues)
-                val used = next.mapTo(HashSet()) { it.cover }
-                covers.listFiles()?.filter { it.isFile && it.name !in used }?.forEach(File::delete)
-                publish(next, nextCues, separators)
-            }
+            if (!changed && roots == indexedFolders) return@withContext
+            index.write(roots, next, nextCues)
+            val used = next.mapTo(HashSet()) { it.cover }
+            covers.listFiles()?.filter { it.isFile && it.name !in used }?.forEach(File::delete)
+            publish(next, nextCues, separators)
             if (changed) _revision.value++
         } finally {
             _scan.value = LibraryScan()

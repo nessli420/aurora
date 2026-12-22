@@ -16,11 +16,13 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.job
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -34,7 +36,9 @@ import org.junit.rules.TemporaryFolder
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import javax.imageio.ImageIO
@@ -245,6 +249,17 @@ class FolderLibraryTest {
         val narrowed = library(music)
         narrowed.ensureLoaded()
         assertEquals(4, narrowed.songs.size)
+    }
+
+    // a network drive that is switched off can take very long to answer
+    @Test fun theCallersThreadNeverWaitsForAFolder() = runBlocking {
+        val asked = CopyOnWriteArraySet<String>()
+        val library = FolderLibrary(index, folders = { asked += Thread.currentThread().name; listOf(music.path) }, fileUri = ::desktopFileUri, scope = scope)
+        Executors.newSingleThreadExecutor { Thread(it, "window") }.asCoroutineDispatcher().use { window ->
+            withContext(window) { library.refresh() }
+        }
+        assertEquals(4, library.songs.size)
+        assertTrue(asked.toString(), asked.isNotEmpty() && asked.none { it.startsWith("window") })
     }
 
     @Test fun closeInterruptsProbesInFlightWithoutWritingAPartialIndex() = runBlocking {
