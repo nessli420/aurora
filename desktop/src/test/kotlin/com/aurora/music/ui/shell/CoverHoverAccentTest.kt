@@ -55,8 +55,11 @@ class CoverHoverAccentTest {
                 }
             }
             fun move(x: Float, y: Float) = scene.input { sendPointerEvent(PointerEventType.Move, Offset(x, y), timeMillis = scene.millis) }
+            val accent = Color(0xFF0078D4)
             settle(400)
-            val accent = primary
+            // the settings may take longer to load
+            repeat(50) { if (primary != accent) settle(200) }
+            assertEquals(accent, primary)
             move(50f, 50f)
             settle(1500)
             assertNotEquals("hovering the cover takes its colour", accent, primary)
