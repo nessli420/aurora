@@ -1,7 +1,9 @@
 package com.aurora.music.playback
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
 
@@ -76,6 +78,25 @@ class StreamFailoverTest {
         val tried = mutableListOf<String>()
         assertEquals("a2", failover.open(url, refused, resumed = true) { tried += it; if (it.endsWith("1")) throw Refused(it) else it })
         assertEquals(listOf("a1", "a2"), tried)
+    }
+
+    @Test fun aResumedReadThatIsTriedAgainStaysInItsFile() {
+        val failover = StreamFailover { a, b -> a.first() == b.first() }
+        val url = failover.offer(listOf("a1", "b1"))
+        assertEquals("b1", failover.open(url, refused) { if (it == "a1") throw Refused(it) else it })
+        repeat(2) {
+            val error = assertThrows(Refused::class.java) { failover.open(url, refused, resumed = true) { if (it == "b1") throw Refused(it) else it } }
+            assertEquals("b1", error.url)
+        }
+    }
+
+    @Test fun aCachedPartGoesOnInTheStreamItCameFrom() {
+        val failover = StreamFailover()
+        val url = failover.offer(listOf("a", "b"))
+        assertTrue(failover.prefer(url) { it == "b" })
+        assertEquals("b", failover.open(url, refused, resumed = true) { it })
+        assertFalse(failover.prefer(url) { it == "c" })
+        assertTrue("a song with one stream isn't registered", failover.prefer("x") { it == "x" })
     }
 
     @Test fun aChosenStreamThatStopsAnsweringFallsThroughAgain() {

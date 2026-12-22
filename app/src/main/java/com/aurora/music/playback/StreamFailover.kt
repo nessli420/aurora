@@ -39,6 +39,13 @@ class StreamFailover(private val sameFile: (String, String) -> Boolean = { a, b 
 
     fun urls(url: String): List<String> = synchronized(entries) { entries[url] }?.urls ?: listOf(url)
 
+    // goes on with the stream that is the file a cached part came from, or says that the song has none now
+    fun prefer(url: String, file: (String) -> Boolean): Boolean {
+        val entry = synchronized(entries) { entries[url] } ?: return file(url)
+        if (entry.chosen?.let(file) != true) entry.chosen = entry.urls.firstOrNull(file) ?: return false
+        return true
+    }
+
     fun <T> open(url: String, refused: (Exception) -> Boolean, resumed: Boolean = false, silent: (Exception) -> Boolean = { false }, attempt: (String) -> T): T {
         val entry = synchronized(entries) { entries[url] } ?: return attempt(url)
         val file = entry.chosen ?: url
@@ -49,7 +56,8 @@ class StreamFailover(private val sameFile: (String, String) -> Boolean = { a, b 
             last = e
         }
         entry.chosen?.let { chosen ->
-            try { return attempt(chosen) } catch (e: Exception) { note(e, chosen); entry.chosen = null }
+            // a resumed read that is tried again still has to know which file it is in
+            try { return attempt(chosen) } catch (e: Exception) { note(e, chosen); if (!resumed) entry.chosen = null }
         }
         while (true) {
             for (candidate in entry.urls) {

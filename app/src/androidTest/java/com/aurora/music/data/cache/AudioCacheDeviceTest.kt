@@ -11,8 +11,11 @@ import androidx.media3.datasource.ByteArrayDataSource
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.HttpDataSource
+import androidx.media3.datasource.TransferListener
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.SimpleCache
+import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.test.platform.app.InstrumentationRegistry
@@ -26,6 +29,7 @@ import com.aurora.music.model.Song
 import com.aurora.music.model.SpokenChapter
 import com.aurora.music.model.SpokenPart
 import com.aurora.music.playback.PresetContextPublisher
+import com.aurora.music.playback.StreamFailover
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -204,6 +208,159 @@ class AudioCacheDeviceTest {
             assertEquals(4096L, promoted.length())
             assertArrayEquals(byteArrayOf(1, 2, 3), saved.readBytes())
         } finally { cache.release(); root.deleteRecursively() }
+    }
+
+    private val opus = ByteArray(40_000) { 1 }
+    private val aac = ByteArray(50_000) { 2 }
+    private fun link(format: Int, file: ByteArray, lookup: Int) =
+        "https://rr$lookup---sn-fixture.googlevideo.com/videoplayback?expire=$lookup&itag=$format&clen=${file.size}"
+
+    // the streams of a song after one more lookup, best first; links without a file are refused
+    private class Lookup(private vararg val streams: Pair<String, ByteArray?>) : DataSource.Factory {
+        val failover = StreamFailover().apply { offer(streams.map { it.first }) }
+        val opened = mutableListOf<Pair<String, Long>>()
+        override fun createDataSource(): DataSource = object : DataSource {
+            private var file: DataSource? = null
+            override fun open(dataSpec: DataSpec): Long {
+                val url = dataSpec.uri.toString()
+                val bytes = streams.toMap()[url] ?: throw HttpDataSource.InvalidResponseCodeException(403, null, null, emptyMap(), dataSpec, ByteArray(0))
+                opened += url to dataSpec.position
+                return ByteArrayDataSource(bytes).also { file = it }.open(dataSpec)
+            }
+            override fun addTransferListener(listener: TransferListener) = Unit
+            override fun read(buffer: ByteArray, offset: Int, length: Int) = file!!.read(buffer, offset, length)
+            override fun getUri() = file?.uri
+            override fun close() { file?.close(); file = null }
+        }
+        // the key names the song and the link one of its files, like in YoutubeMediaSource
+        fun item(song: MediaItem): MediaItem = song.buildUpon().setUri(streams.first().first).build()
+        fun factory(cache: AudioCache) = cache.factory(failover.factory(this, this), failover)
+    }
+    private val sentinel = "aurora-yt://song?title=Cache"
+    private fun AudioCache.play(lookup: Lookup, limit: Int = Int.MAX_VALUE) = read(lookup.factory(this), lookup.item(prepare(item(sentinel))), limit)
+
+    @Test fun aCachedPartGoesOnInItsOwnFileAfterAnotherLookup() = runBlocking {
+        val root = directory()
+        var cache = AudioCache(context, null, directory = root)
+        try {
+            ready(cache)
+            assertArrayEquals(aac.copyOf(10_000), cache.play(Lookup(link(251, opus, 1) to null, link(140, aac, 1) to aac), 10_000))
+            cache.release()
+            cache = AudioCache(context, null, directory = root)
+            ready(cache)
+            val next = Lookup(link(251, opus, 2) to opus, link(140, aac, 2) to aac)
+            assertArrayEquals(aac, cache.play(next))
+            assertEquals(listOf(link(140, aac, 2) to 10_000L), next.opened)
+        } finally { cache.release(); root.deleteRecursively() }
+    }
+
+    @Test fun aCachedPartIsDroppedWhenTheSongIsAnotherFileNow() = runBlocking {
+        val root = directory()
+        val cache = AudioCache(context, null, directory = root)
+        try {
+            ready(cache)
+            cache.play(Lookup(link(140, aac, 1) to aac), 10_000)
+            val other = Lookup(link(251, opus, 2) to opus)
+            assertArrayEquals(opus, cache.play(other))
+            assertArrayEquals(opus, cache.play(other))
+            assertEquals("Second playback must reuse cached bytes", listOf(link(251, opus, 2) to 0L), other.opened)
+            // a whole song goes too when its match was changed
+            assertArrayEquals(aac, cache.play(Lookup(link(140, aac, 3) to aac)))
+        } finally { cache.release(); root.deleteRecursively() }
+    }
+
+    @Test fun aCachedPartWhoseFileIsRefusedMakesRoomForAnotherFile() = runBlocking {
+        val root = directory()
+        val cache = AudioCache(context, null, directory = root)
+        try {
+            ready(cache)
+            cache.play(Lookup(link(140, aac, 1) to aac), 10_000)
+            val refusing = Lookup(link(140, aac, 2) to null, link(251, opus, 2) to opus)
+            assertThrows(HttpDataSource.InvalidResponseCodeException::class.java) { cache.play(refusing) }
+            assertArrayEquals("The song must not stop at the same spot again", opus, cache.play(refusing))
+        } finally { cache.release(); root.deleteRecursively() }
+    }
+
+    @Test fun partsWithoutANoteOfTheirFileAreFetchedAgain() = runBlocking {
+        val root = directory()
+        val key = AudioCache.keyFor(sentinel, "provider:" + "a".repeat(64))
+        val old = SimpleCache(root, ResizableCacheEvictor(1L shl 20) {}, StandaloneDatabaseProvider(context))
+        read(CacheDataSource.Factory().setCache(old).setUpstreamDataSourceFactory { ByteArrayDataSource(aac) },
+            MediaItem.Builder().setUri(link(140, aac, 1)).setCustomCacheKey(key).build(), 10_000)
+        assertTrue(old.isCached(key, 0, 10_000))
+        old.release()
+        val cache = AudioCache(context, null, directory = root)
+        try {
+            ready(cache)
+            assertArrayEquals(opus, cache.play(Lookup(link(251, opus, 2) to opus)))
+        } finally { cache.release(); root.deleteRecursively() }
+    }
+
+    @Test fun forgettingASongMidStreamKeepsItsOldAudioOut() = runBlocking {
+        val root = directory()
+        val cache = AudioCache(context, null, directory = root)
+        val (old, new) = ByteArray(1_500_000) { 1 } to ByteArray(1_400_000) { 2 }
+        val prepared = cache.prepare(item())
+        val source = cache.factory(DataSource.Factory { ByteArrayDataSource(old) }).createDataSource()
+        try {
+            ready(cache)
+            // the player writes pieces of 1 MB
+            source.open(DataSpec.Builder().setUri(prepared.localConfiguration!!.uri).setKey(prepared.localConfiguration!!.customCacheKey)
+                .setFlags(DataSpec.FLAG_ALLOW_CACHE_FRAGMENTATION).build())
+            val buffer = ByteArray(1024)
+            repeat(1_200) { source.read(buffer, 0, buffer.size) }
+            cache.refresh()
+            assertTrue(cache.status.value.bytes > 0)
+            cache.forget(prepared.mediaId)
+            withTimeout(5000) { cache.status.first { it.bytes == 0L } }
+            assertTrue("Forgetting must not interrupt the stream", source.read(buffer, 0, buffer.size) > 0)
+            source.close()
+            assertArrayEquals(new, read(cache.factory(DataSource.Factory { ByteArrayDataSource(new) }), prepared))
+        } finally { source.close(); cache.release(); root.deleteRecursively() }
+    }
+
+    @Test fun aSongReplacedOnItsServerIsReadFromItsStart() = runBlocking {
+        val root = directory()
+        val cache = AudioCache(context, null, directory = root)
+        val server = MockWebServer()
+        var file = aac
+        server.dispatcher = object : okhttp3.mockwebserver.Dispatcher() {
+            override fun dispatch(request: okhttp3.mockwebserver.RecordedRequest): MockResponse {
+                val start = request.getHeader("Range")?.substringAfter('=')?.substringBefore('-')?.toInt() ?: 0
+                return MockResponse().setResponseCode(206).setHeader("Content-Type", "audio/mp4")
+                    .setHeader("Content-Range", "bytes $start-${file.size - 1}/${file.size}").setBody(Buffer().write(file, start, file.size - start))
+            }
+        }
+        server.start()
+        try {
+            ready(cache)
+            val factory = cache.factory(OkHttpDataSource.Factory(okhttp3.OkHttpClient()))
+            val song = cache.prepare(item(server.url("/song.m4a").toString()))
+            read(factory, song, 10_000)
+            file = opus
+            // the first bytes came from the former file already, so the player has to open the song again
+            assertThrows(java.io.FileNotFoundException::class.java) { read(factory, song) }
+            assertArrayEquals(opus, read(factory, song))
+        } finally { server.shutdown(); cache.release(); root.deleteRecursively() }
+    }
+
+    @Test fun anErrorAnswerIsNotKeptAsTheSong() = runBlocking {
+        val root = directory()
+        val cache = AudioCache(context, null, directory = root)
+        val server = MockWebServer()
+        server.enqueue(MockResponse().setHeader("Content-Type", "text/xml; charset=UTF-8").setBody("<subsonic-response status=\"failed\"/>"))
+        server.enqueue(MockResponse().setHeader("Content-Type", "audio/mp4").setBody(Buffer().write(aac)))
+        server.start()
+        try {
+            ready(cache)
+            val factory = cache.factory(OkHttpDataSource.Factory(okhttp3.OkHttpClient()))
+            val song = cache.prepare(item(server.url("/rest/stream.view?id=1").toString()))
+            read(factory, song)
+            cache.refresh()
+            assertEquals(0, cache.status.value.tracks)
+            repeat(2) { assertArrayEquals(aac, read(factory, song)) }
+            assertEquals(2, server.requestCount)
+        } finally { server.shutdown(); cache.release(); root.deleteRecursively() }
     }
 
     @Test fun exoPlayerDecodesCachedAudioAfterTheHttpServerStops() = runBlocking {

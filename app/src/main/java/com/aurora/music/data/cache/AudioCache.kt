@@ -9,20 +9,26 @@ import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.DataSink
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.HttpDataSource
+import androidx.media3.datasource.HttpUtil
 import androidx.media3.datasource.TransferListener
 import androidx.media3.datasource.cache.CacheDataSink
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.ContentMetadata
 import androidx.media3.datasource.cache.ContentMetadataMutations
 import androidx.media3.datasource.cache.SimpleCache
+import com.aurora.music.data.ErrorPage
 import com.aurora.music.data.PlaybackSourceIdentity
 import com.aurora.music.data.SettingsStore
 import com.aurora.music.data.remote.ServerLinks
+import com.aurora.music.data.remote.YouTubeServers
 import com.aurora.music.data.sha256Hex
 import com.aurora.music.data.rules.RuleSource
 import com.aurora.music.model.Song
 import com.aurora.music.model.SpokenPart
 import com.aurora.music.playback.cover
+import com.aurora.music.playback.LostConnection
+import com.aurora.music.playback.StreamFailover
 import com.aurora.music.playback.spokenPart
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +42,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
@@ -51,6 +58,8 @@ class AudioCache(context: Context, private val settings: SettingsStore?,
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val updates = Channel<Unit>(Channel.CONFLATED)
     private val generation = AtomicLong()
+    // how often each song was dropped
+    private val drops = ConcurrentHashMap<String, Long>()
     private val pending = ConcurrentHashMap<String, CachedTrack>()
     private val gson = ServerLinks.gson
     @Volatile private var prefs = AudioCachePrefs()
@@ -105,12 +114,20 @@ class AudioCache(context: Context, private val settings: SettingsStore?,
         return mutableSongs.value.any { it.streamUrl == url }
     }
 
-    fun factory(upstream: DataSource.Factory): DataSource.Factory = DataSource.Factory {
+    // streams knows which files can answer for a song now
+    fun factory(upstream: DataSource.Factory, streams: StreamFailover = StreamFailover()): DataSource.Factory = DataSource.Factory {
         object : DataSource {
             private var source: DataSource? = null
+            private var reader: Reader? = null
             private val listeners = mutableListOf<TransferListener>()
             override fun addTransferListener(listener: TransferListener) { listeners += listener; source?.addTransferListener(listener) }
-            override fun open(dataSpec: DataSpec): Long {
+            override fun open(dataSpec: DataSpec): Long = try { start(dataSpec) } catch (changed: FileChanged) {
+                // starting over is fine as long as nothing was read of the former file
+                if (dataSpec.position > 0) throw changed
+                close()
+                start(dataSpec)
+            }
+            private fun start(dataSpec: DataSpec): Long {
                 val cacheOnly = dataSpec.uri.scheme == SCHEME
                 val key = if (cacheOnly) dataSpec.uri.host else dataSpec.key
                 var spec = dataSpec
@@ -120,20 +137,29 @@ class AudioCache(context: Context, private val settings: SettingsStore?,
                     if (cacheOnly) throw IOException("Cached audio is unavailable")
                     source = upstream.createDataSource()
                 } else {
-                    val cache = try { storage.also { it.checkInitialization() } } catch (error: Exception) {
-                        if (cacheOnly || offline()) throw IOException("Cached audio is unavailable", error)
+                    val online = !cacheOnly && !offline()
+                    val record = pending[key!!]
+                    var entry = key
+                    val cache = try {
+                        storage.also {
+                            it.checkInitialization()
+                            entry = storedKey(it, key, dataSpec.uri.toString(), record?.provider.orEmpty())
+                            if (online && !fits(it, key, entry, dataSpec.uri.toString(), streams)) drop(it, entry)
+                        }
+                    } catch (error: Exception) {
+                        if (!online) throw IOException("Cached audio is unavailable", error)
                         null
                     }
                     source = if (cache == null) upstream.createDataSource() else {
-                        val record = pending[key]
-                        val entry = storedKey(cache, key!!, dataSpec.uri.toString(), record?.provider.orEmpty())
                         spec = dataSpec.buildUpon().setKey(entry).build()
                         if (prefs.enabled && record != null) {
                             runCatching { cache.applyContentMetadataMutations(entry, ContentMetadataMutations().set(TRACK_METADATA, gson.toJson(record))) }
                         }
+                        val current = Reader(cache, entry)
+                        reader = current
                         CacheDataSource.Factory().setCache(cache)
-                            .setUpstreamDataSourceFactory(if (cacheOnly || offline()) null else upstream)
-                            .setCacheWriteDataSinkFactory(if (cacheOnly || !prefs.enabled) null else DataSink.Factory { guardedSink(entry) })
+                            .setUpstreamDataSourceFactory(if (online) DataSource.Factory { Watched(upstream.createDataSource(), current) } else null)
+                            .setCacheWriteDataSinkFactory(if (cacheOnly || !prefs.enabled) null else DataSink.Factory { guardedSink(current) })
                             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
                             .createDataSource()
                     }
@@ -144,7 +170,7 @@ class AudioCache(context: Context, private val settings: SettingsStore?,
             override fun read(buffer: ByteArray, offset: Int, length: Int) = checkNotNull(source).read(buffer, offset, length)
             override fun getUri(): Uri? = source?.uri
             override fun getResponseHeaders(): Map<String, List<String>> = source?.responseHeaders.orEmpty()
-            override fun close() { try { source?.close() } finally { source = null; updates.trySend(Unit) } }
+            override fun close() { try { source?.close() } finally { reader?.closed(); reader = null; source = null; updates.trySend(Unit) } }
         }
     }
 
@@ -155,13 +181,82 @@ class AudioCache(context: Context, private val settings: SettingsStore?,
         return if (key in stored) key else keyFor(signed(link), provider).takeIf { it in stored } ?: key
     }
 
-    private fun guardedSink(key: String): DataSink = object : DataSink {
+    // another video or format may answer for a song now, and a part of one file continued with another breaks at that spot every time
+    private fun fits(cache: SimpleCache, key: String, entry: String, url: String, streams: StreamFailover): Boolean {
+        val file = cache.getContentMetadata(entry).get(FILE_METADATA, null as String?)
+            // older versions didn't note the file: a server's link names it, a youtube song may have been any of them
+            ?: return cache.getCachedSpans(entry).isEmpty() || key == keyFor(ServerLinks.withoutLogin(url), pending[key]?.provider.orEmpty())
+        return streams.prefer(url) { StreamFile.of(it) == file }
+    }
+
+    // the entry outlives its parts while a loader holds one, and would hand the old length on to the next file
+    private fun drop(cache: SimpleCache, key: String) = synchronized(cache) {
+        drops.merge(key, 1L) { before, one -> before + one }
+        cache.removeResource(key)
+        if (key in cache.keys) cache.applyContentMetadataMutations(key, ContentMetadataMutations()
+            .remove(ContentMetadata.KEY_CONTENT_LENGTH).remove(ContentMetadata.KEY_REDIRECTED_URI).remove(FILE_METADATA))
+    }
+
+    // the player doesn't retry a missing file, it opens the song again: its next bytes have to come from the start of the new one
+    private class FileChanged : FileNotFoundException("Another file answers for this song now")
+
+    // one reading of a song, whose bytes are kept as long as nothing dropped the song meanwhile
+    private inner class Reader(private val cache: SimpleCache, val key: String) {
+        private var epoch = now()
+        // what came isn't the song: the player still gets it, but none of it may stay
+        private var unfit = false
+        val keeps get() = !unfit && epoch == now()
+
+        private fun now() = generation.get() + (drops[key] ?: 0L)
+
+        private fun giveUp() { if (epoch == now()) { drop(cache, key); epoch = now() } }
+
+        // before the first byte is kept
+        fun opened(requested: DataSpec, source: DataSource) = synchronized(cache) {
+            if (!keeps) return@synchronized
+            fun header(name: String) = source.responseHeaders.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value?.firstOrNull()
+            val file = StreamFile.of((source.uri?.takeIf { YouTubeServers.isMedia(it.host) } ?: requested.uri).toString())
+            unfit = file == null || ErrorPage.isPage(header("Content-Type"))
+            if (file == null || unfit) return@synchronized
+            val metadata = cache.getContentMetadata(key)
+            val known = metadata.get(FILE_METADATA, null as String?)
+            val length = ContentMetadata.getContentLength(metadata)
+            val total = HttpUtil.getDocumentSize(header("Content-Range"))
+            if (known != null && known != file || length > 0 && total > 0 && total != length) {
+                giveUp()
+                throw FileChanged()
+            }
+            if (known == null && prefs.enabled) cache.applyContentMetadataMutations(key, ContentMetadataMutations().set(FILE_METADATA, file))
+        }
+
+        // without the rest of its file the start is of no use
+        fun refused(error: HttpDataSource.InvalidResponseCodeException) {
+            if (error.responseCode == 416 || YouTubeServers.isMedia(error.dataSpec.uri.host) && !LostConnection.isTemporary(error.responseCode)) giveUp()
+        }
+
+        fun failed() { unfit = true }
+
+        fun closed() { if (unfit) runCatching { giveUp() } }
+    }
+
+    private class Watched(private val source: DataSource, private val reader: Reader) : DataSource by source {
+        override fun open(dataSpec: DataSpec): Long {
+            val length = try { source.open(dataSpec) } catch (e: HttpDataSource.InvalidResponseCodeException) {
+                if (dataSpec.position > 0) runCatching { reader.refused(e) }
+                throw e
+            }
+            try { reader.opened(dataSpec, source) } catch (e: FileChanged) { throw e } catch (_: Exception) { reader.failed() }
+            return length
+        }
+        // delegation leaves java's default methods out
+        override fun getResponseHeaders(): Map<String, List<String>> = source.responseHeaders
+    }
+
+    private fun guardedSink(reader: Reader): DataSink = object : DataSink {
         private var sink: CacheDataSink? = null
-        private var epoch = generation.get()
         private var bytesUntilSpaceCheck = 0
         override fun open(dataSpec: DataSpec) {
-            epoch = generation.get()
-            if (!prefs.enabled || root.usableSpace < FREE_SPACE_RESERVE || dataSpec.length > prefs.limitBytes) return
+            if (!reader.keeps || !prefs.enabled || root.usableSpace < FREE_SPACE_RESERVE || dataSpec.length > prefs.limitBytes) return
             val candidate = CacheDataSink(storage, 1024 * 1024L)
             try { candidate.open(dataSpec); sink = candidate }
             catch (_: IOException) { runCatching { candidate.close() } }
@@ -172,18 +267,21 @@ class AudioCache(context: Context, private val settings: SettingsStore?,
                 bytesUntilSpaceCheck = 1024 * 1024
                 root.usableSpace < FREE_SPACE_RESERVE
             } else false
-            if (epoch != generation.get() || !prefs.enabled || lowSpace) {
+            if (!reader.keeps || !prefs.enabled || lowSpace) {
                 close()
                 return
             }
-            try { sink?.write(buffer, offset, length) } catch (_: IOException) { close() }
+            try { sink?.write(buffer, offset, length) } catch (_: Exception) { close() }
         }
         override fun close() {
             val active = sink ?: return
             sink = null
-            try { active.close() } catch (_: IOException) { /* Caching must not interrupt the stream. */ } finally {
-                if (epoch != generation.get()) runCatching { storage.removeResource(key) }
-                updates.trySend(Unit)
+            // closing still adds the last piece, which nobody may read when the song was dropped
+            synchronized(storage) {
+                try { active.close() } catch (_: Exception) { /* Caching must not interrupt the stream. */ } finally {
+                    if (!reader.keeps) runCatching { storage.removeResource(reader.key) }
+                    updates.trySend(Unit)
+                }
             }
         }
     }
@@ -195,14 +293,14 @@ class AudioCache(context: Context, private val settings: SettingsStore?,
             storage.keys.toList().filter { key ->
                 runCatching { gson.fromJson(storage.getContentMetadata(key).get(TRACK_METADATA, ""), CachedTrack::class.java) }.getOrNull()
                     ?.id?.let { com.aurora.music.data.stripMergeNamespace(it) } == id
-            }.forEach(storage::removeResource)
+            }.forEach { drop(storage, it) }
         }
         refresh()
     } }
 
     suspend fun clear() = withContext(Dispatchers.IO) {
         generation.incrementAndGet()
-        synchronized(storage) { storage.keys.toList().forEach(storage::removeResource) }
+        synchronized(storage) { storage.keys.toList().forEach { drop(storage, it) } }
         refresh()
     }
 
@@ -249,6 +347,7 @@ class AudioCache(context: Context, private val settings: SettingsStore?,
     companion object {
         const val SCHEME = "aurora-cache"
         private const val TRACK_METADATA = "custom_aurora_track_v1"
+        private const val FILE_METADATA = "custom_aurora_file_v1"
         private const val FREE_SPACE_RESERVE = 64 * 1024 * 1024L
         internal fun keyFor(uri: String, provider: String): String = sha256Hex("$provider\u0000$uri")
     }

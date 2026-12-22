@@ -16,7 +16,7 @@ import java.net.UnknownHostException
 object LostConnection {
     /** The wait before try number [errorCount] + 1, or null when the connection isn't the problem or stays away. */
     fun retryDelayMs(error: Throwable, errorCount: Int, online: Boolean, status: Int? = null): Long? {
-        if (online && status !in TEMPORARY && !isConnectionLoss(error)) return null
+        if (online && !isTemporary(status) && !isConnectionLoss(error)) return null
         val tries = if (online) ONLINE_TRIES else OFFLINE_TRIES
         return if (errorCount > tries) null else (errorCount * 1_000L).coerceIn(1_000L, MAX_DELAY_MS)
     }
@@ -29,6 +29,8 @@ object LostConnection {
     }
 
     /** A server, or the proxy before it, saying "not now". */
+    fun isTemporary(status: Int?): Boolean = status in TEMPORARY
+
     private val TEMPORARY = setOf(408, 429, 502, 503, 504)
     private val HTTP2_RESETS = setOf("StreamResetException", "ConnectionShutdownException")
     private const val MAX_DELAY_MS = 5_000L

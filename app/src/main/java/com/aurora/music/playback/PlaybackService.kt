@@ -189,7 +189,7 @@ class PlaybackService : MediaLibraryService() {
             resolver.failover.factory(androidx.media3.datasource.DefaultDataSource.Factory(this, direct), StreamFailover.youtube(container.http),
                 androidx.media3.datasource.okhttp.OkHttpDataSource.Factory(container.http)), ytResolver,
         )
-        val dataSourceFactory = com.aurora.music.playback.sacd.SacdDataSource.Factory(this, container.audioCache.factory(resolvedDataSourceFactory))
+        val dataSourceFactory = com.aurora.music.playback.sacd.SacdDataSource.Factory(this, container.audioCache.factory(resolvedDataSourceFactory, resolver.failover))
         networkMedia = NetworkMediaPreparer(this, dataSourceFactory, container.settingsStore.processingSettings,
             { processing.currentImpulse }, { processing.rackImpulses }, { networkDisposed })
         val mediaSourceFactory = YoutubeMediaSourceFactory(
