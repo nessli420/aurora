@@ -3,6 +3,7 @@ package com.aurora.music.playback
 import android.content.Intent
 import android.os.Bundle
 import android.os.Process
+import android.os.SystemClock
 import android.view.KeyEvent
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -48,6 +49,7 @@ internal class PlaybackSessionCallback(
 ) : MediaLibrarySession.Callback {
     private val libraryBrowser get() = browser()
     private var platformQueueShown = true
+    private var alarmEndedAt = -TAPS_MS
     private val androidAutoControllers = mutableSetOf<MediaSession.ControllerInfo>()
     val androidAuto: Boolean get() = androidAutoControllers.isNotEmpty()
 
@@ -118,8 +120,15 @@ internal class PlaybackSessionCallback(
 
     // headsets, the media notification and the lock screen; with only the phone's sound ringing there is no song to pause
     override fun onMediaButtonEvent(session: MediaSession, controllerInfo: MediaSession.ControllerInfo, intent: Intent): Boolean {
-        val key = androidx.core.content.IntentCompat.getParcelableExtra(intent, Intent.EXTRA_KEY_EVENT, KeyEvent::class.java)
-        return key != null && endsAlarm(key.keyCode) && endAlarm()
+        val key = androidx.core.content.IntentCompat.getParcelableExtra(intent, Intent.EXTRA_KEY_EVENT, KeyEvent::class.java) ?: return false
+        val now = SystemClock.elapsedRealtime()
+        return when (endsAlarm(key.keyCode)) {
+            true -> if (endAlarm()) { alarmEndedAt = now; true }
+                // somebody half asleep taps twice, which must not start the music
+                else key.keyCode == KeyEvent.KEYCODE_HEADSETHOOK && now - alarmEndedAt < TAPS_MS
+            false -> AlarmState.on.value
+            null -> false
+        }
     }
 
     override fun onCustomCommand(
@@ -239,6 +248,7 @@ internal class PlaybackSessionCallback(
 
     companion object {
         private const val PLATFORM_QUEUE_MAX = 500
+        private const val TAPS_MS = 1_000L
 
         /** The buttons beside play. Podcasts and books [skips] a few seconds where music has shuffle and repeat, as in the player. */
         fun customLayout(active: Player, skips: Boolean, finishes: Boolean): List<CommandButton> = buildList {
@@ -260,10 +270,14 @@ internal class PlaybackSessionCallback(
         private fun button(icon: Int, name: String, command: String): CommandButton =
             CommandButton.Builder(icon).setDisplayName(name).setSessionCommand(SessionCommand(command, Bundle.EMPTY)).build()
 
-        /** Play alone doesn't: headphones and cars send it by themselves when they connect. */
-        fun endsAlarm(keyCode: Int): Boolean = when (keyCode) {
+        /**
+         * Null for a key that is none of the alarm's business. Play does nothing: headphones and cars send it by themselves
+         * when they connect, and the music it starts would take the alarm's place.
+         */
+        fun endsAlarm(keyCode: Int): Boolean? = when (keyCode) {
             KeyEvent.KEYCODE_HEADSETHOOK, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MEDIA_PAUSE, KeyEvent.KEYCODE_MEDIA_STOP -> true
-            else -> false
+            KeyEvent.KEYCODE_MEDIA_PLAY -> false
+            else -> null
         }
 
         fun nextRepeatMode(mode: Int): Int = when (mode) {

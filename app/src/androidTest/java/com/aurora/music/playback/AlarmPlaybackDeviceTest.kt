@@ -89,10 +89,12 @@ class AlarmPlaybackDeviceTest {
         context.startService(PlaybackActions.intent(context, action))
     }
 
-    private fun pressHeadsetButton() = main {
+    private fun pressKey(keyCode: Int) = main {
         context.startService(Intent(Intent.ACTION_MEDIA_BUTTON, null, context, PlaybackService::class.java)
-            .putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_HEADSETHOOK)))
+            .putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(KeyEvent.ACTION_DOWN, keyCode)))
     }
+
+    private fun pressHeadsetButton() = pressKey(KeyEvent.KEYCODE_HEADSETHOOK)
 
     private fun startAlarm(fixture: FixtureBackend, controller: MediaController) {
         send(PlaybackService.ACTION_ALARM)
@@ -213,6 +215,24 @@ class AlarmPlaybackDeviceTest {
         }
     }
 
+    @Test fun aSecondTapDoesNotStartTheMusicAgain() = withFixture { fixture, controller ->
+        main { controller.setMediaItem(own(fixture)) }
+        startAlarm(fixture, controller)
+        repeat(2) { pressHeadsetButton() }
+        await("the listener's own queue is back") { ownSongIsBack(controller) }
+        // longer than media3 waits for one more tap
+        assertStoppedFor(controller, 1_200)
+    }
+
+    @Test fun headphonesThatConnectLeaveThePhonesSoundRinging() = withFixture(empty = true) { fixture, controller ->
+        main { controller.setMediaItem(own(fixture)) }
+        startPhonesSound()
+        pressKey(KeyEvent.KEYCODE_MEDIA_PLAY)
+        SystemClock.sleep(600)
+        assertTrue(ringing() && AlarmState.on.value)
+        main { assertFalse(controller.playWhenReady) }
+    }
+
     // media3 reports the evening's pause once more when the alarm takes the sound
     @Test fun aSongAnotherAppStoppedInTheEveningLeavesTheAlarmOn() = visibly {
         for (empty in listOf(false, true)) withFixture(empty = empty) { fixture, controller ->
@@ -262,6 +282,18 @@ class AlarmPlaybackDeviceTest {
             assertEquals("added", controller.currentMediaItem?.mediaId)
             assertEquals(Player.REPEAT_MODE_OFF, controller.repeatMode)
             assertTrue(controller.isPlaying)
+        }
+    }
+
+    @Test fun aPauseKeyStopsTheAddedSongAsWell() = withFixture { fixture, controller ->
+        for (press in listOf({ send(PlaybackService.ACTION_PLAY_PAUSE) }, ::pressHeadsetButton)) {
+            main { controller.setMediaItem(own(fixture)) }
+            startAlarm(fixture, controller)
+            main { controller.addMediaItem(1, own(fixture, "added")); controller.seekTo(1, 0) }
+            await("the added song plays") { main { controller.currentMediaItem?.mediaId == "added" && controller.isPlaying } }
+            press()
+            await("silence") { !AlarmState.on.value && main { !controller.playWhenReady } }
+            assertEquals(listOf(OWN, "added"), queue(controller).take(2))
         }
     }
 

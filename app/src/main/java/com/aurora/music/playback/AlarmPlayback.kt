@@ -257,6 +257,12 @@ internal class AlarmPlayback(
         try { return block() } finally { ownPause = false }
     }
 
+    /** For the keys that pause whatever plays: music of the listener's own would go on without the alarm. */
+    fun pause() {
+        dismiss()
+        player.pause()
+    }
+
     /** Called when the queue changed: once the alarm's songs are gone, so is the alarm. */
     fun queueChanged() {
         if (before == null || player.holdsAlarm()) return

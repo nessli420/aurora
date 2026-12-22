@@ -85,7 +85,7 @@ class PlaybackService : MediaLibraryService() {
         resumes = { resumeTracker.resumes(it) })
     private val sessionCallback = PlaybackSessionCallback(ControllerAccess(this), { libraryBrowser }, scope, ::resumeQueue,
         { p -> if (p === player) { shuffleQueue.originalOrder = null; player.shuffleModeEnabled = false } }, ::updateSignalPath, ::customCommand,
-        endAlarm = { alarm.active.also { if (it) alarm.dismiss() } })
+        endAlarm = { alarm.active.also { if (it) alarm.pause() } })
     private val foreground = PlaybackForeground(this, { mediaSession }, { player }, ::mediaNotification)
     private lateinit var output: PlaybackAudioOutput
 
@@ -1055,7 +1055,7 @@ class PlaybackService : MediaLibraryService() {
             ACTION_RECEIVER_START -> foreground.setReceiverForeground(true)
             ACTION_RECEIVER_STOP -> container.networkOutput.enableReceiver(false)
             ACTION_MIX -> startMix()
-            ACTION_PLAY_PAUSE -> if (alarm.active) alarm.dismiss() else buttons.press(ACTION_PLAY_PAUSE)
+            ACTION_PLAY_PAUSE -> if (alarm.active) alarm.pause() else buttons.press(ACTION_PLAY_PAUSE)
             ACTION_NEXT -> buttons.press(ACTION_NEXT)
             ACTION_PREV -> buttons.press(ACTION_PREV)
             ACTION_ALARM -> alarm.start()
