@@ -6,11 +6,15 @@ import com.aurora.music.data.FrCurve
 import com.google.gson.Gson
 import com.google.gson.JsonElement
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import java.io.IOException
 import java.net.URI
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 // cloudflare instances 403 default bot agents so every request carries a browser user-agent
@@ -22,15 +26,20 @@ class SquigClient(base: OkHttpClient = OkHttpClient()) {
     private val gson = Gson()
 
     private val indexCache = HashMap<String, List<EqProfile>>()
+    private val loading = ConcurrentHashMap<String, Mutex>()
 
     private data class SquigBrand(val name: String? = "", val phones: List<SquigPhone>? = emptyList())
     private data class SquigPhone(val name: String? = "", val file: JsonElement? = null, val suffix: JsonElement? = null)
 
-    suspend fun index(base: String): List<EqProfile> = withContext(Dispatchers.IO) {
+    // every pause while typing starts another search, and all of them wait for the one download
+    suspend fun index(base: String): List<EqProfile> = loading.computeIfAbsent(base) { Mutex() }.withLock { loadIndex(base) }
+
+    // an unreachable site has to fail, an empty list would say that the headphone isn't in there
+    private suspend fun loadIndex(base: String): List<EqProfile> = withContext(Dispatchers.IO) {
         synchronized(indexCache) { indexCache[base] }?.let { return@withContext it }
-        val body = fetchText("$base/data/phone_book.json") ?: return@withContext emptyList()
+        val body = fetchText("$base/data/phone_book.json") ?: throw IOException("The list of measurements could not be loaded")
         val brands = runCatching { gson.fromJson(body, Array<SquigBrand>::class.java) }.getOrNull()
-            ?: return@withContext emptyList()
+            ?: throw IOException("The list of measurements could not be read")
         val host = hostLabel(base)
         val out = ArrayList<EqProfile>()
         for (brand in brands) {
