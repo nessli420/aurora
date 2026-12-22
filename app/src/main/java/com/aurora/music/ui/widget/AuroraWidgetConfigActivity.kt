@@ -51,15 +51,17 @@ class AuroraWidgetConfigActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val widgetId = intent?.extras?.getInt(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
-            ?: AppWidgetManager.INVALID_APPWIDGET_ID
-        if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
+        // any app can open this, also for a widget that was just removed or never was
+        val (widgetId, glanceId) = runCatching {
+            val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+            id to GlanceAppWidgetManager(this).getGlanceIdBy(id)
+        }.getOrElse {
+            setResult(RESULT_CANCELED)
             finish()
             return
         }
         // every option has a default, so backing out still keeps the widget
         setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
-        val glanceId = GlanceAppWidgetManager(this).getGlanceIdBy(widgetId)
         val container = (application as AuroraApplication).container
         setContent {
             val uiPrefs by container.uiPrefs.collectAsStateWithLifecycle()
