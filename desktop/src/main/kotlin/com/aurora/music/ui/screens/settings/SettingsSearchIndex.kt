@@ -1,6 +1,7 @@
 package com.aurora.music.ui.screens.settings
 
 import com.aurora.music.R
+import com.aurora.music.desktop.platform.HostPlatform
 import com.aurora.music.navigation.Routes
 
 // every settings row by its title and description and the page it lives on, null being the main settings page
@@ -175,4 +176,15 @@ internal object SettingsSearchIndex {
         e(R.string.text_audio_output_2b89cc, R.string.text_choose_a_device_or_output_mode_72ff69, Routes.SIGNAL_PATH),
         e(R.string.text_copy_diagnostic_report_7c8feb, R.string.text_playback_formats_and_processing_no_account_credentials_9d08c4, Routes.SIGNAL_PATH),
     )
+
+    // only what the settings show right now, a result for anything else would lead nowhere
+    fun shown(simpleMode: Boolean, replay: Boolean, tray: Boolean, mac: Boolean = HostPlatform.isMac): List<SettingsSearchEntry> = rows.mapNotNull { row ->
+        when {
+            simpleMode && row.route in SettingsDestinations.hiddenInSimpleMode -> null
+            row.title == R.string.onboarding_replay_title -> row.takeIf { replay }
+            row.title == R.string.text_close_to_tray_f91cc6 ->
+                (if (mac) e(R.string.text_close_to_menu_bar_mac, R.string.text_close_to_menu_bar_detail_mac, null) else row).takeIf { tray }
+            else -> row
+        }
+    }
 }

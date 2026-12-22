@@ -204,6 +204,7 @@ import com.aurora.music.ui.screens.settings.NavigationMenuScreen
 import com.aurora.music.ui.screens.settings.PlaybackSettingsScreen
 import com.aurora.music.ui.screens.settings.ProcessingPresetsScreen
 import com.aurora.music.ui.screens.settings.ProcessingRackScreen
+import com.aurora.music.ui.screens.settings.SettingsDestinations
 import com.aurora.music.ui.screens.settings.SettingsScreen
 import com.aurora.music.ui.screens.settings.SignalPathScreen
 import com.aurora.music.ui.screens.settings.SourcesSettingsScreen
@@ -1687,9 +1688,8 @@ private fun Shell(
                                             paneNav.navigate(route) { popUpTo(paneNav.graph.id) { inclusive = true }; launchSingleTop = true }
                                         } else navController.navigate(route)
                                     }
-                                    val advanced = setOf(Routes.SETTINGS_LOUDNESS, Routes.SETTINGS_ADVANCED_AUDIO, Routes.SIGNAL_PATH)
                                     LaunchedEffect(simpleMode, paneRoute, twoPane) {
-                                        if (twoPane && simpleMode && paneRoute in advanced) open(Routes.SETTINGS_PLAYBACK)
+                                        if (twoPane && simpleMode && paneRoute in SettingsDestinations.hiddenInSimpleMode) open(Routes.SETTINGS_PLAYBACK)
                                     }
                                     LaunchedEffect(twoPane) {
                                         if (!twoPane && paneTouched && currentRoute == Routes.SETTINGS) {

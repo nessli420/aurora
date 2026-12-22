@@ -191,4 +191,7 @@ internal object SettingsSearchIndex {
     ) + if (com.aurora.music.BuildConfig.BUILD_TYPE == "sdCardTest") {
         listOf(e(R.string.local_folders_copy_report, null, Routes.SETTINGS_SOURCES))
     } else emptyList()
+
+    // only what the settings show right now, a result for a hidden page would open another one
+    fun shown(simpleMode: Boolean) = if (simpleMode) rows.filter { it.route !in SettingsDestinations.hiddenInSimpleMode } else rows
 }

@@ -51,6 +51,11 @@ object SettingsDestinations {
 
     val all = listOf(accounts, sources, merge, storage, analysis, playback, output, network, connect, equalizer, advancedAudio, processingRack, reverb, tuning, impulses, comparison, presetRules, processingPresets, loudness,
         listening, extensions, signalPath, alarm, appearance, lyrics, visualizer, gestures, integrations, permissions, insights, historyImport, backup, whatsNew, about)
+
+    // the audio pages simple mode takes out of the settings
+    val hiddenInSimpleMode = setOf(loudness.route, advancedAudio.route, signalPath.route)
+
+    fun shown(simpleMode: Boolean) = if (simpleMode) all.filter { it.route !in hiddenInSimpleMode } else all
 }
 
 @Composable

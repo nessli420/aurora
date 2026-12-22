@@ -1765,9 +1765,8 @@ fun AuroraApp() {
                                 paneNav.navigate(route) { popUpTo(0) { inclusive = true }; launchSingleTop = true }
                             } else navController.navigate(route)
                         }
-                        val advanced = setOf(Routes.SETTINGS_LOUDNESS, Routes.SETTINGS_ADVANCED_AUDIO, Routes.SIGNAL_PATH)
                         androidx.compose.runtime.LaunchedEffect(simpleMode, paneRoute, twoPane) {
-                            if (twoPane && simpleMode && paneRoute in advanced) open(Routes.SETTINGS_PLAYBACK)
+                            if (twoPane && simpleMode && paneRoute in com.aurora.music.ui.screens.settings.SettingsDestinations.hiddenInSimpleMode) open(Routes.SETTINGS_PLAYBACK)
                         }
                         androidx.compose.runtime.LaunchedEffect(twoPane) {
                             if (!twoPane && paneTouched && navController.currentDestination?.route == Routes.SETTINGS) {

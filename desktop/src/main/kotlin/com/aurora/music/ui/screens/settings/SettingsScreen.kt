@@ -143,7 +143,7 @@ fun SettingsScreen(
             SettingsList(contentPadding) {
                 if (query.isNotBlank()) {
                     item {
-                    SettingsSearchResults(query, rememberSettingsSearchHits(container)) { hit ->
+                    SettingsSearchResults(query, rememberSettingsSearchHits(container, simpleMode, replay = onReplayTour != null)) { hit ->
                             when {
                                 hit.route != null -> onOpenRoute(hit.route)
                                 hit.titleRes == R.string.onboarding_replay_title && onReplayTour != null -> onReplayTour()
