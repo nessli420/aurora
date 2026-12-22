@@ -1,6 +1,8 @@
 package com.aurora.music.playback
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PlaybackFadesTest {
@@ -18,6 +20,14 @@ class PlaybackFadesTest {
         assertEquals(8_000L, PlaybackFades.fadeWindowMs(8_000, 300_000, 1f))
         assertEquals(5_000L, PlaybackFades.fadeWindowMs(8_000, 10_000, 1f))
         assertEquals(2_500L, PlaybackFades.fadeWindowMs(8_000, 10_000, 2f))
+    }
+
+    @Test fun aLengthOnlyTheLibraryGaveIsNotFadedAtUntilTheSongIsReadToItsEnd() {
+        assertFalse(PlaybackFades.knowsLength(durationMs = 180_000, bufferedMs = 225_000, librarySec = 180))
+        assertFalse(PlaybackFades.knowsLength(durationMs = 180_000, bufferedMs = 160_000, librarySec = 180))
+        assertTrue(PlaybackFades.knowsLength(durationMs = 180_000, bufferedMs = 180_000, librarySec = 180))
+        assertTrue("the file says its length", PlaybackFades.knowsLength(durationMs = 180_345, bufferedMs = 160_000, librarySec = 180))
+        assertTrue(PlaybackFades.knowsLength(durationMs = 180_345, bufferedMs = 160_000, librarySec = 0))
     }
 
     @Test fun remainingTimeFollowsPlaybackSpeed() {

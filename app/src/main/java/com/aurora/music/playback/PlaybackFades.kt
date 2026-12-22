@@ -130,6 +130,7 @@ internal class PlaybackFades(
             return
         }
         if (preparedKey != null && preparedKey != key) clearPrepared()
+        if (!knowsLength(duration, player.bufferedPosition, player.currentMediaItem?.mediaMetadata?.extras?.getInt("aurora.durationSec") ?: 0)) return
         if (remaining > fade + 15_000 || key == preparedFailedKey) return
         if (preparedKey == null) {
             val incoming = ensureFadePlayer()
@@ -271,6 +272,9 @@ internal class PlaybackFades(
         fun replayGainLinear(db: Float): Float = if (db.isFinite()) Math.pow(10.0, db / 20.0).toFloat().coerceIn(0.1f, 1f) else 1f
 
         fun remainingMs(durationMs: Long, positionMs: Long, speed: Float): Long = ((durationMs - positionMs) / speed).toLong()
+
+        // a converted stream has the library's length until it is read to its end, and that one can be far too short
+        fun knowsLength(durationMs: Long, bufferedMs: Long, librarySec: Int): Boolean = durationMs != librarySec * 1_000L || bufferedMs == durationMs
 
         fun fadeWindowMs(crossfadeMs: Int, durationMs: Long, speed: Float): Long =
             crossfadeMs.toLong().coerceAtMost((durationMs / speed / 2).toLong())
