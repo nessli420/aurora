@@ -3,7 +3,6 @@ package com.aurora.music.data.remote
 import com.aurora.music.data.ServerType
 import com.aurora.music.data.Session
 import kotlinx.coroutines.delay
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -67,12 +66,7 @@ class JellyfinClient(val session: Session, clientInfo: ClientInfo) {
                 .create(JellyfinApi::class.java)
         }
 
-        fun normalizeServer(raw: String): String {
-            var s = raw.trim().trimEnd('/')
-            if (s.isEmpty()) return s
-            if (!s.startsWith("http://") && !s.startsWith("https://")) s = "http://$s"
-            return s.toHttpUrlOrNull()?.toString()?.trimEnd('/') ?: s
-        }
+        fun normalizeServer(raw: String): String = ServerAddress.of(raw).url
 
         suspend fun authenticate(server: String, username: String, password: String, clientInfo: ClientInfo): Session {
             val norm = normalizeServer(server)

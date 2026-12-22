@@ -15,6 +15,7 @@ import com.aurora.music.data.remote.JellyfinClient
 import com.aurora.music.data.remote.PlexClient
 import com.aurora.music.data.remote.PlexException
 import com.aurora.music.data.remote.QuickConnectException
+import com.aurora.music.data.remote.ServerAddress
 import com.aurora.music.data.remote.SpotifyAuth
 import com.aurora.music.data.remote.SpotifyClient
 import com.aurora.music.data.remote.SubsonicClient
@@ -230,11 +231,8 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
     }
     fun onScheme(scheme: String) = _state.update { it.copy(scheme = scheme, error = null) }
     fun onHost(v: String) = _state.update {
-        val value = v.trim()
-        val scheme = if (it.type.usesApiKeyForm) {
-            listOf("https://", "http://").firstOrNull { prefix -> value.startsWith(prefix, ignoreCase = true) }
-        } else null
-        it.copy(scheme = scheme ?: it.scheme, host = if (scheme != null) value.drop(scheme.length) else value, error = null)
+        val (scheme, host) = ServerAddress.of(v)
+        it.copy(scheme = scheme ?: it.scheme, host = host, error = null)
     }
     fun onUsername(v: String) = _state.update { it.copy(username = v, error = null) }
     fun onPassword(v: String) = _state.update { it.copy(password = v, error = null) }

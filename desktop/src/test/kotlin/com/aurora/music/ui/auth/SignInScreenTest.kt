@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
+import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aurora.music.R
 import com.aurora.music.data.ServerType
@@ -29,6 +30,7 @@ import com.aurora.music.ui.testing.saveTo
 import com.aurora.music.ui.testing.distinctColors
 import com.aurora.music.viewmodel.AuthStep
 import com.aurora.music.viewmodel.AuthViewModel
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -177,6 +179,25 @@ class SignInScreenTest {
             assertEquals(listOf("https://support.plex.tv/articles/204059436-finding-an-authentication-token-x-plex-token/"), opened)
             scene.click(825f, 426f)
             assertEquals(AuthStep.SERVER, vm.state.value.step)
+        }
+    }
+
+    // these two dropped the https:// and then asked the server without encryption
+    @Test fun aPastedAddressSetsTheSchemeForEveryServer() {
+        AccountEnvironment().use { environment ->
+            val model = AuthViewModel(environment.container)
+            try {
+                for (type in listOf(ServerType.SUBSONIC, ServerType.JELLYFIN, ServerType.PLEX, ServerType.AUDIOBOOKSHELF)) {
+                    model.reset()
+                    model.selectType(type)
+                    model.onHost("https://music.example.com/server")
+                    assertEquals("$type", "https://" to "music.example.com/server", model.state.value.scheme to model.state.value.host)
+                    model.onHost("music.example.com")
+                    assertEquals("$type", "https://" to "music.example.com", model.state.value.scheme to model.state.value.host)
+                }
+            } finally {
+                model.viewModelScope.cancel()
+            }
         }
     }
 

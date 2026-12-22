@@ -12,6 +12,7 @@ import com.aurora.music.data.SoundCloudBackend
 import com.aurora.music.data.SpotifyWebBackend
 import com.aurora.music.data.SpotifyWebProfile
 import com.aurora.music.data.YouTubeMusicBackend
+import com.aurora.music.data.remote.ServerAddress
 import com.aurora.music.data.remote.SoundCloudClient
 import com.aurora.music.data.remote.SoundCloudWebSession
 import com.aurora.music.data.remote.YouTubeMusicClient
@@ -193,11 +194,8 @@ class AuthViewModel(private val container: DesktopContainer) : ViewModel() {
 
     fun onScheme(scheme: String) = _state.update { it.copy(scheme = scheme, error = null) }
     fun onHost(v: String) = _state.update {
-        val value = v.trim()
-        val scheme = if (it.type.usesApiKeyForm) {
-            listOf("https://", "http://").firstOrNull { prefix -> value.startsWith(prefix, ignoreCase = true) }
-        } else null
-        it.copy(scheme = scheme ?: it.scheme, host = if (scheme != null) value.drop(scheme.length) else value, error = null)
+        val (scheme, host) = ServerAddress.of(v)
+        it.copy(scheme = scheme ?: it.scheme, host = host, error = null)
     }
     fun onUsername(v: String) = _state.update { it.copy(username = v, error = null) }
     fun onPassword(v: String) = _state.update { it.copy(password = v, error = null) }

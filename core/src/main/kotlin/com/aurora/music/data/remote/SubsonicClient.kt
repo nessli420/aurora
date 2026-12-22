@@ -1,8 +1,6 @@
 package com.aurora.music.data.remote
 
 import com.aurora.music.data.Session
-import okhttp3.HttpUrl
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Response
@@ -85,12 +83,6 @@ class SubsonicClient(val session: Session) {
             return Session(normalized, username.trim(), salt, token)
         }
 
-        fun normalizeServer(raw: String): String {
-            var s = raw.trim().trimEnd('/')
-            if (s.isEmpty()) return s
-            if (!s.startsWith("http://") && !s.startsWith("https://")) s = "http://$s"
-            val url: HttpUrl? = s.toHttpUrlOrNull()
-            return url?.toString()?.trimEnd('/') ?: s
-        }
+        fun normalizeServer(raw: String): String = ServerAddress.of(raw).url
     }
 }
