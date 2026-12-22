@@ -656,9 +656,11 @@ class MusicRepository(
     // changes when what [searchLibrary] would read comes from somewhere else
     val searchLibraryKey: Any get() = if (offline) downloadManager.downloads.value to downloadManager.collections.value else backend ?: Unit
 
+    private val searchedView: String? get() = LOCAL_HOME_FEED.takeIf { !offline && backend is MergedBackend }
+
     // your own library, without the catalogues merged beside it, for searching in memory
     suspend fun searchLibrary(cap: Int = 50_000): SearchResults = kotlinx.coroutines.coroutineScope {
-        val view = LOCAL_HOME_FEED.takeIf { !offline && backend is MergedBackend }
+        val view = searchedView
         val albums = async { attempt(emptyList()) { allAlbums(view) } }
         val artists = async { attempt(emptyList()) { allArtists(view) } }
         val playlists = async { attempt(emptyList()) { allPlaylists(view) } }
@@ -666,6 +668,8 @@ class MusicRepository(
         // pages are only merged one by one, so a song two sources share can be in there twice
         if (offline) found else withContext(mapping) { viewOf(view)?.distinct(found) ?: found }
     }
+
+    suspend fun searchPlaylists(): List<Playlist> = attempt(emptyList()) { allPlaylists(searchedView) }
 
     suspend fun search(query: String): SearchResults = search(query, "discovery")
 

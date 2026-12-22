@@ -1,9 +1,11 @@
 package com.aurora.music.search
 
+import com.aurora.music.data.MERGE_NAMESPACE_SEP
 import com.aurora.music.data.MusicRepository
 import com.aurora.music.data.SearchResults
 import com.aurora.music.data.SearchSourceChoice
 import com.aurora.music.data.ServerType
+import com.aurora.music.data.mergeNamespace
 import com.aurora.music.data.remote.GeniusClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -42,15 +44,18 @@ class LibrarySearch(
     private val epoch: () -> Any? = { null },
     private val clock: () -> Long = System::currentTimeMillis,
 ) : SearchBackend {
-    private class Loaded(val key: Any, val index: SearchIndex, val at: Long)
+    // [doubted] is how much the last read brought, where that was too little to go by before a second one agrees
+    private class Loaded(val key: Any, val index: SearchIndex, val at: Long, val lasts: Long, val doubted: List<Int>? = null)
+    private class Slot { @Volatile var held: Loaded? = null; @Volatile var playlistsChanged = false; var loading: Pair<Any, Deferred<SearchIndex>>? = null }
 
-    @Volatile private var loaded: Loaded? = null
-    private var loading: Pair<Any, Deferred<SearchIndex>>? = null
+    private val online = Slot()
+    // the downloads have a place of their own, so a short loss of the connection doesn't cost what was read before it
+    private val downloads = Slot()
+    private val slot: Slot get() = if (repository.isOffline) downloads else online
     private var scan: Job? = null
-    @Volatile private var stale = false
 
     init {
-        scope.launch { repository.playlistChanges.collect { stale = true } }
+        scope.launch { repository.playlistChanges.collect { online.playlistsChanged = true; downloads.playlistsChanged = true } }
     }
 
     private fun key(): Any = repository.searchLibraryKey to epoch()
@@ -60,10 +65,9 @@ class LibrarySearch(
     override fun catalogue(source: String) = repository.searchedCatalogue(source)
 
     override fun readyIndex(): SearchIndex? {
-        val held = loaded?.takeIf { it.key == key() } ?: return null
-        // an empty library is more often a server that didn't answer than one without songs
-        val lasts = if (held.index.songs.isEmpty()) EMPTY_MS else FRESH_MS
-        if (stale || clock() - held.at > lasts) load()
+        val slot = slot
+        val held = slot.held?.takeIf { it.key == key() } ?: return null
+        if (clock() - held.at > held.lasts) load() else if (slot.playlistsChanged) loadPlaylists(slot, held)
         return held.index
     }
 
@@ -72,15 +76,57 @@ class LibrarySearch(
     override fun warm() { if (readyIndex() == null) load() }
 
     @Synchronized private fun load(): Deferred<SearchIndex> {
+        val slot = slot
         val key = key()
-        loading?.takeIf { it.first == key && !it.second.isCompleted }?.let { return it.second }
-        stale = false
+        slot.loading?.takeIf { it.first == key && !it.second.isCompleted }?.let { return it.second }
+        slot.playlistsChanged = false
         return scope.async(Dispatchers.Default) {
-            val held = repository.searchLibrary()
-            val index = SearchIndex(held.songs, held.albums, held.artists, held.playlists)
-            if (key == key()) { loaded = Loaded(key, index, clock()); readLyrics(index) }
-            index
-        }.also { loading = key to it }
+            val read = repository.searchLibrary(MOST_SONGS)
+            val index = SearchIndex(read.songs, read.albums, read.artists, read.playlists)
+            if (key != key()) return@async index
+            val old = slot.held?.takeIf { it.key == key }
+            val sizes = sizes(index)
+            val shrunk = old != null && sizes(old.index).withIndex().any { (i, size) -> sizes[i] < size - size / 10 }
+            val doubted = (shrunk || looksCut(read)) && sizes != old?.doubted
+            val lasts = when {
+                // an empty library is more often a server that didn't answer than one without songs
+                index.songs.isEmpty() -> EMPTY_MS
+                doubted -> DOUBT_MS
+                !allAnswered(read) -> PARTLY_MS
+                else -> FRESH_MS
+            }
+            val kept = old?.index?.takeIf { shrunk && doubted } ?: index
+            slot.held = Loaded(key, kept, clock(), lasts, sizes.takeIf { doubted })
+            if (kept === index) readLyrics(index)
+            kept
+        }.also { slot.loading = key to it }
+    }
+
+    private fun sizes(index: SearchIndex) = listOf(index.songs.size, index.albums.size, index.artists.size, index.playlists.size)
+
+    // a request that failed looks like the end of a list, so the parts of a read have to add up before it is kept for hours
+    private fun looksCut(read: SearchResults): Boolean = read.songs.size < minOf(read.albums.sumOf { it.songCount }, MOST_SONGS) * 4 / 5 ||
+        read.albums.isEmpty() && read.songs.any { it.albumId.isNotBlank() } || read.artists.isEmpty() && read.songs.any { it.artistId.isNotBlank() }
+
+    // a merged server out of reach, such as the one at home, leaves nothing to miss it by
+    private fun allAnswered(read: SearchResults): Boolean {
+        val answered = read.songs.mapTo(HashSet()) { it.id.substringBefore(MERGE_NAMESPACE_SEP) }
+        return repository.mergedSources.all { it.session.type == ServerType.LOCAL || it.session.type.isCatalogue || mergeNamespace(it.session) in answered }
+    }
+
+    // an edited playlist changes nothing about the songs, so those aren't read again
+    @Synchronized private fun loadPlaylists(slot: Slot, held: Loaded) {
+        if (slot.loading?.second?.isCompleted == false) return
+        slot.playlistsChanged = false
+        slot.loading = held.key to scope.async(Dispatchers.Default) {
+            val old = held.index
+            val playlists = repository.searchPlaylists()
+            if (held.key != key()) return@async old
+            // none where there were several is a request that failed, so all of it is read again soon
+            slot.held = if (playlists.isEmpty() && old.playlists.size > 1) Loaded(held.key, old, clock(), DOUBT_MS, held.doubted)
+                else Loaded(held.key, SearchIndex(old.songs, old.albums, old.artists, playlists), held.at, held.lasts, held.doubted)
+            old
+        }
     }
 
     private fun readLyrics(index: SearchIndex) {
@@ -95,7 +141,11 @@ class LibrarySearch(
         runInterruptible(Dispatchers.IO) { genius().byLyrics(phrase) }.map { LyricMatch(it.title, it.artist, it.line) }
 
     private companion object {
-        const val FRESH_MS = 10 * 60_000L
+        const val FRESH_MS = 6 * 60 * 60_000L
+        const val PARTLY_MS = 10 * 60_000L
+        // a merged library leaves a source that failed alone for a minute
+        const val DOUBT_MS = 90_000L
         const val EMPTY_MS = 20_000L
+        const val MOST_SONGS = 50_000
     }
 }
