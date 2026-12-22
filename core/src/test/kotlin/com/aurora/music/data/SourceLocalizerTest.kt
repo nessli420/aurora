@@ -115,6 +115,7 @@ class SourceLocalizerTest {
             assertEquals(own.streamUrl("42", 320, false), localizer.withDownload(song, own, 320).streamUrl)
             assertEquals(own.streamUrl("42", 320, false), localizer.withDownload(song, merged, 320).streamUrl)
             assertEquals("without a limit it is the original", own.streamUrl("42", 0, true), localizer.withDownload(song, merged).streamUrl)
+            assertEquals("the converted file's", 0, localizer.withDownload(song.copy(bitrateKbps = 128), own, 320).bitrateKbps)
             assertSame("it has its own song 42", song, localizer.withDownload(song, subsonic(otherNavidrome), 320))
             assertSame(song, localizer.withDownload(song, plex, 320))
         }

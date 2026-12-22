@@ -59,7 +59,8 @@ class SourceLocalizer(
             // a song without audio of its own is searched by its name, which the id doesn't tell
             val search = if (address.startsWith("aurora-yt://") && !address.startsWith("aurora-yt://video/") && '?' !in address)
                 "?q=${URLEncoder.encode("${song.title} ${song.artist}".trim(), "UTF-8")}&dur=${song.durationSec}" else ""
-            return song.copy(streamUrl = address + search, playbackSource = song.playbackSource?.copy(source = RuleSource.STREAM))
+            // the file may have been a converted one, and its bitrate must not pass for the original's under a quality limit
+            return song.copy(streamUrl = address + search, bitrateKbps = 0, playbackSource = song.playbackSource?.copy(source = RuleSource.STREAM))
         }
         if (saved == null || !preferLocal() || "downloaded" !in priority().takeWhile { it != "stream" }) return song
         return fromDownload(song, saved.toSong(downloads.fileUri))
