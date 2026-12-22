@@ -159,6 +159,68 @@ class NetworkOutputServiceDeviceTest {
         } finally { fixture.removeFixturesAndFinishActivity() }
     }
 
+    @Test fun sleepTimerPausesTheReceiverAndShuffleAndALongQueueSurviveTheWayBack() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val manager = (context.applicationContext as AuroraApplication).container.networkOutput
+        assumeTrue("Keep an active network session untouched", manager.state.value.receiverName == null && !manager.state.value.receiverEnabled)
+        val fixture = PrecisionPlaybackDeviceTest()
+        fixture.keepTargetForegroundForAudioFocus()
+        try {
+            fixture.withProcessingFixture(crossfadeSeconds = 0) { controller, _ ->
+                val source = fixture.wav("network-sleep", 48_000, 12 * 48_000) { frame, _ -> (sin(2 * PI * 440 * frame / 48_000) * 2_048).toInt() }
+                fun item(id: String) = MediaItem.Builder().setMediaId(id).setUri(source.toURI().toString()).setMimeType("audio/wav")
+                    .setMediaMetadata(MediaMetadata.Builder().setTitle(id).setArtist("Network fixture").build()).build()
+                fun ids() = fixture.main { (0 until controller.mediaItemCount).map { controller.getMediaItemAt(it).mediaId } }
+                fun ready() = fixture.main { controller.playbackState == Player.STATE_READY }
+                FakeDlna().use { fake ->
+                    try {
+                        val order = listOf("net-a", "net-b", "net-c")
+                        fixture.main { controller.setMediaItems(order.map(::item)); controller.prepare() }
+                        fixture.await("queue ready", controller) { ready() }
+                        fixture.main { manager.connect(NetworkTarget.Dlna(fake.renderer)) }
+                        fixture.await("DLNA is ready", controller) { fake.captures.size == 1 && !manager.state.value.preparing && ready() }
+                        fixture.main { controller.play() }
+                        fixture.await("DLNA plays", controller) { fake.playing }
+                        sleepFade(fixture, controller, 800)
+                        sleepFade(fixture, controller, 0)
+                        SystemClock.sleep(1_300)
+                        assertTrue("a cancelled timer stops nothing", fake.playing)
+                        sleepFade(fixture, controller, 800)
+                        assertTrue("it plays until the time is up", fake.playing)
+                        fixture.await("sleep timer pauses the receiver", controller) { !fake.playing && fixture.main { !controller.playWhenReady } }
+                        shuffle(fixture, controller, true)
+                        fixture.main { manager.disconnect() }
+                        fixture.await("back on this device", controller) { manager.state.value.receiverName == null && ready() }
+                        assertTrue(fixture.main { controller.shuffleModeEnabled })
+                        shuffle(fixture, controller, false)
+                        assertEquals("shuffle still knows the order before it", order, ids())
+
+                        val many = (0..100).map { "many-$it" }
+                        fixture.main { controller.setMediaItems(many.map(::item)); controller.prepare() }
+                        fixture.await("long queue ready", controller) { ready() }
+                        fixture.main { manager.connect(NetworkTarget.Aurora(com.aurora.music.playback.network.endpoint.PairedRenderer(
+                            "test", "Test receiver", "https://127.0.0.1:9", "0".repeat(64), "client", "token"))) }
+                        val full = com.aurora.music.localization.appString(com.aurora.music.R.string.network_queue_full)
+                        fixture.await("too long for an Aurora receiver", controller) { manager.state.value.error == full }
+                        assertNull(manager.state.value.receiverName)
+                        assertEquals(many, ids())
+                        assertTrue("the queue still plays here", ready())
+                    } finally {
+                        fixture.main { controller.pause(); manager.disconnect() }
+                        fixture.await("network fixture disconnected") { manager.state.value.receiverName == null }
+                        fixture.main { manager.dismissError() }
+                    }
+                }
+            }
+        } finally { fixture.removeFixturesAndFinishActivity() }
+    }
+
+    private fun sleepFade(fixture: PrecisionPlaybackDeviceTest, controller: MediaController, fadeMs: Int) {
+        val extras = Bundle().apply { putInt("fadeMs", fadeMs) }
+        assertEquals(0, fixture.main { controller.sendCustomCommand(SessionCommand(PlaybackService.CMD_SLEEP_FADE, extras), Bundle.EMPTY) }
+            .get(5, TimeUnit.SECONDS).resultCode)
+    }
+
     private fun shuffle(fixture: PrecisionPlaybackDeviceTest, controller: MediaController, enabled: Boolean, order: List<String>? = null) {
         val extras = Bundle().apply { putInt("target", if (enabled) 1 else 0); order?.let { putStringArrayList("order", ArrayList(it)) } }
         val result = fixture.main { controller.sendCustomCommand(SessionCommand(PlaybackService.CMD_SHUFFLE, extras), Bundle.EMPTY) }

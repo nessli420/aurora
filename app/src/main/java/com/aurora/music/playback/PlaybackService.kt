@@ -992,9 +992,11 @@ class PlaybackService : MediaLibraryService() {
             attach(player, if (kept) player.mediaItemCount else items.size)
             player.repeatMode = repeat
             if (!kept) {
-                shuffleQueue.originalOrder = shuffleOrder
                 if (items.isNotEmpty()) player.setMediaItems(items.map { it.refreshed(container.repository) }, index.coerceAtMost(items.lastIndex), position)
                 else player.clearMediaItems()
+                // the songs are in the receiver's order already, only the switch has to follow
+                shuffleQueue.originalOrder = shuffleOrder
+                shuffleQueue.setShuffle(if (shuffleOrder != null) 1 else 0, shuffleOrder)
             }
             if (player.mediaItemCount > 0) player.prepare()
             player.playWhenReady = false
