@@ -29,6 +29,7 @@ import com.aurora.music.desktop.platform.CaptionFrame
 import com.aurora.music.desktop.platform.DesktopPaths
 import com.aurora.music.desktop.platform.DesktopRuntime
 import com.aurora.music.desktop.platform.HostPlatform
+import com.aurora.music.desktop.platform.QuitRequests
 import com.aurora.music.desktop.platform.SystemAccent
 import com.aurora.music.desktop.platform.WindowBackdrop
 import com.aurora.music.desktop.player.DesktopPlayer
@@ -131,6 +132,7 @@ fun main() {
         var revealed by remember { mutableStateOf(!HostPlatform.isWindows && !glassAtStart && !(customTitleBar && HostPlatform.isMac)) }
         var caption by remember { mutableStateOf<CaptionFrame?>(null) }
         var quitting by remember { mutableStateOf(false) }
+        val quitRequests = remember { QuitRequests() }
         var frameReady by remember { mutableStateOf(false) }
         val closeToTray by settings.closeToTray.collectAsState(HostPlatform.isMac)
         val translucentSetting by settings.translucentWindow.collectAsState(initialTranslucent)
@@ -208,7 +210,7 @@ fun main() {
                 if (work.isAlive) AppLog.w(TAG, "Shutdown still running after $QUIT_TIMEOUT_MS ms, exiting anyway")
                 AppLog.d(TAG, "Shut down in ${(System.nanoTime() - started) / 1_000_000} ms")
                 instance.close()
-                java.awt.EventQueue.invokeLater { exitApplication() }
+                java.awt.EventQueue.invokeLater { quitRequests.answer(); exitApplication() }
             }
         }
 
@@ -226,7 +228,7 @@ fun main() {
             val desktop = java.awt.Desktop.getDesktop()
             fun supports(action: java.awt.Desktop.Action) = runCatching { desktop.isSupported(action) }.getOrDefault(false)
             if (supports(java.awt.Desktop.Action.APP_QUIT_HANDLER)) desktop.setQuitHandler { _, response ->
-                response.cancelQuit()
+                quitRequests.add(response)
                 java.awt.EventQueue.invokeLater { quit() }
             }
             if (supports(java.awt.Desktop.Action.APP_PREFERENCES)) desktop.setPreferencesHandler {
