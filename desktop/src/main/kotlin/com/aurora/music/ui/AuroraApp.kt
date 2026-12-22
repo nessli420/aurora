@@ -1173,11 +1173,11 @@ private fun Shell(
         },
     ) {
         Box(
-            Modifier.fillMaxSize().pointerInput(back) {
+            Modifier.fillMaxSize().pointerInput(Unit) {
                 awaitPointerEventScope {
                     while (true) {
                         val event = awaitPointerEvent(PointerEventPass.Initial)
-                        if (event.type == PointerEventType.Press && event.buttons.isBackPressed) back()
+                        if (event.type == PointerEventType.Press && event.buttons.isBackPressed) onShortcut(Shortcut.BACK)
                     }
                 }
             },
