@@ -2,4 +2,5 @@
 <resources>
     <string name="mix_tempo_strong">"pewne"</string>
     <string name="mix_tempo_tentative">"niepewne"</string>
+    <string name="mix_stem_in_use">"Ten utwór jest teraz odtwarzany. Zatrzymaj miks i spróbuj ponownie."</string>
 </resources>

@@ -2,4 +2,5 @@
 <resources>
     <string name="mix_tempo_strong">"موثوق"</string>
     <string name="mix_tempo_tentative">"غير مؤكد"</string>
+    <string name="mix_stem_in_use">"\u2067هذا المقطع قيد التشغيل. أوقف المزيج وحاول مرة أخرى.\u2069"</string>
 </resources>

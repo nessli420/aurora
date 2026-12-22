@@ -2,4 +2,5 @@
 <resources>
     <string name="mix_tempo_strong">"betrouwbare"</string>
     <string name="mix_tempo_tentative">"onzekere"</string>
+    <string name="mix_stem_in_use">"Dit nummer wordt nu afgespeeld. Stop de mix en probeer het opnieuw."</string>
 </resources>

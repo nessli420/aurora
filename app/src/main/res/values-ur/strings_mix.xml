@@ -2,4 +2,5 @@
 <resources>
     <string name="mix_tempo_strong">"قابلِ اعتماد"</string>
     <string name="mix_tempo_tentative">"غیر یقینی"</string>
+    <string name="mix_stem_in_use">"\u2067یہ ٹریک ابھی چل رہا ہے۔ مکس روک کر دوبارہ کوشش کریں۔\u2069"</string>
 </resources>

@@ -2,4 +2,5 @@
 <resources>
     <string name="mix_tempo_strong">"sichere"</string>
     <string name="mix_tempo_tentative">"unsichere"</string>
+    <string name="mix_stem_in_use">"Dieser Titel läuft gerade. Stopp den Mix und versuch es noch einmal."</string>
 </resources>

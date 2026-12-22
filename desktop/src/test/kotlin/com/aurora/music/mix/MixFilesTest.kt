@@ -4,6 +4,7 @@ import com.aurora.music.model.Song
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -68,5 +69,15 @@ class MixFilesTest {
             assertEquals(listOf("New"), store.list("me").map { it.name })
             assertEquals(damaged, File(folder, file.name + ".damaged").readText())
         }
+    }
+
+    @Test fun aFinishedFileTakesThePlaceOfOneThatWasLeftOver() {
+        val target = temp.newFile("vocals.wav").apply { writeText("left over") }
+        val fresh = temp.newFile("vocals.pending").apply { writeText("finished") }
+        assertTrue(fresh.replace(target))
+        assertEquals("finished", target.readText())
+        assertFalse(fresh.exists())
+        assertFalse("nothing to move", fresh.replace(target))
+        assertEquals("finished", target.readText())
     }
 }

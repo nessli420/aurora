@@ -2,4 +2,5 @@
 <resources>
     <string name="mix_tempo_strong">"надёжная"</string>
     <string name="mix_tempo_tentative">"приблизительная"</string>
+    <string name="mix_stem_in_use">"Этот трек сейчас играет. Остановите микс и попробуйте ещё раз."</string>
 </resources>

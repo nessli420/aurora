@@ -2,4 +2,5 @@
 <resources>
     <string name="mix_tempo_strong">"confiável"</string>
     <string name="mix_tempo_tentative">"incerta"</string>
+    <string name="mix_stem_in_use">"Esta faixa está tocando. Pare a mixagem e tente de novo."</string>
 </resources>

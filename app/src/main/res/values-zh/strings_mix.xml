@@ -2,4 +2,5 @@
 <resources>
     <string name="mix_tempo_strong">"可靠"</string>
     <string name="mix_tempo_tentative">"不确定"</string>
+    <string name="mix_stem_in_use">"这首曲目正在播放。请停止混音后重试。"</string>
 </resources>

@@ -2,4 +2,5 @@
 <resources>
     <string name="mix_tempo_strong">"affidabile"</string>
     <string name="mix_tempo_tentative">"incerta"</string>
+    <string name="mix_stem_in_use">"Questo brano è in riproduzione. Ferma il mix e riprova."</string>
 </resources>

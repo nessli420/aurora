@@ -2,4 +2,5 @@
 <resources>
     <string name="mix_tempo_strong">"meyakinkan"</string>
     <string name="mix_tempo_tentative">"belum pasti"</string>
+    <string name="mix_stem_in_use">"Trek ini sedang diputar. Hentikan mix, lalu coba lagi."</string>
 </resources>

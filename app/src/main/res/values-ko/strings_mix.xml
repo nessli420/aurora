@@ -2,4 +2,5 @@
 <resources>
     <string name="mix_tempo_strong">"확실"</string>
     <string name="mix_tempo_tentative">"불확실"</string>
+    <string name="mix_stem_in_use">"이 트랙이 재생 중입니다. 믹스를 멈추고 다시 시도하세요."</string>
 </resources>

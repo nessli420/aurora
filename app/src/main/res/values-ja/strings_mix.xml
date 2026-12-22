@@ -2,4 +2,5 @@
 <resources>
     <string name="mix_tempo_strong">"信頼度高"</string>
     <string name="mix_tempo_tentative">"信頼度低"</string>
+    <string name="mix_stem_in_use">"このトラックは再生中です。ミックスを停止して、もう一度お試しください。"</string>
 </resources>

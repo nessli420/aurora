@@ -2,4 +2,5 @@
 <resources>
     <string name="mix_tempo_strong">"भरोसेमंद"</string>
     <string name="mix_tempo_tentative">"अनिश्चित"</string>
+    <string name="mix_stem_in_use">"यह ट्रैक चल रहा है। मिक्स रोककर फिर से कोशिश करें।"</string>
 </resources>

@@ -2,4 +2,5 @@
 <resources>
     <string name="mix_tempo_strong">"fiable"</string>
     <string name="mix_tempo_tentative">"incertaine"</string>
+    <string name="mix_stem_in_use">"Ce titre est en cours de lecture. Arrêtez le mix et réessayez."</string>
 </resources>

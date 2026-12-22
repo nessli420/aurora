@@ -1,11 +1,13 @@
 package com.aurora.music.mix
 
 import ai.onnxruntime.*
+import com.aurora.music.R
 import com.aurora.music.data.diskBytes
 import com.aurora.music.desktop.audio.ResolvedStream
 import com.aurora.music.desktop.audio.decode.FfmpegDecoder
 import com.aurora.music.desktop.audio.decode.HttpOptions
 import com.aurora.music.desktop.platform.desktopFileUri
+import com.aurora.music.localization.appString
 import com.aurora.music.playback.engine.BandlimitedResampler
 import com.aurora.music.model.Song
 import kotlinx.coroutines.*
@@ -16,10 +18,15 @@ import java.net.URL
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import kotlin.math.*
 
 data class SeparatedStems(val vocals: String, val backing: String)
+
+// renameTo leaves a file that is already there alone on windows
+internal fun File.replace(target: File): Boolean = runCatching { Files.move(toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING) }.isSuccess
 
 /** On-device neural separation. Audio is never uploaded; only the public model is downloaded. */
 class StemSeparator(root: File, cacheRoot: File, private val resolve: (Song) -> ResolvedStream) {
@@ -81,7 +88,7 @@ class StemSeparator(root: File, cacheRoot: File, private val resolve: (Song) -> 
                 }
             } }
             check(bytes == MODEL_BYTES && digest.digest().joinToString("") { "%02x".format(it) } == MODEL_SHA256) { "The model download was incomplete. Please retry." }
-            check(partial.renameTo(model)) { "Could not save the separation model." }
+            check(partial.replace(model)) { "Could not save the separation model." }
             return model
         } finally { partial.delete(); (connection as? java.net.HttpURLConnection)?.disconnect() }
     }
@@ -92,13 +99,15 @@ class StemSeparator(root: File, cacheRoot: File, private val resolve: (Song) -> 
             require(song.durationSec in 1..1800) { "Vocal separation supports tracks up to 30 minutes." }
             check(cache.usableSpace > song.durationSec * 44100L * 12 + 128_000_000) { "Free more space before separating this track." }
             val job = currentCoroutineContext()[Job]!!
-            val modelFile = ensureModel(progress)
             val id = key(account, song)
             val pcm = File(cache, "$id.pcm.pending")
             val vocalTemp = File(cache, "$id-vocals.pending")
             val backingTemp = File(cache, "$id-backing.pending")
             val vocalFile = File(cache, "$id-vocals.wav")
             val backingFile = File(cache, "$id-backing.wav")
+            // what is left of an earlier try is of no use, but windows keeps a file that a mix still plays
+            check(listOf(vocalFile, backingFile).all { it.delete() || !it.exists() }) { appString(R.string.mix_stem_in_use) }
+            val modelFile = ensureModel(progress)
             try {
                 val source = runCatching { resolve(song) }.getOrNull()
                 check(source != null && source.url.isNotBlank()) { "The audio source is unavailable." }
@@ -155,7 +164,7 @@ class StemSeparator(root: File, cacheRoot: File, private val resolve: (Song) -> 
                     }
                 }
                 job.ensureActive()
-                check(vocalTemp.renameTo(vocalFile) && backingTemp.renameTo(backingFile)) { "Could not save separated tracks." }
+                check(vocalTemp.replace(vocalFile) && backingTemp.replace(backingFile)) { "Could not save separated tracks." }
                 File(cache, "$id.ready").writeText(MODEL_SHA256)
                 progress("Vocals and backing ready", 1f)
                 cached(account, song) ?: error("Separated tracks could not be read.")
