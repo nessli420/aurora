@@ -10,6 +10,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -24,6 +25,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 class ConnectLongListTest {
     private class Host : ConnectHost {
@@ -37,8 +40,15 @@ class ConnectLongListTest {
         // the desktop app takes a moment to show a queue it was sent
         @Volatile private var before: Pair<Long, ConnectStatus>? = null
 
-        override fun status() = before?.takeIf { System.nanoTime() < it.first }?.second ?: state.windowed(queue).copy(shuffleTurnsOff = shuffleTurnsOff)
+        // says nothing until it is sent something
+        @Volatile var silent: CountDownLatch? = null
+
+        override fun status(): ConnectStatus {
+            silent?.await(10, TimeUnit.SECONDS)
+            return before?.takeIf { System.nanoTime() < it.first }?.second ?: state.windowed(queue).copy(shuffleTurnsOff = shuffleTurnsOff)
+        }
         override fun execute(command: ConnectCommand) {
+            silent?.countDown()
             when (command) {
                 is ConnectCommand.Play -> {
                     before = System.nanoTime() + 300_000_000 to status()
@@ -68,14 +78,14 @@ class ConnectLongListTest {
         }
     }
 
-    private fun connected(block: suspend (ConnectSession) -> Unit) = runBlocking {
+    private fun connected(platform: String = "windows", block: suspend (ConnectSession) -> Unit) = runBlocking {
         val held = HeldCertificate.Builder().ecdsa256().commonName("Aurora test").build()
         val identity = HandshakeCertificates.Builder().heldCertificate(held).build().sslContext() to EndpointTls.fingerprint(held.certificate)
         val noAds = object : EndpointAdvertiser {
             override fun start(name: String, id: String, port: Int, connect: Boolean) = Unit
             override fun stop() = Unit
         }
-        val server = EndpointServer("Desk", { identity }, emptyList(), {}, noAds, { "127.0.0.1" }, "windows", connect = host)
+        val server = EndpointServer("Desk", { identity }, emptyList(), {}, noAds, { "127.0.0.1" }, platform, connect = host)
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         try {
             val paired = RendererClient(server.start(port = 0)).use { it.pair("Phone", server.beginPairing().code) }
@@ -145,6 +155,33 @@ class ConnectLongListTest {
             delay(300)
             assertEquals(listOf(ConnectCommand.Shuffle(true)), host.executed.filterIsInstance<ConnectCommand.Shuffle>())
         }
+    }
+
+    @Test fun aPhoneThatIsNotUpdatedYetMixesFromTheFirstSongOn() {
+        host.shuffleTurnsOff = false
+        connected("android") { session ->
+            session.playCollection(songs(0..999), null, shuffle = true, rest = flow { awaitCancellation() })
+            await("the mix") { host.executed.any { it is ConnectCommand.Shuffle } }
+            assertEquals(ConnectCommand.Shuffle(true), host.executed[1])
+            assertTrue((host.executed[0] as ConnectCommand.Play).anyStart)
+        }
+    }
+
+    @Test fun shuffleTappedBeforeADeviceHasSaidWhatItIsStartsAtOnceToo() {
+        host.silent = CountDownLatch(1)
+        connected { session ->
+            session.playCollection(songs(0..999), 600, shuffle = true, rest = flow { awaitCancellation() })
+            await("the mix") { host.executed.any { it is ConnectCommand.Shuffle } }
+            assertEquals(ConnectCommand.Shuffle(true), host.executed[1])
+        }
+    }
+
+    @Test fun itsOwnCopyOfAFileCountsAsOneOfTheList() = connected { session ->
+        // over there each file has another id, and only the names say which it is
+        host.source = "file-"
+        val named = songs(0..1_199).map { it.copy(title = it.id, artist = "Artist") }
+        session.playCollection(named, 0, shuffle = false)
+        await("the whole list") { host.queue.size == 1_200 }
     }
 
     @Test fun aQueueStartedMeanwhileTakesNoneOfThem() = connected { session ->

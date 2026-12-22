@@ -186,14 +186,23 @@ class ConnectSession(
         val window = songs.subList(from, minOf(songs.size, from + 500))
         val command = ConnectCommand.Play(window.map(ConnectTrack::of), start - from, positionMs, true, anyStart = pickedIndex == null)
         val queue = ++queues
-        // an older device can't mix twice, so it does that once every song is there
-        val mixesAgain = status.value?.shuffleTurnsOff == true
         scope.launch {
-            // mixed from the first song on, the others can take minutes to follow
-            if (!sending.withLock { sendLocked(command).also { if (it && shuffle && mixesAgain) sendLocked(ConnectCommand.Shuffle(true)) } }) return@launch
-            // a merged library over there names the source of each song, a single one doesn't
-            val ids = window.mapTo(HashSet()) { stripMergeNamespace(it.id) }
-            fun ConnectStatus?.playsOurs() = this?.current?.let { stripMergeNamespace(it.id) in ids } == true
+            var mixesAgain = false
+            val plays = sending.withLock {
+                sendLocked(command).also {
+                    // the desktop app up to 4.1.0 can't mix twice, so it does that once every song is there
+                    mixesAgain = status.value?.let { now -> now.shuffleTurnsOff || now.platform == "android" } == true
+                    // the others can take minutes to follow, so all devices else mix from the first song on
+                    if (it && shuffle && mixesAgain) sendLocked(ConnectCommand.Shuffle(true))
+                }
+            }
+            if (!plays) return@launch
+            // a merged library over there names the source of each song, a single one doesn't, and its own copy of a file has an id of its own
+            val ours = HashSet<String>()
+            fun names(track: ConnectTrack) = listOfNotNull(stripMergeNamespace(track.id), "${track.artist}\n${track.title}".lowercase().takeIf { track.artist.isNotBlank() })
+            fun take(songs: List<Song>) = songs.forEach { ours += names(ConnectTrack.of(it)) }
+            take(window)
+            fun ConnectStatus?.playsOurs() = this?.current?.let { names(it).any(ours::contains) } == true
             // the answer may still show what played before
             withTimeoutOrNull(lostAfterMs) { status.first { it.playsOurs() } } ?: return@launch
             var reached = true
@@ -203,7 +212,7 @@ class ConnectSession(
             suspend fun follow(more: List<Song>) {
                 for (page in more.chunked(500)) {
                     if (!reached || !stillPlays()) return
-                    page.mapTo(ids) { stripMergeNamespace(it.id) }
+                    take(page)
                     val taken = send(ConnectCommand.Add(page.map(ConnectTrack::of), -1))
                     added = added || taken
                     // a page whose songs are all missing over there is skipped
