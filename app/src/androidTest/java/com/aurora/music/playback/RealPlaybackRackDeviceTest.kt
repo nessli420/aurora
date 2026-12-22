@@ -9,6 +9,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.aurora.music.AuroraApplication
 import com.aurora.music.MainActivity
 import com.aurora.music.data.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
@@ -23,11 +25,12 @@ import kotlin.math.exp
 import kotlin.math.pow
 import kotlin.math.sin
 
-/** Two minutes of real service/AudioTrack playback; no physical-route inference from preferences. */
+/** Two minutes of real service/AudioTrack playback; no physical-route inference from preferences. -e precisionOutput true for the precise sink. */
 class RealPlaybackRackDeviceTest {
     private val helper = PrecisionPlaybackDeviceTest()
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
     private val container get() = (context.applicationContext as AuroraApplication).container
+    private val preciseOutput get() = InstrumentationRegistry.getArguments().getString("precisionOutput") == "true"
     @Before fun foreground() = helper.keepTargetForegroundForAudioFocus()
     @After fun cleanup() = helper.removeFixturesAndFinishActivity()
 
@@ -68,11 +71,18 @@ class RealPlaybackRackDeviceTest {
                         path.measurements?.after?.let { it.leftRms > 0.00001 &&
                             (System.nanoTime() - it.measuredAtNanos) < 1_500_000_000L } == true && path.audioTrackUnderruns != null
                 }
-                if (maximum) helper.await("automatic headroom and aligned spectrum", controller) {
-                    val path = container.signalPath.value
-                    path.processing.detail.contains("Auto headroom") && path.measurements?.spectrum?.let { spectrum ->
-                        spectrum.sampleRate == rate && spectrum.beforeDb.all { it.isFinite() } && spectrum.afterDb?.all { it.isFinite() } == true
-                    } == true
+                if (maximum) runBlocking {
+                    // the spectrum is only measured while somebody looks at the signal path
+                    val watching = launch(Dispatchers.Default) { container.signalPath.collect {} }
+                    helper.await("automatic headroom and aligned spectrum", controller) {
+                        val path = container.signalPath.value
+                        path.processing.detail.contains("Auto headroom") && path.measurements?.spectrum?.let { spectrum ->
+                            // only the precise output knows what comes after processing
+                            spectrum.sampleRate == rate && spectrum.beforeDb.all { it.isFinite() } &&
+                                (spectrum.afterDb?.all { it.isFinite() } ?: !preciseOutput)
+                        } == true
+                    }
+                    watching.cancel()
                 }
                 val initialUnderruns = requireNotNull(container.signalPath.value.audioTrackUnderruns)
                 val power = context.getSystemService(PowerManager::class.java)

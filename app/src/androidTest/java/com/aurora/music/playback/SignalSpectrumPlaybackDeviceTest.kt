@@ -8,7 +8,11 @@ import com.aurora.music.AuroraApplication
 import com.aurora.music.data.AudioSpectrum
 import com.aurora.music.playback.engine.OutputRateMode
 import com.aurora.music.playback.engine.OutputRatePolicy
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.*
@@ -25,6 +29,7 @@ class SignalSpectrumPlaybackDeviceTest {
     private val context get() = instrumentation.targetContext
     private val container get() = (context.applicationContext as AuroraApplication).container
     private var originalPolicy: OutputRatePolicy? = null
+    private val watching = CoroutineScope(Dispatchers.Default)
 
     @Before fun foreground() {
         val arguments = InstrumentationRegistry.getArguments()
@@ -35,9 +40,12 @@ class SignalSpectrumPlaybackDeviceTest {
             container.settingsStore.setOutputRatePolicy(OutputRatePolicy()).getOrThrow()
         }
         helper.keepTargetForegroundForAudioFocus()
+        // the spectrum is only measured while somebody looks at the signal path
+        watching.launch { container.signalPath.collect {} }
     }
 
     @After fun cleanup() {
+        watching.cancel()
         try {
             originalPolicy?.let { policy ->
                 runBlocking { container.settingsStore.setOutputRatePolicy(policy).getOrThrow() }
