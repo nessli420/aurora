@@ -22,7 +22,10 @@ import okio.BufferedSource
 import okio.FileSystem
 import okio.ForwardingFileSystem
 import okio.Path
+import okio.Source
 import java.io.File
+import java.io.FileNotFoundException
+import java.io.IOException
 import java.nio.file.FileSystemException
 import java.nio.file.NoSuchFileException
 import java.util.Base64
@@ -154,17 +157,24 @@ private const val UNREADABLE = "unreadable"
 
 fun preferencesStore(file: File, scope: CoroutineScope): DataStore<Preferences> = settingsDataStore(file, scope, RetryingFileSystem())
 
-// defender and the search indexer briefly lock freshly written files, which fails the datastore rename
+// defender and the search indexer briefly lock freshly written files, which fails the datastore rename,
+// and a file that is being replaced can't be read for a moment
 internal class RetryingFileSystem(delegate: FileSystem = SYSTEM) : ForwardingFileSystem(delegate) {
-    override fun atomicMove(source: Path, target: Path) {
-        for (attempt in 1..ATTEMPTS) {
+    override fun atomicMove(source: Path, target: Path) =
+        patiently({ it is FileSystemException && it !is NoSuchFileException }) { super.atomicMove(source, target) }
+
+    override fun source(file: Path): Source = patiently({ it is FileNotFoundException && exists(file) }) { super.source(file) }
+
+    private inline fun <T> patiently(locked: (IOException) -> Boolean, action: () -> T): T {
+        for (attempt in 1 until ATTEMPTS) {
             try {
-                return super.atomicMove(source, target)
-            } catch (e: FileSystemException) {
-                if (attempt == ATTEMPTS || e is NoSuchFileException) throw e
-                Thread.sleep(attempt * 25L)
+                return action()
+            } catch (e: IOException) {
+                if (!locked(e)) throw e
             }
+            Thread.sleep(attempt * 25L)
         }
+        return action()
     }
 
     private companion object {

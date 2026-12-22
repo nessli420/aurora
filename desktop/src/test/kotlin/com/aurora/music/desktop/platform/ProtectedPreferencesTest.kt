@@ -34,8 +34,10 @@ import okio.ForwardingFileSystem
 import okio.Path
 import okio.Path.Companion.toOkioPath
 import okio.Sink
+import okio.Source
 import okio.buffer
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.IOException
 import java.nio.file.AccessDeniedException
 import java.nio.file.FileSystemException
@@ -322,5 +324,26 @@ class ProtectedPreferencesTest {
         locked = Int.MAX_VALUE
         lock = AccessDeniedException(source.toString())
         assertThrows(AccessDeniedException::class.java) { RetryingFileSystem(flaky).atomicMove(source, target) }
+    }
+
+    @Test fun settingsHeldByAnotherProgramAreReadOnceTheyAreFree() = runBlocking {
+        val file = File(temp.root, "held.preferences_pb")
+        val key = stringPreferencesKey("theme")
+        val first = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        settingsDataStore(file, first).edit { it[key] = "dark" }
+        first.coroutineContext.job.cancelAndJoin()
+        var locked = 5
+        val held = object : ForwardingFileSystem(FileSystem.SYSTEM) {
+            override fun source(file: Path): Source {
+                if (locked-- > 0) throw FileNotFoundException("$file (The process cannot access the file because it is being used by another process)")
+                return super.source(file)
+            }
+        }
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        assertEquals("dark", settingsDataStore(file, scope, RetryingFileSystem(held)).data.first()[key])
+        scope.coroutineContext.job.cancelAndJoin()
+        // one that isn't there is no reason to wait
+        assertThrows(FileNotFoundException::class.java) { RetryingFileSystem().source(File(temp.root, "none").toOkioPath()) }
+        Unit
     }
 }
