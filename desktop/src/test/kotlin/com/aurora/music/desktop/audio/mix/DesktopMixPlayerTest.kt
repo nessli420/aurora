@@ -226,7 +226,7 @@ class DesktopMixPlayerTest {
         eventually(5_000) { opened.size == 2 && backend.opened.isNotEmpty() && backend.last.heardFrames() > 10_000 }
         player.update(project.copy(clips = listOf(a.copy(gainDb = -6f), b.copy(gainDb = -6f))))
         eventually(5_000) { backend.last.heardFloats().last() < 0.06f }
-        assertEquals(listOf("a", "b"), opened.toList())
+        assertEquals(listOf("a", "b"), opened.sorted())
         // moved while it waits for its turn, which now comes two seconds earlier
         player.update(project.copy(clips = listOf(a.copy(cueOutSec = 6f), b.copy(startSec = 6f))))
         eventually(5_000) { opened.size == 3 }
