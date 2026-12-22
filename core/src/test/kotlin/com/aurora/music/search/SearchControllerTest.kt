@@ -216,20 +216,33 @@ class SearchControllerTest {
         fake.loaded = SearchIndex(listOf(song("Blue").copy(id = "flac", bitrateKbps = 900), song("Blue Monday")), emptyList())
         fake.answer = { SearchResults(listOf(song("Blue").copy(id = "mp3", bitrateKbps = 320), song("Blue Jeans"))) }
         search.onQuery("blue"); advanceUntilIdle()
-        assertEquals(listOf("Blue", "Blue Monday", "Blue Jeans"), search.titles)
+        assertEquals(listOf("Blue", "Blue Jeans", "Blue Monday"), search.titles)
         assertEquals("flac", search.state.value.results.songs.first().id)
         assertTrue(search.state.value.results.songs.all { it.streamUrl == "now" })
     }
 
-    @Test fun aLateAnswerGoesBelowWhatIsShown() = runTest {
+    @Test fun whatOnlyTheServerHasIsRankedAmongTheRest() = runTest {
         val search = controller("library")
         fake.loaded = SearchIndex(listOf(song("Blue Monday"), song("True Blue")), listOf(Album("b", "Blue Lines", "", "", 0, 1)))
-        fake.answer = { SearchResults(listOf(song("Blue"), song("True Blue")), listOf(Album("a", "Blue", "", "", 0, 1))) }
+        fake.answer = { SearchResults(listOf(song("Blue Jeans"), song("Blue"), song("True Blue")), listOf(Album("a", "Blue", "", "", 0, 1))) }
         search.onQuery("blue"); runCurrent()
         assertEquals(listOf("Blue Monday", "True Blue"), search.titles)
         advanceUntilIdle()
-        assertEquals(listOf("Blue Monday", "True Blue", "Blue"), search.titles)
-        assertEquals(listOf("Blue Lines", "Blue"), search.state.value.results.albums.map { it.title })
+        // added since the library was read, and just what was typed
+        assertEquals(listOf("Blue", "Blue Jeans", "Blue Monday", "True Blue"), search.titles)
+        assertEquals(listOf("Blue", "Blue Lines"), search.state.value.results.albums.map { it.title })
+    }
+
+    @Test fun whatIsOnScreenOnlyMovesForABetterMatchWhenTheLibraryComesIn() = runTest {
+        val tracks = List(30) { song("Track $it", artist = "Queen") }
+        fake.loaded = null
+        val search = controller("library")
+        fake.answer = { SearchResults(listOf(tracks[7], tracks[3])) }
+        search.onQuery("queen"); advanceTimeBy(400)
+        assertEquals(listOf("Track 7", "Track 3"), search.titles)
+        fake.loading.complete(SearchIndex(tracks + song("Queen"), emptyList())); advanceUntilIdle()
+        assertEquals(listOf("Queen", "Track 7", "Track 3", "Track 0", "Track 1"), search.titles.take(5))
+        assertEquals(31, search.titles.toSet().size)
     }
 
     @Test fun aListIsKnownByTheSearchItCameFrom() = runTest {

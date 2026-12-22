@@ -204,8 +204,9 @@ class SearchIndex(val songs: List<Song>, val albums: List<Album>, val artists: L
 
     private class Ranked<T>(val item: T, val score: Float)
 
-    // [found] is what a server answered itself: anything the index doesn't have yet is ranked among the rest
-    fun search(query: SearchQuery, found: SearchResults? = null, typos: Boolean = true): SearchResults {
+    // [found] is what a server answered itself: anything the index doesn't have yet is ranked among the rest.
+    // of two that fit equally well the one in [shown] goes first, so a list on screen only moves for a better match
+    fun search(query: SearchQuery, found: SearchResults? = null, typos: Boolean = true, shown: SearchResults? = null): SearchResults {
         if (query.lyrics != null || query.isBlank) return SearchResults()
         val enough = if (typos) WordIndex.ENOUGH else 0
         val fresh = found?.let { r ->
@@ -220,7 +221,9 @@ class SearchIndex(val songs: List<Song>, val albums: List<Album>, val artists: L
             val limit = if (query.terms.isEmpty()) Int.MAX_VALUE else most
             val own = pick()
             val more = fresh?.pick().orEmpty()
-            val ranked = (if (more.isEmpty()) own else (own + more).sortedByDescending { it.score }).take(limit).map { it.item }
+            val places = shown?.all().orEmpty().withIndex().associate { (place, item) -> id(item) to place }
+            val ranked = (if (more.isEmpty() && places.isEmpty()) own
+                else (own + more).sortedWith(compareByDescending<Ranked<T>> { it.score }.thenBy { places[id(it.item)] ?: Int.MAX_VALUE })).take(limit).map { it.item }
             if (answered == null || ranked.size == limit) return ranked
             // the server had its reasons for one that doesn't match here, such as a composer, so it still shows, last
             val listed = ranked.mapTo(HashSet(), id)

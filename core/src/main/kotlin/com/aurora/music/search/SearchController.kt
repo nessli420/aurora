@@ -176,13 +176,13 @@ class SearchController(private val scope: CoroutineScope, private val backend: S
         }
         val index = ready ?: backend.index()
         if (failure != null && index.songs.isEmpty()) throw failure
-        val results = shown?.takeIf { ready != null && found == null } ?: withContext(work) { below(shown, own(index, query, found)) }
+        val results = shown?.takeIf { ready != null && found == null } ?: withContext(work) { own(index, query, found, shown.takeIf { ready == null }) }
         show(results, loading = false)
         if (results.songs.any { it.durationSec <= 0 }) show(backend.withDurations(results), loading = false)
     }
 
-    private fun own(index: SearchIndex, query: SearchQuery, found: SearchResults?): SearchResults {
-        var results = index.search(query, found)
+    private fun own(index: SearchIndex, query: SearchQuery, found: SearchResults?, shown: SearchResults? = null): SearchResults {
+        var results = index.search(query, found, shown = shown)
         // a remembered line typed as it is finds its song too, after everything with the words in its name
         if (query.text.count { it == ' ' } >= 2) {
             val sung = index.withLyrics(SearchQuery.parse("", SearchFilters(query.years, query.seconds)), backend.savedLyrics(query.text, scattered = false))
@@ -190,20 +190,18 @@ class SearchController(private val scope: CoroutineScope, private val backend: S
             results = results.copy(songs = results.songs + sung.songs.filter { it.id !in known }, lyricLines = sung.lyricLines - known)
         }
         // a server only sends its first matches, so another source's copy of a song can come without the one it was merged into
-        if (found != null) results = below(results, backend.distinct(results))
+        if (found != null) results = inOrderOf(results, backend.distinct(results))
         return backend.current(results)
     }
 
-    // what came later goes below what is on screen already, so nothing moves away under a finger
-    private fun below(shown: SearchResults?, all: SearchResults): SearchResults {
-        if (shown == null) return all
-        fun <T> kept(first: List<T>, items: List<T>, id: (T) -> String): List<T> {
+    private fun inOrderOf(ranked: SearchResults, left: SearchResults): SearchResults {
+        fun <T> sorted(all: List<T>, items: List<T>, id: (T) -> String): List<T> {
             val places = HashMap<String, Int>()
-            first.forEachIndexed { i, item -> places.putIfAbsent(id(item), i) }
+            all.forEachIndexed { i, item -> places.putIfAbsent(id(item), i) }
             return items.sortedBy { places[id(it)] ?: Int.MAX_VALUE }
         }
-        return all.copy(songs = kept(shown.songs, all.songs) { it.id }, albums = kept(shown.albums, all.albums) { it.id },
-            artists = kept(shown.artists, all.artists) { it.id }, playlists = kept(shown.playlists, all.playlists) { it.id })
+        return left.copy(songs = sorted(ranked.songs, left.songs) { it.id }, albums = sorted(ranked.albums, left.albums) { it.id },
+            artists = sorted(ranked.artists, left.artists) { it.id })
     }
 
     private suspend fun lyrics(query: SearchQuery, phrase: String) {
