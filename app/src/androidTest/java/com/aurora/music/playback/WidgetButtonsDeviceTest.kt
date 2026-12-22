@@ -74,7 +74,7 @@ class WidgetButtonsDeviceTest {
     }
 
     private fun press(action: String) = fixture.main {
-        ContextCompat.startForegroundService(context, Intent(context, PlaybackService::class.java).setAction(action))
+        ContextCompat.startForegroundService(context, PlaybackActions.intent(context, action))
     }
 
     private fun song(name: String) = SavedTrack(id = "widget-$name", title = name, artist = "Aurora $name", durationSec = 20,
