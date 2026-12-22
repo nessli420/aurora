@@ -38,7 +38,9 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.job
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -196,8 +198,8 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     val mixStore = com.aurora.music.mix.MixStore(appContext)
     val mixController = com.aurora.music.mix.MixController()
     @OptIn(UnstableApi::class)
-    val stemSeparator = com.aurora.music.mix.StemSeparator(appContext, ::openable)
-    val mixAnalyzer = com.aurora.music.mix.MixAnalyzer(appContext, ::openable) { account, id, vector ->
+    val stemSeparator = com.aurora.music.mix.StemSeparator(appContext, ::readableAudio)
+    val mixAnalyzer = com.aurora.music.mix.MixAnalyzer(appContext, ::readableAudio) { account, id, vector ->
         sonicStore.put(id, vector, account)
     }
     private val canStream: () -> Boolean = { !offlineToggle && networkUp && onWifi && !dataSaver }
@@ -257,6 +259,28 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
         val duration = meta.extras?.getInt("aurora.durationSec") ?: 0
         return youtubeResolver.resolveSentinel(android.net.Uri.parse("aurora-yt://sc$id?q=$query&dur=$duration"))
             ?.let { com.aurora.music.playback.YoutubeResolver.PlaybackStream(it) }
+    }
+
+    // for the analysis, which reads without the player and knows no playlists: a stream in pieces is joined into [target] first
+    private suspend fun readableAudio(song: Song, target: java.io.File): String? {
+        val uri = android.net.Uri.parse(song.streamUrl)
+        val url = when (uri.scheme) {
+            "aurora-yt" -> resolveYtSentinel(song.streamUrl)
+            "aurora-sc" -> resolveSoundCloud(com.aurora.music.playback.songMediaItem(song, repository))?.url
+            "aurora-extension" -> extensions.resolve(uri).toString()
+            else -> serverMedia.signed(song.streamUrl)
+        }
+        if (url == null || !HlsAudioDownload.isPlaylist(url)) return url
+        val pieces = java.io.File(target.path + ".pieces")
+        return try {
+            runInterruptible(Dispatchers.IO) { HlsAudioDownload.download(http, url, target, pieces) {} }
+            target.path
+        } catch (_: Exception) {
+            target.delete()
+            // being cancelled can look like a lost connection
+            currentCoroutineContext().ensureActive()
+            null
+        } finally { pieces.delete() }
     }
 
     // full soundcloud copies a matched track can play instead of its youtube video; null without a soundcloud source

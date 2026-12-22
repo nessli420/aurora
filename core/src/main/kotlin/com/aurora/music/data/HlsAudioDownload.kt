@@ -11,7 +11,7 @@ import java.io.OutputStream
 import java.nio.ByteBuffer
 
 /** Joins an unencrypted fragmented-mp4 hls stream into one file that seeks like a normal download. */
-internal object HlsAudioDownload {
+object HlsAudioDownload {
     fun isPlaylist(url: String) = runCatching { url.toHttpUrl().encodedPath.endsWith(".m3u8") }.getOrDefault(false)
 
     fun download(http: Call.Factory, url: String, file: File, temp: File, onProgress: (Float) -> Unit) {

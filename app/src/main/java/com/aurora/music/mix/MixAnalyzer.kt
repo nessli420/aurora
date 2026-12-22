@@ -4,7 +4,6 @@ import android.content.Context
 import android.util.AtomicFile
 import com.aurora.music.data.AudioDecoder
 import com.aurora.music.data.diskBytes
-import com.aurora.music.data.remote.ServerLinks
 import com.aurora.music.model.Song
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
@@ -15,11 +14,15 @@ import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.*
 
-/** Reads a playable source into bounded waveform/energy bins. No library download or retained audio. */
-class MixAnalyzer(private val context: Context, private val resolve: (String) -> String?,
+/**
+ * Reads a playable source into bounded waveform/energy bins. No library download or retained audio.
+ * [resolve] gives the address of a song's audio, or puts the audio into the file it is handed and gives that one's path.
+ */
+class MixAnalyzer(private val context: Context, private val resolve: suspend (Song, File) -> String?,
     private val onAnalyzed: (String, String, FloatArray) -> Unit = { _, _, _ -> }) {
     // Durable, account-scoped fingerprints are shared by Sonic Discovery and automatic mixes.
     private val directory = File(context.filesDir, "sonic-analysis-v3").apply { mkdirs() }
+    private val fetched = File(context.cacheDir, "mix-analysis.pending")
     private val lock = Mutex() // one decoder/network analysis at a time, leaving playback resources free
     private val foreground = AtomicInteger()
     private class Yielded : Exception()
@@ -54,7 +57,7 @@ class MixAnalyzer(private val context: Context, private val resolve: (String) ->
         withContext(background ?: Dispatchers.IO) {
             val cache = file(account, song)
             read(cache)?.let { onAnalyzed(account, song.id, it.sonic.toFloatArray()); return@withContext it }
-            val url = song.streamUrl.let { if (it.startsWith("aurora-yt:") || ServerLinks.needsLogin(it)) resolve(it).orEmpty() else it }
+            val url = resolve(song, fetched).orEmpty()
             require(url.isNotBlank()) { "This song has no playable source. Reconnect to its library and try again." }
             val job = currentCoroutineContext()[Job]!!
             fun yielding() = background != null && foreground.get() > 0
@@ -74,7 +77,7 @@ class MixAnalyzer(private val context: Context, private val resolve: (String) ->
             var lastProgress = -1
             var sonicSamples = FloatArray(0)
             var sonicCount = 0
-            val complete = AudioDecoder.decode(url, { rate, ch ->
+            val complete = try { AudioDecoder.decode(url, { rate, ch ->
                 sr = rate; channels = ch.coerceAtLeast(1); sonicSamples = FloatArray(sr * 30)
             }, { pcm, length ->
                 var i = 0
@@ -97,7 +100,7 @@ class MixAnalyzer(private val context: Context, private val resolve: (String) ->
                 val percent = ((frames.toDouble() / sr / song.durationSec.coerceAtLeast(1)) * 100).toInt().coerceIn(0, 99)
                 if (percent != lastProgress) { lastProgress = percent; onProgress(percent / 100f) }
             }, { !job.isActive || yielding() || peaks.size >= maxBins || android.os.SystemClock.elapsedRealtime() >= deadline }, context) ||
-                peaks.size >= maxBins
+                peaks.size >= maxBins } finally { fetched.delete() }
             job.ensureActive()
             if (!complete && yielding()) throw Yielded()
             check(complete) { "Analysis could not finish this stream. Retry on a stable connection; manual mixing is available." }

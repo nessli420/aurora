@@ -23,6 +23,8 @@ import java.lang.ref.SoftReference
 import java.util.concurrent.Executors
 import kotlin.math.sqrt
 
+internal fun streamed(url: String) = listOf("http://", "https://", "aurora-yt:", "aurora-sc:").any(url::startsWith)
+
 /** Stream and local analysis share fingerprints, waveforms and transition timing. */
 class SonicEngine(
     private val store: SonicStore,
@@ -56,7 +58,6 @@ class SonicEngine(
         }
         return w.songs.await().also { if (it.isEmpty()) synchronized(this) { if (walk?.get() === w) walk = null } }
     }
-    private fun streamed(url: String) = url.startsWith("http://") || url.startsWith("https://") || url.startsWith("aurora-yt:")
     private fun strained(): Boolean {
         val c = context ?: return false
         val power = c.getSystemService(PowerManager::class.java)

@@ -9,7 +9,6 @@ import androidx.media3.common.util.UnstableApi
 import ai.onnxruntime.*
 import com.aurora.music.data.AudioDecoder
 import com.aurora.music.data.diskBytes
-import com.aurora.music.data.remote.ServerLinks
 import com.aurora.music.model.Song
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
@@ -26,7 +25,7 @@ data class SeparatedStems(val vocals: String, val backing: String)
 
 /** On-device neural separation. Audio is never uploaded; only the public model is downloaded. */
 @UnstableApi
-class StemSeparator(private val context: Context, private val resolve: (String) -> String?) {
+class StemSeparator(private val context: Context, private val resolve: suspend (Song, File) -> String?) {
     companion object {
         const val MODEL_SHA256 = "534b2070fcc7df514b13ef660dc8cbb328679c2374d04354a5c42bb14ecce111"
         private const val MODEL_BYTES = 66762490L
@@ -98,15 +97,16 @@ class StemSeparator(private val context: Context, private val resolve: (String) 
             val job = currentCoroutineContext()[Job]!!
             val modelFile = ensureModel(progress)
             val id = key(account, song)
+            val fetched = File(cache, "$id.audio.pending")
             val pcm = File(cache, "$id.pcm.pending")
             val vocalTemp = File(cache, "$id-vocals.pending")
             val backingTemp = File(cache, "$id-backing.pending")
             val vocalFile = File(cache, "$id-vocals.wav")
             val backingFile = File(cache, "$id-backing.wav")
             try {
-                val uri = song.streamUrl.let { if (it.startsWith("aurora-yt:") || ServerLinks.needsLogin(it)) resolve(it).orEmpty() else it }
-                check(uri.isNotBlank()) { "The audio source is unavailable." }
                 progress("Reading audio stream", 0f)
+                val uri = resolve(song, fetched).orEmpty()
+                check(uri.isNotBlank()) { "The audio source is unavailable." }
                 decodeStereo(uri, pcm, job) { frames -> progress("Reading audio stream", (frames / 44100f / song.durationSec).coerceIn(0f, 1f)) }
                 job.ensureActive()
                 val frames = (pcm.length() / 4).toInt()
@@ -163,7 +163,7 @@ class StemSeparator(private val context: Context, private val resolve: (String) 
                 File(cache, "$id.ready").writeText(MODEL_SHA256)
                 progress("Vocals and backing ready", 1f)
                 cached(account, song) ?: error("Separated tracks could not be read.")
-            } finally { pcm.delete(); vocalTemp.delete(); backingTemp.delete() }
+            } finally { fetched.delete(); pcm.delete(); vocalTemp.delete(); backingTemp.delete() }
         }
     }
 

@@ -210,7 +210,7 @@ class MixPlaybackDeviceTest {
         TestHttp(fixture.readBytes()).use { server ->
         server.gate.set(true)
         val source = song(fixture).copy(id = "qa-separation-${System.nanoTime()}", streamUrl = "http://127.0.0.1:${server.port}/stems.wav")
-        val separator = StemSeparator(context) { null }
+        val separator = StemSeparator(context) { it, _ -> it.streamUrl }
         val started = SystemClock.elapsedRealtime()
         val stems = separator.separate("qa-stems", source) { label, progress ->
             android.util.Log.i("AuroraStemQA", "$label ${(progress * 100).toInt()}%")
@@ -253,7 +253,7 @@ class MixPlaybackDeviceTest {
             val owner = "qa-sonic-${System.nanoTime()}"
             val store = com.aurora.music.data.SonicStore(context)
             store.selectAccount(owner)
-            val analyzer = MixAnalyzer(context, { null }) { account, id, vector -> store.put(id, vector, account) }
+            val analyzer = MixAnalyzer(context, { it, _ -> it.streamUrl }) { account, id, vector -> store.put(id, vector, account) }
             val engine = com.aurora.music.data.SonicEngine(store, { songs }, { owner }, analyzer)
             val downloads = (context.applicationContext as AuroraApplication).container.downloadManager.downloads.value.size
             try {
@@ -297,7 +297,7 @@ class MixPlaybackDeviceTest {
             server.gate.set(true)
             await("stream becomes ready", 15) { bus.state.value.positionSec > 0.5f && !bus.state.value.buffering }
             main { mix!!.pause() }
-            val result = runBlocking { MixAnalyzer(context, { null }).analyze("qa-${System.nanoTime()}", remote) {} }
+            val result = runBlocking { MixAnalyzer(context, { it, _ -> it.streamUrl }).analyze("qa-${System.nanoTime()}", remote) {} }
             assertTrue(result.peaks.size > 100)
             assertEquals(12f, result.seconds, 0.2f)
             assertTrue("120 BPM synthetic pulse: ${result.bpm}", abs(result.bpm - 120f) < 6)
