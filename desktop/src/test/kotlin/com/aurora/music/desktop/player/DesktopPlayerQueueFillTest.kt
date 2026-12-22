@@ -70,11 +70,11 @@ class DesktopPlayerQueueFillTest {
     private val dispatcher = executor.asCoroutineDispatcher()
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val fake = FakeEngine()
-    private val appended = CopyOnWriteArrayList<Int>()
+    private val filled = CopyOnWriteArrayList<Int>()
     private val engine = object : PlaybackEngine by fake {
-        override fun append(songs: List<Song>) {
-            appended += songs.size
-            fake.append(songs)
+        override fun fill(songs: List<Song>) {
+            filled += songs.size
+            fake.fill(songs)
         }
     }
     private val backend = PagedBackend()
@@ -106,29 +106,18 @@ class DesktopPlayerQueueFillTest {
             check(System.currentTimeMillis() < deadline) { "Timed out" }
             Thread.sleep(20)
         }
-        assertEquals(listOf(PAGE, 500, 450), appended.toList())
-        assertEquals(List(TOTAL) { "s$it" }, on { fake.state.value.entries.map { it.song.id } })
+        assertEquals(listOf(PAGE, 500, 450), filled.toList())
+        assertEquals(List(TOTAL) { "s$it" }, ids())
     }
 
     @Test fun aPageThatFailsOnceDoesNotEndTheQueueThere() {
         backend.failsOnceAt = 100 + 2 * PAGE
         on { player.playCollection("album", "a1", List(100) { song("s$it") }, 0, TOTAL) }
-        val deadline = System.currentTimeMillis() + 10_000
-        while (on { fake.state.value.entries.size } < TOTAL) {
-            check(System.currentTimeMillis() < deadline) { "Timed out" }
-            Thread.sleep(20)
-        }
-        assertEquals(List(TOTAL) { "s$it" }, on { fake.state.value.entries.map { it.song.id } })
+        await("the rest") { fake.state.value.entries.size == TOTAL }
+        assertEquals(List(TOTAL) { "s$it" }, ids())
     }
 
     @Test fun autoplayTakesOverWhenTheMusicEndsBeforeAPageThatNeverComes() {
-        fun await(what: String, check: () -> Boolean) {
-            val deadline = System.currentTimeMillis() + 10_000
-            while (!on(check)) {
-                check(System.currentTimeMillis() < deadline) { "Timed out waiting for $what" }
-                Thread.sleep(20)
-            }
-        }
         on { player.play(song("first")) }
         await("autoplay to be on") { fake.state.value.entries.size > 1 }
         val page = CompletableDeferred<Unit>().also { backend.emptyAfter = it }
@@ -140,20 +129,63 @@ class DesktopPlayerQueueFillTest {
         await("autoplay's picks") { fake.state.value.entries.size == 100 + Autoplay.BATCH }
     }
 
-    @Test fun aQueueEditStopsTheFillButKeepsWhatItHadFetched() {
-        on { player.playCollection("album", "a1", List(100) { song("s$it") }, 0, TOTAL) }
+    private fun ids() = on { fake.state.value.entries.map { it.song.id } }
+
+    private fun await(what: String, check: () -> Boolean) {
         val deadline = System.currentTimeMillis() + 10_000
-        // the edit lands while the first page still waits in the batch
-        while (!on { if (backend.pages == 1) { player.addToQueue(song("x")); true } else false }) {
-            check(System.currentTimeMillis() < deadline) { "Timed out" }
+        while (!on(check)) {
+            check(System.currentTimeMillis() < deadline) { "Timed out waiting for $what" }
             Thread.sleep(5)
         }
-        while (on { backend.pages } < 2) {
-            check(System.currentTimeMillis() < deadline) { "Timed out" }
-            Thread.sleep(20)
+    }
+
+    @Test fun theRestOfTheListArrivesWhateverIsEditedMeanwhile() {
+        on { player.playCollection("album", "a1", List(100) { song("s$it") }, 0, TOTAL) }
+        await("the first page") { backend.pages >= 1 }
+        on {
+            player.addToQueue(song("last"))
+            player.playNext(song("next"))
+            player.removeFromQueue(51)
         }
-        Thread.sleep(50)
-        assertEquals(List(100 + PAGE) { "s$it" } + "x", on { fake.state.value.entries.map { it.song.id } })
+        await("the rest") { fake.state.value.entries.size == TOTAL + 1 }
+        assertEquals(listOf("s0", "next") + (1 until TOTAL).filter { it != 50 }.map { "s$it" } + "last", ids())
+    }
+
+    @Test fun clearingTheQueueAlsoClearsWhatWasStillComing() {
+        on { player.playCollection("album", "a1", List(100) { song("s$it") }, 0, TOTAL) }
+        await("the first page") { backend.pages >= 1 }
+        on { player.clearQueue() }
+        Thread.sleep(100)
+        val pages = backend.pages
+        Thread.sleep(400)
+        assertEquals(listOf("s0"), ids())
+        assertEquals("nothing more is asked for", pages, backend.pages)
+    }
+
+    @Test fun shufflingALongListMixesAllOfItAndUnshufflingPutsItBackInOrder() {
+        on { player.shuffleCollection("album", "a1", List(100) { song("s$it") }, TOTAL) }
+        val started = on { player.state.value.queue.take(2).map { it.id } }
+        await("the rest") { fake.state.value.entries.size == TOTAL }
+        val shuffled = ids()
+        assertEquals(List(TOTAL) { "s$it" }.toSet(), shuffled.toSet())
+        assertEquals("the playing song and the one it is about to go on with stay", started, shuffled.take(2))
+        val early = shuffled.take(100).map { it.drop(1).toInt() }
+        assertTrue("songs beyond the first page come up among the first: $early", early.count { it >= 100 } > 50)
+        assertTrue("from every page: $early", (0 until TOTAL / PAGE).all { page -> early.any { it in 100 + page * PAGE until 100 + (page + 1) * PAGE } })
+        on { player.toggleShuffle(); player.toggleShuffle() }
+        await("the list in order") { !fake.state.value.shuffle }
+        assertEquals(List(TOTAL) { "s$it" }, ids())
+    }
+
+    @Test fun shuffleTurnedOnWhileTheListLoadsMixesTheRestToo() {
+        on { player.playCollection("album", "a1", List(100) { song("s$it") }, 0, TOTAL) }
+        await("the first page") { backend.pages >= 1 }
+        on { player.toggleShuffle() }
+        await("the rest") { fake.state.value.entries.size == TOTAL }
+        assertTrue(ids().take(100).count { it.drop(1).toInt() >= 100 } > 50)
+        on { player.toggleShuffle(); player.toggleShuffle() }
+        await("the list in order") { !fake.state.value.shuffle }
+        assertEquals(List(TOTAL) { "s$it" }, ids())
     }
 
     @Test fun aMixThatMovedOnTakesOverBehindThePlayingSongAndWhatWasQueuedByHand() {

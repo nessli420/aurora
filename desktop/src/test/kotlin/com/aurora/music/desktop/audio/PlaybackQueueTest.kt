@@ -55,6 +55,43 @@ class PlaybackQueueTest {
         assertFalse(queue.removedPastEnd)
     }
 
+    @Test fun theRestOfTheListGoesBehindItsSongsButBeforeWhatWasAdded() {
+        val queue = queue("a", "b", "c")
+        queue.append(listOf(song("last"), song("b")))
+        queue.insert(1, listOf(song("next")))
+        queue.fill(listOf(song("d"), song("e")))
+        assertEquals(listOf("a", "next", "b", "c", "d", "e", "last", "b"), queue.ids())
+        assertEquals("a", queue.current?.song?.id)
+        queue.set(listOf(song("x")), 0)
+        queue.fill(listOf(song("y")))
+        assertEquals("a new list starts afresh", listOf("x", "y"), queue.ids())
+    }
+
+    @Test fun theRestOfAShuffledListIsMixedInAndKnowsItsPlace() {
+        val queue = PlaybackQueue(Random(3)).apply { set(List(10) { song("$it") }, 0) }
+        queue.setShuffle(ShuffleTarget.ON)
+        val before = queue.ids()
+        queue.append(listOf(song("last")))
+        queue.fill(List(90) { song("${10 + it}") })
+        assertEquals("what plays now and next stays", before.take(2), queue.ids().take(2))
+        assertEquals("last", queue.ids().last())
+        assertTrue(queue.ids().subList(2, 12).any { it.toInt() >= 10 })
+        assertEquals(List(100) { "$it" }, queue.restoreIds)
+        queue.setShuffle(ShuffleTarget.OFF)
+        assertEquals(List(100) { "$it" } + "last", queue.ids())
+    }
+
+    @Test fun nothingComesBackIntoAQueueTheListHasLeft() {
+        val queue = queue("a", "b")
+        queue.append(listOf(song("x")))
+        queue.remove(0, 2)
+        queue.fill(listOf(song("c")))
+        assertEquals(listOf("x"), queue.ids())
+        queue.clear()
+        queue.fill(listOf(song("c")))
+        assertEquals(emptyList<String>(), queue.ids())
+    }
+
     @Test fun shuffleMovesTheCurrentFirstAndRestoresTheOriginalOrder() {
         val queue = queue("a", "b", "c", "d", "e", start = 3)
         queue.setShuffle(ShuffleTarget.ON)

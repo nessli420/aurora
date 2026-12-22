@@ -3,6 +3,7 @@ package com.aurora.music.playback
 import android.os.Bundle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import com.aurora.music.data.QueueFill
 import com.aurora.music.data.SavedQueue
 import com.aurora.music.model.Song
 import com.aurora.music.util.accentArgbFor
@@ -24,6 +25,14 @@ internal fun newRestoredToken(): String = RESTORED + java.util.UUID.randomUUID()
 internal fun MediaItem.restoredToken(): String? = queueToken()?.takeIf { it.startsWith(RESTORED) }
 
 internal fun MediaItem.isAutoplayPick(): Boolean = mediaMetadata.extras?.getBoolean(AUTOPLAY_PICK) == true
+
+/** Puts in more songs of the list that the [listed] ones are from, as they come: [before] the first or behind the last of those. */
+internal fun Player.addToList(items: List<MediaItem>, before: Boolean, listed: (MediaItem) -> Boolean) {
+    val isListed = { index: Int -> listed(getMediaItemAt(index)) }
+    val at = if (before) QueueFill.preceding(mediaItemCount, currentMediaItemIndex, isListed)
+        else QueueFill.following(mediaItemCount, currentMediaItemIndex, isListed)
+    if (at != null) addMediaItems(at, items)
+}
 
 /** Marked as added by autoplay, which holds wherever the queue goes from here. */
 internal fun MediaItem.asAutoplayPick(): MediaItem = withExtras { putBoolean(AUTOPLAY_PICK, true) }

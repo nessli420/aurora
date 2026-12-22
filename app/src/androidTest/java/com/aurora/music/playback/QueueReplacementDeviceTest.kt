@@ -188,6 +188,50 @@ class QueueReplacementDeviceTest {
         assertStableQueue(controller, listOf(retained.mediaId))
     }
 
+    @Test fun editsDuringBackfillKeepTheRestOfTheList() = withQueue { vm, controller, songs ->
+        val ids = songs.map { it.id }
+        val added = songs.first().copy(id = "${ids.first()}-added")
+        val next = songs.first().copy(id = "${ids.first()}-next")
+        fixture.main { vm.playAll(songs); controller.pause() }
+        fixture.await("large queue reaches the service", controller) { fixture.main { controller.mediaItemCount >= 120 } }
+        fixture.main {
+            assertTrue("backfill must still be pending", controller.mediaItemCount < songs.size)
+            vm.addToQueue(added)
+            vm.playNext(next)
+            vm.removeFromQueue(51)
+        }
+        awaitQueue(controller, listOf(ids.first(), next.id) + (ids.drop(1) - ids[50]) + added.id)
+    }
+
+    @Test fun shuffleDuringBackfillMixesTheWholeList() = withQueue { vm, controller, songs ->
+        val ids = songs.map { it.id }
+        fixture.main { vm.playAll(songs, 1_290); controller.pause() }
+        fixture.await("large queue reaches the service", controller) { fixture.main { controller.mediaItemCount >= 120 } }
+        fixture.main {
+            assertTrue("backfill must still be pending", controller.mediaItemCount < songs.size)
+            vm.toggleShuffle()
+        }
+        fixture.await("the whole list is queued", controller) { fixture.main { controller.mediaItemCount == songs.size } }
+        val shuffled = queueIds(controller)
+        assertEquals(ids[1_290], shuffled.first())
+        assertEquals(ids.toSet(), shuffled.toSet())
+        val earlier = ids.take(1_290).toSet()
+        assertTrue("songs from before the picked one come up early too", shuffled.take(200).count { it in earlier } > 40)
+        shuffle(controller, 0)
+        awaitQueue(controller, ids)
+    }
+
+    @Test fun clearingDuringBackfillKeepsOnlyThePlayingSong() = withQueue { vm, controller, songs ->
+        fixture.main { vm.playAll(songs); controller.pause() }
+        fixture.await("large queue reaches the service", controller) { fixture.main { controller.mediaItemCount >= 120 } }
+        fixture.main {
+            assertTrue("backfill must still be pending", controller.mediaItemCount < songs.size)
+            vm.clearQueue()
+        }
+        awaitQueue(controller, listOf(songs.first().id))
+        assertStableQueue(controller, listOf(songs.first().id))
+    }
+
     @Test fun completedShuffledBackfillRetainsItsOriginalRestoreOrder() = withQueue(songCount = 480) { vm, controller, songs ->
         fixture.main { vm.shufflePlay(songs) }
         fixture.await("shuffled queue completes", controller) { fixture.main { controller.mediaItemCount == songs.size } }

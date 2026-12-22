@@ -191,7 +191,6 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
 
     private var sleepJob: Job? = null
     private var queueFillJob: Job? = null
-    private var flushFill: (() -> Unit)? = null
     private var volumeSave: Job? = null
     private var unmuteVolume = DesktopSettings.DEFAULT_UNMUTE_VOLUME
     private var queueGeneration = 0
@@ -1117,7 +1116,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         if (songs.isEmpty()) return
         if (mode == CollectionShuffle.OFF) playAll(songs, songs.indexOfFirst { it === picked }.coerceAtLeast(0), collection, origin, resumeWholeItem = startIndex == null)
         else shufflePlay(songs, collection, origin, picked, mode == CollectionShuffle.SMART)
-        fillQueue(kind, id, loaded, total, shuffle = mode != CollectionShuffle.OFF, collection = collection)
+        fillQueue(kind, id, loaded, total, collection)
     }
 
     override fun shuffleCollection(kind: String, id: String, loaded: List<Song>, total: Int) =
@@ -1126,36 +1125,28 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     private fun cancelQueueFill() {
         queueFillJob?.cancel()
         queueFillJob = null
-        flushFill = null
     }
 
-    // an edit stops the fill, so its fetched tracks land first
-    private fun editQueue() {
-        flushFill?.invoke()
-        queueGeneration++
-    }
-
-    private fun fillQueue(kind: String, id: String, loaded: List<Song>, total: Int, shuffle: Boolean, collection: PlaybackCollectionIdentity?) {
+    // goes on through edits and shuffling, the engine knows where the songs belong
+    private fun fillQueue(kind: String, id: String, loaded: List<Song>, total: Int, collection: PlaybackCollectionIdentity?) {
         cancelQueueFill()
         if (loaded.isEmpty() || loaded.size >= total || total <= 0 || deps.repository.isOffline) return
-        val generation = queueGeneration
         queueFillJob = scope.launch {
             val have = loaded.mapTo(HashSet()) { it.id }
             val pending = ArrayList<Song>()
             fun flush() {
-                if (pending.isEmpty() || generation != queueGeneration) return
-                engine.append((if (shuffle) pending.shuffled() else pending).map { it.copy(playbackCollection = collection) })
+                if (pending.isEmpty()) return
+                engine.fill(pending.map { it.copy(playbackCollection = collection) })
                 pending.clear()
             }
-            flushFill = ::flush
             var offset = loaded.size
             while (offset < total) {
                 val page = patientPage { deps.repository.detailPage(kind, id, offset) }
                 ensureActive()
-                if (page.isEmpty() || generation != queueGeneration) break
+                if (page.isEmpty()) break
                 pending += deps.repository.playable(kind, id, page.filter { it.id.isNotEmpty() && have.add(it.id) })
                 offset += page.size
-                // each append re-maps the whole queue, so batch unless it is about to run out
+                // each fill re-maps the whole queue, so batch unless it is about to run out
                 val s = engine.state.value
                 if (pending.size >= FILL_BATCH || s.entries.size - s.index <= FILL_AHEAD) flush()
                 delay(180)
@@ -1267,7 +1258,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     override fun addToQueue(songs: List<Song>) {
         if (songs.isEmpty()) return
         if (queueSize() == 0) { playAll(songs, 0); return }
-        editQueue()
+        queueGeneration++
         // what you add yourself plays before autoplay's picks
         val autoplay = if (retiredEntries == null) autoplayFrom(engine.state.value) else -1
         if (autoplay >= 0) engine.insert(autoplay, songs) else engine.append(songs)
@@ -1279,7 +1270,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         if (songs.isEmpty()) return
         val count = queueSize()
         if (count == 0) { playAll(songs, 0); return }
-        editQueue()
+        queueGeneration++
         engine.insert((currentIndex() + 1).coerceIn(0, count), songs)
     }
 
@@ -1322,7 +1313,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
 
     override fun removeFromQueue(index: Int) {
         if (index in 0 until queueSize()) {
-            editQueue()
+            queueGeneration++
             engine.remove(index)
         }
     }
@@ -1341,7 +1332,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         // with nothing left playing, the queue goes on from where it was
         if (now.isEmpty()) replaceQueue(dropped.queue, before.index, before.positionMs, before.playWhenReady, origin)
         else {
-            editQueue()
+            queueGeneration++
             missing.forEach { (index, songs) -> engine.insert(index, songs) }
         }
         // they are new to the queue, so it learns again where shuffle has to put them back
@@ -1350,20 +1341,19 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
 
     // drops only what's queued after the current track history stays
     override fun clearQueue() {
-        val count = queueSize()
-        val current = currentIndex()
+        cancelQueueFill()
         origin = null
         _state.update { it.copy(origin = null) }
-        if (count - 1 > current) {
-            queueGeneration++
-            engine.remove(current + 1, count)
-        }
+        if (queueSize() == 0) return
+        queueGeneration++
+        // the engine may have taken in songs that its state doesn't show yet
+        engine.remove(currentIndex() + 1, Int.MAX_VALUE)
     }
 
     override fun moveQueueItem(from: Int, to: Int) {
         val count = queueSize()
         if (from in 0 until count && to in 0 until count && from != to) {
-            editQueue()
+            queueGeneration++
             engine.move(from, to)
         }
     }

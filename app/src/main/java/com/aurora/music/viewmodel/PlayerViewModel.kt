@@ -680,7 +680,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         if (songs.isEmpty()) return
         songById = songs.associateBy { it.id }
         val idx = sq.currentIndex.coerceIn(0, songs.lastIndex)
-        val delivery = deliverQueue(songs, idx, positionMs, restoring = true, origin = sq.origin, token = if (fromUndo) newQueueToken() else newRestoredToken())
+        val delivery = deliverQueue(songs, idx, positionMs, restoring = true, origin = sq.origin,
+            token = if (fromUndo) newQueueToken() else newRestoredToken(), ordered = !sq.shuffle)
         autoplayIds = sq.autoplay.orEmpty().toSet()
         smartShuffle = sq.shuffle && sq.smartShuffle == true
         smartIds = sq.smartPicks.orEmpty().toSet()
@@ -1023,7 +1024,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun toMediaItem(song: Song): MediaItem = com.aurora.music.playback.songMediaItem(song, container.repository)
 
-    // an edit while a restored queue fills in waits for it, else the backfill's count check drops the rest
+    // an edit while a restored queue fills in waits for it, the saved queue stays untouched until then
     private fun afterRestoreFill(action: (shift: Int) -> Unit): Boolean {
         val fill = restoreFill?.takeIf { it.isActive } ?: return false
         val c = controller ?: return false
@@ -1160,7 +1161,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         }
         if (mode == CollectionShuffle.OFF) playAll(songs, pickedIndex ?: 0, collection, origin, resumeWholeItem = startIndex == null)
         else shufflePlay(songs, collection, origin, picked, mode == CollectionShuffle.SMART)
-        fillQueue(kind, id, loaded, total, shuffle = mode != CollectionShuffle.OFF, collection = collection)
+        fillQueue(kind, id, loaded, total, collection)
     }
 
     fun shuffleCollection(kind: String, id: String, loaded: List<Song>, total: Int) =
@@ -1180,13 +1181,20 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         if (index >= 0) putInt(DELIVERY_INDEX, index)
     }
 
+    // mixing songs into a shuffled queue rebuilds all that is still to come, so it gets fewer and larger helpings as it grows
+    private fun waitsForMore(c: MediaController, held: Int): Boolean = c.shuffleModeEnabled && held * 2 < c.mediaItemCount - c.currentMediaItemIndex
+
+    // [ordered] songs come as they are in the list, a shuffled queue mixes them in once no [more] follow at once
     private suspend fun appendQueue(c: MediaController, token: String, expectedCount: Int,
-        songs: List<Song>, prepend: Boolean = false, waitForInitialQueue: Boolean = false, startIndex: Int = -1): Boolean {
+        songs: List<Song>, prepend: Boolean = false, waitForInitialQueue: Boolean = false, startIndex: Int = -1,
+        ordered: Boolean = false, more: Boolean = false): Boolean {
         if (controller !== c) return false
         val args = Bundle().apply {
             putString("token", token)
             putInt("count", expectedCount)
             putBoolean("prepend", prepend)
+            putBoolean("ordered", ordered)
+            putBoolean("more", more)
             putParcelableArrayList("items", ArrayList(songs.mapIndexed { i, song ->
                 queueItem(song, token, if (startIndex >= 0) startIndex + i else -1).toBundleIncludeLocalConfiguration()
             }))
@@ -1215,7 +1223,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     // returns whatever was actually included in the synchronous setMediaItems call, and where the
     // "current" song landed within it — the controller resets to a local index for the windowed case.
     private fun deliverQueue(songs: List<Song>, startIndex: Int, startPositionMs: Long, restoring: Boolean = false, origin: String? = null,
-        token: String = newQueueToken()): QueueDelivery {
+        token: String = newQueueToken(), ordered: Boolean = true): QueueDelivery {
         autoplayJob?.cancel()
         autoplayIds = emptySet()
         newSmartContext()
@@ -1235,14 +1243,21 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         c.setMediaItems(initial.mapIndexed { i, song -> queueItem(song, token, startIndex + i) }, 0, startPositionMs)
         // each appended chunk's timeline event already syncs the state
         if (restoring) restoreRush.value = false
-        queueFillJob = viewModelScope.launch {
+        // starts once the player has been told whether this queue is a shuffled one
+        queueFillJob = viewModelScope.launch(Dispatchers.Main) {
             // a restored queue nobody plays or edits yet fills in after launch rather than during it
             if (restoring) withTimeoutOrNull(RESTORE_DEFER_MS) { combine(activelyPlaying, restoreRush) { p, r -> p || r }.first { it } }
             var delivered = initial.size
+            var held = 0
+            fun more(chunk: Int, last: Boolean): Boolean {
+                held += chunk
+                return (!last && waitsForMore(c, held)).also { if (!it) held = 0 }
+            }
             var tail = windowEnd
             while (tail < songs.size) {
                 val chunk = songs.subList(tail, (tail + QUEUE_BATCH).coerceAtMost(songs.size))
-                if (!appendQueue(c, token, delivered, chunk, waitForInitialQueue = delivered == initial.size, startIndex = tail)) return@launch
+                if (!appendQueue(c, token, delivered, chunk, waitForInitialQueue = delivered == initial.size, startIndex = tail, ordered = ordered,
+                        more = more(chunk.size, last = tail + chunk.size == songs.size))) return@launch
                 delivered += chunk.size
                 tail += chunk.size
                 delay(40)
@@ -1251,7 +1266,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             while (head > 0) {
                 val chunkStart = (head - QUEUE_BATCH).coerceAtLeast(0)
                 val chunk = songs.subList(chunkStart, head)
-                if (!appendQueue(c, token, delivered, chunk, prepend = true, waitForInitialQueue = delivered == initial.size, startIndex = chunkStart)) return@launch
+                if (!appendQueue(c, token, delivered, chunk, prepend = true, waitForInitialQueue = delivered == initial.size, startIndex = chunkStart, ordered = ordered,
+                        more = more(chunk.size, last = chunkStart == 0))) return@launch
                 delivered += chunk.size
                 head = chunkStart
                 delay(40)
@@ -1263,7 +1279,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // the in-memory backfill deliverQueue just started must finish first, or everything past the first batch is lost
-    private fun fillQueue(kind: String, id: String, loaded: List<Song>, total: Int, shuffle: Boolean, collection: PlaybackCollectionIdentity?) {
+    private fun fillQueue(kind: String, id: String, loaded: List<Song>, total: Int, collection: PlaybackCollectionIdentity?) {
         if (loaded.size >= total || total <= 0 || container.repository.isOffline) return
         val backfill = queueFillJob
         queueFillJob = viewModelScope.launch {
@@ -1275,27 +1291,35 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             }
             val c = controller ?: return@launch
             val token = queueToken ?: return@launch
-            var delivered = c.mediaItemCount
-            val initialCount = delivered
+            val initialCount = deliveredSongs.size
+            var delivered = initialCount
             val have = loaded.mapTo(HashSet()) { it.id }
+            val pending = ArrayList<Song>()
+            suspend fun deliver(): Boolean {
+                val chunks = pending.chunked(QUEUE_BATCH)
+                songById = songById + pending.associateBy { it.id }
+                pending.clear()
+                // the queue shows none of them before the last ones are there
+                for ((i, chunk) in chunks.withIndex()) {
+                    if (!appendQueue(c, token, delivered, chunk, waitForInitialQueue = delivered == initialCount,
+                            ordered = true, more = i < chunks.lastIndex)) return false
+                }
+                delivered += chunks.sumOf { it.size }
+                syncFromController()
+                return true
+            }
             var offset = loaded.size
             while (offset < total) {
                 val page = patientPage { container.repository.detailPage(kind, id, offset) }
                 ensureActive()
                 if (page.isEmpty()) break
-                val fresh = container.repository.playable(kind, id, page.filter { it.id.isNotEmpty() && have.add(it.id) })
-                if (fresh.isNotEmpty()) {
-                    val toAdd = (if (shuffle) fresh.shuffled() else fresh).map { it.copy(playbackCollection = collection) }
-                    for (chunk in toAdd.chunked(QUEUE_BATCH)) {
-                        if (!appendQueue(c, token, delivered, chunk, waitForInitialQueue = delivered == initialCount)) return@launch
-                        delivered += chunk.size
-                        songById = songById + chunk.associateBy { it.id }
-                        syncFromController()
-                    }
-                }
+                pending += container.repository.playable(kind, id, page.filter { it.id.isNotEmpty() && have.add(it.id) })
+                    .map { it.copy(playbackCollection = collection) }
                 offset += page.size
+                if (pending.isNotEmpty() && !waitsForMore(c, pending.size) && !deliver()) return@launch
                 delay(180) // stay clear of spotify rate limit
             }
+            if (pending.isNotEmpty()) deliver()
         }
         checkSmartAfterQueueFill()
     }
@@ -1438,7 +1462,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         val contextual = songs.map { container.withDownload(it).copy(playbackCollection = collection) }
         songById = contextual.associateBy { it.id }
         val shuffled = contextual.shuffledStartingAt(picked?.let { track -> songs.indexOfFirst { it === track } })
-        val delivery = deliverQueue(shuffled, 0, 0L, origin = origin)
+        val delivery = deliverQueue(shuffled, 0, 0L, origin = origin, ordered = false)
         smartShuffle = smart
         smartPending = smart
         c.playbackParameters = currentParams()
@@ -1564,11 +1588,11 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
 
     fun clearQueue() {
         if (afterRestoreFill { clearQueue() }) return
+        cancelQueueFill()
         val c = controller ?: return
-        val current = c.currentMediaItemIndex
-        val last = c.mediaItemCount - 1
         origin = null
-        if (last > current) c.removeMediaItems(current + 1, last + 1)
+        // the player may have taken in songs this controller does not know of yet
+        c.removeMediaItems(c.currentMediaItemIndex + 1, Int.MAX_VALUE)
         syncFromController()
     }
 

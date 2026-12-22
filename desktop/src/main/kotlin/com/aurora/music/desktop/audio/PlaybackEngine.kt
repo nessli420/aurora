@@ -32,6 +32,8 @@ interface PlaybackEngine : SoundTarget, AutoCloseable {
     fun setQueue(songs: List<Song>, startIndex: Int = 0, startPositionMs: Long = 0, play: Boolean = true)
     fun insert(index: Int, songs: List<Song>)
     fun append(songs: List<Song>)
+    /** Adds what was still missing of the list this queue was started with, in its order: behind its last song, or mixed in while shuffled. */
+    fun fill(songs: List<Song>)
     fun move(from: Int, to: Int)
     fun remove(fromIndex: Int, toIndex: Int = fromIndex + 1)
     fun replace(index: Int, song: Song)

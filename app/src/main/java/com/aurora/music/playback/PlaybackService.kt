@@ -754,6 +754,9 @@ class PlaybackService : MediaLibraryService() {
         val token: String? = args.getString("token")
         val count = args.getInt("count", -1)
         val prepend = args.getBoolean("prepend")
+        // still in the list's order, not mixed yet by who sends them
+        val ordered = args.getBoolean("ordered")
+        val more = args.getBoolean("more")
         val items: List<MediaItem> = args.getParcelableArrayList<Bundle>("items").orEmpty().map(MediaItem::fromBundle)
         val whole = items.all { it.mediaMetadata.extras?.getString(QUEUE_TOKEN) == token }
     }
@@ -767,22 +770,22 @@ class PlaybackService : MediaLibraryService() {
                 fun refuse(reason: String) = Futures.immediateFuture(SessionResult(androidx.media3.session.SessionError.ERROR_BAD_VALUE,
                     Bundle().apply { putString("reason", reason); putInt("count", active.mediaItemCount) }))
                 val batch = (if (screen) runCatching { QueueBatch(args) }.getOrNull() else null) ?: return refuse("unreadable request")
-                val token = batch.token
-                val count = batch.count
+                val token = batch.token.orEmpty()
+                val listed = { item: MediaItem -> item.queueToken() == token }
                 val reason = when {
                     mixPlayer != null -> "mix is active"
                     remotePlayer != null -> "controlling another device"
-                    token.isNullOrBlank() || count <= 0 -> "invalid queue identity"
+                    token.isBlank() || batch.count <= 0 -> "invalid queue identity"
                     batch.items.isEmpty() || batch.items.size > 120 -> "invalid batch size"
                     batch.items.any { it.localConfiguration == null } -> "missing playback URI"
                     !batch.whole -> "invalid batch identity"
-                    active.mediaItemCount != count || (0 until count).any {
-                        active.getMediaItemAt(it).mediaMetadata.extras?.getString(QUEUE_TOKEN) != token
-                    } -> "queue changed"
+                    // edits are fine, but once most of its songs are gone the list was cleared or replaced from elsewhere
+                    (0 until active.mediaItemCount).count { listed(active.getMediaItemAt(it)) } * 2 < batch.count -> "queue changed"
                     else -> null
                 }
                 if (reason != null) return refuse(reason)
-                active.addMediaItems(if (batch.prepend) 0 else count, batch.items)
+                if (batch.ordered && active === player) shuffleQueue.fill(batch.items, token, batch.prepend, batch.more)
+                else active.addToList(if (batch.ordered && active.shuffleModeEnabled) batch.items.shuffled() else batch.items, batch.prepend, listed)
                 return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
             }
             CMD_EXIT_MIX -> stopMix()

@@ -64,6 +64,7 @@ internal class FakeEngine(random: Random = Random(7), override val exclusiveAvai
 
     override fun insert(index: Int, songs: List<Song>) = edit { queue.insert(index, songs) }
     override fun append(songs: List<Song>) = edit { queue.append(songs) }
+    override fun fill(songs: List<Song>) = edit { queue.fill(songs) }
     override fun move(from: Int, to: Int) = edit { queue.move(from, to) }
     override fun remove(fromIndex: Int, toIndex: Int) = edit { queue.remove(fromIndex, toIndex) }
     override fun replace(index: Int, song: Song) = edit { queue.replace(index, song) }

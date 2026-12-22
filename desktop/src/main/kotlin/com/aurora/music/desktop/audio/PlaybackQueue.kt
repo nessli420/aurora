@@ -1,5 +1,6 @@
 package com.aurora.music.desktop.audio
 
+import com.aurora.music.data.QueueFill
 import com.aurora.music.model.Song
 import kotlin.random.Random
 
@@ -7,6 +8,8 @@ class PlaybackQueue(private val random: Random = Random.Default) {
     private val items = ArrayList<QueueEntry>()
     private var nextUid = 1L
     private var original: List<Long>? = null
+    // songs that came in beside the list this queue was started with
+    private val added = HashSet<Long>()
     private var restoreCache: Pair<Long, List<String>?>? = null
 
     var entries: List<QueueEntry> = emptyList(); private set
@@ -37,6 +40,7 @@ class PlaybackQueue(private val random: Random = Random.Default) {
 
     fun set(songs: List<Song>, startIndex: Int) {
         items.clear()
+        added.clear()
         songs.mapTo(items) { entry(it) }
         index = if (items.isEmpty()) -1 else startIndex.coerceIn(items.indices)
         original = if (shuffle) items.map { it.uid } else null
@@ -46,12 +50,31 @@ class PlaybackQueue(private val random: Random = Random.Default) {
     fun insert(at: Int, songs: List<Song>) {
         if (songs.isEmpty()) return
         val position = at.coerceIn(0, items.size)
-        items.addAll(position, songs.map { entry(it) })
+        val entries = songs.map { entry(it) }
+        items.addAll(position, entries)
+        entries.mapTo(added) { it.uid }
         if (index < 0) index = 0 else if (position <= index) index += songs.size
         changed()
     }
 
     fun append(songs: List<Song>) = insert(items.size, songs)
+
+    // more of the list this queue was started with, which had not been fetched to its end
+    fun fill(songs: List<Song>) {
+        if (songs.isEmpty()) return
+        val ahead = QueueFill.ahead(items.size, index) { items[it].uid !in added } ?: return
+        val more = songs.map { entry(it) }
+        val order = original
+        if (order == null) items.addAll(ahead.last + 1, more)
+        else {
+            val toCome = items.subList(ahead.first, ahead.last + 1)
+            val mixed = QueueFill.mix(toCome.toList(), more, random)
+            toCome.clear()
+            toCome.addAll(mixed)
+            original = order + more.map { it.uid }
+        }
+        changed()
+    }
 
     fun move(from: Int, to: Int) {
         require(from in items.indices && to in items.indices) { "Queue index out of range" }

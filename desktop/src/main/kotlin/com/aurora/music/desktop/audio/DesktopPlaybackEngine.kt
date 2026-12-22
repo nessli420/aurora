@@ -217,6 +217,11 @@ class DesktopPlaybackEngine(
         edit { queue.append(copy) }
     }
 
+    override fun fill(songs: List<Song>) {
+        val copy = songs.toList()
+        edit { queue.fill(copy) }
+    }
+
     override fun move(from: Int, to: Int) = edit { if (from in 0 until queue.size && to in 0 until queue.size) queue.move(from, to) }
 
     override fun remove(fromIndex: Int, toIndex: Int) = edit { queue.remove(fromIndex, toIndex) }

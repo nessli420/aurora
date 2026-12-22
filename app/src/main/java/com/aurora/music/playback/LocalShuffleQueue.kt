@@ -4,11 +4,15 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ShuffleOrder
+import com.aurora.music.data.QueueFill
 
 // crossfade swaps decks, so always act on the live one
 @UnstableApi
 internal class LocalShuffleQueue(private val live: () -> ExoPlayer) {
     var originalOrder: List<String>? = null
+
+    private val waiting = ArrayList<MediaItem>()
+    private var waitingFor: String? = null
 
     fun setShuffle(target: Int, providedOrder: List<String>?) {
         val player = live()
@@ -61,6 +65,25 @@ internal class LocalShuffleQueue(private val live: () -> ExoPlayer) {
         for (i in player.mediaItemCount - 1 downTo player.currentMediaItemIndex + 1) {
             if (player.getMediaItemAt(i).mediaId in drop) player.removeMediaItem(i)
         }
+    }
+
+    /**
+     * Takes in more songs of a list that is still loading, in the list's own order. While shuffled they are mixed into what is still to come,
+     * which rebuilds all of that, so with [more] of them on the way they wait here for those.
+     */
+    fun fill(items: List<MediaItem>, token: String, before: Boolean, more: Boolean, listed: (MediaItem) -> Boolean = { it.queueToken() == token }) {
+        if (waitingFor != token) waiting.clear()
+        waitingFor = token
+        waiting.addAll(if (before) 0 else waiting.size, items)
+        if (more) return
+        val songs = waiting.toList()
+        waiting.clear()
+        val player = live()
+        val order = originalOrder ?: return player.addToList(songs, before, listed)
+        val ahead = QueueFill.ahead(player.mediaItemCount, player.currentMediaItemIndex) { listed(player.getMediaItemAt(it)) } ?: return
+        player.replaceMediaItems(ahead.first, ahead.last + 1, QueueFill.mix(ahead.map(player::getMediaItemAt), songs))
+        val ids = songs.map { it.mediaId }
+        originalOrder = if (before) ids + order else order + ids
     }
 
     // the queue itself is in shuffled order, so the player must not shuffle it once more, nor the one an empty player gets next
