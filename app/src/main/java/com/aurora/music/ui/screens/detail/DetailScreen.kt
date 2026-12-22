@@ -65,6 +65,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -184,11 +185,16 @@ fun DetailScreen(
     val sortScope = androidx.compose.runtime.rememberCoroutineScope()
     var headerMenu by remember { mutableStateOf(false) }
     var showEdit by remember { mutableStateOf(false) }
-    var query by remember { mutableStateOf("") }
-    var searchOpen by remember { mutableStateOf(false) }
-    var genreFilter by remember(state.data?.info) { mutableStateOf<String?>(null) }
+    // the search comes back with the page as it was left; another collection in the same pane starts without one
+    var query by rememberSaveable(collectionKey) { mutableStateOf("") }
+    var searchOpen by rememberSaveable(collectionKey) { mutableStateOf(false) }
+    var genreChoice by rememberSaveable(collectionKey) { mutableStateOf<String?>(null) }
+    // only a search that was just opened brings up the keyboard, not one that comes back or is scrolled to
+    var justOpened by remember { mutableStateOf(false) }
+    val toggleSearch: () -> Unit = { searchOpen = !searchOpen; justOpened = searchOpen; if (!searchOpen) query = "" }
     val searchFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     val data = state.data
+    androidx.activity.compose.BackHandler(searchOpen && data != null, toggleSearch)
 
     if (data == null) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -238,6 +244,8 @@ fun DetailScreen(
         if (isSongMix) tracks.flatMap { com.aurora.music.data.GenreText.split(it.genre) }
             .distinctBy { it.lowercase() }.sortedWith(String.CASE_INSENSITIVE_ORDER) else emptyList()
     }
+    // one that no song has any more, or that has no chip to turn it off, would only hide songs
+    val genreFilter = genreChoice?.takeIf { choice -> genres.size > 1 && genres.any { it.equals(choice, true) } }
     val found = com.aurora.music.ui.searching.rememberSongsFound(tracks, if (searchOpen) query else "")
     val shown = remember(found, genreFilter) {
         genreFilter?.let { g -> found.filter { com.aurora.music.data.GenreText.matches(it.genre, g) } } ?: found
@@ -544,22 +552,23 @@ fun DetailScreen(
                     if (info.isArtist) appString(R.string.text_popular_9bc2c5) else appString(R.string.text_tracks_3dd1a4),
                     Modifier.weight(1f),
                 )
-                if (tracks.size > 5) {
+                if (tracks.size > 5 || searchOpen) {
                     Icon(
                         if (searchOpen) Icons.Filled.Close else Icons.Filled.Search,
                         if (searchOpen) appString(R.string.text_close_search_0906f9) else appString(R.string.text_search_tracks_8bc43d),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(40.dp).paperClip(CircleShape)
-                            .clickable { searchOpen = !searchOpen; if (!searchOpen) query = "" }.padding(8.dp),
+                            .clickable(onClick = toggleSearch).padding(8.dp),
                     )
                 }
             }
         }
 
-        if (tracks.size > 5) {
+        if (tracks.size > 5 || searchOpen) {
             item {
-                androidx.compose.runtime.LaunchedEffect(searchOpen) {
-                    if (searchOpen) runCatching { searchFocus.requestFocus() }
+                androidx.compose.runtime.LaunchedEffect(justOpened) {
+                    if (justOpened) runCatching { searchFocus.requestFocus() }
+                    justOpened = false
                 }
                 androidx.compose.animation.AnimatedVisibility(visible = searchOpen) {
                     TextField(
@@ -606,7 +615,7 @@ fun DetailScreen(
                                 .then(if (glass) Modifier.glassCard(CircleShape, if (selected) accent else Color.Unspecified)
                                     else Modifier.paperClip(RoundedCornerShape(50)).background(chipFill)
                                         .border(1.dp, chipLine, com.aurora.music.ui.theme.paperSquare(RoundedCornerShape(50))))
-                                .selectable(selected, role = Role.Tab) { genreFilter = if (i == 0) null else label }
+                                .selectable(selected, role = Role.Tab) { genreChoice = if (i == 0) null else label }
                                 .padding(horizontal = 14.dp, vertical = 7.dp),
                         )
                     }

@@ -128,4 +128,57 @@ class DetailSearchTest {
         expect("", *songs.map { it.title }.toTypedArray())
         assertFalse(selecting.coversAll)
     }
+
+    @Test fun theSearchIsStillThereAfterOpeningAnAlbum() = playlist {
+        genre("Rock").performClick()
+        onNodeWithContentDescription("Search Tracks").performClick()
+        expect("queen", "Bohemian Rhapsody", "Love of My Life")
+        open = false
+        waitForIdle()
+        open = true
+        waitUntil(timeoutMillis = 20_000) { listed() == listOf("Bohemian Rhapsody", "Love of My Life") }
+        genre("Rock").assertIsSelected()
+        search().assertTextContains("queen")
+        search().assertIsNotFocused()
+        // the library's side pane shows the next playlist in the same place
+        id = "other"
+        waitForIdle()
+        search().assertDoesNotExist()
+        genre("All").assertIsSelected()
+        assertEquals(songs.size, listed().size)
+    }
+
+    @Test fun theSearchCanBeClosedWhenFewSongsAreLeft() = playlist {
+        onNodeWithContentDescription("Search Tracks").performClick()
+        expect("nirvana", "Smells Like Teen Spirit")
+        state = page(songs - songs[4])
+        waitUntil(timeoutMillis = 20_000) { listed().isEmpty() }
+        search().assertIsDisplayed()
+        onNodeWithContentDescription("Close Search").performClick()
+        waitUntil(timeoutMillis = 20_000) { listed().size == 5 }
+        search().assertDoesNotExist()
+        onNodeWithContentDescription("Search Tracks").assertDoesNotExist()
+    }
+
+    @Test fun theChosenGenreStaysWhileSongsComeAndGo() = playlist {
+        genre("Pop").performClick()
+        state = page(songs - songs[0])
+        waitForIdle()
+        genre("Pop").assertIsSelected()
+        assertEquals(listOf("Dancing Queen"), listed())
+        // the last one of it
+        state = page(songs - songs[0] - songs[2])
+        waitForIdle()
+        genre("All").assertIsSelected()
+        assertEquals(4, listed().size)
+    }
+
+    @Test fun backClosesTheSearchBeforeThePage() = playlist {
+        assertFalse(runOnUiThread { back.back() })
+        onNodeWithContentDescription("Search Tracks").performClick()
+        expect("queen", "Bohemian Rhapsody", "Dancing Queen", "Love of My Life")
+        assertTrue(runOnUiThread { back.back() })
+        waitUntil(timeoutMillis = 20_000) { listed().size == songs.size && onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty() }
+        assertFalse(runOnUiThread { back.back() })
+    }
 }

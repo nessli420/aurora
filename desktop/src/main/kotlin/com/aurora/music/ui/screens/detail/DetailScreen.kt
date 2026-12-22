@@ -76,10 +76,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -157,7 +160,7 @@ private val CountPattern = Regex("\\d+\\s+(songs?|tracks?)(\\s+you love)?", Rege
 private const val PopularPreview = 5
 private val SectionHeaderHeight = 32.dp
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class)
 @Composable
 fun DetailScreen(
     contentPadding: PaddingValues,
@@ -218,13 +221,18 @@ fun DetailScreen(
     val sortScope = androidx.compose.runtime.rememberCoroutineScope()
     var headerMenu by remember { mutableStateOf(false) }
     var showEdit by remember { mutableStateOf(false) }
-    var query by remember { mutableStateOf("") }
-    var searchOpen by remember { mutableStateOf(false) }
-    var genreFilter by remember(state.data?.info) { mutableStateOf<String?>(null) }
-    var popularExpanded by remember(state.data?.info) { mutableStateOf(focus != null) }
+    // the search comes back with the page as it was left; another collection in the same pane starts without one
+    var query by rememberSaveable(collectionKey) { mutableStateOf("") }
+    var searchOpen by rememberSaveable(collectionKey) { mutableStateOf(false) }
+    var genreChoice by rememberSaveable(collectionKey) { mutableStateOf<String?>(null) }
+    var popularExpanded by rememberSaveable(collectionKey) { mutableStateOf(focus != null) }
+    // only a search that was just opened takes the keyboard, not one that comes back or is scrolled to
+    var justOpened by remember { mutableStateOf(false) }
+    val toggleSearch: () -> Unit = { searchOpen = !searchOpen; justOpened = searchOpen; if (!searchOpen) query = "" }
     val searchFocus = remember { FocusRequester() }
     val gutter = LocalPageGutter.current
     val data = state.data
+    BackHandler(searchOpen && data != null, toggleSearch)
 
     if (data == null) {
         Box(Modifier.fillMaxSize()) {
@@ -279,7 +287,7 @@ fun DetailScreen(
     }
 
     val isAlbum = itemKind == "album"
-    val searchable = tracks.size > 5
+    val searchable = tracks.size > 5 || searchOpen
     val segments = remember(info.subtitle) { info.subtitle.split(MetaSeparator).map { it.trim() }.filter { it.isNotBlank() } }
     val year = if (isAlbum) segments.firstOrNull { YearPattern.matches(it) } else null
     val described = segments.filterNot { it == year || CountPattern.matches(it) || it.equals(info.typeLabel, true) }
@@ -306,8 +314,8 @@ fun DetailScreen(
         HeaderIcon(
             if (searchOpen) Icons.Filled.Close else Icons.Filled.Search,
             appString(if (searchOpen) R.string.text_close_search_0906f9 else R.string.text_search_tracks_8bc43d),
-            MaterialTheme.colorScheme.onSurfaceVariant, modifier,
-        ) { searchOpen = !searchOpen; if (!searchOpen) query = "" }
+            MaterialTheme.colorScheme.onSurfaceVariant, modifier, onClick = toggleSearch,
+        )
     }
     val actionsRow: @Composable (Modifier, Boolean) -> Unit = { rowModifier, wrap ->
         ReflowingRow(if (wrap) 4.dp else 0.dp, 4.dp, rowModifier) { motion ->
@@ -459,6 +467,8 @@ fun DetailScreen(
     val genres = remember(tracks, isSongMix) {
         if (isSongMix) tracks.flatMap { com.aurora.music.data.GenreText.split(it.genre) }.distinctBy { it.lowercase() }.sortedBy { it.lowercase() } else emptyList()
     }
+    // one that no song has any more, or that has no chip to turn it off, would only hide songs
+    val genreFilter = genreChoice?.takeIf { choice -> genres.size > 1 && genres.any { it.equals(choice, true) } }
     val filtering = searchOpen && query.isNotBlank()
     val found = com.aurora.music.ui.searching.rememberSongsFound(tracks, if (searchOpen) query else "")
     val shown = remember(found, genreFilter) {
@@ -545,8 +555,9 @@ fun DetailScreen(
         }
 
         if (searchable) item(key = "search") {
-            LaunchedEffect(searchOpen) {
-                if (searchOpen) runCatching { searchFocus.requestFocus() }
+            LaunchedEffect(justOpened) {
+                if (justOpened) runCatching { searchFocus.requestFocus() }
+                justOpened = false
             }
             AnimatedVisibility(visible = searchOpen) {
                 TextField(
@@ -588,7 +599,7 @@ fun DetailScreen(
                             .paperClip(RoundedCornerShape(50))
                             .background(chipFill)
                             .border(1.dp, chipLine, com.aurora.music.ui.theme.paperSquare(RoundedCornerShape(50)))
-                            .selectable(selected, role = Role.Tab) { genreFilter = genre }
+                            .selectable(selected, role = Role.Tab) { genreChoice = genre }
                             .pointerHoverIcon(PointerIcon.Hand)
                             .padding(horizontal = 14.dp, vertical = 7.dp),
                     )
