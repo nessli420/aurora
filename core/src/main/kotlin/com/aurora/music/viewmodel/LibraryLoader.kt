@@ -67,6 +67,13 @@ class LibraryLoader(
                 if (library == shown) _lists.update { it.with(read, view) }
             }
         }
+        // without waiting for the list to be read again, which can come back empty only once every source has answered
+        scope.launch {
+            repository.playlistDeletions.collect { id ->
+                online = null
+                _lists.update { lists -> lists.copy(playlists = lists.playlists.filterNot { it.id == id }) }
+            }
+        }
     }
 
     // the library view to ask for, null when the backend has only one library

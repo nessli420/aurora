@@ -128,6 +128,16 @@ class LibraryLoaderTest {
         assertEquals(listOf("no route to host"), failures.map { it.message })
     }
 
+    @Test fun aDeletedPlaylistGoesWhenTheOthersCannotBeRead() = loading { loader ->
+        library.playlists += Playlist("one-other", "Other", "", "", 1)
+        loader.load()
+        advanceUntilIdle()
+        library.playlistsFail = { IOException("one server is away") }
+        assertTrue(repository.deletePlaylist("one-playlist"))
+        advanceUntilIdle()
+        assertEquals(listOf("one-other"), loader.now.playlists.map { it.id })
+    }
+
     @Test fun aFirstLoadThatFailsEndsAndNamesTheExpiredAccount() = loading { loader ->
         library.fail(IOException("no route to host"))
         library.page = { throw MediaAccountExpiredException() }

@@ -936,6 +936,8 @@ class MusicRepository(
 
     fun playlistTargets(view: String? = null): List<PlaylistTarget> = if (offline) emptyList() else viewOf(view)?.playlistTargets.orEmpty()
 
+    private val playlistDeletionEvents = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 16)
+    val playlistDeletions: kotlinx.coroutines.flow.Flow<String> = playlistDeletionEvents
     private val playlistChangeEvents = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 16)
     val playlistChanges: kotlinx.coroutines.flow.Flow<String> = playlistChangeEvents
 
@@ -1080,6 +1082,7 @@ class MusicRepository(
         val deleted = if (savedMix("playlist", id) != null) { ownPlaylists?.deletePlaylist(id); true } else source.deletePlaylist(id)
         if (deleted) {
             onPlaylistDeleted(source.session.accountKey(), id)
+            playlistDeletionEvents.tryEmit(id)
             playlistChangeEvents.tryEmit(id)
         }
         return deleted
