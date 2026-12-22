@@ -92,10 +92,14 @@ object ServerLinks {
     /** Whether [link] belongs to one of these servers and can only be opened with a login. */
     fun needsLogin(link: String): Boolean = parse(link)?.let { it.value(ACCOUNT) != null || signedName(it) != null } == true
 
+    // asked of every text in a saved queue or playlist, and those can hold tens of thousands of songs
+    private val anyLogin = Regex("[?&](?:${Kind.entries.flatMap { it.login }.joinToString("|")})=")
+
     /** [link] as it may be saved, published or exported. Covers wrapped in an address of Aurora's own are cleaned inside. */
     fun withoutLogin(link: String): String = when {
         link.startsWith("content://") -> ArtworkUrls.withoutLogin(link)
         link.startsWith(MIX_COVER_PREFIX) -> link.indexOf('|').let { if (it < 0) link else link.substring(0, it + 1) + withoutLogin(link.substring(it + 1)) }
+        !link.startsWith("http") || !anyLogin.containsMatchIn(link) -> link
         else -> parse(link)?.let { parsed -> signedName(parsed)?.let { parsed.replace(parsed.kind.login + ACCOUNT, "$ACCOUNT=${short(it)}") } } ?: link
     }
 

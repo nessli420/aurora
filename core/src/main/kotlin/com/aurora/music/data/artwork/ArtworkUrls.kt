@@ -67,7 +67,7 @@ object ArtworkUrls {
         val (start, version, encoded) = anyArtwork.matchEntire(uri)?.destructured ?: return uri
         val text = decoded(encoded) ?: return uri
         if (version == "2") return if (isWeb(text)) ServerLinks.withoutLogin(text) else uri
-        if ("getCoverArt" !in text) return uri
+        if ("getCoverArt" !in text || ServerLinks.ACCOUNT in text) return uri
         val request = runCatching { gson.fromJson(text, ArtworkRequest::class.java) }.getOrNull() ?: return uri
         val original = request.original?.let(ServerLinks::withoutLogin)
         return if (original == request.original) uri else start + encode(gson.toJson(request.copy(original = original)))
