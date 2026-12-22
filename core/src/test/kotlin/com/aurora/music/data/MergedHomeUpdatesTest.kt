@@ -141,6 +141,17 @@ class MergedHomeUpdatesTest {
         assertEquals(shown to 1, starredQueue(emptyList(), shown, shown[1]))
     }
 
+    @Test fun aFavouritesTapPlaysTheVersionThatWasTapped() {
+        val shown = listOf("single" to 200, "album" to 203, "live" to 340).map { (id, seconds) -> song(id).copy(title = "Days", artist = "Band", durationSec = seconds) }
+        // the whole list has another account's copy of each
+        val all = shown.map { it.copy(id = "better ${it.id}", durationSec = it.durationSec + 1) }
+        for (list in listOf(all, all.reversed())) for (tapped in shown) {
+            val (queue, at) = starredQueue(list, shown, tapped)
+            assertEquals("better ${tapped.id}", queue[at].id)
+        }
+        assertEquals("the row plays when the whole list lacks it", shown to 2, starredQueue(all.take(2), shown, shown[2]))
+    }
+
     @Test fun readsLeaveTheCallersThreadByDefault() = runBlocking {
         val caller = Thread.currentThread()
         var reader: Thread? = null

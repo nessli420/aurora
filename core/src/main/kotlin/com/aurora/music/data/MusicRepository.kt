@@ -57,8 +57,11 @@ fun HomeData.filledFrom(partial: HomeData) = copy(
 // a favourites tap plays the whole list from the same recording once it has landed, else the capped row
 fun starredQueue(all: List<Song>, shown: List<Song>, tapped: Song): Pair<List<Song>, Int> {
     val key = TrackMatch.key(tapped.artist, tapped.title)
-    val at = all.indexOfFirst { it.id == tapped.id }.takeIf { it >= 0 } ?: all.indexOfFirst { TrackMatch.key(it.artist, it.title) == key }
-    return if (at >= 0) all to at else shown to shown.indexOf(tapped).coerceAtLeast(0)
+    // a live version can have the same name, and is another recording
+    fun apart(song: Song) = abs(song.durationSec - tapped.durationSec)
+    val at = all.indexOfFirst { it.id == tapped.id }.takeIf { it >= 0 } ?: all.indices
+        .filter { apart(all[it]) <= TrackMatch.DURATION_TOLERANCE_SEC && TrackMatch.key(all[it].artist, all[it].title) == key }.minByOrNull { apart(all[it]) }
+    return if (at != null) all to at else shown to shown.indexOf(tapped).coerceAtLeast(0)
 }
 
 data class HomeFeedSection(val id: String, val title: String, val subtitle: String = "", val items: List<HomeFeedItem>)
