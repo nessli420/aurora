@@ -79,14 +79,18 @@ internal class PlaybackLibraryBrowser(private val context: Context, private val 
         // the tabs show at once, whatever the library is doing
         if (rootLimit == null) awaitLibrary() else withTimeoutOrNull(ROOT_WAIT_MS) { awaitLibrary() }
         ImmutableList.copyOf(orNull {
-            if (rootLimit != null) CarSections.tabs(sections(wait = false), rootLimit).map { sectionItem(it, rootLimit) }.browsePage(page, pageSize)
-            else rows(parentId, page, pageSize)
+            if (rootLimit != null) {
+                val spokenOnly = repository.spokenOnly
+                CarSections.tabs(sections(spokenOnly, wait = false), rootLimit).map { sectionItem(it, rootLimit, spokenOnly) }.browsePage(page, pageSize)
+            } else rows(parentId, page, pageSize)
         }.orEmpty())
     }
 
     private suspend fun rows(parentId: String, page: Int, pageSize: Int): List<MediaItem> {
         CarSections.moreLimit(parentId)?.let { limit ->
-            return CarSections.more(sections(wait = true), limit).map { sectionItem(it, limit) }.browsePage(page, pageSize)
+            val spokenOnly = repository.spokenOnly
+            val sections = sections(spokenOnly, wait = true)
+            return CarSections.more(sections, limit, CarSections.moreTabsFrom(parentId) ?: sections).map { sectionItem(it, limit, spokenOnly) }.browsePage(page, pageSize)
         }
         fun songs(all: List<Song>) = listed("$parentId#$page", repository.visible(all).browsePage(page, pageSize))
         return when (CarSection.of(parentId)) {
@@ -113,10 +117,10 @@ internal class PlaybackLibraryBrowser(private val context: Context, private val 
     private suspend fun tracks(kind: String, id: String) = repository.detail(kind, id)?.tracks.orEmpty()
 
     // The tabs can't wait for a server to say whether it has audiobooks, the More folder can.
-    private suspend fun sections(wait: Boolean): List<CarSection> {
+    private suspend fun sections(spokenOnly: Boolean, wait: Boolean): List<CarSection> {
         val books = repository.hasSpokenSource ||
             (if (wait) within(BOOKS_WAIT_MS) { shelves() } else shelves?.value)?.audiobooks.orEmpty().isNotEmpty()
-        return CarSections.all(repository.spokenOnly, books)
+        return CarSections.all(spokenOnly, books)
     }
 
     private suspend fun shelves(): SpokenShelves = shelvesLock.withLock {
@@ -298,7 +302,7 @@ internal class PlaybackLibraryBrowser(private val context: Context, private val 
             results.artists.map { artistItem(it.id, it.name, it.imageUrl) } + shows + listed("stations:$query", stations)
     }
 
-    private fun sectionItem(section: CarSection, limit: Int): MediaItem {
+    private fun sectionItem(section: CarSection, limit: Int, spokenOnly: Boolean): MediaItem {
         val (title, icon, type) = when (section) {
             CarSection.LIKED -> Triple(R.string.car_liked, R.drawable.ic_car_liked, MediaMetadata.MEDIA_TYPE_PLAYLIST)
             CarSection.PLAYLISTS -> Triple(R.string.text_playlists_77b69f, R.drawable.ic_car_playlists, MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS)
@@ -316,7 +320,7 @@ internal class PlaybackLibraryBrowser(private val context: Context, private val 
             CarSection.AUDIOBOOKS -> styleExtras(STYLE_GRID, STYLE_GRID)
             else -> styleExtras(STYLE_GRID, STYLE_LIST)
         }
-        return browseItem(if (section == CarSection.MORE) CarSections.moreId(limit) else section.id, appString(title), type, style, icon)
+        return browseItem(if (section == CarSection.MORE) CarSections.moreId(limit, spokenOnly) else section.id, appString(title), type, style, icon)
     }
 
     private fun browseItem(id: String, title: String, mediaType: Int, childExtras: Bundle, @DrawableRes icon: Int? = null): MediaItem =
