@@ -55,11 +55,15 @@ class RendererClient private constructor(
             addProperty("code", code.trim())
         })
         val token = response.text("token", 43)
-        if (!token.matches(Regex("[A-Za-z0-9_-]{43}"))) throw RendererException("invalid_response", "Invalid renderer response.")
+        // the id belongs to the certificate, another one would replace the saved entry of the device it is taken from
+        val id = response.text("id", 64)
+        if (!token.matches(Regex("[A-Za-z0-9_-]{43}")) || id != endpoint.fingerprint.take(32)) {
+            throw RendererException("invalid_response", "Invalid renderer response.")
+        }
         val addresses = response.getAsJsonArray("addresses")?.mapNotNull { item ->
             runCatching { EndpointAddress.parse("${item.asString}#${endpoint.fingerprint}").address }.getOrNull()
         }.orEmpty().filter { it != endpoint.address }.take(8)
-        return PairedRenderer(response.text("id", 64), response.text("name", 64), endpoint.address,
+        return PairedRenderer(id, response.text("name", 64), endpoint.address,
             endpoint.fingerprint, response.text("clientId", 64), token, addresses)
     }
 

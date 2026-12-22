@@ -1,5 +1,7 @@
 package com.aurora.music.playback.network.endpoint
 
+import com.aurora.music.playback.network.BoundedHttpServer
+import com.aurora.music.playback.network.HttpResponse
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -128,6 +130,22 @@ class ConnectEndpointTest {
             http.connectionPool.evictAll()
             http.dispatcher.executorService.shutdown()
         } finally { server.stop() }
+    }
+
+    @Test fun aDeviceCannotPairUnderTheIdOfAnotherOne() {
+        val (tls, fingerprint) = identity
+        var id = "ab".repeat(16)
+        val server = BoundedHttpServer({
+            HttpResponse(200, body = """{"version":1,"id":"$id","name":"Desk","clientId":"client","token":"${"t".repeat(43)}","addresses":[]}""".toByteArray())
+        }, serverSocketFactory = tls.serverSocketFactory)
+        try {
+            val address = EndpointAddress("https://127.0.0.1:${server.start()}", fingerprint)
+            assertEquals("invalid_response", assertThrows(RendererException::class.java) {
+                RendererClient(address).use { it.pair("Phone", "123456") }
+            }.code)
+            id = fingerprint.take(32)
+            assertEquals(id, RendererClient(address).use { it.pair("Phone", "123456") }.id)
+        } finally { server.close() }
     }
 
     @Test fun absurdNumbersFromADeviceStayInBounds() {
