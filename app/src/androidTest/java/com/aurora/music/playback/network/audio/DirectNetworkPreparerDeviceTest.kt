@@ -1,11 +1,13 @@
 package com.aurora.music.playback.network.audio
 
+import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.ByteArrayDataSource
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.HttpDataSource
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
@@ -13,6 +15,8 @@ import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
 import java.io.IOException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import java.util.UUID
 
 @OptIn(UnstableApi::class)
@@ -65,6 +69,25 @@ class DirectNetworkPreparerDeviceTest {
                 DataSource.Factory { ByteArrayDataSource(source) }, directory)
             assertEquals("audio/ogg", result.mimeType)
             assertArrayEquals(source, result.file.readBytes())
+        }
+    }
+
+    @Test fun aLostConnectionIsToldApartFromASongThatCannotBeShared() = runBlocking {
+        temporary { directory ->
+            suspend fun failure(error: IOException) = runCatching {
+                DirectNetworkPreparer.prepare(context, MediaItem.fromUri("https://private.invalid?password=secret"),
+                    DataSource.Factory { throw error }, directory)
+            }.exceptionOrNull() as NetworkRenderingException
+            fun answer(status: Int) = HttpDataSource.InvalidResponseCodeException(status, null, null, emptyMap(),
+                DataSpec(Uri.parse("https://private.invalid?password=secret")), ByteArray(0))
+            for (error in listOf(UnknownHostException("password=secret"), SocketTimeoutException("password=secret"), answer(503))) {
+                val lost = failure(error)
+                assertEquals(error.toString(), RenderingProblem.CONNECTION, lost.problem)
+                assertNull(lost.cause)
+                assertFalse(lost.toString().contains("secret"))
+            }
+            for (error in listOf(IOException("password=secret"), answer(404)))
+                assertEquals(error.toString(), RenderingProblem.SONG, failure(error).problem)
         }
     }
 

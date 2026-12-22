@@ -39,7 +39,8 @@ object DirectNetworkPreparer {
                     coroutine.ensureActive()
                     if (System.nanoTime() - started > 600_000_000_000L) throw NetworkRenderingException("Audio preparation timed out.")
                 }
-                if (!outputDirectory.isDirectory && !outputDirectory.mkdirs()) throw NetworkRenderingException("Audio storage is unavailable.")
+                if (!outputDirectory.isDirectory && !outputDirectory.mkdirs())
+                    throw NetworkRenderingException("Audio storage is unavailable.", RenderingProblem.SETUP)
                 val id = UUID.randomUUID().toString()
                 val source = File(outputDirectory, "$id.source")
                 var result: File? = null
@@ -59,8 +60,8 @@ object DirectNetworkPreparer {
                     throw cancelled
                 } catch (failure: NetworkRenderingException) {
                     throw failure
-                } catch (_: Exception) {
-                    throw NetworkRenderingException("The source format could not be shared.")
+                } catch (failure: Exception) {
+                    throw NetworkSourceCopy.failed(failure, "The source format could not be shared.")
                 } finally {
                     source.delete()
                     if (!complete) result?.delete()

@@ -28,7 +28,10 @@ import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.util.UUID
 
-class NetworkRenderingException(message: String) : Exception(message)
+/** [SONG]: only this one can't be made ready, [CONNECTION]: it may work in a moment, [SETUP]: no other song would do either. */
+enum class RenderingProblem { SONG, CONNECTION, SETUP }
+
+class NetworkRenderingException(message: String, val problem: RenderingProblem = RenderingProblem.SONG) : Exception(message)
 
 data class RenderedNetworkAudio(
     val file: File,
@@ -73,12 +76,14 @@ object ProcessedNetworkRenderer {
                     coroutine.ensureActive()
                     if (System.nanoTime() - started > 600_000_000_000L) throw NetworkRenderingException("Audio preparation timed out.")
                 }
-                if (snapshot.audio.dspMode == DspMode.SYSTEM) throw NetworkRenderingException("Use Custom DSP or Off for processed output.")
+                if (snapshot.audio.dspMode == DspMode.SYSTEM)
+                    throw NetworkRenderingException("Use Custom DSP or Off for processed output.", RenderingProblem.SETUP)
                 if (!relativeVolume.isFinite() || relativeVolume !in 0.0..1.0 || !outputGain.isFinite() || outputGain !in 0.0..1.0) {
                     throw NetworkRenderingException("Invalid network output volume.")
                 }
                 NetworkSourceCopy.validate(mediaItem)
-                if (!outputDirectory.isDirectory && !outputDirectory.mkdirs()) throw NetworkRenderingException("Audio storage is unavailable.")
+                if (!outputDirectory.isDirectory && !outputDirectory.mkdirs())
+                    throw NetworkRenderingException("Audio storage is unavailable.", RenderingProblem.SETUP)
                 val id = UUID.randomUUID().toString()
                 val source = File(outputDirectory, "$id.source")
                 val partial = File(outputDirectory, "$id.partial")
@@ -100,7 +105,7 @@ object ProcessedNetworkRenderer {
                 } catch (_: NetworkAudioSizeException) {
                     throw NetworkRenderingException("Processed audio exceeds the 512 MB limit.")
                 } catch (failure: Exception) {
-                    throw NetworkRenderingException("The track could not be decoded or processed.")
+                    throw NetworkSourceCopy.failed(failure, "The track could not be decoded or processed.")
                 } finally {
                     source.delete()
                     partial.delete()
@@ -138,7 +143,8 @@ object ProcessedNetworkRenderer {
                 if (delay !in 0..131072 || padding !in 0..131072) throw NetworkRenderingException("The track has unsupported gapless metadata.")
                 val prepared = try { ProductionSerialRack.compile(rack, rate, legacyImpulse, impulses, relativeVolume) }
                 catch (_: Exception) { throw NetworkRenderingException("The processing graph is unavailable at this sample rate.") }
-                if (prepared.convolutionUnavailableReason != null) throw NetworkRenderingException("An impulse response is unavailable.")
+                if (prepared.convolutionUnavailableReason != null)
+                    throw NetworkRenderingException("An impulse response is unavailable.", RenderingProblem.SETUP)
                 graph = prepared
                 val outputWriter = NetworkWaveWriter(destination, dither = snapshot.playback.outputRatePolicy.tpdfDither,
                     noiseShaping = snapshot.playback.outputRatePolicy.noiseShaping == true)

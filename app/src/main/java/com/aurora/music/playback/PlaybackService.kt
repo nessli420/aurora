@@ -192,7 +192,7 @@ class PlaybackService : MediaLibraryService() {
         )
         val dataSourceFactory = com.aurora.music.playback.sacd.SacdDataSource.Factory(this, container.audioCache.factory(resolvedDataSourceFactory, resolver.failover))
         networkMedia = NetworkMediaPreparer(this, dataSourceFactory, container.settingsStore.processingSettings,
-            { processing.currentImpulse }, { processing.rackImpulses }, { networkDisposed })
+            { processing.currentImpulse }, { processing.rackImpulses }, { container.networkUp }, { networkDisposed })
         val mediaSourceFactory = YoutubeMediaSourceFactory(
             KnownLengthSources(dataSourceFactory, DsdExtractorsFactory(LocalMp3ExtractorsFactory(), rawOutput = output.dsdWire != null))
                 .setLoadErrorHandlingPolicy(PatientLoadErrors { container.networkUp }), resolver,
