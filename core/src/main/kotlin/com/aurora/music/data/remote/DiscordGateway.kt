@@ -10,6 +10,7 @@ import com.google.gson.JsonPrimitive
 import com.google.gson.stream.JsonReader
 import com.google.gson.stream.JsonToken
 import java.io.StringReader
+import java.util.Base64
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -44,10 +45,13 @@ class DiscordGateway(
     @Volatile private var closedByUser = false
     private var backoffMs = MIN_BACKOFF_MS
     private var fatalToken: String? = null
+    // the one picked in discord itself, null until ready tells it
+    private var status: String? = null
 
     @Synchronized fun connect(token: String, activity: JsonObject?) {
         if (token.isBlank()) return
         disconnect()
+        if (token != this.token) status = null
         this.token = token
         presenceThrottle.offer(activity)
         if (token == fatalToken) return
@@ -100,9 +104,9 @@ class DiscordGateway(
 
     private fun presence(): JsonObject {
         val activities = JsonArray()
-        presenceThrottle.latest?.let { activities.add(it) }
+        if (status != null && status != "invisible") presenceThrottle.latest?.let { activities.add(it) }
         return JsonObject().apply {
-            addProperty("status", "online")
+            addProperty("status", status ?: "unknown")
             addProperty("since", 0)
             add("activities", activities)
             addProperty("afk", false)
@@ -172,7 +176,7 @@ class DiscordGateway(
     private inner class Listener(private val epoch: Long) : WebSocketListener() {
         override fun onMessage(webSocket: WebSocket, text: String) {
             // only the sequence matters for ordinary dispatches so skip building their tree
-            if (text.contains("\"op\":0") && !text.contains("READY")) {
+            if (text.contains("\"op\":0") && !text.contains("READY") && !text.contains(SETTINGS_UPDATE)) {
                 val s = dispatchSequence(text) ?: return
                 synchronized(this@DiscordGateway) { if (epoch == generation && !closedByUser) seq = s }
                 return
@@ -191,8 +195,13 @@ class DiscordGateway(
                     identify()
                     AppLog.d(TAG, "HELLO interval=$interval, identifying")
                 }
-                0 -> if (json.text("t") == "READY") {
-                    val user = json.getAsJsonObject("d").get("user")?.takeIf { it.isJsonObject }?.asJsonObject
+                0 -> if (json.text("t") == SETTINGS_UPDATE) {
+                    val picked = json.child("d")?.child("settings")?.text("proto")?.let(::pickedStatus) ?: return
+                    status = picked
+                    if (ready) schedulePresence()
+                } else if (json.text("t") == "READY") {
+                    status = json.getAsJsonObject("d").text("user_settings_proto")?.let(::pickedStatus) ?: "online"
+                    val user = json.getAsJsonObject("d").child("user")
                     val name = user?.text("global_name").orEmpty().ifBlank { user?.text("username").orEmpty() }
                     AppLog.d(TAG, "READY as $name")
                     onUsername(name)
@@ -228,6 +237,7 @@ class DiscordGateway(
 
     private companion object {
         const val TAG = "DiscordRpc"
+        const val SETTINGS_UPDATE = "USER_SETTINGS_PROTO_UPDATE"
         const val MIN_BACKOFF_MS = 5_000L
         const val MAX_BACKOFF_MS = 300_000L
         val FATAL_CLOSE_CODES = setOf(4004, 4010, 4011, 4012, 4013, 4014)
@@ -244,6 +254,45 @@ private fun dispatchSequence(text: String): Int? = runCatching {
         null
     }
 }.getOrNull()
+
+/** The status in the account's settings, a base64 protobuf: field 11 holds the status settings, their field 1 a wrapped string. */
+private fun pickedStatus(settings: String): String? = runCatching {
+    var bytes = Base64.getDecoder().decode(settings)
+    for (field in listOf(11, 1, 1)) bytes = protoField(bytes, field) ?: return null
+    bytes.toString(Charsets.UTF_8).takeIf { it in setOf("online", "idle", "dnd", "invisible") }
+}.getOrNull()
+
+private fun protoField(message: ByteArray, field: Int): ByteArray? {
+    var at = 0
+    var found: ByteArray? = null
+    fun varint(): Long {
+        var value = 0L
+        for (shift in 0..63 step 7) {
+            val byte = message[at++].toInt()
+            value = value or ((byte and 127).toLong() shl shift)
+            if (byte >= 0) return value
+        }
+        error("endless number")
+    }
+    while (at < message.size) {
+        val key = varint()
+        when ((key and 7).toInt()) {
+            0 -> varint()
+            1 -> at += 8
+            2 -> {
+                val size = varint()
+                require(size in 0..message.size - at)
+                if (key ushr 3 == field.toLong()) found = message.copyOfRange(at, at + size.toInt())
+                at += size.toInt()
+            }
+            5 -> at += 4
+            else -> error("unknown wire type")
+        }
+    }
+    return found
+}
+
+private fun JsonObject.child(key: String): JsonObject? = get(key)?.takeIf { it.isJsonObject }?.asJsonObject
 
 private fun JsonObject.number(key: String): Number? = get(key)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asNumber
 
