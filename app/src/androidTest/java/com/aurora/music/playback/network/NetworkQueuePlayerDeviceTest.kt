@@ -8,6 +8,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.test.platform.app.InstrumentationRegistry
 import com.aurora.music.R
+import com.aurora.music.playback.network.endpoint.RendererException
 import kotlinx.coroutines.*
 import org.junit.Assert.*
 import org.junit.Test
@@ -607,6 +608,11 @@ class NetworkQueuePlayerDeviceTest {
                 }
                 assertEquals(0, receiver.index)
                 assertEquals(0, server.stats.activeGrants)
+                onMain {
+                    receiver.loadAction = { throw RendererException("renderer_unreachable", "Out of reach.") }
+                    player.setMediaItems(listOf(item("last")))
+                }
+                awaitMain("said why it gave up") { player.playerError?.message == "Out of reach." }
             } finally { player.shutdown(); onMain { player.release() } }
         }
     }
