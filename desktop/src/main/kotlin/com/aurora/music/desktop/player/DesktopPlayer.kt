@@ -964,25 +964,33 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
 
     override fun playAll(songs: List<Song>, startIndex: Int, collection: PlaybackCollectionIdentity?) = playAll(songs, startIndex, collection, null)
 
-    internal fun playFromConnect(songs: List<Song>, startIndex: Int) = playAll(songs, startIndex, null, null, offerUndo = false)
+    internal fun playFromConnect(songs: List<Song>, startIndex: Int, positionMs: Long = 0, play: Boolean = true) =
+        playAll(songs, startIndex, null, null, offerUndo = false, positionMs = positionMs, play = play)
 
-    private fun playAll(songs: List<Song>, startIndex: Int, collection: PlaybackCollectionIdentity?, origin: String?, offerUndo: Boolean = true, resumeWholeItem: Boolean = false) {
+    private fun playAll(songs: List<Song>, startIndex: Int, collection: PlaybackCollectionIdentity?, origin: String?, offerUndo: Boolean = true,
+        resumeWholeItem: Boolean = false, positionMs: Long = 0, play: Boolean = true) {
         val picked = songs.getOrNull(startIndex)
         // a lone song is an explicit pick and plays even when hidden
         val kept = if (songs.size > 1) deps.repository.visible(songs) else songs
-        if (kept.size != songs.size) return playAll(kept, kept.indexOfFirst { it === picked }.coerceAtLeast(0), collection, origin, offerUndo, resumeWholeItem)
+        if (kept.size != songs.size) {
+            val at = kept.indexOfFirst { it === picked }
+            return playAll(kept, at.coerceAtLeast(0), collection, origin, offerUndo, resumeWholeItem, if (at < 0) 0 else positionMs, play)
+        }
         if (songs.isEmpty()) return
         if (offerUndo) rememberReplacedQueue() else undo.clear()
         smartShuffle = false
         pendingShuffleOrder = null
         playingAccountKey = deps.accountKey()
         val contextual = songs.map { it.copy(playbackCollection = collection) }
-        val start = SpokenPlayback.queueStart(contextual, startIndex.coerceIn(0, songs.lastIndex), resumeWholeItem, deps.resumePoints, playbackPrefs)
+        val first = startIndex.coerceIn(0, songs.lastIndex)
+        val start = if (positionMs > 0 && !contextual[first].isRadio()) SpokenPlayback.QueueStart(first, positionMs)
+            else SpokenPlayback.queueStart(contextual, first, resumeWholeItem, deps.resumePoints, playbackPrefs)
         val idx = start.index
-        replaceQueue(contextual, idx, start.positionMs, origin = origin)
+        replaceQueue(contextual, idx, start.positionMs, play, origin)
         // fresh context plays in order make sure shuffle is off
         setDeliveredShuffle(null)
-        _state.update { it.copy(queue = contextual, currentIndex = idx, current = contextual[idx], positionSec = start.positionMs / 1000f, isPlaying = true, shuffle = false, smartShuffle = false, smartPicks = emptySet(), origin = origin) }
+        _state.update { it.copy(queue = contextual, currentIndex = idx, current = contextual[idx], positionSec = start.positionMs / 1000f, timelineDurationSec = 0, isLive = false,
+            isPlaying = play, shuffle = false, smartShuffle = false, smartPicks = emptySet(), origin = origin) }
     }
 
     override fun play(song: Song) = playAll(listOf(song), 0)
@@ -1171,7 +1179,8 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         replaceQueue(shuffled, 0, origin = origin)
         // pass the original order so disabling shuffle restores it
         setDeliveredShuffle(songs.map { it.id })
-        _state.update { it.copy(queue = shuffled, currentIndex = 0, current = shuffled[0], positionSec = 0f, isPlaying = true, shuffle = true, smartShuffle = smart, smartPicks = emptySet(), origin = origin) }
+        _state.update { it.copy(queue = shuffled, currentIndex = 0, current = shuffled[0], positionSec = 0f, timelineDurationSec = 0, isLive = false,
+            isPlaying = true, shuffle = true, smartShuffle = smart, smartPicks = emptySet(), origin = origin) }
     }
 
     private fun setDeliveredShuffle(order: List<String>?) {

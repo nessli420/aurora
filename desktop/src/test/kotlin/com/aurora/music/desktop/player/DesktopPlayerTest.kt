@@ -168,6 +168,39 @@ class DesktopPlayerTest {
         assertNull(player.queueUndo.value)
     }
 
+    @Test fun aQueueFromAnotherDeviceStartsAtItsPlaceWhateverPlayedBefore() {
+        val engine = FakeEngine()
+        val player = player(engine)
+        val handed = listOf(song("intro"), song("long").copy(durationSec = 400))
+        on { player.play(song("old")) }
+        settle()
+        assertEquals(200, on { player.state.value.durationSec })
+        on { player.playFromConnect(handed, 1, 100_000) }
+        assertEquals("long", engine.state.value.current?.song?.id)
+        assertEquals(100_000L, engine.state.value.positionMs)
+        assertTrue(engine.state.value.playWhenReady)
+        // what was paused over there stays paused, and a radio station has no place to go on from
+        on { player.playFromConnect(handed, 1, 250_000, play = false) }
+        assertFalse(on { player.state.value.isPlaying })
+        settle()
+        assertEquals(250_000L, engine.state.value.positionMs)
+        assertFalse(engine.state.value.playWhenReady)
+        on { player.playFromConnect(listOf(song("radio:one").copy(durationSec = 0)), 0, 900_000) }
+        assertEquals(0L, engine.state.value.positionMs)
+    }
+
+    @Test fun seekingRightAfterPickingASongUsesItsOwnLength() {
+        val engine = FakeEngine()
+        val player = player(engine)
+        on { player.play(song("old")) }
+        settle()
+        on { player.play(song("long").copy(durationSec = 400)); player.seekTo(0.5f) }
+        assertEquals(200_000L, engine.state.value.positionMs)
+        settle()
+        on { player.shufflePlay(listOf(song("longer").copy(durationSec = 600))); player.seekTo(0.5f) }
+        assertEquals(300_000L, engine.state.value.positionMs)
+    }
+
     @Test fun explicitCollectionModesKeepThePickedRowAndResetThePreviousMode() {
         val engine = FakeEngine()
         val player = player(engine)
