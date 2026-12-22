@@ -291,6 +291,20 @@ class DesktopPlayerQueueFillTest {
         await("the library in order") { fake.state.value.entries.map { it.song.id } == expected }
     }
 
+    @Test fun anUndoStillPutsTheSongBackOnceTheLibraryIsMixedIn() {
+        val rest = CompletableDeferred<List<Song>>()
+        on { player.playSongs(SongQueue(List(100) { song("s$it") }) { rest.await() }) }
+        on { player.toggleShuffle() }
+        val (before, hidden) = queued().slice(50..51)
+        val undo = on { player.dropFromQueue { it.id == hidden } }
+        rest.complete(List(400) { song("s$it") })
+        assertFalse(hidden in awaitQueue(399))
+        on { undo() }
+        val all = awaitQueue(400)
+        assertEquals(List(400) { "s$it" }.toSet(), all.toSet())
+        assertEquals(hidden, all[all.indexOf(before) + 1])
+    }
+
     @Test fun anUndoAfterTheLibraryArrivedKeepsItsOrder() {
         val rest = CompletableDeferred<List<Song>>()
         on { player.playSongs(SongQueue(List(100) { song("s$it") }) { rest.await() }, shuffle = true) }

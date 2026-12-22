@@ -223,6 +223,22 @@ class QueueReplacementDeviceTest {
         awaitQueue(controller, ids)
     }
 
+    @Test fun hidingMostOfTheFirstSongsKeepsTheLibraryComing() = withQueue(songCount = 300) { vm, controller, songs ->
+        val ids = songs.map { it.id }
+        val library = CompletableDeferred<List<Song>>()
+        fixture.main { vm.playSongs(SongQueue(songs.take(10)) { library.await() }, picked = songs[0]); controller.pause() }
+        awaitQueue(controller, ids.take(10))
+        val hidden = ids.subList(2, 10).toSet()
+        val undo = fixture.main { vm.dropFromQueue { it.id in hidden } }
+        awaitQueue(controller, ids.take(2))
+        library.complete(songs)
+        awaitQueue(controller, ids.take(2) + ids.drop(10))
+        fixture.main { undo() }
+        awaitQueue(controller, ids)
+        // they are songs of the list again, not some that were put in
+        fixture.main { assertEquals(1, (0 until controller.mediaItemCount).map { controller.getMediaItemAt(it).queueToken() }.distinct().size) }
+    }
+
     @Test fun aSongPickedToPlayNextStaysNextWhenTheLibraryArrivesAfterAShuffle() = withQueue(songCount = 300) { vm, controller, songs ->
         val ids = songs.map { it.id }
         val library = CompletableDeferred<List<Song>>()

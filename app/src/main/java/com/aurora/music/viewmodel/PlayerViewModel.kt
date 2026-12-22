@@ -227,6 +227,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     private val undo = QueueUndo()
     val queueUndo = undo.token
     private var deliveredSongs: List<Song> = emptyList()
+    // how many of those hiding a song took out again
+    private var hiddenFromList = 0
     private var pendingShuffle: Pair<String, List<String>?>? = null
     // held while the queue still carries the token it was delivered with, so a queue set elsewhere drops it
     private var origin: String? = null
@@ -1208,7 +1210,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         if (controller !== c) return false
         val args = Bundle().apply {
             putString("token", token)
-            putInt("count", expectedCount)
+            putInt("count", (expectedCount - hiddenFromList).coerceAtLeast(1))
             putBoolean("prepend", prepend)
             putBoolean("ordered", ordered)
             putBoolean("more", more)
@@ -1248,6 +1250,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         val c = controller ?: return QueueDelivery(emptyList(), 0)
         queueToken = token
         deliveredSongs = songs
+        hiddenFromList = 0
         this.origin = origin
         originToken = token
         originTimeline = null
@@ -1589,14 +1592,17 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             val position = c.currentPosition.coerceAtLeast(0)
             val play = c.playWhenReady
             val account = playingAccountKey
+            val token = queueToken
+            val listed = dropped.indices.filter { token != null && it < c.mediaItemCount && c.getMediaItemAt(it).queueToken() == token }
             dropped.indices.asReversed().forEach(::removeFromQueue)
-            restore = { if (account == playingAccountKey) putBack(dropped, before, position, play) }
+            hiddenFromList += listed.size
+            restore = { if (account == playingAccountKey && token == queueToken) putBack(dropped, listed, before, position, play) }
         }
         if (!afterRestoreFill { drop() }) drop()
-        return { restore() }
+        return { restore().also { restore = {} } }
     }
 
-    private fun putBack(dropped: DroppedSongs, before: SavedQueue, positionMs: Long, play: Boolean) {
+    private fun putBack(dropped: DroppedSongs, listed: List<Int>, before: SavedQueue, positionMs: Long, play: Boolean) {
         val c = controller ?: return
         val missing = dropped.missingFrom(List(c.mediaItemCount) { c.getMediaItemAt(it).mediaId }).ifEmpty { return }
         if (c.mediaItemCount == 0) {
@@ -1605,8 +1611,14 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         songById = songById + missing.flatMap { it.second }.associateBy { it.id }
+        // those of the list are that again, the others were picked by hand
+        val token = queueToken.orEmpty()
+        val ofList = listed.mapTo(HashSet()) { dropped.queue[it].id }
+        hiddenFromList -= listed.size
         missing.forEach { (index, songs) ->
-            songs.chunked(QUEUE_BATCH).forEachIndexed { batch, part -> c.addMediaItems(index + batch * QUEUE_BATCH, part.map { toMediaItem(it) }) }
+            songs.chunked(QUEUE_BATCH).forEachIndexed { batch, part ->
+                c.addMediaItems(index + batch * QUEUE_BATCH, part.map { if (it.id in ofList) queueItem(it, token) else toMediaItem(it) })
+            }
         }
         syncFromController()
     }

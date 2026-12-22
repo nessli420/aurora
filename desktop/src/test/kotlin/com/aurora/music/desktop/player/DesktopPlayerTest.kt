@@ -592,11 +592,11 @@ class DesktopPlayerTest {
             settle()
             val undo = on { player.dropFromQueue { blocked == null || it.id == blocked } }
             settle()
-            on { player.playAll(listOf(song("x"), song("y")), 0) }
+            on { player.playAll(listOf(song("s0"), song("x"), song("s2")), 0) }
             on { undo() }
             settle()
             on { undo() }
-            assertEquals(listOf("x", "y"), engine.ids())
+            assertEquals(listOf("s0", "x", "s2"), engine.ids())
         }
     }
 

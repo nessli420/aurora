@@ -25,6 +25,13 @@ class DroppedSongsTest {
     @Test fun songsThatJoinedBehindStayThere() =
         assertEquals("abcxy", DroppedSongs(queue("abc")) { it.id == "b" }.undone("acxy"))
 
+    @Test fun theyGoBackBehindTheSongTheyFollowedWhateverJoinedInBetween() {
+        val dropped = DroppedSongs(queue("abcde")) { it.id in "ade" }
+        assertEquals("abxycdez", dropped.undone("bxycz"))
+        assertEquals("a b that joined in front is the first b", "abxbcde", dropped.undone("bxbc"))
+        assertEquals("another order is another queue", "cb", dropped.undone("cb"))
+    }
+
     @Test fun anotherQueueIsLeftAlone() {
         assertEquals("xyz", DroppedSongs(queue("abc")) { it.id == "b" }.undone("xyz"))
         assertEquals("a", DroppedSongs(queue("abc")) { it.id == "b" }.undone("a"))

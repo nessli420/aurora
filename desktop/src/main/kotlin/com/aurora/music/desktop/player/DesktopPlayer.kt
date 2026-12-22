@@ -1345,11 +1345,20 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         val account = playingAccountKey
         val loading = libraryOrder == null
         dropped.indices.asReversed().forEach(::removeFromQueue)
-        return { if (account == playingAccountKey && retiredEntries == null) putBack(dropped, before, libraryOrder.takeIf { loading } ?: before.shuffleRestoreIds) }
+        var undone = false
+        return {
+            if (!undone && account == playingAccountKey && retiredEntries == null) {
+                undone = true
+                putBack(dropped, before, libraryOrder.takeIf { loading } ?: before.shuffleRestoreIds)
+            }
+        }
     }
 
     private fun putBack(dropped: DroppedSongs, before: EngineState, order: List<String>?) {
         val state = engine.state.value
+        val then = before.entries.mapTo(HashSet()) { it.uid }
+        // another queue plays by now, even if it has the same songs
+        if (state.entries.isNotEmpty() && state.entries.none { it.uid in then }) return
         val now = state.entries.map { it.song.id }
         val missing = dropped.missingFrom(now).ifEmpty { return }
         // with nothing left playing, the queue goes on from where it was
