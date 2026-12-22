@@ -49,12 +49,16 @@ object DjKeywords {
     private val songsCount = Regex("""\b(\d{1,3}) (?:songs?|tracks?|tunes?)\b""")
     private val hoursCount = Regex("""\b(\d{1,2}(?:[.,]\d{1,2})?)[\s-]*(?:hours?|hrs?|h)\b""")
     private val minutesCount = Regex("""\b(\d{1,3}) ?(?:minutes?|mins?)\b""")
-    private val like = Regex("""\b(?:like|similar to|sounds like|in the style of|by) ([a-z0-9][a-z0-9 ']{1,40})""")
-    private val negators = setOf("no", "without", "not", "except", "skip", "avoid", "less", "minus")
+    private val like = Regex("""\b(?:like|similar to|sounds like|in the style of|by) ([\p{L}\p{N}][\p{L}\p{N} ']{1,40})""")
+    private val negators = setOf("no", "without", "not", "except", "skip", "avoid", "less", "minus", "don't", "dont", "never", "nothing")
+    // what may stand between "don't" and the thing that isn't wanted
+    private val afterNegator = setOf("any", "too", "so", "much", "many", "more", "play", "want", "like", "by", "of", "the", "a", "an", "to", "me", "really", "very", "all", "that", "add", "give")
     private val clause = Regex(" (?:but|with|without|no|for|except|from|in|at|that|to|please) ")
     private val stop = setOf("a", "an", "the", "some", "me", "my", "for", "to", "and", "with", "of", "in", "on", "music", "songs", "song", "tracks",
         "playlist", "mix", "set", "please", "play", "give", "make", "something", "that", "is", "at", "end", "start", "more", "less", "i", "want", "it",
-        "put", "listen", "hear", "lets", "let's", "can", "you", "could", "dj", "us", "this")
+        "put", "listen", "hear", "lets", "let's", "can", "you", "could", "dj", "us", "this", "like", "similar", "one", "ones", "stuff", "sounds", "by", "but", "or",
+        "energy", "tempo", "bpm", "vocals", "want", "wanna", "need", "love", "kind", "sort", "type", "all", "any", "only", "just", "now", "instead", "switch", "change", "maybe",
+        "hour", "hours", "minute", "minutes", "min", "mins", "half", "long", "good", "best", "nice", "great", "from", "sound", "sounding", "style", "vibe", "vibes", "really", "very", "too")
 
     private val separators = Regex("[^\\p{L}\\p{N}']+")
 
@@ -62,13 +66,69 @@ object DjKeywords {
 
     private fun has(text: String, term: String) = term.isNotEmpty() && " $text ".contains(" $term ")
 
+    /** The genres that usually carry these moods. */
+    internal fun moodGenres(words: List<String>): List<String> =
+        moods.filter { (keys, _) -> words.any { word -> keys.any { has(norm(word), it) } } }.flatMap { it.second.genres }.distinct()
+
+    // a name that is also an everyday word of a request is only an artist after "by" or "like"
+    private val everyday = moods.flatMap { it.first }.toSet() + genres + setOf("faster", "harder", "livelier", "calmer", "slower", "softer", "quieter", "build", "builds",
+        "building", "crescendo", "rising", "instrumental", "singing", "liked", "familiar", "classics", "discover", "fresh", "unknown", "slow", "fast", "uptempo", "midtempo",
+        "favorite", "favorites", "favourite", "favourites")
+
+    private fun String.without(phrase: String) = " $this ".replace(" $phrase ", " ").trim()
+
     fun parse(request: String, vocabulary: DjVocabulary = DjVocabulary(), base: DjIntent? = null): DjParse {
-        val text = norm(request).replace("lofi", "lo fi").replace("rnb", "r and b")
+        val text = norm(request).replace("lofi", "lo fi").replace("rnb", "r and b").replace("work out", "workout").replace("working out", "workout")
+            .replace("anything but", "without").replace("everything but", "without")
         val found = HashSet<String>()
         var intent = base ?: DjIntent(title = title(request))
         val start = base?.energyEnd ?: 5
 
-        val mood = moods.mapNotNull { (keys, m) -> keys.firstOrNull { has(text, it) }?.let { it to m } }
+        // names come first and leave the text, or Daft Punk asks for punk and Sleep Token for something to sleep to
+        val compared = like.findAll(text).flatMap { " ${it.groupValues[1]} ".split(clause).first().split(" and ", " or ").asSequence() }
+            .map { part -> part.split(' ').filter { w -> w.isNotEmpty() && w !in stop }.take(3).joinToString(" ") }.filter { it.isNotBlank() }.distinct().toList()
+        val meant = compared.mapNotNull { term -> vocabulary.artists.firstOrNull { norm(it) == term } }
+        val artistNames = (meant + vocabulary.artists.filterIndexed { i, artist ->
+            val name = norm(artist)
+            name.length >= 4 && name !in everyday && name !in stop && (i < BEST_KNOWN || ' ' in name) && has(text, name)
+        }).distinctBy(::norm)
+        val likeTerms = compared.filter { term -> meant.none { norm(it) == term } && match(term, vocabulary) == null }
+        var rest = (artistNames.map(::norm) + likeTerms).sortedByDescending { it.length }.fold(text) { left, name -> left.without(name) }
+
+        // what isn't wanted leaves it too
+        val avoided = ArrayList<String>()
+        fun ruleOut(from: String, names: Boolean): String {
+            val tokens = from.split(' ')
+            val gone = HashSet<Int>()
+            var i = 0
+            while (i < tokens.size) {
+                if (tokens[i] !in negators) { i++; continue }
+                var at = i + 1
+                while (true) {
+                    while (at < tokens.size && tokens[at] in afterNegator) at++
+                    val phrase = tokens.drop(at).take(4)
+                    val unwanted = match(phrase.joinToString(" "), vocabulary)?.takeIf { it != "vocals" }
+                    val size = if (unwanted != null) norm(unwanted).split(' ').size
+                        else (4 downTo 1).firstOrNull { n -> phrase.size >= n && phrase.take(n).joinToString(" ").let { w -> w in moodWords || w in TEMPO_WORDS } } ?: break
+                    if (unwanted != null && !names) avoided += unwanted
+                    if (unwanted != null && names && vocabulary.artists.any { it == unwanted }) avoided += unwanted
+                    gone += at until at + size
+                    at += size
+                    if (tokens.getOrNull(at) != "or" && tokens.getOrNull(at) != "nor") break
+                    at++
+                }
+                i = maxOf(at, i + 1)
+            }
+            return tokens.filterIndexed { n, _ -> n !in gone }.joinToString(" ")
+        }
+        ruleOut(text, names = true)
+        rest = ruleOut(rest, names = false)
+        val unwanted = avoided.distinctBy(::norm)
+
+        val used = HashSet<String>()
+        fun asks(vararg phrases: String): Boolean = phrases.filter { has(rest, it) }.also { used += it }.isNotEmpty()
+
+        val mood = moods.mapNotNull { (keys, m) -> keys.firstOrNull { has(rest, it) }?.let { it to m } }
         if (mood.isNotEmpty()) {
             found += "moods"
             val energy = mood.map { it.second.energy }.average().toInt()
@@ -81,42 +141,42 @@ object DjKeywords {
         }
         val level = if (mood.isNotEmpty()) intent.energyEnd else start
         when {
-            listOf("more upbeat", "more energy", "faster", "pick it up", "turn it up", "more intense", "harder", "livelier").any { has(text, it) } -> {
+            asks("more upbeat", "more energy", "faster", "pick it up", "turn it up", "more intense", "harder", "livelier") -> {
                 found += "energy"; val e = (start + 2).coerceAtMost(10); intent = intent.copy(energyStart = e, energyEnd = e, tempo = if (e >= 7) DjTempo.FAST else intent.tempo)
             }
-            listOf("calmer", "slower", "tone it down", "less energy", "more chill", "softer", "quieter", "more relaxed").any { has(text, it) } -> {
+            asks("calmer", "slower", "tone it down", "less energy", "more chill", "softer", "quieter", "more relaxed") -> {
                 found += "energy"; val e = (start - 2).coerceAtLeast(0); intent = intent.copy(energyStart = e, energyEnd = e, tempo = if (e <= 3) DjTempo.SLOW else intent.tempo)
             }
         }
-        if (listOf("build", "build up", "builds", "building", "ramp up", "crescendo", "end high", "end strong", "warm up", "rising", "get more intense").any { has(text, it) }) {
+        if (asks("build", "build up", "builds", "building", "ramp up", "crescendo", "end high", "end strong", "warm up", "rising", "get more intense")) {
             found += "energy"; intent = intent.copy(energyStart = (level - 3).coerceAtLeast(1), energyEnd = (level + 3).coerceAtMost(10))
-        } else if (listOf("wind down", "cool down", "come down", "end calm", "fade out", "winding down", "slow down at the end").any { has(text, it) }) {
+        } else if (asks("wind down", "cool down", "come down", "end calm", "fade out", "winding down", "slow down at the end")) {
             found += "energy"; intent = intent.copy(energyStart = (level + 2).coerceAtMost(10), energyEnd = (level - 3).coerceAtLeast(0))
         }
 
-        val decades = (shortDecade.findAll(text).map { 1900 + it.groupValues[1].toInt() * 10 } +
-            longDecade.findAll(text).map { 2000 + it.groupValues[1].toInt() * 10 } +
-            words.filterKeys { has(text, it) }.values).distinct().toList()
+        val decades = (shortDecade.findAll(rest).map { 1900 + it.groupValues[1].toInt() * 10 } +
+            longDecade.findAll(rest).map { 2000 + it.groupValues[1].toInt() * 10 } +
+            words.filterKeys { has(rest, it) }.values).distinct().toList()
         if (decades.isNotEmpty()) { found += "decades"; intent = intent.copy(decades = decades) }
 
         when {
-            listOf("no vocals", "without vocals", "instrumental", "no singing", "no lyrics", "vocal free", "no voice", "no words").any { has(text, it) } &&
-                !listOf("mostly instrumental", "some vocals").any { has(text, it) } -> { found += "vocals"; intent = intent.copy(vocals = DjVocals.NONE) }
-            listOf("less vocals", "fewer vocals", "mostly instrumental", "light vocals", "few vocals").any { has(text, it) } -> { found += "vocals"; intent = intent.copy(vocals = DjVocals.LESS) }
-            listOf("with vocals", "vocals ok", "singing", "sing along", "singalong").any { has(text, it) } -> { found += "vocals"; intent = intent.copy(vocals = DjVocals.ANY) }
+            asks("no vocals", "without vocals", "instrumental", "no singing", "no lyrics", "vocal free", "no voice", "no words") &&
+                !asks("mostly instrumental", "some vocals") -> { found += "vocals"; intent = intent.copy(vocals = DjVocals.NONE) }
+            asks("less vocals", "fewer vocals", "mostly instrumental", "light vocals", "few vocals") -> { found += "vocals"; intent = intent.copy(vocals = DjVocals.LESS) }
+            asks("with vocals", "vocals ok", "singing", "sing along", "singalong") -> { found += "vocals"; intent = intent.copy(vocals = DjVocals.ANY) }
         }
 
         when {
-            listOf("favorites", "favourites", "favorite", "favourite", "liked", "most played", "my top", "familiar", "classics", "i love", "my best").any { has(text, it) } ->
+            asks("favorites", "favourites", "favorite", "favourite", "liked", "most played", "my top", "familiar", "classics", "i love", "my best") ->
                 { found += "familiar"; intent = intent.copy(familiarity = DjFamiliarity.FAVOURITES) }
-            listOf("new to me", "discover", "something new", "fresh", "haven't heard", "havent heard", "never heard", "unknown", "deep cuts", "never played", "new music").any { has(text, it) } ->
+            asks("new to me", "discover", "something new", "fresh", "i haven't heard", "haven't heard", "i havent heard", "havent heard", "never heard", "unknown", "deep cuts", "never played", "new music") ->
                 { found += "familiar"; intent = intent.copy(familiarity = DjFamiliarity.DISCOVER) }
         }
 
         when {
-            listOf("slow", "slower tempo", "low bpm").any { has(text, it) } -> { found += "tempo"; intent = intent.copy(tempo = DjTempo.SLOW) }
-            listOf("fast", "uptempo", "up tempo", "high bpm", "faster").any { has(text, it) } -> { found += "tempo"; intent = intent.copy(tempo = DjTempo.FAST) }
-            listOf("mid tempo", "midtempo", "medium tempo").any { has(text, it) } -> { found += "tempo"; intent = intent.copy(tempo = DjTempo.MID) }
+            asks("slow", "slower tempo", "low bpm") -> { found += "tempo"; intent = intent.copy(tempo = DjTempo.SLOW) }
+            asks("fast", "uptempo", "up tempo", "high bpm", "faster") -> { found += "tempo"; intent = intent.copy(tempo = DjTempo.FAST) }
+            asks("mid tempo", "midtempo", "medium tempo") -> { found += "tempo"; intent = intent.copy(tempo = DjTempo.MID) }
         }
 
         val count = songsCount.find(text)?.groupValues?.get(1)?.toIntOrNull()
@@ -126,22 +186,13 @@ object DjKeywords {
             ?: when { has(text, "half an hour") -> 8; has(text, "an hour") || has(text, "one hour") -> 15; else -> null }
         if (count != null) { found += "count"; intent = intent.copy(count = count.coerceIn(5, DjIntent.MAX_COUNT)) }
 
-        val tokens = text.split(' ')
-        val avoided = tokens.indices.filter { tokens[it] in negators }.mapNotNull { i ->
-            match(tokens.drop(if (tokens.getOrNull(i + 1) == "more") i + 2 else i + 1).take(4).joinToString(" "), vocabulary)
-        }.filter { it != "vocals" }.distinctBy(::norm)
-        val genreHits = (vocabulary.genres.filter { has(text, norm(it)) } + genres.filter { has(text, it) })
-            .distinctBy(::norm).filter { g -> avoided.none { norm(it) == norm(g) } }
-        val artistHits = vocabulary.artists.filter { norm(it).length >= 4 && has(text, norm(it)) }.filter { a -> avoided.none { norm(it) == norm(a) } }
-        val likeTerms = like.findAll(text).flatMap { " ${it.groupValues[1]} ".split(clause).first().split(" and ", " or ").asSequence() }
-            .map { part -> part.split(' ').filter { w -> w.isNotEmpty() && w !in stop }.take(3).joinToString(" ") }
-            .filter { it.isNotBlank() && match(it, vocabulary) == null }.distinct().toList()
+        fun ruledOut(value: String) = unwanted.any { norm(it) == norm(value) }
+        val genreHits = (vocabulary.genres.filter { has(rest, norm(it)) } + genres.filter { has(rest, it) }).distinctBy(::norm).filterNot(::ruledOut)
+        val artistHits = artistNames.filterNot(::ruledOut)
 
-        if (avoided.isNotEmpty()) {
+        if (unwanted.isNotEmpty()) {
             found += "avoid"
-            intent = intent.copy(avoid = (intent.avoid + avoided).distinctBy(::norm),
-                genres = intent.genres.filter { g -> avoided.none { norm(it) == norm(g) } },
-                artists = intent.artists.filter { a -> avoided.none { norm(it) == norm(a) } })
+            intent = intent.copy(avoid = (intent.avoid + unwanted).distinctBy(::norm), genres = intent.genres.filterNot(::ruledOut), artists = intent.artists.filterNot(::ruledOut))
         }
         // mood genres stay a hint scored at pick time, genres here are only the ones the request names
         if (genreHits.isNotEmpty()) {
@@ -152,13 +203,25 @@ object DjKeywords {
         }
         if (artistHits.isNotEmpty()) { found += "artists"; intent = intent.copy(artists = (artistHits + intent.artists).distinctBy(::norm).take(6)) }
         if (likeTerms.isNotEmpty()) { found += "search"; intent = intent.copy(search = (likeTerms + intent.search).distinct().take(4)) }
-        if ((base == null || found.isEmpty()) && genreHits.isEmpty() && artistHits.isEmpty() && likeTerms.isEmpty()) {
-            val free = if (mood.isNotEmpty()) mood.flatMap { it.first.split(' ') }.distinct().joinToString(" ")
-                else text.split(' ').filter { it !in stop && it.length > 1 && it.toIntOrNull() == null }.take(5).joinToString(" ")
-            if (free.isNotBlank()) intent = (if (base == null) intent else DjIntent(title = title(request))).copy(search = listOf(free))
+
+        // words no rule knows are looked for, together with the genre or mood beside them: "christian rock", "happy birthday"
+        val left = used.sortedByDescending { it.length }.fold(rest) { t, phrase -> t.without(phrase) }.split(' ')
+            .filter { it !in stop && it !in negators && it.length > 1 && it.toIntOrNull() == null && it !in words && !decadeWord.matches(it) }
+        val known = (genreHits.map(::norm) + mood.map { it.first }).flatMap { it.split(' ') }.toSet()
+        if ((base == null || found.isEmpty()) && artistHits.isEmpty() && likeTerms.isEmpty()) {
+            val moodWords = mood.flatMap { it.first.split(' ') }.distinct().joinToString(" ")
+            val free = listOf(left.take(5).joinToString(" ").takeIf { left.any { word -> word !in known } }.orEmpty(), moodWords.takeIf { genreHits.isEmpty() }.orEmpty())
+                .filter { it.isNotBlank() }.distinct()
+            if (free.isNotEmpty()) intent = (if (base == null) intent else DjIntent(title = title(request))).copy(search = free)
         }
         return DjParse(intent, found)
     }
+
+    private val moodWords = moods.flatMap { it.first }.toSet()
+    private val TEMPO_WORDS = setOf("slow", "fast", "uptempo", "up tempo", "mid tempo", "midtempo")
+    private val decadeWord = Regex("(?:19|20)?\\d0'?s")
+    // the artists the listener has most of come first
+    private const val BEST_KNOWN = 30
 
     private fun match(phrase: String, vocabulary: DjVocabulary): String? {
         val words = phrase.split(' ')

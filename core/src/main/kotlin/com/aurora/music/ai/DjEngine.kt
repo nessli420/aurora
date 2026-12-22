@@ -100,7 +100,7 @@ class DjEngine(
             .filter { it.length in 2..30 && DjKeywords.norm(it) !in NOT_GENRES }
             .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(30).map { it.key }
         val artists = songs.groupingBy { it.artist.trim() }.eachCount().filterKeys { it.length in 2..40 }
-            .entries.sortedByDescending { it.value + (plays[it.key] ?: 0) * 3 }.take(30).map { it.key }
+            .entries.sortedByDescending { it.value + (plays[it.key] ?: 0) * 3 }.map { it.key }
         Library(key, System.currentTimeMillis(), songs, DjVocabulary(genres, artists)).also { keep(from) { library = it } }
     }
 

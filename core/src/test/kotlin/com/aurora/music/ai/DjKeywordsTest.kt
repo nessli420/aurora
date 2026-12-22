@@ -54,6 +54,43 @@ class DjKeywordsTest {
         assertEquals(DjFamiliarity.FAVOURITES, DjKeywords.parse("my favourites", library).intent.familiarity)
     }
 
+    @Test fun whatIsNotWantedIsNotPlayed() {
+        fun ask(request: String) = DjKeywords.parse(request, library).intent
+        for (request in listOf("party mix without any rap", "anything but rap", "don't play rap")) ask(request).let {
+            assertEquals(request, listOf("rap"), it.avoid)
+            assertTrue(request, it.genres.isEmpty() && it.search.none { s -> "rap" in s })
+        }
+        assertEquals(listOf("Rock", "metal"), ask("jazz, no rock or metal").avoid)
+        ask("upbeat, no sad songs").let { assertEquals(listOf("upbeat"), it.moods); assertEquals(7, it.energyStart) }
+        assertFalse(ask("no slow songs").tempo == DjTempo.SLOW)
+        assertTrue(ask("not too chill").moods.isEmpty())
+        assertEquals(DjVocals.NONE, ask("ambient without vocals").vocals)
+    }
+
+    @Test fun aNameIsNoGenreOrMood() {
+        val known = library.copy(artists = library.artists + listOf("Daft Punk", "Sleep Token", "U2", "Tiësto", "Fresh"))
+        DjKeywords.parse("songs like Daft Punk", known).intent.let { assertEquals(listOf("Daft Punk"), it.artists); assertTrue(it.genres.isEmpty() && it.search.isEmpty()) }
+        DjKeywords.parse("play Sleep Token", known).intent.let { assertEquals(listOf("Sleep Token"), it.artists); assertTrue(it.moods.isEmpty()) }
+        assertEquals(listOf("U2"), DjKeywords.parse("songs by U2", known).intent.artists)
+        assertEquals(listOf("Tiësto"), DjKeywords.parse("something like Tiësto", known).intent.artists)
+        assertTrue(DjKeywords.parse("2 fresh songs", known).intent.artists.isEmpty())
+        // one the library doesn't have is looked for by its whole name
+        assertEquals(listOf("björk"), DjKeywords.parse("more by Björk", library).intent.search)
+        DjKeywords.parse("something like Daft Punk", library).intent.let { assertEquals(listOf("daft punk"), it.search); assertTrue(it.genres.isEmpty()) }
+        assertEquals(listOf("christian rock"), DjKeywords.parse("christian rock", library).intent.search)
+    }
+
+    @Test fun onlyUnknownWordsAreLookedFor() {
+        for (request in listOf("songs I love", "my favourites", "my most played songs", "something new I haven't heard", "80s and 90s rock for an hour", "slow songs"))
+            assertEquals(request, emptyList<String>(), DjKeywords.parse(request, library).intent.search)
+        assertEquals(listOf("christmas"), DjKeywords.parse("christmas songs I love", library).intent.search)
+        assertEquals(listOf("happy birthday", "happy"), DjKeywords.parse("happy birthday songs", library).intent.search)
+        val base = DjIntent("Night", 3, 3, genres = listOf("ambient"), vocals = DjVocals.NONE)
+        for (request in listOf("more like this", "I like this song", "something similar", "more songs like this one"))
+            assertEquals(request, base, DjKeywords.parse(request, library, base).intent)
+        assertEquals(listOf("workout"), DjKeywords.parse("music to work out", library).intent.moods)
+    }
+
     @Test fun steeringChangesOnlyWhatWasAsked() {
         val base = DjIntent("Study", 3, 3, listOf("calm"), listOf("ambient"), vocals = DjVocals.NONE, count = 15)
         val up = DjKeywords.parse("more upbeat", library, base).intent

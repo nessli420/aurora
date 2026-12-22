@@ -64,7 +64,7 @@ object DjPicker {
 
     private class Wants(intent: DjIntent) {
         val genres = intent.genres.map(DjKeywords::norm)
-        val moods = DjKeywords.parse(intent.moods.joinToString(" ")).intent.genres.map(DjKeywords::norm)
+        val moods = DjKeywords.moodGenres(intent.moods).map(DjKeywords::norm)
         val artists = intent.artists.map(DjKeywords::norm)
         val avoid = intent.avoid.map(DjKeywords::norm)
     }

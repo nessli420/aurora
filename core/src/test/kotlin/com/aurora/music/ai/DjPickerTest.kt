@@ -29,6 +29,12 @@ class DjPickerTest {
         assertEquals(listOf("c"), picked.map { it.id })
     }
 
+    @Test fun aMoodPrefersItsOwnGenres() {
+        val party = DjIntent(moods = listOf("party"), energyStart = 8, energyEnd = 8)
+        val dance = DjPicker.score(party, c("a", genre = "Dance", energy = 0.8f))!!
+        assertTrue(dance > DjPicker.score(party, c("b", genre = "Metal", energy = 0.8f))!!)
+    }
+
     @Test fun mixesAndEpisodesAreNotSongs() {
         val pool = listOf(c("a", title = "90's HIP-HOP PARTY MIX VOL 1. Featuring", seconds = 0), c("b", title = "FULL VINYL | 90s 00s Hiphop set", seconds = 900),
             c("c", title = "90s hip hop, Old school NY Rap, BOOM BAP", seconds = 0), c("d", artist = "Episode", title = "Lost Highway"),
