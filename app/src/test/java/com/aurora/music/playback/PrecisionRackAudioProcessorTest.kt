@@ -1,6 +1,8 @@
 package com.aurora.music.playback
 
 import androidx.media3.common.C
+import androidx.media3.common.Format
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.audio.AudioProcessor.AudioFormat
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.audio.AudioSink
@@ -21,16 +23,23 @@ class PrecisionRackAudioProcessorTest {
     @Test fun theReverbOnlyRingsOutWhereTheMusicStops() {
         assertEquals("a new speed in the middle of a song", 0, framesAfterTheEnd {})
         assertTrue("the end of the queue", framesAfterTheEnd { ending = true } > 48_000)
-        assertTrue("a track with another format follows", framesAfterTheEnd { configure(AudioFormat(44_100, 2, C.ENCODING_PCM_16BIT)) } > 48_000)
+        assertEquals("the direct usb driver begins a track in the same format", 0, framesAfterTheEnd { configure(stereo) })
         assertEquals("the end before a seek is forgotten", 0, framesAfterTheEnd(seek = true) { ending = true })
     }
 
-    @Test fun theChainHearsOfTheEndBeforeItDrains() {
+    @Test fun theChainHearsOfTheEndAndOfAnotherFormatBeforeItDrains() {
         val calls = mutableListOf<String>()
         val inner = Proxy.newProxyInstance(AudioSink::class.java.classLoader, arrayOf(AudioSink::class.java)) { _, method, _ -> calls += method.name; null } as AudioSink
         val sink = TappingAudioSink(inner, VisualizerController(CoroutineScope(Dispatchers.Unconfined)), onEnding = { calls += "ending" })
-        sink.playToEndOfStream()
-        assertEquals(listOf("ending", "playToEndOfStream"), calls)
+        fun during(action: () -> Unit): List<String> { calls.clear(); action(); return calls.toList() }
+        fun configure(rate: Int, encoding: Int = C.ENCODING_PCM_16BIT) = during {
+            sink.configure(Format.Builder().setSampleMimeType(MimeTypes.AUDIO_RAW).setSampleRate(rate).setChannelCount(2).setPcmEncoding(encoding).build(), 0, null)
+        }
+        assertEquals(listOf("ending", "playToEndOfStream"), during { sink.playToEndOfStream() })
+        configure(44_100)
+        assertEquals(listOf("configure"), configure(44_100))
+        assertEquals(listOf("ending", "configure"), configure(48_000))
+        assertEquals(listOf("ending", "configure"), configure(48_000, C.ENCODING_PCM_24BIT))
     }
 
     private fun framesAfterTheEnd(seek: Boolean = false, before: PrecisionRackAudioProcessor.() -> Unit): Int {

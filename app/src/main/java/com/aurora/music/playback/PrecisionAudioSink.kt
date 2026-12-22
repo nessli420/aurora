@@ -231,7 +231,7 @@ class PrecisionAudioSink(
     /** Finish old wrapper data before the delegate sees a new format or discontinuity. */
     private fun advanceBoundary(): Boolean {
         if (pending == null && !discontinuityPending) return true
-        if (!drainProcessor()) return false
+        if (!drainProcessor(ringOut = pending?.continues(active) == false)) return false
         if (pending != null) activatePending()
         if (discontinuityPending) {
             super.handleDiscontinuity()
@@ -245,6 +245,10 @@ class PrecisionAudioSink(
         }
         return true
     }
+
+    private fun Configuration.continues(previous: Configuration?): Boolean = sameStream || previous?.format?.let {
+        it.pcmEncoding == format.pcmEncoding && it.sampleRate == format.sampleRate && it.channelCount == format.channelCount
+    } == true
 
     private fun takeProcessorOutput(): Boolean {
         val converter = rateConverter
@@ -311,10 +315,10 @@ class PrecisionAudioSink(
         return accepted
     }
 
-    private fun drainProcessor(): Boolean {
+    private fun drainProcessor(ringOut: Boolean): Boolean {
         if (!writeOutput()) return false
         if (!activePrecision) return true
-        if (!processorEos) { processor.queueEndOfStream(drainTail = pending?.sameStream != true); processorEos = true }
+        if (!processorEos) { processor.queueEndOfStream(drainTail = pending?.sameStream != true, ringOut); processorEos = true }
         var iterations = 0
         while (iterations++ < MAX_BLOCKS_PER_CALL) {
             if (!takeProcessorOutput()) return processor.isEnded && (rateConverter?.isEnded != false)
@@ -324,7 +328,7 @@ class PrecisionAudioSink(
     }
 
     override fun playToEndOfStream() {
-        if (!advanceBoundary() || !drainProcessor()) return
+        if (!advanceBoundary() || !drainProcessor(ringOut = true)) return
         streamEnded = true
         super.playToEndOfStream()
     }

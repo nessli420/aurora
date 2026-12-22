@@ -17,7 +17,7 @@ import java.nio.ByteOrder
 class PrecisionRackAudioProcessor(val engine: PrecisionBlockProcessor = PrecisionBlockProcessor()) : AudioProcessor {
     @Volatile var tpdfDither: Boolean = false
     @Volatile var noiseShaping: Boolean = false
-    // the sink sets it when the music really ends
+    // the sink sets it where the music really ends or goes on in another format
     @Volatile var ending = false
     private val dither = com.aurora.music.playback.engine.OutputDither()
     private var pendingFormat = AudioFormat.NOT_SET
@@ -26,10 +26,8 @@ class PrecisionRackAudioProcessor(val engine: PrecisionBlockProcessor = Precisio
     private val pcm = ByteBuffer.allocateDirect(1024 * 4).order(ByteOrder.LITTLE_ENDIAN).apply { limit(0) }
     private var output: ByteBuffer = AudioProcessor.EMPTY_BUFFER
     private var ended = false
-    private var reconfigured = false
 
     override fun configure(inputAudioFormat: AudioFormat): AudioFormat {
-        reconfigured = true
         pendingFormat = if (inputAudioFormat.encoding == C.ENCODING_PCM_16BIT &&
             inputAudioFormat.channelCount == 2 && inputAudioFormat.sampleRate in 8_000..768_000)
             inputAudioFormat else AudioFormat.NOT_SET
@@ -68,7 +66,7 @@ class PrecisionRackAudioProcessor(val engine: PrecisionBlockProcessor = Precisio
     }
 
     // media3 also drains here when only the speed changes, and the reverb must not ring out in the middle of a song
-    override fun queueEndOfStream() { ended = true; engine.queueEndOfStream(ringOut = ending || reconfigured); emit() }
+    override fun queueEndOfStream() { ended = true; engine.queueEndOfStream(ringOut = ending); emit() }
 
     override fun getOutput(): ByteBuffer {
         if (!pcm.hasRemaining()) emit()
@@ -83,7 +81,7 @@ class PrecisionRackAudioProcessor(val engine: PrecisionBlockProcessor = Precisio
         engine.flush()
         dither.reset()
         activeFormat = pendingFormat
-        pcm.clear().limit(0); output = AudioProcessor.EMPTY_BUFFER; ended = false; ending = false; reconfigured = false
+        pcm.clear().limit(0); output = AudioProcessor.EMPTY_BUFFER; ended = false; ending = false
         if (activeFormat != AudioFormat.NOT_SET) {
             block = AudioBlock(AudioStreamFormat(activeFormat.sampleRate, ChannelLayout.STEREO), 256)
             engine.configure(activeFormat.sampleRate)
@@ -94,6 +92,6 @@ class PrecisionRackAudioProcessor(val engine: PrecisionBlockProcessor = Precisio
         engine.reset()
         dither.reset()
         pendingFormat = AudioFormat.NOT_SET; activeFormat = AudioFormat.NOT_SET; block = null
-        pcm.clear().limit(0); output = AudioProcessor.EMPTY_BUFFER; ended = false; ending = false; reconfigured = false
+        pcm.clear().limit(0); output = AudioProcessor.EMPTY_BUFFER; ended = false; ending = false
     }
 }

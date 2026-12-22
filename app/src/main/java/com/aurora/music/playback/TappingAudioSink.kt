@@ -32,6 +32,8 @@ class TappingAudioSink(
     }
 
     override fun configure(inputFormat: Format, specifiedBufferSize: Int, outputChannels: IntArray?) {
+        // the direct usb driver hands over every track anew, and one in the same format has to follow without a pause
+        if (inputFormat.pcmEncoding != encoding || inputFormat.sampleRate != sampleRate || inputFormat.channelCount != channelCount) onEnding()
         encoding = inputFormat.pcmEncoding
         sampleRate = inputFormat.sampleRate
         channelCount = inputFormat.channelCount

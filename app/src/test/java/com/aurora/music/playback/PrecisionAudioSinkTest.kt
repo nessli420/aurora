@@ -5,6 +5,7 @@ import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.audio.AudioSink
+import com.aurora.music.data.ReverbPrefs
 import java.io.ByteArrayOutputStream
 import java.lang.reflect.Proxy
 import java.nio.ByteBuffer
@@ -50,6 +51,24 @@ class PrecisionAudioSinkTest {
         sink.reset()
     }
 
+    @Test fun theReverbRingsOutBeforeAnotherFormatButNotBetweenTracksOfTheSameOne() {
+        val values = IntArray(9_600) { if (it / 2 % 100 < 50) 4_000_000 else -4_000_000 }
+        fun framesBefore(next: Format): Int {
+            val output = Output()
+            val sink = sink(output, PrecisionBlockProcessor().apply { reverbSettings = ReverbPrefs(enabled = true, mix = .5f, decaySec = 4f) })
+            sink.configure(format(2), 0, null)
+            feed(sink, values)
+            // the direct usb driver hands over every track like this
+            sink.handleDiscontinuity()
+            sink.configure(next, 0, null)
+            feed(sink, values)
+            return output.framesBefore.also { sink.reset() }
+        }
+        assertEquals(4_800, framesBefore(format(2)))
+        assertTrue(framesBefore(format(2).buildUpon().setSampleRate(96_000).build()) > 4_800 + 48_000)
+        assertTrue(framesBefore(format(1)) > 4_800 + 48_000)
+    }
+
     private fun sink(output: Output, processor: PrecisionBlockProcessor) = PrecisionAudioSink(output.sink, processor, PcmLevelMeter())
 
     private fun format(channels: Int) = Format.Builder().setSampleMimeType(MimeTypes.AUDIO_RAW).setSampleRate(48_000)
@@ -57,17 +76,23 @@ class PrecisionAudioSinkTest {
 
     private fun play(sink: PrecisionAudioSink, format: Format, values: IntArray) {
         sink.configure(format, 0, null)
+        feed(sink, values)
+        var calls = 0
+        while (!sink.isEnded) { sink.playToEndOfStream(); assertTrue(calls++ < 1_000) }
+    }
+
+    private fun feed(sink: PrecisionAudioSink, values: IntArray) {
         val input = ByteBuffer.allocateDirect(values.size * 3).apply {
             values.forEach { put(it.toByte()); put((it shr 8).toByte()); put((it shr 16).toByte()) }
             flip()
         }
         var calls = 0
         while (!sink.handleBuffer(input, 0, 1)) assertTrue(calls++ < 1_000)
-        while (!sink.isEnded) { sink.playToEndOfStream(); assertTrue(calls++ < 1_000) }
     }
 
     private class Output {
         var format: Format? = null
+        var framesBefore = 0
         private val bytes = ByteArrayOutputStream()
         private var ended = false
 
@@ -75,7 +100,7 @@ class PrecisionAudioSinkTest {
 
         val sink = Proxy.newProxyInstance(AudioSink::class.java.classLoader, arrayOf(AudioSink::class.java)) { _, method, args ->
             when (method.name) {
-                "configure" -> { format = args[0] as Format; bytes.reset(); ended = false; null }
+                "configure" -> { format = args[0] as Format; framesBefore = bytes.size() / 8; bytes.reset(); ended = false; null }
                 "handleBuffer" -> { val buffer = args[0] as ByteBuffer; bytes.write(ByteArray(buffer.remaining()).also(buffer::get)); true }
                 "playToEndOfStream" -> { ended = true; null }
                 "isEnded" -> ended
