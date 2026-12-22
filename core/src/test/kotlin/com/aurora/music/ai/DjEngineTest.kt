@@ -19,6 +19,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -380,6 +381,37 @@ class DjEngineTest {
         assertTrue(voice.moments.last() is DjMoment.Steered)
         assertTrue(queue.current!!.isDjSpeech())
         assertTrue(queue.upcoming.first().artist == "Portishead")
+    }
+
+    @Test fun holdingAgainWhileTheFirstRequestIsWorkedOutBringsTheMusicBack() = runBlocking {
+        val thinking = CompletableDeferred<Unit>()
+        var stops = 0
+        val ears = object : DjEars {
+            override fun start() = true
+            override suspend fun stop(): String {
+                if (stops++ == 0) { thinking.complete(Unit); awaitCancellation() }
+                return ""
+            }
+        }
+        val dj = DjMode(engine, CoroutineScope(SupervisorJob() + Dispatchers.Default), FakeVoice(), ears)
+        val queue = FakeQueue()
+        started(dj, queue)
+        dj.startListening(queue)
+        dj.stopListening(queue)
+        withTimeout(10_000) { thinking.await() }
+        assertFalse(queue.playing)
+        dj.startListening(queue)
+        dj.stopListening(queue)
+        dj.settle()
+        assertTrue(dj.state.value.missed)
+        assertTrue(queue.playing)
+
+        // paused by the listener, so it stays that way
+        queue.playing = false
+        dj.startListening(queue)
+        dj.stopListening(queue)
+        dj.settle()
+        assertFalse(queue.playing)
     }
 
     @Test fun switchWordsSwitchAndSilenceJustResumes() = runBlocking {

@@ -197,7 +197,8 @@ class DjMode(
     fun startListening(queue: Queue): Boolean {
         val ears = ears ?: return false
         if (!_state.value.active || !ears.start()) return false
-        resumeAfterListening = queue.playing
+        // the request still being worked out paused the music, and this one replaces it
+        resumeAfterListening = queue.playing || (resumeAfterListening && _state.value.thinking)
         if (resumeAfterListening) queue.pause()
         _state.update { it.copy(listening = true, missed = false) }
         return true
