@@ -207,18 +207,22 @@ class FolderLibrary(
     private fun audioFiles(roots: List<String>): AudioFiles {
         val out = AudioFiles()
         val read = HashSet<Path>()
+        val listed = HashSet<Path>()
         val links = TreeMap<Path, Path>()
 
         fun walk(start: Path, target: Path) {
-            if (generateSequence(target) { it.parent }.any(read::contains)) return
+            val chosen = start in listed
+            if (!chosen && generateSequence(target) { it.parent }.any(read::contains)) return
             read.add(target)
             val from = if (Files.isSymbolicLink(start)) target else start
             Files.walkFileTree(from, object : SimpleFileVisitor<Path>() {
                 fun shown(path: Path): Path = start.resolve(from.relativize(path))
                 fun real(path: Path): Path = target.resolve(from.relativize(path))
 
-                override fun preVisitDirectory(dir: Path, attrs: BasicFileAttributes): FileVisitResult =
-                    if (dir != from && real(dir) in read) FileVisitResult.SKIP_SUBTREE else FileVisitResult.CONTINUE
+                override fun preVisitDirectory(dir: Path, attrs: BasicFileAttributes): FileVisitResult {
+                    val done = if (chosen) dir in listed else real(dir) in read
+                    return if (dir != from && done) FileVisitResult.SKIP_SUBTREE else FileVisitResult.CONTINUE
+                }
 
                 override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
                     val place = shown(file)
@@ -247,7 +251,8 @@ class FolderLibrary(
 
         val (linked, plain) = roots.map { Path.of(it) }.partition(Files::isSymbolicLink)
         fun realPath(root: Path): Path = try { root.toRealPath() } catch (_: IOException) { root }
-        plain.forEach { walk(it, realPath(it)) }
+        // windows shows a junction as a plain folder. one that was added as a music folder keeps its songs, whatever else leads to them
+        plain.forEach { root -> if (generateSequence(root) { it.parent }.none(listed::contains)) { listed.add(root); walk(root, realPath(root)) } }
         linked.associateWithTo(links, ::realPath)
         while (links.isNotEmpty()) links.pollFirstEntry().let { (place, target) ->
             if (mayMissItsDrive(target.toFile())) out.unread += place.toString() else walk(place, target)

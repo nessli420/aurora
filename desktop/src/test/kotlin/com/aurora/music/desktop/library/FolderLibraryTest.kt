@@ -385,6 +385,24 @@ class FolderLibraryTest {
         assertEquals(4, library.songs.size)
     }
 
+    // windows shows it as a plain folder. lists of older versions hold the songs of both places
+    @Test fun aJunctionAddedBesideItsFolderKeepsItsSongs() = runBlocking {
+        assumeTrue(HostPlatform.isWindows)
+        val other = File(temp.root, "Other Way")
+        junction(other, music)
+        for (folders in listOf(listOf(music, other), listOf(other, music), listOf(File(music, "Low Bits"), music, other))) {
+            val library = library(*folders.toTypedArray())
+            library.ensureLoaded()
+            library.refresh()
+            assertEquals(4, library.songs.count { File(it.path).startsWith(music) })
+            assertEquals(4, library.songs.count { File(it.path).startsWith(other) })
+            assertEquals(8, library.songs.map { it.id }.toSet().size)
+        }
+    }
+
+    private fun junction(at: File, to: File) =
+        assertEquals(0, ProcessBuilder("cmd", "/c", "mklink", "/J", at.path, to.path).start().waitFor())
+
     private fun link(at: File, to: File) =
         assumeTrue("this computer doesn't allow links", runCatching { Files.createSymbolicLink(at.toPath(), to.toPath()) }.isSuccess)
 
