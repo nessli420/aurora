@@ -204,8 +204,8 @@ class AppStringsTest {
 
     @Test fun arabicCountsUseTheirOwnForms() {
         AppStrings.setLocale("ar")
-        // without the number, whose digits are arabic ones too
-        fun ending(count: Int) = appPlural(R.plurals.history_import_plays, count).substringAfter(' ')
+        // without the number, whose digits are arabic ones too, and the mark that ends the text
+        fun ending(count: Int) = appPlural(R.plurals.history_import_plays, count).substringAfter(' ').removeSuffix("\u2069")
         assertEquals("تشغيلان", ending(2))
         listOf(3, 10, 103, 110).forEach { assertEquals("$it", "تشغيلات", ending(it)) }
         listOf(11, 99, 111).forEach { assertEquals("$it", "تشغيلًا", ending(it)) }
