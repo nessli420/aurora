@@ -82,6 +82,19 @@ class ConnectLongListTest {
         assertTrue(host.executed.none { it is ConnectCommand.Shuffle })
     }
 
+    @Test fun aLibraryThatIsStillBeingReadFollowsWithoutItsHiddenSongs() = connected { session ->
+        val dir = java.nio.file.Files.createTempDirectory("aurora-connect").toFile()
+        try {
+            val hidden = HiddenSongs(listOf(HiddenSong("s700", "Hidden", "")))
+            val repository = MusicRepository({ null }, DownloadManager(dir, { it }, { null }), hiddenSongs = { hidden })
+            val library = SongQueue(songs(0..99)) { songs(0..1_100) }
+            session.playCollection(library.songs, 0, shuffle = false, rest = library.others(repository))
+            await("the library") { host.queue.size == 1_100 }
+            assertEquals(ids(0..1_100) - "s700", host.ids)
+            assertNull(SongQueue(songs(0..1)).others(repository))
+        } finally { dir.deleteRecursively() }
+    }
+
     @Test fun aSongFromTheMiddleBringsSomeBeforeItAndItsSavedPlace() = connected { session ->
         session.playCollection(songs(0..999), 300, shuffle = false, positionMs = 61_000)
         await("the rest") { host.ids.lastOrNull() == "s999" }
@@ -92,10 +105,14 @@ class ConnectLongListTest {
         assertEquals(ids(200..999), host.ids)
     }
 
-    @Test fun shuffleTakesInEverySong() = connected { session ->
-        session.playCollection(songs(0..999), 600, shuffle = true, rest = flowOf(songs(1_000..1_099)))
+    @Test fun shuffleStartsAtOnceAndTakesInEverySong() = connected { session ->
+        val late = CompletableDeferred<Unit>()
+        session.playCollection(songs(0..999), 600, shuffle = true, rest = flow { late.await(); emit(songs(1_000..1_099)) })
         assertEquals("s600", withTimeout(15_000) { session.status.first { it?.shuffle == true }!! }.current?.id)
-        assertEquals(ConnectCommand.Shuffle(true), host.executed.last())
+        assertEquals("before the other songs are there", ConnectCommand.Shuffle(true), host.executed[1])
+        late.complete(Unit)
+        await("the last mix") { host.executed.count { it is ConnectCommand.Shuffle } == 3 }
+        assertEquals(listOf(ConnectCommand.Shuffle(false), ConnectCommand.Shuffle(true)), host.executed.takeLast(2))
         assertEquals(ids(0..1_099).toSet(), host.ids.toSet())
         assertEquals(1_100, host.queue.size)
     }
@@ -111,7 +128,7 @@ class ConnectLongListTest {
         gate.complete(Unit)
         delay(500)
         assertEquals(ids(5_000..5_001), host.ids)
-        assertTrue(host.executed.none { it is ConnectCommand.Shuffle })
+        assertEquals("only the first list was mixed", 1, host.executed.count { it is ConnectCommand.Shuffle })
     }
 
     @Test fun anotherPickHereEndsTheOneBefore() = connected { session ->

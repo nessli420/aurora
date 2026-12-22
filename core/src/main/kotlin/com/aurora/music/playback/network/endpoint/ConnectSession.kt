@@ -186,26 +186,32 @@ class ConnectSession(
         val command = ConnectCommand.Play(window.map(ConnectTrack::of), start - from, positionMs, true)
         val queue = ++queues
         scope.launch {
-            if (!sending.withLock { sendLocked(command) }) return@launch
+            // mixed from the first song on, the others can take minutes to follow
+            if (!sending.withLock { sendLocked(command).also { if (it && shuffle) sendLocked(ConnectCommand.Shuffle(true)) } }) return@launch
             val ids = window.mapTo(HashSet()) { it.id }
             // the answer may still show what played before
             withTimeoutOrNull(lostAfterMs) { status.first { it?.current?.id in ids } } ?: return@launch
             var reached = true
+            var added = false
             // something else may play by now, picked here or over there
             fun stillPlays() = queue == queues && mutableStatus.value?.current?.id in ids
             suspend fun follow(more: List<Song>) {
                 for (page in more.chunked(500)) {
                     if (!reached || !stillPlays()) return
                     page.mapTo(ids) { it.id }
+                    val taken = send(ConnectCommand.Add(page.map(ConnectTrack::of), -1))
+                    added = added || taken
                     // a page whose songs are all missing over there is skipped
-                    reached = send(ConnectCommand.Add(page.map(ConnectTrack::of), -1)) || errorCode == "not_available"
+                    reached = taken || errorCode == "not_available"
                 }
             }
             follow(songs.subList(from + window.size, songs.size))
             rest?.takeWhile { reached && stillPlays() }?.collect { follow(it) }
             // the ones before the first can only go to the end, where shuffle takes them from
             if (shuffle) follow(songs.subList(0, from))
-            if (shuffle && stillPlays()) send(ConnectCommand.Shuffle(true))
+            // and mixed again with the late ones, unless shuffle was turned off meanwhile
+            if (shuffle && added && withTimeoutOrNull(lostAfterMs) { status.first { it?.shuffle == true } } != null && stillPlays())
+                sending.withLock { if (sendLocked(ConnectCommand.Shuffle(false))) sendLocked(ConnectCommand.Shuffle(true)) }
         }
     }
 
