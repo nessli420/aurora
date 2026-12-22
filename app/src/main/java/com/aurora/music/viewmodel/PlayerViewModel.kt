@@ -397,14 +397,14 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         return true
     }
 
-    // takes the picks shuffle mixed in back out of what's still to come
-    private fun dropSmart() {
+    // takes the picks shuffle mixed in back out of what's still to come; another queue just forgets them
+    private fun dropSmart(sameQueue: Boolean) {
         smartJob?.cancel()
         smartPending = false
         val ids = smartIds
         smartIds = emptySet()
         val c = controller ?: return
-        if (ids.isEmpty()) return
+        if (ids.isEmpty() || !sameQueue) return
         (c.currentMediaItemIndex + 1 until c.mediaItemCount).filter { c.getMediaItemAt(it).mediaId in ids }
             .asReversed().forEach { c.removeMediaItem(it) }
     }
@@ -805,6 +805,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         val videoUri = c.currentMediaItem?.localConfiguration?.uri
         // the queue only gets rebuilt when the timeline or the song map changed
         val timeline = c.currentTimeline
+        val before = queueSongs
         val q = queueSongs.takeIf { timeline === queueSongsTimeline && songById === queueSongsFor }
             ?: (0 until c.mediaItemCount).mapNotNull { i -> songById[c.getMediaItemAt(i).mediaId] }
                 .also { queueSongs = it; queueSongsTimeline = timeline; queueSongsFor = songById }
@@ -867,7 +868,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         // shuffle went off some other way (a new queue in order, the notification), so its picks go too
         // (only on the change itself: a restored queue is briefly in order until the service shuffles it again)
         val shuffled = c.shuffleModeEnabled
-        if (smartShuffle && syncedShuffle && !shuffled && remoteSession == null) { smartShuffle = false; dropSmart() }
+        if (smartShuffle && syncedShuffle && !shuffled && remoteSession == null) { smartShuffle = false; dropSmart(Autoplay.reordered(before, q)) }
         val shuffledNow = shuffled && !syncedShuffle
         syncedShuffle = shuffled
         drainShuffleTaps(c)

@@ -53,6 +53,15 @@ class AutoplayTest {
         assertEquals(Autoplay.SMART_MAX, Autoplay.smartCount(1000))
     }
 
+    @Test fun onlyAReorderedQueueIsStillTheOneThatGotThePicks() {
+        val queue = listOf(song("1"), song("pick"), song("2"), song("1"))
+        assertTrue(Autoplay.reordered(queue, queue.reversed()))
+        // an album started elsewhere can hold the same recording
+        assertFalse(Autoplay.reordered(queue, listOf(song("pick"), song("3"), song("4"), song("5"))))
+        assertFalse(Autoplay.reordered(queue, listOf(song("1"), song("pick"), song("2"), song("2"))))
+        assertFalse(Autoplay.reordered(queue, queue.dropLast(1)))
+    }
+
     @Test fun extraRecommendationsCannotBunchUpAtTheEndOfAShortenedQueue() {
         assertEquals(listOf("a", "b", "pick", "c"),
             Autoplay.interleave(listOf("a", "b", "c"), listOf("pick", "extra")))

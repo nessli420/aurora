@@ -56,6 +56,10 @@ object Autoplay {
         return out
     }
 
+    /** Whether a queue only changed its order. One that took its place keeps every song, also those once picked for the old one. */
+    fun reordered(before: List<Song>, now: List<Song>): Boolean =
+        before.size == now.size && before.groupingBy { it.id }.eachCount() == now.groupingBy { it.id }.eachCount()
+
     /** Retrieve candidates by seed, then sequence the playable recordings for this listening session. */
     suspend fun next(
         seeds: List<Song>,
