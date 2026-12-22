@@ -2,6 +2,7 @@ package com.aurora.music.data
 
 import androidx.test.platform.app.InstrumentationRegistry
 import com.aurora.music.AuroraApplication
+import com.aurora.music.playback.DspCoeffBuilder
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.cancelAndJoin
@@ -54,7 +55,7 @@ class ProcessingRackDeviceTest {
             val applied = store.processingSnapshot.first()
             assertEquals("Atomic EQ fixture", applied.activeEqProfile)
             assertEquals(correction.bands, applied.audio.dspParametric)
-            assertTrue(store.applyLegacyEqProfile("Oversized", ParsedEq(-6f, List(13) { correction.bands[0] })).isFailure)
+            assertTrue(store.applyLegacyEqProfile("Oversized", ParsedEq(-6f, List(DspCoeffBuilder.MAX_PARAMETRIC + 1) { correction.bands[0] })).isFailure)
             assertEquals(applied, store.processingSnapshot.first())
             store.applyLegacyEqProfile("Flat IEM fixture", ParsedEq(0f, emptyList())).getOrThrow()
             assertEquals(emptyList<ParamBand>(), store.processingSnapshot.first().audio.dspParametric)
