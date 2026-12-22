@@ -1134,7 +1134,7 @@ class PlaybackService : MediaLibraryService() {
     private fun mixAudioConfig(volume: Double = 1.0): com.aurora.music.mix.MixAudioConfig = processing.mixAudioConfig(volume, fades.replayGainMode, container.audioSessionId)
 
     private val buttons by lazy { WidgetButtons(scope, foreground::holdForButton, foreground::releaseForButton,
-        transport = { mediaSession?.player ?: player }, ownQueue = { remotePlayer == null }, savedQueue = ::resumeQueue, nothingToPlay = ::stopSelf) }
+        transport = { mediaSession?.player ?: player }, ownQueue = { remotePlayer == null }, savedQueue = ::resumeQueue, nothingToPlay = foreground::endService) }
 
     private val alarm: AlarmPlayback by lazy { AlarmPlayback(this, scope, container, { player }, fades, shuffleQueue, foreground, libraryBrowser::songItem,
         playable = { output.playsThroughAndroid() }, takeOver = ::playHereForAlarm, savedQueue = ::resumeQueue, asAlarm = ::soundAsAlarm,

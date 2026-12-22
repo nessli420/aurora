@@ -157,6 +157,9 @@ internal class PlaybackForeground(
         service.getSystemService(NotificationManager::class.java)?.cancel(BUTTON_NOTIF_ID)
     }
 
+    /** With nothing to play, unless receiver mode or an alarm still needs the service. */
+    fun endService() { if (!receiverForeground && !alarmForeground) service.stopSelf() }
+
     fun postAlarmNotification() {
         val nm = service.getSystemService(NotificationManager::class.java) ?: return
         if (android.os.Build.VERSION.SDK_INT >= 26) {
