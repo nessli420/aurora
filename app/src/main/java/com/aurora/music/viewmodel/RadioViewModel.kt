@@ -100,7 +100,7 @@ class RadioViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun registerPlay(station: RadioStation) {
-        viewModelScope.launch { runCatching { container.radioBrowser.registerClick(station.uuid) } }
+        viewModelScope.launch { container.radioBrowser.registerClick(station.uuid) }
     }
 
     private fun String.toHttpHostOrUrl(): String =

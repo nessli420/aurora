@@ -85,7 +85,7 @@ fun RadioScreen(
     var query by remember { mutableStateOf("") }
     var showAdd by remember { mutableStateOf(false) }
 
-    val playStation: (RadioStation) -> Unit = { st -> vm.registerPlay(st); onPlay(st.toSong()) }
+    val playStation: (RadioStation) -> Unit = { st -> onPlay(st.toSong()); vm.registerPlay(st) }
     val favoriteUuids = favorites.mapTo(HashSet()) { it.uuid }
     val browsing = state.query.isBlank() && state.activeTag.isBlank()
     val listed = if (browsing) state.popular else state.results

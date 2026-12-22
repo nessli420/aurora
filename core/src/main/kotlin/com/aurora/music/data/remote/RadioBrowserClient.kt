@@ -62,7 +62,7 @@ class RadioBrowserClient(base: OkHttpClient = OkHttpClient()) {
 
     suspend fun registerClick(uuid: String) {
         if (!uuid.isRadioBrowserStationId()) return
-        runCatching { request("json/url/$uuid") }
+        withContext(Dispatchers.IO) { request("json/url/$uuid") }
     }
 
     private suspend fun get(path: String, vararg params: Pair<String, String>): List<RadioStation>? =
