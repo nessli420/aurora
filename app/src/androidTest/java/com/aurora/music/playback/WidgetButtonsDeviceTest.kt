@@ -55,6 +55,13 @@ class WidgetButtonsDeviceTest {
         assertFalse(context.getSystemService(NotificationManager::class.java).activeNotifications.any { it.id == BUTTON_NOTIFICATION })
     }
 
+    @Test fun nextFollowsASavedQueueThatWasShuffled() = withSavedQueue(repeat = 0, songs = 8, shuffle = true) { player, _ ->
+        press(PlaybackService.ACTION_NEXT)
+        fixture.await("the song after the one it was left in", player) { fixture.main {
+            player.mediaItemCount == 8 && player.shuffleModeEnabled && player.currentMediaItemIndex == 2
+        } }
+    }
+
     @Test fun autoplayGoesOnAfterTheLastSong() = withSavedQueue(repeat = 0) { player, account ->
         val field = AppContainer::class.java.getDeclaredField("backend").apply { isAccessible = true }
         val original = requireNotNull(container.backend)
@@ -80,8 +87,8 @@ class WidgetButtonsDeviceTest {
     private fun song(name: String) = SavedTrack(id = "widget-$name", title = name, artist = "Aurora $name", durationSec = 20,
         streamUrl = Uri.fromFile(fixture.tone(44_100, 20)).toString(), suffix = "wav")
 
-    // two songs, left five seconds into the second
-    private fun withSavedQueue(repeat: Int, check: (MediaController, String) -> Unit) {
+    // left five seconds into the second song
+    private fun withSavedQueue(repeat: Int, songs: Int = 2, shuffle: Boolean = false, check: (MediaController, String) -> Unit) {
         val settings = container.settingsStore
         val previous = runBlocking { settings.exportPrefs() }
         val oldSession = runBlocking { settings.session.first() }
@@ -97,7 +104,7 @@ class WidgetButtonsDeviceTest {
                 // what is left of the app when it is swiped away
                 fixture.main { app.viewModelStore.clear() }
                 val account = container.currentAccountKey()
-                container.queueStore.save(account, SavedQueue(listOf(song("first"), song("second")), currentIndex = 1, positionSec = 5, repeat = repeat))
+                container.queueStore.save(account, SavedQueue(List(songs) { song("song$it") }, currentIndex = 1, positionSec = 5, shuffle = shuffle, repeat = repeat))
                 check(player, account)
             }
         } finally {

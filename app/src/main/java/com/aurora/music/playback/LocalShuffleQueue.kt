@@ -10,8 +10,6 @@ import androidx.media3.exoplayer.source.ShuffleOrder
 internal class LocalShuffleQueue(private val live: () -> ExoPlayer) {
     var originalOrder: List<String>? = null
 
-    private var pendingNeutralize = false
-
     fun setShuffle(target: Int, providedOrder: List<String>?) {
         val player = live()
         val enable = when (target) {
@@ -23,9 +21,7 @@ internal class LocalShuffleQueue(private val live: () -> ExoPlayer) {
 
         if (enable && providedOrder != null) {
             originalOrder = providedOrder
-            player.shuffleModeEnabled = true
-            pendingNeutralize = true
-            maybeNeutralize()
+            neutralize(player)
             return
         }
         if (enable) {
@@ -35,9 +31,7 @@ internal class LocalShuffleQueue(private val live: () -> ExoPlayer) {
                 val current = player.currentMediaItemIndex
                 arrange(player, emptyList(), items.filterIndexed { i, _ -> i != current }.shuffled())
             }
-            player.shuffleModeEnabled = true
-            pendingNeutralize = true
-            maybeNeutralize()
+            neutralize(player)
         } else {
             val original = originalOrder
             if (original != null) {
@@ -69,13 +63,10 @@ internal class LocalShuffleQueue(private val live: () -> ExoPlayer) {
         }
     }
 
-    fun maybeNeutralize() {
-        if (!pendingNeutralize) return
-        val player = live()
-        val count = player.mediaItemCount
-        if (count <= 0) return
-        runCatching { player.setShuffleOrder(ShuffleOrder.UnshuffledShuffleOrder(count)) }
-        pendingNeutralize = false
+    // the queue itself is in shuffled order, so the player must not shuffle it once more, nor the one an empty player gets next
+    private fun neutralize(player: ExoPlayer) {
+        player.shuffleModeEnabled = true
+        runCatching { player.setShuffleOrder(ShuffleOrder.UnshuffledShuffleOrder(player.mediaItemCount)) }
     }
 
     private fun items(player: ExoPlayer): List<MediaItem> = List(player.mediaItemCount, player::getMediaItemAt)

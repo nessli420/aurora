@@ -303,7 +303,6 @@ class PlaybackService : MediaLibraryService() {
                     if (p.playerError != null && p.playWhenReady && p.playbackState == Player.STATE_IDLE) p.prepare()
                 }
                 if (events.changesButtons()) updateCustomLayout()
-                if (events.contains(Player.EVENT_TIMELINE_CHANGED)) shuffleQueue.maybeNeutralize()
                 // only once the current song plays, so the next one's resolve doesn't compete with a tap's start
                 if (p.playWhenReady && p.playbackState == Player.STATE_READY && (events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION) ||
                         events.contains(Player.EVENT_TIMELINE_CHANGED) || events.contains(Player.EVENT_PLAY_WHEN_READY_CHANGED) ||
