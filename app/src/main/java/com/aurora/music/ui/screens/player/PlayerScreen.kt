@@ -1479,10 +1479,10 @@ private fun MarqueeTitle(
 
 @Composable
 internal fun BpmLine(state: PlayerUiState) {
-    if (state.bpm > 0) {
+    if (state.keyName.isNotEmpty()) {
         Spacer(Modifier.height(3.dp))
         Text(
-            "${state.keyName} · ${state.camelot} · ${state.bpm} BPM",
+            "${state.keyName} · ${state.camelot}" + if (state.bpm > 0) " · ${state.bpm} BPM" else "",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.primary, maxLines = 1,
         )

@@ -59,7 +59,7 @@ class SonicEngineTest {
     @Test fun theTempoShownForASongIsRounded() = runBlocking {
         val store = SonicStore(temp.root).apply { selectAccount("acct") }
         store.put("a", FloatArray(SonicFeatures.DIMS) { 0.5f }.also { it[SonicFeatures.DIMS - 1] = (119.998f - 60) / 120 }, "acct")
-        assertEquals(120, SonicEngine(store, { emptyList() }, { "acct" }, analyzer()).keyInfo("a")!!.bpm)
+        assertEquals(120, SonicEngine(store, { emptyList() }, { "acct" }, analyzer()).keyInfo(song("a"))!!.bpm)
     }
 
     private fun stored(songs: List<Song>) = SonicStore(temp.root).apply {

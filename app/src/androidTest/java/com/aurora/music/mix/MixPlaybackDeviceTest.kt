@@ -401,7 +401,7 @@ class MixPlaybackDeviceTest {
                     val result = analyzer.cached(owner, song)!!
                     assertEquals(com.aurora.music.data.SonicFeatures.DIMS, result.sonic.size)
                     assertArrayEquals(result.sonic.toFloatArray(), store.get(song.id)!!, .000001f)
-                    assertNotNull(engine.keyInfo(song.id))
+                    assertNotNull(engine.keyInfo(song))
                 }
                 store.selectAccount("unrelated-server")
                 assertNull(store.get(songs[0].id))

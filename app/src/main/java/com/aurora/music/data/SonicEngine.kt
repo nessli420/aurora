@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import java.lang.ref.SoftReference
 import java.util.concurrent.Executors
+import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 internal fun streamed(url: String) = listOf("http://", "https://", "aurora-yt:", "aurora-sc:").any(url::startsWith)
@@ -156,10 +157,11 @@ class SonicEngine(
 
     data class TrackKey(val bpm: Int, val camelot: String, val name: String)
 
-    fun keyInfo(songId: String): TrackKey? = store.get(songId)?.let { v ->
+    /** What the player page shows of a song. Its tempo is 0 where no beat was found, there the index only has a rough guess. */
+    suspend fun keyInfo(song: Song): TrackKey? = store.get(song.id)?.let { v ->
         val (tonic, major) = estimateKey(v)
         val cam = (if (major) MAJOR_CAM[tonic] else MINOR_CAM[tonic]).toString() + (if (major) "B" else "A")
-        TrackKey(DjSonic.bpm(v), cam, NOTE_NAMES[tonic] + (if (major) "" else "m"))
+        TrackKey(analyzer.cached(account(), song)?.bpm?.roundToInt() ?: DjSonic.bpm(v), cam, NOTE_NAMES[tonic] + (if (major) "" else "m"))
     }
 
     private fun estimateKey(v: FloatArray): Pair<Int, Boolean> {

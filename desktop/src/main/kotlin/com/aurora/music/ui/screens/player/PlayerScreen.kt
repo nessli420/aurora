@@ -507,10 +507,10 @@ fun PlayerScreen(
                 Column(Modifier.weight(1f)) {
                     SongTitles(song, MaterialTheme.typography.headlineMedium, MaterialTheme.typography.titleMedium, openAlbum, openArtist,
                         titleWeight = if (classic) FontWeight.Bold else MaterialTheme.typography.headlineMedium.fontWeight, gap = 2.dp)
-                    if (state.bpm > 0) {
+                    if (state.keyName.isNotEmpty()) {
                         Spacer(Modifier.height(3.dp))
                         Text(
-                            "${state.keyName} · ${state.camelot} · ${state.bpm} BPM",
+                            "${state.keyName} · ${state.camelot}" + if (state.bpm > 0) " · ${state.bpm} BPM" else "",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary, maxLines = 1,
                         )

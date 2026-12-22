@@ -426,7 +426,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
             // the sonic store can block on its first parse
             deps.sonic?.let { sonic ->
                 scope.launch {
-                    val info = withContext(Dispatchers.IO) { runCatching { sonic.keyInfo(id) }.getOrNull() } ?: return@launch
+                    val info = withContext(Dispatchers.IO) { runCatching { sonic.keyInfo(cur) }.getOrNull() } ?: return@launch
                     if (lastKeyInfoId != id) return@launch
                     lastKeyInfo = info
                     _state.update { it.copy(bpm = info.bpm, camelot = info.camelot, keyName = info.name) }

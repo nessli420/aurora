@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.dp
@@ -143,6 +144,23 @@ class PlayerScreenTest {
             }
         }
         assertEquals(listOf("seek"), rec.events)
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test fun aSongWithoutABeatStillShowsItsKey() {
+        AccountEnvironment().use { environment ->
+            runSkikoComposeUiTest(size = Size(1440f, 900f)) {
+                mainClock.autoAdvance = false
+                var state by mutableStateOf(PlayerFixtures.playing)
+                setContent { environment.Content { Player(state, Recorder()) } }
+                mainClock.advanceTimeByFrame()
+                onNodeWithText("A minor · 8A · 118 BPM").assertExists()
+                state = state.copy(bpm = 0)
+                mainClock.advanceTimeByFrame()
+                mainClock.advanceTimeByFrame()
+                onNodeWithText("A minor · 8A").assertExists()
+            }
+        }
     }
 
     @Test fun repeatLeftOnFromMusicCanBeTurnedOffDuringAPodcast() {

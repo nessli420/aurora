@@ -912,7 +912,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             lastKeyInfo = null
             // the sonic store can block on its first parse
             viewModelScope.launch {
-                val info = withContext(Dispatchers.IO) { runCatching { container.sonicEngine.keyInfo(id) }.getOrNull() } ?: return@launch
+                val info = withContext(Dispatchers.IO) { runCatching { container.sonicEngine.keyInfo(cur) }.getOrNull() } ?: return@launch
                 if (lastKeyInfoId != id) return@launch
                 lastKeyInfo = info
                 _state.update { it.copy(bpm = info.bpm, camelot = info.camelot, keyName = info.name) }

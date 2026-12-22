@@ -21,6 +21,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.sin
+import kotlin.random.Random
 
 /** Songs measured on the phone, some of them by an earlier version. */
 class MixAnalyzerDeviceTest {
@@ -35,15 +36,20 @@ class MixAnalyzerDeviceTest {
 
     @After fun clean() { root.deleteRecursively() }
 
+    /** A tone struck with every beat, or at random where the tempo is 0. */
     private fun song(id: String, bpm: Double, seconds: Int = 24): Song {
         val rate = 22_050
+        val random = Random(7)
+        var struck = 0.0
+        var next = 0.0
         val file = File(root, "$id.wav")
         file.outputStream().buffered().use { out ->
             fun le(value: Int, bytes: Int) = repeat(bytes) { out.write(value ushr (8 * it) and 255) }
             out.write("RIFF".toByteArray()); le(rate * seconds * 2 + 36, 4); out.write("WAVEfmt ".toByteArray()); le(16, 4)
             le(1, 2); le(1, 2); le(rate, 4); le(rate * 2, 4); le(2, 2); le(16, 2); out.write("data".toByteArray()); le(rate * seconds * 2, 4)
             for (i in 0 until rate * seconds) {
-                val since = i.toDouble() / rate % (60 / bpm)
+                if (i >= next * rate) { struck = next; next += if (bpm > 0) 60 / bpm else .2 + random.nextDouble() }
+                val since = i.toDouble() / rate - struck
                 le((sin(2 * PI * 330 * since) * (0.1 + 0.8 * exp(-since * 20)) * 20_000).toInt(), 2)
             }
         }
@@ -104,6 +110,14 @@ class MixAnalyzerDeviceTest {
         assertEquals(24f, measured.getValue("track").seconds, .1f)
         assertEquals(120f / 124f, AutoMixPlanner.plan("Mix", songs, measured).clips[1].speed, .001f)
         assertEquals("the next start has nothing left to do", emptyList<String>(), scan(start(songs + track).second))
+    }
+
+    @Test fun aSongWithoutABeatHasAKeyButNoTempo() = runBlocking {
+        val songs = listOf(song("free", 0.0), song("pulse", 124.0))
+        val (_, engine) = start(songs)
+        scan(engine)
+        assertEquals(listOf(0, 124), songs.map { engine.keyInfo(it)!!.bpm })
+        assertTrue(engine.keyInfo(songs[0])!!.name.isNotEmpty())
     }
 
     @Test fun aSongOutOfReachKeepsWhatIsKnownOfIt() = runBlocking {
