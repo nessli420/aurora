@@ -89,6 +89,7 @@ class MediaSearchIntentDeviceTest {
                     if (query == "Delayed fixture") return withContext(NonCancellable) { delayed.await() }
                     return SearchResults(songs = listOf(first, second).filter { it.title == query })
                 }
+                override suspend fun search(query: String, sourceId: String) = search(query)
             }
             val field = container.javaClass.getDeclaredField("backend").apply { isAccessible = true }
             field.set(container, backend)

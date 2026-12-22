@@ -97,7 +97,8 @@ class MergedPlaybackDeviceTest {
                 val displayed = PreferredPlayback.applyTo(song, selected)
                 assertEquals(copy.streamUrl, displayed.streamUrl)
                 assertEquals(original.streamUrl, selected.mediaMetadata.extras?.getString("aurora.preferred.original"))
-                assertEquals(copy.playbackSource, displayed.playbackSource)
+                // the merged library adds which of its songs this is
+                assertEquals(copy.playbackSource, displayed.playbackSource?.copy(songId = null))
                 assertEquals(song.albumId, displayed.albumId)
                 assertTrue(container.signalPath.value.processing.detail.contains("Custom"))
                 assertTrue(container.signalPath.value.processing.detail.contains("Convolution"))
