@@ -29,6 +29,8 @@ import com.aurora.music.data.PageLayout
 import com.aurora.music.data.Pin
 import com.aurora.music.data.TrackSort
 import com.aurora.music.data.TrackSortOrder
+import com.aurora.music.data.UiPrefs
+import com.aurora.music.localization.AppStrings
 import com.aurora.music.model.Album
 import com.aurora.music.model.LibraryFilter
 import com.aurora.music.model.LibraryLayout
@@ -173,6 +175,23 @@ class LibraryScreensTest {
                 sort = LibrarySort.RECENT
                 waitForIdle()
                 onNodeWithText("Album 69").assertIsDisplayed()
+            }
+        }
+    }
+
+    // arabic puts the noun in front of the number
+    @OptIn(ExperimentalTestApi::class)
+    @Test fun consoleCountsTheLikedSongsInEveryLanguage() {
+        AccountEnvironment().use { environment ->
+            try {
+                AppStrings.setLocale("ar")
+                // as a row beside the page and as a tile on it
+                for (width in listOf(1180f, 620f)) runSkikoComposeUiTest(size = Size(width, 860f)) {
+                    setContent { environment.Content(UiPrefs(pageLayout = PageLayout.CONSOLE)) { Library(Samples.library(LibraryFilter.ALL)) } }
+                    onNodeWithText("128").assertIsDisplayed()
+                }
+            } finally {
+                AppStrings.setLocale("")
             }
         }
     }

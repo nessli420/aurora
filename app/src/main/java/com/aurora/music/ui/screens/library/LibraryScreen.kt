@@ -733,15 +733,16 @@ internal fun collectionTiles(state: LibraryUiState, canDownload: Boolean, onFilt
     onOpenPodcasts: () -> Unit, onOpenYouTubeDownload: () -> Unit, onAiDj: (() -> Unit)?, aiDjDetail: String,
     followedCount: Int = 0, onOpenFollowed: () -> Unit = {}, onOpenAudiobooks: () -> Unit = {}): List<QuickTile> = buildList {
     if (onAiDj != null) add(QuickTile(appString(R.string.ai_dj_title), aiDjDetail, Icons.Filled.AutoAwesome) { onAiDj() })
-    add(QuickTile(appString(R.string.followed_artists), appPlural(R.plurals.artist_count, followedCount), Icons.Filled.Group) { onOpenFollowed() })
+    add(QuickTile(appString(R.string.followed_artists), appPlural(R.plurals.artist_count, followedCount), Icons.Filled.Group, count = followedCount.toString()) { onOpenFollowed() })
     if (canDownload || state.downloads.songs.isNotEmpty() || state.downloads.collections.isNotEmpty())
-        add(QuickTile(appString(R.string.text_downloads_a862c2), appPlural(R.plurals.track_count, state.downloads.songs.size), Icons.Filled.Download) { onFilter(LibraryFilter.DOWNLOADED) })
+        add(QuickTile(appString(R.string.text_downloads_a862c2), appPlural(R.plurals.track_count, state.downloads.songs.size), Icons.Filled.Download,
+            count = state.downloads.songs.size.toString()) { onFilter(LibraryFilter.DOWNLOADED) })
     if (state.supportsFolders) add(QuickTile(appString(R.string.text_folders_19adc4), appString(R.string.text_browse_files_524932), Icons.Filled.Folder) { onOpenFolders() })
     add(QuickTile(appString(R.string.text_radio_b11bf1), appString(R.string.text_live_stations_f40694), Icons.Filled.Radio) { onOpenRadio() })
     add(QuickTile(appString(R.string.text_podcasts_fd52b4), appString(R.string.text_shows_episodes_526d46), Icons.Filled.Podcasts) { onOpenPodcasts() })
     // only a library with books on a server has somewhere to open
     if (state.spoken.audiobooks.isNotEmpty()) add(QuickTile(appString(R.string.spoken_audiobooks),
-        appPlural(R.plurals.spoken_book_count, state.spoken.audiobooks.size), Icons.AutoMirrored.Filled.MenuBook) { onOpenAudiobooks() })
+        appPlural(R.plurals.spoken_book_count, state.spoken.audiobooks.size), Icons.AutoMirrored.Filled.MenuBook, count = state.spoken.audiobooks.size.toString()) { onOpenAudiobooks() })
     add(QuickTile(appString(R.string.youtube_download_title), appString(R.string.youtube_download_tile_detail), Icons.Filled.CloudDownload) { onOpenYouTubeDownload() })
 }
 
@@ -759,6 +760,8 @@ internal data class QuickTile(
     val title: String,
     val subtitle: String,
     val icon: ImageVector,
+    // the number console shows by itself, which not every language puts first in the subtitle
+    val count: String = "",
     val likedSongs: Boolean = false,
     val onLongClick: (() -> Unit)? = null,
     val menu: (@Composable () -> Unit)? = null,

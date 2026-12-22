@@ -142,8 +142,7 @@ private fun tabCount(state: LibraryUiState, tab: LibraryFilter): String {
     return if (count <= 0) "" else if (tab == LibraryFilter.SONGS && state.canLoadMoreSongs) "$count+" else count.toString()
 }
 
-// a tile's detail line leads with its number when it has one
-private fun String.leadingCount(): String = takeWhile { it.isDigit() || it == '+' }
+private fun likedCount(state: LibraryUiState): String = if (state.likedSongCount > 0) state.likedSongCount.toString() else ""
 
 // classic's right-click menu for anything that stands for a library row
 @Composable
@@ -184,9 +183,9 @@ internal fun LibraryConsoleSide(
             }
             HorizontalDivider(Modifier.padding(horizontal = 8.dp, vertical = 10.dp), color = MaterialTheme.colorScheme.outlineVariant)
             if (state.signedIn) MenuBox(liked, actions) {
-                SideRow(Icons.Filled.Favorite, liked.title, liked.subtitle.leadingCount(), isSelected(liked), accent = true) { onOpen(liked) }
+                SideRow(Icons.Filled.Favorite, liked.title, likedCount(state), isSelected(liked), accent = true) { onOpen(liked) }
             }
-            tiles.forEach { tile -> SideRow(tile.icon, tile.title, tile.subtitle.leadingCount(), false, accent = true, onClick = tile.onClick) }
+            tiles.forEach { tile -> SideRow(tile.icon, tile.title, tile.count, false, accent = true, onClick = tile.onClick) }
             if (onOpenMix != null) SideRow(Icons.Filled.GraphicEq, appString(R.string.text_mix_studio_668363), "", false, accent = true, onClick = onOpenMix)
         }
     }
@@ -324,8 +323,8 @@ internal fun LibraryConsoleAll(
     val lists = listOf(LibraryFilter.PLAYLISTS to playlists, LibraryFilter.ALBUMS to albums, LibraryFilter.ARTISTS to artists).filter { it.second.isNotEmpty() }
     val liked = likedRow(state)
     val cells: List<QuickTile> = if (browser) emptyList() else buildList {
-        tabs.forEach { tab -> if (tab != LibraryFilter.ALL) add(QuickTile(tab.label, tabCount(state, tab), tabIcon(tab), "") { onFilter(tab) }) }
-        if (state.signedIn) add(QuickTile(liked.title, liked.subtitle, Icons.Filled.Favorite, "", row = liked) { onOpen(liked) })
+        tabs.forEach { tab -> if (tab != LibraryFilter.ALL) add(QuickTile(tab.label, "", tabIcon(tab), "", count = tabCount(state, tab)) { onFilter(tab) }) }
+        if (state.signedIn) add(QuickTile(liked.title, liked.subtitle, Icons.Filled.Favorite, "", count = likedCount(state), row = liked) { onOpen(liked) })
         addAll(tiles)
         if (onOpenMix != null) add(QuickTile(appString(R.string.text_mix_studio_668363), "", Icons.Filled.GraphicEq, "", onClick = onOpenMix))
     }
@@ -385,7 +384,7 @@ private fun HubCell(tile: QuickTile, actions: LibActions, modifier: Modifier) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 tile.icon?.let { Icon(it, null, tint = colors.primary, modifier = Modifier.size(20.dp)) }
                 Spacer(Modifier.weight(1f))
-                Text(tile.subtitle.leadingCount(), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1)
+                Text(tile.count, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1)
             }
             Text(tile.title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }

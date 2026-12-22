@@ -185,10 +185,10 @@ internal fun LibraryConsoleAll(
         onCustomizeTabs()
     }
     val cells = buildList {
-        drillIns.forEach { tab -> add(QuickTile(tab.label, tabCount(state, tab), tabIcon(tab), onLongClick = customize) { onFilter(tab) }) }
+        drillIns.forEach { tab -> add(QuickTile(tab.label, "", tabIcon(tab), count = tabCount(state, tab), onLongClick = customize) { onFilter(tab) }) }
         // 0 doubles as not counted yet, so no number rather than a wrong 0
-        if (state.signedIn) add(QuickTile(appString(R.string.text_liked_songs_58c3a9), if (state.likedSongCount > 0) appPlural(R.plurals.track_count, state.likedSongCount) else "",
-            Icons.Filled.Favorite, likedSongs = true, onLongClick = actions.onOpenAllLiked, menu = actions.likedPicker) { onOpenDetail("liked", state.likedId) })
+        if (state.signedIn) add(QuickTile(appString(R.string.text_liked_songs_58c3a9), "",
+            Icons.Filled.Favorite, count = if (state.likedSongCount > 0) state.likedSongCount.toString() else "", likedSongs = true, onLongClick = actions.onOpenAllLiked, menu = actions.likedPicker) { onOpenDetail("liked", state.likedId) })
         addAll(tiles)
         add(QuickTile(appString(R.string.text_mix_studio_668363), "", Icons.Filled.Apps, onClick = onOpenMix))
     }
@@ -254,8 +254,7 @@ private fun HubCell(tile: QuickTile, longClickLabel: String, modifier: Modifier)
             if (tile.likedSongs) LikedSongsArtwork(Modifier.size(28.dp), corner = 7.dp)
             else Icon(tile.icon, null, tint = colors.primary, modifier = Modifier.size(20.dp))
             Spacer(Modifier.weight(1f))
-            // a tile's detail line leads with its number when it has one
-            Text(tile.subtitle.takeWhile { it.isDigit() || it == '+' }, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant, maxLines = 1)
+            Text(tile.count, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant, maxLines = 1)
         }
         Text(tile.title, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, lineHeight = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
