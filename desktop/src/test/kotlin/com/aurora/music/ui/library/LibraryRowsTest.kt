@@ -4,15 +4,18 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
@@ -23,14 +26,18 @@ import androidx.compose.ui.unit.dp
 import com.aurora.music.R
 import com.aurora.music.data.PageLayout
 import com.aurora.music.data.Pin
+import com.aurora.music.data.PlaylistFolder
+import com.aurora.music.data.PlaylistFolderEntry
 import com.aurora.music.data.UiPrefs
 import com.aurora.music.data.likeWindow
 import com.aurora.music.localization.appString
 import com.aurora.music.model.LibraryFilter
 import com.aurora.music.model.LibraryLayout
 import com.aurora.music.model.LibrarySort
+import com.aurora.music.model.Playlist
 import com.aurora.music.model.Song
 import com.aurora.music.ui.auth.AccountEnvironment
+import com.aurora.music.ui.screens.library.FolderEdits
 import com.aurora.music.ui.screens.library.LibraryScreen
 import com.aurora.music.viewmodel.LibraryUiState
 import org.junit.Assert.assertEquals
@@ -41,23 +48,27 @@ class LibraryRowsTest {
     private var state by mutableStateOf(Samples.library(LibraryFilter.PLAYLISTS))
     private var pins by mutableStateOf(emptyList<Pin>())
     private var page by mutableIntStateOf(PageLayout.CLASSIC)
+    private var open by mutableStateOf(true)
     private val played = mutableListOf<String>()
     private val deleted = mutableListOf<String>()
+    private val named = mutableListOf<String>()
     private var visible = emptyList<Song>()
 
     private fun library(test: ComposeUiTest.() -> Unit) = AccountEnvironment().use { environment ->
         runSkikoComposeUiTest(size = Size(1180f, 1400f)) {
             setContent {
+                val pages = rememberSaveableStateHolder()
                 environment.Content(UiPrefs(pageLayout = page)) {
-                    LibraryScreen(
+                    if (open) pages.SaveableStateProvider("library") { LibraryScreen(
                         contentPadding = PaddingValues(bottom = 96.dp), state = state, username = "Mara", likedIds = emptySet(), currentSongId = "", isPlaying = false,
                         onFilter = { state = state.copy(filter = it) }, onSort = { state = state.copy(sort = it) }, onToggleLayout = {}, onOpenDrawer = {},
                         onPlayAll = { _, _ -> }, onAddToQueue = {}, onPlayNext = {}, onToggleLike = {}, onOpenDetail = { _, _ -> },
-                        downloadedIds = emptySet(), onDownload = {}, onRemoveDownload = {}, onOpenSearch = {}, onCreatePlaylist = { _, _, _ -> true },
+                        downloadedIds = emptySet(), onDownload = {}, onRemoveDownload = {}, onOpenSearch = {}, onCreatePlaylist = { name, _, _ -> named += name; true },
                         onCreateSmart = {}, onEditSmart = {}, onDeleteSmart = { deleted += "smart $it" }, onImportM3u = {}, onExportPlaylist = { _, _, _ -> }, onOpenFolders = {},
                         onPlayCollection = { id, _ -> played += id }, onShuffleCollection = { _, _ -> }, onQueueCollection = { _, _ -> },
                         onToggleLikeKind = { _, _ -> }, onDeletePlaylist = { deleted += it }, pins = pins, onVisibleSongs = { visible = it },
-                    )
+                        folderEdits = FolderEdits({ name, _ -> named += name; true }, { id, name -> named += "$id $name"; true }, { true }, { _, _ -> true }),
+                    ) }
                 }
             }
             test()
@@ -127,6 +138,63 @@ class LibraryRowsTest {
         runOnIdle { state = Samples.library(LibraryFilter.DOWNLOADED) }
         waitForIdle()
         assertEquals(state.downloads.songs, visible)
+    }
+
+    private fun ComposeUiTest.scrollTo(index: Int) {
+        onAllNodes(hasScrollToIndexAction()).onLast().performScrollToIndex(index)
+        waitForIdle()
+    }
+
+    @Test fun theListIsWhereItWasAfterAFolderOrAnotherTab() = library {
+        val lists = List(120) { Playlist("l$it", "List ${it + 100}", "", "", 3) }
+        val folder = PlaylistFolder("f1", "Road trips", lists.take(20).map { PlaylistFolderEntry.Item(it.id) })
+        for (layout in LibraryLayout.entries) {
+            runOnIdle {
+                state = Samples.library(LibraryFilter.PLAYLISTS, layout, LibrarySort.ALPHABETICAL).copy(playlists = lists,
+                    playlistFolders = PlaylistFolder("", "", listOf(PlaylistFolderEntry.Folder(folder)) + lists.drop(20).map { PlaylistFolderEntry.Item(it.id) }))
+            }
+            waitForIdle()
+            onNodeWithText("Road trips").assertDoesNotExist()
+            scrollTo(102)
+            onNodeWithText("Road trips").assertIsDisplayed().performClick()
+            onNodeWithText("List 100").assertIsDisplayed()
+            // a page over the library on a narrow window takes it off the screen
+            runOnIdle { open = false }
+            waitForIdle()
+            runOnIdle { open = true }
+            waitForIdle()
+            onNodeWithText("List 100").assertIsDisplayed()
+            onNodeWithContentDescription(appString(R.string.text_back_b52b36)).performClick()
+            waitForIdle()
+            onNodeWithText("Road trips").assertIsDisplayed()
+            for (other in listOf(LibraryFilter.ALBUMS, LibraryFilter.ALL)) {
+                runOnIdle { state = state.copy(filter = other) }
+                waitForIdle()
+                runOnIdle { state = state.copy(filter = LibraryFilter.PLAYLISTS) }
+                waitForIdle()
+                onNodeWithText("Road trips").assertIsDisplayed()
+            }
+            // another order is another list
+            runOnIdle { state = state.copy(sort = LibrarySort.RECENT) }
+            waitForIdle()
+            onNodeWithText(appString(R.string.text_liked_songs_58c3a9)).assertIsDisplayed()
+        }
+    }
+
+    @Test fun theSongsAreWhereTheyWereAfterAnotherTab() = library {
+        val songs = List(400) { Samples.songs[0].copy(id = "n$it", title = "Song ${it + 100}", dateAddedSec = 1_000L - it) }
+        runOnIdle { state = Samples.library(LibraryFilter.SONGS).copy(songs = songs) }
+        waitForIdle()
+        scrollTo(210)
+        onNodeWithText("Song 310").assertIsDisplayed()
+        runOnIdle { state = state.copy(filter = LibraryFilter.ARTISTS) }
+        waitForIdle()
+        runOnIdle { state = state.copy(filter = LibraryFilter.SONGS) }
+        waitForIdle()
+        onNodeWithText("Song 310").assertIsDisplayed()
+        runOnIdle { state = state.copy(sort = LibrarySort.ALPHABETICAL) }
+        waitForIdle()
+        onNodeWithText("Song 100").assertIsDisplayed()
     }
 
     @Test fun anEntryListedTwiceIsShownOnce() = library {

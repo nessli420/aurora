@@ -118,6 +118,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.compositionLocalOf
@@ -372,7 +374,7 @@ fun LibraryScreen(
     val layout = state.layout
     val cardMin = cardMinWidth(LocalUiPrefs.current.libraryColumns, room)
     val tree = state.playlistFolders.takeIf { folderEdits != null }
-    var openFolder by remember(state.view) { mutableStateOf<String?>(null) }
+    var openFolder by rememberSaveable(state.view) { mutableStateOf<String?>(null) }
     // a folder deleted or moved away meanwhile drops back to the top
     val folder = openFolder?.let { tree?.find(it) }.takeIf { filter == LibraryFilter.PLAYLISTS }
     var prompt by remember { mutableStateOf<FolderPrompt?>(null) }
@@ -380,7 +382,8 @@ fun LibraryScreen(
     // registered before the folder handler, so back leaves an open folder first
     androidx.compose.ui.backhandler.BackHandler(enabled = console && compact && filter != LibraryFilter.ALL && selectedItem == null) { onFilter(LibraryFilter.ALL) }
     androidx.compose.ui.backhandler.BackHandler(enabled = folder != null) { openFolder = tree?.parentOf(folder?.id.orEmpty())?.id?.ifEmpty { null } }
-    var followingOnly by remember { mutableStateOf(false) }
+    var followingOnly by rememberSaveable { mutableStateOf(false) }
+    val places = rememberSaveableStateHolder()
     val openFollowed = { followingOnly = true; onFilter(LibraryFilter.ARTISTS) }
     val actions = remember(likedIds, onPlayCollection, onShuffleCollection, onQueueCollection, onToggleLikeKind,
         onDeletePlaylist, onEditSmart, onDeleteSmart, onExportPlaylist, tree, followedIds, onToggleFollow) {
@@ -470,6 +473,9 @@ fun LibraryScreen(
         // the downloads keep an order of their own, so they are asked about together
         if (filter == LibraryFilter.DOWNLOADED) LaunchedEffect(state.downloads.songs) { onVisibleSongs(state.downloads.songs) }
 
+        // every tab, folder and order keeps its place in the list while another one shows
+        val place = "${state.view}/$filter"
+        places.SaveableStateProvider(place) {
         when (filter) {
             LibraryFilter.ALL -> when (pageLayout) {
                 com.aurora.music.data.PageLayout.SPOTLIGHT -> LibrarySpotlightAll(
@@ -523,6 +529,7 @@ fun LibraryScreen(
                         leadingIcon = { Icon(Icons.Filled.Group, null, Modifier.size(18.dp)) })
                 }
                 val rows = remember(state, filter, sort, pins, tree, folder, followedOnly) { buildRows(state, filter, sort, pins, tree, folder, followedOnly) }
+                places.SaveableStateProvider("$place/${folder?.id}/$sort/$followingOnly") {
                 if (rows.isEmpty() && folder != null) {
                     EmptyHint(Icons.Filled.Folder, appString(R.string.text_nothing_in_this_folder_d2a003), "")
                 } else if (rows.isEmpty() && followedOnly != null) {
@@ -533,7 +540,9 @@ fun LibraryScreen(
                     // keyed rows would follow the first one into the middle of a new order
                     key(filter, folder?.id, sort, followedOnly != null) { Box(Modifier.fillMaxSize().screenEnter(folder?.id)) { RowsContent(rows, tableColumns(filter), layout, cardMin, sort, bottom, actions, open) } }
                 }
+                }
             }
+        }
         }
     }
     }
@@ -1082,7 +1091,7 @@ private fun SongsTab(
 
     SongListHeader(Modifier.padding(start = rowStart, end = rowEnd), showIndex = false, showArt = true, showAlbum = true, showDateAdded = true)
 
-    val listState = rememberLazyListState()
+    val listState = key(sort) { rememberLazyListState() }
     LaunchedEffect(listState, state.canLoadMoreSongs) {
         snapshotFlow {
             val li = listState.layoutInfo
