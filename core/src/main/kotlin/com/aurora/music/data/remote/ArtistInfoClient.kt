@@ -184,6 +184,6 @@ class ArtistInfoClient(base: OkHttpClient = OkHttpClient()) {
         .replace("%21", "!").replace("%27", "'").replace("%28", "(").replace("%29", ")").replace("%7E", "~")
 
     private companion object {
-        const val USER_AGENT = "Aurora/1.0 ( https://github.com/aurora-music/aurora )"
+        const val USER_AGENT = com.aurora.music.data.artwork.CoverArtClient.USER_AGENT
     }
 }
