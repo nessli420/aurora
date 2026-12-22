@@ -165,6 +165,23 @@ class DownloadRecoveryTest {
         assertEquals("audio", File(downloads.get("kept")!!.audioPath).readText())
     }
 
+    // windows keeps a file that is open, the other systems delete it at once
+    @Test fun aSongRemovedWhileItPlaysIsGoneAfterARestart() = runBlocking {
+        val dir = folder.newFolder()
+        val http = server { _, _ -> Answer(audio) }
+        val before = manager(dir, http)
+        assertTrue(before.downloadAll(listOf(song("a"), song("b"))))
+        withTimeout(10_000) { before.downloads.first { it.size == 2 } }
+        val (a, b) = listOf("a", "b").map { File(before.get(it)!!.audioPath) }
+        listOf(a, b).map { it.inputStream() }.also { before.removeDownloads(listOf("a", "b")) }.forEach { it.close() }
+        // one of them is downloaded again in the meantime
+        assertTrue(before.downloadSong(song("b")))
+        waitFor { runCatching { File(dir, "index.json").readText() }.getOrDefault("").let { "\"id\":\"b\"" in it && "\"id\":\"a\"" !in it } }
+        manager(dir, http)
+        waitFor { a.parentFile.list()?.toList() == listOf(b.name) }
+        assertArrayEquals(audio, b.readBytes())
+    }
+
     @Test fun songsWaitForAConnectionTheyMayUseWhileCopiesGoOn() = runBlocking {
         val allowed = MutableStateFlow<Boolean?>(null)
         val downloads = manager(folder.newFolder(), server { _, _ -> Answer(audio) }, allowed)

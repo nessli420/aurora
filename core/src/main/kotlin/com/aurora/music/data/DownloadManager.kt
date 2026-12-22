@@ -211,7 +211,18 @@ class DownloadManager(
         (listOf(dir) + DownloadSource.entries.map { File(dir, it.folder) }).forEach { folder ->
             folder.listFiles { _, name -> name.startsWith(TRANSFER) || name.startsWith(COVER) && name.endsWith(COVER_PART) }
                 ?.forEach { it.deleteRecursively() }
+            folder.listFiles { _, name -> name.endsWith(REMOVED) }?.forEach { note ->
+                val audio = File(note.absolutePath.removeSuffix(REMOVED))
+                val downloadedAgain = _downloads.value.values.any { it.audioPath == audio.path }
+                if (downloadedAgain || audio.delete() || !audio.exists()) note.delete()
+            }
         }
+    }
+
+    // windows keeps a file that is still playing, so a note next to it has it deleted at the next start
+    private fun deleteAudio(download: DownloadedSong) {
+        val audio = File(download.audioPath)
+        if (!audio.delete() && audio.isFile) File(audio.path + REMOVED).createNewFile()
     }
 
     private class OriginalIndex(val source: Map<String, DownloadedSong>, val byOriginal: Map<String, List<DownloadedSong>>)
@@ -670,7 +681,7 @@ class DownloadManager(
     @Synchronized
     fun removeDownload(id: String) {
         val d = _downloads.value[id] ?: return
-        runCatching { File(d.audioPath).delete() }
+        runCatching { deleteAudio(d) }
         runCatching { if (d.coverPath.isNotBlank()) File(d.coverPath).delete() }
         _downloads.update { it - id }
         _states.update { it - id }
@@ -696,7 +707,7 @@ class DownloadManager(
         val doomed = entries.filter { _downloads.value[it.id] == it }.distinctBy { it.id }
         if (doomed.isEmpty()) return
         doomed.forEach { d ->
-            runCatching { File(d.audioPath).delete() }
+            runCatching { deleteAudio(d) }
             runCatching { if (d.coverPath.isNotBlank()) File(d.coverPath).delete() }
         }
         val ids = doomed.mapTo(HashSet()) { it.id }
@@ -1038,6 +1049,7 @@ class DownloadManager(
         const val TRANSFER = "transfer_"
         const val COVER = "cover_"
         const val COVER_PART = ".part"
+        const val REMOVED = ".removed"
         const val INDEX_DELAY_MS = 10_000L
         const val REQUEST_DELAY_MS = 1_000L
         const val MIN_FREE_BYTES = 32L * 1024 * 1024
