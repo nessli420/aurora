@@ -251,6 +251,8 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         scope.launch { deps.settingsStore.mergeFeatures.collect { mergeFeatures = it } }
         deps.listeningLevels?.let { levels -> scope.launch(Dispatchers.Default) { observeLevels(levels) } }
         scope.launch { engine.events.collect(::onEvent) }
+        // the song to fall asleep to is heard to its end
+        scope.launch { _state.map { it.sleepEndOfTrack }.distinctUntilChanged().collect(engine::playWhole) }
         scope.launch {
             while (true) {
                 delay(1_000)

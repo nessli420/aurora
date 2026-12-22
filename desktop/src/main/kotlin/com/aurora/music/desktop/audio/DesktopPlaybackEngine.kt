@@ -106,6 +106,7 @@ class DesktopPlaybackEngine(
             deliver { publish() }
         },
     )
+    @Volatile private var wholeSongs = false
     @Volatile private var closed = false
     @Volatile private var audioThread: Thread? = null
     @Volatile private var reportChain: DspChain? = null
@@ -371,6 +372,8 @@ class DesktopPlaybackEngine(
         master.wakeFade(if (fadeMs <= 0) 0 else framesFor(fadeMs))
         publish()
     }
+
+    override fun playWhole(on: Boolean) { wholeSongs = on }
 
     override fun configure(config: EngineConfig) {
         val previous = this.config
@@ -1236,7 +1239,7 @@ class DesktopPlaybackEngine(
 
     private fun maybeBeginCrossfade(lead: Deck) {
         val settings = config
-        if (settings.crossfadeMs <= 0 || lead.draining || lead.decoderEnded || pendingReopen != null) return
+        if (settings.crossfadeMs <= 0 || wholeSongs || lead.draining || lead.decoderEnded || pendingReopen != null) return
         val track = lead.track ?: return
         val remaining = lead.remainingFrames ?: return
         val fade = minOf(framesFor(settings.crossfadeMs), lead.outputFrames(track.durationFrames) / 2)

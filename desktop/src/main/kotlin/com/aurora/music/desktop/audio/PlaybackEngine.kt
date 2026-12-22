@@ -53,6 +53,8 @@ interface PlaybackEngine : SoundTarget, AutoCloseable {
     fun setVolume(volume: Float)
     fun sleepFade(fadeMs: Int)
     fun wakeFade(fadeMs: Int)
+    /** While on, songs are heard to their end: none fades into the next. */
+    fun playWhole(on: Boolean) {}
     fun configure(config: EngineConfig)
     fun setOutput(deviceId: String?, exclusive: Boolean)
     fun dspReport(): DspChainReport?

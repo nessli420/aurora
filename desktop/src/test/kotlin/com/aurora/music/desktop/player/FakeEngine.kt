@@ -39,6 +39,7 @@ internal class FakeEngine(random: Random = Random(7), override val exclusiveAvai
     var rate = 1f
     var level = 1f
     var closed = false
+    var whole = false
 
     fun publish() {
         state.value = EngineState(queue.entries, queue.index, positionMs, 200_000, playWhenReady, phase,
@@ -130,6 +131,10 @@ internal class FakeEngine(random: Random = Random(7), override val exclusiveAvai
     }
 
     override fun wakeFade(fadeMs: Int) = Unit
+
+    override fun playWhole(on: Boolean) {
+        whole = on
+    }
 
     override fun configure(config: EngineConfig) {
         this.config = config

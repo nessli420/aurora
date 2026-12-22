@@ -253,6 +253,22 @@ class DesktopPlaybackEngineTest {
         assertTrue(left.copyOfRange(end, left.size).all { it == 0.25f })
     }
 
+    @Test fun aSongToFallAsleepToIsHeardToItsEnd() {
+        val (a, _) = tone("first", 48_000, 16, 96_000) { _, _ -> 16_384 }
+        val (b, _) = tone("second", 48_000, 16, 96_000) { _, _ -> 8_192 }
+        val backend = FakeBackend(speed = 8.0)
+        val engine = engine(backend, EngineConfig(crossfadeMs = 1_000))
+        engine.playWhole(true)
+        EventLog(engine).use { log ->
+            engine.setQueue(listOf(tracks.song(a), tracks.song(b)))
+            log.await(20_000) { EngineEvent.Ended in it }
+            assertEquals(2_000L, log.transitions().last().endPositionMs)
+        }
+        val heard = backend.last.heardFloats()
+        assertEquals(192_000 * 2, heard.size)
+        assertTrue(heard.all { it == 0.5f || it == 0.25f })
+    }
+
     @Test fun speechPlaysWholeWithoutACrossfade() {
         val (first, _) = tone("line1", 48_000, 16, 96_000) { _, _ -> 16_384 }
         val (song, _) = tone("song", 48_000, 16, 96_000) { _, _ -> 8_192 }

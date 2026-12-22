@@ -677,6 +677,7 @@ class DesktopPlayerTest {
         on { player.setSleepEndOfTrack() }
         settle()
         assertTrue(on { player.state.value.sleepEndOfTrack })
+        assertTrue("no fade into the next song", engine.whole)
         val entries = engine.state.value.entries
         on { engine.events.tryEmit(EngineEvent.Transition(entries[0], entries[1], TransitionReason.SEEK, 5_000)) }
         settle()
@@ -685,6 +686,7 @@ class DesktopPlayerTest {
         settle()
         assertFalse(engine.state.value.playWhenReady)
         assertFalse(on { player.state.value.sleepEndOfTrack })
+        assertFalse(engine.whole)
         on { player.setSleepTimer(30) }
         on { player.setSleepTimer(0) }
         assertEquals(listOf("sleepFade(0)", "sleepFade(0)", "sleepFade(0)"), engine.calls.filter { it.startsWith("sleepFade") })
