@@ -50,6 +50,7 @@ internal class PlaybackAudioOutput(
     private val streamFormat: MutableStateFlow<StreamFormat?>,
     private val preferredDeviceId: StateFlow<Int>,
     private val streamBitrateKbps: (android.net.Uri) -> Int?,
+    private val stopsAfterSong: () -> Boolean,
     private val changed: () -> Unit,
 ) {
     private val player get() = live()
@@ -211,6 +212,7 @@ internal class PlaybackAudioOutput(
                             allowAndroidFallback = usbFallback == UsbFallbackPolicy.ANDROID,
                             onUsbFailure = { reason -> usbFailure = reason; android.os.Handler(context.mainLooper).post { changed() } },
                             onStreamConfigured = { hardwareVolume?.beforeStream() },
+                            stopsAfterSong = stopsAfterSong,
                         )).also {
                             usbSink = it
                             val nativeSink = it

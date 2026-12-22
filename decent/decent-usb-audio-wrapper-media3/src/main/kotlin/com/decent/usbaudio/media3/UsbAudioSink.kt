@@ -517,6 +517,7 @@ class UsbAudioSink(
     private fun engineSongEnded(engine: NativeAudioEngine, player: Player) {
         // a song the listener just picked, or one exoplayer went on to by itself, is not skipped
         val onIt = synchronized(this) { if (nativeEngine !== engine) return; currentTrackPath == activeEnginePath }
+        if (onIt && config.stopsAfterSong()) player.pause()
         if (onIt && UsbSinkRules.goOn(player, again = false) == UsbSinkRules.SongEnd.STOP) {
             stoppedAtEnd = true
             return

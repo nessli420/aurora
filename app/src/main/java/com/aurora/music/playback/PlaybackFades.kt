@@ -24,6 +24,8 @@ internal class PlaybackFades(
     private val onNewDeck: () -> Unit,
     // a long track that goes on from where it was left instead of from its start
     private val resumes: (MediaItem) -> Boolean,
+    // the music ends with the song that plays
+    private val stopsAtEnd: () -> Boolean,
 ) {
     private val player get() = live()
     var fadePlayer: ExoPlayer? = null
@@ -91,8 +93,9 @@ internal class PlaybackFades(
     private fun maybeBeginXfade() {
         val audible = player.isPlaying || (bitPerfect() && player.playWhenReady &&
             player.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE && usbSink()?.nativeEngineActive == true)
-        if (crossfadeMs <= 0 || !audible || player.isCurrentMediaItemLive) {
-            if (crossfadeMs <= 0) clearPrepared()
+        val fades = mayFade(crossfadeMs, stopsAtEnd())
+        if (!fades || !audible || player.isCurrentMediaItemLive) {
+            if (!fades) clearPrepared()
             return
         }
         val repeatOne = player.repeatMode == Player.REPEAT_MODE_ONE
@@ -270,6 +273,8 @@ internal class PlaybackFades(
 
     companion object {
         fun replayGainLinear(db: Float): Float = if (db.isFinite()) Math.pow(10.0, db / 20.0).toFloat().coerceIn(0.1f, 1f) else 1f
+
+        fun mayFade(crossfadeMs: Int, stopsAtEnd: Boolean): Boolean = crossfadeMs > 0 && !stopsAtEnd
 
         fun remainingMs(durationMs: Long, positionMs: Long, speed: Float): Long = ((durationMs - positionMs) / speed).toLong()
 

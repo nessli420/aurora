@@ -170,7 +170,7 @@ internal class UnattendedPlayback(private val container: AppContainer, private v
                 return@launch tries.foundNothing(SystemClock.elapsedRealtime())
             val ended = now.playbackState == Player.STATE_ENDED
             now.addMediaItems(more.map { songMediaItem(it, container.repository).asAutoplayPick() })
-            if (ended) goOnFromEnd(now, count)
+            if (ended && !container.sleepAtEndOfTrack.compareAndSet(expect = true, update = false)) goOnFromEnd(now, count)
         }
     }
 }

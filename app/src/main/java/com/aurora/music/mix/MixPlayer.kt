@@ -22,6 +22,7 @@ import com.aurora.music.playback.chain.applyDsp
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.math.*
 
 data class MixAudioConfig(val params: DspParams = DspParams(), val mode: Int = DspMode.OFF,
@@ -46,6 +47,7 @@ class MixPlayer(
     audioConfig: MixAudioConfig = MixAudioConfig(),
     private val tracklist: Boolean = false,
     private val skipped: (Song) -> Unit = {},
+    private val sleepAtEndOfTrack: MutableStateFlow<Boolean> = MutableStateFlow(false),
 ) : SimpleBasePlayer(Looper.getMainLooper()) {
     private data class Deck(val player: ExoPlayer, val dsp: AuroraDspProcessor, var clip: MixClip,
         val globalProcessor: PrecisionRackAudioProcessor, val routedOutput: ConfirmedAudioRoute,
@@ -303,10 +305,10 @@ class MixPlayer(
         if (tracklist && repeat == Player.REPEAT_MODE_ONE && wanted) {
             val clip = project.clips[beforeTrack]
             val boundary = project.clips.getOrNull(beforeTrack + 1)?.startSec ?: clip.endSec
-            if (position >= boundary) seekInternal(clip.startSec + clip.fadeInSec / 2)
-        }
+            if (position >= boundary && !fallsAsleep()) seekInternal(clip.startSec + clip.fadeInSec / 2)
+        } else if (tracklist && wanted && currentTrack() != beforeTrack) fallsAsleep()
         if (position >= timeline.durationSec) {
-            if ((project.loop || repeat == Player.REPEAT_MODE_ALL) && wanted) seekInternal(0f)
+            if ((project.loop || repeat == Player.REPEAT_MODE_ALL) && wanted && !fallsAsleep()) seekInternal(0f)
             else { position = timeline.durationSec; ended = true; wanted = false; invalidateState() }
         }
         var master = if (sleepLengthMs > 0) ((sleepEndMs - now).toFloat() / sleepLengthMs).coerceIn(0f, 1f) else 1f
@@ -335,6 +337,11 @@ class MixPlayer(
             publishedTrack = currentTrack()
             invalidateState()
         }
+    }
+
+    // a song is over: stops here when the sleep timer waited for that
+    private fun fallsAsleep(): Boolean = sleepAtEndOfTrack.compareAndSet(expect = true, update = false).also {
+        if (it) { wanted = false; invalidateState() }
     }
 
     // Studio uses the continuous timeline; MediaSession controls use source-song time.

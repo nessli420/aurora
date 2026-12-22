@@ -84,7 +84,7 @@ class PlaybackService : MediaLibraryService() {
         isLocal = { mediaSession?.player === player }, bitPerfect = { output.bitPerfect }, usbSink = { output.usbSink },
         independentOutput = { !takesFocus() }, newDeck = ::buildFadeDeck,
         onNewDeck = { applyPreferredDevice(container.preferredAudioDeviceId.value) },
-        resumes = { resumeTracker.resumes(it) })
+        resumes = { resumeTracker.resumes(it) }, stopsAtEnd = { container.sleepAtEndOfTrack.value })
     private val sessionCallback = PlaybackSessionCallback(ControllerAccess(this), { libraryBrowser }, scope, ::resumeQueue,
         { p -> if (p === player) { shuffleQueue.originalOrder = null; player.shuffleModeEnabled = false } }, ::updateSignalPath, ::customCommand,
         endAlarm = { alarm.pause() }, justConnected = { output.justConnected() })
@@ -151,6 +151,7 @@ class PlaybackService : MediaLibraryService() {
             offlineHold.heard()
             if (!fades.xfadeActive && p.repeatMode != Player.REPEAT_MODE_ONE && endStall.check(android.os.SystemClock.elapsedRealtime(), true, p.hasNextMediaItem(), p.currentPosition, p.duration)) {
                 android.util.Log.w("AuroraPlayback", "Stuck at the end of the track, moving to the next one")
+                if (container.sleepAtEndOfTrack.compareAndSet(expect = true, update = false)) p.pause()
                 p.seekToNextMediaItem()
             }
             stallHandler.postDelayed(this, EndOfTrackStall.CHECK_INTERVAL_MS)
@@ -168,7 +169,8 @@ class PlaybackService : MediaLibraryService() {
         processing.outputRatePolicy = initialPrefs.outputRatePolicy
         output = PlaybackAudioOutput(this, initialPrefs, scope, processing, fades, { player }, musicHaptics, container.visualizer,
             container.settingsStore.processingRoutes, container.signalPath, container.streamFormat, container.preferredAudioDeviceId,
-            { container.youtubeResolver.streamBitrateKbps(it) }, ::updateSignalPath)
+            { container.youtubeResolver.streamBitrateKbps(it) },
+            stopsAfterSong = { container.sleepAtEndOfTrack.compareAndSet(expect = true, update = false) }, ::updateSignalPath)
 
         val audioAttributes = AudioAttributes.Builder()
             .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
@@ -272,6 +274,7 @@ class PlaybackService : MediaLibraryService() {
                 if (owner === player && playWhenReady && player.playbackState == Player.STATE_IDLE && player.mediaItemCount > 0 &&
                     (player.playerError == null || output.bitPerfect)) player.prepare()
                 if (presses.pressed(playWhenReady, reason, output.failed(owner)) && owner === player) alarm.playPause(playWhenReady)
+                if (owner === player && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) container.sleepAtEndOfTrack.value = false
             }
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                 if (owner === player && error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
@@ -486,6 +489,10 @@ class PlaybackService : MediaLibraryService() {
         scope.launch {
             // wi-fi and mobile data can take turns for a moment
             container.streamLimit.drop(1).collectLatest { delay(2_000); refreshQueue(container.repository) { player } }
+        }
+        scope.launch {
+            // no fade swaps the player meanwhile
+            container.sleepAtEndOfTrack.collect { player.pauseAtEndOfMediaItems = it }
         }
         scope.launch {
             container.settingsStore.musicHapticsPrefs.collect { musicHaptics.setPrefs(it) }
@@ -737,7 +744,6 @@ class PlaybackService : MediaLibraryService() {
         sessionCallback.gatePlatformQueue(mediaSession, count)
         mediaSession?.player = next
         djQueue.follow(next)
-        connectHost?.follow()
         // a device controlled from here scrobbles what it plays itself
         scrobbles.observe(next.takeIf { it !== remotePlayer })
         unattended.observe(next)
@@ -1093,6 +1099,11 @@ class PlaybackService : MediaLibraryService() {
         attach(remote, items.size)
         container.networkOutput.update { it.copy(receiverName = receiver.name, receiverKind = receiver.kind, error = null) }
         remote.addListener(object : Player.Listener {
+            // the next song is already on its way, but doesn't start
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                if ((reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) &&
+                    container.sleepAtEndOfTrack.compareAndSet(expect = true, update = false)) remote.pause()
+            }
             override fun onEvents(player: Player, events: Player.Events) {
                 if (networkPlayer === remote) {
                     shuffleQueue.originalOrder = remote.shuffleRestoreIds
@@ -1165,7 +1176,7 @@ class PlaybackService : MediaLibraryService() {
         val mix = com.aurora.music.mix.MixPlayer(this, request, musicSourceFactory, container.mixController,
             device = { am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS).firstOrNull { it.id == container.preferredAudioDeviceId.value } },
             startSec = container.mixController.pendingPosition, audioConfig = mixAudioConfig(),
-            tracklist = container.mixController.pendingTracklist,
+            tracklist = container.mixController.pendingTracklist, sleepAtEndOfTrack = container.sleepAtEndOfTrack,
             skipped = { container.report(com.aurora.music.localization.appString(com.aurora.music.R.string.playback_song_skipped, it.title)) })
         mixPlayer = mix
         mix.addListener(object : Player.Listener {
@@ -1198,6 +1209,8 @@ class PlaybackService : MediaLibraryService() {
         interrupts = { !independentOutput }, changed = { refreshEngaged(); publishNowPlaying() }) }
 
     private suspend fun playHereForAlarm(): Boolean {
+        // still waiting from last night, it would end the alarm with its first song
+        container.sleepAtEndOfTrack.value = false
         networkSwitchJob?.cancel()
         remotePlayer?.let { leaveRemote(it, moveBack = false) }
         networkPlayer?.let { remote ->
@@ -1245,6 +1258,7 @@ class PlaybackService : MediaLibraryService() {
         scrobbles.close()
         unattended.close()
         container.playbackShuffleOrder = null
+        container.sleepAtEndOfTrack.value = false
         djQueue.close()
         musicHaptics.close()
         playbackReporting.close()

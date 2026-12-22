@@ -254,6 +254,8 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     // the song behind a queued id, with what was looked up since. set while the player's view model lives,
     // which then keeps the queue and autoplay itself
     @Volatile var queuedSong: ((String) -> Song?)? = null
+    /** The sleep timer waits for the end of the playing song. Whoever stops the music there takes it back, exactly one does. */
+    val sleepAtEndOfTrack = kotlinx.coroutines.flow.MutableStateFlow(false)
     fun downloadAiDjVoiceModel() = aiDjVoiceModels.download(canDownload)
     suspend fun deleteAiDjVoiceModel() = aiDjVoiceModels.delete { aiDjWhisper.release() }
 

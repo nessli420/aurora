@@ -10,4 +10,6 @@ data class UsbAudioSinkConfig(
     val onUsbFailure: (String) -> Unit = {},
     /** the dac has its rate and plays nothing yet, called before every stream that starts */
     val onStreamConfigured: () -> Unit = {},
+    /** main thread: a song the native engine played is over, true when the music is to stop there */
+    val stopsAfterSong: () -> Boolean = { false },
 )

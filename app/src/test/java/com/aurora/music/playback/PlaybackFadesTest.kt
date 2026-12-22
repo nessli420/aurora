@@ -30,6 +30,12 @@ class PlaybackFadesTest {
         assertTrue(PlaybackFades.knowsLength(durationMs = 180_345, bufferedMs = 160_000, librarySec = 0))
     }
 
+    @Test fun noFadeIntoASongThatWaitsForTheMorning() {
+        assertTrue(PlaybackFades.mayFade(crossfadeMs = 8_000, stopsAtEnd = false))
+        assertFalse(PlaybackFades.mayFade(crossfadeMs = 8_000, stopsAtEnd = true))
+        assertFalse(PlaybackFades.mayFade(crossfadeMs = 0, stopsAtEnd = false))
+    }
+
     @Test fun remainingTimeFollowsPlaybackSpeed() {
         assertEquals(5_000L, PlaybackFades.remainingMs(200_000, 190_000, 2f))
     }

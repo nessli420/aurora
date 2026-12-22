@@ -28,7 +28,6 @@ class AndroidConnectHost(
     private val replaceQueue: (List<MediaItem>, Int, Long) -> Unit,
 ) : ConnectHost {
     private val player get() = deck()
-    private var observed: Player? = null
     private val container = (context.applicationContext as AuroraApplication).container
     private val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -37,25 +36,9 @@ class AndroidConnectHost(
     private var likeJob: Job? = null
     private var sleepJob: Job? = null
     @Volatile private var sleepUntil = 0L
-    @Volatile private var sleepEndOfTrack = false
-    private val listener = object : Player.Listener {
-        override fun onMediaItemTransition(item: MediaItem?, reason: Int) {
-            if (sleepEndOfTrack && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) { sleepEndOfTrack = false; player.pause() }
-        }
-    }
 
-    init {
-        scope.launch { follow() }
-        // a timer from the evening would stop the wake-up alarm
-        scope.launch { AlarmState.on.collect { if (it) sleep(0, false) } }
-    }
-
-    fun follow() {
-        val live = player
-        if (live === observed) return
-        observed?.removeListener(listener)
-        observed = live.apply { addListener(listener) }
-    }
+    // a timer from the evening would stop the wake-up alarm
+    init { scope.launch { AlarmState.on.collect { if (it) sleep(0, false) } } }
 
     private fun <T> onMain(action: () -> T): T = runBlocking { withTimeout(5_000) { withContext(Dispatchers.Main.immediate) { action() } } }
 
@@ -77,7 +60,7 @@ class AndroidConnectHost(
                 volume = if (localRoute().id == "usb-direct") -1f else streamVolume,
                 speed = player.playbackParameters.speed, liked = liked?.takeIf { it.first == current }?.second == true,
                 sleepMinutes = if (sleepUntil > System.currentTimeMillis()) ceil((sleepUntil - System.currentTimeMillis()) / 60_000.0).toInt() else 0,
-                sleepEndOfTrack = sleepEndOfTrack,
+                sleepEndOfTrack = container.sleepAtEndOfTrack.value,
                 outputs = outputs, output = container.preferredAudioDeviceId.value.toString(), presets = presets,
                 error = player.playerError?.let { "Playback failed on this device." },
                 clearKeepsSong = true,
@@ -159,7 +142,7 @@ class AndroidConnectHost(
 
     private fun sleep(minutes: Int, endOfTrack: Boolean) {
         sleepJob?.cancel()
-        sleepEndOfTrack = endOfTrack
+        container.sleepAtEndOfTrack.value = endOfTrack
         sleepUntil = if (minutes > 0 && !endOfTrack) System.currentTimeMillis() + minutes * 60_000L else 0L
         if (sleepUntil > 0) sleepJob = scope.launch {
             delay(minutes * 60_000L)
@@ -204,7 +187,6 @@ class AndroidConnectHost(
     }
 
     fun close() {
-        scope.launch(NonCancellable) { observed?.removeListener(listener) }
         sleepJob?.cancel()
         scope.cancel()
     }

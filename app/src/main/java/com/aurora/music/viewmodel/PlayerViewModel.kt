@@ -241,6 +241,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     private var autoplayIds: Set<String> = emptySet()
     private var autoplayJob: Job? = null
     private val autoplayTries = com.aurora.music.data.AutoplayTries()
+    // the sleep timer ended the music with the last song, where nothing may start it again
+    private var asleep = false
     // shuffle's second tap: autoplay picks mixed in among your shuffled songs; the next tap takes them back out
     private var smartShuffle = false
     private var smartIds: Set<String> = emptySet()
@@ -283,25 +285,23 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             // locally new ids only arrive with a timeline change
             if (events.contains(Player.EVENT_TIMELINE_CHANGED) ||
                 (events.contains(Player.EVENT_MEDIA_METADATA_CHANGED) && remoteSession != null)) fillFromController()
+            // the service stops the music between two songs, but not after the last one of a speaker or a mix
+            if (events.contains(Player.EVENT_PLAYBACK_STATE_CHANGED) && player.playbackState == Player.STATE_ENDED && remoteSession == null &&
+                container.sleepAtEndOfTrack.compareAndSet(expect = true, update = false)) {
+                asleep = true
+                autoplayJob?.cancel()
+                controller?.pause()
+            }
             syncFromController()
             if (events.contains(Player.EVENT_POSITION_DISCONTINUITY)) companionVideo.sync(forceSeek = true)
-            if (events.contains(Player.EVENT_PLAYBACK_STATE_CHANGED) && player.playbackState == Player.STATE_ENDED) {
-                maybeAutoplay()
-                // last track has no transition to honour the end-of-track sleep so do it here
-                if (_state.value.sleepEndOfTrack) { controller?.pause(); _state.update { it.copy(sleepEndOfTrack = false) } }
-            }
             // the next page of the list came in after its last song had ended
-            if (events.contains(Player.EVENT_TIMELINE_CHANGED) && player.playbackState == Player.STATE_ENDED && remoteSession == null &&
+            if (events.contains(Player.EVENT_TIMELINE_CHANGED) && player.playbackState == Player.STATE_ENDED && remoteSession == null && !asleep &&
                 queueFillJob?.isActive == true && player.hasNextMediaItem()) goOnFromEnd(player, player.nextMediaItemIndex)
         }
 
         override fun onMediaItemTransition(item: MediaItem?, reason: Int) {
             // reset position so the bar doesn't show the previous track during the gap usb sink lags across a skip
             _position.value = 0f
-            if (_state.value.sleepEndOfTrack && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
-                controller?.pause()
-                _state.update { it.copy(sleepEndOfTrack = false) }
-            }
         }
     }
 
@@ -327,9 +327,10 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     private fun maybeAutoplay() {
         val c = controller ?: return
         val atEnd = c.playbackState == Player.STATE_ENDED
+        if (!atEnd) asleep = false
         val index = c.currentMediaItemIndex
         val count = c.mediaItemCount
-        if (!autoplayEnabled || c.repeatMode != Player.REPEAT_MODE_OFF || index < 0 || index != count - 1 || c.isCurrentMediaItemLive || isAlarms(c)) return
+        if (!autoplayEnabled || asleep || c.repeatMode != Player.REPEAT_MODE_OFF || index < 0 || index != count - 1 || c.isCurrentMediaItemLive || isAlarms(c)) return
         val last = c.getMediaItemAt(index).mediaId
         val tried = "$last#$count"
         if (!autoplayTries.due(tried, atEnd, android.os.SystemClock.elapsedRealtime()) ||
@@ -520,6 +521,12 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                     if (status?.current == null) syncFromController()
                 }
             }
+        }
+
+        // also set by a device that controls this one, and taken back by the service once the song is over
+        viewModelScope.launch {
+            combine(container.sleepAtEndOfTrack, container.networkOutput.session) { on, session -> on.takeIf { session == null } }
+                .collect { on -> if (on != null) _state.update { it.copy(sleepEndOfTrack = on) } }
         }
 
         // restore a saved queue only if the service came up empty otherwise keep its queue
@@ -800,7 +807,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         if (remoteSession != null) { container.networkOutput.command(com.aurora.music.playback.network.endpoint.ConnectCommand.Sleep(minutes, false)); return }
         sleepJob?.cancel()
         sendSleepFade(start = false)
-        _state.update { it.copy(sleepTimerMinutes = minutes, sleepEndOfTrack = false) }
+        container.sleepAtEndOfTrack.value = false
+        _state.update { it.copy(sleepTimerMinutes = minutes) }
         if (minutes <= 0) return
         sleepJob = viewModelScope.launch {
             val total = minutes * 60_000L
@@ -814,7 +822,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         if (remoteSession != null) { container.networkOutput.command(com.aurora.music.playback.network.endpoint.ConnectCommand.Sleep(0, true)); return }
         sleepJob?.cancel()
         sendSleepFade(start = false)
-        _state.update { it.copy(sleepTimerMinutes = 0, sleepEndOfTrack = true) }
+        container.sleepAtEndOfTrack.value = true
+        _state.update { it.copy(sleepTimerMinutes = 0) }
     }
 
     private fun sendSleepFade(start: Boolean) {
