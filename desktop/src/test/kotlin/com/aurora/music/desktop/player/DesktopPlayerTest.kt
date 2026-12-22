@@ -138,7 +138,12 @@ class DesktopPlayerTest {
             on { player.playAll(queue, 0) }
             on { engine.at(50_000) }
             settle()
-            repeat(2) { on { engine.next() }; settle() }
+            on { engine.next() }
+            settle()
+            on { engine.at(400) }
+            settle()
+            on { engine.next() }
+            settle()
             assertEquals(queue[2].id, engine.state.value.current?.song?.id)
         }
         assertEquals(20_000L, points.spokenPositionMs(episode("two").spokenPart!!))

@@ -230,6 +230,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     private var resumeContext = -1L
     private var resumeFinished = false
     private var resumePositionMs = 0L
+    private var resumeJumping = false
     private var resumeDurationSec = 0
     private var resumeSavedAt = 0L
     // false until it plays from its own place, and while its server is asked for a newer one
@@ -499,20 +500,25 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
             resumeContext = smartContext
             resumeSavedAt = uptime()
             resumeFinished = false
+            resumeJumping = false
             resumeDurationSec = duration
             if (s.positionMs <= RESUME_START_MS) {
                 // the place is kept from here on, or leaving again before it is reached would save the last item's for this one
                 if (resumePart == null) {
                     if (com.aurora.music.data.LongForm.resumes(song.id, duration, playbackPrefs))
-                        points.positionSec(song.id)?.let { resumePositionMs = it * 1000L; engine.seekTo(resumePositionMs); return }
+                        points.positionSec(song.id)?.let { resumePositionMs = it * 1000L; resumeJumping = true; engine.seekTo(resumePositionMs); return }
                 } else if (movedOn) SpokenPlayback.entering(s.entries.size, s.index, left, points, playbackPrefs) { s.entries[it].song.spokenPart }?.let {
                     resumePart = s.entries[it.index].song.spokenPart
                     resumePositionMs = it.positionMs
+                    resumeJumping = true
                     engine.seekTo(it.index, it.positionMs)
                     return
                 }
             }
         }
+        // what is heard before the jump arrives isn't a place to keep
+        if (resumeJumping && s.positionMs < resumePositionMs - RESUME_START_MS && uptime() - resumeSavedAt < RESUME_SAVE_MS) return
+        resumeJumping = false
         resumePositionMs = s.positionMs
         resumeFinished = s.phase == EnginePhase.ENDED
         resumeDurationSec = duration
