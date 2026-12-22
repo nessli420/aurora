@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
+import com.aurora.music.ai.DjSonic
 import com.aurora.music.model.Song
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -158,10 +159,8 @@ class SonicEngine(
     fun keyInfo(songId: String): TrackKey? = store.get(songId)?.let { v ->
         val (tonic, major) = estimateKey(v)
         val cam = (if (major) MAJOR_CAM[tonic] else MINOR_CAM[tonic]).toString() + (if (major) "B" else "A")
-        TrackKey(bpmOf(v), cam, NOTE_NAMES[tonic] + (if (major) "" else "m"))
+        TrackKey(DjSonic.bpm(v), cam, NOTE_NAMES[tonic] + (if (major) "" else "m"))
     }
-
-    private fun bpmOf(v: FloatArray): Int = (60f + v[SonicFeatures.DIMS - 1] * 120f).toInt().coerceIn(40, 220)
 
     private fun estimateKey(v: FloatArray): Pair<Int, Boolean> {
         val chromaStart = SonicFeatures.DIMS - 1 - 12   // 12 chroma bins precede the tempo dim
@@ -231,7 +230,7 @@ class SonicEngine(
         val camMap = HashMap<String, Int>(vectors.size)
         for ((id, v) in vectors) {
             zmap[id] = DoubleArray(dims) { (v[it] - mean[it]) / std[it] }
-            bpmMap[id] = bpmOf(v)
+            bpmMap[id] = DjSonic.bpm(v)
             camMap[id] = camelotCode(v)
         }
 

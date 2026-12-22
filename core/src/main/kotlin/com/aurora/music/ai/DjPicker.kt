@@ -5,6 +5,7 @@ import com.aurora.music.data.isRadio
 import com.aurora.music.model.Song
 import kotlin.math.abs
 import kotlin.math.ln
+import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import kotlin.random.Random
 
@@ -223,5 +224,6 @@ object DjSonic {
         }
     }
 
-    private fun bpm(v: FloatArray) = (60f + v[TEMPO] * 120f).toInt().coerceIn(40, 220)
+    /** The tempo a song's vector stands for. */
+    fun bpm(v: FloatArray) = (60f + v[TEMPO] * 120f).roundToInt().coerceIn(40, 220)
 }

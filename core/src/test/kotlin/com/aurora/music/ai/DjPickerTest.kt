@@ -126,6 +126,11 @@ class DjPickerTest {
         assertFalse("bad" in s)
     }
 
+    @Test fun aTempoAHairBelowAWholeNumberIsRounded() {
+        val song = FloatArray(51) { 0.5f }.also { it[50] = (119.998f - 60) / 120 }
+        assertEquals(120, DjSonic.signals(mapOf("a" to song)).getValue("a").bpm)
+    }
+
     @Test fun aChapterOfABookIsNoSong() {
         val song = c("a", genre = "Rock")
         val chapter = song.copy(song = song.song.copy(id = "b", title = "Chapter 17", spokenPart = com.aurora.music.model.SpokenPart("book", startMs = 0, durationMs = 200_000)))
