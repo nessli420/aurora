@@ -93,6 +93,7 @@ internal class PlaybackAudioOutput(
         var spectrumRequestedAt = 0L
         val afterMeterProcessor = LevelMeterAudioProcessor(afterMeter)
         val compatibilityProcessor = PrecisionRackAudioProcessor()
+        fun processors() = processors(compatibilityProcessor, afterMeterProcessor)
         var precisionProcessor: PrecisionBlockProcessor? = null
         @Volatile var precisionSink: PrecisionAudioSink? = null
         @Volatile var decoded: Format? = null
@@ -186,7 +187,7 @@ internal class PlaybackAudioOutput(
                 initialEvidence.routedOutput = routedOutput
                 val base = DefaultAudioSink.Builder(context)
                     .setAudioTrackProvider(routedOutput.provider)
-                    .setAudioProcessors(arrayOf(initialEvidence.compatibilityProcessor, initialEvidence.afterMeterProcessor))
+                    .setAudioProcessors(initialEvidence.processors())
                     .setEnableFloatOutput(useFloatOut)
                     // float bypasses sonic so use hardware playback params for speed
                     .setEnableAudioTrackPlaybackParams(useFloatOut || enableAudioTrackPlaybackParams)
@@ -291,7 +292,7 @@ internal class PlaybackAudioOutput(
                 fadeEvidence.routedOutput = routedOutput
                 val base = DefaultAudioSink.Builder(context)
                     .setAudioTrackProvider(routedOutput.provider)
-                    .setAudioProcessors(arrayOf(fadeEvidence.compatibilityProcessor, fadeEvidence.afterMeterProcessor))
+                    .setAudioProcessors(fadeEvidence.processors())
                     .setEnableFloatOutput(useFloatOut)
                     .setEnableAudioTrackPlaybackParams(useFloatOut)
                     .build()
@@ -751,6 +752,9 @@ internal class PlaybackAudioOutput(
         /** Exclusive usb leaves the phone silent unless its fallback is allowed, and that comes in only without a DAC. */
         fun playsThroughAndroid(exclusiveUsb: Boolean, fallback: UsbFallbackPolicy, dacReady: () -> Boolean): Boolean =
             !exclusiveUsb || fallback == UsbFallbackPolicy.ANDROID && !dacReady()
+        // the chain only takes stereo, so a mono file has to play on both channels before it
+        fun processors(chain: PrecisionRackAudioProcessor, after: LevelMeterAudioProcessor): Array<androidx.media3.common.audio.AudioProcessor> =
+            arrayOf(com.aurora.music.mix.MixStereoProcessor(), chain, after)
 
         fun isUsb(t: Int) = t == android.media.AudioDeviceInfo.TYPE_USB_HEADSET ||
             t == android.media.AudioDeviceInfo.TYPE_USB_DEVICE || t == android.media.AudioDeviceInfo.TYPE_USB_ACCESSORY

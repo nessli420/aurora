@@ -21,7 +21,7 @@ import java.nio.ByteOrder
 
 /**
  * Processes decoder PCM before Media3's ordinary processor chain can narrow it to PCM16.
- * Eligible stereo streams reach the delegate as float32; compatibility streams reach its
+ * Eligible mono and stereo streams reach the delegate as stereo float32; compatibility streams reach its
  * existing PCM16 processors, preserving Media3's trim, channel map and silence skipping.
  * The delegate must enable float output and AudioTrack playback parameters. USB and Mix use
  * their existing sinks. One owned output buffer bounds backpressure and survives retries.
@@ -51,6 +51,7 @@ class PrecisionAudioSink(
         val bufferSize: Int,
         val channelMap: IntArray?,
         val block: AudioBlock?,
+        val mono: AudioBlock? = null,
         val sameStream: Boolean = false,
     )
 
@@ -99,10 +100,11 @@ class PrecisionAudioSink(
             inputFormat.channelCount !in 1..32 || inputFormat.sampleRate <= 0) {
             throw AudioSink.ConfigurationException("Unsupported decoded PCM format", inputFormat)
         }
-        val block = if (inputFormat.channelCount == 2 && inputFormat.sampleRate in 8_000..768_000)
-            AudioBlock(AudioStreamFormat(inputFormat.sampleRate, ChannelLayout.STEREO), INPUT_FRAMES)
-        else null
-        val next = Configuration(inputFormat, specifiedBufferSize, outputChannels?.copyOf(), block)
+        val supported = inputFormat.channelCount <= 2 && inputFormat.sampleRate in 8_000..768_000
+        val block = if (supported) AudioBlock(AudioStreamFormat(inputFormat.sampleRate, ChannelLayout.STEREO), INPUT_FRAMES) else null
+        val mono = if (supported && inputFormat.channelCount == 1)
+            AudioBlock(AudioStreamFormat(inputFormat.sampleRate, ChannelLayout.MONO), INPUT_FRAMES) else null
+        val next = Configuration(inputFormat, specifiedBufferSize, outputChannels?.copyOf(), block, mono)
         stickyCompatibility = requestedSkipSilence
         if (inputFormat.encoderDelay != 0 || inputFormat.encoderPadding != 0) compatibilityAfterTrim = true
         pending = next
@@ -113,11 +115,11 @@ class PrecisionAudioSink(
 
     private fun reason(configuration: Configuration): String? = when {
         configuration.format.sampleMimeType != MimeTypes.AUDIO_RAW -> "Encoded audio uses the existing output path"
-        configuration.block == null -> "Precision processing requires stereo PCM at a supported sample rate"
+        configuration.block == null -> "Precision processing requires mono or stereo PCM at a supported sample rate"
         pcmEncoding(configuration.format.pcmEncoding) == null -> "This PCM encoding uses the compatibility processor path"
         configuration.format.encoderDelay != 0 || configuration.format.encoderPadding != 0 ->
             "Encoder delay or padding requires the compatibility path for gapless trimming"
-        configuration.channelMap?.let { it.size != 2 || it[0] != 0 || it[1] != 1 } == true ->
+        configuration.channelMap?.contentEquals(IntArray(configuration.format.channelCount) { it }) == false ->
             "Channel mapping requires the compatibility processor path"
         compatibilityAfterTrim ->
             "Compatibility processing is retained after a padded stream until playback restarts, preserving gapless trimming"
@@ -137,6 +139,7 @@ class PrecisionAudioSink(
                 if (outputRatePolicy().mode != com.aurora.music.playback.engine.OutputRateMode.FOLLOW_SOURCE) "Rate conversion requires precision output." else null)
         val delegateFormat = next.format.buildUpon().setPcmEncoding(encoding).apply {
             setSampleRate(rate.sampleRate)
+            if (precision) setChannelCount(2)
             // A live transition can only leave an untrimmed precision stream. It must not
             // introduce another encoder trim point in the middle of that same stream.
             if (precision || next.sameStream) { setEncoderDelay(0); setEncoderPadding(0) }
@@ -199,7 +202,9 @@ class PrecisionAudioSink(
                 val frames = minOf(INPUT_FRAMES, buffer.remaining() / stride)
                 block.begin(frames, toBlockTime(timeUs), sourceFrames)
                 val before = buffer.position()
-                PcmBoundary.decode(buffer, checkNotNull(pcmEncoding(configuration.format.pcmEncoding)), block)
+                val decoded = configuration.mono?.apply { begin(frames) } ?: block
+                PcmBoundary.decode(buffer, checkNotNull(pcmEncoding(configuration.format.pcmEncoding)), decoded)
+                if (decoded !== block) for (i in 0 until block.sampleCount) block.samples[i] = decoded.samples[i / 2]
                 if (!processor.queueInput(block)) {
                     // queueInput's false contract leaves the block unprocessed/unconsumed.
                     buffer.position(before)

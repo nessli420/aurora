@@ -2,8 +2,13 @@ package com.aurora.music.playback
 
 import android.media.AudioDeviceInfo
 import androidx.media3.common.C
+import androidx.media3.common.audio.AudioProcessingPipeline
+import androidx.media3.common.audio.AudioProcessor.AudioFormat
 import com.aurora.music.data.SignalFormat
 import com.aurora.music.data.UsbFallbackPolicy
+import com.google.common.collect.ImmutableList
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -19,6 +24,30 @@ class PlaybackAudioOutputTest {
             PlaybackAudioOutput.pcmFormat(0, C.ENCODING_PCM_24BIT, 0))
         assertEquals(SignalFormat(rateHz = 48_000, bitDepth = null, channels = 2, encoding = null),
             PlaybackAudioOutput.pcmFormat(48_000, C.ENCODING_AC3, 2))
+    }
+
+    @Test fun monoFilesGoThroughTheChainLikeStereoOnes() {
+        for (channels in 1..2) {
+            val chain = PrecisionRackAudioProcessor().apply {
+                engine.enabled = true
+                engine.update(DspParams(preampDb = -6f, limiterEnabled = false))
+            }
+            val pipeline = AudioProcessingPipeline(ImmutableList.copyOf(PlaybackAudioOutput.processors(chain, LevelMeterAudioProcessor(PcmLevelMeter()))))
+            assertEquals(AudioFormat(48_000, 2, C.ENCODING_PCM_16BIT), pipeline.configure(AudioFormat(48_000, channels, C.ENCODING_PCM_16BIT)))
+            pipeline.flush()
+            val input = ByteBuffer.allocateDirect(1_000 * channels * 2).order(ByteOrder.LITTLE_ENDIAN)
+            repeat(1_000 * channels) { input.putShort(10_000) }
+            input.flip()
+            val played = ArrayList<Short>()
+            fun drain() { while (true) { val output = pipeline.output; if (!output.hasRemaining()) return; output.order(ByteOrder.LITTLE_ENDIAN); while (output.hasRemaining()) played += output.short } }
+            while (input.hasRemaining()) { pipeline.queueInput(input); drain() }
+            pipeline.queueEndOfStream()
+            repeat(100) { if (!pipeline.isEnded) drain() }
+            assertTrue(pipeline.isEnded)
+            assertEquals(2_000, played.size)
+            // 6 dB down
+            assertTrue(played.all { it.toInt() in 5_011..5_013 })
+        }
     }
 
     @Test fun routeCategoryKeepsTheExistingLabels() {
