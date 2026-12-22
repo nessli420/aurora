@@ -3,6 +3,7 @@ package com.aurora.music.playback
 import android.media.AudioDeviceInfo
 import androidx.media3.common.C
 import com.aurora.music.data.SignalFormat
+import com.aurora.music.data.UsbFallbackPolicy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -27,6 +28,16 @@ class PlaybackAudioOutputTest {
         assertEquals("speaker", PlaybackAudioOutput.routeCategory(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER))
         assertEquals("USB audio device", PlaybackAudioOutput.routeCategory(AudioDeviceInfo.TYPE_USB_DEVICE))
         assertEquals("selected Android output", PlaybackAudioOutput.routeCategory(AudioDeviceInfo.TYPE_HDMI))
+    }
+
+    @Test fun exclusiveUsbReachesThePhoneOnlyWithItsFallbackAndNoDac() {
+        fun plays(exclusive: Boolean, fallback: UsbFallbackPolicy, dac: Boolean) = PlaybackAudioOutput.playsThroughAndroid(exclusive, fallback) { dac }
+        assertTrue(plays(exclusive = false, UsbFallbackPolicy.PAUSE, dac = true))
+        assertTrue(plays(exclusive = true, UsbFallbackPolicy.ANDROID, dac = false))
+        // an amplifier that is switched off wakes nobody
+        assertFalse(plays(exclusive = true, UsbFallbackPolicy.ANDROID, dac = true))
+        assertFalse(plays(exclusive = true, UsbFallbackPolicy.PAUSE, dac = false))
+        assertFalse(plays(exclusive = true, UsbFallbackPolicy.PAUSE, dac = true))
     }
 
     @Test fun onlyUsbDeviceTypesCountAsUsb() {

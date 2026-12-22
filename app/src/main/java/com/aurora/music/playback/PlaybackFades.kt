@@ -38,6 +38,8 @@ internal class PlaybackFades(
         private set
     private var wakeFadeStartMs = 0L
     private var wakeFadeMs = 0
+    /** Holds the wake-up alarm's music back during a call. */
+    @Volatile var alarmGain = 1f
     var xfadeActive = false
         private set
     @Volatile private var xfadeBpPending = false   // bit-perfect crossfade fired, awaiting the transition
@@ -60,13 +62,13 @@ internal class PlaybackFades(
 
     fun applyIdleGain() {
         if (!isLocal() || xfadeActive || sleepFadeActive || wakeFadeActive) return
-        player.volume = replayGainMultiplier()
+        player.volume = replayGainMultiplier() * alarmGain
     }
 
     fun tick() {
         if (!isLocal()) return
         val now = android.os.SystemClock.elapsedRealtime()
-        var master = 1f
+        var master = alarmGain
         if (sleepFadeActive) {
             val t = rampProgress(now, sleepFadeStartMs, sleepFadeMs)
             master *= 1f - t
@@ -201,7 +203,7 @@ internal class PlaybackFades(
     private fun tailDone(tail: ExoPlayer) = tail.playbackState == Player.STATE_ENDED || tail.currentMediaItemIndex != xfadeTailIndex ||
         !tail.playWhenReady && tail.duration != C.TIME_UNSET && tail.currentPosition >= tail.duration - 100
 
-    fun endXfade(master: Float = 1f) {
+    fun endXfade(master: Float = alarmGain) {
         xfadeActive = false
         xfadeExpectedId = null
         clearPrepared()
@@ -230,7 +232,7 @@ internal class PlaybackFades(
 
     fun sleepFade(ms: Int) {
         if (ms > 0) { sleepFadeMs = ms; sleepFadeStartMs = android.os.SystemClock.elapsedRealtime(); sleepFadeActive = true }
-        else { sleepFadeActive = false; player.volume = replayGainMultiplier() }
+        else { sleepFadeActive = false; applyIdleGain() }
     }
 
     fun startWakeFade(ms: Int) {

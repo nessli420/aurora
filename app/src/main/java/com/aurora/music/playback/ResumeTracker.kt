@@ -38,6 +38,7 @@ class ResumeTracker(private val points: ResumePoints, private val scope: Corouti
             val p = player ?: return
             catchUp.moved(p.playWhenReady)
             val item = mediaItem ?: return
+            if (item.isAlarm()) return
             val known = restored
             restored = item.restoredToken() ?: known
             if (item.mediaMetadata.extras.isSpoken()) {
@@ -134,6 +135,8 @@ class ResumeTracker(private val points: ResumePoints, private val scope: Corouti
     }
 
     private fun record(item: MediaItem, positionMs: Long, current: Player?, finished: Boolean = false) {
+        // the alarm starts every song over, which says nothing about where the listener was in it
+        if (item.isAlarm()) return
         item.mediaMetadata.extras.spokenPart()?.let { part ->
             // it may be a place from days ago, which must not pass for the newest one
             if (!asking && SpokenPlayback.resumeEnabled(part, settings)) {

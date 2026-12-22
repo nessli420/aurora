@@ -220,6 +220,12 @@ internal class PlaybackAudioOutput(
         return renderersFactory
     }
 
+    /** Whether what is played now comes out of the phone, or wherever Android sends it. */
+    fun playsThroughAndroid(): Boolean = playsThroughAndroid(bitPerfect, usbFallback) {
+        val usb = com.decent.usbaudio.UsbAudioDevice.getInstance(context)
+        usb.findUsbAudioDevice()?.let(usb::hasPermission) == true
+    }
+
     fun attachMainDeck(player: ExoPlayer) {
         attachSignalEvidence(player, initialEvidence)
         if (bitPerfect) usbSink?.attachToPlayer(player)
@@ -712,6 +718,10 @@ internal class PlaybackAudioOutput(
         private const val VOLUME_STREAM_EXTRA = "android.media.EXTRA_VOLUME_STREAM_TYPE"
         private val DECODER_NAME = Regex("[A-Za-z0-9_.-]{1,160}")
         private val CODEC_NAME = Regex("[A-Z0-9.+_-]{1,60}")
+
+        /** Exclusive usb leaves the phone silent unless its fallback is allowed, and that comes in only without a DAC. */
+        fun playsThroughAndroid(exclusiveUsb: Boolean, fallback: UsbFallbackPolicy, dacReady: () -> Boolean): Boolean =
+            !exclusiveUsb || fallback == UsbFallbackPolicy.ANDROID && !dacReady()
 
         fun isUsb(t: Int) = t == android.media.AudioDeviceInfo.TYPE_USB_HEADSET ||
             t == android.media.AudioDeviceInfo.TYPE_USB_DEVICE || t == android.media.AudioDeviceInfo.TYPE_USB_ACCESSORY

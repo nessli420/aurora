@@ -6,6 +6,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import com.aurora.music.AuroraApplication
+import com.aurora.music.playback.AlarmState
 import com.aurora.music.playback.network.endpoint.*
 import com.aurora.music.playback.songMediaItem
 import com.aurora.music.ui.screens.player.USEFUL_OUTPUT_TYPES
@@ -42,7 +43,11 @@ class AndroidConnectHost(
         }
     }
 
-    init { scope.launch { follow() } }
+    init {
+        scope.launch { follow() }
+        // a timer from the evening would stop the wake-up alarm
+        scope.launch { AlarmState.on.collect { if (it) sleep(0, false) } }
+    }
 
     fun follow() {
         val live = player

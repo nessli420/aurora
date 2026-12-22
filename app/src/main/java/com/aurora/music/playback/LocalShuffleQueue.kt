@@ -73,7 +73,7 @@ internal class LocalShuffleQueue(private val live: () -> ExoPlayer) {
     private fun items(player: ExoPlayer): List<MediaItem> = List(player.mediaItemCount, player::getMediaItemAt)
 
     // two timeline changes at most, every change republishes the whole queue
-    private fun arrange(player: ExoPlayer, before: List<MediaItem>, after: List<MediaItem>) {
+    fun arrange(player: ExoPlayer, before: List<MediaItem>, after: List<MediaItem>) {
         val current = player.currentMediaItemIndex
         if (current + 1 < player.mediaItemCount || after.isNotEmpty()) player.replaceMediaItems(current + 1, player.mediaItemCount, after)
         if (current > 0 || before.isNotEmpty()) player.replaceMediaItems(0, current, before)

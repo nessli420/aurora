@@ -5,12 +5,15 @@ import android.app.NotificationManager
 import android.app.Service
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.CommandButton
 import androidx.media3.session.DefaultMediaNotificationProvider
+import androidx.media3.session.MediaNotification
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.aurora.music.playback.PlaybackService.Companion.ACTION_ALARM_DISMISS
 import com.aurora.music.playback.PlaybackService.Companion.ACTION_PLAY_PAUSE
 import com.aurora.music.playback.PlaybackService.Companion.ACTION_RECEIVER_STOP
+import com.google.common.collect.ImmutableList
 
 @UnstableApi
 internal class PlaybackForeground(
@@ -22,16 +25,28 @@ internal class PlaybackForeground(
     private val player get() = live()
     var receiverForeground = false
         private set
+    // the alarm is on, so the service stays in the foreground whether music plays or not
     private var alarmForeground = false
+    // the alarm's own notification is what keeps it there
+    private var alarmShown = false
     private var buttonForeground = false
+
+    private fun wantsToPlay() = (session()?.player ?: player).let {
+        it.playWhenReady && (it.playbackState == Player.STATE_READY || it.playbackState == Player.STATE_BUFFERING)
+    }
+
+    // media3's flag alone stays set after the foreground was left here
+    private fun heldByMusic() = service.isPlaybackOngoing && wantsToPlay()
 
     fun setReceiverForeground(enabled: Boolean) {
         receiverForeground = enabled
         val notificationManager = service.getSystemService(NotificationManager::class.java)
         if (!enabled) {
             notificationManager.cancel(NETWORK_NOTIFICATION_ID)
-            if (!(session()?.player?.isPlaying ?: false)) service.stopForeground(Service.STOP_FOREGROUND_REMOVE)
-            session()?.let { mediaNotification(it, it.player.isPlaying) }
+            val plays = wantsToPlay()
+            if (alarmForeground && !plays) return holdAlarmForeground()
+            if (!plays) service.stopForeground(Service.STOP_FOREGROUND_REMOVE)
+            session()?.let { mediaNotification(it, plays) }
             return
         }
         notificationManager.createNotificationChannel(NotificationChannel("aurora_receiver", "Aurora Receiver", NotificationManager.IMPORTANCE_LOW))
@@ -63,11 +78,9 @@ internal class PlaybackForeground(
     // startForegroundService needs a notification before the likes arrive; media3 replaces it once playing
     fun holdAlarmForeground() {
         session()?.let { service.addSession(it) }
-        alarmForeground = false
-        val active = session()?.player ?: player
-        // media3 already holds the foreground while playing or buffering
-        if (receiverForeground || (active.playWhenReady && active.playbackState != Player.STATE_IDLE && active.playbackState != Player.STATE_ENDED)) return
-        alarmForeground = hold(ALARM_START_NOTIF_ID, "aurora_alarm_start", "Alarm Loading", "Aurora Alarm")
+        alarmForeground = true
+        if (receiverForeground || heldByMusic()) return
+        alarmShown = hold(ALARM_START_NOTIF_ID, "aurora_alarm_start", "Alarm Loading", "Aurora Alarm")
     }
 
     private fun hold(id: Int, channel: String, channelName: String, title: String): Boolean {
@@ -81,18 +94,46 @@ internal class PlaybackForeground(
             if (android.os.Build.VERSION.SDK_INT >= 29) service.startForeground(id, notification,
                 android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
             else service.startForeground(id, notification)
-        }.isSuccess
+        }.onFailure { android.util.Log.w("AuroraPlayback", "$title runs outside the foreground", it) }.isSuccess
     }
 
     fun releaseAlarmForeground() {
         if (!alarmForeground) return
         alarmForeground = false
-        if (!receiverForeground) service.stopForeground(Service.STOP_FOREGROUND_REMOVE)
+        // music that goes on keeps it, and media3 replaces the notification
+        if (receiverForeground || wantsToPlay()) return
+        alarmShown = false
+        service.stopForeground(Service.STOP_FOREGROUND_REMOVE)
+    }
+
+    /**
+     * Asked before media3 updates its notification. While the alarm is on and no music plays, media3 would leave the
+     * foreground, from which Android lets nobody back while the phone is locked, so its update is skipped then.
+     */
+    fun keepsAlarm(playing: Boolean): Boolean {
+        if (!playing && alarmForeground) { if (!alarmShown) holdAlarmForeground(); return true }
+        if (!playing && alarmShown) service.stopForeground(Service.STOP_FOREGROUND_REMOVE)
+        alarmShown = false
+        return false
+    }
+
+    /** media3's own, but a cover that loads late can't take the alarm out of the foreground either. */
+    fun notifications(): MediaNotification.Provider = object : MediaNotification.Provider {
+        private val own = DefaultMediaNotificationProvider.Builder(service.applicationContext).build()
+
+        override fun createNotification(mediaSession: MediaSession, customLayout: ImmutableList<CommandButton>,
+            actionFactory: MediaNotification.ActionFactory, onNotificationChangedCallback: MediaNotification.Provider.Callback): MediaNotification =
+            own.createNotification(mediaSession, customLayout, actionFactory) {
+                if (!alarmForeground || wantsToPlay()) onNotificationChangedCallback.onNotificationChanged(it)
+            }
+
+        override fun handleCustomCommand(session: MediaSession, action: String, extras: android.os.Bundle): Boolean =
+            own.handleCustomCommand(session, action, extras)
     }
 
     /** A start that is ignored may have promised android a notification, and breaking that promise ends the app. */
     fun answerIgnoredStart() {
-        if (alarmForeground || buttonForeground || service.isPlaybackOngoing) return
+        if (alarmForeground || buttonForeground || heldByMusic()) return
         holdAlarmForeground()
         releaseAlarmForeground()
     }
@@ -101,7 +142,7 @@ internal class PlaybackForeground(
     fun holdForButton() {
         session()?.let { service.addSession(it) }
         // a hold taken earlier may have been ended by media3 since, so only its own is known to be there
-        if (receiverForeground || service.isPlaybackOngoing) return
+        if (receiverForeground || heldByMusic()) return
         buttonForeground = hold(BUTTON_NOTIF_ID, DefaultMediaNotificationProvider.DEFAULT_CHANNEL_ID,
             service.getString(DefaultMediaNotificationProvider.DEFAULT_CHANNEL_NAME_RESOURCE_ID), service.getString(com.aurora.music.R.string.app_name))
     }
@@ -110,7 +151,7 @@ internal class PlaybackForeground(
         if (!buttonForeground) return
         buttonForeground = false
         if (alarmForeground) holdAlarmForeground()
-        else if (!receiverForeground && !service.isPlaybackOngoing) service.stopForeground(Service.STOP_FOREGROUND_REMOVE)
+        else if (!receiverForeground && !heldByMusic()) service.stopForeground(Service.STOP_FOREGROUND_REMOVE)
         service.getSystemService(NotificationManager::class.java)?.cancel(BUTTON_NOTIF_ID)
     }
 
@@ -134,7 +175,7 @@ internal class PlaybackForeground(
             .setPriority(androidx.core.app.NotificationCompat.PRIORITY_MAX)
             .setCategory(androidx.core.app.NotificationCompat.CATEGORY_ALARM)
             .setOngoing(true)
-            .setAutoCancel(true)
+            .setDeleteIntent(dismissPending)
             .setContentIntent(fsPending)
             .setFullScreenIntent(fsPending, true)
             .addAction(0, "Dismiss", dismissPending)

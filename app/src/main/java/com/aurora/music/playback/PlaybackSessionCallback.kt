@@ -1,7 +1,9 @@
 package com.aurora.music.playback
 
+import android.content.Intent
 import android.os.Bundle
 import android.os.Process
+import android.view.KeyEvent
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -41,6 +43,8 @@ internal class PlaybackSessionCallback(
     private val queueReplaced: (Player) -> Unit,
     private val disconnected: () -> Unit,
     private val command: (MediaSession, SessionCommand, Bundle, Boolean) -> ListenableFuture<SessionResult>,
+    /** Ends a wake-up alarm; false when there is none. */
+    private val endAlarm: () -> Boolean,
 ) : MediaLibrarySession.Callback {
     private val libraryBrowser get() = browser()
     private var platformQueueShown = true
@@ -110,6 +114,12 @@ internal class PlaybackSessionCallback(
     override fun onDisconnected(session: MediaSession, controller: MediaSession.ControllerInfo) {
         androidAutoControllers -= controller
         disconnected()
+    }
+
+    // headsets, the media notification and the lock screen; with only the phone's sound ringing there is no song to pause
+    override fun onMediaButtonEvent(session: MediaSession, controllerInfo: MediaSession.ControllerInfo, intent: Intent): Boolean {
+        val key = androidx.core.content.IntentCompat.getParcelableExtra(intent, Intent.EXTRA_KEY_EVENT, KeyEvent::class.java)
+        return key != null && endsAlarm(key.keyCode) && endAlarm()
     }
 
     override fun onCustomCommand(
@@ -249,6 +259,12 @@ internal class PlaybackSessionCallback(
 
         private fun button(icon: Int, name: String, command: String): CommandButton =
             CommandButton.Builder(icon).setDisplayName(name).setSessionCommand(SessionCommand(command, Bundle.EMPTY)).build()
+
+        /** Play alone doesn't: headphones and cars send it by themselves when they connect. */
+        fun endsAlarm(keyCode: Int): Boolean = when (keyCode) {
+            KeyEvent.KEYCODE_HEADSETHOOK, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MEDIA_PAUSE, KeyEvent.KEYCODE_MEDIA_STOP -> true
+            else -> false
+        }
 
         fun nextRepeatMode(mode: Int): Int = when (mode) {
             Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL

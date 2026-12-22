@@ -79,11 +79,12 @@ class PlaybackService : MediaLibraryService() {
     private val fades = PlaybackFades(scope, live = { player }, setLive = { player = it },
         attach = { scrobbles.observe(it, songStarts = true); attach(it) },
         isLocal = { mediaSession?.player === player }, bitPerfect = { output.bitPerfect }, usbSink = { output.usbSink },
-        independentOutput = { independentOutput }, newDeck = ::buildFadeDeck,
+        independentOutput = { !takesFocus() }, newDeck = ::buildFadeDeck,
         onNewDeck = { applyPreferredDevice(container.preferredAudioDeviceId.value) },
         resumes = { resumeTracker.resumes(it) })
     private val sessionCallback = PlaybackSessionCallback(ControllerAccess(this), { libraryBrowser }, scope, ::resumeQueue,
-        { p -> if (p === player) { shuffleQueue.originalOrder = null; player.shuffleModeEnabled = false } }, ::updateSignalPath, ::customCommand)
+        { p -> if (p === player) { shuffleQueue.originalOrder = null; player.shuffleModeEnabled = false } }, ::updateSignalPath, ::customCommand,
+        endAlarm = { alarm.active.also { if (it) alarm.dismiss() } })
     private val foreground = PlaybackForeground(this, { mediaSession }, { player }, ::mediaNotification)
     private lateinit var output: PlaybackAudioOutput
 
@@ -151,6 +152,7 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onCreate() {
         super.onCreate()
+        setMediaNotificationProvider(foreground.notifications())
         val networkFiles = Regex("[0-9a-f-]{36}\\.(source|partial|wav|mp3|flac|ogg|m4a|aac)")
         java.io.File(cacheDir, "network-audio").listFiles()?.filter { it.isFile && networkFiles.matches(it.name) }
             ?.forEach { it.delete() }
@@ -240,9 +242,9 @@ class PlaybackService : MediaLibraryService() {
         connectHost = com.aurora.music.playback.network.AndroidConnectHost(this, { player }, output::rendererRoute,
             { player.shuffleModeEnabled }, { on -> shuffleQueue.setShuffle(if (on) 1 else 0, null) })
         networkBridge = NetworkPlaybackBridge(this, { player }, container.networkOutput,
-            ::selectNetworkOutput, output::rendererRoute, foreground::setReceiverForeground, connectHost, ::selectRemote)
+            ::selectNetworkOutput, output::rendererRoute, foreground::setReceiverForeground, connectHost, ::selectRemote, { alarm.handOver() })
 
-        startAudioObservers(audioAttributes)
+        startAudioObservers()
         output.listen()
     }
 
@@ -258,6 +260,8 @@ class PlaybackService : MediaLibraryService() {
                 // idle also covers a restored queue the view model hasn't prepared yet
                 if (owner === player && playWhenReady && player.playbackState == Player.STATE_IDLE && player.mediaItemCount > 0 &&
                     (player.playerError == null || output.bitPerfect)) player.prepare()
+                // a DAC that fails pauses the player as well
+                if (owner === player && output.usbSink?.playbackTelemetry?.failure == null) alarm.playPause(playWhenReady, reason)
             }
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                 if (owner === player && error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
@@ -273,7 +277,7 @@ class PlaybackService : MediaLibraryService() {
                     player.seekTo(position)
                     player.prepare()
                     player.playWhenReady = resume
-                } else if (output.usbFallback == UsbFallbackPolicy.PAUSE) player.pause()
+                } else if (output.usbFallback == UsbFallbackPolicy.PAUSE) alarm.unasked { player.pause() }
             }
             override fun onEvents(p: Player, events: Player.Events) {
                 if (events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION) || events.contains(Player.EVENT_TIMELINE_CHANGED) ||
@@ -305,7 +309,7 @@ class PlaybackService : MediaLibraryService() {
                 if (events.contains(Player.EVENT_IS_PLAYING_CHANGED)) {
                     stallHandler.removeCallbacks(stallCheck)
                     endStall.reset()
-                    if (p.isPlaying) { alarm.musicPlays(); stallHandler.postDelayed(stallCheck, EndOfTrackStall.CHECK_INTERVAL_MS) }
+                    if (p.isPlaying) stallHandler.postDelayed(stallCheck, EndOfTrackStall.CHECK_INTERVAL_MS)
                 }
                 if (events.contains(Player.EVENT_TRACKS_CHANGED) ||
                     events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION) ||
@@ -358,7 +362,7 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
-    private fun startAudioObservers(audioAttributes: AudioAttributes) {
+    private fun startAudioObservers() {
         val store = container.settingsStore
         processing.audioEffects = container.audioEffects
         scope.launch {
@@ -410,7 +414,7 @@ class PlaybackService : MediaLibraryService() {
                 // independent output drops audio focus so other apps keep the speaker, switchable at runtime
                 if (prefs.independentOutput != independentOutput) {
                     independentOutput = prefs.independentOutput
-                    runCatching { player.setAudioAttributes(audioAttributes, !independentOutput) }
+                    runCatching { player.setAudioAttributes(player.audioAttributes, takesFocus()) }
                 }
                 processing.apply()
                 fades.applyIdleGain()
@@ -523,10 +527,25 @@ class PlaybackService : MediaLibraryService() {
 
     private fun isLocalItem(item: MediaItem) = item.localConfiguration?.uri?.scheme?.lowercase().orEmpty() in LOCAL_SCHEMES
 
+    private val soundsAsAlarm get() = ::player.isInitialized && player.audioAttributes.usage == C.USAGE_ALARM
+
+    // media3 takes the focus for media only, so the alarm asks for its own
+    private fun takesFocus() = !independentOutput && !soundsAsAlarm
+
+    /** As an alarm the music has the alarm's volume and comes from the phone's speaker too, whatever is connected. */
+    private fun soundAsAlarm(on: Boolean) {
+        val attributes = AudioAttributes.Builder().setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).setUsage(if (on) C.USAGE_ALARM else C.USAGE_MEDIA).build()
+        for (deck in listOfNotNull(player, fades.fadePlayer)) {
+            deck.setAudioAttributes(attributes, !on && !independentOutput && deck === player)
+            deck.setHandleAudioBecomingNoisy(!on)
+        }
+        applyPreferredDevice(container.preferredAudioDeviceId.value)
+    }
+
     private fun applyPreferredDevice(id: Int) {
         mixPlayer?.refreshOutputDevice()
         runCatching {
-            if (id == 0) {
+            if (id == 0 || soundsAsAlarm) {
                 player.setPreferredAudioDevice(null)
                 fades.fadePlayer?.setPreferredAudioDevice(null)
             } else {
@@ -552,8 +571,9 @@ class PlaybackService : MediaLibraryService() {
     private fun updateSignalPath() {
         refreshEngaged()
         val audio = getSystemService(AUDIO_SERVICE) as android.media.AudioManager
-        val volumeStep = runCatching { audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) }
-        val maximum = runCatching { audio.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC) }
+        val stream = if (soundsAsAlarm) android.media.AudioManager.STREAM_ALARM else android.media.AudioManager.STREAM_MUSIC
+        val volumeStep = runCatching { audio.getStreamVolume(stream) }
+        val maximum = runCatching { audio.getStreamMaxVolume(stream) }
         try { updateSignalPathSnapshot(volumeStep, maximum) }
         finally { updateListeningLevels(audio, volumeStep.getOrNull(), maximum.getOrNull()) }
     }
@@ -565,7 +585,7 @@ class PlaybackService : MediaLibraryService() {
         val measurements = path.measurements
         val muted = runCatching { audio.isStreamMute(android.media.AudioManager.STREAM_MUSIC) }.getOrDefault(true)
         val prefs = processing.lastAudioPrefs
-        val supported = normal && path.active && measurements?.afterAvailable == true &&
+        val supported = normal && !soundsAsAlarm && path.active && measurements?.afterAvailable == true &&
             !measurements.overlappingPlayers && prefs != null && prefs.dspMode != DspMode.SYSTEM &&
             processing.audioEffects?.activeEffectNames().orEmpty().isEmpty() &&
             player.playbackParameters.speed == 1f && player.playbackParameters.pitch == 1f
@@ -639,7 +659,7 @@ class PlaybackService : MediaLibraryService() {
         ExoPlayer.Builder(this, factory)
             .setMediaSourceFactory(musicSourceFactory)
             .setAudioAttributes(player.audioAttributes, false)
-            .setHandleAudioBecomingNoisy(true)
+            .setHandleAudioBecomingNoisy(!soundsAsAlarm)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build().also { it.trackSelectionParameters = it.trackSelectionParameters.withVideoShown(0, 0) }
     }.also {
@@ -840,6 +860,7 @@ class PlaybackService : MediaLibraryService() {
             container.networkOutput.update { it.copy(error = "Disconnect network output before controlling another device.") }
             return
         }
+        alarm.dismiss()
         if (mixPlayer != null) stopMix()
         old?.release()
         val session = container.networkOutput.openSession(peer)
@@ -903,6 +924,9 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private fun selectNetworkOutput(target: NetworkTarget?) {
+        // a cast session can come back by itself, which must not silence the alarm; the others are picked by somebody
+        if (target == NetworkTarget.Cast && alarm.active) return
+        if (target != null) alarm.dismiss()
         networkSwitchJob?.cancel()
         val remote = networkPlayer
         if (remote == null) { completeNetworkOutputSwitch(target); return }
@@ -1021,11 +1045,11 @@ class PlaybackService : MediaLibraryService() {
             ACTION_RECEIVER_START -> foreground.setReceiverForeground(true)
             ACTION_RECEIVER_STOP -> container.networkOutput.enableReceiver(false)
             ACTION_MIX -> startMix()
-            ACTION_PLAY_PAUSE -> { fades.stopWakeFade(); buttons.press(ACTION_PLAY_PAUSE) }
+            ACTION_PLAY_PAUSE -> if (alarm.active) alarm.dismiss() else buttons.press(ACTION_PLAY_PAUSE)
             ACTION_NEXT -> buttons.press(ACTION_NEXT)
             ACTION_PREV -> buttons.press(ACTION_PREV)
             ACTION_ALARM -> alarm.start()
-            ACTION_ALARM_DISMISS -> { fades.stopWakeFade(); alarm.dismiss() }
+            ACTION_ALARM_DISMISS -> alarm.dismiss()
         }
         super.onStartCommand(intent, flags, startId)
         // Restore on a controller's request. An unattended service restart has nothing to play.
@@ -1040,6 +1064,7 @@ class PlaybackService : MediaLibraryService() {
                 "Mixes use this device's audio output. Disconnect Cast or turn off exclusive USB output and restart playback first.")
             return
         }
+        alarm.dismiss()
         stopMix()
         fades.cancel()
         player.pause()
@@ -1075,8 +1100,9 @@ class PlaybackService : MediaLibraryService() {
     private val buttons by lazy { WidgetButtons(scope, foreground::holdForButton, foreground::releaseForButton,
         transport = { mediaSession?.player ?: player }, ownQueue = { remotePlayer == null }, savedQueue = ::resumeQueue, nothingToPlay = ::stopSelf) }
 
-    private val alarm by lazy { AlarmPlayback(this, scope, container, { player }, shuffleQueue, foreground, libraryBrowser::songItem,
-        takeOver = ::playHereForAlarm, fadeIn = { fades.startWakeFade(30_000) }, started = { refreshEngaged(); publishNowPlaying() }) }
+    private val alarm: AlarmPlayback by lazy { AlarmPlayback(this, scope, container, { player }, fades, shuffleQueue, foreground, libraryBrowser::songItem,
+        playable = { output.playsThroughAndroid() }, takeOver = ::playHereForAlarm, savedQueue = ::resumeQueue, asAlarm = ::soundAsAlarm,
+        interrupts = { !independentOutput }, changed = { refreshEngaged(); publishNowPlaying() }) }
 
     private suspend fun playHereForAlarm(): Boolean {
         networkSwitchJob?.cancel()
@@ -1096,20 +1122,23 @@ class PlaybackService : MediaLibraryService() {
         }
         if (mixPlayer != null) stopMix()
         fades.cancel()
+        // the dj keeps repeat off and gives the listener's mode back when it leaves
+        if (container.aiDjMode.state.value.active) { container.aiDjMode.stop(); kotlinx.coroutines.yield() }
         return true
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = mediaSession
 
     override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
-        if (foreground.receiverForeground) foreground.setReceiverForeground(true) else super.onUpdateNotification(session, startInForegroundRequired)
+        if (foreground.receiverForeground) foreground.setReceiverForeground(true)
+        else if (!foreground.keepsAlarm(startInForegroundRequired)) super.onUpdateNotification(session, startInForegroundRequired)
     }
 
     private fun mediaNotification(session: MediaSession, startInForegroundRequired: Boolean) =
         super.onUpdateNotification(session, startInForegroundRequired)
 
     override fun onTaskRemoved(rootIntent: android.content.Intent?) {
-        if (foreground.receiverForeground || alarm.starting || buttons.busy || playbackEngaged()) return
+        if (foreground.receiverForeground || alarm.active || buttons.busy || playbackEngaged()) return
         // idle like media3: the view model saves the queue and unbinds, so stopSelf can end the service
         (application as AuroraApplication).viewModelStore.clear()
         stopSelf()

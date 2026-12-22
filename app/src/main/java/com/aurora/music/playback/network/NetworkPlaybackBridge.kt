@@ -7,6 +7,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import com.aurora.music.playback.holdsAlarm
 import com.aurora.music.playback.network.endpoint.*
 import kotlinx.coroutines.*
 import java.io.Closeable
@@ -23,6 +24,8 @@ class NetworkPlaybackBridge(
     private val foreground: (Boolean) -> Unit,
     private val connectHost: ConnectHost? = null,
     private val control: (PairedRenderer?) -> Unit = {},
+    /** Ends the wake-up alarm whose songs are in the player. */
+    private val endAlarm: () -> Unit = {},
 ) : NetworkOutputHost, RendererPlayback, Closeable {
     private val player get() = deck()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -155,6 +158,8 @@ class NetworkPlaybackBridge(
                                     putFloat("rgTrack", track.rgTrack); putFloat("rgAlbum", track.rgAlbum)
                                 })
                                 .setAlbumTitle(track.album).setIsPlayable(true).setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC).build()).build() }
+                        // before the repeat mode is remembered, which would be the alarm's
+                        endAlarm()
                         player.setMediaItems(items, command.startIndex, command.positionMs)
                         player.shuffleModeEnabled = false
                         if (repeatBefore == null) repeatBefore = player.repeatMode
@@ -190,7 +195,7 @@ class NetworkPlaybackBridge(
     }
 
     /** Called when the queue changed: music picked here instead of the sender's songs gets this device's repeat mode back. */
-    fun queueReplaced() { if (repeatBefore != null && player.mediaItemCount > 0 && !ownsQueue()) giveRepeatBack() }
+    fun queueReplaced() { if (repeatBefore != null && player.mediaItemCount > 0 && !player.holdsAlarm() && !ownsQueue()) giveRepeatBack() }
 
     private fun giveRepeatBack() {
         repeatBefore?.let { player.repeatMode = it }

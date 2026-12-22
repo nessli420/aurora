@@ -1,13 +1,21 @@
 package com.aurora.music.playback
 
+import android.app.ActivityManager
 import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Intent
+import android.media.AudioAttributes
+import android.media.AudioManager
+import android.os.Bundle
 import android.os.SystemClock
+import android.view.KeyEvent
+import androidx.media3.common.C
 import androidx.media3.common.DeviceInfo
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.Player
 import androidx.media3.session.MediaController
+import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionToken
 import androidx.test.platform.app.InstrumentationRegistry
 import com.aurora.music.AuroraApplication
@@ -15,8 +23,10 @@ import com.aurora.music.data.AppContainer
 import com.aurora.music.data.LocalBackend
 import com.aurora.music.data.LocalStore
 import com.aurora.music.data.MediaBackend
+import com.aurora.music.data.SavedQueue
 import com.aurora.music.data.ServerType
 import com.aurora.music.data.Session
+import com.aurora.music.data.toSavedTrack
 import com.aurora.music.model.Song
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
@@ -26,6 +36,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeFalse
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.File
 import java.util.concurrent.Callable
@@ -34,7 +45,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.math.PI
 import kotlin.math.sin
 
-/** Exercises the real service actions with a local PCM fixture; no library/account writes. */
+/** Exercises the real service actions with a local PCM fixture; the library stays untouched and the saved queue is put back. */
 class AlarmPlaybackDeviceTest {
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private val context get() = instrumentation.targetContext
@@ -43,6 +54,21 @@ class AlarmPlaybackDeviceTest {
         instrumentation.runOnMainSync(task)
         return task.get()
     }
+
+    private val container get() = (context.applicationContext as AuroraApplication).container
+    private val audio get() = context.getSystemService(AudioManager::class.java)
+
+    private fun sounds(contentType: Int) = audio.activePlaybackConfigurations.any {
+        it.audioAttributes.usage == AudioAttributes.USAGE_ALARM && it.audioAttributes.contentType == contentType
+    }
+    // the phone's own sound; the alarm's music is an alarm to Android as well
+    private fun ringing() = sounds(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+
+    @Suppress("DEPRECATION")
+    private fun inForeground() = context.getSystemService(ActivityManager::class.java).getRunningServices(Int.MAX_VALUE)
+        .any { it.service.className == PlaybackService::class.java.name && it.foreground }
+
+    private fun queue(controller: MediaController) = main { List(controller.mediaItemCount) { controller.getMediaItemAt(it).mediaId } }
 
     private fun await(label: String, check: () -> Boolean) {
         val until = SystemClock.elapsedRealtime() + 8_000
@@ -57,19 +83,34 @@ class AlarmPlaybackDeviceTest {
         context.startService(PlaybackActions.intent(context, action))
     }
 
-    @Test fun alarmActionStartsLocalMusicAndDismissKeepsItStopped() = withFixture { fixture, controller ->
+    private fun pressHeadsetButton() = main {
+        context.startService(Intent(Intent.ACTION_MEDIA_BUTTON, null, context, PlaybackService::class.java)
+            .putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_HEADSETHOOK)))
+    }
+
+    private fun startAlarm(fixture: FixtureBackend, controller: MediaController) {
         send(PlaybackService.ACTION_ALARM)
-        await("alarm fixture plays") {
-            main { controller.currentMediaItem?.mediaId == fixture.song.id && controller.isPlaying }
-        }
+        await("alarm fixture plays") { main { controller.currentMediaItem?.mediaId == fixture.song.id && controller.isPlaying } }
+    }
+
+    private fun startPhonesSound() {
+        assumeFalse("The library here has downloads to play", container.repository.downloadedSongs().isNotEmpty())
+        assertFalse(ringing())
+        send(PlaybackService.ACTION_ALARM)
+        await("the alarm sound") { ringing() }
+    }
+
+    @Test fun alarmActionStartsLocalMusicAndDismissKeepsItStopped() = withFixture { fixture, controller ->
+        startAlarm(fixture, controller)
         main {
             assertEquals(1, controller.mediaItemCount)
             // The wake fade should still be in its first seconds, not immediately full volume.
             assertTrue(controller.volume < 0.5f)
         }
         send(PlaybackService.ACTION_ALARM_DISMISS)
-        await("alarm dismissed") { main { !controller.playWhenReady && controller.mediaItemCount == 0 } }
+        await("alarm dismissed") { main { !controller.playWhenReady && !controller.holdsAlarm() } }
         assertStoppedFor(controller, 800)
+        assertFalse(inForeground())
         assertFalse(context.getSystemService(NotificationManager::class.java).activeNotifications.any {
             it.notification.channelId == "aurora_alarm"
         })
@@ -93,15 +134,14 @@ class AlarmPlaybackDeviceTest {
     @Test fun theAlarmGivesBackTheQueueAndTheRepeatModeItFound() = withFixture { fixture, controller ->
         main {
             controller.setMediaItem(own(fixture), 3_000)
-            controller.repeatMode = androidx.media3.common.Player.REPEAT_MODE_OFF
+            controller.repeatMode = Player.REPEAT_MODE_OFF
             controller.prepare()
         }
-        await("the listener's queue is ready") { main { controller.playbackState == androidx.media3.common.Player.STATE_READY } }
-        send(PlaybackService.ACTION_ALARM)
-        await("alarm fixture plays") { main { controller.currentMediaItem?.mediaId == fixture.song.id && controller.isPlaying } }
+        await("the listener's queue is ready") { main { controller.playbackState == Player.STATE_READY } }
+        startAlarm(fixture, controller)
         send(PlaybackService.ACTION_ALARM_DISMISS)
         await("the listener's own queue is back where it was") {
-            main { controller.currentMediaItem?.mediaId == OWN && controller.repeatMode == androidx.media3.common.Player.REPEAT_MODE_OFF &&
+            main { controller.currentMediaItem?.mediaId == OWN && controller.repeatMode == Player.REPEAT_MODE_OFF &&
                 controller.currentPosition in 2_900..3_100 }
         }
         SystemClock.sleep(600)
@@ -109,12 +149,12 @@ class AlarmPlaybackDeviceTest {
     }
 
     @Test fun aSongPickedWhileTheAlarmRingsPlaysOnceAndSurvivesTheDismissal() = withFixture { fixture, controller ->
-        main { controller.repeatMode = androidx.media3.common.Player.REPEAT_MODE_OFF }
-        send(PlaybackService.ACTION_ALARM)
-        await("alarm fixture plays") { main { controller.currentMediaItem?.mediaId == fixture.song.id && controller.isPlaying } }
+        main { controller.repeatMode = Player.REPEAT_MODE_OFF }
+        startAlarm(fixture, controller)
         main { controller.setMediaItem(own(fixture)); controller.prepare(); controller.play() }
-        await("the picked song plays without repeating") {
-            main { controller.currentMediaItem?.mediaId == OWN && controller.isPlaying && controller.repeatMode == androidx.media3.common.Player.REPEAT_MODE_OFF }
+        await("the picked song plays without repeating, as loud as ever") {
+            main { controller.currentMediaItem?.mediaId == OWN && controller.isPlaying && controller.repeatMode == Player.REPEAT_MODE_OFF &&
+                controller.volume > 0.9f && controller.audioAttributes.usage == C.USAGE_MEDIA }
         }
         send(PlaybackService.ACTION_ALARM_DISMISS)
         SystemClock.sleep(600)
@@ -122,17 +162,107 @@ class AlarmPlaybackDeviceTest {
     }
 
     @Test fun withoutAnyMusicThePhonesAlarmSoundPlaysUntilItIsDismissed() = withFixture(empty = true) { _, _ ->
-        val audio = context.getSystemService(android.media.AudioManager::class.java)
-        fun ringing() = audio.activePlaybackConfigurations.any { it.audioAttributes.usage == android.media.AudioAttributes.USAGE_ALARM }
-        assumeFalse("The library here has downloads to play", (context.applicationContext as AuroraApplication).container.repository.downloadedSongs().isNotEmpty())
-        assertFalse(ringing())
-        send(PlaybackService.ACTION_ALARM)
-        await("the alarm sound") { ringing() }
+        startPhonesSound()
         send(PlaybackService.ACTION_ALARM_DISMISS)
         await("silence") { !ringing() }
     }
 
-    private fun own(fixture: FixtureBackend) = MediaItem.Builder().setMediaId(OWN).setUri(fixture.song.streamUrl).setMimeType("audio/wav").build()
+    @Test fun theAlarmsMusicNeedsNoMediaVolume() = withFixture { fixture, controller ->
+        val media = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+        try {
+            audio.setStreamVolume(AudioManager.STREAM_MUSIC, 0, 0)
+            startAlarm(fixture, controller)
+            await("the music sounds as an alarm") { sounds(AudioAttributes.CONTENT_TYPE_MUSIC) }
+            // longer than an alarm nobody hears would wait
+            SystemClock.sleep(AlarmWatch.WAIT_MS + 2_000)
+            assertFalse(ringing())
+            assertTrue(main { controller.isPlaying && controller.volume > 0.5f })
+            send(PlaybackService.ACTION_ALARM_DISMISS)
+            await("music is only music again") { main { controller.audioAttributes.usage == C.USAGE_MEDIA } }
+        } finally { audio.setStreamVolume(AudioManager.STREAM_MUSIC, media, 0) }
+    }
+
+    @Test fun theWidgetAndAHeadsetButtonEndThePhonesSound() = withFixture(empty = true) { fixture, controller ->
+        main { controller.setMediaItem(own(fixture)) }
+        for (press in listOf({ send(PlaybackService.ACTION_PLAY_PAUSE) }, ::pressHeadsetButton)) {
+            startPhonesSound()
+            press()
+            await("silence") { !ringing() && !AlarmState.on.value }
+            SystemClock.sleep(600)
+            main { assertEquals(OWN, controller.currentMediaItem?.mediaId); assertFalse(controller.playWhenReady) }
+        }
+    }
+
+    @Test fun aPauseEndsTheAlarmAndGivesTheQueueBack() = withFixture { fixture, controller ->
+        for (press in listOf({ main { controller.pause() } }, { send(PlaybackService.ACTION_PLAY_PAUSE) }, ::pressHeadsetButton)) {
+            main { controller.setMediaItem(own(fixture)) }
+            startAlarm(fixture, controller)
+            press()
+            await("the listener's own queue is back") { queue(controller) == listOf(OWN) && !AlarmState.on.value }
+            main { assertFalse(controller.playWhenReady) }
+        }
+    }
+
+    @Test fun songsThatCannotPlayLeaveThePhonesSoundInTheForeground() = withFixture(broken = true) { _, _ ->
+        send(PlaybackService.ACTION_ALARM)
+        await("the alarm sound") { ringing() }
+        SystemClock.sleep(1_000)
+        assertTrue("Android would soon silence it", inForeground())
+        send(PlaybackService.ACTION_ALARM_DISMISS)
+        await("silence") { !ringing() && !inForeground() }
+    }
+
+    @Test fun musicStartedWhileThePhoneRingsKeepsItsForeground() = withFixture(empty = true) { fixture, controller ->
+        startPhonesSound()
+        main { controller.setMediaItem(own(fixture)); controller.prepare(); controller.play() }
+        await("the listener's music ends the alarm") { !ringing() && !AlarmState.on.value && main { controller.isPlaying } }
+        send(PlaybackService.ACTION_ALARM_DISMISS)
+        SystemClock.sleep(600)
+        assertTrue(main { controller.isPlaying })
+        assertTrue(inForeground())
+    }
+
+    @Test fun aSongAddedToTheAlarmPlaysOnAmongTheListenersOwn() = withFixture { fixture, controller ->
+        main { controller.setMediaItems(listOf(own(fixture), own(fixture, "next"))); controller.repeatMode = Player.REPEAT_MODE_OFF }
+        startAlarm(fixture, controller)
+        main { controller.addMediaItem(1, own(fixture, "added")); controller.seekTo(1, 0) }
+        await("the added song plays") { main { controller.currentMediaItem?.mediaId == "added" && controller.isPlaying } }
+        send(PlaybackService.ACTION_ALARM_DISMISS)
+        await("only the alarm's songs are gone") { queue(controller) == listOf(OWN, "added", "next") }
+        SystemClock.sleep(600)
+        main {
+            assertEquals("added", controller.currentMediaItem?.mediaId)
+            assertEquals(Player.REPEAT_MODE_OFF, controller.repeatMode)
+            assertTrue(controller.isPlaying)
+        }
+    }
+
+    @Test fun shuffleForTheAlarmEndsWithIt() = withFixture { fixture, controller ->
+        val ids = listOf(OWN, "b", "c", "d", "e")
+        main { controller.setMediaItems(ids.map { own(fixture, it) }, 2, 0) }
+        startAlarm(fixture, controller)
+        main { controller.sendCustomCommand(SessionCommand(PlaybackService.CMD_SHUFFLE, Bundle().apply { putInt("target", 1) }), Bundle.EMPTY) }
+        await("shuffle is on") { main { controller.shuffleModeEnabled } }
+        send(PlaybackService.ACTION_ALARM_DISMISS)
+        await("the listener's queue is back in its order") {
+            queue(controller) == ids && main { !controller.shuffleModeEnabled && controller.currentMediaItemIndex == 2 }
+        }
+    }
+
+    @Test fun anEmptyPlayerGetsLastNightsQueueBack() = withFixture { fixture, controller ->
+        assumeTrue("Needs an open library", container.sessionReady.value == true)
+        val songs = listOf(OWN, "second").map { fixture.song.copy(id = it).toSavedTrack() }
+        container.queueStore.save(container.currentAccountKey(), SavedQueue(songs, currentIndex = 1, positionSec = 5, repeat = 2))
+        startAlarm(fixture, controller)
+        send(PlaybackService.ACTION_ALARM_DISMISS)
+        await("the queue from before the app was closed") {
+            queue(controller) == listOf(OWN, "second") && main { controller.currentMediaItemIndex == 1 && controller.currentPosition in 4_900..5_100 &&
+                controller.repeatMode == Player.REPEAT_MODE_ONE && !controller.playWhenReady }
+        }
+    }
+
+    private fun own(fixture: FixtureBackend, id: String = OWN) =
+        MediaItem.Builder().setMediaId(id).setUri(fixture.song.streamUrl).setMimeType("audio/wav").build()
 
     @Test fun dismissDuringLibraryLookupCannotRestartMusicLater() = withFixture(delayed = true) { fixture, controller ->
         send(PlaybackService.ACTION_ALARM)
@@ -149,7 +279,6 @@ class AlarmPlaybackDeviceTest {
     @Test fun alarmStopsNetworkPlaybackAndUsesTheLocalSession() {
         val lifecycle = PrecisionPlaybackDeviceTest()
         lifecycle.keepTargetForegroundForAudioFocus()
-        val container = (context.applicationContext as AuroraApplication).container
         val savedPrefs = runBlocking { container.settingsStore.exportPrefs() }
         try {
             runBlocking { container.settingsStore.setDspMode(com.aurora.music.data.DspMode.OFF) }
@@ -193,14 +322,13 @@ class AlarmPlaybackDeviceTest {
         do {
             main {
                 assertFalse("Dismissed alarm restarted playback", controller.playWhenReady)
-                assertEquals("Dismissed alarm restored its queue", 0, controller.mediaItemCount)
+                assertFalse("Dismissed alarm restored its queue", controller.holdsAlarm())
             }
             SystemClock.sleep(40)
         } while (SystemClock.elapsedRealtime() < until)
     }
 
-    private fun withFixture(delayed: Boolean = false, empty: Boolean = false, check: (FixtureBackend, MediaController) -> Unit) {
-        val container = (context.applicationContext as AuroraApplication).container
+    private fun withFixture(delayed: Boolean = false, empty: Boolean = false, broken: Boolean = false, check: (FixtureBackend, MediaController) -> Unit) {
         runBlocking { withTimeout(5_000) { container.sessionReady.first { it != null } } }
         assumeFalse("Leave an active exclusive USB route untouched", runBlocking { container.settingsStore.playbackPrefs.first().bitPerfectUsb })
         assumeFalse("Leave an active Mix session untouched", container.mixController.activeProject != null)
@@ -228,11 +356,13 @@ class AlarmPlaybackDeviceTest {
         )
         val fixture = FixtureBackend(fallback, Song(
             "alarm-qa-${System.nanoTime()}", "Alarm fixture", "Aurora QA", "", "", 12,
-            streamUrl = wave.toURI().toString(),
+            streamUrl = wave.toURI().toString() + if (broken) ".missing" else "",
         ), if (delayed) CompletableDeferred() else null, empty)
+        backendField.set(container, fixture)
+        val account = container.currentAccountKey()
+        val savedQueue = container.queueStore.get(account)
         try {
             main { controller.pause(); controller.clearMediaItems() }
-            backendField.set(container, fixture)
             check(fixture, controller)
         } finally {
             send(PlaybackService.ACTION_ALARM_DISMISS)
@@ -245,6 +375,7 @@ class AlarmPlaybackDeviceTest {
             instrumentation.waitForIdleSync()
             SystemClock.sleep(150)
             backendField.set(container, originalBackend)
+            runBlocking { container.queueStore.restoreAccount(account, savedQueue) }
             main {
                 controller.pause()
                 if (previous.items.isNotEmpty()) {
