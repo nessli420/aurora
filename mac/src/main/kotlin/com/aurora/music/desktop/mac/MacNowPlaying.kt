@@ -78,8 +78,7 @@ class MacNowPlaying private constructor(private val callbacks: MediaSession.Call
         this.artist = artist
         this.album = album
         this.albumArtist = albumArtist
-        artwork.set(thumbnail)
-        publish()
+        artwork.set(thumbnail, ::publish)
     }
 
     override fun status(status: SmtcStatus): Boolean = post {
@@ -147,7 +146,7 @@ class MacNowPlaying private constructor(private val callbacks: MediaSession.Call
             registered.clear()
             ObjC.msg(center, "setNowPlayingInfo:", null)
             ObjC.msgVoid(center, "setPlaybackState:", 3L)
-            artwork.set(null)
+            artwork.set(null) {}
             ObjC.release(target)
             if (current === this) current = null
         }
@@ -159,15 +158,20 @@ class MacNowPlaying private constructor(private val callbacks: MediaSession.Call
         var item: Pointer? = null
             private set
 
-        fun set(bytes: ByteArray?) {
-            ObjC.release(item)
-            ObjC.release(image)
-            item = null
-            image = bytes?.takeIf { it.isNotEmpty() }?.let { ObjC.msg(ObjC.msg(ObjC.cls("NSImage"), "alloc"), "initWithData:", ObjC.data(it)) }
-            val drawn = image ?: return
-            shown = drawn
-            val size = sizeOf(drawn)
-            item = ObjC.msg(ObjC.msg(ObjC.cls("MPMediaItemArtwork"), "alloc"), "initWithBoundsSize:requestHandler:", size, block)
+        // macos may ask the old item for its picture until the new info is out, so nothing of it goes before that,
+        // and the image shown last stays until another one takes its place
+        fun set(bytes: ByteArray?, publish: () -> Unit) {
+            val oldItem = item
+            val oldImage = image
+            val drawn = bytes?.takeIf { it.isNotEmpty() }?.let { ObjC.msg(ObjC.msg(ObjC.cls("NSImage"), "alloc"), "initWithData:", ObjC.data(it)) }
+            item = drawn?.let {
+                image = it
+                shown = it
+                ObjC.msg(ObjC.msg(ObjC.cls("MPMediaItemArtwork"), "alloc"), "initWithBoundsSize:requestHandler:", sizeOf(it), block)
+            }
+            publish()
+            ObjC.release(oldItem)
+            if (drawn != null) ObjC.release(oldImage)
         }
 
         private fun sizeOf(image: Pointer): CGSize.ByValue {
