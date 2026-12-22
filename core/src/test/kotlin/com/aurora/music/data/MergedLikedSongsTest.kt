@@ -5,8 +5,12 @@ import com.aurora.music.model.Artist
 import com.aurora.music.model.Playlist
 import com.aurora.music.model.Song
 import com.aurora.music.util.TrackMatch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -18,14 +22,15 @@ import java.io.File
 
 class MergedLikedSongsTest {
     @get:Rule val folder = TemporaryFolder()
-    private class Source(override val session: Session, private val liked: List<Song>, private val extraIds: Set<String>, private val down: Boolean = false) : MediaBackend {
+    private class Source(override val session: Session, private val liked: List<Song>, private val extraIds: Set<String>, private val down: Boolean = false,
+        private val answers: suspend () -> Unit = {}) : MediaBackend {
         override suspend fun ping() = true
         override suspend fun home() = HomeData(starred = liked)
         override suspend fun allAlbums() = emptyList<Album>()
         override suspend fun allArtists() = emptyList<Artist>()
         override suspend fun allPlaylists() = emptyList<Playlist>()
         override suspend fun allSongs() = liked
-        override suspend fun starredSongs() = liked
+        override suspend fun starredSongs(): List<Song> { answers(); return liked }
         override suspend fun starredCount() = liked.size
         override suspend fun starredIds() = liked.map { it.id }.toSet() + extraIds
         override suspend fun likedSongIds(ids: List<String>): Set<String> = if (down) throw java.io.IOException("down") else ids.filter { id -> liked.any { it.id == id } }.toSet()
@@ -45,8 +50,34 @@ class MergedLikedSongsTest {
 
     private fun song(id: String, title: String, artist: String, seconds: Int) = Song(id, title, artist, "Album", "", seconds)
 
-    private fun source(name: String, liked: List<Song>, extra: Set<String> = emptySet(), down: Boolean = false) =
-        Source(Session("https://$name.invalid", name, "salt", "token", ServerType.SUBSONIC, "user-$name"), liked, extra, down)
+    private fun source(name: String, liked: List<Song>, extra: Set<String> = emptySet(), down: Boolean = false, answers: suspend () -> Unit = {}) =
+        Source(Session("https://$name.invalid", name, "salt", "token", ServerType.SUBSONIC, "user-$name"), liked, extra, down, answers)
+
+    private suspend fun likesWithin(limitMs: Long, vararg sources: Source): List<String> =
+        withTimeout(5_000) { MergedBackend(sources.toList(), sources.first().session).starredSongs(limitMs) }.map { it.id }
+    private fun idIn(source: Source, id: String) = "${mergeNamespace(source.session)}$MERGE_NAMESPACE_SEP$id"
+
+    @Test fun aSourceThatNeverAnswersHoldsBackOnlyItsOwnLikes() = runBlocking {
+        val silent = source("silent", listOf(song("1", "One", "Tester", 200))) { awaitCancellation() }
+        // a request that can't be cancelled must not be waited for either
+        val stuck = source("stuck", listOf(song("2", "Two", "Tester", 200))) { withContext(Dispatchers.IO) { Thread.sleep(10_000) } }
+        val quick = source("quick", listOf(song("3", "Three", "Tester", 200)))
+        assertEquals(listOf(idIn(quick, "3")), likesWithin(100, silent, stuck, quick))
+    }
+
+    @Test fun likesAreWaitedForWhenNothingCameInTime() = runBlocking {
+        val empty = source("empty", emptyList())
+        val late = source("late", listOf(song("1", "One", "Tester", 200))) { delay(300) }
+        val silent = source("silent", listOf(song("2", "Two", "Tester", 200))) { awaitCancellation() }
+        assertEquals(listOf(idIn(late, "1")), likesWithin(20, empty, late, silent))
+        assertEquals(emptyList<String>(), likesWithin(20, empty))
+    }
+
+    @Test fun everyLikeCountsWhenAllAnswerInTime() = runBlocking {
+        val first = source("first", listOf(song("1", "One", "Tester", 200)))
+        val second = source("second", listOf(song("2", "Two", "Tester", 200))) { delay(50) }
+        assertEquals(listOf(idIn(first, "1"), idIn(second, "2")), likesWithin(5_000, first, second))
+    }
 
     @Test fun aFailedSourceKeepsTheOthersAnswersAndLeavesOnlyItsSongsUnanswered() = runBlocking {
         val up = source("up", listOf(song("1", "One", "Tester", 200)))

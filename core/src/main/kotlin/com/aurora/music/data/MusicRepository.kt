@@ -531,6 +531,9 @@ class MusicRepository(
 
     suspend fun starredSongs(): List<Song> = sourceSongs { it.starredSongs() }
 
+    /** In a merged library only what is there after [limitMs], unless that is nothing yet. */
+    suspend fun starredSongs(limitMs: Long): List<Song> = sourceSongs { (it as? MergedBackend)?.starredSongs(limitMs) ?: it.starredSongs() }
+
     suspend fun starredCount(view: String? = null): Int = withContext(mapping) {
         if (offline) offlineLiked(view).size else (viewOf(view)?.starredCount() ?: 0)
     }

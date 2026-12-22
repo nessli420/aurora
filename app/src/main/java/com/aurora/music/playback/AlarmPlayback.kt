@@ -149,7 +149,7 @@ internal class AlarmPlayback(
     private suspend fun songs(): List<Song> {
         val repository = container.repository
         // beside this job, which would have to wait for a request that can't be cancelled
-        val asked = scope.async { quietly { repository.starredSongs() }.orEmpty() }
+        val asked = scope.async { quietly { repository.starredSongs(LIKES_LIMIT_MS) }.orEmpty() }
         suspend fun pick(liked: List<Song>, downloads: suspend () -> List<Song>) = withContext(Dispatchers.Default) {
             val streams = container.networkUp && !container.offline.value
             AlarmWatch.songs(liked, downloads, { streams || onPhone(it) }, repository::visible)
@@ -315,6 +315,8 @@ internal class AlarmPlayback(
     fun release() { if (active) end() }
 
     private companion object {
+        /** When a merged library's slower accounts are no longer waited for. */
+        const val LIKES_LIMIT_MS = 12_000L
         /** When downloads take the place of liked songs that still haven't come. */
         const val LIKES_TIMEOUT_MS = 15_000L
         const val MAX_SONGS = 500

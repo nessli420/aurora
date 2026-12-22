@@ -11,12 +11,19 @@ import com.aurora.music.model.DetailInfo
 import com.aurora.music.model.Playlist
 import com.aurora.music.model.Song
 import com.aurora.music.util.accentArgbFor
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withTimeoutOrNull
@@ -159,6 +166,23 @@ class MergedBackend(
         matcher.dedupSongs(wrapAll(router.fanOut(router::libraryTimeout, "songs") { it.songsPage(offset, count) }) { s, i -> s.wrap(i) }).sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
     override suspend fun starredSongs(): List<Song> =
         matcher.dedupSongs(wrapAll(router.fanOut(router::likedTimeout, "likes") { it.starredSongs() }) { s, i -> s.wrap(i) })
+    /** The liked songs that have arrived after [limitMs], or else the first that do, so a slow source holds back only its own. */
+    suspend fun starredSongs(limitMs: Long): List<Song> {
+        val landed = MutableStateFlow(emptyMap<Int, List<Song>>())
+        // not children of this call, as it would wait for requests that can't be cancelled
+        val asking = CoroutineScope(currentCoroutineContext() + SupervisorJob())
+        try {
+            sources.forEachIndexed { i, source ->
+                asking.launch {
+                    val liked = router.reach(i, "likes") { withTimeoutOrNull(router.likedTimeout(source)) { source.starredSongs() } }.orEmpty()
+                    landed.update { it + (i to liked) }
+                }
+            }
+            withTimeoutOrNull(limitMs) { landed.first { it.size == sources.size } }
+            val songs = landed.first { it.size == sources.size || it.values.any(List<Song>::isNotEmpty) }
+            return matcher.dedupSongs(wrapAll(sources.indices.map { songs[it].orEmpty() }) { s, i -> s.wrap(i) })
+        } finally { asking.cancel() }
+    }
     // the count matches the deduped liked list; a single-source view asks its source directly
     override suspend fun starredCount(): Int = sources.singleOrNull()?.starredCount() ?: starredSongs().size
     override suspend fun starredIds(): Set<String> =
