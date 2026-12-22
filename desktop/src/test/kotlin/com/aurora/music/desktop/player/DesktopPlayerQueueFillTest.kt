@@ -161,7 +161,8 @@ class DesktopPlayerQueueFillTest {
         Thread.sleep(100)
         val pages = backend.pages
         Thread.sleep(400)
-        assertEquals(listOf("s0"), ids())
+        // autoplay may already have found something for after the song
+        assertEquals(listOf("s0"), ids().filter { it.startsWith("s") })
         assertEquals("nothing more is asked for", pages, backend.pages)
     }
 
