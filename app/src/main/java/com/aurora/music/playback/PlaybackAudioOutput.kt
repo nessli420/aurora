@@ -1,6 +1,7 @@
 package com.aurora.music.playback
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
@@ -114,8 +115,15 @@ internal class PlaybackAudioOutput(
     private var grantedMixerFormat: SignalFormat? = null
     private var mixerRequestDetail: String? = null
     private var mixerRequestedDevice: android.media.AudioDeviceInfo? = null
+    // the first call only lists what is there already
+    private var devicesListed = false
+    private var connectedAt = -CONNECT_MS
     private val outputCallback = object : android.media.AudioDeviceCallback() {
-        override fun onAudioDevicesAdded(added: Array<out android.media.AudioDeviceInfo>) { mixerRequestKey = null; nativeRoutes.clear(); changed() }
+        override fun onAudioDevicesAdded(added: Array<out android.media.AudioDeviceInfo>) {
+            if (devicesListed) connectedAt = SystemClock.elapsedRealtime()
+            devicesListed = true
+            mixerRequestKey = null; nativeRoutes.clear(); changed()
+        }
         override fun onAudioDevicesRemoved(removed: Array<out android.media.AudioDeviceInfo>) { mixerRequestKey = null; nativeRoutes.clear(); changed() }
     }
     private val volumeReceiver = object : android.content.BroadcastReceiver() {
@@ -236,6 +244,9 @@ internal class PlaybackAudioOutput(
     /** Whether the DAC let [player] down, which pauses it when Android may not play instead. */
     fun failed(player: Player): Boolean = bitPerfect && usbFallback == UsbFallbackPolicy.PAUSE &&
         (player.playerError != null || usbSink?.playbackTelemetry?.failure != null)
+
+    /** Whether headphones, a speaker or a car connected a moment ago. */
+    fun justConnected(): Boolean = SystemClock.elapsedRealtime() - connectedAt < CONNECT_MS
 
     fun attachMainDeck(player: ExoPlayer) {
         attachSignalEvidence(player, initialEvidence)
@@ -730,6 +741,7 @@ internal class PlaybackAudioOutput(
     companion object {
         private const val VOLUME_ACTION = "android.media.VOLUME_CHANGED_ACTION"
         private const val VOLUME_STREAM_EXTRA = "android.media.EXTRA_VOLUME_STREAM_TYPE"
+        private const val CONNECT_MS = 10_000L
         private val DECODER_NAME = Regex("[A-Za-z0-9_.-]{1,160}")
         private val CODEC_NAME = Regex("[A-Z0-9.+_-]{1,60}")
 

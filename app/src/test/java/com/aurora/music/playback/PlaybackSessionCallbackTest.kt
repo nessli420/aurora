@@ -16,14 +16,18 @@ class PlaybackSessionCallbackTest {
 
     @Test fun everyButtonThatPausesEndsTheAlarm() {
         listOf(KeyEvent.KEYCODE_HEADSETHOOK, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MEDIA_PAUSE, KeyEvent.KEYCODE_MEDIA_STOP)
-            .forEach { assertEquals("$it", true, PlaybackSessionCallback.endsAlarm(it)) }
+            .forEach { assertEquals("$it", true, PlaybackSessionCallback.endsAlarm(it, justConnected = true)) }
     }
 
+    // they send play while the player is paused, as it is when only the phone's own sound rings
+    @Test fun aTapOnEarbudsEndsTheAlarm() =
+        assertEquals(true, PlaybackSessionCallback.endsAlarm(KeyEvent.KEYCODE_MEDIA_PLAY, justConnected = false))
+
     @Test fun headphonesThatConnectNeitherEndTheAlarmNorStartMusicInItsPlace() =
-        assertEquals(false, PlaybackSessionCallback.endsAlarm(KeyEvent.KEYCODE_MEDIA_PLAY))
+        assertEquals(false, PlaybackSessionCallback.endsAlarm(KeyEvent.KEYCODE_MEDIA_PLAY, justConnected = true))
 
     @Test fun theOtherKeysStayWithThePlayer() {
         listOf(KeyEvent.KEYCODE_MEDIA_NEXT, KeyEvent.KEYCODE_MEDIA_PREVIOUS, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD)
-            .forEach { assertNull("$it", PlaybackSessionCallback.endsAlarm(it)) }
+            .forEach { assertNull("$it", PlaybackSessionCallback.endsAlarm(it, justConnected = false)) }
     }
 }

@@ -85,7 +85,7 @@ class PlaybackService : MediaLibraryService() {
         resumes = { resumeTracker.resumes(it) })
     private val sessionCallback = PlaybackSessionCallback(ControllerAccess(this), { libraryBrowser }, scope, ::resumeQueue,
         { p -> if (p === player) { shuffleQueue.originalOrder = null; player.shuffleModeEnabled = false } }, ::updateSignalPath, ::customCommand,
-        endAlarm = { alarm.active.also { if (it) alarm.pause() } })
+        endAlarm = { alarm.pause() }, justConnected = { output.justConnected() })
     private val foreground = PlaybackForeground(this, { mediaSession }, { player }, ::mediaNotification)
     private lateinit var output: PlaybackAudioOutput
 

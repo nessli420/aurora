@@ -196,7 +196,8 @@ class AlarmPlaybackDeviceTest {
 
     @Test fun theWidgetAndAHeadsetButtonEndThePhonesSound() = withFixture(empty = true) { fixture, controller ->
         main { controller.setMediaItem(own(fixture)) }
-        for (press in listOf({ send(PlaybackService.ACTION_PLAY_PAUSE) }, ::pressHeadsetButton)) {
+        // earbuds send play while the player is paused
+        for (press in listOf({ send(PlaybackService.ACTION_PLAY_PAUSE) }, ::pressHeadsetButton, { pressKey(KeyEvent.KEYCODE_MEDIA_PLAY) })) {
             startPhonesSound()
             press()
             await("silence") { !ringing() && !AlarmState.on.value }
@@ -216,21 +217,16 @@ class AlarmPlaybackDeviceTest {
     }
 
     @Test fun aSecondTapDoesNotStartTheMusicAgain() = withFixture { fixture, controller ->
-        main { controller.setMediaItem(own(fixture)) }
-        startAlarm(fixture, controller)
-        repeat(2) { pressHeadsetButton() }
-        await("the listener's own queue is back") { ownSongIsBack(controller) }
-        // longer than media3 waits for one more tap
-        assertStoppedFor(controller, 1_200)
-    }
-
-    @Test fun headphonesThatConnectLeaveThePhonesSoundRinging() = withFixture(empty = true) { fixture, controller ->
-        main { controller.setMediaItem(own(fixture)) }
-        startPhonesSound()
-        pressKey(KeyEvent.KEYCODE_MEDIA_PLAY)
-        SystemClock.sleep(600)
-        assertTrue(ringing() && AlarmState.on.value)
-        main { assertFalse(controller.playWhenReady) }
+        // the second is what earbuds send
+        for ((first, second) in listOf(KeyEvent.KEYCODE_HEADSETHOOK to KeyEvent.KEYCODE_HEADSETHOOK, KeyEvent.KEYCODE_MEDIA_PAUSE to KeyEvent.KEYCODE_MEDIA_PLAY)) {
+            main { controller.setMediaItem(own(fixture)) }
+            startAlarm(fixture, controller)
+            pressKey(first)
+            pressKey(second)
+            await("the listener's own queue is back") { ownSongIsBack(controller) }
+            // longer than media3 waits for one more tap
+            assertStoppedFor(controller, 1_200)
+        }
     }
 
     // media3 reports the evening's pause once more when the alarm takes the sound

@@ -44,8 +44,10 @@ internal class PlaybackSessionCallback(
     private val queueReplaced: (Player) -> Unit,
     private val disconnected: () -> Unit,
     private val command: (MediaSession, SessionCommand, Bundle, Boolean) -> ListenableFuture<SessionResult>,
-    /** Ends a wake-up alarm; false when there is none. */
-    private val endAlarm: () -> Boolean,
+    /** Ends the wake-up alarm that is on. */
+    private val endAlarm: () -> Unit,
+    /** Whether headphones or a car connected a moment ago. */
+    private val justConnected: () -> Boolean,
 ) : MediaLibrarySession.Callback {
     private val libraryBrowser get() = browser()
     private var platformQueueShown = true
@@ -120,15 +122,13 @@ internal class PlaybackSessionCallback(
 
     // headsets, the media notification and the lock screen; with only the phone's sound ringing there is no song to pause
     override fun onMediaButtonEvent(session: MediaSession, controllerInfo: MediaSession.ControllerInfo, intent: Intent): Boolean {
-        val key = androidx.core.content.IntentCompat.getParcelableExtra(intent, Intent.EXTRA_KEY_EVENT, KeyEvent::class.java) ?: return false
+        val key = androidx.core.content.IntentCompat.getParcelableExtra(intent, Intent.EXTRA_KEY_EVENT, KeyEvent::class.java)?.keyCode ?: return false
         val now = SystemClock.elapsedRealtime()
-        return when (endsAlarm(key.keyCode)) {
-            true -> if (endAlarm()) { alarmEndedAt = now; true }
-                // somebody half asleep taps twice, which must not start the music
-                else key.keyCode == KeyEvent.KEYCODE_HEADSETHOOK && now - alarmEndedAt < TAPS_MS
-            false -> AlarmState.on.value
-            null -> false
-        }
+        // somebody half asleep taps twice, which must not start the music
+        if (!AlarmState.on.value) return (key == KeyEvent.KEYCODE_HEADSETHOOK || key == KeyEvent.KEYCODE_MEDIA_PLAY) && now - alarmEndedAt < TAPS_MS
+        val ends = endsAlarm(key, justConnected()) ?: return false
+        if (ends) { endAlarm(); alarmEndedAt = now }
+        return true
     }
 
     override fun onCustomCommand(
@@ -271,12 +271,12 @@ internal class PlaybackSessionCallback(
             CommandButton.Builder(icon).setDisplayName(name).setSessionCommand(SessionCommand(command, Bundle.EMPTY)).build()
 
         /**
-         * Null for a key that is none of the alarm's business. Play does nothing: headphones and cars send it by themselves
-         * when they connect, and the music it starts would take the alarm's place.
+         * Null for a key that is none of the alarm's business. A tap on earbuds is play while the player is paused, but
+         * headphones and cars also send it by themselves when they connect. That does nothing, as nobody woke up for it.
          */
-        fun endsAlarm(keyCode: Int): Boolean? = when (keyCode) {
+        fun endsAlarm(keyCode: Int, justConnected: Boolean): Boolean? = when (keyCode) {
             KeyEvent.KEYCODE_HEADSETHOOK, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MEDIA_PAUSE, KeyEvent.KEYCODE_MEDIA_STOP -> true
-            KeyEvent.KEYCODE_MEDIA_PLAY -> false
+            KeyEvent.KEYCODE_MEDIA_PLAY -> !justConnected
             else -> null
         }
 
