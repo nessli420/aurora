@@ -47,6 +47,21 @@ internal object AlarmState {
 }
 
 /**
+ * Finds the presses of play and pause among a player's changes. Media3 also reports a pause again when only its reason
+ * is new, as when the alarm takes the sound from a song that stopped because the headphones were pulled out.
+ */
+internal class PlayPausePresses {
+    private var plays = false
+
+    /** [failed] is a DAC that let the player down and paused it. */
+    fun pressed(plays: Boolean, reason: Int, failed: Boolean): Boolean {
+        val changed = plays != this.plays
+        this.plays = plays
+        return changed && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST && (plays || !failed)
+    }
+}
+
+/**
  * The wake-up alarm. Its music plays as an alarm: at the alarm volume and on the phone's speaker, whatever headphones
  * are connected. It repeats until somebody ends it, with Dismiss as well as with pause or a song of their own, and then
  * the listener's queue, place, repeat mode, shuffle and volume are back. When the music can't be heard, the phone's
@@ -230,14 +245,14 @@ internal class AlarmPlayback(
     }
 
     /** Play or pause, wherever it was pressed. Whoever pauses is awake, and so is whoever starts music of their own. */
-    fun playPause(plays: Boolean, reason: Int) {
-        if (!active || ownPause || reason != Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) return
+    fun playPause(plays: Boolean) {
+        if (!active || ownPause) return
         // a crossfade starts its second player by itself, for somebody who fell asleep with music on
         if (!plays || before == null && !fades.xfadeActive) dismiss()
     }
 
     /** Around a pause that is Aurora's own, as nobody woke up for it. */
-    inline fun <T> unasked(block: () -> T): T {
+    private inline fun <T> unasked(block: () -> T): T {
         ownPause = true
         try { return block() } finally { ownPause = false }
     }

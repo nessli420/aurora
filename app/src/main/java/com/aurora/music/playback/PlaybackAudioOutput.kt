@@ -233,6 +233,10 @@ internal class PlaybackAudioOutput(
         usb.findUsbAudioDevice()?.let(usb::hasPermission) == true
     }
 
+    /** Whether the DAC let [player] down, which pauses it when Android may not play instead. */
+    fun failed(player: Player): Boolean = bitPerfect && usbFallback == UsbFallbackPolicy.PAUSE &&
+        (player.playerError != null || usbSink?.playbackTelemetry?.failure != null)
+
     fun attachMainDeck(player: ExoPlayer) {
         attachSignalEvidence(player, initialEvidence)
         if (bitPerfect) usbSink?.attachToPlayer(player)

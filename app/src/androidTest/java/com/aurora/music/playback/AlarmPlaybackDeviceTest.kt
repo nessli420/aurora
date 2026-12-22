@@ -7,6 +7,7 @@ import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Intent
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
@@ -97,6 +98,10 @@ class AlarmPlaybackDeviceTest {
         send(PlaybackService.ACTION_ALARM)
         await("alarm fixture plays") { main { controller.currentMediaItem?.mediaId == fixture.song.id && controller.isPlaying } }
     }
+
+    // autoplay may have added others after it
+    private fun ownSongIsBack(controller: MediaController) =
+        !AlarmState.on.value && main { controller.currentMediaItem?.mediaId == OWN && !controller.holdsAlarm() }
 
     private fun startPhonesSound() {
         assumeFalse("The library here has downloads to play", container.repository.downloadedSongs().isNotEmpty())
@@ -205,6 +210,24 @@ class AlarmPlaybackDeviceTest {
             press()
             await("the listener's own queue is back") { queue(controller) == listOf(OWN) && !AlarmState.on.value }
             main { assertFalse(controller.playWhenReady) }
+        }
+    }
+
+    // media3 reports the evening's pause once more when the alarm takes the sound
+    @Test fun aSongAnotherAppStoppedInTheEveningLeavesTheAlarmOn() = visibly {
+        for (empty in listOf(false, true)) withFixture(empty = empty) { fixture, controller ->
+            main { controller.setMediaItem(own(fixture)); controller.prepare(); controller.play() }
+            await("the evening's song plays") { main { controller.isPlaying } }
+            val other = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build()).build()
+            audio.requestAudioFocus(other)
+            try { await("another app stops it") { main { !controller.playWhenReady } } } finally { audio.abandonAudioFocusRequest(other) }
+            if (empty) startPhonesSound() else startAlarm(fixture, controller)
+            SystemClock.sleep(1_500)
+            assertTrue(AlarmState.on.value)
+            assertTrue(if (empty) ringing() else sounds(AudioAttributes.CONTENT_TYPE_MUSIC) && main { controller.holdsAlarm() })
+            send(PlaybackService.ACTION_ALARM_DISMISS)
+            await("the evening's song is back") { ownSongIsBack(controller) && main { !controller.playWhenReady } }
         }
     }
 
@@ -336,17 +359,19 @@ class AlarmPlaybackDeviceTest {
     private fun savedIds() = container.queueStore.get(container.currentAccountKey())?.tracks.orEmpty().map { it.id }
 
     // Android gives music of one's own the audio focus only while the app is visible
-    private fun withViewModel(check: (FixtureBackend, MediaController, PlayerViewModel) -> Unit) {
+    private fun visibly(check: () -> Unit) {
         val lifecycle = PrecisionPlaybackDeviceTest()
         lifecycle.keepTargetForegroundForAudioFocus()
-        try {
-            withFixture { fixture, controller ->
-                val vm = main { ViewModelProvider(context.applicationContext as AuroraApplication)[PlayerViewModel::class.java] }
-                main { controller.setMediaItem(own(fixture)) }
-                await("the view model follows the player") { vm.state.value.current.id == OWN }
-                try { check(fixture, controller, vm) } finally { main { vm.stopPlayback() } }
-            }
-        } finally { lifecycle.removeFixturesAndFinishActivity() }
+        try { check() } finally { lifecycle.removeFixturesAndFinishActivity() }
+    }
+
+    private fun withViewModel(check: (FixtureBackend, MediaController, PlayerViewModel) -> Unit) = visibly {
+        withFixture { fixture, controller ->
+            val vm = main { ViewModelProvider(context.applicationContext as AuroraApplication)[PlayerViewModel::class.java] }
+            main { controller.setMediaItem(own(fixture)) }
+            await("the view model follows the player") { vm.state.value.current.id == OWN }
+            try { check(fixture, controller, vm) } finally { main { vm.stopPlayback() } }
+        }
     }
 
     private fun own(fixture: FixtureBackend, id: String = OWN) =

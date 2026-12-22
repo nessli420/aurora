@@ -252,6 +252,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private fun serviceListener(owner: ExoPlayer) = object : Player.Listener {
+            private val presses = PlayPausePresses()
             override fun onSurfaceSizeChanged(width: Int, height: Int) {
                 owner.trackSelectionParameters = owner.trackSelectionParameters.withVideoShown(width, height)
             }
@@ -263,8 +264,7 @@ class PlaybackService : MediaLibraryService() {
                 // idle also covers a restored queue the view model hasn't prepared yet
                 if (owner === player && playWhenReady && player.playbackState == Player.STATE_IDLE && player.mediaItemCount > 0 &&
                     (player.playerError == null || output.bitPerfect)) player.prepare()
-                // a DAC that fails pauses the player as well
-                if (owner === player && output.usbSink?.playbackTelemetry?.failure == null) alarm.playPause(playWhenReady, reason)
+                if (presses.pressed(playWhenReady, reason, output.failed(owner)) && owner === player) alarm.playPause(playWhenReady)
             }
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                 if (owner === player && error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
@@ -280,7 +280,7 @@ class PlaybackService : MediaLibraryService() {
                     player.seekTo(position)
                     player.prepare()
                     player.playWhenReady = resume
-                } else if (output.usbFallback == UsbFallbackPolicy.PAUSE) alarm.unasked { player.pause() }
+                } else if (output.usbFallback == UsbFallbackPolicy.PAUSE) player.pause()
             }
             override fun onEvents(p: Player, events: Player.Events) {
                 if (events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION) || events.contains(Player.EVENT_TIMELINE_CHANGED) ||
