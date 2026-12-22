@@ -196,6 +196,8 @@ class MergedBackend(
             return matcher.mergeLikedSongs(wrapAll(sources.indices.map { songs[it].orEmpty() }) { s, i -> s.wrap(i) })
         } finally { asking.cancel() }
     }
+    /** [likes] of several accounts as [starredSongs] lists them, for a list that was put together elsewhere. */
+    fun mergeLikedSongs(likes: List<Song>): List<Song> = matcher.mergeLikedSongs(likes)
     // the count matches the merged liked list; a single-source view asks its source directly
     override suspend fun starredCount(): Int = sources.singleOrNull()?.starredCount() ?: starredSongs().size
     override suspend fun starredIds(): Set<String> {

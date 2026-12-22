@@ -56,12 +56,13 @@ class OfflineDeviceLibraryTest {
     private val store by lazy { LocalStore(folder.newFolder()) }
     private val library by lazy { MergedBackend(listOf(unreachable, LocalBackend(files, store, device)), server) }
 
-    private fun repository(): MusicRepository {
+    private fun repository(songs: List<Pair<String, String>> = listOf("${onServer}s1" to "Saved", "${onServer}s2" to "Loved"), liked: Set<String> = setOf("${onServer}s2"),
+        lossless: String = ""): MusicRepository {
         val dir = folder.newFolder()
-        val saved = listOf("s1" to "Saved", "s2" to "Loved").map { (id, title) ->
-            DownloadedSong("$onServer$id", title, "Somebody", "Server Record", "${onServer}record", "${onServer}artist", 120,
-                File(dir, "server/$id.audio").apply { parentFile.mkdirs(); writeText("audio $id") }.absolutePath, "", serverId = server.server,
-                playbackSource = PlaybackSourceIdentity.fromSession(server, "record"), liked = id == "s2")
+        val saved = songs.mapIndexed { i, (id, title) ->
+            DownloadedSong(id, title, "Somebody", "Server Record", "${onServer}record", "${onServer}artist", 120,
+                File(dir, "server/s${i + 1}.audio").apply { parentFile.mkdirs(); writeText("audio $i") }.absolutePath, "", serverId = server.server,
+                playbackSource = PlaybackSourceIdentity.fromSession(server, "record"), liked = id in liked, suffix = if (id == lossless) "flac" else "mp3")
         }
         File(dir, "index.json").writeText(Gson().toJson(saved))
         return MusicRepository({ library }, DownloadManager(dir, { "file://$it" }, { null }), offlineProvider = { true })
@@ -103,6 +104,26 @@ class OfflineDeviceLibraryTest {
         val record = repository.allAlbums().single { it.title == "Server Record" }.id
         assertEquals(listOf("${onServer}s2", "${onServer}s1"), repository.detail("album", record)!!.tracks.map { it.id })
         assertNull(repository.detail("album", "${onServer}missing"))
+    }
+
+    @Test fun twoLikedDownloadsOfOneAccountStayTwoWhenTheyShareAName() = runBlocking {
+        files.songs = listOf(file("l1", "Twin").copy(artist = "Somebody", durationSec = 121))
+        store.setLiked("l1", true)
+        // the second was saved before the accounts were merged
+        val downloads = listOf("${onServer}s1", "s2")
+        val repository = repository(downloads.map { it to "Twin" }, liked = downloads.toSet())
+        assertEquals("the file on the device is a copy of one of them", downloads.toSet(), repository.detail("liked", "liked")!!.tracks.mapTo(HashSet()) { it.id })
+        assertEquals(2, repository.starredCount())
+    }
+
+    @Test fun aSongDownloadedTwiceIsListedOnceWithItsBetterFile() = runBlocking {
+        // before the accounts were merged, and again since then
+        val downloads = listOf("s2", "${onServer}s2")
+        for (better in downloads) {
+            val repository = repository(downloads.map { it to "Loved" }, liked = downloads.toSet(), lossless = better)
+            assertEquals(listOf(better), repository.detail("liked", "liked")!!.tracks.map { it.id })
+            assertEquals(1, repository.starredCount())
+        }
     }
 
     @Test fun theListIsOnlyPutTogetherAgainAfterAScan() = runBlocking {

@@ -400,8 +400,8 @@ class MusicRepository(
                 song.playbackSource?.providerId?.let(::providerNamespace) in selected)
         }
         val own = deviceIn(view)?.takeIf { selected == null || it.sources.any { source -> mergeNamespace(source.session) in selected } } ?: return saved
-        val all = SearchResults(own.starredSongs().map { tag(it, own) } + saved)
-        return (backend?.distinct(all) ?: all).songs
+        val likes = own.starredSongs().map { tag(it, own) } + saved
+        return (backend as? MergedBackend)?.mergeLikedSongs(likes) ?: likes
     }
 
     private suspend fun offlineArtists(view: String?): List<Artist> {
