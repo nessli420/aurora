@@ -86,6 +86,9 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     val extensions = com.aurora.music.extensions.ExtensionManager(appContext, settingsStore, scope)
     val listeningLevels = com.aurora.music.data.listening.ListeningLevelStore(
         java.io.File(appContext.noBackupFilesDir, "listening_levels.json"), settingsStore.processingRoutes)
+    // edits that were not saved yet, for pages that come back
+    val tuningDrafts = com.aurora.music.data.tuning.TuningDrafts()
+    var separatorsDraft: com.aurora.music.data.ArtistSeparators? = null
     val networkOutput = com.aurora.music.playback.network.NetworkOutputManager(appContext)
     val profileImages = ProfileImages(appContext)
     val localProfileAppearance = settingsStore.localProfile.map(profileImages::appearance)

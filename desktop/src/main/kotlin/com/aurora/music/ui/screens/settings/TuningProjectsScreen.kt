@@ -48,7 +48,9 @@ import java.util.UUID
 @Composable
 fun TuningProjectsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOpenRack: () -> Unit,
     pickSave: (title: String, suggestedName: String) -> File? = com.aurora.music.desktop.ui.FilePickers::saveFile) {
-    val store = com.aurora.music.desktop.ui.LocalDesktopContainer.current.settingsStore
+    val container = com.aurora.music.desktop.ui.LocalDesktopContainer.current
+    val store = container.settingsStore
+    val drafts = container.tuningDrafts
     var loadError by remember { mutableStateOf<String?>(null) }
     val projectFlow = remember(store) {
         store.tuningProjects.onEach { loadError = null }.catch {
@@ -82,10 +84,21 @@ fun TuningProjectsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOp
     var review by remember { mutableStateOf<TuningProject?>(null) }
     var reviewError by remember { mutableStateOf<String?>(null) }
 
+    fun open(project: TuningProject) {
+        val kept = drafts[project]
+        selectedId = project.id; baseline = project
+        draft = kept?.project ?: project; history = kept?.history.orEmpty()
+    }
     LaunchedEffect(selectedId, projects) {
         val saved = projects?.firstOrNull { it.id == selectedId }
         if (selectedId == null) { draft = null; baseline = null }
-        else if (saved != null && (draft?.id != selectedId || draft == baseline)) { draft = saved; baseline = saved }
+        else if (saved != null && draft?.id != selectedId) open(saved)
+        else if (saved != null && draft == baseline) { draft = saved; baseline = saved }
+    }
+    // another settings row, a resized window or a new activity takes this page away without asking
+    LaunchedEffect(draft, baseline, history) {
+        val edited = draft; val saved = baseline
+        if (edited != null && saved != null) drafts.keep(edited, saved, history)
     }
     fun notify(message: String) { scope.launch { snackbar.showSnackbar(message) } }
     fun update(transform: (TuningProject) -> TuningProject) {
@@ -107,7 +120,6 @@ fun TuningProjectsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOp
             } finally { busy = false }
         }
     }
-    fun open(project: TuningProject) { selectedId = project.id; baseline = project; draft = project; history = emptyList() }
     fun closeProject() { selectedId = null; draft = null; baseline = null }
     fun safelyLeave(action: () -> Unit) {
         if (busy) return
@@ -214,7 +226,7 @@ fun TuningProjectsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOp
                         projects == null -> item { LoadingState() }
                         projects!!.isEmpty() -> item { EmptyState(Icons.Filled.ShowChart, appString(R.string.text_no_saved_projects_7102b1)) }
                         else -> items(projects!!, key = { it.id }) { project ->
-                            TuningProjectCard(project, enabled = !busy, onOpen = { open(project) }, onRename = { rename = project },
+                            TuningProjectCard(project, unsaved = drafts[project] != null, enabled = !busy, onOpen = { open(project) }, onRename = { rename = project },
                                 onDelete = { delete = project }, onExport = { export(project) })
                         }
                     }
@@ -260,11 +272,11 @@ fun TuningProjectsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOp
     rename?.let { project -> TuningNameDialog(appString(R.string.text_rename_project_633018), project.name, appString(R.string.text_save_efc007), onDismiss = { rename = null }) { name ->
         rename = null
         if (draft?.id == project.id) update { it.copy(name = name) }
-        else perform(appString(R.string.text_renaming_project_8cfc7a)) { store.saveTuningProject(project.copy(name = name, updatedAtMs = System.currentTimeMillis())).getOrThrow() }
+        else perform(appString(R.string.text_renaming_project_8cfc7a)) { store.saveTuningProject(project.copy(name = name, updatedAtMs = System.currentTimeMillis())).getOrThrow(); drafts.rename(project.id, name) }
     } }
     delete?.let { project -> AlertDialog(containerColor = com.aurora.music.ui.theme.solidColors().surfaceContainerHigh, onDismissRequest = { if (!busy) delete = null }, title = { AudioDialogTitle(appString(R.string.text_delete_137cdc, (project.name))) },
         text = { Text(appString(R.string.text_deletes_the_project_and_measurements_existing_rack_stages_stay_un_f93f18)) },
-        confirmButton = { TextButton(enabled = !busy, onClick = { perform(appString(R.string.text_deleting_project_d0e644)) { store.deleteTuningProject(project.id).getOrThrow(); delete = null } }) { Text(appString(R.string.text_delete_f6fdbe), color = if (busy) Color.Unspecified else MaterialTheme.colorScheme.error) } },
+        confirmButton = { TextButton(enabled = !busy, onClick = { perform(appString(R.string.text_deleting_project_d0e644)) { store.deleteTuningProject(project.id).getOrThrow(); drafts.forget(project.id); delete = null } }) { Text(appString(R.string.text_delete_f6fdbe), color = if (busy) Color.Unspecified else MaterialTheme.colorScheme.error) } },
         dismissButton = { TextButton(enabled = !busy, onClick = { delete = null }) { Text(appString(R.string.text_cancel_77dfd2)) } }) }
     importSlot?.let { slot -> if (current != null) TuningMeasurementImportDialog(slot, current.curve(slot), onDismiss = { importSlot = null }) { curve ->
         update { it.withCurve(slot, curve) }; importSlot = null
@@ -276,7 +288,7 @@ fun TuningProjectsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOp
     if (notes && current != null) TuningNotesDialog(current.notes, onDismiss = { notes = false }) { text -> update { it.copy(notes = text) }; notes = false }
     leaveAfterSave?.let { action -> AlertDialog(containerColor = com.aurora.music.ui.theme.solidColors().surfaceContainerHigh, onDismissRequest = { if (!busy) leaveAfterSave = null }, title = { AudioDialogTitle(appString(R.string.text_save_project_changes_026247)) },
         text = { Column {
-            TextButton(enabled = !busy, onClick = { leaveAfterSave = null; action() }) { Text(appString(R.string.text_leave_without_saving_634bae)) } } },
+            TextButton(enabled = !busy, onClick = { leaveAfterSave = null; current?.let { drafts.forget(it.id) }; action() }) { Text(appString(R.string.text_leave_without_saving_634bae)) } } },
         confirmButton = { TextButton(enabled = !busy, onClick = { current?.let { perform(appString(R.string.text_saving_project_69e697)) { saveCurrent(it); leaveAfterSave = null; action() } } }) { Text(appString(R.string.text_save_leave_fc9cb3)) } },
         dismissButton = { TextButton(enabled = !busy, onClick = { leaveAfterSave = null }) { Text(appString(R.string.text_keep_editing_d4d9e3)) } }) }
     importedProject?.let { project -> AlertDialog(containerColor = com.aurora.music.ui.theme.solidColors().surfaceContainerHigh, onDismissRequest = { if (!busy) importedProject = null }, title = { AudioDialogTitle(appString(R.string.text_import_tuning_project_2df594)) },
@@ -302,7 +314,7 @@ fun TuningProjectsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOp
 }
 
 @Composable
-private fun TuningProjectCard(project: TuningProject, enabled: Boolean, onOpen: () -> Unit,
+private fun TuningProjectCard(project: TuningProject, unsaved: Boolean, enabled: Boolean, onOpen: () -> Unit,
     onRename: () -> Unit, onDelete: () -> Unit, onExport: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     SettingsGroup {
@@ -310,7 +322,7 @@ private fun TuningProjectCard(project: TuningProject, enabled: Boolean, onOpen: 
             Column(Modifier.weight(1f).padding(vertical = 16.dp)) {
                 Text(project.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(project.inputSummary(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(if (project.generatedFit == null) appString(R.string.text_no_generated_correction_1d3dac) else appString(R.string.text_generated_correction_saved_b3c6de), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                Text(if (unsaved) appString(R.string.text_unsaved_changes_292672) else if (project.generatedFit == null) appString(R.string.text_no_generated_correction_1d3dac) else appString(R.string.text_generated_correction_saved_b3c6de), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
             }
             Box {
                 IconButton(enabled = enabled, onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, appString(R.string.text_actions_for_cf6f1b, (project.name))) }

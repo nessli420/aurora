@@ -143,6 +143,9 @@ class DesktopContainer(
     val acoustId by lazy { com.aurora.music.data.remote.AcoustIdClient(apiKeyProvider = { acoustIdKey.value }, base = http) }
     private val localStore = LocalStore(paths.roaming)
     val listeningLevels = com.aurora.music.data.listening.ListeningLevelStore(java.io.File(paths.local, "listening_levels.json"), settingsStore.processingRoutes)
+    // edits that were not saved yet, for pages that come back
+    val tuningDrafts = com.aurora.music.data.tuning.TuningDrafts()
+    var separatorsDraft: com.aurora.music.data.ArtistSeparators? = null
     val backupManager = BackupManager(settingsStore, localStore, playHistory, paths.roaming, paths.cache, listeningLevels)
 
     val folderLibrary = FolderLibrary(paths.library, folders = { desktopSettings.musicFolders.first() }, fileUri = ::desktopFileUri,

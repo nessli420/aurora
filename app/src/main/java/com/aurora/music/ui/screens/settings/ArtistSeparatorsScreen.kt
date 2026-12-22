@@ -3,6 +3,7 @@ package com.aurora.music.ui.screens.settings
 import com.aurora.music.localization.appString
 import com.aurora.music.R
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -26,19 +27,35 @@ import com.aurora.music.data.label
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ArtistSeparatorsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
-    val store = (LocalContext.current.applicationContext as AuroraApplication).container.settingsStore
+    val container = (LocalContext.current.applicationContext as AuroraApplication).container
+    val store = container.settingsStore
     val saved by store.artistSeparators.collectAsStateWithLifecycle(initialValue = null)
-    var draft by remember { mutableStateOf<ArtistSeparators?>(null) }
+    var draft by remember { mutableStateOf(container.separatorsDraft) }
     var example by remember { mutableStateOf("") }
     var adding by remember { mutableStateOf(false) }
     var newText by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var leaving by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(saved) { if (draft == null) draft = saved }
+    val edited = saved != null && draft != saved
+    // another settings row, a resized window or a new activity takes this page away without asking
+    LaunchedEffect(draft, saved) { if (saved != null) container.separatorsDraft = draft?.takeIf { it != saved } }
+    fun leave() { if (busy) return; if (edited) leaving = true else onBack() }
+    fun save(then: () -> Unit = {}) {
+        scope.launch {
+            busy = true; error = null
+            try { store.setArtistSeparators(requireNotNull(draft)); container.separatorsDraft = null; then() }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (failure: Exception) { error = failure.message ?: appString(R.string.text_could_not_save_separators_e5045b) }
+            finally { busy = false }
+        }
+    }
+    BackHandler(enabled = edited || busy, onBack = ::leave)
     val rules = draft?.rules.orEmpty()
     Column(Modifier.fillMaxWidth()) {
-        SettingsTopBar(appString(R.string.text_artist_separators_4a3dc4), onBack)
+        SettingsTopBar(appString(R.string.text_artist_separators_4a3dc4), ::leave)
         LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 24.dp)) {
             item {
                 Text(appString(R.string.text_artist_indexing_and_scrobbling_file_tags_stay_unchanged_def5b6), modifier = Modifier.padding(20.dp),
@@ -74,15 +91,7 @@ fun ArtistSeparatorsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
             item {
                 Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                    Button(enabled = !busy && draft != null && draft != saved, onClick = {
-                        scope.launch {
-                            busy = true; error = null
-                            try { store.setArtistSeparators(requireNotNull(draft)) }
-                            catch (cancelled: CancellationException) { throw cancelled }
-                            catch (failure: Exception) { error = failure.message ?: appString(R.string.text_could_not_save_separators_e5045b) }
-                            finally { busy = false }
-                        }
-                    }, modifier = Modifier.fillMaxWidth()) { Text(if (busy) appString(R.string.text_saving_56a228) else appString(R.string.text_save_efc007)) }
+                    Button(enabled = !busy && draft != null && draft != saved, onClick = { save() }, modifier = Modifier.fillMaxWidth()) { Text(if (busy) appString(R.string.text_saving_56a228) else appString(R.string.text_save_efc007)) }
                 }
             }
         }
@@ -93,4 +102,9 @@ fun ArtistSeparatorsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
         confirmButton = { TextButton(enabled = newText.isNotBlank() && rules.none { it.text.equals(newText.trim(), true) }, onClick = {
             draft = ArtistSeparators(rules + ArtistSeparator(newText.trim(), SeparatorMatch.SPACED)); adding = false
         }) { Text(appString(R.string.text_add_61cc55)) } }, dismissButton = { TextButton(onClick = { adding = false }) { Text(appString(R.string.text_cancel_77dfd2)) } })
+    if (leaving) AlertDialog(onDismissRequest = { leaving = false },
+        title = { Text(appString(R.string.text_unsaved_changes_292672), maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        text = { TextButton(onClick = { leaving = false; container.separatorsDraft = null; onBack() }) { Text(appString(R.string.text_leave_without_saving_634bae)) } },
+        confirmButton = { TextButton(onClick = { leaving = false; save(onBack) }) { Text(appString(R.string.text_save_leave_fc9cb3)) } },
+        dismissButton = { TextButton(onClick = { leaving = false }) { Text(appString(R.string.text_keep_editing_d4d9e3)) } })
 }
