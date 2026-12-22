@@ -37,6 +37,22 @@ class SacdImageTest {
         assertThrows(IllegalArgumentException::class.java) { image.compressedFrame(0) }
     }
 
+    @Test fun packetsThatHoldNoAudioArePassedOver() {
+        val raw = Fixture(2048, 0, 2)
+        for ((at, sector) in raw.sectors) if (at >= 580) sector[1] = (sector[1].toInt() or 0x38).toByte()
+        for (frame in 0..5) assertArrayEquals(raw.audio.copyOfRange(frame * 9408, (frame + 1) * 9408), SacdImage(raw).rawFrame(frame))
+
+        val coded = Fixture(2048, 0, 0)
+        val last = coded.sectors[584]!!
+        val size = ByteBuffer.wrap(last, 1, 2).short.toInt() and 2047
+        coded.sectors[584] = ByteArray(2048).apply {
+            this[0] = 0x41
+            put16(1, 0x3800 or 100); put16(3, 0x1000 or size)
+            last.copyInto(this, 105, 3, 3 + size)
+        }
+        for (frame in 0..1) assertArrayEquals(byteArrayOf(0) + coded.audio.copyOfRange(frame * 9408, (frame + 1) * 9408), SacdImage(coded).compressedFrame(frame))
+    }
+
     @Test fun malformedPacketHeadersFailBeforePayloadAccess() {
         val valid = Fixture(2048, 0, 0).sectors[580]!!
         for ((offset, value) in listOf(0 to 0, 0 to 0x29, 1 to 0xff, 2 to 0xff, 5 to 75, 6 to 0x81)) {

@@ -16,8 +16,9 @@ internal object SacdPackets {
         val result = List(count) { index ->
             val info = (u8(1 + index * 2) shl 8) or u8(2 + index * 2)
             val length = info and 2047
+            // only 2 is audio. the others, such as filler, are passed over
             val type = info ushr 11 and 7
-            require(info and 16384 == 0 && length > 0 && cursor <= 2048 - length && type in 2..4) { "Invalid SACD packet." }
+            require(info and 16384 == 0 && length > 0 && cursor <= 2048 - length) { "Invalid SACD packet." }
             val start = info and 32768 != 0
             var frame: Int? = null
             var span = 0
