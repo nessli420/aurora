@@ -8,11 +8,13 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -172,18 +174,38 @@ class ConnectSession(
 
     fun post(command: ConnectCommand) { scope.launch { send(command) } }
 
-    /** Send the original order so the receiver can restore it when shuffle is turned off. */
-    fun playCollection(songs: List<Song>, pickedIndex: Int?, shuffle: Boolean) {
+    /**
+     * Send the original order so the receiver can restore it when shuffle is turned off. It takes a limited number of songs at once, so the
+     * others follow while it plays, and then those of [rest], the pages of a list that has not been loaded to its end.
+     */
+    fun playCollection(songs: List<Song>, pickedIndex: Int?, shuffle: Boolean, positionMs: Long = 0, rest: Flow<List<Song>>? = null) {
         if (songs.isEmpty()) return
         val start = pickedIndex?.coerceIn(songs.indices) ?: if (shuffle) songs.indices.random() else 0
         val from = (start - 100).coerceIn(0, (songs.size - 500).coerceAtLeast(0))
         val window = songs.subList(from, minOf(songs.size, from + 500))
-        val command = ConnectCommand.Play(window.map(ConnectTrack::of), start - from, 0, true)
+        val command = ConnectCommand.Play(window.map(ConnectTrack::of), start - from, positionMs, true)
+        val queue = ++queues
         scope.launch {
-            queues++
-            sending.withLock {
-                if (sendLocked(command) && shuffle) sendLocked(ConnectCommand.Shuffle(true))
+            if (!sending.withLock { sendLocked(command) }) return@launch
+            val ids = window.mapTo(HashSet()) { it.id }
+            // the answer may still show what played before
+            withTimeoutOrNull(lostAfterMs) { status.first { it?.current?.id in ids } } ?: return@launch
+            var reached = true
+            // something else may play by now, picked here or over there
+            fun stillPlays() = queue == queues && mutableStatus.value?.current?.id in ids
+            suspend fun follow(more: List<Song>) {
+                for (page in more.chunked(500)) {
+                    if (!reached || !stillPlays()) return
+                    page.mapTo(ids) { it.id }
+                    // a page whose songs are all missing over there is skipped
+                    reached = send(ConnectCommand.Add(page.map(ConnectTrack::of), -1)) || errorCode == "not_available"
+                }
             }
+            follow(songs.subList(from + window.size, songs.size))
+            rest?.takeWhile { reached && stillPlays() }?.collect { follow(it) }
+            // the ones before the first can only go to the end, where shuffle takes them from
+            if (shuffle) follow(songs.subList(0, from))
+            if (shuffle && stillPlays()) send(ConnectCommand.Shuffle(true))
         }
     }
 

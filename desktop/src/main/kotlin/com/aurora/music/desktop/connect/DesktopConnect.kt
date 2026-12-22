@@ -197,7 +197,7 @@ class DesktopConnect(private val container: DesktopContainer, private val local:
             old?.close()
             val fresh = trust.renderers().firstOrNull { it.id == peer.id } ?: peer
             val session = ConnectSession(fresh, scope)
-            val controller = RemotePlayerController(session, scope, File(container.paths.cache, "connect-art")) { control(null) }
+            val controller = RemotePlayerController(session, container.repository, scope, File(container.paths.cache, "connect-art")) { control(null) }
             val here = local.state.value
             val play = if (!here.hasTrack || here.queue.isEmpty()) null else {
                 val from = (here.currentIndex - 100).coerceIn(0, (here.queue.size - 500).coerceAtLeast(0))

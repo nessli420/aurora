@@ -58,6 +58,7 @@ import com.aurora.music.ai.isDjSpeech
 import com.aurora.music.data.isRadio
 import com.aurora.music.data.playingQueue
 import com.aurora.music.data.patientPage
+import com.aurora.music.data.remainingPages
 import com.aurora.music.data.toSavedTrack
 import com.aurora.music.model.Song
 import com.aurora.music.playback.PlaybackService
@@ -1066,6 +1067,10 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         if (songs.isEmpty()) return
         aiDj.replacedBy(songs)
         container.haptic()
+        remoteSession?.let { remote ->
+            val start = SpokenPlayback.queueStart(songs, startIndex.coerceIn(0, songs.lastIndex), resumeWholeItem, container.resumePoints, playbackPrefs)
+            return remote.playCollection(songs, start.index, shuffle = false, positionMs = start.positionMs)
+        }
         rememberReplacedQueue(c)
         smartShuffle = false
         playingAccountKey = container.currentAccountKey()
@@ -1156,8 +1161,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         if (songs.isEmpty()) return
         val pickedIndex = picked?.let { track -> songs.indexOfFirst { it === track }.takeIf { it >= 0 } }
         remoteSession?.let { remote ->
-            remote.playCollection(songs, pickedIndex, shuffle = mode != CollectionShuffle.OFF)
-            return
+            return remote.playCollection(songs, pickedIndex, shuffle = mode != CollectionShuffle.OFF,
+                rest = container.repository.remainingPages(kind, id, loaded, total))
         }
         if (mode == CollectionShuffle.OFF) playAll(songs, pickedIndex ?: 0, collection, origin, resumeWholeItem = startIndex == null)
         else shufflePlay(songs, collection, origin, picked, mode == CollectionShuffle.SMART)
@@ -1457,6 +1462,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         val c = controller ?: return
         if (songs.isEmpty()) return
         aiDj.replacedBy(songs)
+        remoteSession?.let { return it.playCollection(songs, null, shuffle = true) }
         rememberReplacedQueue(c)
         playingAccountKey = container.currentAccountKey()
         val contextual = songs.map { container.withDownload(it).copy(playbackCollection = collection) }

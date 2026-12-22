@@ -2,7 +2,9 @@ package com.aurora.music.desktop.connect
 
 import com.aurora.music.R
 import com.aurora.music.data.CollectionShuffle
+import com.aurora.music.data.MusicRepository
 import com.aurora.music.data.PlaybackCollectionIdentity
+import com.aurora.music.data.remainingPages
 import com.aurora.music.desktop.natives.AudioDevice
 import com.aurora.music.desktop.natives.DeviceKind
 import com.aurora.music.desktop.player.EMPTY_SONG
@@ -35,6 +37,7 @@ import java.security.MessageDigest
 // mirrors another aurora device's own session; the queue lives there, this renders it and forwards commands
 internal class RemotePlayerController(
     val session: ConnectSession,
+    private val repository: MusicRepository,
     private val scope: CoroutineScope,
     private val artDir: File,
     private val onDisconnect: () -> Unit,
@@ -122,10 +125,17 @@ internal class RemotePlayerController(
     override fun play(song: Song) = play(listOf(song), 0)
     override fun playCollection(kind: String, id: String, loaded: List<Song>, startIndex: Int?, total: Int, mode: CollectionShuffle) {
         starts.next()
-        session.playCollection(loaded, startIndex, shuffle = mode != CollectionShuffle.OFF)
+        val picked = startIndex?.let(loaded::getOrNull)
+        val songs = repository.playable(kind, id, loaded, picked)
+        session.playCollection(songs, picked?.let { track -> songs.indexOfFirst { it === track }.takeIf { it >= 0 } },
+            shuffle = mode != CollectionShuffle.OFF, rest = repository.remainingPages(kind, id, loaded, total))
     }
-    override fun shuffleCollection(kind: String, id: String, loaded: List<Song>, total: Int) = play(loaded.shuffled(), 0)
-    override fun shufflePlay(songs: List<Song>, collection: PlaybackCollectionIdentity?) = play(songs.shuffled(), 0)
+    override fun shuffleCollection(kind: String, id: String, loaded: List<Song>, total: Int) =
+        playCollection(kind, id, loaded, null, total, CollectionShuffle.SHUFFLE)
+    override fun shufflePlay(songs: List<Song>, collection: PlaybackCollectionIdentity?) {
+        starts.next()
+        session.playCollection(songs, null, shuffle = true)
+    }
     override fun startSonicRadio(seed: Song, onResult: (String) -> Unit) = Unit
     override fun startAutoDj(seed: Song, onResult: (String) -> Unit) = Unit
     override fun addToQueue(song: Song): Unit = addToQueue(listOf(song))

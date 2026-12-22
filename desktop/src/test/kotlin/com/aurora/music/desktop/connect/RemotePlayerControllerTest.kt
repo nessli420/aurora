@@ -1,23 +1,29 @@
 package com.aurora.music.desktop.connect
 
 import com.aurora.music.data.CollectionShuffle
+import com.aurora.music.data.DownloadManager
+import com.aurora.music.data.MusicRepository
 import com.aurora.music.desktop.player.song
 import com.aurora.music.playback.network.endpoint.ConnectSession
 import com.aurora.music.playback.network.endpoint.PairedRenderer
-import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 class RemotePlayerControllerTest {
+    @get:Rule val folder = TemporaryFolder()
+
     @Test fun whatIsStartedOnTheOtherDeviceIsToldApartFromTheNextSong() {
         // a scope that has ended sends nothing
         val scope = CoroutineScope(Job().apply { cancel() })
         val peer = PairedRenderer("id", "Kitchen", "https://127.0.0.1:1", "ab".repeat(32), "client", "t".repeat(43))
+        val repository = MusicRepository({ null }, DownloadManager(folder.newFolder(), { it }, { null }))
         ConnectSession(peer, scope).use { session ->
-            RemotePlayerController(session, scope, File("unused")) {}.use { player ->
+            RemotePlayerController(session, repository, scope, folder.root) {}.use { player ->
                 val songs = listOf(song("a"), song("b"))
                 fun counts(what: () -> Unit): Boolean {
                     val before = player.starts.next()
