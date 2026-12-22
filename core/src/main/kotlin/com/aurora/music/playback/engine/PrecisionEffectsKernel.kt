@@ -23,6 +23,8 @@ class PrecisionEffectsKernel(val format: AudioStreamFormat) {
     private val yL1 = DoubleArray(n); private val yL2 = DoubleArray(n)
     private val xR1 = DoubleArray(n); private val xR2 = DoubleArray(n)
     private val yR1 = DoubleArray(n); private val yR2 = DoubleArray(n)
+    private var used = IntArray(0)
+    private var inL1 = 0.0; private var inL2 = 0.0; private var inR1 = 0.0; private var inR2 = 0.0
     private val ringL = DoubleArray(DspCoeffBuilder.MAX_CROSSFEED_DELAY + 1)
     private val ringR = DoubleArray(DspCoeffBuilder.MAX_CROSSFEED_DELAY + 1)
     private val delayL = DoubleArray(DspCoeffBuilder.MAX_CHANNEL_DELAY + 1)
@@ -38,6 +40,12 @@ class PrecisionEffectsKernel(val format: AudioStreamFormat) {
         require(block.format == format && coefficients.sampleRate == format.sampleRate)
         if (block.frameCount == 0) return
         val c = coefficients
+        if (processEqualizer) {
+            useSlots(c.used)
+            val last = block.sampleCount - 2
+            inL2 = if (last > 0) block.samples[last - 2] else inL1; inL1 = block.samples[last]
+            inR2 = if (last > 0) block.samples[last - 1] else inR1; inR1 = block.samples[last + 1]
+        }
         if (!smoothingInitialized) {
             preamp = c.preampLin; balanceL = c.balL; balanceR = c.balR; width = c.width
             smoothingInitialized = true
@@ -102,23 +110,42 @@ class PrecisionEffectsKernel(val format: AudioStreamFormat) {
     private fun cascade(input: Double, c: PrecisionDspCoefficients, x1: DoubleArray, x2: DoubleArray,
                         y1: DoubleArray, y2: DoubleArray): Double {
         var sample = input
-        var i = 0
-        while (i < n) {
+        var index = 0
+        while (index < used.size) {
+            val i = used[index++]
             val b = c.filter(i)
-            // unused slots pass the sample straight through; their history still advances so a band
-            // switched on later starts from the same state it always did
-            val output = if (b === BiquadCoefficients.IDENTITY) sample
-                else b.b0 * sample + b.b1 * x1[i] + b.b2 * x2[i] - b.a1 * y1[i] - b.a2 * y2[i]
+            val output = b.b0 * sample + b.b1 * x1[i] + b.b2 * x2[i] - b.a1 * y1[i] - b.a2 * y2[i]
             x2[i] = x1[i]; x1[i] = sample; y2[i] = y1[i]; y1[i] = output
             sample = output
-            i++
         }
         return sample
+    }
+
+    // an unused slot passes on what the used slot before it puts out, or the input when there is none. a band switched on
+    // starts from those two samples, as if its slot had run all along
+    private fun useSlots(next: IntArray) {
+        val old = used
+        if (next === old) return
+        used = next
+        if (next.contentEquals(old)) return
+        var before = 0
+        var index = 0
+        while (index < next.size) {
+            val slot = next[index++]
+            while (before < old.size && old[before] < slot) before++
+            if (before < old.size && old[before] == slot) continue
+            val from = if (before > 0) old[before - 1] else -1
+            val left1 = if (from < 0) inL1 else yL1[from]; val left2 = if (from < 0) inL2 else yL2[from]
+            val right1 = if (from < 0) inR1 else yR1[from]; val right2 = if (from < 0) inR2 else yR2[from]
+            xL1[slot] = left1; yL1[slot] = left1; xL2[slot] = left2; yL2[slot] = left2
+            xR1[slot] = right1; yR1[slot] = right1; xR2[slot] = right2; yR2[slot] = right2
+        }
     }
 
     fun reset() {
         xL1.fill(0.0); xL2.fill(0.0); yL1.fill(0.0); yL2.fill(0.0)
         xR1.fill(0.0); xR2.fill(0.0); yR1.fill(0.0); yR2.fill(0.0)
+        inL1 = 0.0; inL2 = 0.0; inR1 = 0.0; inR2 = 0.0
         ringL.fill(0.0); ringR.fill(0.0); delayL.fill(0.0); delayR.fill(0.0)
         crossfeedWrite = 0; delayWrite = 0; crossfeedLpfL = 0.0; crossfeedLpfR = 0.0
         limiterGain = 1.0; compressorGain = 1.0; smoothingInitialized = false
@@ -129,6 +156,7 @@ class PrecisionEffectsKernel(val format: AudioStreamFormat) {
         require(format == other.format)
         other.xL1.copyInto(xL1); other.xL2.copyInto(xL2); other.yL1.copyInto(yL1); other.yL2.copyInto(yL2)
         other.xR1.copyInto(xR1); other.xR2.copyInto(xR2); other.yR1.copyInto(yR1); other.yR2.copyInto(yR2)
+        used = other.used; inL1 = other.inL1; inL2 = other.inL2; inR1 = other.inR1; inR2 = other.inR2
         other.ringL.copyInto(ringL); other.ringR.copyInto(ringR)
         other.delayL.copyInto(delayL); other.delayR.copyInto(delayR)
         crossfeedWrite = other.crossfeedWrite; delayWrite = other.delayWrite

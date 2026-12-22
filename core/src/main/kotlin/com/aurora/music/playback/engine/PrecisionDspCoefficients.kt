@@ -25,6 +25,8 @@ class PrecisionDspCoefficients internal constructor(
     val compAtt: Double, val compRel: Double,
 ) {
     val nBiquads: Int get() = bank.size
+    /** the slots that filter at all, in processing order; every other one is [BiquadCoefficients.IDENTITY]. */
+    internal val used: IntArray = bank.indices.filter { bank[it] !== BiquadCoefficients.IDENTITY }.toIntArray()
     /** Biquad values are immutable binary64 objects, including shelves and identity slots. */
     fun filter(index: Int): BiquadCoefficients = bank[index]
 }

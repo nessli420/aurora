@@ -50,6 +50,50 @@ class PrecisionEffectsKernelTest {
         assertEquals(original, frozen.filter(0))
     }
 
+    @Test fun onlyUsedFiltersRunAndABandSwitchedOnLaterStartsAsIfItAlwaysHad() {
+        val ten = floatArrayOf(31f, 62f, 125f, 250f, 500f, 1_000f, 2_000f, 4_000f, 8_000f, 16_000f)
+        val graphic = neutral.copy(graphic = FloatArray(10) { (it % 3 - 1) * 4f }, graphicFreqs = ten)
+        fun band(hz: Float, gain: Float, on: Boolean = true) = DspBand(hz, gain, 1f, enabled = on)
+        assertEquals(10, PrecisionDspCoeffBuilder.build(graphic, 48_000).used.size)
+        assertEquals(0, PrecisionDspCoeffBuilder.build(neutral, 48_000).used.size)
+        val curves = listOf(neutral, graphic, graphic.copy(parametric = listOf(band(900f, 6f), band(3_000f, -4f))),
+            graphic.copy(parametric = listOf(band(900f, 6f, on = false), band(3_000f, -4f))),
+            neutral.copy(parametric = listOf(band(900f, 6f), band(70f, 9f, on = false), band(12_000f, 3f))))
+            .map { PrecisionDspCoeffBuilder.build(it, 48_000) }
+        val random = Random(9)
+        // every slot keeps its history, an unused one passes the sample on
+        val histories = Array(2) { Array(DspCoeffBuilder.TOTAL_BIQUADS) { DoubleArray(4) } }
+        var kernel = PrecisionEffectsKernel(format)
+        var curve = curves.first(); var framesSoFar = 0
+        repeat(120) { round ->
+            // a filter looks back two samples, so that is the least between two edits
+            if (framesSoFar >= 2) { curve = curves[random.nextInt(curves.size)]; framesSoFar = 0 }
+            val block = AudioBlock(format, 256).apply {
+                begin(if (round % 7 == 0) 1 else random.nextInt(1, 257))
+                for (i in 0 until sampleCount) samples[i] = random.nextDouble(-.5, .5)
+            }
+            framesSoFar += block.frameCount
+            val expected = DoubleArray(block.sampleCount) { index ->
+                var sample = block.samples[index]
+                for ((slot, h) in histories[index % 2].withIndex()) {
+                    val c = curve.filter(slot)
+                    val next = if (c === BiquadCoefficients.IDENTITY) sample
+                        else c.b0 * sample + c.b1 * h[0] + c.b2 * h[1] - c.a1 * h[2] - c.a2 * h[3]
+                    h[1] = h[0]; h[0] = sample; h[3] = h[2]; h[2] = next
+                    sample = next
+                }
+                sample
+            }
+            for (i in expected.indices step 2) {
+                val mid = 0.5 * (expected[i] + expected[i + 1]); val side = 0.5 * (expected[i] - expected[i + 1])
+                expected[i] = mid + side; expected[i + 1] = mid - side
+            }
+            if (round % 10 == 9) kernel = PrecisionEffectsKernel(format).also { it.copyStateFrom(kernel) }
+            kernel.process(block, curve)
+            assertArrayEquals("round $round", expected, block.samples.copyOf(expected.size), 0.0)
+        }
+    }
+
     @Test fun quietSamplesAndHeadroomAreNotQuantizedOrClippedInsideTheEffectsKernel() {
         val quiet = 2.0.pow(-80)
         val input = doubleArrayOf(quiet, quiet, 1.0 + 2.0.pow(-40), 1.0 + 2.0.pow(-40), -3.0, 3.0)
