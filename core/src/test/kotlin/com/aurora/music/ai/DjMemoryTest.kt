@@ -79,7 +79,7 @@ class DjMemoryTest {
             first.placed(listOf(song("a")))
             first.opened(DjSegment.REPEAT)
             val turn = first.nextTurn()
-            withTimeout(30_000) { while (!file.exists() || !file.readText().contains("REPEAT")) delay(10) }
+            withTimeout(30_000) { while (runCatching { "REPEAT" !in file.readText() }.getOrDefault(true)) delay(10) }
             delay(50)
             val second = DjMemory(file) { clock }
             assertEquals(emptyList<Song>(), second.freshFirst(listOf(song("a"))))
