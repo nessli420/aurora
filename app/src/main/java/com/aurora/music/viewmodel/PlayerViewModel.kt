@@ -595,8 +595,17 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                 .filterNot { it.id.startsWith("aurora-mix:") }.map { it.toSavedTrack() }
                 .also { savedTracks = it; savedTracksFor = songById; savedTracksCount = c.mediaItemCount; savedTracksDirty = false }
         if (tracks.isEmpty()) return
-        queueSaver.save(key, playingQueue(tracks, c.currentMediaItemIndex, c.currentPosition, c.savedRepeat, c.shuffleModeEnabled, null,
+        val (shuffled, originalOrder) = shuffleNow(c)
+        queueSaver.save(key, playingQueue(tracks, c.currentMediaItemIndex, c.currentPosition, c.savedRepeat, shuffled, originalOrder,
             autoplayIds, smartShuffle, smartIds, liveOrigin(c)), playing = c.effectivelyPlaying, force = force)
+    }
+
+    // whether the queue is shuffled, and the order it had before. Two play taps can reach the controller before
+    // the service has applied the first shuffle command.
+    private fun shuffleNow(c: MediaController): Pair<Boolean, List<String>?> {
+        val pending = pendingShuffle?.takeIf { it.first == c.currentMediaItem?.queueToken() }
+            ?: return c.shuffleModeEnabled to container.playbackShuffleOrder?.invoke()
+        return (pending.second != null) to pending.second
     }
 
     private fun restoreQueue(sq: SavedQueue,
@@ -650,10 +659,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             contiguous = contiguous && original >= 0 && original == first + index
             deliveredSongs.getOrNull(original)?.takeIf { it.id == item.mediaId } ?: songById[item.mediaId] ?: songOf(item)
         }
-        // Two play taps can reach the controller before the service has applied the first shuffle command.
-        val pending = pendingShuffle?.takeIf { it.first == c.currentMediaItem?.mediaMetadata?.extras?.getString(PlaybackService.QUEUE_TOKEN) }
-        val shuffled = if (pending == null) c.shuffleModeEnabled else pending.second != null
-        val originalOrder = if (pending == null) container.playbackShuffleOrder?.invoke() else pending.second
+        val (shuffled, originalOrder) = shuffleNow(c)
         val settings = SavedQueue(
             currentIndex = c.currentMediaItemIndex.coerceIn(songs.indices) + if (contiguous) first else 0,
             shuffle = shuffled, shuffleOrder = originalOrder.takeIf { shuffled }, repeat = c.savedRepeat,

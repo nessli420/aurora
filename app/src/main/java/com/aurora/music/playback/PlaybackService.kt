@@ -106,8 +106,8 @@ class PlaybackService : MediaLibraryService() {
     private suspend fun resumeQueue(): MediaSession.MediaItemsWithStartPosition {
         check(container.sessionReady.first { it != null } == true) { "No active library" }
         val account = container.currentAccountKey()
+        val saved = withContext(Dispatchers.IO) { container.queueStore.get(account) } ?: throw NoSuchElementException("No saved queue")
         val queue = withContext(Dispatchers.IO) {
-            val saved = container.queueStore.get(account) ?: throw NoSuchElementException("No saved queue")
             val tracks = saved.tracks.orEmpty()
             val available = tracks.indices.filter { !tracks[it].id.isNullOrEmpty() && !tracks[it].streamUrl.isNullOrEmpty() }
             if (available.isEmpty()) throw NoSuchElementException("No saved songs")
@@ -117,6 +117,11 @@ class PlaybackService : MediaLibraryService() {
                 available.map { songMediaItem(tracks[it].toSong(), container.repository) }, index, position)
         }
         check(container.currentAccountKey() == account) { "The active library changed" }
+        // the app may have brought a queue meanwhile
+        if (mediaSession?.player === player && player.mediaItemCount == 0) {
+            player.repeatMode = saved.repeatMode
+            shuffleQueue.setShuffle(if (saved.shuffle) 1 else 0, if (saved.shuffle) saved.shuffleOrder ?: queue.mediaItems.map { it.mediaId } else null)
+        }
         return queue
     }
 

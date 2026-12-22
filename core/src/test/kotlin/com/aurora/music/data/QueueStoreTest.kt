@@ -90,6 +90,19 @@ class QueueStoreTest {
         assertEquals(queue("a", "b", position = 7), QueueStore(root).get("alice"))
     }
 
+    @Test fun aShuffledQueueKeepsTheOrderItHadBefore() {
+        val tracks = queue("b", "a", "c").tracks!!
+        fun saved(shuffle: Boolean): SavedQueue? {
+            QueueStore(root).apply {
+                save("alice", playingQueue(tracks, 1, 5_900, 0, shuffle, listOf("a", "b", "c"), emptySet(), false, emptySet(), null))
+                flushNow()
+            }
+            return QueueStore(root).get("alice")
+        }
+        assertEquals(listOf("a", "b", "c"), saved(shuffle = true)?.shuffleOrder)
+        assertNull(saved(shuffle = false)?.shuffleOrder)
+    }
+
     @Test fun aLostOriginIsWrittenInFullEvenWhenTheTracksStayTheSame() {
         val store = QueueStore(root)
         val alice = queue("a", "b").copy(origin = "playlist:p")
