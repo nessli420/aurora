@@ -10,6 +10,8 @@ import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaNotification
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import com.aurora.music.R
+import com.aurora.music.localization.appString
 import com.aurora.music.playback.PlaybackService.Companion.ACTION_ALARM_DISMISS
 import com.aurora.music.playback.PlaybackService.Companion.ACTION_PLAY_PAUSE
 import com.aurora.music.playback.PlaybackService.Companion.ACTION_RECEIVER_STOP
@@ -80,7 +82,7 @@ internal class PlaybackForeground(
         session()?.let { service.addSession(it) }
         alarmForeground = true
         if (receiverForeground || heldByMusic()) return
-        alarmShown = hold(ALARM_START_NOTIF_ID, "aurora_alarm_start", "Alarm Loading", "Aurora Alarm")
+        alarmShown = hold(ALARM_START_NOTIF_ID, "aurora_alarm_start", "Alarm Loading", appString(R.string.text_alarm_25f8c5))
     }
 
     private fun hold(id: Int, channel: String, channelName: String, title: String): Boolean {
@@ -94,7 +96,7 @@ internal class PlaybackForeground(
             if (android.os.Build.VERSION.SDK_INT >= 29) service.startForeground(id, notification,
                 android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
             else service.startForeground(id, notification)
-        }.onFailure { android.util.Log.w("AuroraPlayback", "$title runs outside the foreground", it) }.isSuccess
+        }.onFailure { android.util.Log.w("AuroraPlayback", "$channel runs outside the foreground", it) }.isSuccess
     }
 
     fun releaseAlarmForeground() {
@@ -159,7 +161,7 @@ internal class PlaybackForeground(
         val nm = service.getSystemService(NotificationManager::class.java) ?: return
         if (android.os.Build.VERSION.SDK_INT >= 26) {
             nm.createNotificationChannel(
-                NotificationChannel("aurora_alarm", "Alarm", NotificationManager.IMPORTANCE_HIGH)
+                NotificationChannel("aurora_alarm", appString(R.string.text_alarm_25f8c5), NotificationManager.IMPORTANCE_HIGH)
             )
         }
         val piFlags = android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT
@@ -170,15 +172,15 @@ internal class PlaybackForeground(
         )
         val notif = androidx.core.app.NotificationCompat.Builder(service, "aurora_alarm")
             .setSmallIcon(com.aurora.music.R.drawable.ic_launcher_monochrome)
-            .setContentTitle("Aurora Alarm")
-            .setContentText("Tap to dismiss")
+            .setContentTitle(appString(R.string.text_alarm_25f8c5))
+            .setContentText(appString(R.string.text_time_to_wake_up_0b1ade))
             .setPriority(androidx.core.app.NotificationCompat.PRIORITY_MAX)
             .setCategory(androidx.core.app.NotificationCompat.CATEGORY_ALARM)
             .setOngoing(true)
             .setDeleteIntent(dismissPending)
             .setContentIntent(fsPending)
             .setFullScreenIntent(fsPending, true)
-            .addAction(0, "Dismiss", dismissPending)
+            .addAction(0, appString(R.string.text_dismiss_70afe9), dismissPending)
             .build()
         nm.notify(ALARM_NOTIF_ID, notif)
     }
