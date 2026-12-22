@@ -271,6 +271,8 @@ class DesktopContainer(
         runCatching { runBlocking { artworkRepository.open(request) { it.readBytes() } } }.getOrNull()?.inputStream()
     } ?: openDesktopUri(uri)
 
+    private val savedSessions = settingsStore.savedSessions.stateIn(scope, SharingStarted.Eagerly, emptyList())
+
     val downloadManager: DownloadManager = DownloadManager(
         paths.downloads, ::desktopFileUri, ::openDownloadSource,
         httpProvider = { http },
@@ -283,6 +285,7 @@ class DesktopContainer(
         downloadUrlResolverProvider = { backend?.let { source -> { id, bitrate, lossless -> source.downloadUrl(id, bitrate, lossless) } } },
         automaticDownloadsAllowed = { source -> backend === source && playlistDownloadsAllowed() },
         copyCached = { uri, file, progress -> audioCache.copyTo(uri, file, progress) },
+        formerAccount = { former, current -> com.aurora.music.data.formerAccount(savedSessions.value, former, current) },
     )
 
     private val catalogueMatch = settingsStore.catalogueMatch.stateIn(scope, SharingStarted.Eagerly, com.aurora.music.data.CatalogueMatchPrefs())

@@ -112,7 +112,8 @@ class PlaylistOffline internal constructor(
         val device = localPlaybackCopy(song)
         if (device?.playbackSource?.source == RuleSource.LOCAL_FILE && readableLocal(device.streamUrl))
             return OfflineTrackState.READY
-        if (source == null || song.id.isBlank() || song.isRadio() || direct != null && ownSaved == null ||
+        if (source == null || song.id.isBlank() || song.isRadio() ||
+            direct != null && ownSaved == null && !manager.mayTakeOver(direct, song, owner, byHand = true) ||
             (provider != null && routed?.providerId != null && provider != routed.providerId)) return OfflineTrackState.UNAVAILABLE
         val url = when {
             song.streamUrl.isBlank() || localUrl(song.streamUrl) -> source.streamUrl(song.id, 0, true)

@@ -98,6 +98,7 @@ sealed interface DownloadState {
 private fun File.hasAudioBytes() = isFile && canRead() && length() > 0
 internal fun DownloadedSong.hasAudioFile() = File(audioPath).hasAudioBytes()
 private fun DownloadedSong.owner() = DownloadOwner(playbackSource?.providerId, serverId.orEmpty())
+private fun DownloadedCollection.owner() = DownloadOwner(sourceProviderId, serverId.orEmpty())
 
 data class DownloadedCollection(
     val id: String,
@@ -133,6 +134,7 @@ class DownloadManager(
     private val downloadUrlResolverProvider: () -> (suspend (String, Int, Boolean) -> String)? = { null },
     private val automaticDownloadsAllowed: (MediaBackend) -> Boolean = { true },
     private val httpProvider: () -> Call.Factory = { AuroraHttp.base },
+    private val formerAccount: (String?, String?) -> FormerAccount = { _, _ -> FormerAccount.ANOTHER },
     private val persist: (File, ByteArray) -> Unit = ::persistBackupFileAtomically,
 ) {
 
@@ -197,12 +199,13 @@ class DownloadManager(
     @Synchronized
     internal fun prepareOfflinePlaylist(batch: OfflineBatch, info: DetailInfo, songs: List<Song>, source: MediaBackend, complete: Boolean): Boolean {
         if (!isCurrentBatch(batch)) return true
-        val accepted = prepareCollection(batch.key.id, "playlist", info.title, info.subtitle, info.artUrl, songs, source, saveManifest = complete)
+        val accepted = prepareCollection(batch.key.id, "playlist", info.title, info.subtitle, info.artUrl, songs, source, saveManifest = complete, byHand = true)
         batch.hasPlaylistManifest = accepted && complete
         return accepted
     }
 
-    private fun prepareCollection(id: String, kind: String, title: String, subtitle: String, coverUrl: String, songs: List<Song>, source: MediaBackend?, saveManifest: Boolean = true): Boolean {
+    private fun prepareCollection(id: String, kind: String, title: String, subtitle: String, coverUrl: String, songs: List<Song>, source: MediaBackend?,
+                                  saveManifest: Boolean = true, byHand: Boolean = source == null): Boolean {
         val identityFor = source?.let { it::playbackSourceIdentity } ?: playbackSourceProvider
         val tracks = songs.distinctBy { it.id }
         val mismatched = songs.filter { hasSourceMismatch(it, identityFor, allowLocalMatch = source != null) }
@@ -217,8 +220,8 @@ class DownloadManager(
         val owner = DownloadOwner(providerId, serverId)
         val existing = _collections.value.firstOrNull { it.id == id }
         if (source != null && existing != null && existing.kind != kind) return false
-        if (existing != null && !owner.matches(DownloadOwner(existing.sourceProviderId, existing.serverId.orEmpty())) &&
-            (identity?.id == null || identity.id != existing.playbackCollection?.id)) return false
+        if (existing != null && !owner.matches(existing.owner()) && (identity?.id == null || identity.id != existing.playbackCollection?.id) &&
+            !(existing.kind == kind && existing.title == title && inherits(existing.owner(), owner, byHand))) return false
         val pending = pendingCollections[id]
         if (pending != null) {
             if (!owner.matches(pending.owner) || kind != pending.collection.kind) return false
@@ -226,12 +229,12 @@ class DownloadManager(
         // After a failed transfer only the collection index may still identify the owner of a raw ID.
         // Merged track IDs already encode their provider and can legitimately span several playlists' owners.
         val reserved = if (source == null) emptySet() else _collections.value.asSequence()
-            .filter { it.id != id && !owner.matches(DownloadOwner(it.sourceProviderId, it.serverId.orEmpty())) }
+            .filter { it.id != id && !owner.matches(it.owner()) && !inherits(it.owner(), owner, byHand) }
             .flatMap { it.trackIds.asSequence() }.filter { MERGE_NAMESPACE_SEP !in it }.toHashSet()
         val conflicts = tracks.filter { song ->
             val songOwner = DownloadOwner(sourceIdentity(song, identityFor)?.providerId, serverId)
             song.id in reserved ||
-                _downloads.value[song.id]?.let { !songOwner.matches(DownloadOwner(it.playbackSource?.providerId, it.serverId.orEmpty())) } == true ||
+                _downloads.value[song.id]?.let { !songOwner.matches(it.owner()) && !mayTakeOver(it, song, songOwner, byHand) } == true ||
                 pendingSongs[song.id]?.let { !songOwner.matches(it.owner) } == true
         }
         if (conflicts.isNotEmpty()) {
@@ -276,6 +279,17 @@ class DownloadManager(
             }
         }
     }
+
+    // an account that signed in again at another address or with a new token leaves its downloads behind under the old one
+    private fun inherits(former: DownloadOwner, owner: DownloadOwner, byHand: Boolean): Boolean = when (formerAccount(former.providerId, owner.providerId)) {
+        FormerAccount.GONE -> true
+        FormerAccount.SAME_LOGIN -> byHand
+        FormerAccount.ANOTHER -> false
+    }
+
+    // servers reuse plain ids, so it has to be the same song
+    internal fun mayTakeOver(saved: DownloadedSong, song: Song, owner: DownloadOwner, byHand: Boolean): Boolean =
+        saved.title == song.title && saved.artist == song.artist && saved.durationSec == song.durationSec && inherits(saved.owner(), owner, byHand)
 
     private fun storeCollection(collection: DownloadedCollection) {
         val existing = _collections.value.firstOrNull { it.id == collection.id }
@@ -510,8 +524,13 @@ class DownloadManager(
         val serverId = source?.session?.server ?: currentServerIdProvider()
         val owner = DownloadOwner(identity?.providerId, serverId)
         _downloads.value[song.id]?.let { existing ->
-            val matches = owner.matches(DownloadOwner(existing.playbackSource?.providerId, existing.serverId.orEmpty()))
+            val mine = owner.matches(existing.owner())
+            val matches = mine || mayTakeOver(existing, song, owner, byHand = source == null)
             if (!matches || existing.hasAudioFile()) {
+                if (matches && !mine) {
+                    _downloads.update { it + (song.id to existing.copy(serverId = serverId, playbackSource = identity)) }
+                    saveIndex()
+                }
                 if (source == null) setState(song.id, if (matches) DownloadState.Done else DownloadState.Failed)
                 return matches
             }
