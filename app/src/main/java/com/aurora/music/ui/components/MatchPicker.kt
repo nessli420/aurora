@@ -51,11 +51,11 @@ import com.aurora.music.model.Song
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
 import androidx.compose.animation.Crossfade
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.SearchOff
 import com.aurora.music.ui.theme.Motion
+import com.aurora.music.util.LatestRequest
 
 // opens the picker for the playing song; the sheet lives at the app level so closing a menu keeps it open
 val LocalMatchPicker = staticCompositionLocalOf<((Song) -> Unit)?> { null }
@@ -75,6 +75,7 @@ fun MatchPickerSheet(song: Song, onSwap: (Song) -> Unit = {}, onDismiss: () -> U
     val matches by container.trackChoices.matches.collectAsStateWithLifecycle()
     val chosen = if (key == null) "yt:${song.id}" else matches[key]?.let { c -> c.soundcloudTrack?.let { "sc:$it" } ?: "yt:${c.videoId}" }
     val scope = rememberCoroutineScope()
+    val latest = remember { LatestRequest(scope) }
     var query by remember(song.id) { mutableStateOf(listOf(song.artist, song.title).filter { it.isNotBlank() }.joinToString(" ")) }
     var results by remember(song.id) { mutableStateOf<List<Pick>?>(null) }
     var failed by remember(song.id) { mutableStateOf(false) }
@@ -85,8 +86,8 @@ fun MatchPickerSheet(song: Song, onSwap: (Song) -> Unit = {}, onDismiss: () -> U
     fun search() {
         val text = query.trim().ifEmpty { return }
         searching = true; failed = false
-        scope.launch {
-            val found = if (key != null) coroutineScope {
+        latest.run({
+            if (key != null) coroutineScope {
                 val youtube = async(Dispatchers.IO) { runCatching { container.youtubeResolver.searchSongs(text)
                     .map { Pick(it.videoId, it.title, it.artist, it.durationSec, it.thumbnailUrl, null) } } }
                 val cloud = async(Dispatchers.IO) { runCatching { container.soundcloudMatches(text)
@@ -94,11 +95,10 @@ fun MatchPickerSheet(song: Song, onSwap: (Song) -> Unit = {}, onDismiss: () -> U
                 val yt = youtube.await(); val sc = cloud.await()
                 if (sc.getOrNull() != null) soundcloud = true
                 // one service failing still shows the other's results
-                if (yt.isFailure && sc.getOrNull() == null) Result.failure(yt.exceptionOrNull()!!)
-                else Result.success(yt.getOrNull().orEmpty() + sc.getOrNull().orEmpty())
-            } else runCatching { container.repository.searchOwnSource(song, text).map { Pick(it.id, it.title, it.artist, it.durationSec, it.artworkUrl, it) } }
-            results = found.getOrNull()?.distinctBy { it.key }; failed = found.isFailure; searching = false
-        }
+                if (yt.isFailure && sc.getOrNull() == null) null
+                else yt.getOrNull().orEmpty() + sc.getOrNull().orEmpty()
+            } else runCatching { container.repository.searchOwnSource(song, text).map { Pick(it.id, it.title, it.artist, it.durationSec, it.artworkUrl, it) } }.getOrNull()
+        }) { found -> results = found?.distinctBy { it.key }; failed = found == null; searching = false }
     }
     fun choose(pick: Pick?) {
         if (key != null) {
