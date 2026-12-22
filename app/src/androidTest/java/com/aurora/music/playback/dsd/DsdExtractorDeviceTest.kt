@@ -72,6 +72,20 @@ class DsdExtractorDeviceTest {
         }
     }
 
+    @Test fun aTagThatGrewOrShrankWithoutTheHeaderKnowingStillPlays() {
+        val source = Array(2) { ByteArray(9001).also(Random(17)::nextBytes) }
+        val saved = DsdFixtures.dsf(source, title = "Old title")
+        val plain = Harness(saved); plain.finish()
+        val end = java.nio.ByteBuffer.wrap(saved).order(java.nio.ByteOrder.LITTLE_ENDIAN).getLong(20).toInt()
+        val longer = DsdFixtures.dsf(source, title = "A much longer title than before").let { saved.copyOf(end) + it.copyOfRange(end, it.size) }
+        for ((bytes, title) in listOf(longer to "A much longer title than before", saved.copyOf(end) to null)) {
+            val edited = Harness(bytes); edited.finish()
+            assertArrayEquals(plain.output.samples.toByteArray(), edited.output.samples.toByteArray())
+            val tags = requireNotNull(edited.output.format).metadata
+            assertEquals(title, tags?.let { all -> (0 until all.length()).map { all[it] }.filterIsInstance<TextInformationFrame>().firstOrNull { it.id == "TIT2" }?.values?.first() })
+        }
+    }
+
     @Test fun seekPrerollProducesExactContinuousSuffixIncludingFinalPartialDsfBits() {
         val random = Random(82)
         val source = Array(2) { ByteArray(44001).also(random::nextBytes) }

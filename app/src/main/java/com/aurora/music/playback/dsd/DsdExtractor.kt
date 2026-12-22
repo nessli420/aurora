@@ -106,6 +106,8 @@ class DsdExtractor(private val decodeAudio: Boolean = true, private val rawOutpu
             val header = bytes(input, 16)
             fileEnd = long(header, 0, true)
             metadataOffset = long(header, 8, true)
+            // editors that change the tag at the end often leave the old length in the header
+            if (fileEnd >= 16 && metadataOffset > 0 && input.length != C.LENGTH_UNSET.toLong()) fileEnd = input.length
             checkLength(input)
             val fmt = bytes(input, 12)
             require(String(fmt, 0, 4, Charsets.US_ASCII) == "fmt ") { "Missing DSF format." }
@@ -117,7 +119,7 @@ class DsdExtractor(private val decodeAudio: Boolean = true, private val rawOutpu
             val dataSize = long(data, 4, true)
             require(dataSize >= 12)
             val end = boundedEnd(input.position, dataSize - 12, fileEnd)
-            require(if (metadataOffset == 0L) end == fileEnd else metadataOffset == end && metadataOffset < fileEnd) { "Invalid DSF metadata offset." }
+            require(if (metadataOffset == 0L) end == fileEnd else metadataOffset == end && metadataOffset <= fileEnd) { "Invalid DSF metadata offset." }
             format = DsdHeaders.dsf(body, input.position, dataSize - 12)
             if (metadataOffset > 0) state = State.DSF_METADATA else startAudio()
         } else {
