@@ -9,6 +9,8 @@ import com.aurora.music.data.PlaybackReportTarget
 import com.aurora.music.data.PlaybackSourceIdentity
 import com.aurora.music.data.Session
 import com.aurora.music.desktop.DesktopContainer
+import com.aurora.music.desktop.audio.EngineEvent
+import com.aurora.music.desktop.audio.EnginePhase
 import com.aurora.music.desktop.closeAndJoin
 import com.aurora.music.desktop.platform.DesktopPaths
 import com.aurora.music.model.Song
@@ -147,13 +149,28 @@ class DesktopPlayerAutoplayTest {
         on { player.play(song("seed")) }
         await("the first request") { backend.requestedSeeds.size == 1 }
         Thread.sleep(300)
-        on {
-            engine.phase = com.aurora.music.desktop.audio.EnginePhase.ENDED
-            engine.at(10_000)
-            engine.events.tryEmit(com.aurora.music.desktop.audio.EngineEvent.Ended)
-        }
+        endTheSong()
         await("picks at the end") { ids().size > 1 }
         assertEquals(2, backend.requestedSeeds.size)
+    }
+
+    @Test fun autoplayAsksOnceMoreWhenTheLastSongEndedWhileItWasStillAsking() {
+        val answer = CompletableDeferred<List<Song>>()
+        val asked = CompletableDeferred<Unit>()
+        val station = backend.station
+        backend.station = { backend.station = station; asked.complete(Unit); answer.await() }
+        on { player.play(song("seed")) }
+        await("the first request") { asked.isCompleted }
+        endTheSong()
+        answer.complete(emptyList())
+        await("picks after the end") { ids().size > 1 }
+        assertEquals(2, backend.requestedSeeds.size)
+    }
+
+    private fun endTheSong() = on {
+        engine.phase = EnginePhase.ENDED
+        engine.at(10_000)
+        engine.events.tryEmit(EngineEvent.Ended)
     }
 
     @Test fun laterRefillsStillUseAnExplicitlyQueuedSong() {

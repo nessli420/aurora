@@ -649,8 +649,12 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
             val more = autoplayPicks(seeds, played, libraryFallback = deps.repository::autoplayAlternatives)
             val now = engine.state.value
             // a new queue or an edit meanwhile means these were picked for a queue that is gone
-            if (more.isEmpty() || generation != queueGeneration || now.entries.lastOrNull()?.uid != current.uid)
-                return@launch autoplayTries.foundNothing(uptime())
+            if (more.isEmpty() || generation != queueGeneration || now.entries.lastOrNull()?.uid != current.uid) {
+                autoplayTries.foundNothing(uptime())
+                autoplayJob = null
+                // the song may have ended in the meantime
+                return@launch maybeAutoplay(now)
+            }
             autoplayIds = autoplayIds + more.map { it.id }
             queueGeneration++
             // The engine also advances an ended queue on append, preserving whether playback was paused.

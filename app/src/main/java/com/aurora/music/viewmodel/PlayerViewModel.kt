@@ -332,8 +332,12 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             val more = autoplayPicks(seeds, songs, minOf(Autoplay.BATCH, queueRoom(count)))
             // a new queue or an edit meanwhile means these were picked for a queue that is gone
             val now = controller ?: return@launch
-            if (more.isEmpty() || now.mediaItemCount != count || now.getMediaItemAt(count - 1).mediaId != last)
-                return@launch autoplayTries.foundNothing(android.os.SystemClock.elapsedRealtime())
+            if (more.isEmpty() || now.mediaItemCount != count || now.getMediaItemAt(count - 1).mediaId != last) {
+                autoplayTries.foundNothing(android.os.SystemClock.elapsedRealtime())
+                autoplayJob = null
+                // the song may have ended in the meantime
+                return@launch maybeAutoplay()
+            }
             val ended = now.playbackState == Player.STATE_ENDED
             songById = songById + more.associateBy { it.id }
             autoplayIds = autoplayIds + more.map { it.id }
