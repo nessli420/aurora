@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_sign_in_again">"请在设置 → 账号中重新登录 %1$s。"</string>
+</resources>

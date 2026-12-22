@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_sign_in_again">"Vuelve a iniciar sesión en %1$s en Ajustes → Cuentas."</string>
+</resources>

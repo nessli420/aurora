@@ -155,6 +155,8 @@ import com.aurora.music.ui.screens.library.playlistCountLabel
 import com.aurora.music.viewmodel.LibraryViewModel
 import com.aurora.music.viewmodel.PlayerViewModel
 import com.aurora.music.viewmodel.SearchViewModel
+import com.aurora.music.viewmodel.SongTaps
+import com.aurora.music.viewmodel.loadErrorText
 import com.aurora.music.data.AutoDownloadPlaylist
 import com.aurora.music.data.accountKey
 import kotlinx.coroutines.launch
@@ -606,12 +608,13 @@ fun AuroraApp() {
         open()
         if (fromPlayer && below != null && navController.currentBackStackEntry?.id != below) playerReturn = below
     }
-    fun playAlbum(id: String) = scope.launch {
-        container.repository.detail("album", id)?.let { if (it.tracks.isNotEmpty()) playerVM.playCollection("album", id, it.tracks, null, it.info.songCount) }
+    val taps = remember(container, scope) { SongTaps(scope) { confirm(loadErrorText(it, container.repository.activeSession)) } }
+    fun playCollection(kind: String, id: String, shuffle: Boolean = false) = taps.play {
+        val d = container.repository.detail(kind, id) ?: throw java.io.IOException()
+        if (d.tracks.isEmpty()) return@play
+        if (shuffle) playerVM.shuffleCollection(kind, id, d.tracks, d.info.songCount) else playerVM.playCollection(kind, id, d.tracks, null, d.info.songCount)
     }
-    fun playById(id: String) = scope.launch {
-        container.repository.songFor(id)?.let { playerVM.play(it) }
-    }
+    fun playById(id: String) = taps.play { playerVM.play(container.repository.songFor(id) ?: throw java.io.IOException()) }
     fun logout() {
         // dont stop playback here the account-change observer saves the queue first then stops
         scope.launch { container.signOut() }
@@ -1427,16 +1430,14 @@ fun AuroraApp() {
                             onOpenDrawer = { openDrawer() },
                             onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                             onOpenDetail = { kind, id -> openDetail(kind, id) },
-                            onPlayAlbum = { playAlbum(it) },
+                            onPlayAlbum = { playCollection("album", it) },
                             onPlayAll = { songs, index -> playerVM.playAll(songs, index) },
                             onLoadMore = homeVM::loadMore,
                             onSelectFeed = homeVM::selectFeed,
                             onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
                             onRetry = { homeVM.load() },
                             onAddSource = { authVM.reset(); navController.navigate(Routes.SIGN_IN) },
-                            onPlayCollection = { kind, id, shuffle -> scope.launch { container.repository.detail(kind, id)?.let { d -> if (d.tracks.isNotEmpty()) {
-                                if (shuffle) playerVM.shuffleCollection(kind, id, d.tracks, d.info.songCount) else playerVM.playCollection(kind, id, d.tracks, null, d.info.songCount)
-                            } } } },
+                            onPlayCollection = { kind, id, shuffle -> playCollection(kind, id, shuffle) },
                             sourceLabel = session?.typeLabel?.localizedMediaType().orEmpty(),
                             onOpenSignalPath = { navController.navigate(Routes.SIGNAL_PATH) { launchSingleTop = true } },
                             onOpenStats = { navController.navigate(Routes.STATS) { launchSingleTop = true } },
@@ -1479,9 +1480,7 @@ fun AuroraApp() {
                             onClearRecents = { searchVM.clearRecents() },
                             onCommitSearch = { searchVM.commit() }, onRetry = searchVM::retry,
                             jumpBackIn = if (com.aurora.music.data.HomeSection.RECENT in com.aurora.music.ui.theme.LocalUiPrefs.current.hiddenHomeSections) emptyList() else homeState.data.recentlyPlayed,
-                            onPlayCollection = { kind, id -> scope.launch { container.repository.detail(kind, id)?.let { d ->
-                                if (d.tracks.isNotEmpty()) playerVM.playCollection(kind, id, d.tracks, null, d.info.songCount)
-                            } } },
+                            onPlayCollection = { kind, id -> playCollection(kind, id) },
                         )
                     }
                     composable(Routes.LIBRARY) {
@@ -1553,7 +1552,7 @@ fun AuroraApp() {
                                 onCreateWithAi = { navController.navigate(Routes.AI_PLAYLIST) { launchSingleTop = true } },
                                 onAiDj = openAiDj,
                                 aiDjDetail = if (aiDjState.active) com.aurora.music.ui.screens.aidj.aiDjLabel(aiDjState) else com.aurora.music.localization.appString(R.string.ai_dj_tile_detail),
-                                onExportPlaylist = { id, kind, title -> scope.launch {
+                                onExportPlaylist = { id, kind, title -> taps.load {
                                     val text = container.repository.exportPlaylist(kind, id)
                                     if (text == null) confirm(appString(R.string.text_nothing_to_export_7faf33)) else {
                                         pendingM3u = text
@@ -1565,11 +1564,11 @@ fun AuroraApp() {
                                 onOpenYouTubeDownload = { navController.navigate(Routes.YOUTUBE_DOWNLOAD) },
                                 onOpenPodcasts = { navController.navigate(Routes.PODCASTS) },
                                 onOpenAudiobooks = { navController.navigate(Routes.AUDIOBOOKS) },
-                                onPlayCollection = { id, kind -> scope.launch { container.repository.detail(kind, id)?.let { d -> if (d.tracks.isNotEmpty()) playerVM.playCollection(kind, id, d.tracks, null, d.info.songCount) } } },
-                                onShuffleCollection = { id, kind -> scope.launch { container.repository.detail(kind, id)?.let { d -> if (d.tracks.isNotEmpty()) playerVM.shuffleCollection(kind, id, d.tracks, d.info.songCount) } } },
-                                onQueueCollection = { id, kind -> scope.launch {
-                                    val tracks = container.repository.detail(kind, id)?.tracks.orEmpty()
-                                    tracks.forEach { playerVM.addToQueue(it) }
+                                onPlayCollection = { id, kind -> playCollection(kind, id) },
+                                onShuffleCollection = { id, kind -> playCollection(kind, id, shuffle = true) },
+                                onQueueCollection = { id, kind -> taps.load {
+                                    val tracks = (container.repository.detail(kind, id) ?: throw java.io.IOException()).tracks
+                                    playerVM.addToQueue(tracks)
                                     if (tracks.isNotEmpty()) confirm(appString(R.string.text_added_to_queue_88e96c, (tracks.size)))
                                 } },
                                 onToggleLikeKind = { id, kind -> playerVM.toggleLike(id, kind) },

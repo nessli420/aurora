@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_sign_in_again">"設定 → アカウントで %1$s にもう一度サインインしてください。"</string>
+</resources>

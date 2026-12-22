@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_sign_in_again">"Sign in to %1$s again in Settings → Accounts."</string>
+</resources>

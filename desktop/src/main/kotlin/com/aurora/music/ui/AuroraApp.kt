@@ -223,6 +223,8 @@ import com.aurora.music.ui.screens.library.playlistCountLabel
 import com.aurora.music.viewmodel.LibraryViewModel
 import com.aurora.music.viewmodel.SearchViewModel
 import com.aurora.music.viewmodel.SmartPlaylistViewModel
+import com.aurora.music.viewmodel.SongTaps
+import com.aurora.music.viewmodel.loadErrorText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -595,18 +597,13 @@ private fun Shell(
         }
     }
     fun openDetail(kind: String, id: String) = navController.navigate(Routes.detail(kind, id))
-    fun playAlbum(id: String) = scope.launch {
-        repository.detail("album", id)?.let { if (it.tracks.isNotEmpty()) player.playCollection("album", id, it.tracks, null, it.info.songCount) }
+    val taps = remember(container, scope) { SongTaps(scope) { confirm(loadErrorText(it, repository.activeSession)) } }
+    fun playCollection(kind: String, id: String, shuffle: Boolean = false) = taps.play {
+        val d = repository.detail(kind, id) ?: throw java.io.IOException()
+        if (d.tracks.isEmpty()) return@play
+        if (shuffle) player.shuffleCollection(kind, id, d.tracks, d.info.songCount) else player.playCollection(kind, id, d.tracks, null, d.info.songCount)
     }
-    fun playCollection(kind: String, id: String, shuffle: Boolean) = scope.launch {
-        repository.detail(kind, id)?.let { d ->
-            if (d.tracks.isEmpty()) return@let
-            if (shuffle) player.shuffleCollection(kind, id, d.tracks, d.info.songCount) else player.playCollection(kind, id, d.tracks, null, d.info.songCount)
-        }
-    }
-    fun playById(id: String) = scope.launch {
-        repository.songFor(id)?.let { player.play(it) }
-    }
+    fun playById(id: String) = taps.play { player.play(repository.songFor(id) ?: throw java.io.IOException()) }
     fun logout() {
         scope.launch { container.signOut() }
         authVM.reset()
@@ -1323,7 +1320,7 @@ private fun Shell(
                                     onOpenDrawer = { openDrawer() },
                                     onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                                     onOpenDetail = { kind, id -> openDetail(kind, id) },
-                                    onPlayAlbum = { playAlbum(it) },
+                                    onPlayAlbum = { playCollection("album", it) },
                                     onPlayAll = { songs, index -> player.playAll(songs, index) },
                                     onLoadMore = homeVM::loadMore,
                                     onRetry = { homeVM.load() },
@@ -1501,14 +1498,14 @@ private fun Shell(
                                                 onDeleteSmart = { id -> scope.launch { store.deleteSmartPlaylist(id) } },
                                                 onImportM3u = { showImport = true },
                                                 onExportPlaylist = { id, kind, title ->
-                                                    scope.launch {
+                                                    taps.load {
                                                         val text = repository.exportPlaylist(kind, id)
                                                         if (text == null) {
                                                             confirm(appString(R.string.text_nothing_to_export_7faf33))
-                                                            return@launch
+                                                            return@load
                                                         }
                                                         val file = FilePickers.saveFile(appString(R.string.text_export_as_m3u_5189ed),
-                                                            "${title.replace(Regex("[\\\\/:*?\"<>|]"), "_")}.m3u8") ?: return@launch
+                                                            "${title.replace(Regex("[\\\\/:*?\"<>|]"), "_")}.m3u8") ?: return@load
                                                         val saved = withContext(Dispatchers.IO) { runCatching { file.writeText(text) }.isSuccess }
                                                         confirm(if (saved) appString(R.string.text_playlist_exported_0efbda) else appString(R.string.text_export_failed_d6c17e))
                                                     }
@@ -1520,20 +1517,12 @@ private fun Shell(
                                                 onOpenPodcasts = { navController.navigate(Routes.PODCASTS) },
                                                 onOpenAudiobooks = { navController.navigate(Routes.AUDIOBOOKS) },
                                                 onOpenYouTubeDownload = { navController.navigate(Routes.YOUTUBE_DOWNLOAD) },
-                                                onPlayCollection = { id, kind ->
-                                                    scope.launch {
-                                                        repository.detail(kind, id)?.let { d -> if (d.tracks.isNotEmpty()) player.playCollection(kind, id, d.tracks, null, d.info.songCount) }
-                                                    }
-                                                },
-                                                onShuffleCollection = { id, kind ->
-                                                    scope.launch {
-                                                        repository.detail(kind, id)?.let { d -> if (d.tracks.isNotEmpty()) player.shuffleCollection(kind, id, d.tracks, d.info.songCount) }
-                                                    }
-                                                },
+                                                onPlayCollection = { id, kind -> playCollection(kind, id) },
+                                                onShuffleCollection = { id, kind -> playCollection(kind, id, shuffle = true) },
                                                 onQueueCollection = { id, kind ->
-                                                    scope.launch {
-                                                        val tracks = repository.detail(kind, id)?.tracks.orEmpty()
-                                                        tracks.forEach { player.addToQueue(it) }
+                                                    taps.load {
+                                                        val tracks = (repository.detail(kind, id) ?: throw java.io.IOException()).tracks
+                                                        player.addToQueue(tracks)
                                                         if (tracks.isNotEmpty()) confirm(appString(R.string.text_added_to_queue_88e96c, tracks.size))
                                                     }
                                                 },
