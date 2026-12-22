@@ -33,19 +33,21 @@ import com.aurora.music.data.ProcessingRack
 import com.aurora.music.data.ProcessingRackCodec
 import com.aurora.music.data.RackNodeKind
 import com.aurora.music.data.tuning.*
+import com.aurora.music.util.writeAtomically
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.UUID
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
-fun TuningProjectsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOpenRack: () -> Unit) {
+fun TuningProjectsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOpenRack: () -> Unit,
+    pickSave: (title: String, suggestedName: String) -> File? = com.aurora.music.desktop.ui.FilePickers::saveFile) {
     val store = com.aurora.music.desktop.ui.LocalDesktopContainer.current.settingsStore
     var loadError by remember { mutableStateOf<String?>(null) }
     val projectFlow = remember(store) {
@@ -79,7 +81,6 @@ fun TuningProjectsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOp
     var importedProject by remember { mutableStateOf<TuningProject?>(null) }
     var review by remember { mutableStateOf<TuningProject?>(null) }
     var reviewError by remember { mutableStateOf<String?>(null) }
-    var pendingExportId by rememberSaveable { mutableStateOf<String?>(null) }
 
     LaunchedEffect(selectedId, projects) {
         val saved = projects?.firstOrNull { it.id == selectedId }
@@ -134,26 +135,20 @@ fun TuningProjectsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOp
             finally { busy = false }
         }
     }
-    val exportTo: (String) -> Unit = { suggested ->
-        val target = com.aurora.music.desktop.ui.FilePickers.saveFile(appString(R.string.text_exporting_project_89978a), suggested)
-        val id = pendingExportId
-        pendingExportId = null
-        if (target != null && id != null) perform(appString(R.string.text_exporting_project_89978a)) {
-            val project = store.tuningProjects.first().firstOrNull { it.id == id } ?: error(appString(R.string.text_this_project_is_no_longer_saved_33a1db))
-            withContext(Dispatchers.IO) {
-                val json = TuningProjectCodec.encodeProject(project)
-                runCatching { target.writeText(json, Charsets.UTF_8) }.getOrElse { error(appString(R.string.text_could_not_open_the_selected_destination_982a0a)) }
-            }
-            notify(appString(R.string.text_project_exported_4c0502))
-        }
-    }
     fun export(project: TuningProject) {
         perform(appString(R.string.text_saving_project_for_export_cf6162)) {
             val saved = saveCurrent(project)
-            pendingExportId = saved.id
             val name = saved.name.filter { it.isLetterOrDigit() || it == ' ' || it == '-' || it == '_' }.trim().take(60).ifBlank { appString(R.string.text_aurora_tuning_5ee0b6) }
-            try { exportTo("$name.json") }
-            catch (failure: Exception) { pendingExportId = null; throw IllegalStateException(appString(R.string.text_no_document_picker_is_available_a8fedf), failure) }
+            // the dialog answers right here, while this block still counts as busy
+            val target = try { pickSave(appString(R.string.text_exporting_project_89978a), "$name.json") }
+                catch (failure: Exception) { throw IllegalStateException(appString(R.string.text_no_document_picker_is_available_a8fedf), failure) }
+                ?: return@perform
+            workingText = appString(R.string.text_exporting_project_89978a)
+            withContext(Dispatchers.IO) {
+                val json = TuningProjectCodec.encodeProject(saved).toByteArray(Charsets.UTF_8)
+                runCatching { target.writeAtomically { it.write(json) } }.getOrElse { error(appString(R.string.text_could_not_open_the_selected_destination_982a0a)) }
+            }
+            notify(appString(R.string.text_project_exported_4c0502))
         }
     }
     val importProject: () -> Unit = {
