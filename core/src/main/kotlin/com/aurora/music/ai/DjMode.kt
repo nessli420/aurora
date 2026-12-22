@@ -237,8 +237,13 @@ class DjMode(
         if (starting) return true
         if (!ears.start()) return false
         this.queue = queue
-        // the request still being worked out paused the music, and this one replaces it
-        resumeAfterListening = queue.playing || (resumeAfterListening && _state.value.thinking)
+        // the request still being worked out paused the music, and this one replaces it: it must not play while the mic is open
+        val replaced = _state.value.thinking
+        resumeAfterListening = queue.playing || (resumeAfterListening && replaced)
+        if (replaced) {
+            job?.cancel()
+            _state.update { it.copy(busy = false, thinking = false) }
+        }
         if (resumeAfterListening) queue.pause()
         _state.update { it.copy(listening = true, missed = false) }
         return true

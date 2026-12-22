@@ -510,6 +510,31 @@ class DjEngineTest {
         assertFalse(queue.playing)
     }
 
+    @Test fun aRequestThatWasReplacedDoesNotPlayWhileTheMicrophoneIsOpen() = runBlocking {
+        val heard = CompletableDeferred<String>()
+        val ears = object : DjEars {
+            override fun start() = true
+            override suspend fun stop() = heard.await()
+        }
+        val voice = FakeVoice()
+        val dj = DjMode(engine, CoroutineScope(SupervisorJob() + Dispatchers.Default), voice, ears)
+        val queue = FakeQueue()
+        started(dj, queue)
+        val songs = queue.items.toList()
+        dj.startListening(queue)
+        dj.stopListening(queue)
+        assertTrue(dj.startListening(queue))
+        heard.complete("play some portishead")
+        delay(500)
+        assertTrue(dj.state.value.listening)
+        assertFalse(queue.playing || dj.state.value.thinking)
+        assertEquals(songs, queue.items.toList())
+        dj.stopListening(queue)
+        dj.settle()
+        assertTrue(queue.playing)
+        assertEquals(1, voice.moments.count { it is DjMoment.Steered })
+    }
+
     @Test fun switchWordsSwitchAndSilenceJustResumes() = runBlocking {
         val voice = FakeVoice()
         val dj = DjMode(engine, CoroutineScope(SupervisorJob() + Dispatchers.Default), voice, FakeEars("Switch it up."))
