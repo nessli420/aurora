@@ -85,7 +85,7 @@ class BackupManager(
 
     suspend fun exportArchive(nowMs: Long, output: OutputStream, includeSignIns: Boolean = false): Result<Unit> = withContext(Dispatchers.IO) {
         backupResult {
-            BackupArchive.write(snapshot(2, nowMs, includeSignIns), output)
+            BackupArchive.write(withoutIdleConvolution(snapshot(2, nowMs, includeSignIns)), output)
         }
     }
 
@@ -183,6 +183,31 @@ class BackupManager(
         Result.failure(failure)
     }
 
+    // the presets a rule switched between are kept to go back to, in whatever state they were
+    private fun MutableMap<String, String>.changeRuleSession(change: (ProcessingPreset) -> ProcessingPreset) {
+        PresetRuleSessionCodec.decode(this[PresetRuleSessionCodec.PREFERENCE_KEY]).getOrThrow()?.let { session ->
+            this[PresetRuleSessionCodec.PREFERENCE_KEY] = PresetRuleSessionCodec.encode(session.copy(
+                baseline = change(session.baseline), applied = change(session.applied)))
+        }
+    }
+
+    // convolution that is on without an impulse response does nothing, and an archive can't hold it
+    private fun withoutIdleConvolution(backup: AuroraBackup): AuroraBackup {
+        val strings = backup.prefs.strings.toMutableMap()
+        fun idle(rack: ProcessingRack) = rack.copy(nodes = rack.nodes.map {
+            if (it.kind == RackNodeKind.CONVOLUTION && it.impulseId == null) it.copy(bypass = true) else it
+        })
+        strings.changeRuleSession { preset ->
+            if (preset.audio.dspConvIrPath.isNotBlank()) preset
+            else preset.copy(audio = preset.audio.copy(dspConvEnabled = false), irSha256 = "", rack = idle(preset.rack))
+        }
+        if (strings[BackupArchive.IR_PATH_KEY].orEmpty().isNotBlank()) return backup.copy(prefs = backup.prefs.copy(strings = strings))
+        strings[ProcessingRackCodec.PREFERENCE_KEY]?.let {
+            strings[ProcessingRackCodec.PREFERENCE_KEY] = ProcessingRackCodec.encode(idle(ProcessingRackCodec.decode(it).getOrThrow()))
+        }
+        return backup.copy(prefs = backup.prefs.copy(strings = strings, booleans = backup.prefs.booleans.mapValues { (key, on) -> on && key != "dsp_conv_enabled" }))
+    }
+
     private fun withoutExternalIr(backup: AuroraBackup): AuroraBackup {
         val strings = backup.prefs.strings.toMutableMap()
         strings.remove(ImpulseLibraryCodec.PREFERENCE_KEY)
@@ -195,10 +220,7 @@ class BackupManager(
         fun dryPreset(preset: ProcessingPreset) = preset.copy(
             audio = preset.audio.copy(dspConvEnabled = false, dspConvIrPath = "", dspConvIrName = ""),
             irSha256 = "", rack = dry(preset.rack), rackImpulseAssets = emptyList())
-        PresetRuleSessionCodec.decode(strings[PresetRuleSessionCodec.PREFERENCE_KEY]).getOrThrow()?.let { session ->
-            strings[PresetRuleSessionCodec.PREFERENCE_KEY] = PresetRuleSessionCodec.encode(session.copy(
-                baseline = dryPreset(session.baseline), applied = dryPreset(session.applied)))
-        }
+        strings.changeRuleSession(::dryPreset)
         strings[ProcessingRackCodec.PREFERENCE_KEY]?.let {
             strings[ProcessingRackCodec.PREFERENCE_KEY] = ProcessingRackCodec.encode(dry(ProcessingRackCodec.decode(it).getOrThrow()))
         }

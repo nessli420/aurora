@@ -17,6 +17,7 @@ import org.junit.Test
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.file.Files
+import java.util.UUID
 
 class BackupStoresTest {
     private val root = Files.createTempDirectory("aurora-backup-stores-").toFile()
@@ -152,5 +153,21 @@ class BackupStoresTest {
         new.restore(here.export()).getOrThrow()
         new.local.follow(object : LocalCatalog by NoDeviceFiles { override val songs = new.device })
         assertEquals(setOf("40"), new.local.likedIds())
+    }
+
+    @Test fun convolutionThatIsOnWithoutAnImpulseResponseDoesNotStopABackup() = runBlocking {
+        val here = Install("here")
+        val rack = ProcessingRack(enabled = true, nodes = listOf(ProcessingRackNode(UUID.randomUUID().toString(), "FIR", RackNodeKind.CONVOLUTION)))
+        here.settings.importPrefs(PrefsBackup(strings = mapOf(ProcessingRackCodec.PREFERENCE_KEY to ProcessingRackCodec.encode(rack)),
+            booleans = mapOf("dsp_conv_enabled" to true, "dsp_enabled" to true)))
+        val new = Install("new")
+        new.restore(here.export()).getOrThrow()
+        val prefs = new.settings.exportPrefs()
+        assertEquals(false, prefs.booleans["dsp_conv_enabled"])
+        assertEquals(true, prefs.booleans["dsp_enabled"])
+        val node = ProcessingRackCodec.decode(prefs.strings.getValue(ProcessingRackCodec.PREFERENCE_KEY)).getOrThrow().nodes.single()
+        assertTrue(node.bypass)
+        // the device itself keeps the switch as it was
+        assertEquals(true, here.settings.exportPrefs().booleans["dsp_conv_enabled"])
     }
 }
