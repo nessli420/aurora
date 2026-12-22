@@ -2,6 +2,7 @@ package com.aurora.music.playback
 
 import android.content.Context
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 data class NowPlaying(
     val title: String = "",
@@ -9,10 +10,19 @@ data class NowPlaying(
     val artUri: String = "",
     val isPlaying: Boolean = false,
     val hasTrack: Boolean = false,
-)
+) {
+    /** For a new process: what played in the one before stopped with it. */
+    fun restored(): NowPlaying = copy(isPlaying = false)
+}
 
 object NowPlayingBus {
     val state = MutableStateFlow(NowPlaying())
+
+    /** A fresh process starts with an empty bus; the saved snapshot stands in until the service publishes. */
+    fun seeded(saved: () -> NowPlaying): StateFlow<NowPlaying> {
+        if (state.value == NowPlaying()) state.compareAndSet(NowPlaying(), saved().restored())
+        return state
+    }
 }
 
 // persists snapshot so widget/tile still render after the service process is killed

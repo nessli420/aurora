@@ -100,11 +100,10 @@ class AuroraWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        // a fresh process starts with an empty bus; the saved snapshot stands in until the service publishes
-        NowPlayingBus.state.compareAndSet(NowPlaying(), NowPlayingStore.read(context))
-        val first = loadArt(context, NowPlayingBus.state.value.artUri)
+        val state = NowPlayingBus.seeded { NowPlayingStore.read(context) }
+        val first = loadArt(context, state.value.artUri)
         provideContent {
-            val np by NowPlayingBus.state.collectAsState()
+            val np by state.collectAsState()
             val art by produceState(first, np.artUri) { if (value.uri != np.artUri) value = loadArt(context, np.artUri) }
             WidgetContent(np, art, WidgetStyle.of(currentState()))
         }
