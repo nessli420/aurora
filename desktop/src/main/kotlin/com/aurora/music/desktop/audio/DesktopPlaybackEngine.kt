@@ -838,6 +838,8 @@ class DesktopPlaybackEngine(
     private fun letGo(now: Long) {
         val needed = playWhenReady && phase != EnginePhase.ENDED && phase != EnginePhase.IDLE
         if (needed || output?.exclusive != true) {
+            // closed already, as for a song that waits for the network: other programs would play at the music's level
+            if (output == null && hardwareVolume.active) hardwareVolume.lend()
             idleSince = now
             return
         }

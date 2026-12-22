@@ -12,6 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.random.Random
 
@@ -140,6 +141,60 @@ class OutputDeviceTest {
             assertEquals(before, engine.state.value.output)
             assertTrue(log.all<EngineEvent.HardwareVolumeChanged>().isEmpty())
         }
+    }
+
+    // the dac stayed at the music's level, so the next system sound could be as loud as the device goes
+    @Test fun aDacGetsItsLevelBackHoweverItsStreamWasClosed() {
+        val ways = mapOf<String, (PlaybackEngine, FakeBackend) -> Unit>(
+            "paused, a next song with another rate" to { engine, _ -> engine.pause(); engine.next() },
+            "paused, another buffer" to { engine, _ -> engine.pause(); engine.configure(engine.config.copy(bufferMs = engine.config.bufferMs + 50)) },
+            "stopped, the device chosen again" to { engine, _ -> engine.stop(); engine.setOutput("speakers", exclusive = true) },
+            "a device that no longer starts" to { engine, backend ->
+                engine.pause()
+                engine.await { !it.playWhenReady }
+                backend.last.resumeFailure = 1
+                engine.play()
+            },
+        )
+        for ((way, close) in ways) {
+            val knob = FakeDac(db = -30.0)
+            val backend = FakeBackend(exclusive = dac + (96_000 to OutputEncoding.S16), speed = 1.0).apply { hardware = knob }
+            // long enough for a pause that hands the device back by itself to be no help
+            val engine = engine(backend, OutputTimes(releaseMs = 60_000))
+            engine.setOutput(null, exclusive = true)
+            engine.setQueue(listOf(marked("$way 1", 10_000), tracks.song(tracks.wav("$way 2", 96_000, 16, 960_000) { _, _ -> 1 })))
+            engine.await { it.isPlaying && it.output?.hardwareVolumeDb != null }
+            engine.setVolume(1f)
+            eventually { knob.db == 0.0 }
+            close(engine, backend)
+            eventually { knob.db == -30.0 }
+            assertTrue(way, backend.opened.all { it.closed })
+        }
+    }
+
+    @Test fun aDacGetsItsLevelBackWhileASongWaitsForItsServer() {
+        val away = AtomicBoolean()
+        val knob = FakeDac(db = -30.0)
+        val backend = FakeBackend(exclusive = dac, speed = 1.0).apply { hardware = knob }
+        val engine = DesktopPlaybackEngine(backend, { song ->
+            while (away.get()) Thread.sleep(10)
+            StreamResolver.Default.resolve(song)
+        }, random = Random(11)).also { engines += it }
+        engine.setOutput(null, exclusive = true)
+        engine.setQueue(listOf(marked("song", 20_000)))
+        engine.await { it.isPlaying && it.output?.hardwareVolumeDb != null }
+        engine.setVolume(1f)
+        eventually { knob.db == 0.0 }
+        away.set(true)
+        engine.reload(0)
+        engine.await { it.phase == EnginePhase.BUFFERING }
+        backend.last.invalidated = true
+        eventually { knob.db == -30.0 }
+        assertTrue(engine.state.value.playWhenReady)
+        away.set(false)
+        engine.await { it.isPlaying }
+        assertEquals(0.0, knob.db, 0.0)
+        assertEquals(1f, engine.state.value.volume)
     }
 
     @Test fun musicWaitsForTheNextDefaultDeviceWhenTheOldOneIsPulledOut() {
