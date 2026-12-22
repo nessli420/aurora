@@ -5,6 +5,13 @@
         <exclude domain="file" path="ai-dj-model/" />
         <exclude domain="file" path="ai-dj-voice/" />
         <exclude domain="file" path="ai-dj-speaker/" />
+        <!-- songs and models are far over the 25 MB android backs up, and it drops the whole backup then -->
+        <exclude domain="file" path="downloads/" />
+        <exclude domain="file" path="separation-models/" />
+        <exclude domain="file" path="sonic-analysis-v3/" />
+        <exclude domain="file" path="sonic-index-v3/" />
+        <exclude domain="file" path="sonic-index-v4/" />
+        <exclude domain="file" path="extension-index/" />
         <exclude domain="sharedpref" path="app_updates.xml" />
         <exclude domain="external" path="Download/updates/" />
     </cloud-backup>
