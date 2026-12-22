@@ -97,6 +97,7 @@ sealed interface DownloadState {
 
 private fun File.hasAudioBytes() = isFile && canRead() && length() > 0
 internal fun DownloadedSong.hasAudioFile() = File(audioPath).hasAudioBytes()
+private fun DownloadedSong.owner() = DownloadOwner(playbackSource?.providerId, serverId.orEmpty())
 
 data class DownloadedCollection(
     val id: String,
@@ -311,8 +312,7 @@ class DownloadManager(
         batches.values.filter { it.hasPlaylistManifest && it.key.kind == col.kind && it.key.id == col.id }
             .forEach { stopOfflineBatch(it.key) }
         pendingCollections.remove(col.id)
-        val otherCollections = (_collections.value + pendingCollections.values.map { it.collection }).filter { it.id != col.id }
-        val otherTracks = otherCollections.flatMapTo(HashSet()) { it.trackIds }
+        val otherTracks = listedTracks { it.id != col.id }
         val released = pendingSongs.filter { (id, pending) -> pending.requestedBy.remove(col.id) && !pending.wanted && id !in otherTracks }.keys.toList()
         val exclusive = col.trackIds.filterNot { it in otherTracks }
         removeEntries(exclusive.mapNotNull(::get).filter(canRemoveTrack))
@@ -322,6 +322,9 @@ class DownloadManager(
         cancelSongs(released)
         return true
     }
+
+    private fun listedTracks(of: (DownloadedCollection) -> Boolean = { true }): Set<String> =
+        (_collections.value + pendingCollections.values.map { it.collection }).filter(of).flatMapTo(HashSet()) { it.trackIds }
 
     // ends the transfers at once instead of fetching songs to the end that nobody keeps
     private fun cancelSongs(ids: Collection<String>) {
@@ -581,6 +584,19 @@ class DownloadManager(
         _downloads.update { it - ids }
         _states.update { it - ids }
         saveIndex()
+    }
+
+    // for pages without a stored album or playlist, such as liked songs or an artist: what a downloaded album or
+    // playlist lists stays, and true says that there was some
+    @Synchronized
+    internal fun removeLoose(page: OfflineBatchKey, ids: Collection<String>, owns: (String, DownloadOwner) -> Boolean): Boolean {
+        stopOfflineBatch(page)
+        val listed = listedTracks()
+        val (kept, loose) = ids.toSet().partition { it in listed }
+        cancelSongs(loose.filter { id -> pendingSongs[id]?.let { owns(id, it.owner) && it.requestedBy.remove(null) && !it.wanted } == true })
+        fun owned(id: String) = _downloads.value[id]?.takeIf { owns(id, it.owner()) }
+        removeEntries(loose.mapNotNull(::owned))
+        return kept.any { owned(it) != null }
     }
 
     fun clearAll() {

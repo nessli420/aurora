@@ -307,6 +307,12 @@ class MusicRepository(
         return own.size
     }
 
+    // true when some stayed because a downloaded album or playlist lists them
+    fun removeLooseDownloads(kind: String, id: String, songIds: Collection<String>): Boolean =
+        downloadManager.removeLoose(OfflineBatchKey(backend?.session?.accountKey().orEmpty(), kind, id), songIds) { songId, owner ->
+            offline || sourceOwner(songId)?.matches(owner) == true
+        }
+
     fun removeDownloadedCollection(id: String, kind: String): Boolean {
         val collection = downloadManager.collections.value.firstOrNull { it.id == id && it.kind == kind }
             ?.takeIf(::ownsCollection) ?: return false

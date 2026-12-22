@@ -844,7 +844,7 @@ fun AuroraApp() {
                         if (autoDownloadKey != null) container.settingsStore.setPlaylistAutoDownload(autoDownloadKey.account, id, false)
                         if (container.backend?.session?.accountKey() != account) return@launch
                         if ((kind != "album" && kind != "playlist") || !container.repository.removeDownloadedCollection(id, kind)) {
-                            tracks.forEach { container.repository.removeDownload(it.id) }
+                            if (container.repository.removeLooseDownloads(kind, id, tracks.map { it.id })) confirm(appString(R.string.downloads_kept_listed))
                         }
                     }
                 },

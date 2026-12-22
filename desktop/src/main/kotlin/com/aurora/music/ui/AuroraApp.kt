@@ -857,7 +857,7 @@ private fun Shell(
                         if (playlist != null) store.setPlaylistAutoDownload(playlist.account, id, false)
                         if (account.orEmpty() != container.currentAccountKey()) return@launch
                         val removed = (kind == "album" || kind == "playlist") && repository.removeDownloadedCollection(id, kind)
-                        if (!removed) tracks.forEach { repository.removeDownload(it.id) }
+                        if (!removed && repository.removeLooseDownloads(kind, id, tracks.map { it.id })) confirm(appString(R.string.downloads_kept_listed))
                     }
                 },
                 onEditPlaylist = { name, desc ->

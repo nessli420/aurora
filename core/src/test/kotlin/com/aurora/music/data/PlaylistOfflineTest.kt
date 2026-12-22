@@ -125,6 +125,40 @@ class PlaylistOfflineTest {
         assertEquals(tracks.map { it.id }.toSet(), repository.detail("liked", ALL_LIKED_ID)!!.tracks.map { it.id }.toSet())
     }
 
+    @Test fun removingLikedSongsKeepsWhatAPlaylistListsAndEndsItsOwnTransfers() = runBlocking {
+        val started = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val manager = DownloadManager(folder.newFolder(), { File(it).toURI().toString() }, { null },
+            currentServerIdProvider = { session.server }, playbackSourceProvider = { owner },
+            copyCached = { url, file, _ ->
+                if (url.endsWith("/slow")) { started.countDown(); check(release.await(5, TimeUnit.SECONDS)) }
+                file.writeText("audio")
+            })
+        val shared = song("shared", "aurora-cache://songs/shared")
+        val loose = song("loose", "aurora-cache://songs/loose")
+        val liked = listOf(shared, loose, song("slow", "aurora-cache://songs/slow"))
+        val source = source { liked }
+        val repository = MusicRepository({ source }, manager)
+        try {
+            assertTrue(manager.downloadCollection("trip", "playlist", "Trip", "", "", listOf(shared)))
+            val list = repository.collectionOffline("liked", "all", detail(liked), session.accountKey())
+            assertTrue(list.downloadMissing())
+            assertTrue(started.await(5, TimeUnit.SECONDS))
+            withTimeout(5000) { manager.downloads.first { it.keys == setOf("shared", "loose") } }
+            assertTrue(repository.removeLooseDownloads("liked", "all", liked.map { it.id }))
+            assertFalse(list.observe().first().downloading)
+        } finally {
+            release.countDown()
+        }
+        Thread.sleep(200)
+        assertEquals(setOf("shared"), manager.downloads.value.keys)
+        assertEquals("audio", File(manager.get("shared")!!.audioPath).readText())
+        assertNull(manager.states.value["slow"])
+        assertFalse(repository.removeLooseDownloads("liked", "all", listOf("loose", "slow")))
+        assertTrue(repository.removeDownloadedCollection("trip", "playlist"))
+        assertTrue(manager.downloads.value.isEmpty())
+    }
+
     @Test fun stopReopenedBatchKeepsCompletedAndSharedDownloadsAndCanImmediatelyRetry() = runBlocking {
         val sharedStarted = CountDownLatch(1)
         val firstStarted = CountDownLatch(1)

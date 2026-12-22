@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="downloads_kept_listed">İndirilen bir albümde veya çalma listesinde yer alan parçalar silinmedi.</string>
     <string name="ai_dj_model_delete_message">Bu işlem %1$s yer açar. İstediğiniz zaman yeniden indirebilirsiniz.</string>
 </resources>

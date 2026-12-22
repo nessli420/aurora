@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="downloads_kept_listed">Titel aus heruntergeladenen Alben und Playlists wurden behalten.</string>
     <string name="ai_dj_model_delete_message">Dadurch werden %1$s frei. Du kannst den Download jederzeit wiederholen.</string>
 </resources>

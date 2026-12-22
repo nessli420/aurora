@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="downloads_kept_listed">بقيت الأغاني الموجودة في ألبوم أو قائمة تشغيل منزّلة.</string>
     <string name="ai_dj_model_delete_message">سيوفّر هذا %1$s. يمكنك التنزيل مجددًا في أي وقت.</string>
 </resources>

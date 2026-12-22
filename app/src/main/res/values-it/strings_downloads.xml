@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="downloads_kept_listed">I brani presenti in un album o in una playlist scaricati sono stati conservati.</string>
     <string name="ai_dj_model_delete_message">In questo modo si liberano %1$s. Puoi ripetere il download in qualsiasi momento.</string>
 </resources>
