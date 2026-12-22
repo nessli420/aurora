@@ -1011,14 +1011,13 @@ class PlaybackService : MediaLibraryService() {
             foreground.answerIgnoredStart()
             return START_NOT_STICKY
         }
-        val transport = mediaSession?.player ?: player
         when (intent?.action) {
             ACTION_RECEIVER_START -> foreground.setReceiverForeground(true)
             ACTION_RECEIVER_STOP -> container.networkOutput.enableReceiver(false)
             ACTION_MIX -> startMix()
-            ACTION_PLAY_PAUSE -> { fades.stopWakeFade(); if (transport.playWhenReady) transport.pause() else transport.play() }
-            ACTION_NEXT -> transport.seekToNextMediaItem()
-            ACTION_PREV -> if (transport.currentPosition > 4000) transport.seekTo(0) else transport.seekToPreviousMediaItem()
+            ACTION_PLAY_PAUSE -> { fades.stopWakeFade(); buttons.press(ACTION_PLAY_PAUSE) }
+            ACTION_NEXT -> buttons.press(ACTION_NEXT)
+            ACTION_PREV -> buttons.press(ACTION_PREV)
             ACTION_ALARM -> alarm.start()
             ACTION_ALARM_DISMISS -> { fades.stopWakeFade(); alarm.dismiss() }
         }
@@ -1067,6 +1066,9 @@ class PlaybackService : MediaLibraryService() {
 
     private fun mixAudioConfig(volume: Double = 1.0): com.aurora.music.mix.MixAudioConfig = processing.mixAudioConfig(volume, fades.replayGainMode, container.audioSessionId)
 
+    private val buttons by lazy { WidgetButtons(scope, foreground::holdForButton, foreground::releaseForButton,
+        transport = { mediaSession?.player ?: player }, ownQueue = { remotePlayer == null }, savedQueue = ::resumeQueue, nothingToPlay = ::stopSelf) }
+
     private val alarm by lazy { AlarmPlayback(this, scope, container, { player }, shuffleQueue, foreground, libraryBrowser::songItem,
         takeOver = ::playHereForAlarm, fadeIn = { fades.startWakeFade(30_000) }, started = { refreshEngaged(); publishNowPlaying() }) }
 
@@ -1101,7 +1103,7 @@ class PlaybackService : MediaLibraryService() {
         super.onUpdateNotification(session, startInForegroundRequired)
 
     override fun onTaskRemoved(rootIntent: android.content.Intent?) {
-        if (foreground.receiverForeground || alarm.starting || playbackEngaged()) return
+        if (foreground.receiverForeground || alarm.starting || buttons.busy || playbackEngaged()) return
         // idle like media3: the view model saves the queue and unbinds, so stopSelf can end the service
         (application as AuroraApplication).viewModelStore.clear()
         stopSelf()

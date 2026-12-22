@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.app.Service
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.aurora.music.playback.PlaybackService.Companion.ACTION_ALARM_DISMISS
@@ -22,6 +23,7 @@ internal class PlaybackForeground(
     var receiverForeground = false
         private set
     private var alarmForeground = false
+    private var buttonForeground = false
 
     fun setReceiverForeground(enabled: Boolean) {
         receiverForeground = enabled
@@ -65,16 +67,20 @@ internal class PlaybackForeground(
         val active = session()?.player ?: player
         // media3 already holds the foreground while playing or buffering
         if (receiverForeground || (active.playWhenReady && active.playbackState != Player.STATE_IDLE && active.playbackState != Player.STATE_ENDED)) return
-        val nm = service.getSystemService(NotificationManager::class.java) ?: return
-        nm.createNotificationChannel(NotificationChannel("aurora_alarm_start", "Alarm Loading", NotificationManager.IMPORTANCE_LOW))
-        val notification = androidx.core.app.NotificationCompat.Builder(service, "aurora_alarm_start")
+        alarmForeground = hold(ALARM_START_NOTIF_ID, "aurora_alarm_start", "Alarm Loading", "Aurora Alarm")
+    }
+
+    private fun hold(id: Int, channel: String, channelName: String, title: String): Boolean {
+        val nm = service.getSystemService(NotificationManager::class.java) ?: return false
+        nm.createNotificationChannel(NotificationChannel(channel, channelName, NotificationManager.IMPORTANCE_LOW))
+        val notification = androidx.core.app.NotificationCompat.Builder(service, channel)
             .setSmallIcon(com.aurora.music.R.drawable.ic_launcher_monochrome)
-            .setContentTitle("Aurora Alarm")
+            .setContentTitle(title)
             .build()
-        alarmForeground = runCatching {
-            if (android.os.Build.VERSION.SDK_INT >= 29) service.startForeground(ALARM_START_NOTIF_ID, notification,
+        return runCatching {
+            if (android.os.Build.VERSION.SDK_INT >= 29) service.startForeground(id, notification,
                 android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
-            else service.startForeground(ALARM_START_NOTIF_ID, notification)
+            else service.startForeground(id, notification)
         }.isSuccess
     }
 
@@ -86,9 +92,26 @@ internal class PlaybackForeground(
 
     /** A start that is ignored may have promised android a notification, and breaking that promise ends the app. */
     fun answerIgnoredStart() {
-        if (alarmForeground || service.isPlaybackOngoing) return
+        if (alarmForeground || buttonForeground || service.isPlaybackOngoing) return
         holdAlarmForeground()
         releaseAlarmForeground()
+    }
+
+    /** Until media3 has something to show, for a start in the foreground by a [WidgetButtons] button. */
+    fun holdForButton() {
+        session()?.let { service.addSession(it) }
+        // a hold taken earlier may have been ended by media3 since, so only its own is known to be there
+        if (receiverForeground || service.isPlaybackOngoing) return
+        buttonForeground = hold(BUTTON_NOTIF_ID, DefaultMediaNotificationProvider.DEFAULT_CHANNEL_ID,
+            service.getString(DefaultMediaNotificationProvider.DEFAULT_CHANNEL_NAME_RESOURCE_ID), service.getString(com.aurora.music.R.string.app_name))
+    }
+
+    fun releaseForButton() {
+        if (!buttonForeground) return
+        buttonForeground = false
+        if (alarmForeground) holdAlarmForeground()
+        else if (!receiverForeground && !service.isPlaybackOngoing) service.stopForeground(Service.STOP_FOREGROUND_REMOVE)
+        service.getSystemService(NotificationManager::class.java)?.cancel(BUTTON_NOTIF_ID)
     }
 
     fun postAlarmNotification() {
@@ -127,5 +150,6 @@ internal class PlaybackForeground(
         private const val NETWORK_NOTIFICATION_ID = 0xA15
         private const val ALARM_NOTIF_ID = 0xA1A
         private const val ALARM_START_NOTIF_ID = 0xA1B
+        private const val BUTTON_NOTIF_ID = 0xA1C
     }
 }
