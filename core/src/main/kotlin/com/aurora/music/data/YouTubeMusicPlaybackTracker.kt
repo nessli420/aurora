@@ -27,6 +27,8 @@ internal class YouTubeMusicPlaybackTracker(
     )
 
     private val sessions = linkedMapOf<String, ListeningSession>()
+    // youtube gave no tracking links for these, and asking again while the song plays brings none either
+    private val unreportable = linkedSetOf<String>()
     private val lock = Mutex()
     private val random = SecureRandom()
 
@@ -35,6 +37,7 @@ internal class YouTubeMusicPlaybackTracker(
         var active = sessions[report.sessionId]
         if (active != null && active.videoId != report.song.id) return@withLock
         if (active?.started == true && report.event == PlaybackReportEvent.START) return@withLock
+        if (report.sessionId in unreportable) return@withLock
         if (active == null) {
             if (report.event !in setOf(PlaybackReportEvent.START, PlaybackReportEvent.PROGRESS) ||
                 report.state != PlaybackReportState.PLAYING) return@withLock
@@ -50,6 +53,8 @@ internal class YouTubeMusicPlaybackTracker(
             val playbackUrl = tracking.obj("videostatsPlaybackUrl").string("baseUrl")
             val watchtimeUrl = tracking.obj("videostatsWatchtimeUrl").string("baseUrl")
             if (playbackUrl.isBlank() || watchtimeUrl.isBlank()) {
+                if (unreportable.size >= 16) unreportable.remove(unreportable.first())
+                unreportable += report.sessionId
                 throw IOException("YouTube Music did not provide playback reporting for this track.")
             }
             val playback = YouTubeMusicClient.validatedTrackingUrl(playbackUrl)

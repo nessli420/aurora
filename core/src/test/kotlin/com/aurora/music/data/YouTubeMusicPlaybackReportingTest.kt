@@ -157,6 +157,24 @@ class YouTubeMusicPlaybackReportingTest {
         assertTrue(api.pings.isEmpty())
     }
 
+    @Test fun aTrackWithoutTrackingLinksIsAskedAboutAndReportedOnce() = runBlocking {
+        val api = Fixture().apply { playerFailure = IOException("network") }
+        val backend = YouTubeMusicBackend(session, api)
+        var failures = 0
+        suspend fun send(report: PlaybackReport) = try { backend.reportPlayback(report) } catch (_: IOException) { failures++ }
+        send(report())
+        api.playerFailure = null
+        api.response = "{}"
+        send(report(PlaybackReportEvent.PROGRESS, 30_000))
+        assertEquals("a lost connection is tried again", 2, api.playerCalls)
+        send(report(PlaybackReportEvent.PROGRESS, 60_000))
+        send(report(PlaybackReportEvent.STOP, 70_000, state = PlaybackReportState.STOPPED))
+        assertEquals(2, api.playerCalls)
+        assertEquals(2, failures)
+        send(report(id = "listen-2"))
+        assertEquals("the next listen is asked about again", 3, api.playerCalls)
+    }
+
     @Test fun cancellationPropagatesThroughPlayerAndTracking() = runBlocking {
         val api = Fixture().apply { playerFailure = CancellationException() }
         val backend = YouTubeMusicBackend(session, api)
