@@ -232,8 +232,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     // songs autoplay queued: they sit after the user's own, and turning autoplay off takes them back out
     private var autoplayIds: Set<String> = emptySet()
     private var autoplayJob: Job? = null
-    // the last song a top-up ran for, so a seed with no radio isn't asked again on every sync
-    private var autoplayTriedFor: String? = null
+    private val autoplayTries = com.aurora.music.data.AutoplayTries()
     // shuffle's second tap: autoplay picks mixed in among your shuffled songs; the next tap takes them back out
     private var smartShuffle = false
     private var smartIds: Set<String> = emptySet()
@@ -316,17 +315,20 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         if (!autoplayEnabled || c.repeatMode != Player.REPEAT_MODE_OFF || index < 0 || index != count - 1 || c.isCurrentMediaItemLive || isAlarms(c)) return
         val last = c.getMediaItemAt(index).mediaId
         val tried = "$last#$count"
-        if (tried == autoplayTriedFor || autoplayJob?.isActive == true || queueFillJob?.isActive == true || restoreFill?.isActive == true) return
+        val atEnd = c.playbackState == Player.STATE_ENDED
+        if (!autoplayTries.due(tried, atEnd, android.os.SystemClock.elapsedRealtime()) ||
+            autoplayJob?.isActive == true || queueFillJob?.isActive == true || restoreFill?.isActive == true) return
         if (loadingRadio || remoteSession != null || aiDj.state.value.active || _state.value.isMix) return
         val songs = (0 until count).mapNotNull { songById[c.getMediaItemAt(it).mediaId] }
         if (songs.lastOrNull()?.let(Autoplay::follows) != true) return
-        autoplayTriedFor = tried
+        autoplayTries.begin(tried, atEnd)
         val seeds = Autoplay.seeds(songs, generatedIds = autoplayIds + smartIds).ifEmpty { return }
         autoplayJob = viewModelScope.launch {
             val more = autoplayPicks(seeds, songs)
             // a new queue or an edit meanwhile means these were picked for a queue that is gone
             val now = controller ?: return@launch
-            if (more.isEmpty() || now.mediaItemCount != count || now.getMediaItemAt(count - 1).mediaId != last) return@launch
+            if (more.isEmpty() || now.mediaItemCount != count || now.getMediaItemAt(count - 1).mediaId != last)
+                return@launch autoplayTries.foundNothing(android.os.SystemClock.elapsedRealtime())
             val ended = now.playbackState == Player.STATE_ENDED
             songById = songById + more.associateBy { it.id }
             autoplayIds = autoplayIds + more.map { it.id }
@@ -818,6 +820,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                     if (!c.effectivelyPlaying) continue
                     _position.value = (c.currentPosition / 1000f).coerceAtLeast(0f)
                     persistQueue()
+                    maybeAutoplay()
                 }
             }
         }

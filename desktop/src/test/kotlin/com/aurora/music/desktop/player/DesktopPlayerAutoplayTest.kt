@@ -57,9 +57,10 @@ class DesktopPlayerAutoplayTest {
     private val engine = FakeEngine()
     private val backend = RadioBackend()
     private var skipReads = 0
+    @Volatile private var now = 0L
     private val player = on {
         DesktopPlayer(engine, container.playerDependencies().copy(
-            scope = scope, sessionReady = MutableStateFlow(null),
+            scope = scope, sessionReady = MutableStateFlow(null), uptimeMs = { now },
             repository = MusicRepository(backendProvider = { backend }, downloadManager = container.downloadManager, mapping = EmptyCoroutineContext),
             recentLocalSkips = {
                 skipReads++
@@ -121,6 +122,38 @@ class DesktopPlayerAutoplayTest {
         await("the picks to leave") { engine.state.value.entries.size == 4 }
         assertEquals(listOf("s0", "s1", "s2", "mine"), ids())
         await("the heading to go") { player.state.value.autoplayFrom == -1 }
+    }
+
+    // everything is out of reach until the next answer
+    private fun answerNothingAtFirst() {
+        val station = backend.station
+        backend.station = { emptyList<Song>().also { backend.station = station } }
+    }
+
+    @Test fun autoplayAsksAgainLaterWhenNothingCameBack() {
+        answerNothingAtFirst()
+        on { player.play(song("seed")) }
+        await("the first request") { backend.requestedSeeds.size == 1 }
+        for (second in 1..29) on { now = second * 1_000L; engine.at(now) }
+        Thread.sleep(300)
+        assertEquals(listOf("seed"), ids())
+        assertEquals(1, backend.requestedSeeds.size)
+        await("picks once the connection is back") { now += 1_000; engine.at(now); ids().size > 1 }
+        assertEquals(2, backend.requestedSeeds.size)
+    }
+
+    @Test fun autoplayAsksOnceMoreWhenTheLastSongEnds() {
+        answerNothingAtFirst()
+        on { player.play(song("seed")) }
+        await("the first request") { backend.requestedSeeds.size == 1 }
+        Thread.sleep(300)
+        on {
+            engine.phase = com.aurora.music.desktop.audio.EnginePhase.ENDED
+            engine.at(10_000)
+            engine.events.tryEmit(com.aurora.music.desktop.audio.EngineEvent.Ended)
+        }
+        await("picks at the end") { ids().size > 1 }
+        assertEquals(2, backend.requestedSeeds.size)
     }
 
     @Test fun laterRefillsStillUseAnExplicitlyQueuedSong() {

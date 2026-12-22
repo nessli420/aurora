@@ -208,8 +208,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     // songs autoplay queued: they sit after the user's own, and turning autoplay off takes them back out
     private var autoplayIds: Set<String> = emptySet()
     private var autoplayJob: Job? = null
-    // the queue entry a top-up last ran for, so a seed with no radio isn't asked again on every tick
-    private var autoplayTriedFor = -1L
+    private val autoplayTries = com.aurora.music.data.AutoplayTries()
     // shuffle's second tap: autoplay picks mixed in among your shuffled songs; the next tap takes them back out
     private var smartShuffle = false
     private var smartIds: Set<String> = emptySet()
@@ -335,7 +334,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
                 if (autoplayEnabled != p.autoplayRadio) {
                     autoplayEnabled = p.autoplayRadio
                     if (p.autoplayRadio) {
-                        autoplayTriedFor = -1L
+                        autoplayTries.reset()
                         maybeAutoplay(engine.state.value)
                     } else dropAutoplay()
                 }
@@ -638,9 +637,10 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     private fun maybeAutoplay(s: EngineState) {
         val current = s.current ?: return
         if (autoplayEnabled != true || s.repeat != EngineRepeat.OFF || s.index != s.entries.lastIndex || s.live) return
-        if (current.uid == autoplayTriedFor || autoplayJob?.isActive == true || queueFillJob?.isActive == true) return
+        val atEnd = s.phase == EnginePhase.ENDED
+        if (!autoplayTries.due(current.uid, atEnd, uptime()) || autoplayJob?.isActive == true || queueFillJob?.isActive == true) return
         if (loadingRadio || _state.value.isMix || aiDj?.state?.value?.active == true || !Autoplay.follows(current.song)) return
-        autoplayTriedFor = current.uid
+        autoplayTries.begin(current.uid, atEnd)
         val generation = queueGeneration
         val played = s.entries.take(s.index + 1).map { it.song }
         val seeds = Autoplay.seeds(played, generatedIds = autoplayIds + smartIds).ifEmpty { return }
@@ -648,7 +648,8 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
             val more = autoplayPicks(seeds, played, libraryFallback = deps.repository::autoplayAlternatives)
             val now = engine.state.value
             // a new queue or an edit meanwhile means these were picked for a queue that is gone
-            if (more.isEmpty() || generation != queueGeneration || now.entries.lastOrNull()?.uid != current.uid) return@launch
+            if (more.isEmpty() || generation != queueGeneration || now.entries.lastOrNull()?.uid != current.uid)
+                return@launch autoplayTries.foundNothing(uptime())
             autoplayIds = autoplayIds + more.map { it.id }
             queueGeneration++
             // The engine also advances an ended queue on append, preserving whether playback was paused.
