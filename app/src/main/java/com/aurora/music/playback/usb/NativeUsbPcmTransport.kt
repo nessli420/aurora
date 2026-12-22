@@ -67,6 +67,7 @@ class NativeUsbPcmTransport(context: Context) : UsbPcmTransport {
             status.packetErrors, status.timeouts, clockRate, status.lastError)
     }
 
+    override fun sounding() = stream?.hasPendingData == true
     override fun interrupt() { stream?.stop() }
     override fun close() {
         stream?.let { it.stop(); it.drainUrbs(); it.release() }

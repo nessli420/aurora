@@ -30,13 +30,18 @@ data class UsbStreamTelemetry(
     }
 }
 
+// the driver only counts what the dac has played while it is given more, so after the last of a stream that dries up
+// its count stands still, and time tells when that was heard
+internal fun stillPlaying(pendingFrames: Long, sampleRate: Int, sinceWriteNanos: Long): Boolean =
+    pendingFrames > 0 && sinceWriteNanos < pendingFrames * 1_000_000_000L / sampleRate
+
 class UsbAudioStream(
     fd: Int,
     interfaceId: Int,
     endpointOut: Int,
     endpointFeedback: Int,
     feedbackMaxPacketSize: Int,
-    sampleRate: Int,
+    private val sampleRate: Int,
     val channelCount: Int,
     val bitDepth: Int,
     maxPacketSize: Int,
@@ -48,6 +53,7 @@ class UsbAudioStream(
     @Volatile var nativeHandle: Long = 0L; private set
     private val lifecycle = ReentrantReadWriteLock(true)
     private var finalTelemetry = UsbStreamTelemetry()
+    @Volatile private var writtenAt = 0L
 
     init {
         require(channelCount in 1..2 && bitDepth in listOf(16, 24, 32) && validBits in 16..bitDepth)
@@ -69,7 +75,7 @@ class UsbAudioStream(
         UsbStreamTelemetry(value[0], value[1], value[2], value[3], value[4], value[5], value[6],
             value[7], value[8], value[9].toInt(), value[10].toInt().takeIf { value[7] > 0 }, value[11].toInt())
     }
-    val hasPendingData: Boolean get() = telemetry.pendingFrames > 0
+    val hasPendingData: Boolean get() = stillPlaying(telemetry.pendingFrames, sampleRate, System.nanoTime() - writtenAt)
 
     fun setAltSetting(altSetting: Int): Boolean = lifecycle.read {
         nativeHandle != 0L && nativeUsbAudioSetAltSetting(nativeHandle, altSetting)
@@ -85,6 +91,7 @@ class UsbAudioStream(
         check(wireFormat == WIRE_PCM)
         require(pcmBuffer.size % channelCount == 0)
         if (nativeHandle != 0L) nativeUsbAudioWrite(nativeHandle, pcmBuffer)
+        writtenAt = System.nanoTime()
     }
 
     fun writeRaw(pcmBuffer: ByteArray, encoding: Int) = lifecycle.read {
@@ -92,6 +99,7 @@ class UsbAudioStream(
         val bits = when (encoding) { 2 -> 16; 0x15 -> 24; 0x16 -> 32; else -> throw IllegalArgumentException("Unsupported PCM encoding.") }
         require(bits <= bitDepth && pcmBuffer.size % (channelCount * (bits / 8)) == 0)
         if (nativeHandle != 0L) nativeUsbAudioWriteRaw(nativeHandle, pcmBuffer, bits)
+        writtenAt = System.nanoTime()
     }
 
     fun writePacked(bytes: ByteArray) = lifecycle.read {
@@ -99,6 +107,7 @@ class UsbAudioStream(
         require(bytes.size <= 1_048_576 && bytes.size % (channelCount * bitDepth / 8) == 0)
         check(nativeHandle != 0L)
         nativeUsbAudioWritePacked(nativeHandle, bytes)
+        writtenAt = System.nanoTime()
     }
 
     fun stop() = lifecycle.read { if (nativeHandle != 0L) nativeUsbAudioStop(nativeHandle) }

@@ -69,6 +69,7 @@ class NativeDsdUsbTransport(context: Context, private val wire: DsdWireFormat,
         val s = stream?.telemetry ?: return UsbPcmStatus(clockRate = clock)
         return UsbPcmStatus(s.completedFrames, s.pendingFrames, s.packetErrors, s.timeouts, clock, s.lastError)
     }
+    override fun sounding() = stream?.hasPendingData == true
     override fun interrupt() { stream?.stop() }
     override fun close() { stream?.release(); stream = null; usb.setAltSetting(0); usb.closeDevice() }
 }

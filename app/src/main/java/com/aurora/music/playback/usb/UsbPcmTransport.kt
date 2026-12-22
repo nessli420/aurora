@@ -17,6 +17,8 @@ interface UsbPcmTransport {
     fun write(bytes: ByteArray, encoding: Int)
     fun finish()
     fun status(): UsbPcmStatus
+    /** Whether the DAC still plays what was written. */
+    fun sounding(): Boolean = status().pendingFrames > 0
     fun interrupt()
     fun close()
 }
