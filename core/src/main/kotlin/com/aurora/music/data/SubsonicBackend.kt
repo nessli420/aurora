@@ -370,10 +370,12 @@ class SubsonicBackend(
             }
             "playlist" -> {
                 val p = c.api.getPlaylist(id).response.playlist ?: return null
+                // the answer holds every song there is; the server's own count can include files it no longer has
+                val tracks = p.entry.map { it.toModel() }
                 DetailData(
-                    DetailInfo(p.name, "${p.songCount} songs", p.toModel().coverUrl, accentArgbFor(p.id), false, p.songCount, "Playlist",
+                    DetailInfo(p.name, "${tracks.size} songs", p.toModel().coverUrl, accentArgbFor(p.id), false, tracks.size, "Playlist",
                         editableDescription = p.comment.orEmpty(), description = p.comment.orEmpty()),
-                    p.entry.map { it.toModel() },
+                    tracks,
                 )
             }
             "liked" -> {

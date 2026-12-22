@@ -261,4 +261,14 @@ class ServerLibraryRequestsTest {
         }
     }
 
+    @Test fun aPlaylistThatCountsMissingFilesIsStillComplete() = runBlocking {
+        MockWebServer().use { server ->
+            server.answer { ok(""""playlist":{"id":"p1","name":"Mix","songCount":3,"entry":[{"id":"1","title":"One"},{"id":"2","title":"Two"}]}""") }
+            val source = subsonic(server)
+            assertEquals(listOf("1", "2"), source.collectionTracks("playlist", "p1").map { it.id })
+            val info = source.detail("playlist", "p1")!!.info
+            assertEquals(2 to "2 songs", info.songCount to info.subtitle)
+        }
+    }
+
 }
