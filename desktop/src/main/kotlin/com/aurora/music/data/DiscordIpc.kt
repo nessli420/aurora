@@ -107,8 +107,11 @@ class DiscordIpc(
     private fun setActivity(activity: JsonObject?): Boolean = try {
         val args = JsonObject().apply { addProperty("pid", PID); activity?.let { add("activity", it) } }
         val reply = pipe!!.request(OP_FRAME, JsonObject().apply { addProperty("cmd", "SET_ACTIVITY"); add("args", args); addProperty("nonce", (++nonce).toString()) })
-        if (reply.text("evt") == "ERROR") AppLog.w(TAG, "SET_ACTIVITY rejected: ${reply.get("data")}")
-        true
+        if (reply.text("evt") != "ERROR") true else {
+            AppLog.w(TAG, "SET_ACTIVITY rejected: ${reply.get("data")}")
+            // nothing is better than the song before this one
+            activity == null || setActivity(null)
+        }
     } catch (e: Exception) { false }
 
     private fun disconnect() {

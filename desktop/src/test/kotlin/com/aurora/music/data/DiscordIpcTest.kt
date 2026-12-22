@@ -4,6 +4,7 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -56,6 +57,32 @@ class DiscordIpcTest {
                     discord.send(OP_FRAME, """{"cmd":"SET_ACTIVITY","evt":null}""")
                     ipc.close()
                     assertEquals(OP_CLOSE, discord.read().first)
+                }
+            }
+        } finally {
+            ipc.close()
+            Files.deleteIfExists(path)
+            Files.deleteIfExists(dir)
+        }
+    }
+
+    @Test(timeout = 20_000) fun aRefusedSongTakesTheOneBeforeItOffTheProfile() {
+        val dir = Files.createTempDirectory("ipc")
+        val path = dir.resolve("discord-ipc-0")
+        val ipc = DiscordIpc(onUser = {}, open = { unixPipe(path) }, retryMs = 100)
+        try {
+            ServerSocketChannel.open(StandardProtocolFamily.UNIX).bind(UnixDomainSocketAddress.of(path)).use { server ->
+                ipc.update(activity("?"))
+                ipc.start("42")
+                server.accept().use { discord ->
+                    assertEquals(OP_HANDSHAKE, discord.read().first)
+                    discord.send(OP_FRAME, READY)
+                    assertEquals("?", details(discord.read().second))
+                    discord.send(OP_FRAME, """{"cmd":"SET_ACTIVITY","evt":"ERROR","data":{"code":4000,"message":"too short"}}""")
+                    val args = JsonParser.parseString(discord.read().second).asJsonObject["args"].asJsonObject
+                    assertTrue(args.has("pid"))
+                    assertFalse(args.has("activity"))
+                    discord.send(OP_FRAME, """{"cmd":"SET_ACTIVITY","evt":null}""")
                 }
             }
         } finally {

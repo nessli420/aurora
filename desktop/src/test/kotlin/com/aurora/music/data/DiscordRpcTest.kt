@@ -68,4 +68,16 @@ class DiscordRpcTest {
         assertEquals(listOf(8_800_000L, 11_200_000L), timeline(1_800f, 10_000_000L, 1.5f))
         assertEquals(listOf(8_800_000L, 11_200_000L), timeline(1_890f, 10_060_000L, 1.5f))
     }
+
+    @Test fun textsOfASingleCharacterAreLongEnoughForDiscord() {
+        for (name in listOf("aurora", "artist", "song")) for (showAlbum in listOf(true, false)) {
+            val activity = discordActivity(Song("s", "?", "X", "÷", "", 100), showAlbum, name, positionSec = 0f)
+            for (field in listOf("name", "details", "state")) assertTrue("$field of $name", activity[field].asString.length in 2..128)
+            assertTrue(activity["details"].asString.startsWith("?"))
+            assertTrue(activity["state"].asString.startsWith("X"))
+        }
+        assertNull(discordCoverText("÷"))
+        assertNull(discordCoverText(" "))
+        assertEquals("Afterglow", discordCoverText("Afterglow"))
+    }
 }

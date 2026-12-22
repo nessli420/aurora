@@ -142,7 +142,7 @@ class DiscordRpc(
         }
         if (image != null) a.add("assets", JsonObject().apply {
             addProperty("large_image", image)
-            if (showAlbum && song.album.isNotBlank()) addProperty("large_text", song.album.take(128))
+            if (showAlbum) discordCoverText(song.album)?.let { addProperty("large_text", it) }
         })
         return a
     }
@@ -246,15 +246,20 @@ internal fun isPublicArt(url: String): Boolean {
     return uri.scheme == "https" && uri.userInfo == null && url.length <= 256 && PUBLIC_ART_HOSTS.any { host == it || host.endsWith(".$it") }
 }
 
+// the discord app refuses the whole activity when one of its texts has a single character
+private fun discordText(text: String): String = text.trim().take(128).padEnd(2, '\u200B')
+
+internal fun discordCoverText(album: String): String? = album.trim().take(128).takeIf { it.length > 1 }
+
 internal fun discordActivity(song: Song, showAlbum: Boolean, activityName: String, positionSec: Float, now: Long = System.currentTimeMillis(), speed: Float = 1f): JsonObject {
     val album = if (showAlbum && song.album.isNotBlank()) " · ${song.album}" else ""
     val artist = song.artist.ifBlank { "Unknown Artist" }
     val activity = JsonObject().apply {
-        addProperty("name", when (activityName) { "artist" -> artist; "song" -> song.title; else -> "Aurora" }.take(128))
+        addProperty("name", discordText(when (activityName) { "artist" -> artist; "song" -> song.title; else -> "Aurora" }))
         addProperty("type", 2)
         addProperty("status_display_type", when (activityName) { "artist" -> 1; "song" -> 2; else -> 0 })
-        addProperty("details", (song.title + if (activityName == "artist") album else "").take(128))
-        addProperty("state", (artist + if (activityName == "artist") "" else album).take(128))
+        addProperty("details", discordText(song.title + if (activityName == "artist") album else ""))
+        addProperty("state", discordText(artist + if (activityName == "artist") "" else album))
     }
     if (song.durationSec > 0) {
         // the bar on discord moves in real time, so at another speed the song is shorter or longer there
