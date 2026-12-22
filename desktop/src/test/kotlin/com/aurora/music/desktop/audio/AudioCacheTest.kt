@@ -257,10 +257,8 @@ class AudioCacheTest {
             files["/$id.bin"] = ByteArray(400 * 1024) { (it + i).toByte() }
             val song = song(id, "/$id.bin")
             fetch(cache.resolve(song, upstream(song)).url)
-            // the third takes the first one's place, so the number alone doesn't say that it is in
-            val deadline = System.currentTimeMillis() + 10_000
-            while (cache.songs.value.none { it.id == id } && System.currentTimeMillis() < deadline) Thread.sleep(25)
-            awaitCached(cache, minOf(i + 1, 2))
+            // it is listed once the older ones have made room for it
+            eventually(10_000) { cache.songs.value.any { it.id == id } }
             Thread.sleep(20)
         }
         assertEquals(listOf("Song three", "Song two"), cache.songs.value.map { it.title }.sorted())
