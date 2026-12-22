@@ -27,6 +27,7 @@ import com.aurora.music.data.AccentMode
 import com.aurora.music.data.ThemeMode
 import com.aurora.music.data.ThemeStyle
 import com.aurora.music.data.UiPrefs
+import com.aurora.music.ui.playing.playerAccent
 import com.aurora.music.util.rememberDominantColor
 
 private val DarkColors = darkColorScheme(
@@ -159,7 +160,7 @@ fun rememberPlayerColorScheme(artworkUrl: String, fallback: Color): ColorScheme 
     val dark = appColors.onBackground.luminance() > 0.5f
     val amoled = prefs.themeMode == ThemeMode.AMOLED
     if (prefs.themeStyle == ThemeStyle.GLASS) return remember(accent, dark, amoled) {
-        styleColorScheme(ThemeStyle.GLASS, dark, accent).let { if (amoled) it.toAmoled() else it }
+        glassPlayerColorScheme(accent, dark).let { if (amoled) it.toAmoled() else it }
     }
     return remember(accent, dark, amoled) { playerColorScheme(accent, dark).let { if (amoled) it.toAmoled() else it } }
 }
@@ -177,7 +178,8 @@ fun PlayerTheme(artworkUrl: String, fallback: Color, content: @Composable () -> 
 }
 
 fun playerColorScheme(accent: Color, dark: Boolean): ColorScheme {
-    val base = (if (dark) DarkColors else LightColors).withAccent(accent, dark)
+    val plain = if (dark) DarkColors else LightColors
+    val base = plain.withAccent(playerAccent(accent, plain, dark), dark)
     fun foreground(color: Color) = if (color.luminance() > 0.179f) Color.Black else Color.White
     return base.copy(
         onPrimary = foreground(base.primary),
@@ -192,6 +194,9 @@ fun playerColorScheme(accent: Color, dark: Boolean): ColorScheme {
         inversePrimary = accent,
     )
 }
+
+fun glassPlayerColorScheme(accent: Color, dark: Boolean): ColorScheme =
+    styleColorScheme(ThemeStyle.GLASS, dark, playerAccent(accent, styleColorScheme(ThemeStyle.GLASS, dark), dark)).copy(surfaceTint = accent)
 
 fun UiPrefs.accentSeed(systemAccent: Color?): Color = when {
     accentMode == AccentMode.CUSTOM -> Color(accentColor.toInt())

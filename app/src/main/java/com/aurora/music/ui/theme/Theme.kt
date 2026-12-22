@@ -26,6 +26,7 @@ import com.aurora.music.data.AccentMode
 import com.aurora.music.data.ThemeMode
 import com.aurora.music.data.ThemeStyle
 import com.aurora.music.data.UiPrefs
+import com.aurora.music.ui.playing.playerAccent
 import com.aurora.music.util.rememberDominantTarget
 
 // Android glass draws its effects in individual components; its Material palette is already opaque.
@@ -127,14 +128,16 @@ fun rememberPlayerColorScheme(artworkUrl: String, fallback: Color): ColorScheme 
     val accent by rememberDominantTarget(artworkUrl, fallback)
     val dark = appColors.background.luminance() < 0.5f
     if (prefs.themeStyle == ThemeStyle.GLASS) return remember(accent, dark, prefs.themeMode) {
-        styleColorScheme(ThemeStyle.GLASS, dark, accent).let { if (prefs.themeMode == ThemeMode.AMOLED) it.toAmoled() else it }
+        styleColorScheme(ThemeStyle.GLASS, dark, playerAccent(accent, styleColorScheme(ThemeStyle.GLASS, dark), dark)).copy(surfaceTint = accent)
+            .let { if (prefs.themeMode == ThemeMode.AMOLED) it.toAmoled() else it }
     }
     // a fresh ColorScheme has no equals so rebuilding it every pass defeats skipping under the player
     return remember(accent, dark, prefs.themeMode) { playerColorScheme(accent, dark, prefs.themeMode == ThemeMode.AMOLED) }
 }
 
 private fun playerColorScheme(accent: Color, dark: Boolean, amoled: Boolean): ColorScheme {
-    val base = (if (dark) DarkColors else LightColors).withAccent(accent, dark)
+    val plain = if (dark) DarkColors else LightColors
+    val base = plain.withAccent(playerAccent(accent, plain, dark), dark)
     // Choose the higher-contrast foreground for artwork colors of any brightness.
     fun foreground(color: Color) = if (color.luminance() > 0.179f) Color.Black else Color.White
     val colors = base.copy(

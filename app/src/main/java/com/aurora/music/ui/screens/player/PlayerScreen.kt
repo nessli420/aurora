@@ -4,6 +4,7 @@ import com.aurora.music.ui.playing.ChapterDialog
 import com.aurora.music.ui.playing.CommentField
 import com.aurora.music.ui.playing.CommentWriter
 import com.aurora.music.ui.playing.SeekSlider
+import com.aurora.music.ui.playing.cover
 import com.aurora.music.data.SpokenPlayback
 import com.aurora.music.data.SpokenSeek
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -82,6 +83,7 @@ import androidx.compose.material.icons.filled.Replay10
 import com.aurora.music.data.CollectionShuffle
 import com.aurora.music.ui.playing.icon
 import com.aurora.music.ui.playing.labelRes
+import com.aurora.music.ui.playing.overPicture
 import com.aurora.music.ui.playing.rememberSeekThumb
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
@@ -292,12 +294,14 @@ fun PlayerScreen(
     var fullscreenVideo by androidx.compose.runtime.saveable.rememberSaveable(song.id) { mutableStateOf(false) }
     var inlineVideoControlsVisible by remember(song.id) { mutableStateOf(false) }
     var inlineVideoInteraction by remember(song.id) { mutableStateOf(0) }
-    val playerAccent = MaterialTheme.colorScheme.primary
-    val onPlayerAccent = MaterialTheme.colorScheme.onPrimary
     val view = LocalView.current
     val activity = remember(view) { view.context.findActivity() }
     val fullscreenActive = fullscreenVideo && showVideo && state.hasVideo && videoPlayer != null && !state.videoIsCanvas
     val canvasShown = showVideo && state.hasVideo && state.videoIsCanvas && videoPlayer != null && !styled
+    val coverColor = MaterialTheme.colorScheme.cover
+    val playerColors = MaterialTheme.colorScheme.let { if (canvasShown || fullscreenActive) it.overPicture() else it }
+    val playerAccent = playerColors.primary
+    val onPlayerAccent = playerColors.onPrimary
     LaunchedEffect(state.hasVideo, requestedVideo) {
         if (requestedVideo && state.hasVideo) {
             showLyrics = false
@@ -339,7 +343,7 @@ fun PlayerScreen(
     val g = ui.playerGradient
     val playerBg = MaterialTheme.colorScheme.background
     // the scheme snaps per track; only this wash fades, read in draw so the player doesn't recompose per frame
-    val fade by animateColorAsState(playerAccent, tween(450), label = "playerWash")
+    val fade by animateColorAsState(coverColor, tween(450), label = "playerWash")
     // 1 lyrics, 2 cover: once an opaque overlay settles the base stops drawing under it
     val overlay = androidx.compose.animation.core.updateTransition(
         when { fullscreenActive -> 0; showLyrics -> 1; showCover -> 2; else -> 0 }, label = "overlay")
@@ -379,7 +383,7 @@ fun PlayerScreen(
         androidx.compose.animation.AnimatedVisibility(canvasShown, Modifier.matchParentSize(), fadeIn(tween(400)), fadeOut(tween(250))) {
             videoPlayer?.let { canvasPlayer ->
                 Box(Modifier.fillMaxSize()) {
-                    PlaybackVideo(canvasPlayer, song.artworkUrl, playerAccent, Modifier.fillMaxSize(), cornerRadius = 0.dp, fill = true)
+                    PlaybackVideo(canvasPlayer, song.artworkUrl, coverColor, Modifier.fillMaxSize(), cornerRadius = 0.dp, fill = true)
                     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
                         0f to Color.Black.copy(alpha = .45f), .3f to Color.Transparent,
                         .55f to Color.Black.copy(alpha = .3f), 1f to Color.Black.copy(alpha = .88f))))
@@ -612,12 +616,12 @@ fun PlayerScreen(
                     label = "artVsVideo",
                 ) { video ->
                     if (video && state.hasVideo && videoPlayer != null && state.videoIsCanvas) {
-                        if (styled) PlaybackVideo(videoPlayer, song.artworkUrl, playerAccent, Modifier.size(artSide), cornerRadius = artCorner ?: 20.dp, fill = true)
+                        if (styled) PlaybackVideo(videoPlayer, song.artworkUrl, coverColor, Modifier.size(artSide), cornerRadius = artCorner ?: 20.dp, fill = true)
                         // the canvas fills the whole player behind this slot
                         else Spacer(Modifier.size(artSide))
                     } else if (video && state.hasVideo && videoPlayer != null) {
                         Box(Modifier.width(videoWidth).aspectRatio(16f / 9f)) {
-                            PlaybackVideo(videoPlayer, song.artworkUrl, playerAccent, Modifier.fillMaxSize())
+                            PlaybackVideo(videoPlayer, song.artworkUrl, coverColor, Modifier.fillMaxSize())
                             Box(
                                 Modifier.fillMaxSize().clickable(
                                     interactionSource = remember { MutableInteractionSource() },
@@ -865,6 +869,7 @@ fun PlayerScreen(
                 player = videoPlayer,
                 artworkUrl = song.artworkUrl,
                 accent = playerAccent,
+                onAccent = onPlayerAccent,
                 state = state,
                 qualityHeight = state.videoQualityHeight,
                 canSelectQuality = state.canSelectVideoQuality,
@@ -1018,7 +1023,7 @@ fun PlayerScreen(
 @Composable
 private fun CanvasTint(active: Boolean, content: @Composable () -> Unit) {
     val base = MaterialTheme.colorScheme
-    val scheme = if (!active) base else base.copy(onSurface = Color.White, onBackground = Color.White,
+    val scheme = if (!active) base else base.overPicture().copy(onSurface = Color.White, onBackground = Color.White,
         onSurfaceVariant = Color.White.copy(alpha = .78f))
     MaterialTheme(colorScheme = scheme) {
         CompositionLocalProvider(LocalContentColor provides if (active) Color.White else LocalContentColor.current,
@@ -1309,6 +1314,7 @@ private fun FullscreenMusicVideo(
     player: androidx.media3.common.Player,
     artworkUrl: String,
     accent: Color,
+    onAccent: Color,
     state: PlayerUiState,
     qualityHeight: Int?,
     canSelectQuality: Boolean,
@@ -1417,7 +1423,7 @@ private fun FullscreenMusicVideo(
                         modifier = Modifier.padding(horizontal = 18.dp).size(54.dp).paperClip(CircleShape).background(accent),
                     ) {
                         val playPause = appString(R.string.text_play_pause_14a1d0)
-                        PlayPauseIcon(state.isPlaying, MaterialTheme.colorScheme.onPrimary, Modifier.size(24.dp).semantics { contentDescription = playPause })
+                        PlayPauseIcon(state.isPlaying, onAccent, Modifier.size(24.dp).semantics { contentDescription = playPause })
                     }
                     IconButton(onClick = { registerInteraction(); onNext() }) {
                         Icon(Icons.Filled.SkipNext, appString(R.string.text_next_bc9819), tint = Color.White)

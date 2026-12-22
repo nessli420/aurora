@@ -83,6 +83,7 @@ internal fun FullscreenMusicVideo(
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onSeek: (Float) -> Unit,
+    onAccent: Color = MaterialTheme.colorScheme.onPrimary,
 ) {
     var controlsVisible by remember { mutableStateOf(true) }
     var interaction by remember { mutableIntStateOf(0) }
@@ -147,7 +148,7 @@ internal fun FullscreenMusicVideo(
                         modifier = Modifier.padding(horizontal = 18.dp).size(56.dp).paperClip(CircleShape).background(accent).pointerHoverIcon(PointerIcon.Hand),
                     ) {
                         val playPause = appString(R.string.text_play_pause_14a1d0)
-                        com.aurora.music.ui.components.PlayPauseIcon(state.isPlaying, MaterialTheme.colorScheme.onPrimary, Modifier.size(24.dp).semantics { contentDescription = playPause })
+                        com.aurora.music.ui.components.PlayPauseIcon(state.isPlaying, onAccent, Modifier.size(24.dp).semantics { contentDescription = playPause })
                     }
                     IconButton(onClick = { wake(); onNext() }, Modifier.pointerHoverIcon(PointerIcon.Hand)) {
                         Icon(Icons.Filled.SkipNext, appString(R.string.text_next_bc9819), tint = Color.White)

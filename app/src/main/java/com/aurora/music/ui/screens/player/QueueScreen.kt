@@ -1,6 +1,7 @@
 package com.aurora.music.ui.screens.player
 
 import com.aurora.music.ui.playing.PlayingBars
+import com.aurora.music.ui.playing.cover
 import com.aurora.music.ui.playing.queueMoves
 import com.aurora.music.localization.appPlural
 import com.aurora.music.ui.theme.paperClip
@@ -112,7 +113,7 @@ fun QueueScreen(
     smartPicks: Set<String> = emptySet(),
     onUndo: (() -> Unit)? = null,
 ) {
-    val accent = MaterialTheme.colorScheme.primary
+    val cover = MaterialTheme.colorScheme.cover
     var locked by remember { mutableStateOf(false) }
     // the glass in the queue bends the queue's own wash, recorded on its own
     val wash = if (isGlassTheme() && liveGlassSupported) rememberLayerBackdrop() else null
@@ -120,7 +121,7 @@ fun QueueScreen(
         .background(MaterialTheme.colorScheme.background)
         .background(
             Brush.verticalGradient(
-                listOf(accent.copy(alpha = 0.55f), accent.copy(alpha = 0.14f), MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.background)
+                listOf(cover.copy(alpha = 0.55f), cover.copy(alpha = 0.14f), MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.background)
             )
         )
 

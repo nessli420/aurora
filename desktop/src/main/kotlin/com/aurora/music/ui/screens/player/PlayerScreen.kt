@@ -13,6 +13,7 @@ import com.aurora.music.ui.theme.likePop
 import com.aurora.music.ui.components.PlayPauseIcon
 import com.aurora.music.ui.playing.PlayingBars
 import com.aurora.music.ui.playing.SeekSlider
+import com.aurora.music.ui.playing.cover
 import com.aurora.music.ui.components.MarqueeText
 import com.aurora.music.data.LongForm
 import com.aurora.music.ui.theme.paperClip
@@ -85,6 +86,7 @@ import androidx.compose.material.icons.filled.Replay10
 import com.aurora.music.data.CollectionShuffle
 import com.aurora.music.ui.playing.icon
 import com.aurora.music.ui.playing.labelRes
+import com.aurora.music.ui.playing.overPicture
 import com.aurora.music.ui.playing.rememberSeekThumb
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
@@ -177,8 +179,8 @@ import com.aurora.music.ui.theme.glassEdge
 import com.aurora.music.ui.theme.glassSheen
 import com.aurora.music.model.accent
 import com.aurora.music.ui.theme.themedCorner
+import com.aurora.music.ui.theme.glassPlayerColorScheme
 import com.aurora.music.ui.theme.playerColorScheme
-import com.aurora.music.ui.theme.readableAccent
 import com.aurora.music.ui.theme.styleColorScheme
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -285,11 +287,12 @@ fun PlayerScreen(
     MaterialTheme(colorScheme = if (canvasPlayer != null) canvasColors() else MaterialTheme.colorScheme) {
     val playerAccent = MaterialTheme.colorScheme.primary
     val onPlayerAccent = MaterialTheme.colorScheme.onPrimary
+    val wash = MaterialTheme.colorScheme.cover
     val g = ui.playerGradient
     val bg = Brush.verticalGradient(
         listOf(
-            playerAccent.copy(alpha = (0.65f * g).coerceIn(0f, 1f)),
-            playerAccent.copy(alpha = (0.22f * g).coerceIn(0f, 1f)),
+            wash.copy(alpha = (0.65f * g).coerceIn(0f, 1f)),
+            wash.copy(alpha = (0.22f * g).coerceIn(0f, 1f)),
             MaterialTheme.colorScheme.background,
             MaterialTheme.colorScheme.background,
         )
@@ -755,13 +758,16 @@ fun PlayerScreen(
         LyricsOverlay(showLyrics, state, onClose = { showLyrics = false }, onTogglePlay, onPrevious, onNext, onSeek)
         CoverOverlay(showCover && !showLyrics, state, onClose = { showCover = false }, onTogglePlay, onPrevious, onNext, onSeek, onToggleLike,
             volume, onVolumeChange, onToggleMute, moreMenu, openAlbum, openArtist)
-        if (fullscreenActive && video != null) FullscreenMusicVideo(
-            video, state, playerAccent,
-            onAudio = { fullscreenVideo = false; showVideo = false },
-            onExit = { fullscreenVideo = false },
-            onVideoQualityChange = onVideoQualityChange,
-            onTogglePlay = onTogglePlay, onPrevious = onPrevious, onNext = onNext, onSeek = onSeek,
-        )
+        if (fullscreenActive && video != null) MaterialTheme.colorScheme.overPicture().let { colors ->
+            FullscreenMusicVideo(
+                video, state, colors.primary,
+                onAudio = { fullscreenVideo = false; showVideo = false },
+                onExit = { fullscreenVideo = false },
+                onVideoQualityChange = onVideoQualityChange,
+                onTogglePlay = onTogglePlay, onPrevious = onPrevious, onNext = onNext, onSeek = onSeek,
+                onAccent = colors.onPrimary,
+            )
+        }
         val immersive by rememberUpdatedState(onImmersiveLyrics)
         val takesScreen = showLyrics || fullscreenActive
         LaunchedEffect(takesScreen) { immersive(takesScreen) }
@@ -1048,9 +1054,11 @@ private fun HeaderButton(icon: androidx.compose.ui.graphics.vector.ImageVector, 
 private fun canvasColors(): ColorScheme {
     val colors = MaterialTheme.colorScheme
     if (colors.onBackground.luminance() > 0.5f) return colors
-    val style = LocalUiPrefs.current.themeStyle
-    return if (style == ThemeStyle.AURORA) playerColorScheme(readableAccent(colors.primary, darkBackground = true), dark = true)
-    else styleColorScheme(style, dark = true, seed = colors.primary.takeIf { style == ThemeStyle.GLASS })
+    return when (val style = LocalUiPrefs.current.themeStyle) {
+        ThemeStyle.AURORA -> playerColorScheme(colors.cover, dark = true)
+        ThemeStyle.GLASS -> glassPlayerColorScheme(colors.cover, dark = true)
+        else -> styleColorScheme(style, dark = true)
+    }
 }
 
 // the canvas's own colour fills the player and a blurred copy glows out from behind the card
