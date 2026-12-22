@@ -44,11 +44,16 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.aurora.music.R
 import com.aurora.music.data.PlaylistSongsEditor
@@ -118,20 +123,28 @@ internal fun SelectionBar(controller: SelectionController, modifier: Modifier = 
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             BoxWithConstraints(Modifier.widthIn(max = 900.dp).fillMaxWidth()
                 .auroraPanel(paperSquare(RoundedCornerShape(26.dp)), emphasized = true).padding(horizontal = 6.dp, vertical = 4.dp)) {
-                val labelled = maxWidth >= 760.dp
                 val add = SelectionAction(Icons.AutoMirrored.Filled.PlaylistAdd, R.string.track_playlists_add, controller::addToPlaylist)
                 val remove = SelectionAction(Icons.Filled.PlaylistRemove, R.string.selection_remove, controller::remove).takeIf { controller.removable }
                 val queue = listOf(SelectionAction(Icons.Filled.QueuePlayNext, R.string.text_play_next_40d33c, controller::playNext),
                     SelectionAction(Icons.AutoMirrored.Filled.QueueMusic, R.string.text_add_to_queue_69b498, controller::addToQueue))
+                val everyAction = listOf(add) + queue + listOfNotNull(remove)
+                val measurer = rememberTextMeasurer()
+                val density = LocalDensity.current
+                fun wide(text: String, style: TextStyle): Dp = with(density) { measurer.measure(text, style, maxLines = 1).size.width.toDp() }
+                val counted = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                val label = MaterialTheme.typography.labelLarge
+                val (labelled, spelled) = barFit(maxWidth, wide(appString(R.string.selection_count, maxOf(selecting.picks.size, 100)), counted),
+                    everyAction.map { wide(appString(it.label), label) }, icons = if (remove != null) 5 else 4, iconsBesideLabels = 2)
                 Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                     BarIcon(Icons.Filled.Close, appString(R.string.insights_clear_selection), selecting::clear)
-                    Text(appString(R.string.selection_count, selecting.picks.size), Modifier.weight(1f).padding(horizontal = 4.dp)
-                        .semantics { liveRegion = LiveRegionMode.Polite },
-                        style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    val count = appString(R.string.selection_count, selecting.picks.size)
+                    Text(if (spelled) count else "${selecting.picks.size}", Modifier.weight(1f).padding(horizontal = 4.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite; contentDescription = count },
+                        style = counted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     val all = selecting.coversAll
                     BarIcon(if (all) Icons.Filled.Deselect else Icons.Filled.SelectAll,
                         appString(if (all) R.string.insights_clear_selection else R.string.selection_all), selecting::toggleAll)
-                    if (labelled) (listOf(add) + queue + listOfNotNull(remove)).forEach { action ->
+                    if (labelled) everyAction.forEach { action ->
                         TextButton(onClick = action.run, modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)) {
                             Icon(action.icon, null, Modifier.size(20.dp))
                             Spacer(Modifier.width(8.dp))
@@ -151,6 +164,13 @@ internal fun SelectionBar(controller: SelectionController, modifier: Modifier = 
             }
         }
     }
+}
+
+/** What the bar has room for beside the number of picked songs: its labels, and if not those at least that number in words. */
+internal fun barFit(room: Dp, count: Dp, labels: List<Dp>, icons: Int, iconsBesideLabels: Int): Pair<Boolean, Boolean> {
+    // a button has 12 dp on both sides, its icon and the 8 dp after that
+    val labelled = labels.fold(count + 8.dp + 48.dp * iconsBesideLabels) { sum, label -> sum + label + 52.dp } <= room
+    return labelled to (labelled || count + 8.dp + 48.dp * icons <= room)
 }
 
 /** The dialogs the actions open; they outlive the bar, which goes when the selection ends. */

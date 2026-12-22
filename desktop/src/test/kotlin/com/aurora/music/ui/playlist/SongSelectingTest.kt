@@ -174,6 +174,17 @@ class SongSelectingTest {
         assertEquals(listOf("s2", "s3"), picked())
     }
 
+    @Test fun theBarOnlyShowsLabelsThatFit() {
+        val english = listOf(99.dp, 60.dp, 89.dp, 146.dp)
+        val german = listOf(156.dp, 146.dp, 183.dp, 139.dp)
+        assertEquals(true to true, barFit(888.dp, 87.dp, english, icons = 5, iconsBesideLabels = 3))
+        assertEquals(false to true, barFit(888.dp, 105.dp, german, icons = 5, iconsBesideLabels = 2))
+        assertEquals("nothing to take out", true to true, barFit(888.dp, 105.dp, german.dropLast(1), icons = 4, iconsBesideLabels = 2))
+        // on a phone the icons go first, and the number stands alone where its word would be cut
+        assertEquals(false to true, barFit(400.dp, 105.dp, german, icons = 5, iconsBesideLabels = 3))
+        assertEquals(false to false, barFit(320.dp, 105.dp, german, icons = 5, iconsBesideLabels = 3))
+    }
+
     @Test fun everythingPickedGoesInOnePlaylist() = page { scene ->
         scene.row(0, ctrl)
         scene.row(2, shift)
