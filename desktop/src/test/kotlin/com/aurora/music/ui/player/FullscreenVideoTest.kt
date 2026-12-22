@@ -22,7 +22,7 @@ class FullscreenVideoTest {
             video, PlayerFixtures.playing, androidx.compose.ui.graphics.Color.Magenta,
             onAudio = { events += "audio" },
             onExit = { events += "exit" },
-            onVideoQualityChange = { events += "quality" },
+            onVideoQualityChange = { events += "quality $it" },
             onTogglePlay = { events += "play" },
             onPrevious = { events += "previous" },
             onNext = { events += "next" },
@@ -85,5 +85,20 @@ class FullscreenVideoTest {
             }
         }
         assertEquals(listOf("play", "exit"), events)
+    }
+
+    // nothing underneath an open menu hears of the mouse, so nothing else keeps the controls there
+    @Test fun theQualityMenuWaitsForAChoice() {
+        val events = mutableListOf<String>()
+        missingVideo().use { video ->
+            scene(events, video).use { scene ->
+                scene.click(1180f, 38f)
+                scene.frames(34, realMillis = 120)
+                scene.shot("-quality")
+                scene.click(1200f, 282f)
+                scene.frames(4, realMillis = 120)
+            }
+        }
+        assertEquals(listOf("quality 1080"), events)
     }
 }

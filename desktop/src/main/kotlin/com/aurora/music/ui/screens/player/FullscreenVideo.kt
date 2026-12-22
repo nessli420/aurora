@@ -88,9 +88,10 @@ internal fun FullscreenMusicVideo(
     var controlsVisible by remember { mutableStateOf(true) }
     var interaction by remember { mutableIntStateOf(0) }
     var seeking by remember { mutableStateOf(false) }
+    var choosing by remember { mutableStateOf(false) }
     val wake = { controlsVisible = true; interaction++ }
-    LaunchedEffect(controlsVisible, seeking, interaction) {
-        if (!controlsVisible || seeking) return@LaunchedEffect
+    LaunchedEffect(controlsVisible, seeking, choosing, interaction) {
+        if (!controlsVisible || seeking || choosing) return@LaunchedEffect
         delay(3_000)
         controlsVisible = false
     }
@@ -117,7 +118,7 @@ internal fun FullscreenMusicVideo(
                     Text(state.current.artist, color = Color.White.copy(alpha = .72f),
                         style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                VideoQualityControl(state.videoQualityHeight, { wake(); onVideoQualityChange(it) }, Modifier.padding(end = 8.dp))
+                VideoQualityControl(state.videoQualityHeight, { wake(); onVideoQualityChange(it) }, Modifier.padding(end = 8.dp)) { choosing = it }
                 OverlayButton(Icons.Filled.FullscreenExit, appString(R.string.video_fullscreen_exit)) { onExit() }
             }
         }

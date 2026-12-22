@@ -1205,8 +1205,9 @@ fun VideoSurface(player: com.aurora.music.desktop.video.VideoPlayer, modifier: M
 }
 
 @Composable
-internal fun VideoQualityControl(qualityHeight: Int?, onQualityChange: (Int?) -> Unit, modifier: Modifier = Modifier) {
+internal fun VideoQualityControl(qualityHeight: Int?, onQualityChange: (Int?) -> Unit, modifier: Modifier = Modifier, onExpandedChange: (Boolean) -> Unit = {}) {
     var expanded by remember { mutableStateOf(false) }
+    LaunchedEffect(expanded) { onExpandedChange(expanded) }
     Box(modifier) {
         com.aurora.music.ui.theme.FilledTonalButton(onClick = { expanded = true }, modifier = Modifier.height(36.dp).pointerHoverIcon(PointerIcon.Hand),
             contentPadding = PaddingValues(horizontal = 12.dp),
