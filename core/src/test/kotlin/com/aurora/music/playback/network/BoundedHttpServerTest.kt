@@ -176,7 +176,8 @@ class BoundedHttpServerTest {
         try { test(file) } finally { file.delete() }
     }
 
-    private fun connect(port: Int) = Socket(loopback, port).apply { soTimeout = 10_000 }
+    // less than the five seconds after which the server drops a silent client anyway
+    private fun connect(port: Int) = Socket(loopback, port).apply { soTimeout = 3_000 }
 
     // a refused connection ends or is reset, depending on what had been sent
     private fun ends(input: InputStream): Boolean =
