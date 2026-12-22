@@ -62,7 +62,12 @@ class LibrarySourceTabsDeviceTest {
             assertTrue(all.performAction(AccessibilityNodeInfo.ACTION_CLICK))
             automation.waitForIdle(250, 5_000)
             instrumentation.runOnMainSync { assertEquals(listOf(ALL_LIBRARY_VIEW), selections) }
-            assertTrue(tab(allLabel).isSelected)
+            // the screen reader's view of the page follows a little later
+            val deadline = SystemClock.uptimeMillis() + 5_000
+            while (!tab(allLabel).isSelected) {
+                assertTrue("The tab is not marked as selected", SystemClock.uptimeMillis() < deadline)
+                SystemClock.sleep(50)
+            }
         } finally {
             instrumentation.runOnMainSync { activity.finish() }
         }

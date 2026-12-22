@@ -117,7 +117,9 @@ class LibraryListDeviceTest {
         instrumentation.runOnMainSync { state.value = state.value.copy(sort = LibrarySort.RECENT) }
         await("the newest album") { shows(activity, "Album 69") }
         instrumentation.runOnMainSync {
-            val grid = nodes(activity).first { SemanticsActions.ScrollToIndex in it.config && it.config.getOrNull(SemanticsProperties.CollectionInfo)?.columnCount != 1 }
+            // the row of filters scrolls sideways
+            val grid = nodes(activity).first { SemanticsActions.ScrollToIndex in it.config && SemanticsProperties.VerticalScrollAxisRange in it.config &&
+                it.config.getOrNull(SemanticsProperties.CollectionInfo)?.columnCount != 1 }
             grid.config[SemanticsActions.ScrollToIndex].action!!.invoke(50)
         }
         await("an old album") { shows(activity, "Album 19") }

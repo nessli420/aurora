@@ -90,10 +90,11 @@ class LibraryPlacesDeviceTest {
 
     private fun shown(label: String) = all().firstOrNull { it.text?.toString() == label || it.contentDescription?.toString() == label }
 
-    private fun click(label: String) {
-        var button = requireNotNull(shown(label)) { "Could not find '$label' on screen" }
-        while (!button.isClickable) button = requireNotNull(button.parent)
-        assertTrue(button.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+    // the list may still be moving
+    private fun click(label: String) = await("'$label' to press") {
+        var button = shown(label)
+        while (button != null && !button.isClickable) button = button.parent
+        button?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
     }
 
     private fun scrollDown() {
