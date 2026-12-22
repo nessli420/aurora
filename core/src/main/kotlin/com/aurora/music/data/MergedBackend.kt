@@ -178,7 +178,7 @@ class MergedBackend(
     override suspend fun songsPage(offset: Int, count: Int): List<Song> =
         matcher.dedupSongs(wrapAll(router.fanOut(router::libraryTimeout, "songs") { it.songsPage(offset, count) }) { s, i -> s.wrap(i) }).sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
     override suspend fun starredSongs(): List<Song> =
-        matcher.dedupSongs(wrapAll(router.fanOut(router::libraryTimeout, "likes") { it.starredSongs() }) { s, i -> s.wrap(i) })
+        matcher.mergeLikedSongs(wrapAll(router.fanOut(router::libraryTimeout, "likes") { it.starredSongs() }) { s, i -> s.wrap(i) })
     /** The liked songs that have arrived after [limitMs], or else the first that do, so a slow source holds back only its own. */
     suspend fun starredSongs(limitMs: Long): List<Song> {
         val landed = MutableStateFlow(emptyMap<Int, List<Song>>())
@@ -193,10 +193,10 @@ class MergedBackend(
             }
             withTimeoutOrNull(limitMs) { landed.first { it.size == sources.size } }
             val songs = landed.first { it.size == sources.size || it.values.any(List<Song>::isNotEmpty) }
-            return matcher.dedupSongs(wrapAll(sources.indices.map { songs[it].orEmpty() }) { s, i -> s.wrap(i) })
+            return matcher.mergeLikedSongs(wrapAll(sources.indices.map { songs[it].orEmpty() }) { s, i -> s.wrap(i) })
         } finally { asking.cancel() }
     }
-    // the count matches the deduped liked list; a single-source view asks its source directly
+    // the count matches the merged liked list; a single-source view asks its source directly
     override suspend fun starredCount(): Int = sources.singleOrNull()?.starredCount() ?: starredSongs().size
     override suspend fun starredIds(): Set<String> {
         val answers = askEach("likedIds") { it.starredIds() }

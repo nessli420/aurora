@@ -10,6 +10,7 @@ import com.aurora.music.data.SourceCopy
 import com.aurora.music.data.accountKey
 import com.aurora.music.data.attempt
 import com.aurora.music.data.findTwin
+import com.aurora.music.data.providerNamespace
 import com.aurora.music.data.sourceLabels
 import com.aurora.music.data.merged.SourceRouter.Companion.DOWN_MS
 import com.aurora.music.data.merged.SourceRouter.Companion.SEP
@@ -28,6 +29,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.CancellationException
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.abs
 
 internal class MergeMatcher(
     private val router: SourceRouter,
@@ -129,6 +131,52 @@ internal class MergeMatcher(
                 clusters.map { c -> c.maxByOrNull { qualityScore(it) } ?: c.first() }
             }
 
+    // one like, of all the accounts that have this very song. [index] is where the first of them has it
+    private class Like(val index: Int, val song: Song, val accounts: Set<String>) { val seconds get() = song.durationSec }
+
+    // two likes of one account are two songs, however alike they are. another account's copy joins one of them, and each account
+    // gives it at most one; the best copy is shown, where the first of them was liked
+    fun mergeLikedSongs(all: List<Song>): List<Song> {
+        // a song that was downloaded before the accounts were merged, and again since then, is still one
+        val likes = all.groupBy { account(it) + SEP + original(it) }.values.map { files -> files.maxBy(::qualityScore) }
+        if (likes.distinctBy(::account).size < 2) return likes
+        val shown = arrayOfNulls<Song>(likes.size)
+        for (group in likes.withIndex().groupBy { (_, song) -> TrackMatch.key(song.artist, song.title) }.values) {
+            // accounts of one service can like the same song, which then stays together
+            val songs = group.groupBy { (_, song) -> original(song) to song.durationSec }.values
+                .map { same -> Like(same.first().index, same.maxBy { qualityScore(it.value) }.value, same.mapTo(LinkedHashSet()) { account(it.value) }) }
+                .sortedWith(compareBy<Like> { it.seconds }.thenByDescending { it.accounts.size })
+            val left = LinkedHashMap<String, ArrayDeque<Like>>()
+            songs.forEach { like -> like.accounts.forEach { left.getOrPut(it, ::ArrayDeque).add(like) } }
+            while (left.isNotEmpty()) {
+                val shortest = left.values.minOf { it.first().seconds }
+                fun near(like: Like) = like.seconds - shortest <= TrackMatch.DURATION_TOLERANCE_SEC
+                val open = left.entries.filter { near(it.value.first()) }.sortedBy { it.value.first().seconds }
+                val copies = ArrayList<Like>()
+                val taken = HashSet<String>()
+                for ((account, own) in open) {
+                    if (account in taken) continue
+                    val like = own.firstOrNull { it.accounts.none(taken::contains) }?.takeIf(::near) ?: continue
+                    fun apart(other: Like) = abs(other.seconds - like.seconds)
+                    // when another account has songs to spare, a copy waits for the one closest to it in length
+                    if (open.any { (_, others) -> others.size > own.size && apart(others[1]) < apart(others.first()) }) continue
+                    copies += like
+                    taken += like.accounts
+                }
+                shown[copies.minOf { it.index }] = copies.sortedBy { it.seconds }.maxBy { qualityScore(it.song) }.song
+                copies.forEach { like -> like.accounts.forEach { left.getValue(it).remove(like) } }
+                left.values.removeIf { it.isEmpty() }
+            }
+        }
+        return shown.filterNotNull()
+    }
+
+    private fun original(song: Song) = song.id.substringAfter(SEP)
+
+    // a download from before the accounts were merged lacks the account in its id
+    private fun account(song: Song): String =
+        if (SEP in song.id) song.id.substringBefore(SEP) else song.playbackSource?.providerId?.let(::providerNamespace).orEmpty()
+
     private fun qualityScore(s: Song): Long {
         var score = 0L
         if (s.suffix.lowercase() in LOSSLESS) score += 2_000_000
@@ -160,7 +208,7 @@ internal class MergeMatcher(
             random = dedupAlbums(random),
             playlists = playlists,
             artists = dedupArtists(artists),
-            starred = dedupSongs(starred),
+            starred = mergeLikedSongs(starred),
             // one shelf from each source in turn, so no catalogue buries the others
             sections = (0 until (perSource.maxOfOrNull { it.size } ?: 0)).flatMap { row -> perSource.mapNotNull { it.getOrNull(row) } },
         )

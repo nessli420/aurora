@@ -9,6 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -125,6 +126,106 @@ class MergedLikedSongsTest {
         val songs = merged.starredSongs()
         assertEquals(4, songs.size)
         assertEquals(songs.size, merged.starredCount())
+    }
+
+    @Test fun aSoundCloudViewKeepsDistinctLikedUploadsInTheSourcesOrder() = runBlocking {
+        val likes = listOf(song("11", "Days", "Band", 199), song("22", "Tonight", "Band", 240), song("33", "Days", "Band", 199))
+        val cloud = Source(Session("https://soundcloud.invalid", "listener", "", "fixture", ServerType.SOUNDCLOUD), likes, emptySet())
+        val merged = MergedBackend(listOf(source("empty", emptyList()), cloud), cloud.session)
+        val tab = merged.libraryView("soundcloud")
+        assertEquals(3, tab.starredCount())
+        val expected = likes.map { "${mergeNamespace(cloud.session)}$MERGE_NAMESPACE_SEP${it.id}" }
+        assertEquals(expected, merged.detail("liked", "soundcloud")!!.tracks.map { it.id })
+        assertEquals(expected, merged.collectionTracks("liked", "soundcloud").map { it.id })
+        assertEquals(3, merged.starredCount())
+    }
+
+    @Test fun allLikesMatchesOnlyOneUploadPerSourceAndKeepsTheBestCopy() = runBlocking {
+        val original = song("11", "Days", "Band", 198)
+        val laterUpload = original.copy(id = "22", durationSec = 201)
+        val cloud = Source(Session("https://soundcloud.invalid", "listener", "", "fixture", ServerType.SOUNDCLOUD),
+            listOf(original, laterUpload), emptySet())
+        val server = source("server", listOf(original.copy(id = "copy", durationSec = 198, suffix = "flac")))
+        val third = source("third", listOf(original.copy(id = "1", durationSec = 198), original.copy(id = "2", durationSec = 202)))
+        val merged = MergedBackend(listOf(cloud, server, third), cloud.session)
+        val expected = listOf("${mergeNamespace(server.session)}${MERGE_NAMESPACE_SEP}copy", "${mergeNamespace(cloud.session)}${MERGE_NAMESPACE_SEP}22")
+        assertEquals(expected, merged.starredSongs().map { it.id })
+        assertEquals(expected.size, merged.starredCount())
+    }
+
+    @Test fun allLikesKeepsTheFirstPositionOfEachMatchedRecording() = runBlocking {
+        val a1 = song("a1", "Days", "Band", 200)
+        val x = song("x", "Tonight", "Band", 240)
+        val a2 = a1.copy(id = "a2", durationSec = 203)
+        val first = source("first", listOf(a1, x, a2))
+        val second = source("second", listOf(a1.copy(id = "lossless", suffix = "flac")))
+        val merged = MergedBackend(listOf(first, second), first.session)
+
+        assertEquals(listOf("lossless", "x", "a2"), merged.starredSongs().map { stripMergeNamespace(it.id) })
+    }
+
+    @Test fun likesWithinATimeLimitKeepBothUploadsOfOneAccount() = runBlocking {
+        val cloud = source("cloud", listOf(song("11", "Days", "Band", 199), song("33", "Days", "Band", 199)))
+        val other = source("other", listOf(song("22", "Tonight", "Band", 240)))
+        assertEquals(listOf(idIn(cloud, "11"), idIn(cloud, "33"), idIn(other, "22")), likesWithin(5_000, cloud, other))
+    }
+
+    @Test fun theHomeShelfShowsTheLikesTheLikedSongsList() = runBlocking {
+        val cloud = source("cloud", listOf(song("11", "Days", "Band", 199), song("22", "Tonight", "Band", 240), song("33", "Days", "Band", 199)))
+        val server = source("server", listOf(song("copy", "Tonight", "Band", 241).copy(suffix = "flac")))
+        val merged = MergedBackend(listOf(cloud, server), cloud.session)
+        val expected = listOf(idIn(cloud, "11"), idIn(server, "copy"), idIn(cloud, "33"))
+        assertEquals(expected, merged.home().starred.map { it.id })
+        assertEquals(expected, merged.homeUpdates("library").last().starred.map { it.id })
+        assertEquals(expected, merged.starredSongs().map { it.id })
+    }
+
+    @Test fun aCopyJoinsTheUploadClosestToItInLength() = runBlocking {
+        // the later an account comes, the better its copies are
+        suspend fun shown(vararg accounts: List<Pair<String, Int>>): List<String> {
+            val sources = accounts.mapIndexed { i, likes -> source("account$i", likes.map { (id, seconds) -> song(id, "Days", "Band", seconds).copy(bitrateKbps = i) }) }
+            return MergedBackend(sources, sources.first().session).starredSongs().map { stripMergeNamespace(it.id) }
+        }
+        assertEquals("the short upload stays beside the copy of the long one", listOf("short", "copy"),
+            shown(listOf("short" to 198, "long" to 201), listOf("copy" to 201)))
+        assertEquals(listOf("short too", "copy"), shown(listOf("short" to 198), listOf("short too" to 198, "long" to 201), listOf("copy" to 201)))
+        assertEquals("with as many on both accounts each has its copy", listOf("copy a", "copy b"),
+            shown(listOf("a" to 200, "b" to 201), listOf("copy a" to 201, "copy b" to 202)))
+        assertEquals("a copy as long as one of them doesn't wait for the other", listOf("copy", "long"),
+            shown(listOf("short" to 198), listOf("middle" to 202, "long" to 205), listOf("copy" to 202)))
+    }
+
+    @Test fun anUploadThatTwoAccountsLikeIsListedOnce() = runBlocking {
+        // two accounts of one service, and the higher its number the better an upload is
+        suspend fun shown(vararg accounts: List<Int>): List<Int> {
+            val sources = accounts.mapIndexed { i, likes ->
+                Source(Session("https://soundcloud.invalid", "listener$i", "", "fixture", ServerType.SOUNDCLOUD, "$i"),
+                    likes.map { song("$it", "Days", "Band", 199).copy(bitrateKbps = it) }, emptySet())
+            }
+            return MergedBackend(sources, sources.first().session).starredSongs().map { stripMergeNamespace(it.id).toInt() }
+        }
+        assertEquals(listOf(456, 123), shown(listOf(456), listOf(123, 456)))
+        assertEquals(listOf(456, 123), shown(listOf(456), listOf(456, 123)))
+        assertEquals("both like both, one after the other", listOf(1, 2), shown(listOf(1, 2), listOf(2, 1)))
+        assertEquals("the one in the middle shares a song with each of the others", listOf(1, 2), shown(listOf(1), listOf(1, 2), listOf(2)))
+    }
+
+    @Test fun aBetterCopyThatTwoAccountsLikeDoesNotHideTheOthers() = runBlocking {
+        val single = song("single", "Days", "Band", 201)
+        val compilation = single.copy(id = "compilation", durationSec = 199)
+        val album = single.copy(id = "album", durationSec = 200, suffix = "flac")
+        val users = listOf(listOf(album, compilation), listOf(album, single)).mapIndexed { i, likes ->
+            Source(Session("https://server.invalid", "user$i", "salt", "token", ServerType.SUBSONIC, "$i"), likes, emptySet())
+        }
+        assertEquals(listOf("album", "compilation"), MergedBackend(users, users.first().session).starredSongs().map { stripMergeNamespace(it.id) })
+    }
+
+    @Test fun aSongAnAccountListsTwiceShowsItsBetterFileInTheFirstPlace() = runBlocking {
+        val days = song("1", "Days", "Band", 199)
+        val server = source("server", listOf(days, song("2", "Tonight", "Band", 240), days.copy(suffix = "flac")))
+        val merged = MergedBackend(listOf(server, source("other", emptyList())), server.session)
+        assertEquals(listOf("1" to "flac", "2" to ""), merged.starredSongs().map { stripMergeNamespace(it.id) to it.suffix })
+        assertEquals(2, merged.starredCount())
     }
 
     @Test fun matchingKeepsOtherScriptsAndFoldsLatinAccents() {
