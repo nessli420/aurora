@@ -122,12 +122,34 @@ class AuroraShellTest {
         localScene("language").use { scene ->
             scene.awaitRoute(Routes.HOME)
             scene.navigate(Routes.SETTINGS)
+            scene.click(appString(R.string.language_title))
             val english = scene.shot("settings-en")
+            assertTrue(scene.shows(appString(R.string.language_description)))
             try {
                 AppStrings.setLocale("ru")
                 val russian = scene.shot("settings-ru")
                 assertEquals(Routes.SETTINGS, scene.route)
                 assertFalse(english.region(280, 0, 640, 500).contentEquals(russian.region(280, 0, 640, 500)))
+                assertTrue("the language page closed beside the list", scene.shows(appString(R.string.language_description)))
+            } finally {
+                AppStrings.setLocale("")
+            }
+        }
+    }
+
+    @Test fun languageChangeAfterSigningInKeepsThePagesOpen() {
+        ShellScene("language-after-sign-in").use { scene ->
+            scene.awaitRoute(Routes.SIGN_IN)
+            runBlocking { scene.container.applySession(scene.container.authenticator.local()) }
+            scene.awaitRoute(Routes.HOME)
+            scene.navigate(Routes.LIBRARY)
+            scene.navigate(Routes.SETTINGS)
+            try {
+                AppStrings.setLocale("ru")
+                scene.settle()
+                assertEquals(Routes.SETTINGS, scene.route)
+                scene.press(Shortcut.BACK)
+                assertEquals(Routes.LIBRARY, scene.route)
             } finally {
                 AppStrings.setLocale("")
             }

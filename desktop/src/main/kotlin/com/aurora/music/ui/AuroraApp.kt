@@ -92,6 +92,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -250,6 +251,12 @@ internal fun likesResumeDue(pulledAt: Long?, now: Long, sessionReady: Boolean?, 
     sessionReady == true && !offline && pulledAt?.let { now - it < LIKES_RESUME_INTERVAL_NS } != true
 
 private val LocalShownEntry = androidx.compose.runtime.compositionLocalOf<androidx.compose.runtime.State<String?>?> { null }
+
+// the page beside the settings list. it lives as long as the settings are open, also through a new language
+private class SettingsPane : ViewModel() {
+    var route by mutableStateOf(Routes.SETTINGS_PLAYBACK)
+    var touched by mutableStateOf(false)
+}
 
 // the host keeps the page it is leaving for a few frames, so only the current entry draws and the old page never shows through the next
 private fun androidx.navigation.NavGraphBuilder.composable(
@@ -621,7 +628,10 @@ private fun Shell(
         }
         return
     }
-    val startDestination = rememberSaveable { if (sessionReady == true) Routes.HOME else Routes.SIGN_IN }
+    // a new language builds the shell again around the open pages, and another start page would throw them away
+    val startDestination = rememberSaveable {
+        runCatching { navController.graph.startDestinationRoute }.getOrNull() ?: if (sessionReady == true) Routes.HOME else Routes.SIGN_IN
+    }
 
     LaunchedEffect(sessionReady) {
         if (sessionReady == true && navController.currentDestination?.route == Routes.SIGN_IN) {
@@ -1664,8 +1674,9 @@ private fun Shell(
                                     }
                                     roots
                                 }
-                                var paneRoute by rememberSaveable { mutableStateOf(Routes.SETTINGS_PLAYBACK) }
-                                var paneTouched by rememberSaveable { mutableStateOf(false) }
+                                val pane = viewModel { SettingsPane() }
+                                var paneRoute by pane::route
+                                var paneTouched by pane::touched
                                 val openFullPage: (String) -> Unit = remember(navController) { { route -> navController.navigate(route) } }
                                 BoxWithConstraints(Modifier.fillMaxSize()) {
                                     val twoPane = maxWidth >= 840.dp
