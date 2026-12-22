@@ -1,6 +1,7 @@
 package com.aurora.music.data
 
 import com.aurora.music.data.remote.ServerLinks
+import com.aurora.music.model.Song
 import com.google.gson.reflect.TypeToken
 import java.io.File
 import java.util.UUID
@@ -24,6 +25,8 @@ const val ORIGIN_MIX = "mix"
 private data class LocalState(
     val playlists: List<LocalPlaylist>? = emptyList(),
     val likedIds: List<String>? = emptyList(),
+    // what the on-device ids above stand for
+    val files: Map<String, LocalFile>? = null,
 )
 
 class LocalStore(filesDir: File, persist: (File, ByteArray) -> Unit = ::persistBackupFileAtomically) {
@@ -32,6 +35,9 @@ class LocalStore(filesDir: File, persist: (File, ByteArray) -> Unit = ::persistB
     private val gson = ServerLinks.gson
     private val lock = Any()
     private var revision = 0L
+    // the list of on-device songs the ids were last looked up in, and whether more ids came since
+    @Volatile private var followed: List<Song>? = null
+    @Volatile private var unfollowed = true
 
     class BackupRollback internal constructor(internal val previous: String, internal val revision: Long)
 
@@ -44,10 +50,56 @@ class LocalStore(filesDir: File, persist: (File, ByteArray) -> Unit = ::persistB
 
     private fun persist() {
         revision++
+        unfollowed = true
         writer.changed()
     }
 
     fun flushNow(): Boolean = writer.flushNow()
+
+    // songs that other sources lent to a playlist carry their account in the id
+    private fun LocalState.deviceIds(): Set<String> = (likedIds.orEmpty().asSequence() + playlists.orEmpty().asSequence().flatMap { it.trackIds.orEmpty() })
+        .filterTo(LinkedHashSet()) { MERGE_NAMESPACE_SEP !in it }
+
+    val holdsDeviceSongs: Boolean get() = state.deviceIds().isNotEmpty()
+
+    fun follows(library: LocalCatalog): Boolean = library.songs.let { it.isEmpty() || it === followed && !unfollowed }
+
+    /**
+     * Likes and playlists stay with their files when those get other ids: after the phone rebuilt its media index, in a
+     * folder that moved, or when a backup lands on another device.
+     */
+    fun follow(library: LocalCatalog) {
+        if (follows(library)) return
+        val songs = library.songs
+        while (true) {
+            val before = state
+            val next = before.following(songs, songs === followed)
+            // worked out without the lock, so a tap on a heart never waits for a big library
+            synchronized(lock) {
+                if (state === before) {
+                    followed = songs
+                    unfollowed = false
+                    // not a change of the listener's, so a restore that fails can still be taken back
+                    if (next != before) { state = next; writer.changed() }
+                    return
+                }
+            }
+        }
+    }
+
+    private fun LocalState.following(songs: List<Song>, known: Boolean): LocalState {
+        val used = deviceIds()
+        val saved = files.orEmpty().filterKeys { it in used }
+        val moved = if (known) emptyMap() else LocalFiles.moved(saved, songs)
+        fun now(id: String) = moved[id] ?: id
+        val ids = used.mapTo(HashSet(), ::now)
+        val here = songs.filter { it.id in ids }.associateBy { it.id }
+        val current = LinkedHashMap<String, LocalFile>()
+        for (id in used) (here[now(id)]?.let(LocalFiles::of) ?: saved[id])?.let { current[now(id)] = it }
+        val next = copy(files = current.ifEmpty { null })
+        return if (moved.isEmpty()) next else next.copy(likedIds = likedIds?.map(::now)?.distinct(),
+            playlists = playlists?.map { it.copy(trackIds = it.trackIds?.map(::now)?.distinct()) })
+    }
 
     fun playlists(): List<LocalPlaylist> = state.playlists.orEmpty()
     fun playlist(id: String): LocalPlaylist? = state.playlists.orEmpty().firstOrNull { it.id == id }
@@ -157,6 +209,8 @@ class LocalStore(filesDir: File, persist: (File, ByteArray) -> Unit = ::persistB
 
     private fun replace(next: LocalState) {
         writer.replace(json(next))
+        followed = null
+        unfollowed = true
         state = next
         revision++
     }

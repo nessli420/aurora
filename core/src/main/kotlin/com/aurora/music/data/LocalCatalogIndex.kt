@@ -33,6 +33,8 @@ object LocalCatalogIndex {
         return plain.replace('\\', '/').lowercase(java.util.Locale.ROOT).split('/').filter { it.isNotBlank() && it != "." && it != ".." }
     }
 
+    fun sharedTail(a: String, b: String): Int = sharedTail(segments(a), segments(b))
+
     private fun sharedTail(a: List<String>, b: List<String>): Int {
         var n = 0
         while (n < a.size && n < b.size && a[a.size - 1 - n] == b[b.size - 1 - n]) n++

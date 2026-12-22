@@ -59,6 +59,15 @@ class BackupManager(
 
     private suspend fun snapshot(version: Int, nowMs: Long, includeSignIns: Boolean): AuroraBackup {
         val device = deviceSongs()
+        // likes and playlists of files on this device are saved with what those files are
+        if (device != null && localStore.holdsDeviceSongs) try {
+            device.ensureLoaded()
+            localStore.follow(device)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            AppLog.w("Backup", "On-device songs are saved without their files: ${failure.javaClass.simpleName}")
+        }
         val stores = parts().mapNotNull { store ->
             val json = store.exportBackup(device)?.let(ServerLinks::withoutLogins) ?: return@mapNotNull null
             // one that couldn't be read back would make the whole backup useless

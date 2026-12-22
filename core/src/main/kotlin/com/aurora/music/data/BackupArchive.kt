@@ -361,6 +361,9 @@ object BackupArchive {
         fun JsonObject.text(vararg keys: String) = keys.all { key -> given(key)?.let { it.isJsonPrimitive && it.asJsonPrimitive.isString } != false }
         fun JsonObject.texts(key: String) = given(key)?.let { list -> list.isJsonArray && list.asJsonArray.all { it.isJsonPrimitive && it.asJsonPrimitive.isString } } != false
         require(o.texts("likedIds")) { "Invalid local library." }
+        o.given("files")?.let { files ->
+            require(files.isJsonObject && files.asJsonObject.entrySet().all { (_, file) -> file.isJsonObject && file.asJsonObject.text("path", "title", "artist") }) { "Invalid local library." }
+        }
         o.given("playlists")?.let { list ->
             require(list.isJsonArray && list.asJsonArray.size() <= 10_000) { "Invalid local library." }
             val identifiers = mutableSetOf<String>()

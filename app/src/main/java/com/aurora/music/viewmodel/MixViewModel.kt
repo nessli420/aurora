@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.media3.common.util.UnstableApi
 import com.aurora.music.AuroraApplication
 import com.aurora.music.data.accountKey
+import com.aurora.music.data.songNow
 import com.aurora.music.mix.*
 import com.aurora.music.model.Song
 import com.aurora.music.playback.PlaybackActions
@@ -300,7 +301,7 @@ class MixViewModel(app: Application) : AndroidViewModel(app) {
             val gate = Semaphore(LOOKUPS)
             val songs = coroutineScope {
                 project.clips.map { it.song }.distinctBy { it.id }.map { song ->
-                    async { gate.withPermit { song.id to (container.repository.songFor(song.id) ?: song) } }
+                    async { gate.withPermit { song.id to container.repository.songNow(song, container.localLibrary) } }
                 }.awaitAll().toMap()
             }
             val clips = project.clips.map { c ->

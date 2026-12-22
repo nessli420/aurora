@@ -8,6 +8,8 @@ import com.aurora.music.model.Playlist
 import com.aurora.music.model.Song
 import com.aurora.music.util.TrackMatch
 import com.aurora.music.util.accentArgbFor
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlin.random.Random
 
 private const val RADIO_SIZE = 40
@@ -18,6 +20,12 @@ class LocalBackend(
     private val store: LocalStore,
     override val session: Session,
 ) : MediaBackend {
+
+    // a rescan can have given the files other ids since
+    private suspend fun saved(): LocalStore {
+        if (!store.follows(library)) withContext(Dispatchers.Default) { store.follow(library) }
+        return store
+    }
 
     private fun LocalPlaylist.entries(): List<Song> {
         val others = foreign.orEmpty().associateBy { it.id }
@@ -45,7 +53,7 @@ class LocalBackend(
         return HomeData(
             newReleases = albums.take(20),                                   // locallibrary already sorts by date added
             mostPlayed = albums.sortedByDescending { it.songCount }.take(20),
-            playlists = store.playlists().map { it.toPlaylist() },
+            playlists = saved().playlists().map { it.toPlaylist() },
             artists = library.artists.take(40),
             starred = starredSongs().take(40),
         )
@@ -53,7 +61,7 @@ class LocalBackend(
 
     override suspend fun allAlbums(): List<Album> { library.ensureLoaded(); return library.albums }
     override suspend fun allArtists(): List<Artist> { library.ensureLoaded(); return library.artists }
-    override suspend fun allPlaylists(): List<Playlist> = store.playlists().map { it.toPlaylist() }
+    override suspend fun allPlaylists(): List<Playlist> = saved().playlists().map { it.toPlaylist() }
     override suspend fun allSongs(): List<Song> { library.ensureLoaded(); return library.songs }
 
     override suspend fun songsPage(offset: Int, count: Int): List<Song> {
@@ -63,18 +71,18 @@ class LocalBackend(
 
     override suspend fun starredSongs(): List<Song> {
         library.ensureLoaded()
-        val liked = store.likedIds()
+        val liked = saved().likedIds()
         return library.songs.filter { it.id in liked }
     }
 
     override suspend fun starredCount(): Int = starredSongs().size
 
-    override suspend fun starredIds(): Set<String> = store.likedIds()
+    override suspend fun starredIds(): Set<String> = saved().likedIds()
 
     override suspend fun songFor(id: String): Song? { library.ensureLoaded(); return library.song(id) }
 
     override suspend fun likedSongIds(ids: List<String>): Set<String> {
-        val liked = store.likedIds()
+        val liked = saved().likedIds()
         return ids.filterTo(HashSet()) { it in liked }
     }
 
@@ -87,7 +95,7 @@ class LocalBackend(
                 withEveryWord(q)).distinctBy { it.id }.take(60),
             albums = library.albums.filter { it.title.contains(q, true) || it.artist.contains(q, true) }.take(30),
             artists = library.artists.filter { it.name.contains(q, true) }.take(30),
-            playlists = store.playlists().map { it.toPlaylist() }.filter { it.title.contains(q, true) }.take(20),
+            playlists = saved().playlists().map { it.toPlaylist() }.filter { it.title.contains(q, true) }.take(20),
         )
     }
 
@@ -200,7 +208,7 @@ class LocalBackend(
                 )
             }
             "playlist" -> {
-                val pl = store.playlist(id) ?: return null
+                val pl = saved().playlist(id) ?: return null
                 val tracks = pl.entries().filter { MERGE_NAMESPACE_SEP !in it.id || it.streamUrl.startsWith("aurora-yt://") || it.streamUrl.startsWith("aurora-sc://") }
                 DetailData(
                     info = DetailInfo(pl.title ?: "", "${tracks.size} song${if (tracks.size == 1) "" else "s"}", tracks.firstOrNull { it.artworkUrl.isNotBlank() }?.artworkUrl ?: "", accentArgbFor(id), false, tracks.size, "Playlist",
@@ -241,7 +249,7 @@ class LocalBackend(
         val id = store.createPlaylist(name.trim())
         return id.takeIf { addSongsToPlaylist(it, songs) }
     }
-    override suspend fun playlistEntries(id: String): List<Song>? = store.playlist(id)?.entries()
+    override suspend fun playlistEntries(id: String): List<Song>? = saved().playlist(id)?.entries()
     override suspend fun removeFromPlaylist(playlistId: String, trackIds: List<String>): Boolean { store.removeTracks(playlistId, trackIds); return true }
 
     // folder tree rooted at the deepest common directory

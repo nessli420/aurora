@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import com.aurora.music.desktop.DesktopContainer
 import androidx.lifecycle.viewModelScope
 import com.aurora.music.data.accountKey
+import com.aurora.music.data.songNow
 import com.aurora.music.mix.*
 import com.aurora.music.model.Song
 import kotlinx.coroutines.*
@@ -291,7 +292,7 @@ class MixViewModel(private val container: DesktopContainer) : ViewModel() {
             val gate = Semaphore(LOOKUPS)
             val songs = coroutineScope {
                 project.clips.map { it.song }.distinctBy { it.id }.map { song ->
-                    async { gate.withPermit { song.id to (container.repository.songFor(song.id) ?: song) } }
+                    async { gate.withPermit { song.id to container.repository.songNow(song, container.folderLibrary) } }
                 }.awaitAll().toMap()
             }
             val clips = project.clips.map { c ->

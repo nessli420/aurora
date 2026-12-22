@@ -144,4 +144,13 @@ class BackupStoresTest {
         assertEquals(setOf("server"), new.choices.hiddenIn("playlist", "${LOCAL_PLAYLIST_PREFIX}1"))
         assertEquals(setOf("13"), new.choices.hiddenIn("playlist", "p1"))
     }
+
+    @Test fun aBackupSaysWhichFilesWereLiked() = runBlocking {
+        val here = Install("here", listOf(song("12", "A", path = "/Music/A.flac")))
+        here.local.setLiked("12", true)
+        val new = Install("new", listOf(song("12", "B", path = "/Music/B.flac"), song("40", "A", path = "/Sdcard/A.flac")))
+        new.restore(here.export()).getOrThrow()
+        new.local.follow(object : LocalCatalog by NoDeviceFiles { override val songs = new.device })
+        assertEquals(setOf("40"), new.local.likedIds())
+    }
 }

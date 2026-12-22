@@ -185,6 +185,7 @@ class PlaylistImportTest {
         val catalog = Proxy.newProxyInstance(LocalCatalog::class.java.classLoader, arrayOf(LocalCatalog::class.java)) { _, method, args ->
             when (method.name) {
                 "song" -> null
+                "getSongs" -> emptyList<Song>()
                 "ensureLoaded" -> Unit
                 else -> error("Unexpected ${method.name}")
             }
