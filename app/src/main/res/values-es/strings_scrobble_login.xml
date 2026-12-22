@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scrobble_login_refused">"%1$s ya no acepta este inicio de sesión. Vuelve a conectar y se enviarán las escuchas pendientes."</string>
+</resources>

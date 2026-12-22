@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scrobble_login_refused">"\u2067لم يعد %1$s يقبل تسجيل الدخول هذا. أعد الربط وستُرسَل مرات الاستماع المنتظرة.\u2069"</string>
+</resources>

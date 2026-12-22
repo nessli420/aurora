@@ -4,12 +4,17 @@ import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
-// what a scrobble service said to a submit: retry only when the failure was the network or a busy server
-enum class SubmitResult { SENT, RETRY, REJECTED }
+// what a scrobble service said to a submit: retry only when the failure was the network or a busy server,
+// rejected is about the listen and unauthorized about the login
+enum class SubmitResult { SENT, RETRY, REJECTED, UNAUTHORIZED }
 
 data class PendingScrobble(val artist: String, val title: String, val album: String?, val startedAtSec: Long)
 
@@ -26,6 +31,10 @@ class ScrobbleQueue(
     private val gson = Gson()
     private val items = ArrayDeque<PendingScrobble>()
     private val running = AtomicBoolean(false)
+    private val login = AtomicInteger()
+    private val _loginRefused = MutableStateFlow(false)
+    // the service takes nothing from this login any more, so everything waits for a new one
+    val loginRefused: StateFlow<Boolean> = _loginRefused.asStateFlow()
 
     init {
         runCatching {
@@ -51,20 +60,28 @@ class ScrobbleQueue(
 
     fun clear() = synchronized(items) { items.clear(); save() }
 
+    // the account signed in, so what was refused before may work now
+    fun loginChanged() {
+        synchronized(items) { login.incrementAndGet(); _loginRefused.value = false }
+        flush()
+    }
+
     // starts a drain when none runs, safe to call whenever the account or the connection might have changed
     fun flush() {
         if (!running.compareAndSet(false, true)) return
         scope.launch {
-            try { drain() } finally { running.set(false) }
+            val refused = try { drain() } finally { running.set(false) }
             // a listen added while the last check ran would otherwise wait for the next one
-            if (ready() && size > 0) flush()
+            if (refused != login.get() && ready() && size > 0) flush()
         }
     }
 
-    private suspend fun drain() {
+    // returns the login that was refused, null when nothing is left to send
+    private suspend fun drain(): Int? {
         var failures = 0
         while (ready()) {
-            val next = synchronized(items) { items.firstOrNull() } ?: return
+            val current = login.get()
+            val next = synchronized(items) { items.firstOrNull() } ?: return null
             // last.fm and listenbrainz refuse listens this old
             val result = if (nowSec() - next.startedAtSec > MAX_AGE_SEC) SubmitResult.REJECTED else send(next)
             when (result) {
@@ -72,12 +89,20 @@ class ScrobbleQueue(
                     delay(retryDelaysMs[minOf(failures, retryDelaysMs.lastIndex)])
                     failures++
                 }
+                SubmitResult.UNAUTHORIZED -> synchronized(items) {
+                    if (current == login.get()) { _loginRefused.value = true; return current }
+                }
                 else -> {
                     failures = 0
-                    synchronized(items) { if (items.firstOrNull() == next) items.removeFirst(); save() }
+                    synchronized(items) {
+                        if (result == SubmitResult.SENT) _loginRefused.value = false
+                        if (items.firstOrNull() == next) items.removeFirst()
+                        save()
+                    }
                 }
             }
         }
+        return null
     }
 
     // callers hold the items monitor

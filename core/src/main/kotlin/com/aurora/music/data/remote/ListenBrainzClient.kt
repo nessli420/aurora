@@ -55,6 +55,7 @@ class ListenBrainzClient(http: OkHttpClient? = null) {
         when {
             r.isSuccessful -> SubmitResult.SENT
             r.code() == 429 || r.code() >= 500 -> SubmitResult.RETRY
+            r.code() == 401 -> SubmitResult.UNAUTHORIZED
             else -> SubmitResult.REJECTED
         }
     } catch (e: java.io.IOException) {

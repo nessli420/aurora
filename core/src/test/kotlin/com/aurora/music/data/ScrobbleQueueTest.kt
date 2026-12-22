@@ -1,5 +1,6 @@
 package com.aurora.music.data
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -13,6 +14,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 class ScrobbleQueueTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -63,6 +65,56 @@ class ScrobbleQueueTest {
         q.add(listen("bad")); q.add(listen("good"))
         eventually { q.size == 0 }
         assertEquals(listOf("good"), sent.toList())
+    }
+
+    @Test fun keepsEveryListenWhileTheLoginIsRefusedAndSendsThemAfterANewOne() {
+        val login = AtomicReference("old")
+        val attempts = CopyOnWriteArrayList<String>()
+        val sent = CopyOnWriteArrayList<String>()
+        val file = java.io.File(tmp.root, "scrobbles.json")
+        val connected = AtomicBoolean(false)
+        val q = queue(file, ready = { connected.get() }) {
+            attempts += it.title
+            if (login.get() == "old") SubmitResult.UNAUTHORIZED else { sent += it.title; SubmitResult.SENT }
+        }
+        listOf("a", "b", "c").forEach { q.add(listen(it)) }
+        connected.set(true)
+        q.flush()
+        eventually { q.loginRefused.value }
+        Thread.sleep(150)
+        assertEquals(listOf("a"), attempts.toList())
+        assertEquals(3, q.size)
+        assertEquals(3, queue(file, ready = { false }) { SubmitResult.SENT }.size)
+
+        // the next listen asks once more, in case the service has changed its mind
+        q.add(listen("d"))
+        eventually { attempts.size == 2 }
+        Thread.sleep(150)
+        assertEquals(listOf("a", "a"), attempts.toList())
+        assertEquals(4, q.size)
+
+        login.set("new")
+        q.loginChanged()
+        eventually { q.size == 0 }
+        assertEquals(listOf("a", "b", "c", "d"), sent.toList())
+        assertFalse(q.loginRefused.value)
+    }
+
+    @Test fun aLoginThatComesWhileTheOldOneIsRefusedIsTriedAtOnce() {
+        val asked = CompletableDeferred<Unit>()
+        val answer = CompletableDeferred<SubmitResult>()
+        val attempts = CopyOnWriteArrayList<String>()
+        val q = queue {
+            attempts += it.title
+            if (attempts.size == 1) { asked.complete(Unit); answer.await() } else SubmitResult.SENT
+        }
+        q.add(listen("a"))
+        eventually { asked.isCompleted }
+        q.loginChanged()
+        answer.complete(SubmitResult.UNAUTHORIZED)
+        eventually { q.size == 0 }
+        assertEquals(listOf("a", "a"), attempts.toList())
+        assertFalse(q.loginRefused.value)
     }
 
     @Test fun dropsListensOlderThanTwoWeeksWithoutSendingThem() {

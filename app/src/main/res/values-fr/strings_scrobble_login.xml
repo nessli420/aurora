@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scrobble_login_refused">"%1$s n'accepte plus cette connexion. Reconnectez-vous et vos écoutes en attente seront envoyées."</string>
+</resources>

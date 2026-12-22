@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scrobble_login_refused">"%1$s não aceita mais este login. Conecte novamente e as reproduções pendentes serão enviadas."</string>
+</resources>

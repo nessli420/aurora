@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scrobble_login_refused">"%1$s akzeptiert diese Anmeldung nicht mehr. Verbinde dich erneut, dann werden die wartenden Wiedergaben gesendet."</string>
+</resources>

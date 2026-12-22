@@ -4,6 +4,7 @@ import com.aurora.music.data.remote.LastfmClient
 import com.aurora.music.data.remote.LastfmException
 import com.aurora.music.model.Song
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.io.File
@@ -32,13 +33,15 @@ class LastfmScrobbler(
         if (c == null || sk == null) SubmitResult.RETRY
         else c.scrobble(sk, item.artist, item.title, item.album, item.startedAtSec)
     }
+    val loginRefused: StateFlow<Boolean> get() = pending.loginRefused
 
     init {
         scope.launch {
             store.lastfm.collect { acct ->
+                val before = sessionKey
                 sessionKey = acct.sessionKey.ifBlank { null }
                 enabled = acct.enabled
-                pending.flush()
+                if (sessionKey != before) pending.loginChanged() else pending.flush()
             }
         }
         scope.launch {
@@ -69,7 +72,11 @@ class LastfmScrobbler(
             if ((e as? LastfmException)?.code in EXPIRED_TOKEN) store.setLastfmPendingToken(null)
             return Result.failure(e)
         }
+        // connecting again sends what waited, but never to somebody else's profile
+        val before = store.lastfm.first().username
+        if (before.isNotBlank() && !before.equals(session.name, ignoreCase = true)) pending.clear()
         store.saveLastfm(session.key, session.name, c.userInfo(session.name)?.imageUrl ?: "")
+        if (session.key == sessionKey) pending.loginChanged()
         return Result.success(Unit)
     }
 

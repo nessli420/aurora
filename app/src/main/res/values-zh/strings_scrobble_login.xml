@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scrobble_login_refused">"%1$s 不再接受此登录。重新连接后，等待中的聆听记录就会发送。"</string>
+</resources>

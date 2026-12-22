@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scrobble_login_refused">"%1$s tidak lagi menerima login ini. Sambungkan lagi dan riwayat dengar yang menunggu akan dikirim."</string>
+</resources>

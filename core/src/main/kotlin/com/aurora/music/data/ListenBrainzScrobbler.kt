@@ -3,6 +3,7 @@ package com.aurora.music.data
 import com.aurora.music.data.remote.ListenBrainzClient
 import com.aurora.music.model.Song
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.io.File
@@ -22,13 +23,15 @@ class ListenBrainzScrobbler(
         if (t == null) SubmitResult.RETRY
         else client.listen(t, item.artist, item.title, item.album, item.startedAtSec)
     }
+    val loginRefused: StateFlow<Boolean> get() = pending.loginRefused
 
     init {
         scope.launch {
             store.listenBrainz.collect { acct ->
+                val before = token
                 token = acct.token.ifBlank { null }
                 enabled = acct.enabled
-                pending.flush()
+                if (token != before) pending.loginChanged() else pending.flush()
             }
         }
     }
@@ -39,7 +42,11 @@ class ListenBrainzScrobbler(
         val t = rawToken.trim()
         if (t.isBlank()) return false
         val username = client.validate(t) ?: return false
+        // connecting again sends what waited, but never to somebody else's profile
+        val before = store.listenBrainz.first().username
+        if (before.isNotBlank() && !before.equals(username, ignoreCase = true)) pending.clear()
         store.saveListenBrainz(t, username)
+        if (t == token) pending.loginChanged()
         return true
     }
 

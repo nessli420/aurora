@@ -115,8 +115,8 @@ class LastfmClient(private val apiKey: String, private val secret: String, priva
             val error = runCatching { gson.fromJson(r.body?.string(), ErrorResp::class.java)?.error }.getOrNull()
             when {
                 r.code == 429 || r.code >= 500 -> SubmitResult.RETRY
-                // service offline, temporarily unavailable, rate limited
                 error in RETRYABLE_ERRORS -> SubmitResult.RETRY
+                error in LOGIN_ERRORS -> SubmitResult.UNAUTHORIZED
                 error != null || !r.isSuccessful -> SubmitResult.REJECTED
                 else -> SubmitResult.SENT
             }
@@ -142,7 +142,10 @@ class LastfmClient(private val apiKey: String, private val secret: String, priva
     private data class Img(@SerializedName("#text") val text: String? = null, val size: String? = null)
 
     companion object {
-        private val RETRYABLE_ERRORS = setOf(11, 16, 29)
+        // operation failed, service offline, temporarily unavailable, rate limited
+        private val RETRYABLE_ERRORS = setOf(8, 11, 16, 29)
+        // no permission, invalid session, invalid api key, wrong secret, token not authorized, suspended api key
+        private val LOGIN_ERRORS = setOf(4, 9, 10, 13, 14, 26)
         private const val BASE = "https://ws.audioscrobbler.com/2.0/"
         // where the api key and shared secret the connect screen asks for are made
         const val API_ACCOUNT_URL = "https://www.last.fm/api/account/create"

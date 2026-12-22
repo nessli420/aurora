@@ -60,14 +60,16 @@ fun IntegrationsSettingsScreen(
     val scope = rememberCoroutineScope()
     val lastfm by store.lastfm.collectAsStateWithLifecycle(initialValue = LastfmAccount())
     val listenBrainz by store.listenBrainz.collectAsStateWithLifecycle(initialValue = ListenBrainzAccount())
+    val lastfmRefused by LocalDesktopContainer.current.lastfm.loginRefused.collectAsStateWithLifecycle()
+    val listenBrainzRefused by LocalDesktopContainer.current.listenBrainz.loginRefused.collectAsStateWithLifecycle()
 
     SettingsPage(appString(R.string.text_integrations_a7881c), contentPadding, onBack) {
         item { SettingsSectionTitle(appString(R.string.text_listening_sharing_ecf6a1)) }
         item {
             SettingsGroup {
-                IntegrationRow(Icons.Filled.Headset, "Last.fm", appString(R.string.text_scrobble_your_listening_history_e444aa), connectionLabel(lastfm.sessionKey, lastfm.enabled, lastfm.username), onOpenLastfm)
+                IntegrationRow(Icons.Filled.Headset, "Last.fm", appString(R.string.text_scrobble_your_listening_history_e444aa), connectionLabel(if (lastfmRefused) "" else lastfm.sessionKey, lastfm.enabled, lastfm.username), onOpenLastfm)
                 SettingsRowDivider()
-                IntegrationRow(Icons.Filled.Album, "ListenBrainz", appString(R.string.text_send_listens_to_your_open_music_profile_5a7b48), connectionLabel(listenBrainz.token, listenBrainz.enabled, listenBrainz.username), onOpenListenBrainz)
+                IntegrationRow(Icons.Filled.Album, "ListenBrainz", appString(R.string.text_send_listens_to_your_open_music_profile_5a7b48), connectionLabel(if (listenBrainzRefused) "" else listenBrainz.token, listenBrainz.enabled, listenBrainz.username), onOpenListenBrainz)
                 SettingsRowDivider()
                 IntegrationRow(Icons.Filled.Forum, "Discord", appString(R.string.text_share_your_current_track_and_artwork_11d20a), discordLabel(discord, discordUser), onOpenDiscord)
             }
@@ -284,11 +286,14 @@ private fun LastfmAccountControls(
 ) {
     val uriHandler = LocalUriHandler.current
     val container = LocalDesktopContainer.current
+    val refused by container.lastfm.loginRefused.collectAsStateWithLifecycle()
     if (acct.sessionKey.isNotBlank()) {
-        SettingsSwitchRow(Icons.Filled.Headset, appString(R.string.text_scrobbling_772be3), appString(R.string.text_connected_as_fc3300, (acct.username)), acct.enabled) { scope.launch { container.settingsStore.setLastfmEnabled(it) } }
+        SettingsSwitchRow(Icons.Filled.Headset, appString(R.string.text_scrobbling_772be3), accountSummary(refused, "Last.fm", acct.username), acct.enabled) { scope.launch { container.settingsStore.setLastfmEnabled(it) } }
         SettingsRowDivider()
         SettingsNavRow(Icons.Filled.LinkOff, appString(R.string.text_disconnect_last_fm_e2c81c), appString(R.string.text_replacement_rules_will_be_kept_6ce6ce), value = appString(R.string.text_remove_e96390)) { scope.launch { container.lastfm.disconnect() } }
-        return
+        // connecting again keeps the listens that wait, disconnecting drops them
+        if (!refused) return
+        SettingsRowDivider()
     }
     val keys by container.settingsStore.lastfmKeys.collectAsStateWithLifecycle(initialValue = "" to "")
     val pendingToken by container.settingsStore.lastfmPendingToken.collectAsStateWithLifecycle(initialValue = "")
@@ -330,6 +335,9 @@ private fun LastfmAccountControls(
     }
 }
 
+private fun accountSummary(refused: Boolean, service: String, username: String): String =
+    if (refused) appString(R.string.scrobble_login_refused, service) else appString(R.string.text_connected_as_fc3300, username)
+
 private fun lastfmError(e: Throwable): String = when (val code = (e as? LastfmException)?.code) {
     null -> appString(R.string.text_couldn_t_reach_last_fm_check_your_keys_and_connection_e65155)
     13 -> appString(R.string.text_last_fm_rejected_the_shared_secret_copy_it_again_from_your_api_ac_1061e1)
@@ -347,14 +355,17 @@ fun ListenBrainzIntegrationScreen(contentPadding: PaddingValues, onBack: () -> U
     var token by remember { mutableStateOf("") }
     var status by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    val refused by container.listenBrainz.loginRefused.collectAsStateWithLifecycle()
     SettingsPage("ListenBrainz", contentPadding, onBack) {
         item {
             SettingsGroup {
                 if (acct.token.isNotBlank()) {
-                    SettingsSwitchRow(Icons.Filled.Album, appString(R.string.text_scrobbling_772be3), appString(R.string.text_connected_as_fc3300, (acct.username)), acct.enabled) { scope.launch { container.settingsStore.setListenBrainzEnabled(it) } }
+                    SettingsSwitchRow(Icons.Filled.Album, appString(R.string.text_scrobbling_772be3), accountSummary(refused, "ListenBrainz", acct.username), acct.enabled) { scope.launch { container.settingsStore.setListenBrainzEnabled(it) } }
                     SettingsRowDivider()
                     SettingsNavRow(Icons.Filled.LinkOff, appString(R.string.text_disconnect_listenbrainz_2a6c2c), value = appString(R.string.text_remove_e96390)) { scope.launch { container.listenBrainz.disconnect() } }
-                } else {
+                    if (refused) SettingsRowDivider()
+                }
+                if (acct.token.isBlank() || refused) {
                     OutlinedTextField(token, { token = it; status = null }, label = { Text(appString(R.string.text_user_token_a21883)) }, supportingText = { Text(status ?: appString(R.string.text_copy_this_from_your_listenbrainz_profile_458b1a)) }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = fieldModifier())
                     SettingsNavRow(Icons.Filled.Link, appString(R.string.text_connect_listenbrainz_fd826c), value = if (busy) "…" else appString(R.string.text_connect_b65463)) {
                         if (busy || token.isBlank()) return@SettingsNavRow

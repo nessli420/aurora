@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scrobble_login_refused">"%1$sはこのログインを受け付けなくなりました。もう一度接続すると、待機中の再生履歴が送信されます。"</string>
+</resources>
