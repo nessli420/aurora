@@ -220,6 +220,19 @@ class DesktopPlayerCatchUpTest {
         assertEquals(40_000L, savedPlace())
     }
 
+    @Test fun closingBeforeAHalfHeardBookIsThereKeepsItsPlace() {
+        container.resumePoints.recordSpoken(book[0].spokenPart!!, 40_000)
+        open(saved = emptyList())
+        on { player.playAll(listOf(song("a"), book[0]), 0) }
+        on { engine.at(9_000) }
+        settle()
+        waiting = mutableListOf()
+        on { engine.seekTo(1, 0) }
+        settle()
+        on { player.close() }
+        assertEquals(40_000L, savedPlace())
+    }
+
     @Test fun aQueueStartedByHandOrBroughtBackByUndoAsksNothing() {
         open(saved = emptyList())
         on { player.playAll(book, 0) }

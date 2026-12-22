@@ -1480,7 +1480,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         val last = engine.state.value
         persistQueue(last)
         deps.queueStore.flushNow()
-        deps.resumePoints?.let { if (catchUp?.asking != true) saveResume(it); it.flushNow() }
+        deps.resumePoints?.let { if (resumeKnown) saveResume(it); it.flushNow() }
         reporting.close(last, uptime())
         history.finish()
         details.finish()
