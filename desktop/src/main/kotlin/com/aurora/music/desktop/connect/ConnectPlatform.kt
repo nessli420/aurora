@@ -20,10 +20,14 @@ import okhttp3.tls.HeldCertificate
 import java.net.Inet4Address
 import java.net.InetAddress
 import java.net.NetworkInterface
+import java.util.Timer
 import java.util.concurrent.TimeUnit
 import javax.jmdns.JmDNS
 import javax.jmdns.ServiceInfo
+import javax.jmdns.impl.DNSCache
+import javax.jmdns.impl.JmDNSImpl
 import javax.net.ssl.SSLContext
+import kotlin.concurrent.timer
 
 private const val SERVICE_TYPE = "_aurora-music._tcp.local."
 private const val IDENTITY = "a0c0ffee-0000-4000-8000-000000000001"
@@ -95,7 +99,8 @@ private fun lanAddresses(): List<InetAddress> = runCatching {
 }.getOrDefault(emptyList())
 
 internal class MdnsAdvertiser : EndpointAdvertiser {
-    private var instances = emptyList<JmDNS>()
+    @Volatile private var instances = emptyList<JmDNS>()
+    private var cleaner: Timer? = null
 
     @Synchronized override fun start(name: String, id: String, port: Int, connect: Boolean) {
         stop()
@@ -105,12 +110,27 @@ internal class MdnsAdvertiser : EndpointAdvertiser {
                 JmDNS.create(address).also { it.registerService(ServiceInfo.create(SERVICE_TYPE, "${name.take(40)} ${id.take(6)}", port, 0, 0, properties)) }
             }.getOrNull()
         }
+        cleaner = timer("aurora-mdns-cleaner", daemon = true, period = 1_000) {
+            instances.forEach { dns -> runCatching { (dns as JmDNSImpl).let { dropFlood(it.cache, it.serviceTypes) } } }
+        }
     }
 
     @Synchronized override fun stop() {
+        cleaner?.cancel()
+        cleaner = null
         // close sends the goodbyes itself; unregistering first waits out a second two-second round
         instances.forEach { runCatching { it.close() } }
         instances = emptyList()
+    }
+}
+
+// jmdns keeps every record anybody sends for as long as the sender likes, enough to fill the memory within a minute;
+// announcing this device needs none of them
+internal fun dropFlood(cache: DNSCache, types: MutableMap<String, JmDNSImpl.ServiceTypeEntry>) {
+    if (cache.values.sumOf { it.size } > 2_000) cache.clear()
+    if (types.values.sumOf { it.size + 1 } > 200) {
+        types.clear()
+        types[SERVICE_TYPE] = JmDNSImpl.ServiceTypeEntry(SERVICE_TYPE)
     }
 }
 
