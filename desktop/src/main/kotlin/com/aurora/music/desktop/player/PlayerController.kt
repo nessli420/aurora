@@ -12,6 +12,7 @@ import com.aurora.music.desktop.platform.DesktopSettings
 import com.aurora.music.localization.appString
 import com.aurora.music.model.Song
 import com.aurora.music.viewmodel.SongQueue
+import com.aurora.music.viewmodel.Starts
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -103,8 +104,8 @@ interface PlayerController {
     // windows will not replace a file that is open, so a file being rewritten is let go of for the duration
     suspend fun <T> releasingFile(path: String, block: suspend () -> T): T = block()
 
-    // rises with everything the listener starts, not with the next song or autoplay
-    val starts: Long get() = 0
+    // what the listener starts, not the next song or autoplay
+    val starts: Starts get() = Starts()
 
     fun playAll(songs: List<Song>, startIndex: Int = 0, collection: PlaybackCollectionIdentity? = null)
     fun play(song: Song)

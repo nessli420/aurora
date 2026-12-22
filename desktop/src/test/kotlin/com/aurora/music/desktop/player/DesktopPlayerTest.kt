@@ -6,6 +6,9 @@ import com.aurora.music.data.PlaybackSourceIdentity
 import com.aurora.music.data.QueueStore
 import com.aurora.music.data.SavedQueue
 import com.aurora.music.data.SavedTrack
+import com.aurora.music.data.SonicEngine
+import com.aurora.music.data.SonicFeatures
+import com.aurora.music.data.SonicStore
 import com.aurora.music.data.remote.ListenBrainzClient
 import com.aurora.music.data.toSavedTrack
 import com.aurora.music.desktop.DesktopContainer
@@ -21,6 +24,7 @@ import com.aurora.music.desktop.audio.Tracks
 import com.aurora.music.desktop.audio.TransitionReason
 import com.aurora.music.desktop.platform.DesktopPaths
 import com.aurora.music.desktop.platform.DesktopSettings
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -46,6 +50,7 @@ import java.nio.file.Files
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 import com.aurora.music.desktop.audio.RepeatMode as EngineRepeat
+import com.aurora.music.mix.MixAnalyzer
 
 class DesktopPlayerTest {
     private val root: File = Files.createTempDirectory("aurora-player").toFile()
@@ -393,10 +398,10 @@ class DesktopPlayerTest {
         val player = player()
         val songs = List(4) { song("s$it") }
         fun counts(what: () -> Unit): Boolean {
-            val before = on { player.starts }
+            val before = on { player.starts.next() }
             on(what)
             settle()
-            return on { player.starts } != before
+            return !on { player.starts.isLast(before) }
         }
         assertTrue(counts { player.playAll(songs) })
         assertTrue(counts { player.playCollection("playlist", "p", songs, 1, songs.size) })
@@ -406,6 +411,28 @@ class DesktopPlayerTest {
         assertFalse(counts { player.next() })
         assertFalse(counts { player.togglePlay() })
         assertFalse(counts { player.addToQueue(song("more")) })
+    }
+
+    @Test fun aRadioThatStillLooksForSongsGivesWayToWhatIsStartedMeanwhile() {
+        val library = List(3) { song("r$it").copy(streamUrl = "https://example.invalid/$it") }
+        val store = SonicStore(root).apply { selectAccount("a") }
+        library.forEachIndexed { i, song -> store.put(song.id, FloatArray(SonicFeatures.DIMS) { d -> ((i + 2) * (d + 3) % 7).toFloat() }, "a") }
+        var read = CompletableDeferred<Unit>()
+        val sonic = SonicEngine(store, { read.await(); library }, { "a" }, MixAnalyzer(root, { error("everything is analysed") }))
+        val player = player(deps = deps().copy(sonic = sonic))
+        for (radio in listOf<(com.aurora.music.model.Song, (String) -> Unit) -> Unit>(player::startSonicRadio, player::startAutoDj)) {
+            read = CompletableDeferred()
+            val said = CopyOnWriteArrayList<String>()
+            on { radio(library[0]) { said += "first: $it" } }
+            on { player.play(song("picked")) }
+            // it doesn't hold up another one either
+            on { radio(library[1]) { said += "second: $it" } }
+            read.complete(Unit)
+            waitFor { player.state.value.current.id == "r1" }
+            settle()
+            assertEquals("$said", 1, said.size)
+            assertTrue("$said", said.single().startsWith("second"))
+        }
     }
 
     @Test fun playAllTurnsShuffleOffWithoutReorderingTheNewQueue() {

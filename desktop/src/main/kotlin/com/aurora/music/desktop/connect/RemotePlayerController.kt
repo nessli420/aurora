@@ -15,6 +15,7 @@ import com.aurora.music.playback.network.endpoint.ConnectCommand
 import com.aurora.music.playback.network.endpoint.ConnectSession
 import com.aurora.music.playback.network.endpoint.ConnectStatus
 import com.aurora.music.playback.network.endpoint.ConnectTrack
+import com.aurora.music.viewmodel.Starts
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -110,11 +111,17 @@ internal class RemotePlayerController(
 
     private fun send(command: ConnectCommand) = session.post(command)
 
-    private fun play(songs: List<Song>, start: Int) = session.playCollection(songs, start, shuffle = false)
+    override val starts = Starts()
+
+    private fun play(songs: List<Song>, start: Int) {
+        starts.next()
+        session.playCollection(songs, start, shuffle = false)
+    }
 
     override fun playAll(songs: List<Song>, startIndex: Int, collection: PlaybackCollectionIdentity?) = play(songs, startIndex)
     override fun play(song: Song) = play(listOf(song), 0)
     override fun playCollection(kind: String, id: String, loaded: List<Song>, startIndex: Int?, total: Int, mode: CollectionShuffle) {
+        starts.next()
         session.playCollection(loaded, startIndex, shuffle = mode != CollectionShuffle.OFF)
     }
     override fun shuffleCollection(kind: String, id: String, loaded: List<Song>, total: Int) = play(loaded.shuffled(), 0)
@@ -125,7 +132,10 @@ internal class RemotePlayerController(
     override fun playNext(song: Song): Unit = playNext(listOf(song))
     override fun addToQueue(songs: List<Song>) = send(ConnectCommand.Add(songs.map { ConnectTrack.of(it) }, -1))
     override fun playNext(songs: List<Song>) = send(ConnectCommand.Add(songs.map { ConnectTrack.of(it) }, (session.status.value?.index ?: -1) + 1))
-    override fun jumpTo(index: Int) = send(ConnectCommand.Jump(offset + index))
+    override fun jumpTo(index: Int) {
+        starts.next()
+        send(ConnectCommand.Jump(offset + index))
+    }
     override fun removeFromQueue(index: Int) = send(ConnectCommand.Remove(offset + index))
     override fun clearQueue() { session.status.value?.let { it.removal(it.index - it.offset + 1, it.queue.size).forEach(::send) } }
     override fun moveQueueItem(from: Int, to: Int) = send(ConnectCommand.Move(offset + from, offset + to))

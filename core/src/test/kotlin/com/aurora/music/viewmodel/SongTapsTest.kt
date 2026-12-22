@@ -44,8 +44,8 @@ class SongTapsTest {
 
     @Test fun musicStartedAtOnceWinsOverAPlayStillLoading() = runTest {
         val played = mutableListOf<String>()
-        var starts = 0L
-        fun start(what: String) { starts++; played += what }
+        val starts = Starts()
+        fun start(what: String) { starts.next(); played += what }
         val taps = SongTaps(this, { starts }) { throw it }
         val slow = CompletableDeferred<String>()
         taps.play({ slow.await() }, ::start)
@@ -57,5 +57,21 @@ class SongTapsTest {
         taps.play({ "next" }, ::start)
         advanceUntilIdle()
         assertEquals(listOf("picked", "next"), played)
+    }
+
+    @Test fun whatWasAskedForLastPlaysEvenWhenItIsReadyLast() = runTest {
+        val played = mutableListOf<String>()
+        val starts = Starts()
+        fun start(what: String) { starts.next(); played += what }
+        val taps = SongTaps(this, { starts }) { throw it }
+        val radio = starts.next()
+        val album = CompletableDeferred<String>()
+        taps.play({ album.await() }, ::start)
+        runCurrent()
+        // the radio has its songs first, but the album was asked for after it
+        if (starts.isLast(radio)) start("radio")
+        album.complete("album")
+        advanceUntilIdle()
+        assertEquals(listOf("album"), played)
     }
 }

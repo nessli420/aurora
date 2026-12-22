@@ -213,9 +213,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     private var restoreFill: Job? = null
     private var mediaSearchJob: Job? = null
     private var playbackRequestGeneration = 0L
-    // rises with everything the listener starts, not with the next song or autoplay
-    var starts = 0L
-        private set
+    // what the listener starts, not the next song or autoplay
+    val starts = Starts()
     private val initialQueueReady = CompletableDeferred<Unit>()
     private var queueToken: String? = null
     private val undo = QueueUndo()
@@ -268,7 +267,9 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     @Volatile private var suppressPersist = false
     private var lastKeyInfoId: String? = null
     private var lastKeyInfo: com.aurora.music.data.SonicEngine.TrackKey? = null
-    @Volatile private var loadingRadio = false
+    // a radio that still looks for its songs, unless something else was started meanwhile
+    private var radioStart: Long? = null
+    private val loadingRadio get() = radioStart?.let(starts::isLast) == true
 
     val aiDj get() = container.aiDjMode
 
@@ -1037,7 +1038,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         val kept = if (songs.size > 1) container.repository.visible(songs) else songs
         if (kept.size != songs.size) return playAll(kept, kept.indexOfFirst { it === picked }.coerceAtLeast(0), collection, origin, resumeWholeItem)
         cancelMediaSearch()
-        starts++
+        starts.next()
         if (leaveMixThen { playAll(songs, startIndex, collection, origin, resumeWholeItem) }) return
         val c = controller ?: return
         if (songs.isEmpty()) return
@@ -1080,6 +1081,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
 
     fun playFromSearch(request: MediaSearchRequest) {
         cancelMediaSearch()
+        val mine = starts.next()
         mediaSearchJob = viewModelScope.launch {
             try {
                 withTimeout(15_000) {
@@ -1097,7 +1099,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                         val songs = request.resolve(container.repository::search, container.repository::collectionTracks,
                             container.repository::allPlaylists)
                         ensureActive()
-                        if (container.accountEpoch.value == epoch && container.currentAccountKey() == account && container.sessionReady.value == true) {
+                        if (starts.isLast(mine) && container.accountEpoch.value == epoch && container.currentAccountKey() == account && container.sessionReady.value == true) {
                             if (songs.isEmpty()) throw java.util.NoSuchElementException(request.query)
                             mediaSearchJob = null
                             playAll(songs)
@@ -1123,7 +1125,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
 
     fun playCollection(kind: String, id: String, loaded: List<Song>, startIndex: Int?, total: Int, mode: CollectionShuffle) {
         cancelMediaSearch()
-        starts++
+        starts.next()
         if (leaveMixThen { playCollection(kind, id, loaded, startIndex, total, mode) }) return
         val collection = container.repository.playbackCollectionIdentity(kind, id)
         val origin = QueueOrigin.of(kind, id)
@@ -1280,7 +1282,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     // the songs that are in play at once; the others follow when the library has been read
     fun playSongs(library: SongQueue, picked: Song? = null, shuffle: Boolean = false) {
         cancelMediaSearch()
-        starts++
+        starts.next()
         if (leaveMixThen { playSongs(library, picked, shuffle) }) return
         // another device takes no songs later on
         val rest = library.rest?.takeIf { remoteSession == null }
@@ -1330,39 +1332,36 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     fun startSonicRadio(seed: Song = _state.value.current, onResult: (String) -> Unit = {}) {
         cancelMediaSearch()
         if (seed.id.isEmpty() || loadingRadio) return
-        loadingRadio = true
+        val mine = starts.next()
+        radioStart = mine
         viewModelScope.launch {
             suspend fun serverRadio(): List<Song> = try {
                 container.repository.radio(seed.id).filter { it.id != seed.id }
             } catch (e: kotlinx.coroutines.CancellationException) { throw e }
             catch (_: Exception) { emptyList() }
+            // looking for songs takes a while, and what was started meanwhile stays
+            fun begin(songs: List<Song>, message: String) {
+                if (!starts.isLast(mine)) return
+                playAll(songs, 0)
+                onResult(message)
+            }
             try {
                 val preferServer = container.repository.prefersServerRadio(seed.id)
                 if (preferServer) {
                     val more = serverRadio()
-                    if (more.isNotEmpty()) {
-                        playAll(listOf(seed) + more, 0)
-                        onResult(appString(R.string.text_radio_started_31fe2c))
-                        return@launch
-                    }
+                    if (more.isNotEmpty()) return@launch begin(listOf(seed) + more, appString(R.string.text_radio_started_31fe2c))
                 }
                 val sonic = try { container.sonicEngine.buildRadio(seed) }
                     catch (e: kotlinx.coroutines.CancellationException) { throw e }
                     catch (_: Exception) { emptyList() }
-                if (sonic.size >= 2) {
-                    playAll(sonic, 0)
-                    onResult(appString(R.string.text_sonic_radio_similar_tracks_653156, (sonic.size - 1)))
-                } else {
+                if (sonic.size >= 2) begin(sonic, appString(R.string.text_sonic_radio_similar_tracks_653156, (sonic.size - 1)))
+                else {
                     val more = if (preferServer) emptyList() else serverRadio()
-                    if (more.isNotEmpty()) {
-                        playAll(listOf(seed) + more, 0)
-                        onResult(appString(R.string.text_radio_started_31fe2c))
-                    } else {
-                        onResult(appString(R.string.text_not_enough_analyzed_tracks_run_sonic_analysis_in_settings_007d98))
-                    }
+                    if (more.isNotEmpty()) begin(listOf(seed) + more, appString(R.string.text_radio_started_31fe2c))
+                    else onResult(appString(R.string.text_not_enough_analyzed_tracks_run_sonic_analysis_in_settings_007d98))
                 }
             } finally {
-                loadingRadio = false
+                if (radioStart == mine) radioStart = null
             }
         }
     }
@@ -1370,24 +1369,25 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     fun startAutoDj(seed: Song = _state.value.current, onResult: (String) -> Unit = {}) {
         cancelMediaSearch()
         if (seed.id.isEmpty() || loadingRadio) return
-        loadingRadio = true
+        val mine = starts.next()
+        radioStart = mine
         viewModelScope.launch {
             val set = runCatching { container.sonicEngine.buildAutoDj(seed) }.getOrDefault(emptyList())
+            if (!starts.isLast(mine)) return@launch
+            radioStart = null
             if (set.size >= 2) {
                 playAll(set, 0)
                 onResult(appString(R.string.text_auto_dj_tracks_key_tempo_matched_83c6cc, (set.size)))
-            } else {
-                loadingRadio = false
-                startSonicRadio(seed, onResult)
-                return@launch
-            }
-            loadingRadio = false
+            } else startSonicRadio(seed, onResult)
         }
     }
 
     fun startAiDj(onResult: (String) -> Unit = {}) {
         val queue = container.aiDjQueue ?: return onResult(appString(R.string.ai_dj_nothing))
-        aiDj.start(queue, { playAll(it, 0) }) { ok -> onResult(appString(if (ok) R.string.ai_dj_started else R.string.ai_dj_nothing)) }
+        val mine = starts.next()
+        aiDj.start(queue, { if (starts.isLast(mine)) playAll(it, 0) else aiDj.stop() }) { ok ->
+            if (!ok || aiDj.state.value.active) onResult(appString(if (ok) R.string.ai_dj_started else R.string.ai_dj_nothing))
+        }
     }
 
     fun switchAiDj() { container.aiDjQueue?.let(aiDj::switchUp) }
@@ -1407,7 +1407,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         val kept = container.repository.visible(songs)
         if (kept.size != songs.size) return shufflePlay(kept, collection, origin, picked, smart)
         cancelMediaSearch()
-        starts++
+        starts.next()
         if (leaveMixThen { shufflePlay(songs, collection, origin, picked, smart) }) return
         val c = controller ?: return
         if (songs.isEmpty()) return
@@ -1485,7 +1485,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
 
     fun jumpTo(index: Int) {
         cancelMediaSearch()
-        starts++
+        starts.next()
         val c = controller ?: return
         container.haptic()
         if (index in 0 until c.mediaItemCount) {

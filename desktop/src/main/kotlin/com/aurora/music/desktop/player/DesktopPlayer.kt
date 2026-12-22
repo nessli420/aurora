@@ -44,6 +44,7 @@ import com.aurora.music.localization.appString
 import com.aurora.music.model.Song
 import com.aurora.music.playback.VisualizerController
 import com.aurora.music.viewmodel.SongQueue
+import com.aurora.music.viewmodel.Starts
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -241,7 +242,10 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     // account the live queue belongs to so it persists/restores under the right key
     private var playingAccountKey = ""
     private var openRestoreAttempted = false
-    private var loadingRadio = false
+    override val starts = Starts()
+    // a radio that still looks for its songs, unless something else was started meanwhile
+    private var radioStart: Long? = null
+    private val loadingRadio get() = radioStart?.let(starts::isLast) == true
 
     // sync reads these, and the scope runs it straight away inside init, so they're set up first
     @Volatile private var mergeFeatures = com.aurora.music.data.MergeFeatures()
@@ -981,9 +985,6 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
 
     override fun toggleMute() = setVolume(if (_volume.value > 0f) 0f else unmuteVolume)
 
-    override var starts = 0L
-        private set
-
     override fun playAll(songs: List<Song>, startIndex: Int, collection: PlaybackCollectionIdentity?) = playAll(songs, startIndex, collection, null)
 
     internal fun playFromConnect(songs: List<Song>, startIndex: Int, positionMs: Long = 0, play: Boolean = true) =
@@ -999,7 +1000,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
             return playAll(kept, at.coerceAtLeast(0), collection, origin, offerUndo, resumeWholeItem, if (at < 0) 0 else positionMs, play)
         }
         if (songs.isEmpty()) return
-        starts++
+        starts.next()
         aiDj?.replacedBy(songs)
         if (offerUndo) rememberReplacedQueue() else undo.clear()
         smartShuffle = false
@@ -1070,8 +1071,10 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     }
 
     override fun startAiDj(onResult: (String) -> Unit) {
-        aiDj?.start(djQueue, { playAll(it, 0, null) }) { ok ->
-            onResult(appString(if (ok) R.string.ai_dj_started else R.string.ai_dj_nothing))
+        val dj = aiDj ?: return
+        val mine = starts.next()
+        dj.start(djQueue, { if (starts.isLast(mine)) playAll(it, 0, null) else dj.stop() }) { ok ->
+            if (!ok || dj.state.value.active) onResult(appString(if (ok) R.string.ai_dj_started else R.string.ai_dj_nothing))
         }
     }
 
@@ -1145,48 +1148,47 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     // the server's radio when it knows the song better, otherwise tracks that sound alike from sonic analysis
     override fun startSonicRadio(seed: Song, onResult: (String) -> Unit) {
         if (seed.id.isEmpty() || loadingRadio) return
-        loadingRadio = true
+        val mine = starts.next()
+        radioStart = mine
         scope.launch {
             suspend fun serverRadio(): List<Song> = try { deps.repository.radio(seed.id).filter { it.id != seed.id } }
                 catch (e: CancellationException) { throw e }
                 catch (_: Exception) { emptyList() }
+            // looking for songs takes a while, and what was started meanwhile stays
+            fun begin(songs: List<Song>, message: String) {
+                if (!starts.isLast(mine)) return
+                playAll(songs, 0)
+                onResult(message)
+            }
             try {
                 val preferServer = deps.repository.prefersServerRadio(seed.id)
                 if (preferServer) {
                     val more = serverRadio()
-                    if (more.isNotEmpty()) {
-                        playAll(listOf(seed) + more, 0)
-                        onResult(appString(R.string.text_radio_started_31fe2c))
-                        return@launch
-                    }
+                    if (more.isNotEmpty()) return@launch begin(listOf(seed) + more, appString(R.string.text_radio_started_31fe2c))
                 }
                 val sonic = try { deps.sonic?.buildRadio(seed).orEmpty() }
                     catch (e: CancellationException) { throw e }
                     catch (_: Exception) { emptyList() }
-                if (sonic.size >= 2) {
-                    playAll(sonic, 0)
-                    onResult(appString(R.string.text_sonic_radio_similar_tracks_653156, sonic.size - 1))
-                } else {
+                if (sonic.size >= 2) begin(sonic, appString(R.string.text_sonic_radio_similar_tracks_653156, sonic.size - 1))
+                else {
                     val more = if (preferServer) emptyList() else serverRadio()
-                    if (more.isNotEmpty()) {
-                        playAll(listOf(seed) + more, 0)
-                        onResult(appString(R.string.text_radio_started_31fe2c))
-                    } else {
-                        onResult(appString(R.string.text_not_enough_analyzed_tracks_run_sonic_analysis_in_settings_007d98))
-                    }
+                    if (more.isNotEmpty()) begin(listOf(seed) + more, appString(R.string.text_radio_started_31fe2c))
+                    else onResult(appString(R.string.text_not_enough_analyzed_tracks_run_sonic_analysis_in_settings_007d98))
                 }
             } finally {
-                loadingRadio = false
+                if (radioStart == mine) radioStart = null
             }
         }
     }
 
     override fun startAutoDj(seed: Song, onResult: (String) -> Unit) {
         if (seed.id.isEmpty() || loadingRadio) return
-        loadingRadio = true
+        val mine = starts.next()
+        radioStart = mine
         scope.launch {
             val set = runCatching { deps.sonic?.buildAutoDj(seed).orEmpty() }.getOrDefault(emptyList())
-            loadingRadio = false
+            if (!starts.isLast(mine)) return@launch
+            radioStart = null
             if (set.size >= 2) {
                 playAll(set, 0)
                 onResult(appString(R.string.text_auto_dj_tracks_key_tempo_matched_83c6cc, set.size))
@@ -1200,7 +1202,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         val kept = deps.repository.visible(songs)
         if (kept.size != songs.size) return shufflePlay(kept, collection, origin, picked, smart)
         if (songs.isEmpty()) return
-        starts++
+        starts.next()
         aiDj?.replacedBy(songs)
         rememberReplacedQueue()
         smartShuffle = smart
@@ -1284,7 +1286,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
 
     override fun jumpTo(index: Int) {
         if (index in 0 until queueSize()) {
-            starts++
+            starts.next()
             engine.seekTo(index, 0)
             engine.play()
         }
