@@ -19,13 +19,14 @@ internal class FakeBackend(
     private val exclusive: Set<Pair<Int, OutputEncoding>> = emptySet(),
     private val speed: Double = Double.POSITIVE_INFINITY,
     private val ringFrames: Int = 8_192,
-    private val refuseExclusive: Boolean = false,
+    @Volatile var refuseExclusive: Boolean = false,
 ) : OutputBackend {
     val opened = CopyOnWriteArrayList<FakeOutput>()
     @Volatile var hardware: HardwareVolume? = null
     val awake = CopyOnWriteArrayList<Boolean>()
     val probes = AtomicInteger()
     val listings = AtomicInteger()
+    val refusals = AtomicInteger()
     private val listeners = CopyOnWriteArrayList<(DeviceEvent) -> Unit>()
     private val ids = AtomicLong()
 
@@ -37,7 +38,7 @@ internal class FakeBackend(
         ((sampleRate to encoding) in exclusive).also { probes.incrementAndGet() }
 
     override fun open(deviceId: String?, exclusive: Boolean, sampleRate: Int, encoding: OutputEncoding, bufferMs: Int): AudioOutput {
-        if (exclusive && refuseExclusive) throw WasapiException(WasapiException.DEVICE_IN_USE)
+        if (exclusive && refuseExclusive) throw WasapiException(WasapiException.DEVICE_IN_USE).also { refusals.incrementAndGet() }
         val resolved = deviceId ?: devices.firstOrNull { it.isDefault }?.id
         return FakeOutput(ids.incrementAndGet(), resolved, exclusive, sampleRate, encoding, ringFrames, speed, bufferMs).also { opened += it }
     }

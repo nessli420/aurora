@@ -60,6 +60,7 @@ class DesktopPlaybackEngine(
     config: EngineConfig = EngineConfig(),
     random: Random = Random.Default,
     private val networkUp: () -> Boolean = ::hasNetworkRoute,
+    private val times: OutputTimes = OutputTimes(),
 ) : PlaybackEngine {
     @Volatile override var config: EngineConfig = config
         private set
@@ -117,11 +118,18 @@ class DesktopPlaybackEngine(
     private var exclusive = false
     private var deviceFallback: String? = null
     private var exclusiveBlocked: String? = null
+    // when exclusive mode was refused last, 0 once it worked or another device was chosen
+    private var refusedAt = 0L
     private var lastFallback: String? = null
     private var output: AudioOutput? = null
     private var negotiated: NegotiatedOutput? = null
     private var openedFor: String? = null
     private var openedBufferMs = 0
+    // a song that is ready while its device is not: another program still has it, or the default one was unplugged and
+    // the system has not named the next one yet
+    private var held: Held? = null
+    private var heldSince = 0L
+    private var idleSince = 0L
     private var mixBlock = AudioBlock(AudioStreamFormat(48_000, ChannelLayout.STEREO), BLOCK_FRAMES)
     private var frameBytes = 8
     private var running = false
@@ -188,6 +196,7 @@ class DesktopPlaybackEngine(
             resetFailures()
             error = null
             playWhenReady = play && queue.size > 0
+            if (playWhenReady) allowExclusiveAgain()
             if (queue.size > 0) restart(queue.index, startPositionMs, TransitionReason.QUEUE_CHANGED)
             else emptied()
         }
@@ -219,6 +228,7 @@ class DesktopPlaybackEngine(
     override fun seekTo(index: Int, positionMs: Long) = post {
         if (index !in 0 until queue.size) return@post
         resetFailures()
+        if (playWhenReady) allowExclusiveAgain()
         seekInternal(index, positionMs)
     }
 
@@ -277,6 +287,9 @@ class DesktopPlaybackEngine(
 
     override fun play() = post {
         if (queue.size == 0) return@post
+        val starts = !playWhenReady || phase == EnginePhase.ENDED
+        // a device that was let go of has to be taken again
+        val fresh = starts && (allowExclusiveAgain() || output == null)
         playWhenReady = true
         resetFailures()
         val waited = pausedAt != 0L && System.nanoTime() - pausedAt > STATION_KEEPS_NANOS
@@ -291,6 +304,7 @@ class DesktopPlaybackEngine(
                 track.interrupt.set(true)
                 restartAtHeard()
             }
+            fresh && track != null -> restartAtHeard()
             else -> {
                 load?.askNow()
                 publish()
@@ -385,7 +399,7 @@ class DesktopPlaybackEngine(
         requestedDevice = deviceId
         this.exclusive = exclusive
         deviceFallback = null
-        exclusiveBlocked = null
+        unblockExclusive()
         negotiator.clear()
         closeOutput()
         if (!exclusive) hardwareVolume.release()
@@ -460,6 +474,8 @@ class DesktopPlaybackEngine(
                 refreshStatus(now)
                 advanceTimeline(now)
                 askAgain(now)
+                openAgain(now)
+                letGo(now)
                 val busy = pump()
                 if (playWhenReady) maybePrefetch(now)
                 if (playWhenReady && phase != EnginePhase.IDLE && now - publishedAt >= PUBLISH_NANOS) publish()
@@ -559,7 +575,7 @@ class DesktopPlaybackEngine(
             if (successorOf(expected)?.uid != marker.entry.uid) return restartAtHeard()
             expected = marker.entry
         }
-        val waiting = primary?.pending?.track?.entry ?: pendingReopen?.track?.entry
+        val waiting = primary?.pending?.track?.entry ?: pendingReopen?.track?.entry ?: held?.takeIf { it.reason != null }?.track?.entry
         if (waiting != null && successorOf(expected)?.uid != waiting.uid) return restartAtHeard()
         val slot = prepared ?: return
         val render = primary?.track?.entry ?: return
@@ -592,6 +608,10 @@ class DesktopPlaybackEngine(
             val track = deck.track ?: continue
             if (track.entry.uid == uid && !track.interrupt.get()) return deck.detach()
         }
+        held?.takeIf { it.track.entry.uid == uid }?.let {
+            held = null
+            return it.track
+        }
         val slot = prepared ?: return null
         if (slot.entry.uid != uid) return null
         val track = slot.result?.getOrNull() ?: return null
@@ -607,6 +627,9 @@ class DesktopPlaybackEngine(
         for (deck in decks) deck.release()
         pendingReopen?.track?.close()
         pendingReopen = null
+        held?.track?.close()
+        held = null
+        heldSince = 0
         cancelLoad()
         resetStream()
     }
@@ -746,8 +769,10 @@ class DesktopPlaybackEngine(
         crossfade = null
         fading = null
         if (!ensureOutput(track.rate)) {
-            track.close()
-            return
+            if (heldSince == 0L) return track.close()
+            held = Held(track, reason, System.nanoTime() + OPEN_AGAIN_NANOS)
+            phase = EnginePhase.BUFFERING
+            return publish()
         }
         val format = chainFormatOrNull(track)
         if (format == null) {
@@ -774,7 +799,35 @@ class DesktopPlaybackEngine(
             negotiated = wanted
             return true
         }
-        return openOutput(wanted, deviceId)
+        // no other program is heard on an exclusive device, so it is only taken once there is something to play
+        if (wanted.exclusive && !playWhenReady) {
+            closeOutput()
+            negotiated = wanted
+            return true
+        }
+        return openOutput(wanted, deviceId, sourceRate)
+    }
+
+    private fun openAgain(now: Long) {
+        val song = held ?: return
+        if (playWhenReady && now - song.at < 0) return
+        held = null
+        negotiator.forget(activeDeviceId())
+        begin(song.track, song.reason)
+    }
+
+    private fun letGo(now: Long) {
+        val needed = playWhenReady && phase != EnginePhase.ENDED && phase != EnginePhase.IDLE
+        if (needed || output?.exclusive != true) {
+            idleSince = now
+            return
+        }
+        if (now - idleSince < times.releaseMs * 1_000_000) return
+        val format = negotiated
+        closeOutput()
+        negotiated = format
+        hardwareVolume.lend()
+        publish()
     }
 
     private fun negotiate(deviceId: String?, sourceRate: Int): NegotiatedOutput {
@@ -789,23 +842,36 @@ class DesktopPlaybackEngine(
         return current.exclusive == wanted.exclusive && current.sampleRate == wanted.sampleRate && current.encoding == wanted.encoding
     }
 
-    private fun openOutput(wanted: NegotiatedOutput, deviceId: String?): Boolean {
+    private fun openOutput(wanted: NegotiatedOutput, deviceId: String?, sourceRate: Int): Boolean {
         closeOutput()
         var chosen = wanted
         val bufferMs = config.bufferMs
+        fun open(format: NegotiatedOutput) = backend.open(format.deviceId, format.exclusive, format.sampleRate, format.encoding, bufferMs)
         val opened = try {
-            backend.open(wanted.deviceId, wanted.exclusive, wanted.sampleRate, wanted.encoding, bufferMs)
+            open(wanted)
         } catch (e: Exception) {
-            if (!wanted.exclusive) return failOutput(e)
-            val reason = appString(R.string.text_exclusive_mode_is_unavailable_0de552, e.message)
-            exclusiveBlocked = reason
-            chosen = negotiator.shared(deviceId, reason)
-            try {
-                backend.open(chosen.deviceId, false, chosen.sampleRate, chosen.encoding, bufferMs)
-            } catch (shared: Exception) {
-                return failOutput(shared)
+            if (worthWaiting(e, wanted)) return false
+            if (!wanted.exclusive) return outputMissing(e, wanted)
+            // while another program had the device its formats were only a guess
+            negotiator.forget(deviceId)
+            val other = runCatching { negotiate(deviceId, sourceRate) }.getOrNull()
+                ?.takeIf { it.exclusive && (it.sampleRate != wanted.sampleRate || it.encoding != wanted.encoding) }
+            val second = other?.let { runCatching { open(it) }.getOrNull() }
+            if (other != null && second != null) {
+                chosen = other
+                second
+            } else {
+                val reason = appString(R.string.text_exclusive_mode_is_unavailable_0de552, e.message)
+                exclusiveBlocked = reason
+                refusedAt = System.nanoTime()
+                chosen = negotiator.shared(deviceId, reason)
+                try { open(chosen) } catch (shared: Exception) {
+                    return if (worthWaiting(shared, chosen)) false else outputMissing(shared, chosen)
+                }
             }
         }
+        heldSince = 0
+        if (chosen.exclusive) refusedAt = 0
         chosen.fallbackReason?.takeIf { it != lastFallback }?.let { emit(EngineEvent.OutputFallback(it)) }
         lastFallback = chosen.fallbackReason
         output = opened
@@ -825,6 +891,43 @@ class DesktopPlaybackEngine(
         running = false
         lastStatus = null
         linkHardwareVolume()
+        return true
+    }
+
+    private fun worthWaiting(error: Exception, wanted: NegotiatedOutput): Boolean {
+        val patienceMs = when {
+            // once refused, exclusive mode gets a single try each time
+            wanted.exclusive -> if (refusedAt == 0L) backend.busyMs(error) else 0
+            activeDeviceId() == null -> times.defaultMs
+            else -> 0
+        }
+        val now = System.nanoTime()
+        if (heldSince == 0L) heldSince = now
+        if (playWhenReady && now - heldSince < patienceMs * 1_000_000) {
+            negotiated = wanted
+            return true
+        }
+        heldSince = 0
+        return false
+    }
+
+    // without anything to play the device is not missed yet, and play() looks for it again
+    private fun outputMissing(error: Exception, wanted: NegotiatedOutput): Boolean {
+        if (playWhenReady) return failOutput(error)
+        negotiated = wanted
+        return true
+    }
+
+    private fun unblockExclusive() {
+        exclusiveBlocked = null
+        refusedAt = 0
+    }
+
+    // the program that had the device may be done with it. Only asked when the listener starts something, since a
+    // refused try costs a gap
+    private fun allowExclusiveAgain(): Boolean {
+        if (exclusiveBlocked == null || System.nanoTime() - refusedAt < times.refusedMs * 1_000_000) return false
+        exclusiveBlocked = null
         return true
     }
 
@@ -1295,6 +1398,7 @@ class DesktopPlaybackEngine(
 
     private fun onDevice(event: DeviceEvent) {
         control.execute { runCatching { backend.devices() }.onSuccess { mutableOutputs.value = it } }
+        held?.let { it.at = System.nanoTime() }
         val current = output
         val defaultDevice = current?.deviceId?.takeIf { activeDeviceId() == null }
         when (event) {
@@ -1304,9 +1408,9 @@ class DesktopPlaybackEngine(
             }
             is DeviceEvent.DefaultChanged -> {
                 if (defaultDevice == null || defaultDevice != event.deviceId) negotiator.forget(null)
-                if (activeDeviceId() == null && current != null && current.deviceId != event.deviceId) {
-                    exclusiveBlocked = null
-                    reopenAtHeard()
+                if (activeDeviceId() == null && current?.deviceId != event.deviceId) {
+                    unblockExclusive()
+                    if (current != null) reopenAtHeard()
                 }
             }
             is DeviceEvent.Removed -> {
@@ -1333,7 +1437,7 @@ class DesktopPlaybackEngine(
         if (deviceId != requestedDevice || deviceFallback != null) return
         val reason = appString(R.string.text_the_selected_output_device_was_disconnected_00e44e)
         deviceFallback = reason
-        exclusiveBlocked = null
+        unblockExclusive()
         emit(EngineEvent.OutputFallback(reason))
         pauseInternal()
         reopenAtHeard()
@@ -1342,7 +1446,7 @@ class DesktopPlaybackEngine(
     private fun deviceBack(deviceId: String) {
         if (deviceId != requestedDevice || deviceFallback == null) return
         deviceFallback = null
-        exclusiveBlocked = null
+        unblockExclusive()
         reopenAtHeard()
     }
 
@@ -1393,7 +1497,8 @@ class DesktopPlaybackEngine(
         val position = marker?.let { positionOf(it, lastHeard) } ?: 0
         lastPositionMs = position
         val format = negotiated
-        val current = output
+        // a device that is let go of during a pause still is the one that plays next
+        val deviceId = output?.deviceId ?: format?.deviceId ?: mutableOutputs.value.firstOrNull { it.isDefault }?.id
         val report = primary?.chain?.report()
         val integer = format != null && format.encoding != OutputEncoding.F32
         val waiting = playWhenReady && phase == EnginePhase.READY && stalled && !contentEnded &&
@@ -1416,10 +1521,10 @@ class DesktopPlaybackEngine(
             crossfading = crossfade != null,
             source = marker?.info,
             decoderName = marker?.decoderName,
-            output = if (format == null || current == null) null else OutputInfo(current.deviceId,
-                mutableOutputs.value.firstOrNull { it.id == current.deviceId }?.name, current.exclusive, current.sampleRate,
-                current.encoding, activeDeviceId() == null, deviceFallback ?: format.fallbackReason,
-                hardwareVolumeDb = hardwareDb?.takeIf { current.exclusive }),
+            output = if (format == null) null else OutputInfo(deviceId,
+                mutableOutputs.value.firstOrNull { it.id == deviceId }?.name, format.exclusive, format.sampleRate,
+                format.encoding, activeDeviceId() == null, deviceFallback ?: format.fallbackReason,
+                hardwareVolumeDb = hardwareDb?.takeIf { format.exclusive }),
             processing = ProcessingFacts(
                 dspActive = report?.processingChangesSamples == true,
                 dspDescription = report?.description.orEmpty(),
@@ -1481,6 +1586,8 @@ class DesktopPlaybackEngine(
         }
     }
 
+    private class Held(val track: OpenTrack, val reason: TransitionReason?, var at: Long)
+
     private class BrokenStream(val entry: QueueEntry, val positionMs: Long, val afterMs: Long, val station: Boolean)
 
     private class Crossfade(val frames: Long, val curve: String, val headroom: Boolean) {
@@ -1493,6 +1600,7 @@ class DesktopPlaybackEngine(
         const val WRITE_TIMEOUT_MS = 10
         const val HARDWARE_VOLUME_WAIT_MS = 1_000L
         const val STATUS_NANOS = 20_000_000L
+        const val OPEN_AGAIN_NANOS = 250_000_000L
         const val PUBLISH_NANOS = 100_000_000L
         const val ACTIVE_PARK_NANOS = 2_000_000L
         const val IDLE_PARK_NANOS = 50_000_000L

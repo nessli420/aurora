@@ -30,6 +30,8 @@ interface OutputBackend {
     fun supportsExclusive(deviceId: String?, sampleRate: Int, encoding: OutputEncoding): Boolean
     fun exclusiveUnavailableReason(deviceId: String?): String? = null
     fun open(deviceId: String?, exclusive: Boolean, sampleRate: Int, encoding: OutputEncoding, bufferMs: Int): AudioOutput
+    /** For how long it is worth asking again after [error], because another program may be about to let go of the device. */
+    fun busyMs(error: Exception): Long = 0
     fun listen(listener: (DeviceEvent) -> Unit): AutoCloseable
     fun keepAwake(enabled: Boolean)
     /** The player and a mix each have their own hold, as one may start before the other has let go. */

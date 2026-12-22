@@ -6,6 +6,7 @@ import com.aurora.music.desktop.natives.AudioDevice
 import com.aurora.music.desktop.natives.DeviceKind
 import com.aurora.music.desktop.natives.OutputEncoding
 import com.aurora.music.desktop.natives.OutputStatus
+import com.aurora.music.model.Song
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -15,6 +16,7 @@ import org.junit.Test
 import java.io.File
 import java.nio.file.Files
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
 
 class LinuxOutputBackendTest {
     private val usb = HardwareDevice("hw:CARD=DAC,DEV=0", "FiiO K5 Pro", "USB Audio", "USB-Audio", "plughw:1,0")
@@ -118,21 +120,79 @@ class LinuxOutputBackendTest {
         assertFalse(backend.supportsExclusive(usb.id, 44_100, OutputEncoding.S24_IN_32))
     }
 
-    @Test fun busyDevicesAreRetriedForAWhileThenExplained() {
-        val slept = CopyOnWriteArrayList<Long>()
-        val hardware = Hardware(failures = MutableList(3) { AlsaErrors.EBUSY })
-        val backend = LinuxOutputBackend(shared, hardware, "PipeWire", busyWaitMs = 2_000, sleep = { slept += it })
-        backend.devices()
-        assertTrue(backend.open(usb.id, true, 48_000, OutputEncoding.S16, 200).exclusive)
-        assertEquals(3, slept.size)
-        val stuck = LinuxOutputBackend(shared, Hardware(failures = MutableList(100) { AlsaErrors.EBUSY }), "PipeWire", busyWaitMs = 500, sleep = {})
+    @Test fun busyDevicesAreExplainedAndWorthWaitingFor() {
+        val stuck = LinuxOutputBackend(shared, Hardware(failures = mutableListOf(AlsaErrors.EBUSY)), "PipeWire", busyWaitMs = 500)
         stuck.devices()
         val error = assertThrows(AlsaException::class.java) { stuck.open(usb.id, true, 48_000, OutputEncoding.S16, 200) }
         assertTrue(error.message!!, "PulseAudio" in error.message!!)
         assertFalse(error.deviceInvalidated)
-        val gone = LinuxOutputBackend(shared, Hardware(failures = mutableListOf(AlsaErrors.ENODEV)), "PipeWire", sleep = {})
+        assertEquals(500, stuck.busyMs(error))
+        val gone = LinuxOutputBackend(shared, Hardware(failures = mutableListOf(AlsaErrors.ENODEV)), "PipeWire")
         gone.devices()
-        assertTrue(assertThrows(AlsaException::class.java) { gone.open(usb.id, true, 48_000, OutputEncoding.S16, 200) }.deviceInvalidated)
+        val missing = assertThrows(AlsaException::class.java) { gone.open(usb.id, true, 48_000, OutputEncoding.S16, 200) }
+        assertTrue(missing.deviceInvalidated)
+        assertEquals(0, gone.busyMs(missing))
+    }
+
+    private fun playing(backend: LinuxOutputBackend, song: Song, test: (PlaybackEngine, EventLog) -> Unit) {
+        backend.devices()
+        val engine = DesktopPlaybackEngine(backend, StreamResolver.Default)
+        try {
+            engine.setOutput(usb.id, exclusive = true)
+            EventLog(engine).use { log ->
+                engine.setQueue(listOf(song))
+                test(engine, log)
+            }
+        } finally { engine.close() }
+    }
+
+    @Test fun theEngineWaitsForABusyDeviceAndListensMeanwhile() = Tracks().use { tracks ->
+        val song = tracks.song(tracks.wav("song", 48_000, 16, 480_000) { frame, _ -> frame % 100 })
+        val freed = Hardware(failures = MutableList(3) { AlsaErrors.EBUSY })
+        playing(LinuxOutputBackend(shared, freed, "PipeWire"), song) { engine, log ->
+            assertTrue(engine.await { it.phase == EnginePhase.READY }.output!!.exclusive)
+            assertEquals(4, freed.opens.size)
+            assertTrue(log.all<EngineEvent.OutputFallback>().isEmpty())
+        }
+        val stuck = Hardware(failures = MutableList(1_000) { AlsaErrors.EBUSY })
+        playing(LinuxOutputBackend(shared, stuck, "PipeWire", busyWaitMs = 1_500), song) { engine, log ->
+            eventually { stuck.opens.size > 1 }
+            engine.pause()
+            engine.await(500) { !it.playWhenReady && it.phase == EnginePhase.READY }
+            assertTrue(shared.opened.isEmpty())
+            engine.play()
+            log.await { events -> events.any { it is EngineEvent.OutputFallback } }
+            assertTrue(log.all<EngineEvent.OutputFallback>().single().reason, "PulseAudio" in log.all<EngineEvent.OutputFallback>().single().reason)
+            engine.await { it.isPlaying && it.output?.exclusive == false }
+            assertTrue(log.all<EngineEvent.Failed>().isEmpty())
+        }
+    }
+
+    // while another program has the device nobody can say what it takes
+    @Test fun aRateTheFreedDeviceLacksIsNotTheEndOfExclusiveMode() = Tracks().use { tracks ->
+        val song = tracks.song(tracks.wav("song", 44_100, 16, 441_000) { frame, _ -> frame % 100 })
+        for (busyOpens in listOf(0, 2)) {
+            val asked = CopyOnWriteArrayList<Int>()
+            val probed = AtomicInteger()
+            val hardware = object : ExclusiveHardware {
+                override fun devices() = listOf(usb)
+                override fun capabilities(deviceId: String, rates: IntArray): HardwareProbe =
+                    if (probed.incrementAndGet() == 1 || asked.size < busyOpens) HardwareProbe(AlsaErrors.EBUSY, IntArray(0))
+                    else HardwareProbe(0, rates.map { if (it == 48_000) s16And24At4448 else 0 }.toIntArray())
+                override fun open(deviceId: String, sampleRate: Int, encoding: OutputEncoding, bufferMs: Int, rates: IntArray): HardwareOutput {
+                    asked += sampleRate
+                    if (asked.size <= busyOpens) throw AlsaException(AlsaErrors.EBUSY)
+                    if (sampleRate != 48_000) throw AlsaException(AlsaErrors.EINVAL)
+                    return Output(deviceId, sampleRate, encoding)
+                }
+            }
+            playing(LinuxOutputBackend(shared, hardware, "PipeWire"), song) { engine, log ->
+                val state = engine.await { it.phase == EnginePhase.READY }
+                assertEquals(true to 48_000, state.output!!.exclusive to state.output!!.sampleRate)
+                assertEquals(44_100, asked.first())
+                assertTrue(log.all<EngineEvent.OutputFallback>().isEmpty())
+            }
+        }
     }
 
     @Test fun sharedPlaybackGoesThroughTheSoundServerUnlessThereIsNone() {

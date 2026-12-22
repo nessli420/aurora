@@ -41,7 +41,6 @@ class LinuxOutputBackend(
     private val hardware: ExclusiveHardware? = AlsaHardware.load(),
     private val server: String = soundServer(),
     private val busyWaitMs: Long = 7_000,
-    private val sleep: (Long) -> Unit = Thread::sleep,
 ) : OutputBackend {
     private val masks = ConcurrentHashMap<String, MutableMap<Int, Int>>()
     @Volatile private var hardwareDevices: List<HardwareDevice> = emptyList()
@@ -82,28 +81,24 @@ class LinuxOutputBackend(
         val hardware = checkNotNull(hardware) { appString(R.string.text_exclusive_mode_is_unavailable_on_this_device_e51016) }
         require(deviceId != null && isHardware(deviceId)) { appString(R.string.text_choose_an_output_device_to_use_exclusive_mode_b2a25d) }
         val rates = (RATES + sampleRate).distinct().toIntArray()
-        var waited = 0L
-        while (true) {
-            try {
-                val output = hardware.open(deviceId, sampleRate, encoding, bufferMs, rates)
-                output.capabilities()?.let { remember(deviceId, rates, it) }
-                return output
-            } catch (e: AlsaException) {
-                if (e.error == AlsaErrors.EINVAL && masks[deviceId]?.get(sampleRate) == null) {
-                    val supported = mask(deviceId, sampleRate) ?: throw e
-                    val fallback = OutputNegotiator.PREFERENCE.firstOrNull { supported and (1 shl it.ordinal) != 0 } ?: throw e
-                    if (fallback == encoding) throw e
-                    return hardware.open(deviceId, sampleRate, fallback, bufferMs, rates).also { it.capabilities()?.let { found -> remember(deviceId, rates, found) } }
-                }
-                if (e.error != AlsaErrors.EBUSY) throw e
-                if (waited >= busyWaitMs) {
-                    throw AlsaException(e.error, appString(R.string.text_the_device_is_in_use_by_the_sound_server_or_another_app_ask_pipew_e1e816))
-                }
-                sleep(BUSY_RETRY_MS)
-                waited += BUSY_RETRY_MS
+        try {
+            val output = hardware.open(deviceId, sampleRate, encoding, bufferMs, rates)
+            output.capabilities()?.let { remember(deviceId, rates, it) }
+            return output
+        } catch (e: AlsaException) {
+            if (e.error == AlsaErrors.EBUSY) {
+                throw AlsaException(e.error, appString(R.string.text_the_device_is_in_use_by_the_sound_server_or_another_app_ask_pipew_e1e816))
             }
+            if (e.error != AlsaErrors.EINVAL || masks[deviceId]?.get(sampleRate) != null) throw e
+            val supported = mask(deviceId, sampleRate) ?: throw e
+            val fallback = OutputNegotiator.PREFERENCE.firstOrNull { supported and (1 shl it.ordinal) != 0 } ?: throw e
+            if (fallback == encoding) throw e
+            return hardware.open(deviceId, sampleRate, fallback, bufferMs, rates).also { it.capabilities()?.let { found -> remember(deviceId, rates, found) } }
         }
     }
+
+    // a sound server takes a few seconds to let go of a card after its last stream
+    override fun busyMs(error: Exception): Long = if (error is AlsaException && error.error == AlsaErrors.EBUSY) busyWaitMs else 0
 
     override fun listen(listener: (DeviceEvent) -> Unit): AutoCloseable = watcher.listen(listener)
 
@@ -166,7 +161,6 @@ class LinuxOutputBackend(
 
     companion object {
         const val DIRECT = "ALSA"
-        private const val BUSY_RETRY_MS = 250L
         val RATES = listOf(44_100, 48_000, 88_200, 96_000, 176_400, 192_000, 352_800, 384_000)
 
         val instance: LinuxOutputBackend by lazy { LinuxOutputBackend() }

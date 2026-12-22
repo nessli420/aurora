@@ -1,0 +1,193 @@
+package com.aurora.music.desktop.audio
+
+import com.aurora.music.desktop.natives.DeviceEvent
+import com.aurora.music.desktop.natives.OutputEncoding
+import com.aurora.music.desktop.natives.WasapiException
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.random.Random
+
+class OutputDeviceTest {
+    private val tracks = Tracks()
+    private val engines = mutableListOf<PlaybackEngine>()
+    private val dac = setOf(48_000 to OutputEncoding.S16)
+
+    @After fun tearDown() {
+        engines.forEach { it.close() }
+        tracks.close()
+    }
+
+    private fun engine(backend: OutputBackend, times: OutputTimes = OutputTimes()) =
+        DesktopPlaybackEngine(backend, StreamResolver.Default, random = Random(11), times = times).also { engines += it }
+
+    private fun marked(name: String, ms: Int) = tracks.song(tracks.wav(name, 48_000, 16, ms * 48) { frame, _ -> frame / 48 + 1 })
+
+    private fun marks(output: FakeOutput): List<Int> {
+        val samples = ByteBuffer.wrap(output.heardBytes()).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
+        return List(samples.remaining() / 2) { samples.get(it * 2).toInt() }
+    }
+
+    /** A system whose default device is gone for a moment. */
+    private class Unplugged(val fake: FakeBackend) : OutputBackend by fake {
+        @Volatile var gone = false
+        val refusals = AtomicInteger()
+
+        override fun open(deviceId: String?, exclusive: Boolean, sampleRate: Int, encoding: OutputEncoding, bufferMs: Int): AudioOutput {
+            if (gone) throw WasapiException(WasapiException.DEVICE_INVALIDATED).also { refusals.incrementAndGet() }
+            return fake.open(deviceId, exclusive, sampleRate, encoding, bufferMs)
+        }
+    }
+
+    @Test fun anExclusiveDeviceIsOnlyTakenToPlayAndSoonGivenBack() {
+        val backend = FakeBackend(exclusive = dac, speed = 2.0, ringFrames = 4_800)
+        val engine = engine(backend, OutputTimes(releaseMs = 300))
+        engine.setOutput(null, exclusive = true)
+        EventLog(engine).use { log ->
+            engine.setQueue(listOf(marked("song", 5_000)), startPositionMs = 1_000, play = false)
+            val loaded = engine.await { it.phase == EnginePhase.READY && it.output?.deviceId != null }
+            assertTrue(loaded.output!!.exclusive)
+            assertEquals("speakers", loaded.output!!.deviceId)
+            Thread.sleep(100)
+            assertTrue(backend.opened.isEmpty())
+            engine.play()
+            engine.await { it.isPlaying && it.positionMs > 2_500 }
+            assertEquals(1, backend.opened.size)
+            engine.pause()
+            val paused = engine.await { !it.playWhenReady && it.phase == EnginePhase.READY }
+            assertFalse(backend.last.closed)
+            eventually { backend.last.closed }
+            val released = engine.state.value
+            // rules and presets for this device stay on
+            assertEquals(paused.output, released.output)
+            assertEquals(paused.positionMs, released.positionMs)
+            engine.play()
+            log.await { EngineEvent.Ended in it }
+            assertEquals(2, backend.opened.size)
+            eventually { backend.last.closed }
+            assertEquals(emptyList<EngineEvent>(), log.all<EngineEvent.Failed>() + log.all<EngineEvent.OutputFallback>())
+            engine.play()
+            engine.await { it.isPlaying }
+            assertFalse(backend.last.closed)
+        }
+        val heard = backend.opened.take(2).flatMap(::marks)
+        assertEquals(1_001 to 5_000, heard.first() to heard.last())
+        assertEquals(emptyList<Pair<Int, Int>>(), jumps(heard))
+    }
+
+    @Test fun stoppingOrClearingTheQueueGivesAnExclusiveDeviceBack() {
+        for (end in listOf(PlaybackEngine::stop, PlaybackEngine::clear)) {
+            val backend = FakeBackend(exclusive = dac, speed = 1.0)
+            val engine = engine(backend, OutputTimes(releaseMs = 100))
+            engine.setOutput(null, exclusive = true)
+            engine.setQueue(listOf(marked(end.name, 5_000)))
+            engine.await { it.isPlaying && it.positionMs > 300 }
+            assertFalse(backend.last.closed)
+            end(engine)
+            eventually { backend.last.closed }
+            assertEquals(1, backend.opened.size)
+        }
+    }
+
+    @Test fun aDacPlaysOtherAppsAtItsOwnLevelDuringAPause() {
+        val knob = FakeDac(db = -3.0)
+        val backend = FakeBackend(exclusive = dac, speed = 1.0).apply { hardware = knob }
+        val engine = engine(backend, OutputTimes(releaseMs = 100))
+        engine.setVolume(0.1f)
+        engine.setOutput(null, exclusive = true)
+        EventLog(engine).use { log ->
+            engine.setQueue(listOf(marked("song", 10_000)))
+            engine.await { it.isPlaying && it.output?.hardwareVolumeDb != null }
+            assertEquals(-20.0, knob.db, 1e-3)
+            engine.setVolume(1f)
+            eventually { knob.db == 0.0 }
+            engine.pause()
+            eventually { knob.db == -3.0 }
+            assertTrue(backend.last.closed)
+            engine.play()
+            eventually { knob.db == 0.0 }
+            assertEquals(1f, engine.await { it.isPlaying && it.output?.hardwareVolumeDb != null }.volume)
+            assertTrue(log.all<EngineEvent.HardwareVolumeChanged>().isEmpty())
+        }
+    }
+
+    @Test fun musicWaitsForTheNextDefaultDeviceWhenTheOldOneIsPulledOut() {
+        val backend = Unplugged(FakeBackend(speed = 4.0, ringFrames = 4_800))
+        val engine = engine(backend)
+        EventLog(engine).use { log ->
+            engine.setQueue(listOf(marked("song", 8_000)))
+            engine.await { it.isPlaying && it.positionMs > 1_000 }
+            backend.gone = true
+            backend.fake.last.invalidated = true
+            eventually { backend.refusals.get() >= 2 }
+            assertTrue(engine.state.value.playWhenReady)
+            backend.gone = false
+            backend.fake.fire(DeviceEvent.DefaultChanged("headset"))
+            log.await { EngineEvent.Ended in it }
+            assertEquals(emptyList<EngineEvent>(), log.all<EngineEvent.Failed>())
+            assertEquals(1, log.transitions().size)
+        }
+        val heard = heardMs(backend.fake)
+        assertEquals(1 to 8_000, heard.first() to heard.last())
+        // a moment may be heard twice, but nothing is left out
+        assertTrue("${jumps(heard)}", jumps(heard).all { (a, b) -> b < a && a - b < 400 })
+    }
+
+    @Test fun aDefaultDeviceThatStaysAwayStopsTheMusicWithAReason() {
+        val backend = Unplugged(FakeBackend()).apply { gone = true }
+        val engine = engine(backend, OutputTimes(defaultMs = 600))
+        val song = marked("song", 1_000)
+        EventLog(engine).use { log ->
+            engine.setQueue(listOf(song))
+            engine.await { it.phase == EnginePhase.BUFFERING && it.playWhenReady }
+            engine.pause()
+            // nobody misses it during a pause
+            assertNull(engine.await { !it.playWhenReady && it.phase == EnginePhase.READY }.error)
+            Thread.sleep(700)
+            assertTrue(log.all<EngineEvent.Failed>().isEmpty())
+            engine.play()
+            log.await { events -> events.any { it is EngineEvent.Failed } }
+            assertNotNull(engine.await { it.phase == EnginePhase.IDLE && !it.playWhenReady }.error)
+            assertTrue("${backend.refusals}", backend.refusals.get() in 3..12)
+            backend.gone = false
+            engine.play()
+            log.await { EngineEvent.Ended in it }
+            assertEquals(1, log.all<EngineEvent.Failed>().size)
+        }
+        assertEquals(1 to 1_000, heardMs(backend.fake).let { it.first() to it.last() })
+    }
+
+    @Test fun exclusiveModeIsTriedAgainWhenTheListenerStartsSomethingLater() {
+        val backend = FakeBackend(exclusive = dac, refuseExclusive = true, speed = 1.0)
+        val engine = engine(backend, OutputTimes(refusedMs = 500))
+        val songs = listOf(marked("a", 10_000), marked("b", 10_000), marked("c", 10_000))
+        engine.setOutput(null, exclusive = true)
+        EventLog(engine).use { log ->
+            engine.setQueue(songs)
+            engine.await { it.isPlaying && it.output?.exclusive == false }
+            backend.refuseExclusive = false
+            // too soon, and later a skip is not worth the gap either
+            engine.seekTo(1, 0)
+            engine.await { it.isPlaying && it.index == 1 }
+            Thread.sleep(600)
+            engine.next()
+            engine.await { it.isPlaying && it.index == 2 }
+            assertEquals(1, backend.refusals.get())
+            assertEquals(1, backend.opened.size)
+            engine.pause()
+            engine.await { !it.playWhenReady }
+            engine.play()
+            val state = engine.await { it.isPlaying && it.output?.exclusive == true }
+            assertNull(state.output!!.fallbackReason)
+            assertTrue(backend.last.exclusive)
+            assertEquals(1, log.all<EngineEvent.OutputFallback>().size)
+        }
+    }
+}

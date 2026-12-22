@@ -20,7 +20,6 @@ import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.file.Files
-import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.random.Random
 
@@ -180,14 +179,14 @@ class AlsaExclusiveTest {
 
     @Test fun aBusyDeviceFallsBackToSharedModeWithTheReason() {
         val shared = FakeBackend()
-        val slept = CopyOnWriteArrayList<Long>()
+        val asked = AtomicInteger()
         val busy = object : ExclusiveHardware {
             override fun devices() = listOf(HardwareDevice("hw:CARD=DAC,DEV=0", "DAC", "USB Audio", "USB-Audio", "plughw:1,0"))
             override fun capabilities(deviceId: String, rates: IntArray) = HardwareProbe(AlsaErrors.EBUSY, IntArray(0))
             override fun open(deviceId: String, sampleRate: Int, encoding: OutputEncoding, bufferMs: Int, rates: IntArray): HardwareOutput =
-                throw AlsaException(AlsaErrors.EBUSY)
+                throw AlsaException(AlsaErrors.EBUSY).also { asked.incrementAndGet() }
         }
-        val backend = LinuxOutputBackend(shared, busy, "PipeWire", busyWaitMs = 1_000, sleep = { slept += it })
+        val backend = LinuxOutputBackend(shared, busy, "PipeWire", busyWaitMs = 1_000)
         val file = tracks.wav("busy", 48_000, 16, 4_800) { frame, _ -> frame % 100 }
         val engine = engine(backend)
         engine.setOutput("hw:CARD=DAC,DEV=0", exclusive = true)
@@ -199,7 +198,7 @@ class AlsaExclusiveTest {
             assertTrue(log.all<EngineEvent.Failed>().isEmpty())
         }
         assertFalse(shared.last.exclusive)
-        assertEquals(4, slept.size)
+        assertTrue("$asked", asked.get() in 3..6)
         assertEquals(ExclusiveFormats.Busy, backend.formats("hw:CARD=DAC,DEV=0"))
     }
 }

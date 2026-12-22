@@ -160,6 +160,34 @@ class HardwareVolumeTest {
         assertNull(levels.last())
     }
 
+    @Test fun aDacThatWasLentOutTakesTheVolumeOfTheAppAgain() {
+        val dac = FakeDac(db = -6.0)
+        driver.setGain(0.1)
+        driver.attach("dac") { dac }
+        flush()
+        driver.setGain(1.0)
+        flush()
+        assertEquals(0.0, dac.db, 1e-9)
+        driver.lend()
+        flush()
+        assertFalse(driver.active)
+        assertEquals(-6.0, dac.db, 0.0)
+        assertEquals(1.0, software.last(), 0.0)
+        assertNull(levels.last())
+        driver.attach("dac") { dac }
+        flush()
+        assertEquals(0.0, dac.db, 1e-9)
+        assertTrue(followed.isEmpty())
+        driver.lend()
+        flush()
+        // somebody turned it down for something else, so the music doesn't come back louder than that
+        dac.db = -30.0
+        driver.attach("dac") { dac }
+        flush()
+        assertEquals(-30.0, dac.db, 0.0)
+        assertEquals(10.0.pow(-30.0 / 20), followed.single(), 1e-9)
+    }
+
     @Test fun anotherDacRestoresTheFirst() {
         val first = FakeDac(db = -3.0)
         val second = FakeDac(db = 0.0)

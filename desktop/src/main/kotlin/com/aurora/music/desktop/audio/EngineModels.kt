@@ -80,6 +80,9 @@ sealed interface EngineEvent {
     data class HardwareVolumeChanged(val gain: Float) : EngineEvent
 }
 
+/** How long the engine keeps a device it does not need, waits for one it needs, and leaves exclusive mode alone after a refusal. */
+data class OutputTimes(val releaseMs: Long = 5_000, val defaultMs: Long = 2_000, val refusedMs: Long = 30_000)
+
 data class EngineConfig(
     val crossfadeMs: Int = 0,
     val crossfadeCurve: String = "SMOOTH",

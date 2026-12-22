@@ -541,12 +541,12 @@ class DesktopPlaybackEngineTest {
     }
 
     @Test fun exclusiveFailureFallsBackToSharedWithAReason() {
-        val (file, _) = tone("fallback", 48_000, 16, 600) { frame, _ -> frame }
-        val backend = FakeBackend(exclusive = setOf(48_000 to OutputEncoding.S16), refuseExclusive = true)
+        val (file, _) = tone("fallback", 48_000, 16, 96_000) { frame, _ -> frame % 600 }
+        val backend = FakeBackend(exclusive = setOf(48_000 to OutputEncoding.S16), refuseExclusive = true, speed = 1.0)
         val engine = engine(backend)
         engine.setOutput(null, exclusive = true)
         EventLog(engine).use { log ->
-            engine.setQueue(listOf(tracks.song(file)), play = false)
+            engine.setQueue(listOf(tracks.song(file)))
             val state = engine.await { it.phase == EnginePhase.READY && it.output != null }
             assertFalse(state.output!!.exclusive)
             assertTrue(state.output!!.fallbackReason!!.startsWith("Exclusive mode is unavailable"))

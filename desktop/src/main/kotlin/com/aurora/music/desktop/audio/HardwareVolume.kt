@@ -54,6 +54,8 @@ internal class HardwareVolumeDriver(
     private var original: HardwareLevel? = null
     private var written: HardwareLevel? = null
     private var requested: Pair<Double, Boolean>? = null
+    // the dac as it was handed back for a pause, to tell afterwards whether somebody has turned it since
+    private var lent: Pair<String, HardwareLevel>? = null
     private var polling: ScheduledFuture<*>? = null
 
     fun setGain(value: Double) {
@@ -71,6 +73,7 @@ internal class HardwareVolumeDriver(
     // a reopen on the same dac (a new sample rate) keeps its level; a new dac starts from the quieter of the two
     fun attach(deviceId: String, open: () -> HardwareVolume?): Future<*>? = run {
         if (deviceId != device) {
+            val before = lent?.takeIf { it.first == deviceId }?.second
             release(restore = true)
             val candidate = runCatching(open).getOrNull()
             val level = candidate?.let { runCatching { it.read() }.getOrNull() }
@@ -84,8 +87,9 @@ internal class HardwareVolumeDriver(
             original = level
             written = level
             val dacGain = HardwareVolumeCurve.gainFor(level)
+            val untouched = before != null && abs(level.db - before.db) <= FOLLOW_TOLERANCE_DB && level.muted == before.muted
             // a quieter dac keeps its level, so first contact never gets louder
-            if (dacGain < gain) {
+            if (dacGain < gain && !untouched) {
                 synchronized(lock) { gain = dacGain }
                 onDacChange(dacGain)
             } else {
@@ -110,6 +114,17 @@ internal class HardwareVolumeDriver(
     fun release() {
         disengage()
         run { release(restore = true) }
+    }
+
+    /** Hands the dac back while nothing plays; afterwards the app's volume counts again, unless the dac was turned in the meantime. */
+    fun lend() {
+        disengage()
+        run {
+            val id = device ?: return@run
+            val back = original ?: return@run
+            release(restore = true)
+            lent = id to back
+        }
     }
 
     override fun close() {
@@ -174,6 +189,7 @@ internal class HardwareVolumeDriver(
         polling = null
         val previous = control
         val back = original
+        lent = null
         device = null
         control = null
         original = null
