@@ -17,6 +17,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.aurora.music.data.FolderContent
 import com.aurora.music.data.FolderNode
@@ -24,10 +29,12 @@ import com.aurora.music.data.PageLayout
 import com.aurora.music.data.Pin
 import com.aurora.music.data.TrackSort
 import com.aurora.music.data.TrackSortOrder
+import com.aurora.music.model.Album
 import com.aurora.music.model.LibraryFilter
 import com.aurora.music.model.LibraryLayout
 import com.aurora.music.model.LibrarySort
 import com.aurora.music.model.Song
+import com.aurora.music.ui.auth.AccountEnvironment
 import com.aurora.music.ui.screens.detail.DetailScreen
 import com.aurora.music.ui.screens.library.AlphabetRail
 import com.aurora.music.ui.screens.library.DuplicatesScreen
@@ -150,6 +157,24 @@ class LibraryScreensTest {
             h.settle(100)
         }
         assertEquals(listOf("albums:A", "artists:M"), jumps)
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test fun anotherOrderStartsAtItsTopInsteadOfFollowingTheAlbumThatWasFirst() {
+        // the one the letters put first is the oldest of sixty
+        val albums = (10..69).map { Album("a$it", "Album $it", "Artist", "", 1950 + it, 12) }
+        var sort by mutableStateOf(LibrarySort.ALPHABETICAL)
+        AccountEnvironment().use { environment ->
+            runSkikoComposeUiTest(size = Size(1180f, 860f)) {
+                setContent {
+                    environment.Content { Library(LibraryUiState(filter = LibraryFilter.ALBUMS, sort = sort, loading = false, albums = albums)) }
+                }
+                onNodeWithText("Album 10").assertIsDisplayed()
+                sort = LibrarySort.RECENT
+                waitForIdle()
+                onNodeWithText("Album 69").assertIsDisplayed()
+            }
+        }
     }
 
     @Test fun rightClickOpensCollectionMenu() {

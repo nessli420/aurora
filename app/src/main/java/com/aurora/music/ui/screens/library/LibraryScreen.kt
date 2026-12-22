@@ -524,14 +524,15 @@ fun LibraryScreen(
                     state.likedSongCount, state.likedId, tree, shownFolder, followedOnly,
                     if (filter == LibraryFilter.ARTISTS) state.songs else null,
                     if (filter == LibraryFilter.ARTISTS) state.localPlayCounts else null)
+                val build = { BuiltRows("${filter.name}/${shownFolder?.id}/${followedOnly != null}/${sort.name}", sort,
+                    buildRows(state, filter, sort, pins, tree, shownFolder, followedOnly)) }
                 // a heavy rebuild keeps the last rows on screen so the list and its scroll survive
-                val built = remember(filter) { mutableStateOf<List<LibRow>?>(null) }
-                val synced = if (heavy) null else remember(filter, *inputs) { buildRows(state, filter, sort, pins, tree, shownFolder, followedOnly) }
+                val built = remember(filter) { mutableStateOf<BuiltRows?>(null) }
+                val synced = if (heavy) null else remember(filter, *inputs) { build() }
                 SideEffect { if (synced != null) built.value = synced }
-                if (heavy) LaunchedEffect(filter, *inputs) {
-                    built.value = withContext(Dispatchers.Default) { buildRows(state, filter, sort, pins, tree, shownFolder, followedOnly) }
-                }
-                val rows = synced ?: built.value
+                if (heavy) LaunchedEffect(filter, *inputs) { built.value = withContext(Dispatchers.Default) { build() } }
+                val shown = synced ?: built.value
+                val rows = shown?.rows
                 if (rows != null && rows.isEmpty() && shownFolder != null) {
                     Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.Center) {
                         EmptyState(Icons.Filled.Folder, appString(R.string.text_nothing_in_this_folder_d2a003))
@@ -541,8 +542,8 @@ fun LibraryScreen(
                 } else if (rows != null && rows.isEmpty()) {
                     EmptyHint(tabIcon(filter), appString(R.string.text_nothing_here_yet_e89225), appString(R.string.text_your_will_show_up_once_the_server_has_some_ced31f, (filter.label.lowercase())))
                 } else if (rows != null) {
-                    Box(Modifier.fillMaxSize().screenEnter(shownFolder?.id)) { androidx.compose.runtime.key(shownFolder?.id) {
-                    RowsContent(rows, layout, libColumns, sort, bottom, actions) { r ->
+                    Box(Modifier.fillMaxSize().screenEnter(shownFolder?.id)) { androidx.compose.runtime.key(shown.place) {
+                    RowsContent(rows, layout, libColumns, shown.sort, bottom, actions) { r ->
                         when (r.kind) {
                             "folder" -> openFolder = r.id
                             "folders" -> onOpenFolders()
@@ -1014,6 +1015,9 @@ private fun SongsTab(
     }
     }
 }
+
+// the rows of a tab with the place and order they were built for; each place starts at its own top
+private class BuiltRows(val place: String, val sort: LibrarySort, val rows: List<LibRow>)
 
 // ---- shared rows content for playlist/album/artist/download tabs ----
 
