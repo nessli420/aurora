@@ -37,7 +37,8 @@ fun ComparisonScreen(contentPadding: PaddingValues, onBack: () -> Unit,
     val store = container.settingsStore
     val currentSource = currentSong?.takeIf { it.id.isNotEmpty() }?.let { CURRENT }.orEmpty()
     val currentTitle = currentSong?.takeIf { it.id.isNotEmpty() }?.let { "${it.title} · ${it.artist}" }.orEmpty()
-    val library by store.processingPresetLibrary.collectAsStateWithLifecycle(ProcessingPresetLibrary())
+    val loaded by store.processingPresetLibrary.collectAsStateWithLifecycle<ProcessingPresetLibrary?>(null)
+    val library = loaded ?: ProcessingPresetLibrary()
     val state by model.state.collectAsStateWithLifecycle()
     var aId by rememberSaveable { mutableStateOf("") }
     var bId by rememberSaveable { mutableStateOf("") }
@@ -45,7 +46,7 @@ fun ComparisonScreen(contentPadding: PaddingValues, onBack: () -> Unit,
     var sourceLabel by rememberSaveable { mutableStateOf(currentTitle) }
     var start by rememberSaveable { mutableStateOf("0") }
     var blind by rememberSaveable { mutableStateOf(false) }
-    var exportMessage by remember { mutableStateOf<String?>(null) }
+    var exported by remember { mutableStateOf<Boolean?>(null) }
     val scope = rememberCoroutineScope()
     val pick = {
         com.aurora.music.desktop.ui.FilePickers.openFile(appString(R.string.text_choose_audio_ea6db7))?.let { file ->
@@ -57,7 +58,7 @@ fun ComparisonScreen(contentPadding: PaddingValues, onBack: () -> Unit,
         val target = com.aurora.music.desktop.ui.FilePickers.saveFile(appString(R.string.text_export_result_efc657), name)
         if (target != null) state.result?.let { result ->
             scope.launch {
-                exportMessage = runCatching {
+                exported = runCatching {
                     withContext(Dispatchers.IO) {
                         target.bufferedWriter().use { out ->
                             out.appendLine("Aurora ABX")
@@ -78,15 +79,16 @@ fun ComparisonScreen(contentPadding: PaddingValues, onBack: () -> Unit,
                             }
                         }
                     }
-                    appString(R.string.text_result_exported_771e11)
-                }.getOrElse { appString(R.string.text_could_not_export_the_result_151bea) }
+                }.isSuccess
             }
         }
     }
     DisposableEffect(model) { onDispose { model.stop() } }
-    LaunchedEffect(library.presets) {
-        if (library.presets.none { it.id == aId }) aId = library.presets.firstOrNull()?.id.orEmpty()
-        if (library.presets.none { it.id == bId }) bId = library.presets.getOrNull(1)?.id ?: aId
+    LaunchedEffect(loaded?.presets) {
+        // until they are read, the presets chosen before a visit to another page aren't known to be gone
+        val presets = loaded?.presets ?: return@LaunchedEffect
+        if (presets.none { it.id == aId }) aId = presets.firstOrNull()?.id.orEmpty()
+        if (presets.none { it.id == bId }) bId = presets.getOrNull(1)?.id ?: aId
     }
     Column(Modifier.fillMaxSize()) {
         SettingsTopBar(appString(R.string.text_compare_presets_b7d8ea), onBack = { model.stop(); onBack() })
@@ -164,7 +166,9 @@ fun ComparisonScreen(contentPadding: PaddingValues, onBack: () -> Unit,
                 if (result.interrupted) Text(appString(R.string.text_answers_recorded_no_significance_result_5be219, (result.answered)))
                 TextButton(onClick = { export("aurora-abx.txt") }) { Text(appString(R.string.text_export_result_efc657)) }
             } }
-            (state.error ?: library.error ?: exportMessage)?.let { item { Text(it, color = MaterialTheme.colorScheme.error) } }
+            val failure = state.error ?: library.error ?: if (exported == false) appString(R.string.text_could_not_export_the_result_151bea) else null
+            if (failure != null) item { Text(failure, color = MaterialTheme.colorScheme.error) }
+            else if (exported == true) item { Text(appString(R.string.text_result_exported_771e11)) }
         }
     }
 }
