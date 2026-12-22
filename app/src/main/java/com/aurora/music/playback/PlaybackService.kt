@@ -205,7 +205,7 @@ class PlaybackService : MediaLibraryService() {
             KnownLengthSources(dataSourceFactory, DsdExtractorsFactory(LocalMp3ExtractorsFactory(), rawOutput = output::rawDsd))
                 .setLoadErrorHandlingPolicy(PatientLoadErrors { container.networkUp }), resolver,
             preferred = { PreferredPlayback.resolve(this, container.repository, it, container::localCopy, container.serverMedia::signed) }, prepare = { container.audioCache.prepare(cueClipped(it)) },
-            soundcloud = container::resolveSoundCloud, standIn = container::playOrStandIn, online = { container.networkUp })
+            soundcloud = container::resolveSoundCloud, standIn = container::playOrStandIn, online = { container.networkUp }, choices = container.trackChoices)
 
         musicSourceFactory = mediaSourceFactory
         val playerBuilder = ExoPlayer.Builder(this, renderersFactory)

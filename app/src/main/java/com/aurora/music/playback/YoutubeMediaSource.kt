@@ -17,6 +17,7 @@ import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.MergingMediaSource
 import androidx.media3.exoplayer.upstream.Allocator
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
+import com.aurora.music.data.TrackChoices
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -40,6 +41,10 @@ internal fun TrackSelectionParameters.withVideoShown(surfaceWidth: Int, surfaceH
 /** A YouTube item that could not be resolved or opened; the service skips it instead of stopping. */
 class YoutubeStreamException(message: String, cause: Throwable? = null) : IOException(message, cause)
 
+// a stream found ahead belongs to the match of that moment, the listener may pick another one before the song plays again
+internal fun prefetchKey(mediaId: String, uri: String, choices: TrackChoices?): Any =
+    Triple(mediaId, uri, choices?.let { TrackChoices.matchKey(uri)?.let(it::matchFor) })
+
 /** Resolves before choosing the extractor, so live manifests reach HLS/DASH playback. */
 class YoutubeMediaSourceFactory(
     private val delegate: MediaSource.Factory,
@@ -49,6 +54,7 @@ class YoutubeMediaSourceFactory(
     private val soundcloud: suspend (MediaItem) -> YoutubeResolver.PlaybackStream? = { null },
     private val standIn: suspend (MediaItem, suspend () -> YoutubeResolver.PlaybackStream?) -> YoutubeResolver.PlaybackStream? = { _, youtube -> youtube() },
     private val online: () -> Boolean = { true },
+    private val choices: TrackChoices? = null,
     private val resolveStream: suspend (MediaItem) -> YoutubeResolver.PlaybackStream? = { item ->
         val uri = item.localConfiguration!!.uri
         if (uri.scheme == "aurora-sc") soundcloud(item)
@@ -60,7 +66,7 @@ class YoutubeMediaSourceFactory(
 ) : MediaSource.Factory {
     private class Prefetch(val result: Deferred<YoutubeResolution>, val startedAt: Long)
     private val prefetchScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
-    private val prefetched = ConcurrentHashMap<String, Prefetch>()
+    private val prefetched = ConcurrentHashMap<Any, Prefetch>()
 
     override fun createMediaSource(mediaItem: MediaItem): MediaSource {
         val prepared = prepare(mediaItem)
@@ -139,7 +145,7 @@ class YoutubeMediaSourceFactory(
     }
 
     private fun MediaItem.isYoutube() = localConfiguration?.uri?.scheme in SCHEMES
-    private fun key(item: MediaItem) = item.mediaId + "\u0000" + item.localConfiguration?.uri
+    private fun key(item: MediaItem) = prefetchKey(item.mediaId, item.localConfiguration?.uri.toString(), choices)
 
     override fun getSupportedTypes(): IntArray = delegate.supportedTypes
     override fun setDrmSessionManagerProvider(provider: DrmSessionManagerProvider) = apply { delegate.setDrmSessionManagerProvider(provider) }
