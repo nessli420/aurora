@@ -4,6 +4,7 @@ import android.view.KeyEvent
 import androidx.media3.common.Player
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class PlaybackSessionCallbackTest {
@@ -29,5 +30,16 @@ class PlaybackSessionCallbackTest {
     @Test fun theOtherKeysStayWithThePlayer() {
         listOf(KeyEvent.KEYCODE_MEDIA_NEXT, KeyEvent.KEYCODE_MEDIA_PREVIOUS, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD)
             .forEach { assertNull("$it", PlaybackSessionCallback.endsAlarm(it, justConnected = false)) }
+    }
+
+    @Test fun aSlowPickDoesNotReplaceALaterOne() {
+        val picks = LatestPick()
+        val slow = picks.next()
+        picks.checkLatest(slow)
+        val quick = picks.next()
+        picks.checkLatest(quick)
+        assertThrows(IllegalStateException::class.java) { picks.checkLatest(slow) }
+        // a repeated check of the one that counts still passes
+        picks.checkLatest(quick)
     }
 }

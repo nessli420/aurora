@@ -35,6 +35,17 @@ import com.google.common.util.concurrent.SettableFuture
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
+/** Of several things picked to play, the last one counts. An earlier one that took longer to load must not replace it. */
+internal class LatestPick {
+    var latest = 0
+        private set
+
+    fun next(): Int = ++latest
+
+    // a request that fails leaves the queue as it is
+    fun checkLatest(pick: Int) = check(pick == latest) { "Something else was picked since" }
+}
+
 @UnstableApi
 internal class PlaybackSessionCallback(
     private val access: ControllerAccess,
@@ -53,6 +64,7 @@ internal class PlaybackSessionCallback(
     private var platformQueueShown = true
     private var alarmEndedAt = -TAPS_MS
     private val androidAutoControllers = mutableSetOf<MediaSession.ControllerInfo>()
+    private val picks = LatestPick()
     val androidAuto: Boolean get() = androidAutoControllers.isNotEmpty()
 
     // must keep library commands or android auto browser connection is refused
@@ -188,8 +200,11 @@ internal class PlaybackSessionCallback(
     private fun MediaItem.keptFrom(controller: MediaSession.ControllerInfo) =
         ControllerAccess.keepsAddress(controller.uid, Process.myUid(), localConfiguration != null)
 
-    override fun onPlaybackResumption(mediaSession: MediaSession, controller: MediaSession.ControllerInfo) =
-        serviceFuture { resumeQueue() }
+    // play with nothing loaded takes no turn of its own, since something picked before may still be loading
+    override fun onPlaybackResumption(mediaSession: MediaSession, controller: MediaSession.ControllerInfo): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+        val pick = picks.latest
+        return serviceFuture { resumeQueue().also { picks.checkLatest(pick) } }
+    }
 
     // a tapped song queues the list it came from, a book goes on where it was left, a voice request queues what it found
     override fun onSetMediaItems(
@@ -199,19 +214,21 @@ internal class PlaybackSessionCallback(
         startIndex: Int,
         startPositionMs: Long,
     ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+        val pick = picks.next()
         val request = mediaItems.singleOrNull()?.takeIf { !it.keptFrom(controller) }
             ?: return super.onSetMediaItems(mediaSession, controller, mediaItems, startIndex, startPositionMs)
         val query = request.requestMetadata.searchQuery
         val voice = query?.let { PlaybackLibraryBrowser.voiceRequest(it, request.requestMetadata.extras) }
         // a failed future keeps the queue, an empty list would wipe it
         if (voice?.kind == MediaSearchRequest.Kind.RESUME) {
-            if (mediaSession.player.currentMediaItem == null) return serviceFuture { resumeQueue() }
+            if (mediaSession.player.currentMediaItem == null) return serviceFuture { resumeQueue().also { picks.checkLatest(pick) } }
             mediaSession.player.play()
             return Futures.immediateFailedFuture(UnsupportedOperationException("blank search"))
         }
         return serviceFuture {
             val queue = (if (query == null) libraryBrowser.queue(request.mediaId) else voice?.let { libraryBrowser.searchQueue(it) })
                 ?: throw NoSuchElementException("nothing to play for this request")
+            picks.checkLatest(pick)
             queueReplaced(mediaSession.player)
             if (startPositionMs == C.TIME_UNSET) queue else MediaSession.MediaItemsWithStartPosition(queue.mediaItems, queue.startIndex, startPositionMs)
         }
