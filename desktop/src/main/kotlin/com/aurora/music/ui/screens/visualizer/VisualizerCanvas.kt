@@ -9,6 +9,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.aurora.music.data.VisualizerPrefs
 import com.aurora.music.data.VisualizerStyle
 import com.aurora.music.playback.FrameGate
@@ -24,15 +27,19 @@ fun VisualizerCanvas(
 ) {
     var tick by remember { mutableStateOf(0L) }
     var startNanos by remember { mutableStateOf(0L) }
-    LaunchedEffect(prefs.fpsCap) {
-        val gate = FrameGate(prefs.fpsCap)
-        while (true) {
-            val rest = withFrameNanos { t ->
-                if (gate.pass(t)) { if (startNanos == 0L) startNanos = t; tick = t }
-                gate.restMillis(t)
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(owner, prefs.fpsCap) {
+        // unlike on android, compose goes on drawing a minimised window here
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            val gate = FrameGate(prefs.fpsCap)
+            while (true) {
+                val rest = withFrameNanos { t ->
+                    if (gate.pass(t)) { if (startNanos == 0L) startNanos = t; tick = t }
+                    gate.restMillis(t)
+                }
+                // the whole window is drawn again for a frame that is only asked for
+                sleepOnTime(rest)
             }
-            // the whole window is drawn again for a frame that is only asked for
-            sleepOnTime(rest)
         }
     }
 

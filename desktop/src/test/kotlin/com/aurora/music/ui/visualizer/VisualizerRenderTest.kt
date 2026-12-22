@@ -44,6 +44,7 @@ import com.aurora.music.ui.screens.visualizer.VisualizerScreen
 import com.aurora.music.ui.screens.visualizer.VizColors
 import com.aurora.music.ui.screens.visualizer.label
 import com.aurora.music.ui.testing.EdtScene
+import com.aurora.music.ui.testing.edt
 import com.aurora.music.ui.theme.AuroraTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -239,6 +240,29 @@ class VisualizerRenderTest {
         save("visualizer-settings", image)
         scene.close()
         assertFalse(controller.active)
+    }
+
+    private fun eventually(what: String, done: () -> Boolean) {
+        val until = System.nanoTime() + 20_000_000_000
+        while (!done()) assertTrue(what, System.nanoTime() < until)
+    }
+
+    @Test fun aMinimisedWindowRests() = withContainer { container, controller ->
+        EdtScene(640, 480) {
+            Providers(container) { VisualizerScreen(PlayerUiState(current = song, isPlaying = true), onClose = {}) }
+        }.use { scene ->
+            fun wantsFrames(): Boolean {
+                scene.frame(16)
+                Thread.sleep(30)
+                return scene.input { hasInvalidations() }
+            }
+            eventually("nothing moves") { wantsFrames() && controller.frame.level > 0.05f }
+            edt { lifecycleOwner.lifecycle.currentState = Lifecycle.State.CREATED }
+            assertFalse("the music is still looked at", controller.active)
+            eventually("the window is still drawn") { (0 until 5).none { wantsFrames() } }
+            edt { lifecycleOwner.lifecycle.currentState = Lifecycle.State.RESUMED }
+            eventually("the picture did not come back") { wantsFrames() && controller.frame.level > 0.05f }
+        }
     }
 
     @Test fun theWindowIsDrawnAsOftenAsTheSettingAsks() {

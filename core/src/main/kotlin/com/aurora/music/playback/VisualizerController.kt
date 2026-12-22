@@ -58,6 +58,7 @@ class VisualizerController(private val scope: CoroutineScope) {
     private var job: Job? = null
     private val lock = Any()
     private var users = 0
+    private var paused = false
 
     fun applyPrefs(p: VisualizerPrefs) {
         bandCount = p.barCount.coerceIn(8, 256)
@@ -71,16 +72,25 @@ class VisualizerController(private val scope: CoroutineScope) {
     }
 
     fun start() {
-        synchronized(lock) {
-            if (users++ > 0) return
-            active = true
-            job = scope.launch(Dispatchers.Default) { analyseLoop() }
-        }
+        synchronized(lock) { users++; follow() }
     }
 
     fun stop() {
-        synchronized(lock) {
-            if (users == 0 || --users > 0) return
+        synchronized(lock) { if (users > 0) users--; follow() }
+    }
+
+    // for a window nobody can see: the screens in it keep their claim and get their picture back afterwards
+    fun pause(on: Boolean) {
+        synchronized(lock) { paused = on; follow() }
+    }
+
+    private fun follow() {
+        val wanted = users > 0 && !paused
+        if (wanted == active) return
+        if (wanted) {
+            active = true
+            job = scope.launch(Dispatchers.Default) { analyseLoop() }
+        } else {
             active = false
             job?.cancel(); job = null
             java.util.Arrays.fill(frame.bands, 0f)

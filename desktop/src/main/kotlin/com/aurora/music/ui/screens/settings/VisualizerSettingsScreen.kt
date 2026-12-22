@@ -21,7 +21,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -35,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aurora.music.data.VisualizerPrefs
 import com.aurora.music.data.VisualizerStyle
@@ -66,7 +66,7 @@ fun VisualizerSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit) 
     fun save(p: VisualizerPrefs) { scope.launch { store.setVisualizer(p) } }
 
     // drive the analyser so the preview follows playback
-    DisposableEffect(Unit) { controller.start(); onDispose { controller.stop() } }
+    LifecycleStartEffect(Unit) { controller.start(); onStopOrDispose { controller.stop() } }
     LaunchedEffect(prefs.barCount, prefs.fftSize, prefs.smoothing, prefs.sensitivity, prefs.minHz, prefs.maxHz, prefs.peakHold, prefs.fpsCap) {
         controller.applyPrefs(prefs)
     }

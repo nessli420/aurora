@@ -57,6 +57,27 @@ class VisualizerControllerTest {
         assertFalse(visualizer.active)
     }
 
+    @Test fun aWindowThatIsHiddenAndShownAgainKeepsItsScreens() = visualizer { visualizer ->
+        visualizer.monoSource = Source { tone(it) }
+        visualizer.start()
+        eventually("nothing heard") { visualizer.frame.level > 0.1f }
+        visualizer.pause(true)
+        assertFalse(visualizer.active)
+        Thread.sleep(100)
+        assertEquals(0f, visualizer.frame.level)
+        visualizer.start()
+        visualizer.stop()
+        assertFalse("nobody sees the window yet", visualizer.active)
+        visualizer.pause(false)
+        assertTrue(visualizer.active)
+        eventually("the picture did not come back") { visualizer.frame.level > 0.1f }
+        visualizer.stop()
+        assertFalse(visualizer.active)
+        visualizer.pause(true)
+        visualizer.pause(false)
+        assertFalse("no screen left", visualizer.active)
+    }
+
     @Test fun barsFallAtTheSamePaceAtEveryFrameRate() {
         fun fallMillis(fps: Int): Double {
             var took = 0.0

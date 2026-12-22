@@ -232,6 +232,9 @@ fun main() {
         // a window closed to the menu bar takes aurora out of the dock until it is shown again
         if (HostPlatform.isMac) LaunchedEffect(visible) { com.aurora.music.desktop.mac.MacDock.setVisible(visible) }
 
+        // unlike a minimised window, one that is hidden in the tray never tells its pages
+        LaunchedEffect(visible) { container.visualizer.pause(!visible) }
+
         // the app menu's quit and settings items and a click on the dock icon go through aurora's own paths
         if (HostPlatform.isMac) DisposableEffect(Unit) {
             val desktop = java.awt.Desktop.getDesktop()

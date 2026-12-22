@@ -33,7 +33,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -59,6 +58,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aurora.music.data.VisualizerPrefs
 import com.aurora.music.data.VisualizerStyle
@@ -84,9 +84,9 @@ fun VisualizerScreen(state: PlayerUiState, onClose: () -> Unit) {
     val accent by rememberDominantColor(song.artworkUrl, song.accent)
 
     // run analyser only while screen visible
-    DisposableEffect(Unit) {
+    LifecycleStartEffect(Unit) {
         controller.start()
-        onDispose { controller.stop() }
+        onStopOrDispose { controller.stop() }
     }
     LaunchedEffect(prefs.barCount, prefs.fftSize, prefs.smoothing, prefs.sensitivity, prefs.minHz, prefs.maxHz, prefs.peakHold, prefs.fpsCap) {
         controller.applyPrefs(prefs)
