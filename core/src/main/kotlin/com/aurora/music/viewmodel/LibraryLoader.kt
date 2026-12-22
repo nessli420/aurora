@@ -47,6 +47,8 @@ class LibraryLoader(
     private var walkJob: Job? = null
     private var loadedAt = 0L
     private var loadedOffline = false
+    // how the songs on screen were read: the ones kept on this device are not the library, and the library doesn't play without a connection
+    private var songsOffline = false
     // something could not be read, so the next visit asks again
     private var incomplete = false
     private var failedPages = 0
@@ -116,6 +118,7 @@ class LibraryLoader(
         shown = kept.library
         loadedAt = kept.loadedAt
         loadedOffline = false
+        songsOffline = false
         // the empty lists read meanwhile say nothing about these
         incomplete = false
         _lists.value = kept.lists.copy(songsLoadingMore = false)
@@ -128,6 +131,8 @@ class LibraryLoader(
         stop()
         loadedAt = clock()
         loadedOffline = repository.isOffline
+        // so Play waits for a walk of its own
+        if (loadedOffline != songsOffline) _lists.update { it.copy(walked = false) }
         failedPages = 0
         return scope.launch { read(showLoading, asked) }.also { loadJob = it }
     }
@@ -153,7 +158,10 @@ class LibraryLoader(
         incomplete = error != null || nothing
         if (error != null && (asked || nothing)) failed(error)
         // in the background, so the first Play covers every song at once
-        if (read.songs != null) walk()
+        if (read.songs != null) {
+            songsOffline = loadedOffline
+            walk()
+        }
     }
 
     // a list that could not be read is null
@@ -191,7 +199,7 @@ class LibraryLoader(
         val shelves = read.albums?.let { SpokenShelves.split(it) }
         val lists = copy(playlists = read.playlists ?: playlists, playlistFolders = read.folders ?: playlistFolders.takeIf { repository.supportsPlaylistFolders(view) },
             albums = shelves?.albums ?: albums, spoken = shelves ?: spoken, artists = read.artists ?: artists)
-        return if (read.songs == null) lists else lists.withFirstSongs(read.songs, SONG_PAGE)
+        return if (read.songs == null) lists else (if (songsOffline == loadedOffline) lists else lists.copy(songs = emptyList())).withFirstSongs(read.songs, SONG_PAGE)
     }
 
     fun loadMoreSongs() {

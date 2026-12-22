@@ -2,6 +2,7 @@ package com.aurora.music.viewmodel
 
 import com.aurora.music.data.DetailData
 import com.aurora.music.data.DownloadManager
+import com.aurora.music.data.DownloadedSong
 import com.aurora.music.data.HiddenSongs
 import com.aurora.music.data.HomeData
 import com.aurora.music.data.Lyrics
@@ -15,6 +16,7 @@ import com.aurora.music.model.Album
 import com.aurora.music.model.Artist
 import com.aurora.music.model.Playlist
 import com.aurora.music.model.Song
+import com.google.gson.Gson
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -31,9 +33,11 @@ import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 import kotlin.coroutines.EmptyCoroutineContext
@@ -93,8 +97,10 @@ class LibraryLoaderTest {
     private var library = Library("one", 450)
     private var offline = false
     private var hidden = HiddenSongs.NONE
-    private val repository = MusicRepository({ library }, DownloadManager(dir, { "file://$it" }, { null }), offlineProvider = { offline }, mapping = EmptyCoroutineContext,
-        hiddenSongs = { hidden })
+    private val repository by lazy {
+        MusicRepository({ library }, DownloadManager(dir, { "file://$it" }, { null }), offlineProvider = { offline }, mapping = EmptyCoroutineContext,
+            hiddenSongs = { hidden })
+    }
     private val failures = mutableListOf<Throwable>()
 
     @After fun clean() { dir.deleteRecursively() }
@@ -397,6 +403,35 @@ class LibraryLoaderTest {
         assertEquals(2, loader.now.albums.size)
         assertEquals(450, loader.now.songs.size)
         assertTrue(library.pages.size > read)
+    }
+
+    @Test fun downloadsShownWithoutAConnectionMakeWayForTheLibrary() {
+        File(dir, "index.json").writeText(Gson().toJson(List(150) {
+            DownloadedSong("saved$it", "Saved $it", "Artist", "", "", "", 200, File(dir, "$it.audio").apply { writeText("x") }.path, "", serverId = library.session.server)
+        }))
+        offline = true
+        loading { loader ->
+            loader.load()
+            advanceUntilIdle()
+            assertEquals(150, loader.now.songs.size)
+
+            library.fail(IOException("not yet"))
+            offline = false
+            loader.offlineChanged()
+            advanceUntilIdle()
+            assertEquals("still better than nothing", 150, loader.now.songs.size)
+            assertNotNull("but Play knows that there is more", loader.songQueue { it }.rest)
+
+            library.fail(null)
+            val slow = CompletableDeferred<Unit>()
+            library.page = { offset -> if (offset >= 200) slow.await() }
+            loader.loadIfStale()
+            runCurrent()
+            assertEquals(List(100) { "one-$it" }, loader.now.songs.map { it.id })
+            slow.complete(Unit)
+            advanceUntilIdle()
+            assertEquals(450, loader.now.songs.size)
+        }
     }
 
     @Test fun anotherAccountPickedWhileOfflineIsReadAsUsual() = loading { loader ->
