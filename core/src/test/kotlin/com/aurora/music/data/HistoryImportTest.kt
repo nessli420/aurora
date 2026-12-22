@@ -95,6 +95,66 @@ class HistoryImportTest {
         assertEquals(7, plan(read("spotify-extended/Streaming_History_Audio_2019-2024_0.json"), history = listOf(later)).plays.size)
     }
 
+    private fun own(id: String, title: String, artist: String, at: String, listenedMs: Long) =
+        PlayEvent(id, title, artist, "", "", "", "", 201, at(at), listenedMs)
+
+    @Test fun aSongWithSeveralArtistsIsRecognisedByItsSpotifyTrack() {
+        val export = read("spotify-extended/Streaming_History_Audio_2019-2024_0.json")
+        val song = Song("0\u0001" + "0SynthGlassHarbor00001", "Glass Harbor", "Nova Pilot, Kite Theory", "Harbor Lights", "", 201)
+        val first = plan(export, library = listOf(song), importedAt = now - 1000)
+        assertEquals(2, first.plays.count { it.songId == song.id })
+        // aurora names both artists, spotify only the first
+        val later = own(song.id, song.title, song.artist, "2024-06-01T10:00:00Z", 190_000)
+        val second = plan(export, history = listOf(later) + first.plays, library = listOf(song))
+        assertTrue(second.plays.isEmpty())
+        assertEquals(7, second.skipped[ImportSkip.ALREADY_IMPORTED])
+        val mirrored = plan(export, history = listOf(own(song.id, song.title, song.artist, "2024-03-05T22:26:45Z", 195_000)))
+        assertEquals(1, mirrored.skipped[ImportSkip.IN_AURORA_HISTORY])
+        assertEquals(6, mirrored.plays.size)
+    }
+
+    @Test fun aSongWithSeveralArtistsIsRecognisedByItsYouTubeVideo() {
+        val song = own("AAAAAAAAAAA", "Glass Harbor", "Nova Pilot, Kite Theory", "2024-05-01T08:15:02Z", 195_000)
+        for (file in listOf("youtube/watch-history.json", "youtube/watch-history.html")) {
+            val export = read(file)
+            val preview = plan(export, history = listOf(song))
+            assertEquals(1, preview.skipped[ImportSkip.IN_AURORA_HISTORY])
+            assertEquals(export.plays.size - 1, preview.plays.size)
+        }
+        // the play of the next day stays in and belongs to the same song
+        val next = plan(read("youtube/watch-history.json"), history = listOf(song)).plays.single { it.title == "Glass Harbor" }
+        assertEquals(at("2024-05-02T20:00:00.123Z"), next.timestamp)
+        assertEquals("AAAAAAAAAAA", next.songId)
+    }
+
+    @Test fun appleActivityOnItsOwnAndLaterTheWholeExportCountOnce() {
+        val alone = plan(read("apple/Apple Music Play Activity.csv"), importedAt = now - 1000)
+        val whole = read("apple/Apple Music Play Activity.csv", "apple/Apple Music - Play History Daily Tracks.csv", "apple/Apple Music Library Tracks.json")
+        val second = plan(whole, history = alone.plays)
+        assertTrue(second.plays.isEmpty())
+        assertEquals(6, second.skipped[ImportSkip.ALREADY_IMPORTED])
+        // and the other way round
+        assertTrue(plan(read("apple/Apple Music Play Activity.csv"), history = plan(whole).plays).plays.isEmpty())
+        // without an artist the title at the same time tells aurora's own play, with one the artist has to fit
+        fun played(artist: String) = listOf(own("ap", "Glass Harbor", artist, "2024-04-01T18:00:02Z", 195_000))
+        assertEquals(1, plan(read("apple/Apple Music Play Activity.csv"), history = played("Nova Pilot")).skipped[ImportSkip.IN_AURORA_HISTORY])
+        assertEquals(1, plan(whole, history = played("Nova Pilot")).skipped[ImportSkip.IN_AURORA_HISTORY])
+        assertEquals(6, plan(whole, history = played("Other Band")).plays.size)
+    }
+
+    @Test fun aShortSongOnRepeatKeepsEveryPlay() {
+        val rows = List(10) { ExportedPlay(HistoryService.SPOTIFY, at("2024-01-01T02:00:07Z") + it * 45_000L, true, "Rain", "Sleep", "Sounds", 45_000) }
+        fun planned(rows: List<ExportedPlay>, history: List<PlayEvent> = emptyList()) =
+            HistoryImports.plan(rows, emptyMap(), emptyList(), history, emptyList(), now)
+        assertEquals(10, planned(rows).plays.size)
+        // the account data of the same night, to the minute, adds nothing
+        val account = rows.map { it.copy(at = it.at / 60_000 * 60_000, album = "", toTheMinute = true) }
+        assertEquals(rows.map { it.at }.toSet(), planned(account + rows).plays.map { it.timestamp }.toSet())
+        assertTrue(planned(account, planned(rows).plays).plays.isEmpty())
+        assertTrue(planned(rows, planned(rows).plays).plays.isEmpty())
+        assertTrue(planned(rows, planned(account).plays).plays.size < 10)
+    }
+
     @Test fun appleJoinsRowsSplitAtPausesAndTakesArtistsOnlyWhereTheSameExportNamesOne() {
         val read = read("apple/Apple Music Play Activity.csv", "apple/Apple Music - Play History Daily Tracks.csv", "apple/Apple Music Library Tracks.json")
         val plays = read.plays.sortedBy { it.at }
@@ -276,6 +336,21 @@ class HistoryImportTest {
         store.flushNow()
         assertEquals(5, PlayHistoryStore(root).snapshot().size)
         assertEquals(listOf(records[0].origin), HistoryImports.records(PlayHistoryStore(root).snapshot()).map { it.origin })
+    }
+
+    @Test fun undoingAnImportKeepsTheDetailsAnotherImportOfTheSamePlaysNeeds() = runBlocking {
+        val store = PlayHistoryStore(root)
+        val details = FakeDetails()
+        val preview = plan(read("spotify-extended/Streaming_History_Audio_2019-2024_0.json"), importedAt = now - 5_000)
+        HistoryImports.commit(preview, store, details)
+        // earlier versions let the same plays in a second time
+        val again = HistoryImports.origin(HistoryService.SPOTIFY, now)
+        HistoryImports.commit(preview.copy(plays = preview.plays.map { it.copy(origin = again) }), store, details)
+        assertEquals(14, store.snapshot().size)
+        assertEquals(7, HistoryImports.undo(again, store, details))
+        assertEquals(7, details.rows.size)
+        assertEquals(7, HistoryImports.undo(preview.plays.first().origin!!, store, details))
+        assertTrue(details.rows.isEmpty())
     }
 
     @Test fun importedEndingsCountInInsightsNextToAurorasOwn() {

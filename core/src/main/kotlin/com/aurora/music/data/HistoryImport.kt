@@ -47,7 +47,12 @@ data class ExportedPlay(
     val ending: PlayEnding? = null,
     // apple ends a row when you pause or scrub and starts a new one when the song goes on
     val continues: Boolean = false,
-)
+    val youtubeVideo: String? = null,
+    // the export rounds its times down to the minute
+    val toTheMinute: Boolean = false,
+) {
+    val trackId: String? get() = spotifyTrack ?: youtubeVideo
+}
 
 enum class ImportSkip {
     PODCAST, AUDIOBOOK, VIDEO, AD, REMOVED, NO_TRACK, NO_DATE, NOT_PLAYED, NOT_A_PLAY, PRIVATE,
@@ -76,14 +81,14 @@ data class HistoryImportRecord(val origin: String, val service: HistoryService, 
 
 // links a play to a library song only when exactly one recording fits
 class HistoryLinker(songs: Collection<Song>) {
-    private val bySpotify = HashMap<String, Song>()
+    private val byTrackId = HashMap<String, Song>()
     private val byKey = HashMap<String, MutableList<Song>>()
 
     init {
         for (s in songs) {
             if (s.id.isBlank() || isImportedSongId(s.id)) continue
             val raw = stripMergeNamespace(s.id)
-            if (SPOTIFY_ID.matches(raw)) bySpotify.putIfAbsent(raw, s)
+            if (TRACK_ID.matches(raw)) byTrackId.putIfAbsent(raw, s)
             if (s.title.isBlank() || s.artist.isBlank()) continue
             val list = byKey.getOrPut(TrackMatch.key(s.artist, s.title)) { ArrayList(1) }
             if (list.none { it.id == s.id }) list += s
@@ -91,7 +96,7 @@ class HistoryLinker(songs: Collection<Song>) {
     }
 
     fun link(play: ExportedPlay): Song? {
-        play.spotifyTrack?.let(bySpotify::get)?.let { return it }
+        play.trackId?.let(byTrackId::get)?.let { return it }
         if (play.title.isBlank() || play.artist.isBlank()) return null
         var pool: List<Song> = byKey[TrackMatch.key(play.artist, play.title)] ?: return null
         play.trackMs?.let { ms ->
@@ -110,13 +115,14 @@ class HistoryLinker(songs: Collection<Song>) {
     }
 
     companion object {
-        private val SPOTIFY_ID = Regex("[0-9A-Za-z]{22}")
+        // a spotify track or a youtube video
+        private val TRACK_ID = Regex("[0-9A-Za-z]{22}|[0-9A-Za-z_-]{11}")
     }
 }
 
 object HistoryImports {
     // spotify's account data rounds to the minute, its extended history keeps the second
-    private const val SPOTIFY_SAME_ROW_MS = 60_000L
+    private const val MINUTE_MS = 60_000L
     private const val SAME_ROW_MS = 1_000L
     private const val OVERLAP_MS = 30_000L
     private const val LONGEST_PLAY_MS = 4 * 3_600_000L
@@ -148,26 +154,39 @@ object HistoryImports {
         val skips = EnumMap<ImportSkip, Int>(ImportSkip::class.java).apply { putAll(skipped) }
         fun skip(reason: ImportSkip, n: Int = 1) { if (n > 0) skips.merge(reason, n, Int::plus) }
         val linker = HistoryLinker(library + history.asSequence().filter { it.origin == null }.distinctBy { it.songId }.map { it.asSong() }.toList())
-        val index = SpanIndex()
+        val names = SpanIndex()
+        // aurora names every artist of a song where an export names one, but both know the track's id
+        val ids = SpanIndex()
+        // apple's activity file alone names no artist at all
+        val titles = if (rows.any { it.service == HistoryService.APPLE_MUSIC }) SpanIndex() else null
         val keys = HashMap<String, String>()
-        for (e in history) {
+        fun nameKey(artist: String, title: String) = keys.getOrPut("$artist\u0000$title") { TrackMatch.key(artist, title) }
+        for (e in history.asReversed()) {
+            val span = Span.of(e)
             val id = (e.songId as String?).orEmpty()
-            index.add(keys.getOrPut(id) { TrackMatch.key((e.artist as String?).orEmpty(), (e.title as String?).orEmpty()) }, Span.of(e))
+            val title = (e.title as String?).orEmpty()
+            names.add(nameKey((e.artist as String?).orEmpty(), title), span)
+            if (id.isNotEmpty() && !isImportedSongId(id)) ids.add(stripMergeNamespace(id), span)
+            if (span.service == null || span.service == HistoryService.APPLE_MUSIC) titles?.add(TrackMatch.identity(title), span)
         }
         val kept = ArrayList<PlayEvent>()
         val linkCache = HashMap<String, Song?>()
         // when two files list one play, the row that says more about it is the one kept
         for (row in rows.sortedWith(compareByDescending<ExportedPlay> { it.detail }.thenBy { it.start })) {
             if (row.at <= 0 || row.at > now + FUTURE_SLACK_MS) { skip(ImportSkip.NO_DATE); continue }
-            val key = TrackMatch.key(row.artist, row.title)
-            val span = Span(row.start, row.end, row.at, row.listenedMs, row.service, true)
-            val clash = index.clash(key, span)
+            val key = nameKey(row.artist, row.title)
+            val title = if (row.service == HistoryService.APPLE_MUSIC) TrackMatch.identity(row.title) else null
+            val span = Span(row.start, row.end, row.at, row.listenedMs, row.service, true, row.toTheMinute)
+            val clash = row.trackId?.let { ids.clash(it, span) } ?: names.clash(key, span)
+                ?: title?.let { titles?.clash(it, span, own = row.artist.isBlank()) }
             if (clash != null) {
                 skip(when { clash.service == null -> ImportSkip.IN_AURORA_HISTORY; clash.batch -> ImportSkip.DUPLICATE; else -> ImportSkip.ALREADY_IMPORTED })
                 continue
             }
-            index.add(key, span)
-            val linked = linkCache.getOrPut("${row.spotifyTrack}|$key|${row.trackMs?.div(1000)}|${row.album}") { linker.link(row) }
+            names.add(key, span)
+            row.trackId?.let { ids.add(it, span) }
+            title?.let { titles?.add(it, span) }
+            val linked = linkCache.getOrPut("${row.trackId}|$key|${row.trackMs?.div(1000)}|${row.album}") { linker.link(row) }
             kept += row.toEvent(linked, origin(row.service, importedAt))
         }
         val fit = kept.sortedByDescending { it.timestamp }.take(room.coerceAtLeast(0))
@@ -189,11 +208,17 @@ object HistoryImports {
         return added.size
     }
 
-    suspend fun undo(origin: String, store: PlayHistoryStore, details: DetailedListeningRepository?): Int {
-        val removed = withContext(Dispatchers.Default) { store.removeImport(origin) }
-        if (details != null && removed.isNotEmpty()) details.removeHistory(removed)
-        return removed.size
-    }
+    suspend fun undo(origin: String, store: PlayHistoryStore, details: DetailedListeningRepository?): Int =
+        withContext(Dispatchers.Default) {
+            val removed = store.removeImport(origin)
+            if (details != null && removed.isNotEmpty()) {
+                // earlier versions could import one play twice, and the copy that stays needs its details
+                val gone = removed.associateByTo(HashMap()) { it.importedPlayId }
+                store.snapshot().forEach { gone.remove(it.importedPlayId) }
+                details.removeHistory(gone.values.toList())
+            }
+            removed.size
+        }
 
     private val ExportedPlay.detail: Int get() =
         listOf(album.isNotEmpty(), spotifyTrack != null, ending != null, shuffle != null, trackMs != null).count { it }
@@ -213,14 +238,15 @@ object HistoryImports {
         artistId = (artistId as String?).orEmpty())
 
     // service null is a play aurora recorded itself
-    private class Span(val start: Long, val end: Long, val stated: Long, val listened: Long?, val service: HistoryService?, val batch: Boolean) {
+    private class Span(val start: Long, val end: Long, val stated: Long, val listened: Long?, val service: HistoryService?, val batch: Boolean,
+                       val toTheMinute: Boolean) {
         companion object {
             fun of(e: PlayEvent): Span {
                 val service = HistoryService.of(e.origin as String?)
                 val ms = e.listeningMillis
                 val atEnd = service == HistoryService.SPOTIFY
                 return Span(if (atEnd) e.timestamp - ms else e.timestamp, if (atEnd) e.timestamp else e.timestamp + ms,
-                    e.timestamp, e.listenedMs, service, false)
+                    e.timestamp, e.listenedMs, service, false, atEnd && e.timestamp % MINUTE_MS == 0L)
             }
         }
     }
@@ -235,7 +261,8 @@ object HistoryImports {
             list.add(i, span)
         }
 
-        fun clash(key: String, span: Span): Span? {
+        // own: whether plays aurora recorded itself count too
+        fun clash(key: String, span: Span, own: Boolean = true): Span? {
             val list = byKey[key] ?: return null
             var hi = list.size
             var lo = 0
@@ -244,15 +271,14 @@ object HistoryImports {
             while (i >= 0 && list[i].start >= span.start - OVERLAP_MS - LONGEST_PLAY_MS) {
                 val other = list[i--]
                 if (other.service == null) {
-                    if (other.start <= span.end + OVERLAP_MS && span.start <= other.end + OVERLAP_MS) return other
+                    if (own && other.start <= span.end + OVERLAP_MS && span.start <= other.end + OVERLAP_MS) return other
                 } else if (other.service == span.service && sameRow(other, span)) return other
             }
             return null
         }
 
         private fun sameRow(a: Span, b: Span): Boolean {
-            val tolerance = if (a.service == HistoryService.SPOTIFY) SPOTIFY_SAME_ROW_MS else SAME_ROW_MS
-            if (abs(a.stated - b.stated) > tolerance) return false
+            if (abs(a.stated - b.stated) > if (a.toTheMinute != b.toTheMinute) MINUTE_MS else SAME_ROW_MS) return false
             val x = a.listened
             val y = b.listened
             return x == null || y == null || abs(x - y) <= SAME_ROW_MS

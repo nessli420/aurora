@@ -143,8 +143,10 @@ object HistoryExports {
         // account data writes the end of a stream in utc, to the minute
         val at = o.text("endTime")?.let { runCatching { LocalDateTime.parse(it.trim(), SPOTIFY_MINUTE).toInstant(ZoneOffset.UTC).toEpochMilli() }.getOrNull() }
             ?: return c.skip(ImportSkip.NO_DATE)
-        c.play(ExportedPlay(HistoryService.SPOTIFY, at, true, c.pool(track!!), c.pool(artist!!), "", ms))
+        c.play(ExportedPlay(HistoryService.SPOTIFY, at, true, c.pool(track!!), c.pool(artist!!), "", ms, toTheMinute = true))
     }
+
+    private val YOUTUBE_VIDEO = Regex("[?&]v=([0-9A-Za-z_-]{11})(?![0-9A-Za-z_-])")
 
     // the json title carries google's wording around the song title, the html link holds the bare title
     private fun youtube(o: JsonObject, c: Collector, worded: Boolean) {
@@ -158,7 +160,8 @@ object HistoryExports {
         val title = o.text("title") ?: return c.skip(ImportSkip.NO_TRACK)
         // google writes the time a video was started, in utc
         val at = o.text("time")?.let(::instant) ?: return c.skip(ImportSkip.NO_DATE)
-        val play = ExportedPlay(HistoryService.YOUTUBE_MUSIC, at, false, c.pool(title), c.pool(YouTubeTitles.artist(channel)), "", null)
+        val play = ExportedPlay(HistoryService.YOUTUBE_MUSIC, at, false, c.pool(title), c.pool(YouTubeTitles.artist(channel)), "", null,
+            youtubeVideo = YOUTUBE_VIDEO.find(url)?.let { c.pool(it.groupValues[1]) })
         if (worded) c.worded += play else c.play(play)
     }
 
