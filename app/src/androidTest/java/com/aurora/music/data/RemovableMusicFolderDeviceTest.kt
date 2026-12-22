@@ -185,10 +185,12 @@ class RemovableMusicFolderDeviceTest {
             }
             runBlocking {
                 // No time for reading tags: the known song shows, the new file waits and the next scan goes on without listing again.
-                writeFlac("$album/$addedTrack")
                 val scanner = GrantedMusicScanner(counted)
                 suspend fun songs(rescan: Boolean, readFor: Long) =
                     scanner.songs(listOf(tree.toString()), listOf(excluded), emptyList(), rescan, dsdStamps = mutableMapOf(), readFor = readFor)
+                // moving the folder can shift the times of its files by some milliseconds
+                songs(rescan = true, readFor = Long.MAX_VALUE)
+                writeFlac("$album/$addedTrack")
                 val quick = songs(rescan = true, readFor = -1)
                 assertEquals(listOf(song.id), quick.songs.map { it.id })
                 assertEquals(1, quick.unread)
