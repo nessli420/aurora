@@ -46,6 +46,7 @@ class LibraryLoaderTest {
         var songs = List(count) { Song("$name-$it", "Title $it", "Artist", "Album", "", 200) }
         var reachable = true
         var playlistsFail: (() -> Throwable?) = { null }
+        override var signedIn = true
         var albumsFail: (suspend () -> Throwable?) = { null }
         // asked for every page of songs, by where it starts
         var page: suspend (Int) -> Unit = {}
@@ -143,6 +144,26 @@ class LibraryLoaderTest {
     @Test fun aRequestThatRunsIntoItsOwnTimeoutOnlyCostsThatList() = loading { loader ->
         library.albumsFail = { withTimeout(1_000) { delay(60_000) }; null }
         loader.load()
+    @Test fun aLibraryIsOnlyCalledEmptyWhenTheServerAnswers() = loading { loader ->
+        // how navidrome and jellyfin answer when they can't be reached
+        library = Library("away", 0).apply { playlists = emptyList(); albums = emptyList(); artists = emptyList(); reachable = false }
+        loader.load()
+        advanceUntilIdle()
+        assertFalse(loader.now.loading)
+        assertTrue(failures.single() is UnreachableLibraryException)
+        library.reachable = true
+        loader.load()
+        advanceUntilIdle()
+        assertTrue(loader.now.isEmpty)
+        assertEquals(1, failures.size)
+        // a guest has no library that could be missing
+        library.reachable = false
+        library.signedIn = false
+        loader.load()
+        advanceUntilIdle()
+        assertEquals(1, failures.size)
+    }
+
         advanceUntilIdle()
         assertFalse(loader.now.loading)
         assertEquals(emptyList<Album>(), loader.now.albums)

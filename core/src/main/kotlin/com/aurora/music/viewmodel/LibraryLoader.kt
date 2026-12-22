@@ -137,19 +137,23 @@ class LibraryLoader(
         // this number can take every source's whole liked list, so the lists do not wait for it
         countJob = scope.launch { tryLoad { repository.starredCount(view) }.onSuccess { count -> _lists.update { it.copy(likedSongCount = count) } } }
         val read = everything(view, _lists.value)
+        // nothing at all can also mean that no server answered; a guest has nothing anyway
+        val error = read.error ?: if (read.isEmpty && repository.signedIn(view) && !repository.answers(view)) UnreachableLibraryException() else null
         // the load that follows an account switch or a merge owns the lists now
         if (repository.libraryIdentity != library.identity) return
         _lists.update { it.with(read, view).copy(loading = false, supportsFolders = repository.supportsFolders, signedIn = repository.signedIn(view)) }
         val nothing = _lists.value.isEmpty
-        incomplete = read.error != null || nothing
-        if (read.error != null && (asked || nothing)) failed(read.error)
+        incomplete = error != null || nothing
+        if (error != null && (asked || nothing)) failed(error)
         // in the background, so the first Play covers every song at once
         if (read.songs != null) walk()
     }
 
     // a list that could not be read is null
     private class Read(val playlists: List<Playlist>?, val folders: PlaylistFolder?, val albums: List<Album>? = null, val artists: List<Artist>? = null,
-        val songs: List<Song>? = null, val error: Throwable? = null)
+        val songs: List<Song>? = null, val error: Throwable? = null) {
+        val isEmpty: Boolean get() = listOf(playlists, albums, artists, songs).all { it?.isEmpty() == true }
+    }
 
     // together, so one slow or unreachable server costs a single timeout rather than one per section
     private suspend fun everything(view: String?, shown: LibraryLists): Read = coroutineScope {
