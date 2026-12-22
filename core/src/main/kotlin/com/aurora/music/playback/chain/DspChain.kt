@@ -51,6 +51,7 @@ data class DspChainReport(
     val resamplerLookaheadFrames: Int,
     val ditherLabel: String?,
     val bitExact: Boolean,
+    val measuredRoomFailure: String? = null,
 )
 
 class DspChain(val engine: PrecisionBlockProcessor = PrecisionBlockProcessor()) {
@@ -176,6 +177,7 @@ class DspChain(val engine: PrecisionBlockProcessor = PrecisionBlockProcessor()) 
             resamplerLookaheadFrames = resampler?.lookaheadFrames ?: 0,
             ditherLabel = if (dither) format?.policy?.ditherLabel(format.outputRate) else null,
             bitExact = exact && gain == 1.0,
+            measuredRoomFailure = engine.measuredRoomFailure,
         )
     }
 

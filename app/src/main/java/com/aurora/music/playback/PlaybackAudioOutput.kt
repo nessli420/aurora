@@ -543,6 +543,7 @@ internal class PlaybackAudioOutput(
         }
         node(processing.reverbPrefs.enabled, engine?.reverbActive == true, processing.reverbPrefs.concertPrefs.takeIf { it.enabled }?.let { "Concert venue simulation (${if (it.binaural) "binaural" else "stereo"}${if (engine?.measuredRoomLoaded == true) " in a measured room" else ""}, ${com.aurora.music.data.ConcertVenue.ALL[it.venue].name}, ${com.aurora.music.data.ConcertSound.ALL[it.sound].name} rig at ${it.showDb.toInt()} dB, ${(it.amount * 100).toInt()}% amount)" }
             ?: "Reverb (binary64 feedback delay network, ${(processing.reverbPrefs.mix * 100).toInt()}% mix)")
+        engine?.measuredRoomFailure?.let { unknown += "The measured room could not be prepared, the modelled one plays instead. $it" }
         if ((processors || precise) && (ap?.dspConvEnabled == true || rackActive)) {
             when (engine?.preparationState) {
                 ConvolutionPreparationState.PREPARING -> unknown += "Processing configuration is preparing; the previous ready configuration continues when available"

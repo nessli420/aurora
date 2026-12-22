@@ -18,7 +18,7 @@ class ReverbKernel(concertCapable: Boolean = false) {
     // set off the audio thread when concert mode uses a measured room instead of the modelled one
     @Volatile var measured: MeasuredRoom? = null
     val active: Boolean get() = rate > 0 && !idle
-    val tailFrames: Int get() = if (active) tailLimit else 0
+    val tailFrames: Int get() = if (active) max(tailLimit, inUse?.frames ?: 0) else 0
 
     private var rate = 0
     @Volatile private var idle = true
@@ -122,7 +122,7 @@ class ReverbKernel(concertCapable: Boolean = false) {
         send = 0.0; dry = 1.0; silentFrames = 0
         gain.fill(0.0); fade = 0.0; lowState.fill(0.0); highState.fill(0.0); sideLow = 0.0
         squeeze.reset(); duck = 0.0; pa.reset(); crowd.reset(); vocals.reset(); renderer?.reset()
-        inUse?.convolver?.reset(); roomPos = 0; roomOut.fill(0.0); renderer?.taps = inUse == null
+        inUse?.reset(); roomPos = 0; roomOut.fill(0.0); renderer?.taps = inUse == null
         applied = null; idle = true
     }
 
@@ -166,7 +166,7 @@ class ReverbKernel(concertCapable: Boolean = false) {
         updateAbsorption(scale + scaleStep * frames * 0.5, bands)
         val measuredNow = if (bands) measured else null
         if (measuredNow !== inUse) {
-            inUse = measuredNow; roomPos = 0; roomOut.fill(0.0); measuredNow?.convolver?.reset(); renderer?.taps = measuredNow == null
+            inUse = measuredNow; roomPos = 0; roomOut.fill(0.0); measuredNow?.reset(); renderer?.taps = measuredNow == null
         }
         measuredGain = roomGain / kotlin.math.sqrt(measuredNow?.energy ?: 1.0)
         val samples = block.samples
@@ -277,8 +277,7 @@ class ReverbKernel(concertCapable: Boolean = false) {
                     val mono = (feedL + feedR) * 0.5 * send
                     roomIn[roomPos * 2] = mono; roomIn[roomPos * 2 + 1] = mono
                     if (++roomPos == MeasuredRoom.BLOCK) {
-                        measuredRoom.convolver.queueInput(roomIn, 0, MeasuredRoom.BLOCK)
-                        measuredRoom.convolver.readOutput(roomOut, 0, MeasuredRoom.BLOCK)
+                        measuredRoom.process(roomIn, roomOut)
                         roomPos = 0
                     }
                 }
@@ -297,7 +296,7 @@ class ReverbKernel(concertCapable: Boolean = false) {
         }
         if (!current.enabled) {
             silentFrames += frames
-            if (silentFrames > tailLimit) reset()
+            if (silentFrames > tailFrames) reset()
         }
     }
 

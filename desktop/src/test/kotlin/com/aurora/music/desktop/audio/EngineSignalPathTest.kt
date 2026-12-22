@@ -6,6 +6,8 @@ import com.aurora.music.desktop.audio.decode.SourceSampleFormat
 import com.aurora.music.desktop.audio.decode.StreamInfo
 import com.aurora.music.desktop.natives.OutputEncoding
 import com.aurora.music.model.Song
+import com.aurora.music.playback.ConvolutionPreparationState
+import com.aurora.music.playback.chain.DspChainReport
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -44,6 +46,16 @@ class EngineSignalPathTest {
         val path = state(output, ProcessingFacts(ditherLabel = "TPDF dither"), mp3).signalPath(null, null, null, emptyList())
         assertEquals("Samples are quantized to 16-bit integers with TPDF dither", path.note)
         assertNull(path.source.format?.bitDepth)
+    }
+
+    @Test fun aMeasuredRoomThatCouldNotBePreparedIsNamed() {
+        val report = DspChainReport(processingChangesSamples = true, processingActive = true, rackActive = false, description = "Concert",
+            preparation = ConvolutionPreparationState.IDLE, preparationFailure = null, convolutionUnavailableReason = null, latencyFrames = 0,
+            tailFrames = 0, resampling = false, resamplerLookaheadFrames = 0, ditherLabel = null, bitExact = false)
+        val output = OutputInfo(null, "Speakers", false, 44_100, OutputEncoding.F32, true)
+        fun reasons(failure: String?) = state(output).signalPath(report.copy(measuredRoomFailure = failure), null, null, emptyList()).reasons
+        assertTrue(reasons(null).none { "measured room" in it })
+        assertTrue("The measured room could not be prepared, the modelled one plays instead. Not enough memory" in reasons("Not enough memory"))
     }
 
     @Test fun idleEngineHasNoActivePath() {

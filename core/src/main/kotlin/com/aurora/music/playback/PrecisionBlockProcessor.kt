@@ -38,6 +38,9 @@ class PrecisionBlockProcessor {
     @Volatile private var measuredFor: Pair<ImpulseResponse, Int>? = null
     val reverbActive: Boolean get() = reverb.active
     val measuredRoomLoaded: Boolean get() = reverb.measured != null
+    /** why the wanted room is not the one that plays. */
+    @Volatile var measuredRoomFailure: String? = null
+        private set
     @Volatile private var rackImpulses: Map<String, ImpulseResponse> = emptyMap()
     var relativeVolume: Double
         get() = rackProcessor.relativeVolume
@@ -55,13 +58,16 @@ class PrecisionBlockProcessor {
     private fun requestMeasuredRoom() {
         val impulse = reverb.settings.concertPrefs.takeIf { it.enabled }?.roomImpulse?.let { rackImpulses[it] }
         val rate = format?.sampleRate ?: 0
-        if (impulse == null || rate <= 0) { measuredFor = null; reverb.measured = null; return }
+        if (impulse == null || rate <= 0) { measuredFor = null; reverb.measured = null; measuredRoomFailure = null; return }
         val wanted = impulse to rate
         if (measuredFor?.first === impulse && measuredFor?.second == rate) return
         measuredFor = wanted
         PREPARATION.execute {
-            val prepared = runCatching { com.aurora.music.playback.engine.MeasuredRoom.prepare(impulse, rate) }.getOrNull()
-            if (measuredFor === wanted) reverb.measured = prepared
+            val prepared = runCatching { com.aurora.music.playback.engine.MeasuredRoom.prepare(impulse, rate) }
+            if (measuredFor === wanted) {
+                reverb.measured = prepared.getOrNull()
+                measuredRoomFailure = prepared.exceptionOrNull()?.let { it.message ?: "Impulse response could not be prepared" }
+            }
         }
     }
     val rackActive: Boolean get() = rackManaged && processingActive && rackProcessor.rackActive
