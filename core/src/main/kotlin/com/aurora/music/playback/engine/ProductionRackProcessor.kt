@@ -97,6 +97,9 @@ class ProductionRackProcessor {
     private var preserveTail = false
     private var fadeInputPosition = 0L
     private var handoverFrames = 0L
+    private var directFrames = 0L
+    private var releaseFrame = -1L
+    private var releaseFrames = 1L
     private var outputFrames = 0L
     private var anchorTimeUs = AUDIO_TIME_UNSET
     private var anchorFrame = AUDIO_TIME_UNSET
@@ -234,7 +237,8 @@ class ProductionRackProcessor {
         var i = 0
         while (i < count) {
             val wet = ((blendPosition + 1).toDouble() / blendFrames).coerceIn(0.0, 1.0)
-            val oldL = oldOutput.takeLeft(); val oldR = oldOutput.takeRight()
+            val ringing = if (releaseFrame < 0) 1.0 else (1.0 - (blendPosition - releaseFrame + 1).toDouble() / releaseFrames).coerceIn(0.0, 1.0)
+            val oldL = oldOutput.takeLeft() * ringing; val oldR = oldOutput.takeRight() * ringing
             val newL = newOutput.takeLeft(); val newR = newOutput.takeRight()
             result.samples[i * 2] = if (preserveTail) oldL + newL else oldL * (1.0 - wet) + newL * wet
             result.samples[i * 2 + 1] = if (preserveTail) oldR + newR else oldR * (1.0 - wet) + newR * wet
@@ -270,8 +274,9 @@ class ProductionRackProcessor {
 
     private fun applyPrepared() {
         val candidate = completed ?: return
-        if (candidate.request !== requested || candidate.graph == null || candidate === active || ended || fading != null) return
+        if (candidate.request !== requested || candidate.graph == null || candidate === active || ended) return
         if (candidate.failure != null && active != null) return
+        if (fading != null) { releaseOldTail(); return }
         val old = active?.graph
         val oldPrepared = active
         if (old?.hasPendingData == true) return
@@ -304,10 +309,19 @@ class ProductionRackProcessor {
             if (!preserveTail) newDelay.copyStateFrom(oldDelay)
             fadeInputPosition = 0
             handoverFrames = blendFrames + if (preserveTail) old.tailFrames + oldDelay.frames else 0
+            directFrames = blendFrames + commonLatency
+            releaseFrame = -1; releaseFrames = (candidate.graph.format.sampleRate / 20).coerceAtLeast(1).toLong()
             outputFrames = 0; anchorTimeUs = AUDIO_TIME_UNSET; anchorFrame = AUDIO_TIME_UNSET
             anchorSet = false
             oldOutput.reset(); newOutput.reset()
         }
+    }
+
+    // a graph may ring on for many seconds, a newer edit doesn't wait for that: once only the tail is left, it fades out quickly
+    private fun releaseOldTail() {
+        if (!preserveTail || releaseFrame >= 0 || blendPosition < directFrames) return
+        releaseFrame = blendPosition
+        handoverFrames = minOf(handoverFrames, releaseFrame + releaseFrames)
     }
 
     fun queueEndOfStream(drainTail: Boolean = true) {
@@ -319,7 +333,7 @@ class ProductionRackProcessor {
     }
     fun flush() {
         active?.graph?.reset(); active?.outputDelay?.setFrames(0); active?.outputDelay?.reset(); fading = null; fadingPrepared = null
-        oldOutput.reset(); newOutput.reset(); ended = false; drainTailOnEnd = true
+        oldOutput.reset(); newOutput.reset(); ended = false; drainTailOnEnd = true; releaseFrame = -1
         inputPosition = 0; inputCount = 0
         anchorTimeUs = AUDIO_TIME_UNSET; anchorFrame = AUDIO_TIME_UNSET; outputFrames = 0
         anchorSet = false

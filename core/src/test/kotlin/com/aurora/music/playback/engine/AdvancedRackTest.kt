@@ -190,6 +190,45 @@ class AdvancedRackTest {
         assertEquals(8192 * 2, output.size)
         processor.reset()
     }
+    @Test fun everyEditIsHeardAtOnceWhileOlderEchoesFade() {
+        for (wet in listOf(.0001f, .5f)) {
+            val echo = node(RackNodeKind.SPACE).copy(space = RackSpace(timeMs = 180.0, feedback = .6), wet = wet)
+            val processor = ProductionRackProcessor()
+            fun turnTo(db: Float) {
+                val gain = node(RackNodeKind.GAIN).copy(audio = AudioPrefs(dspPreampDb = db))
+                processor.update(ProcessingRack(enabled = true, nodes = listOf(echo, gain)), DspParams(), false, false, 0f, null)
+                if (processor.preparationState == ConvolutionPreparationState.IDLE) processor.configure(48000)
+                val deadline = System.nanoTime() + 5_000_000_000
+                while (processor.preparationState != ConvolutionPreparationState.READY && System.nanoTime() < deadline) Thread.sleep(1)
+                assertEquals(ConvolutionPreparationState.READY, processor.preparationState)
+            }
+            val output = ArrayList<Double>(); val block = AudioBlock(AudioStreamFormat(48000, ChannelLayout.STEREO), 256)
+            var frame = 0
+            fun play(seconds: Double) {
+                repeat((seconds * 48000 / 256).toInt()) {
+                    block.begin(256, frame * 1_000_000L / 48000, frame.toLong())
+                    for (i in 0 until block.sampleCount) block.samples[i] = .3 * sin(2 * PI * 100 * (frame + i / 2) / 48000)
+                    assertTrue(processor.queueInput(block)); frame += 256
+                    while (true) { val b = processor.getOutput() ?: break; repeat(b.sampleCount) { output += b.samples[it] } }
+                }
+            }
+            turnTo(0f); play(1.0)
+            for (step in 1..8) {
+                turnTo(-3f * step); play(.15)
+                // one period of the tone, the echo aside
+                val level = output.takeLast(960).maxOf(::abs)
+                if (wet < .01f) assertEquals("step $step", .3 * 10.0.pow(-3.0 * step / 20), level, .002)
+            }
+            val last = output.size
+            processor.queueEndOfStream()
+            repeat(10_000) { if (!processor.isEnded) processor.getOutput()?.let { b -> repeat(b.sampleCount) { output += b.samples[it] } } }
+            assertTrue(processor.isEnded)
+            assertTrue("no frame is lost: ${frame * 2 - last}", frame * 2 - last in 0 until 2048)
+            assertTrue("the last echo rings on", output.size > last + 48000)
+            val step = (2 until last).maxOf { abs(output[it] - output[it - 2]) }
+            assertTrue("no jump on the way: $step", step < .3 * 2 * PI * 100 / 48000 * 2)
+        }
+    }
     @Test fun liveLatencyChangesAlignBranchesAndRetainShorterPathDelayUntilSeek() {
         val processor = ProductionRackProcessor()
         val direct = node(RackNodeKind.GAIN)
