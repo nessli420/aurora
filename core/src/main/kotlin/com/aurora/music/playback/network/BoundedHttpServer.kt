@@ -169,9 +169,10 @@ class BoundedHttpServer(
         }
     }
 
-    // a tls close waits for the very write it should end, unless lingering is off
+    // a tls close waits for the very write it should end, on desktop unless lingering is off, on android unless the output is
     private fun abort(socket: Socket) {
         runCatching { socket.setSoLinger(true, 0) }
+        runCatching { socket.shutdownOutput() }
         runCatching { socket.close() }
     }
 

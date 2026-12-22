@@ -8,11 +8,13 @@ import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.net.InetAddress
+import java.net.ServerSocket
 import java.net.Socket
 import java.net.SocketTimeoutException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
+import javax.net.ServerSocketFactory
 import javax.net.ssl.SSLSocket
 import kotlin.concurrent.thread
 
@@ -133,6 +135,36 @@ class BoundedHttpServerTest {
             socket.enabledProtocols = arrayOf("TLSv1.2")
             socket.getOutputStream().write(get)
             assertTrue(stalls(written::get) < size)
+            val closed = CountDownLatch(1)
+            thread(isDaemon = true) { server.close(); closed.countDown() }
+            assertTrue(closed.await(10, TimeUnit.SECONDS))
+        }
+    }
+
+    // android's tls sockets send their goodbye before they close, straight into the connection nobody reads from
+    @Test fun closingDoesNotWaitToSayGoodbyeToAClientThatStoppedReading() {
+        val written = AtomicLong()
+        val server = BoundedHttpServer(handler = {
+            HttpResponse(200, bodyLength = Long.MAX_VALUE, writeBody = { output ->
+                while (true) { output.write(ByteArray(64 * 1024)); written.addAndGet(64 * 1024) }
+            })
+        }, serverSocketFactory = object : ServerSocketFactory() {
+            override fun createServerSocket() = object : ServerSocket() {
+                override fun accept(): Socket = object : Socket() {
+                    override fun close() {
+                        if (!isClosed) runCatching { getOutputStream().write(ByteArray(32)) }
+                        super.close()
+                    }
+                }.also(::implAccept)
+            }
+            override fun createServerSocket(port: Int) = throw UnsupportedOperationException()
+            override fun createServerSocket(port: Int, backlog: Int) = throw UnsupportedOperationException()
+            override fun createServerSocket(port: Int, backlog: Int, address: InetAddress?) = throw UnsupportedOperationException()
+        })
+        server.start(loopback)
+        connect(server.port).use { socket ->
+            socket.getOutputStream().write(get)
+            stalls(written::get)
             val closed = CountDownLatch(1)
             thread(isDaemon = true) { server.close(); closed.countDown() }
             assertTrue(closed.await(10, TimeUnit.SECONDS))
