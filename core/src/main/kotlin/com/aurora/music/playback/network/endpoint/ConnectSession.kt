@@ -4,7 +4,9 @@ import com.aurora.music.model.Song
 import com.aurora.music.playback.network.endpoint.RendererJson.MAX_POSITION_MS
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -82,9 +84,10 @@ class ConnectSession(
         }
     }
 
-    suspend fun send(command: ConnectCommand): Boolean = sending.withLock {
-        if (command is ConnectCommand.Add) addLocked(command) else sendLocked(command)
-    }
+    // goes on when the player that asked for it is gone, so its answer still counts when the music moves to another device
+    suspend fun send(command: ConnectCommand): Boolean = scope.async(start = CoroutineStart.UNDISPATCHED) {
+        sending.withLock { if (command is ConnectCommand.Add) addLocked(command) else sendLocked(command) }
+    }.await()
 
     // a device refuses more than a page at once; with a place in the queue the last page goes first, because the next one lands before it
     private suspend fun addLocked(command: ConnectCommand.Add): Boolean {
@@ -120,8 +123,8 @@ class ConnectSession(
             if (behaviour == ConnectSwitch.KEEP || (source == null && play == null)) return true
             val remote = withTimeoutOrNull(lostAfterMs) { status.filterNotNull().first() } ?: return true
             if (behaviour == ConnectSwitch.PAUSE && remote.queue.isNotEmpty()) return true
-            // read this late, because that device plays on until this one has the queue
-            if (!send(source?.takeover() ?: play ?: return true)) return false
+            // read this late, because that device plays on until this one has the queue; under the lock, so leaving again waits for it
+            sending.withLock { if (!sendLocked(source?.takeover() ?: play ?: return true)) return false }
             source?.send(ConnectCommand.Playing(false))
             return true
         } finally {
@@ -137,8 +140,12 @@ class ConnectSession(
         return origin.also { origin = null }
     }
 
-    private fun takeover(): ConnectCommand.Play? = mutableStatus.value?.takeIf { it.current != null }?.let {
-        ConnectCommand.Play(it.queue, it.index - it.offset, positionMs().coerceIn(0, MAX_POSITION_MS), it.playing)
+    private suspend fun takeover(): ConnectCommand.Play? {
+        // songs picked over there a moment ago come along
+        withTimeoutOrNull(lostAfterMs) { sending.withLock { } }
+        return mutableStatus.value?.takeIf { it.current != null }?.let {
+            ConnectCommand.Play(it.queue, it.index - it.offset, positionMs().coerceIn(0, MAX_POSITION_MS), it.playing)
+        }
     }
 
     fun post(command: ConnectCommand) { scope.launch { send(command) } }

@@ -50,9 +50,11 @@ class ConnectEndpointTest {
         val executed = CopyOnWriteArrayList<ConnectCommand>()
         @Volatile var playable = true
         @Volatile var answers = CountDownLatch(0)
+        @Volatile var loadsMs = 0L
         override fun status(): ConnectStatus { answers.await(); return state }
         override fun execute(command: ConnectCommand) {
             if (command is ConnectCommand.Play && !playable) throw RendererException("not_available", "Those songs aren't available on that device.", 409)
+            if (command is ConnectCommand.Play) Thread.sleep(loadsMs)
             executed += command
             state = when (command) {
                 is ConnectCommand.Playing -> state.copy(playing = command.value)
@@ -462,6 +464,27 @@ class ConnectEndpointTest {
             listOf(slow, study).forEach { it.host.answers.countDown() }
             scope.cancel(); slow.close(); study.close()
         }
+    }
+
+    @Test fun aQueueStillOnItsWayMovesAlong() = runBlocking {
+        val scope = CoroutineScope(coroutineContext + SupervisorJob())
+        val rooms = listOf(Room("Living room"), Room("Study"), Room("Kitchen"))
+        val (living, study, kitchen) = rooms
+        try {
+            rooms.forEach { it.host.loadsMs = 700 }
+            val album = ConnectCommand.Play(listOf(ConnectTrack("x", "New"), ConnectTrack("y", "Newer")), 1, 0, true)
+            val first = ConnectSession(living.paired, scope)
+            withTimeout(15_000) { first.status.first { it != null } }
+            // the player that sends it is released with the switch
+            scope.launch(start = CoroutineStart.UNDISPATCHED) { first.send(album) }.cancel()
+            val second = ConnectSession(study.paired, scope)
+            val passing = scope.launch(start = CoroutineStart.UNDISPATCHED) { second.handOff(ConnectSwitch.MOVE, null, first) }
+            withTimeout(15_000) { second.status.first { it != null } }
+            ConnectSession(kitchen.paired, scope).use { assertTrue(it.handOff(ConnectSwitch.MOVE, null, second)) }
+            passing.join()
+            rooms.forEach { assertEquals(album.tracks, (it.host.executed.first() as ConnectCommand.Play).tracks) }
+            assertEquals(listOf(false, false, true), rooms.map { it.host.state.playing })
+        } finally { scope.cancel(); rooms.forEach { it.close() } }
     }
 
     @Test fun aLostDeviceDoesNotStartTheMusicHere() = runBlocking {
