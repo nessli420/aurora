@@ -43,8 +43,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.text.font.FontWeight
@@ -78,6 +80,7 @@ fun YouTubeDownloadScreen(contentPadding: PaddingValues, onBack: () -> Unit, onO
     var searching by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     var job by remember { mutableStateOf<Job?>(null) }
+    var searched by remember { mutableStateOf("") }
 
     fun reveal(file: File) {
         scope.launch(Dispatchers.IO) { runCatching { java.awt.Desktop.getDesktop().open(file.apply { mkdirs() }) } }
@@ -85,8 +88,9 @@ fun YouTubeDownloadScreen(contentPadding: PaddingValues, onBack: () -> Unit, onO
 
     fun search() {
         val text = query.trim()
-        if (text.isEmpty()) return
+        if (text.isEmpty() || searching && text == searched) return
         job?.cancel()
+        searched = text
         searching = true
         failed = false
         job = scope.launch {
@@ -109,7 +113,7 @@ fun YouTubeDownloadScreen(contentPadding: PaddingValues, onBack: () -> Unit, onO
             value = query,
             onValueChange = { query = it },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
-                .onPreviewKeyEvent { event -> if (event.key == Key.Enter || event.key == Key.NumPadEnter) { search(); true } else false },
+                .onEnter { search() },
             placeholder = { Text(appString(R.string.youtube_download_search_hint)) },
             leadingIcon = { Icon(Icons.Filled.Search, null, tint = MaterialTheme.colorScheme.primary) },
             singleLine = true,
@@ -138,6 +142,13 @@ fun YouTubeDownloadScreen(contentPadding: PaddingValues, onBack: () -> Unit, onO
             }
         }
     }
+}
+
+// the release is taken too, or the text field would act on it
+internal fun Modifier.onEnter(action: () -> Unit): Modifier = onPreviewKeyEvent { event ->
+    val enter = event.key == Key.Enter || event.key == Key.NumPadEnter
+    if (enter && event.type == KeyEventType.KeyDown) action()
+    enter
 }
 
 @Composable
