@@ -52,7 +52,22 @@ object YouTubeDownloads {
     fun fileName(tags: YouTubeTrackTags, format: YouTubeDownloadFormat): String {
         val stem = listOf(tags.artist, tags.title).filter { it.isNotBlank() }.joinToString(" - ")
             .replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), " ").replace(Regex("\\s+"), " ").trim().trim('.')
-            .take(120).trim().ifBlank { "YouTube audio" }
+            .take(120).fitBytes(MAX_STEM_BYTES).trim().ifBlank { "YouTube audio" }
         return "$stem.${format.extension}"
+    }
+
+    // linux allows 255 bytes per name, which leaves room for a copy number and the extension
+    private const val MAX_STEM_BYTES = 230
+
+    private fun String.fitBytes(max: Int): String {
+        var bytes = 0
+        var end = 0
+        while (end < length) {
+            val point = codePointAt(end)
+            bytes += when { point < 0x80 -> 1; point < 0x800 -> 2; point < 0x10000 -> 3; else -> 4 }
+            if (bytes > max) break
+            end += Character.charCount(point)
+        }
+        return substring(0, end)
     }
 }

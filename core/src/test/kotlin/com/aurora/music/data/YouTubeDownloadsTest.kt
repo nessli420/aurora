@@ -2,6 +2,7 @@ package com.aurora.music.data
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class YouTubeDownloadsTest {
@@ -52,5 +53,17 @@ class YouTubeDownloadsTest {
         assertEquals("Title.m4a", YouTubeDownloads.fileName(YouTubeTrackTags("Title", ""), YouTubeDownloadFormat.M4A))
         assertEquals("YouTube audio.m4a", YouTubeDownloads.fileName(YouTubeTrackTags("???", ""), YouTubeDownloadFormat.M4A))
         assertEquals(124, YouTubeDownloads.fileName(YouTubeTrackTags("x".repeat(300), ""), YouTubeDownloadFormat.M4A).length)
+    }
+
+    // linux counts bytes and allows 255 of them
+    @Test fun fileNamesInAnyScriptFitTheFileSystem() {
+        for (title in listOf("夜".repeat(120), "Ночь ".repeat(60), "🎵".repeat(100), "a" + "🎵".repeat(100))) {
+            val name = YouTubeDownloads.fileName(YouTubeTrackTags(title, ""), YouTubeDownloadFormat.OPUS)
+            assertTrue("$name has ${name.toByteArray().size} bytes", name.toByteArray().size <= 240)
+            assertTrue(name.endsWith(".opus"))
+            // a character cut in half would come back as a question mark
+            assertEquals(name, String(name.toByteArray(), Charsets.UTF_8))
+        }
+        assertEquals("夜に駆ける.opus", YouTubeDownloads.fileName(YouTubeTrackTags("夜に駆ける", ""), YouTubeDownloadFormat.OPUS))
     }
 }
