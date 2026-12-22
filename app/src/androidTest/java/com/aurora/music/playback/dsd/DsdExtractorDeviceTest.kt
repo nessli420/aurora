@@ -114,7 +114,9 @@ class DsdExtractorDeviceTest {
         assertEquals(161 * 4, harness.output.samples.size())
         assertEquals(1, harness.output.format!!.channelCount)
         val dsf = DsdFixtures.dsf(source)
-        val invalid = listOf(dsf.copyOf(dsf.size - 1), DsdFixtures.dff(source, compression = "DST "),
+        // a tag that is cut off does no harm, but the audio in front of it has to be whole
+        val audioEnd = java.nio.ByteBuffer.wrap(dsf).order(java.nio.ByteOrder.LITTLE_ENDIAN).getLong(20).toInt()
+        val invalid = listOf(dsf.copyOf(audioEnd - 1), DsdFixtures.dff(source, compression = "DST "),
             dsf.copyOf().apply { this[73] = 0 })
         for (bytes in invalid) {
             val rejected = Harness(bytes)
