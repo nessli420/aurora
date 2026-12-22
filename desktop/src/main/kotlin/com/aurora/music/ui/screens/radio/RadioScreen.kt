@@ -84,8 +84,9 @@ fun RadioScreen(
     val favorites by vm.favorites.collectAsStateWithLifecycle()
     val serverStations by vm.serverStations.collectAsStateWithLifecycle()
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    var searchOpen by remember { mutableStateOf(false) }
-    var query by remember { mutableStateOf("") }
+    // from the view model, which still has the search when the page comes back from the back stack
+    var searchOpen by remember { mutableStateOf(state.query.isNotBlank()) }
+    var query by remember { mutableStateOf(state.query) }
     var showAdd by remember { mutableStateOf(false) }
 
     val playStation: (RadioStation) -> Unit = { st -> onPlay(st.toSong()); vm.registerPlay(st) }
