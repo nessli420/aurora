@@ -902,6 +902,85 @@ class HardwareVolumeTest {
         assertEquals(-20.0, press(dac, false), 1e-9)
     }
 
+    @Test fun aDacThatDoesNotAnswerYetIsNoLouderThanItWas() {
+        val headphones = FakeDac(db = 0.0)
+        val speakers = FakeDac(db = 0.0)
+        // or exclusive mode is refused
+        for (plays in listOf({ play(null, "headphones") }, { next = null; driver.elsewhere("headphones"); flush() })) {
+            fun turnedUpOnTheSpeakers() {
+                play(headphones, "headphones")
+                volume(-30.0)
+                play(speakers, "speakers")
+                volume(-4.0)
+            }
+            turnedUpOnTheSpeakers()
+            plays()
+            assertFalse(driver.active)
+            assertEquals(10.0.pow(-30.0 / 20), software.last(), 1e-9)
+            assertEquals(10.0.pow(-30.0 / 20), followed.last(), 1e-9)
+            // turned up with software volume since then, on top of its own level
+            volume(-10.0)
+            assertEquals(10.0.pow(-10.0 / 20), software.last(), 1e-9)
+            // silent when it came, so unmuting is the first that is heard of it
+            turnedUpOnTheSpeakers()
+            mute()
+            plays()
+            assertEquals(0.0, software.last(), 0.0)
+            unmute(-4.0)
+            assertEquals(10.0.pow(-30.0 / 20), software.last(), 1e-9)
+            assertEquals(10.0.pow(-30.0 / 20), followed.last(), 1e-9)
+            volume(-10.0)
+            mute()
+            unmute(-10.0)
+            assertEquals(10.0.pow(-10.0 / 20), software.last(), 1e-9)
+            turnedUpOnTheSpeakers()
+            mute()
+            plays()
+            volume(-10.0)
+            assertEquals(10.0.pow(-10.0 / 20), software.last(), 1e-9)
+            // pulled out while it played it still stands at the level of the music, and both volumes apply
+            play(headphones, "headphones")
+            volume(-30.0)
+            headphones.gone = true
+            eventually { !driver.active }
+            play(speakers, "speakers")
+            volume(-4.0)
+            var moves = followed.size
+            plays()
+            assertEquals(moves, followed.size)
+            headphones.gone = false
+            // neither when it was turned down by hand since then
+            turnedUpOnTheSpeakers()
+            headphones.db -= 20.0
+            moves = followed.size
+            plays()
+            assertEquals(moves, followed.size)
+        }
+    }
+
+    // the music waits a second for it, and starts with software volume then
+    @Test fun aDacThatTakesLongToAnswerIsNoLouderThanItWas() {
+        val headphones = FakeDac(db = 0.0)
+        volume(-30.0)
+        play(headphones, "headphones")
+        play(FakeDac(db = 0.0), "speakers")
+        volume(-4.0)
+        // the one before keeps its thread busy, and that one's level is not that of the headphones
+        val gate = CountDownLatch(1)
+        worker.submit { gate.await() }
+        var asked = 1.0
+        driver.attach("headphones") {
+            asked = software.last()
+            headphones
+        }
+        assertEquals(10.0.pow(-4.0 / 20), software.last(), 1e-9)
+        gate.countDown()
+        flush()
+        assertEquals(10.0.pow(-30.0 / 20), asked, 1e-9)
+        assertEquals(-30.0, headphones.db, 1e-9)
+        assertEquals(1.0, software.last(), 0.0)
+    }
+
     // everything that can happen in the middle of a call to the dac
     @Test fun nothingIsLostWhileTheDacIsBusy() {
         val dac = FakeDac(db = 0.0)

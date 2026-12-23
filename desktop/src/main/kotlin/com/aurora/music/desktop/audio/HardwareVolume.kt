@@ -68,8 +68,8 @@ internal class HardwareVolumeDriver(
      */
     private class Resting(val control: HardwareVolume, var own: HardwareLevel, var left: HardwareLevel?, var loudest: Double?, var silenced: Boolean)
 
-    // worker thread only
-    private var device: String? = null
+    // worker thread only, but for the look that attach takes at the device
+    @Volatile private var device: String? = null
     private var control: HardwareVolume? = null
     private var original: HardwareLevel? = null
     private var written: HardwareLevel? = null
@@ -103,7 +103,7 @@ internal class HardwareVolumeDriver(
                 if (active) push()
                 return@run
             }
-            unsilence(if (shared) next else outside.takeIf { next == null })
+            if (shared) unsilence(next) else if (next == null) heardOutside(limited = unmute && gain == value)
             if (value > INAUDIBLE && (unmute || !shared)) resting[next]?.let { dac ->
                 val loudest = dac.loudest ?: return@let
                 if (!unmute) dac.loudest = value else if (gain == value) limit(loudest)
@@ -112,19 +112,27 @@ internal class HardwareVolumeDriver(
     }
 
     // a reopen on the same dac (a new sample rate) keeps its level; a new dac starts from the quieter of the two
-    fun attach(deviceId: String, open: () -> HardwareVolume?): Future<*>? = run {
+    fun attach(deviceId: String, open: () -> HardwareVolume?): Future<*>? {
+        // the dac before may keep the worker waiting, and its level says nothing about this one
+        if (deviceId != device) disengage()
+        return run { start(deviceId, open) }
+    }
+
+    private fun start(deviceId: String, open: () -> HardwareVolume?) {
         if (deviceId != device) {
             val known = resting.remove(deviceId)
             handBack(tell = known == null)
             resting.values.forEach(::settle)
+            // it may take longer to answer than the music waits
+            known?.loudest?.let { synchronized(lock) { softwareGain(minOf(gain, it)) } }
             val candidate = runCatching(open).getOrNull()
             val level = candidate?.let(::read)
             if (candidate == null || level == null) {
-                if (known != null) resting[deviceId] = known.apply { loudest = null }
+                if (known != null) resting[deviceId] = known
                 playsOn(deviceId)
                 softwareGain(gain)
                 onLevel(null)
-                return@run
+                return
             }
             // where it was left, unless somebody turned it since then
             val last = known?.let { listOfNotNull(it.left, it.own) }?.firstOrNull { near(level, it) }
@@ -148,7 +156,7 @@ internal class HardwareVolumeDriver(
             follow()
             push()
         }
-        if (control == null) return@run
+        if (control == null) return
         synchronized(lock) {
             active = true
             engage()
@@ -168,8 +176,7 @@ internal class HardwareVolumeDriver(
     /** Music plays on [deviceId] with software volume, so on top of the dac's own level; an output without a name may be any of them. */
     fun elsewhere(deviceId: String?) = letGo {
         playsOn(deviceId)
-        if (deviceId != null) resting[deviceId]?.loudest = null
-        else resting.values.forEach { dac -> dac.loudest = dac.loudest?.let { minOf(it, HardwareVolumeCurve.unmutedGainFor(dac.own)) } }
+        if (deviceId == null) resting.values.forEach { dac -> dac.loudest = dac.loudest?.let { minOf(it, HardwareVolumeCurve.unmutedGainFor(dac.own)) } }
     }
 
     /**
@@ -226,6 +233,11 @@ internal class HardwareVolumeDriver(
         onDacChange(loudest)
     }
 
+    // still at the level of the music it isn't louder than that was, and turned by hand its own level is limit enough
+    private fun limit(dac: Resting) {
+        if (dac.left == null && read(dac.control)?.let { near(it, dac.own) } != false) dac.loudest?.let(::limit)
+    }
+
     private fun wake(volume: Double) {
         synchronized(lock) {
             if (!mutedByHand) return
@@ -250,7 +262,15 @@ internal class HardwareVolumeDriver(
 
     private fun playsOn(deviceId: String?) {
         outside = deviceId
-        unsilence(deviceId)
+        heardOutside()
+    }
+
+    // on top of the dac's own level it may be louder than it ever was; left at that of the music it isn't
+    private fun heardOutside(limited: Boolean = true) {
+        unsilence(outside)
+        val dac = resting[outside]?.takeIf { gain > INAUDIBLE && it.left == null } ?: return
+        if (limited) limit(dac)
+        dac.loudest = null
     }
 
     // muted by hand while aurora had it and heard with software volume now, so the mute is over for every program
