@@ -931,6 +931,8 @@ class DesktopPlayerTest {
         on { player.setVolume(0.2f) }
         on { player.toggleMute() }
         assertEquals(0f, engine.level)
+        // the engine is told about the one unmute, since a dac may have been quieter than the volume from before
+        assertEquals(1, engine.calls.count { it == "unmute" })
         waitFor { runBlocking { container.desktopSettings.volume.first() == 0f && container.desktopSettings.unmuteVolume.first() == 0.2f } }
         val restarted = FakeEngine()
         val again = player(restarted)

@@ -155,6 +155,12 @@ class HardwareVolumeTest {
         driver.setGain(0.1)
         flush()
         assertEquals(-20.0, dac.db, 1e-9)
+        // and what it was turned to comes back after a mute in the app
+        dac.db = -4.0
+        eventually { followed.size == 3 }
+        mute()
+        unmute(-4.0)
+        assertEquals(-4.0, dac.db, 1e-9)
     }
 
     @Test fun reopeningTheSameDacKeepsItsLevelAndReleaseHandsItBack() {
@@ -256,6 +262,14 @@ class HardwareVolumeTest {
             assertEquals(heard, dac.db, 1e-9)
             driver.release()
         }
+        // on a dac that somebody muted nothing was heard
+        val dac = FakeDac(db = -10.0)
+        volume(-20.0)
+        play(dac)
+        rest()
+        dac.muted = true
+        share(-2.0)
+        assertEquals(0.1, followed.last(), 1e-9)
     }
 
     // calls to a dac take their time, so its thread may be behind the slider
@@ -401,6 +415,71 @@ class HardwareVolumeTest {
             assertEquals(way, -30.0, dac.db, 1e-9)
             driver.release()
         }
+        // one that was muted before aurora came can still be heard
+        val muted = FakeDac(db = -30.0, muted = true)
+        play(muted, "muted")
+        volume(-30.0)
+        rest("muted")
+        driver.elsewhere(null)
+        play(muted, "muted")
+        assertEquals(-30.0, muted.db, 1e-9)
+        assertFalse(muted.muted)
+    }
+
+    // the volume from before the mute may be what the speakers were turned up to
+    @Test fun unmutingBringsBackWhatWasLastHeardOnThatDac() {
+        for (own in listOf(0.0, -40.0)) for (paused in listOf(true, false)) {
+            val name = "headphones $own $paused"
+            val headphones = FakeDac(db = own)
+            volume(-40.0)
+            play(headphones, name)
+            volume(-30.0)
+            rest("speakers")
+            driver.elsewhere("speakers")
+            volume(-4.0)
+            mute()
+            rest(name)
+            // the slider's first percent is no volume to come back to
+            volume(-140.0)
+            mute()
+            if (!paused) play(headphones, name)
+            unmute(-4.0)
+            assertEquals(name, 10.0.pow(-30.0 / 20), followed.last(), 1e-9)
+            play(headphones, name)
+            assertEquals(name, -30.0, headphones.db, 1e-9)
+            assertFalse(headphones.muted)
+            // its own volume comes back as it was, and the slider can still go anywhere
+            val moves = followed.size
+            for (quiet in listOf(-30.0, -140.0)) {
+                volume(quiet)
+                mute()
+                unmute(-30.0)
+                assertEquals(name, -30.0, headphones.db, 1e-9)
+            }
+            mute()
+            volume(-10.0)
+            assertEquals(name, -10.0, headphones.db, 1e-9)
+            assertEquals(name, moves, followed.size)
+            driver.release()
+        }
+        // silent from the start, it still begins with the quieter of the two
+        val dac = FakeDac(db = -30.0)
+        mute()
+        play(dac)
+        unmute(-6.0)
+        assertEquals(-30.0, dac.db, 1e-9)
+        assertFalse(dac.muted)
+        // turned up for a preview that ended while it was muted
+        volume(-20.0)
+        rest()
+        driver.lend(shared = true)
+        volume(0.0)
+        mute()
+        rest()
+        unmute(0.0)
+        assertEquals(0.1, followed.last(), 1e-9)
+        play(dac)
+        assertEquals(-20.0, dac.db, 1e-9)
     }
 
     @Test fun aDacThatStopsAnsweringIsNotLeftAtTheLevelOfTheMusic() {
@@ -470,6 +549,17 @@ class HardwareVolumeTest {
 
     private fun volume(db: Double) {
         driver.setGain(10.0.pow(db / 20))
+        flush()
+    }
+
+    // the app's own mute button
+    private fun mute() {
+        driver.setGain(0.0)
+        flush()
+    }
+
+    private fun unmute(db: Double) {
+        driver.setGain(10.0.pow(db / 20), unmute = true)
         flush()
     }
 

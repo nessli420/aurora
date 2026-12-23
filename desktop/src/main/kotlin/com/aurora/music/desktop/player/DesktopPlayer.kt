@@ -996,10 +996,12 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         scope.launch { deps.desktopSettings.setExclusiveMode(enabled) }
     }
 
-    override fun setVolume(value: Float) {
+    override fun setVolume(value: Float) = setVolume(value, unmute = false)
+
+    private fun setVolume(value: Float, unmute: Boolean) {
         val level = value.coerceIn(0f, 1f)
         showVolume(level)
-        engine.setVolume(volumeGain(level))
+        engine.setVolume(volumeGain(level), unmute)
     }
 
     // the dac's own knob already moved the sound, so this only follows it
@@ -1014,7 +1016,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         }
     }
 
-    override fun toggleMute() = setVolume(if (_volume.value > 0f) 0f else unmuteVolume)
+    override fun toggleMute() = if (_volume.value > 0f) setVolume(0f) else setVolume(unmuteVolume, unmute = true)
 
     override fun playAll(songs: List<Song>, startIndex: Int, collection: PlaybackCollectionIdentity?) = playAll(songs, startIndex, collection, null)
 

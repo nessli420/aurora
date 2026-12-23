@@ -361,11 +361,11 @@ class DesktopPlaybackEngine(
         if (primary != null) restartAtHeard() else publish()
     }
 
-    override fun setVolume(volume: Float) {
+    override fun setVolume(volume: Float, unmute: Boolean) {
         val value = volume.coerceIn(0f, 1f).toDouble()
         requestedVolume = value
         chains.forEach { it.engine.relativeVolume = value }
-        hardwareVolume.setGain(value)
+        hardwareVolume.setGain(value, unmute)
         // the gain is set already, a read that waits for the network may go on waiting
         deliver { publish() }
     }

@@ -123,8 +123,9 @@ internal class FakeEngine(random: Random = Random(7), override val exclusiveAvai
         publish()
     }
 
-    override fun setVolume(volume: Float) {
+    override fun setVolume(volume: Float, unmute: Boolean) {
         level = volume
+        if (unmute) calls += "unmute"
     }
 
     override fun sleepFade(fadeMs: Int) {

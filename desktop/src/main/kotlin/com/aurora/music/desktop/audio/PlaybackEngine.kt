@@ -53,7 +53,7 @@ interface PlaybackEngine : SoundTarget, AutoCloseable {
     // [originalOrder] is what turning shuffle off goes back to, right away when it is off
     fun setShuffle(target: ShuffleTarget, originalOrder: List<String>? = null)
     fun setSpeed(speed: Float)
-    fun setVolume(volume: Float)
+    fun setVolume(volume: Float, unmute: Boolean = false)
     fun sleepFade(fadeMs: Int)
     fun wakeFade(fadeMs: Int)
     /** While on, songs are heard to their end: none fades into the next. */
