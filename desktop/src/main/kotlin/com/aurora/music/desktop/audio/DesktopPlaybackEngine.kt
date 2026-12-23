@@ -94,7 +94,6 @@ class DesktopPlaybackEngine(
     private val bytesView = ByteBuffer.wrap(bytes)
     private val vizChunk = FloatArray(512)
     private val master = MasterGain()
-    @Volatile private var requestedVolume = 1.0
     @Volatile private var hardwareDb: Double? = null
     private val hardwareVolume = HardwareVolumeDriver(
         softwareGain = { master.volume = it },
@@ -103,7 +102,6 @@ class DesktopPlaybackEngine(
             deliver { publish() }
         },
         onDacChange = { gain ->
-            requestedVolume = gain
             chains.forEach { it.engine.relativeVolume = gain }
             emit(EngineEvent.HardwareVolumeChanged(gain.toFloat()))
             deliver { publish() }
@@ -302,7 +300,7 @@ class DesktopPlaybackEngine(
         if (queue.size == 0) return@post
         val starts = !playWhenReady || phase == EnginePhase.ENDED
         // what waits in the buffer has the old volume, and a device that was let go of has to be taken again
-        val fresh = starts && (allowExclusiveAgain() || output == null || streamFrames > 0 && requestedVolume != pausedVolume)
+        val fresh = starts && (allowExclusiveAgain() || output == null || streamFrames > 0 && hardwareVolume.gain != pausedVolume)
         playWhenReady = true
         resetFailures()
         val waited = pausedAt != 0L && System.nanoTime() - pausedAt > STATION_KEEPS_NANOS
@@ -361,9 +359,10 @@ class DesktopPlaybackEngine(
         if (primary != null) restartAtHeard() else publish()
     }
 
+    override val volume: Float get() = hardwareVolume.gain.toFloat()
+
     override fun setVolume(volume: Float, unmute: Boolean) {
         val value = volume.coerceIn(0f, 1f).toDouble()
-        requestedVolume = value
         chains.forEach { it.engine.relativeVolume = value }
         hardwareVolume.setGain(value, unmute)
         // the gain is set already, a read that waits for the network may go on waiting
@@ -996,7 +995,7 @@ class DesktopPlaybackEngine(
     private fun pauseInternal() {
         if (playWhenReady) {
             pausedAt = System.nanoTime()
-            pausedVolume = requestedVolume
+            pausedVolume = hardwareVolume.gain
         }
         playWhenReady = false
         master.cancelWake()
@@ -1561,7 +1560,7 @@ class DesktopPlaybackEngine(
             shuffleRestoreIds = queue.restoreIds,
             repeat = queue.repeat,
             speed = speed.toFloat(),
-            volume = requestedVolume.toFloat(),
+            volume = volume,
             crossfading = crossfade != null,
             source = marker?.info,
             decoderName = marker?.decoderName,

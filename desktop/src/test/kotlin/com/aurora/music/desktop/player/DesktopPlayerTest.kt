@@ -946,6 +946,23 @@ class DesktopPlayerTest {
         assertEquals(0.2f, on { again.volume.value })
     }
 
+    @Test fun theSliderFollowsTheDacUnlessItWasMovedSinceThen() {
+        val engine = FakeEngine()
+        val player = player(engine)
+        waitFor { engine.volumes.size == 2 }
+        engine.level = 0.125f
+        engine.publish()
+        engine.events.tryEmit(EngineEvent.HardwareVolumeChanged(0.125f))
+        waitFor { player.volume.value == 0.5f }
+        on {
+            engine.events.tryEmit(EngineEvent.HardwareVolumeChanged(0.001f))
+            player.setVolume(0.3f)
+            engine.publish()
+        }
+        settle()
+        assertEquals(0.3f, on { player.volume.value }, 1e-6f)
+    }
+
     @Test fun engineFailuresBecomeMessages() {
         val engine = FakeEngine()
         val player = player(engine)

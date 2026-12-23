@@ -54,6 +54,8 @@ interface PlaybackEngine : SoundTarget, AutoCloseable {
     fun setShuffle(target: ShuffleTarget, originalOrder: List<String>? = null)
     fun setSpeed(speed: Float)
     fun setVolume(volume: Float, unmute: Boolean = false)
+    /** The volume that counts now, which a dac may have set. */
+    val volume: Float get() = state.value.volume
     fun sleepFade(fadeMs: Int)
     fun wakeFade(fadeMs: Int)
     /** While on, songs are heard to their end: none fades into the next. */

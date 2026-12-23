@@ -334,6 +334,7 @@ class OutputDeviceTest {
         engine.await { it.output?.deviceId == "headset" && it.output.exclusive.not() }
         engine.setVolume(0.5f, unmute = true)
         engine.await { it.volume == 0.1f }
+        assertEquals(0.1f, engine.volume)
     }
 
     // what is set for "this device" in a pause would otherwise be kept for the one before

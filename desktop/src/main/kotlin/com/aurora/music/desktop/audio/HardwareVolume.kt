@@ -47,8 +47,8 @@ internal class HardwareVolumeDriver(
 ) : AutoCloseable {
     // guards the hand-over between software gain and the dac so the two never both attenuate
     private val lock = Any()
-    @Volatile private var gain = 1.0
-        set(value) {
+    @Volatile var gain = 1.0
+        private set(value) {
             field = value
             if (value > INAUDIBLE) audible = value
         }

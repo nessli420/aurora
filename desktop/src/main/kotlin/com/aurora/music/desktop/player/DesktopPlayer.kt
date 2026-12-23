@@ -631,7 +631,8 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
                 _messages.tryEmit(appString(R.string.connect_error_lost, song.playbackSource?.providerLabel ?: song.album.ifBlank { song.title }))
             }
             is EngineEvent.OutputFallback -> _messages.tryEmit(event.reason)
-            is EngineEvent.HardwareVolumeChanged -> showVolume(volumePosition(event.gain))
+            // the volume may have been moved again since then
+            is EngineEvent.HardwareVolumeChanged -> showVolume(volumePosition(engine.volume))
         }
     }
 
