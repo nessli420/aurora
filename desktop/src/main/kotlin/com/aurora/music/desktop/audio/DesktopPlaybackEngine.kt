@@ -1475,6 +1475,7 @@ class DesktopPlaybackEngine(
     }
 
     private fun deviceBack(deviceId: String) {
+        hardwareVolume.returned(deviceId) { backend.hardwareVolume(deviceId) }
         if (deviceId != requestedDevice || deviceFallback == null) return
         deviceFallback = null
         unblockExclusive()

@@ -226,6 +226,48 @@ class HardwareVolumeTest {
         assertEquals(2, followed.size)
     }
 
+    // the system keeps the level of a dac that is unplugged, and other programs would then play on it as loud as the music
+    @Test fun aDacPulledOutDuringASongGetsItsLevelBack() {
+        for (idle in listOf(true, false)) {
+            val dac = FakeDac(db = -30.0)
+            fun play() { driver.attach("dac $idle") { dac }; flush() }
+            fun volume(db: Double) { driver.setGain(10.0.pow(db / 20)); flush() }
+            fun pull() {
+                volume(-4.0)
+                assertEquals(-4.0, dac.db, 1e-9)
+                dac.gone = true
+                if (idle) driver.lend() else eventually { !driver.active }
+                flush()
+                assertEquals(-4.0, dac.db, 1e-9)
+                dac.gone = false
+            }
+            play()
+            pull()
+            // turned up for another device in the meantime
+            volume(0.0)
+            if (idle) {
+                driver.returned("dac $idle") { dac }
+                flush()
+                assertEquals(-30.0, dac.db, 0.0)
+            }
+            play()
+            assertEquals(-4.0, dac.db, 1e-9)
+            assertEquals(10.0.pow(-4.0 / 20), followed.last(), 1e-9)
+            driver.lend()
+            flush()
+            assertEquals(-30.0, dac.db, 0.0)
+            // whoever set it since then wanted it that way
+            play()
+            pull()
+            dac.db = -12.0
+            driver.returned("dac $idle") { dac }
+            flush()
+            assertEquals(-12.0, dac.db, 0.0)
+            driver.release()
+            flush()
+        }
+    }
+
     @Test fun anotherDacRestoresTheFirst() {
         val first = FakeDac(db = -3.0)
         val second = FakeDac(db = 0.0)

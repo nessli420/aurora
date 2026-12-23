@@ -57,6 +57,8 @@ internal class HardwareVolumeDriver(
     // the dac as it was handed back for a while, to tell afterwards whether somebody has turned it since, and how loud it may start again
     private class Lent(val device: String, val level: HardwareLevel, val loudest: Double)
     private var lent: Lent? = null
+    // dacs that went away before they got their own level back: that level, and the one they were left at
+    private val owed = HashMap<String, Pair<HardwareLevel, HardwareLevel>>()
     private var polling: ScheduledFuture<*>? = null
 
     fun setGain(value: Double) {
@@ -74,7 +76,7 @@ internal class HardwareVolumeDriver(
     // a reopen on the same dac (a new sample rate) keeps its level; a new dac starts from the quieter of the two
     fun attach(deviceId: String, open: () -> HardwareVolume?): Future<*>? = run {
         if (deviceId != device) {
-            val before = lent?.takeIf { it.device == deviceId }
+            val before = settle(deviceId, open) ?: lent?.takeIf { it.device == deviceId }
             release(restore = true, tell = before == null)
             val candidate = runCatching(open).getOrNull()
             val level = candidate?.let { runCatching { it.read() }.getOrNull() }
@@ -129,10 +131,25 @@ internal class HardwareVolumeDriver(
             if (id != null && back != null) {
                 // the level it plays at stays known, or every longer pause counts as a change of the output
                 release(restore = true, tell = false)
-                lent = Lent(id, back, 1.0)
+                if (id !in owed) lent = Lent(id, back, 1.0)
             }
             lent = lent?.let { Lent(it.device, it.level, if (shared) minOf(now, it.loudest) else if (now <= it.loudest) 1.0 else it.loudest) }
         }
+    }
+
+    /** A device is there again. */
+    fun returned(deviceId: String, open: () -> HardwareVolume?) {
+        run { if (deviceId != device) settle(deviceId, open)?.let { if (lent == null) lent = it } }
+    }
+
+    // still where a song left it, the dac gets its own level back and plays at most as loud as it did then
+    private fun settle(deviceId: String, open: () -> HardwareVolume?): Lent? {
+        val (own, last) = owed[deviceId] ?: return null
+        val dac = runCatching(open).getOrNull() ?: return null
+        val level = runCatching { dac.read() }.getOrNull() ?: return null
+        owed -= deviceId
+        if (!same(level, last) || !runCatching { dac.write(own.db, own.muted) }.getOrDefault(false)) return null
+        return Lent(deviceId, own, HardwareVolumeCurve.gainFor(last))
     }
 
     private fun same(a: HardwareLevel, b: HardwareLevel) = abs(a.db - b.db) <= FOLLOW_TOLERANCE_DB && a.muted == b.muted
@@ -199,6 +216,8 @@ internal class HardwareVolumeDriver(
         polling = null
         val previous = control
         val back = original
+        val id = device
+        val last = written
         lent = null
         device = null
         control = null
@@ -206,7 +225,7 @@ internal class HardwareVolumeDriver(
         written = null
         requested = null
         disengage()
-        if (restore && previous != null && back != null) runCatching { previous.write(back.db, back.muted) }
+        if (previous != null && back != null && id != null && last != null && !(restore && runCatching { previous.write(back.db, back.muted) }.getOrDefault(false))) owed[id] = back to last
         if (tell) onLevel(null)
     }
 

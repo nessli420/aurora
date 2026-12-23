@@ -231,6 +231,31 @@ class OutputDeviceTest {
         }
     }
 
+    @Test fun aDacPulledOutDuringASongGetsItsLevelBackOnceItIsThereAgain() {
+        val knob = FakeDac(db = -30.0)
+        val backend = Unplugged(FakeBackend(exclusive = dac, speed = 1.0).apply { hardware = knob })
+        val engine = engine(backend, OutputTimes(defaultMs = 300))
+        engine.setOutput(null, exclusive = true)
+        engine.setQueue(listOf(marked("song", 20_000)))
+        engine.await { it.isPlaying && it.output?.hardwareVolumeDb != null }
+        engine.setVolume(1f)
+        eventually { knob.db == 0.0 }
+        knob.gone = true
+        backend.gone = true
+        backend.fake.last.invalidated = true
+        engine.await { !it.playWhenReady }
+        knob.gone = false
+        backend.gone = false
+        assertEquals(0.0, knob.db, 0.0)
+        backend.fake.fire(DeviceEvent.StateChanged("speakers", 1))
+        eventually { knob.db == -30.0 }
+        assertFalse(engine.state.value.playWhenReady)
+        backend.fake.fire(DeviceEvent.DefaultChanged("speakers"))
+        engine.play()
+        engine.await { it.isPlaying && it.output?.hardwareVolumeDb != null }
+        assertEquals(0.0, knob.db, 0.0)
+    }
+
     @Test fun musicWaitsForTheNextDefaultDeviceWhenTheOldOneIsPulledOut() {
         val backend = Unplugged(FakeBackend(speed = 4.0, ringFrames = 4_800))
         val engine = engine(backend)
