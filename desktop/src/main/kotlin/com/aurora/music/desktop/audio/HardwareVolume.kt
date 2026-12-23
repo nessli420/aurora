@@ -218,8 +218,8 @@ internal class HardwareVolumeDriver(
     private fun letGo(tell: Boolean = true, then: () -> Unit) {
         disengage()
         run {
-            outside = null
             handBack(tell = tell)
+            outside = null
             resting.values.forEach(::settle)
             then()
         }
@@ -320,9 +320,13 @@ internal class HardwareVolumeDriver(
         if (active) onLevel(written?.db)
     }
 
-    private fun follow() {
+    private fun follow(closed: Boolean = false) {
         val control = control ?: return
-        val level = read(control) ?: return lose()
+        val now = read(control) ?: return lose()
+        val last = written ?: now
+        // a dac may go back to a state of its own once its stream is closed, and that must not make it louder
+        val ours = last.muted && !silenced && original?.muted == false
+        val level = if (closed) now.copy(db = minOf(now.db, last.db), muted = now.muted || ours && !near(now, last)) else now
         if (!turned(level)) return
         val dacGain = HardwareVolumeCurve.gainFor(level)
         take(dacGain)
@@ -369,6 +373,8 @@ internal class HardwareVolumeDriver(
     }
 
     private fun handBack(restore: Boolean = true, tell: Boolean = true) {
+        // turned or muted by hand since the last look
+        if (restore) follow(closed = true)
         polling?.cancel(false)
         polling = null
         val id = device

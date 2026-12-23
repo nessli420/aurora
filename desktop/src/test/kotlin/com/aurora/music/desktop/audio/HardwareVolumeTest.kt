@@ -817,6 +817,72 @@ class HardwareVolumeTest {
         assertTrue(dac.muted)
     }
 
+    // aurora looks once a second, and the dac may be handed back in between
+    @Test fun whatAHandDidRightBeforeTheHandBackCounts() {
+        val dac = FakeDac(db = -8.0)
+        var others = 0
+        val ways = listOf({ next = "dac"; driver.lend() }, { next = "dac"; driver.lend(shared = true) }, { driver.release() },
+            { driver.elsewhere("dac") }, { driver.elsewhere(null) }, { driver.attach("${others++}") { FakeDac() } }, { driver.attach("${others++}") { null } })
+        for ((index, way) in ways.withIndex()) {
+            fun handedBack(hand: () -> Unit) {
+                worker.submit {
+                    hand()
+                    way()
+                }.get()
+                flush()
+                assertEquals("$index", -8.0, dac.db, 0.0)
+            }
+            volume(-20.0)
+            play(dac)
+            handedBack { dac.muted = true }
+            assertTrue("$index", dac.muted)
+            assertEquals("$index", 0.0, followed.last(), 0.0)
+            assertEquals("$index", 0.0, software.last(), 0.0)
+            // pressed again
+            play(dac)
+            assertTrue("$index", dac.muted)
+            handedBack { dac.muted = false }
+            assertFalse("$index", dac.muted)
+            play(dac)
+            assertEquals("$index", -20.0, dac.db, 1e-9)
+            assertFalse("$index", dac.muted)
+            handedBack { dac.db = -40.0 }
+            assertEquals("$index", 0.01, followed.last(), 1e-9)
+            play(dac)
+            assertEquals("$index", -40.0, dac.db, 1e-9)
+            // once its stream is closed a dac may go back to a level of its own, which nobody asked for
+            val moves = followed.size
+            handedBack { dac.db = 0.0 }
+            play(dac)
+            assertEquals("$index", -40.0, dac.db, 1e-9)
+            assertEquals("$index", moves, followed.size)
+            mute()
+            handedBack { dac.write(-8.0, false) }
+            assertFalse("$index", dac.muted)
+            assertEquals("$index", 0.0, software.last(), 0.0)
+            play(dac)
+            assertTrue("$index", dac.muted)
+            // but the mute key only changes the mute
+            handedBack { dac.muted = false }
+            assertEquals("$index", moves + 1, followed.size)
+            assertEquals("$index", 0.01, followed.last(), 1e-9)
+            // muted by hand before, and turned up again for every program
+            driver.release()
+            flush()
+            dac.muted = true
+            volume(-20.0)
+            play(dac)
+            assertEquals("$index", 0.0, followed.last(), 0.0)
+            handedBack { dac.write(-3.0, false) }
+            assertFalse("$index", dac.muted)
+        }
+        dac.muted = true
+        play(dac)
+        driver.close()
+        assertTrue(dac.muted)
+        assertEquals(-8.0, dac.db, 0.0)
+    }
+
     // aurora looks once a second, and its own mute button may be faster than that
     @Test fun whatAHandDidToTheDacCountsBeforeTheNextLookToo() {
         val dac = FakeDac(db = 0.0)
