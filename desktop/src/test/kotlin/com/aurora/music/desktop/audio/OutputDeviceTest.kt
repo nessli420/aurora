@@ -125,6 +125,7 @@ class OutputDeviceTest {
         val knob = FakeDac(db = -3.0)
         val backend = FakeBackend(exclusive = dac, speed = 1.0).apply { hardware = knob }
         val engine = engine(backend, OutputTimes(releaseMs = 100))
+        eventually { engine.outputs.value.isNotEmpty() }
         engine.setVolume(0.1f)
         engine.setOutput(null, exclusive = true)
         EventLog(engine).use { log ->
@@ -236,6 +237,7 @@ class OutputDeviceTest {
             engine.setOutput(null, exclusive = false, briefly = true)
             engine.await { it.output?.exclusive == false }
             engine.setVolume(1f)
+            engine.await { it.volume == 1f }
             engine.setOutput(null, exclusive = true)
             engine.await { abs(it.volume - 0.0316f) < 1e-3 }
             engine.setVolume(0.2f)
@@ -278,14 +280,16 @@ class OutputDeviceTest {
         val backend = object : OutputBackend by fake {
             override fun hardwareVolume(deviceId: String) = levels[deviceId]
         }
+        val engine = engine(backend, OutputTimes(releaseMs = 100))
         fun plug(on: Boolean, default: String = if (on) "headset" else "speakers") {
             headset.gone = !on
             fake.devices = listOf(AudioDevice("speakers", "Speakers", DeviceKind.SPEAKERS, default == "speakers"),
                 AudioDevice("headset", "Headset", DeviceKind.HEADSET, default == "headset"))
             fake.fire(DeviceEvent.StateChanged("headset", if (on) 1 else 8))
             fake.fire(DeviceEvent.DefaultChanged(default))
+            // what is set next is meant for that one
+            eventually { engine.outputs.value.any { it.id == default && it.isDefault } }
         }
-        val engine = engine(backend, OutputTimes(releaseMs = 100))
         fun plays(device: String, db: Double) {
             engine.await { it.isPlaying && it.output?.deviceId == device && it.output.hardwareVolumeDb != null }
             eventually { abs(levels.getValue(device).db - db) < 1e-3 }
@@ -321,6 +325,7 @@ class OutputDeviceTest {
             assertEquals(volume, engine.state.value.volume)
         }
         // muted on the speakers and unmuted while something else is shared, it is no louder than it last was either
+        plug(true)
         engine.setOutput(null, exclusive = true)
         engine.setVolume(0.1f)
         plays("headset", -20.0)
@@ -462,6 +467,9 @@ class OutputDeviceTest {
             engine.await { it.isPlaying && it.positionMs >= 300 }
             engine.pause()
             engine.await { !it.playWhenReady }
+            // up to where it was heard is only known with the next look
+            val looks = backend.last.looks
+            eventually { backend.last.looks > looks }
             val loud = backend.last.heardFrames().toInt()
             engine.setVolume(0.1f)
             engine.play()
