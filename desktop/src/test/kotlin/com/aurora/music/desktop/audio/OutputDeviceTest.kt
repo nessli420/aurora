@@ -1,6 +1,8 @@
 package com.aurora.music.desktop.audio
 
+import com.aurora.music.desktop.natives.AudioDevice
 import com.aurora.music.desktop.natives.DeviceEvent
+import com.aurora.music.desktop.natives.DeviceKind
 import com.aurora.music.desktop.natives.OutputEncoding
 import com.aurora.music.desktop.natives.WasapiException
 import org.junit.After
@@ -254,6 +256,21 @@ class OutputDeviceTest {
         engine.play()
         engine.await { it.isPlaying && it.output?.hardwareVolumeDb != null }
         assertEquals(0.0, knob.db, 0.0)
+    }
+
+    // what is set for "this device" in a pause would otherwise be kept for the one before
+    @Test fun aNewDefaultDeviceShowsWhileExclusiveModeIsPaused() {
+        val backend = FakeBackend(exclusive = dac, speed = 1.0)
+        val engine = engine(backend, OutputTimes(releaseMs = 100))
+        engine.setOutput(null, exclusive = true)
+        engine.setQueue(listOf(marked("song", 10_000)))
+        engine.await { it.isPlaying && it.output?.deviceId == "speakers" }
+        engine.pause()
+        eventually { backend.last.closed }
+        backend.devices = listOf(AudioDevice("speakers", "Speakers", DeviceKind.SPEAKERS, false), AudioDevice("headset", "Headset", DeviceKind.HEADSET, true))
+        backend.fire(DeviceEvent.DefaultChanged("headset"))
+        assertEquals("Headset", engine.await { it.output?.deviceId == "headset" }.output?.deviceName)
+        assertEquals(1, backend.opened.size)
     }
 
     @Test fun musicWaitsForTheNextDefaultDeviceWhenTheOldOneIsPulledOut() {

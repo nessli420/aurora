@@ -1428,7 +1428,13 @@ class DesktopPlaybackEngine(
     }
 
     private fun onDevice(event: DeviceEvent) {
-        control.execute { runCatching { backend.devices() }.onSuccess { mutableOutputs.value = it } }
+        control.execute {
+            runCatching { backend.devices() }.onSuccess {
+                mutableOutputs.value = it
+                // in a longer pause no device is open, and the next one is the new default
+                deliver { if (output == null) publish() }
+            }
+        }
         held?.let { it.at = System.nanoTime() }
         val current = output
         val defaultDevice = current?.deviceId?.takeIf { activeDeviceId() == null }
