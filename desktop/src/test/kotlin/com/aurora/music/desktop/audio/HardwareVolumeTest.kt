@@ -736,6 +736,9 @@ class HardwareVolumeTest {
             // it does not answer when it is wanted
             { play(null); assertTrue(dac.muted); unmute(-20.0) },
             { volume(-25.0); play(null) },
+            // an output without a name may be on it
+            { next = null; driver.elsewhere(null); flush(); assertTrue(dac.muted); unmute(-20.0) },
+            { volume(-25.0); next = null; driver.elsewhere(null); flush() },
         )
         for ((index, again) in heard.withIndex()) {
             volume(-20.0)
@@ -814,6 +817,9 @@ class HardwareVolumeTest {
         rest()
         next = null
         volume(-25.0)
+        assertTrue(dac.muted)
+        driver.lend()
+        volume(-20.0)
         assertTrue(dac.muted)
     }
 

@@ -175,7 +175,7 @@ internal class HardwareVolumeDriver(
 
     /** Music plays on [deviceId] with software volume, so on top of the dac's own level; an output without a name may be any of them. */
     fun elsewhere(deviceId: String?) = letGo {
-        playsOn(deviceId)
+        playsOn(deviceId ?: ANY)
         if (deviceId == null) resting.values.forEach { dac -> dac.loudest = dac.loudest?.let { minOf(it, HardwareVolumeCurve.unmutedGainFor(dac.own)) } }
     }
 
@@ -260,14 +260,14 @@ internal class HardwareVolumeDriver(
         if (!near(level, left) || write(dac.control, dac.own.mutedAs(level, left))) dac.left = null
     }
 
-    private fun playsOn(deviceId: String?) {
+    private fun playsOn(deviceId: String) {
         outside = deviceId
         heardOutside()
     }
 
     // on top of the dac's own level it may be louder than it ever was; left at that of the music it isn't
     private fun heardOutside(limited: Boolean = true) {
-        unsilence(outside)
+        if (outside == ANY) resting.keys.forEach(::unsilence) else unsilence(outside)
         val dac = resting[outside]?.takeIf { gain > INAUDIBLE && it.left == null } ?: return
         if (limited) limit(dac)
         dac.loudest = null
@@ -398,6 +398,8 @@ internal class HardwareVolumeDriver(
     private companion object {
         // the slider's first percent, which unmuting in the app never goes back to either
         const val INAUDIBLE = 1.001e-6
+        // an output without a name, which may be on any of the dacs
+        const val ANY = ""
         const val STEP_EPSILON_DB = 0.01
         const val FOLLOW_TOLERANCE_DB = 0.5
     }
