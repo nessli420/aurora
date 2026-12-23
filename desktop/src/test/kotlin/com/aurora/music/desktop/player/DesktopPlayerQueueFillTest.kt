@@ -84,7 +84,7 @@ class DesktopPlayerQueueFillTest {
     private val turned = MutableStateFlow(false)
     @Volatile private var hidden = HiddenSongs.NONE
     private val player = on {
-        DesktopPlayer(engine, container.playerDependencies().copy(
+        DesktopPlayer(engine, container.testDependencies().copy(
             scope = scope, sessionReady = MutableStateFlow(null),
             repository = MusicRepository(backendProvider = { backend }, downloadManager = container.downloadManager, mapping = EmptyCoroutineContext, hiddenSongs = { hidden },
                 mixes = { DetailData(DetailInfo("Evening", "", "", 0, false, 4, "Made for you"), listOf("s1", "e1", "mine", "e2").map { song(it) }) }),

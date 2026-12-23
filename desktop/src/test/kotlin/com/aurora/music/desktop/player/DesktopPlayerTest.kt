@@ -71,7 +71,7 @@ class DesktopPlayerTest {
         root.deleteRecursively()
     }
 
-    private fun deps(queueStore: QueueStore = container.queueStore) = container.playerDependencies()
+    private fun deps(queueStore: QueueStore = container.queueStore) = container.testDependencies()
         .copy(scope = scope, queueStore = queueStore, sessionReady = ready, accountEpoch = epoch, accountKey = { account })
 
     private fun player(engine: PlaybackEngine = FakeEngine(), deps: PlayerDependencies = deps()): DesktopPlayer =

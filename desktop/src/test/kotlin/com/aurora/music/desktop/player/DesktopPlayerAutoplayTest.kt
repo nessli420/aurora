@@ -61,7 +61,7 @@ class DesktopPlayerAutoplayTest {
     private var skipReads = 0
     @Volatile private var now = 0L
     private val player = on {
-        DesktopPlayer(engine, container.playerDependencies().copy(
+        DesktopPlayer(engine, container.testDependencies().copy(
             scope = scope, sessionReady = MutableStateFlow(null), uptimeMs = { now },
             repository = MusicRepository(backendProvider = { backend }, downloadManager = container.downloadManager, mapping = EmptyCoroutineContext),
             recentLocalSkips = {

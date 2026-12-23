@@ -49,7 +49,7 @@ class DesktopPlayerLikesTest {
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val backend = LikesBackend()
     private val player = on {
-        DesktopPlayer(FakeEngine(), container.playerDependencies().copy(
+        DesktopPlayer(FakeEngine(), container.testDependencies().copy(
             scope = scope, sessionReady = MutableStateFlow(null),
             repository = MusicRepository(backendProvider = { backend }, downloadManager = container.downloadManager, mapping = EmptyCoroutineContext),
         ))

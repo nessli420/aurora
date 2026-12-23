@@ -1,5 +1,6 @@
 package com.aurora.music.desktop.player
 
+import com.aurora.music.desktop.DesktopContainer
 import com.aurora.music.desktop.audio.EngineConfig
 import com.aurora.music.desktop.audio.EngineEvent
 import com.aurora.music.desktop.audio.EnginePhase
@@ -163,6 +164,9 @@ internal class FakeEngine(random: Random = Random(7), override val exclusiveAvai
         publish()
     }
 }
+
+// the songs of the tests don't belong on the discord profile of whoever runs them
+internal fun DesktopContainer.testDependencies(): PlayerDependencies = playerDependencies().copy(nowPlaying = { _, _, _, _ -> })
 
 internal fun song(id: String, title: String = "Title $id") =
     Song(id, title, "Artist", "Album", "", 200, streamUrl = "https://music.example/$id.flac")

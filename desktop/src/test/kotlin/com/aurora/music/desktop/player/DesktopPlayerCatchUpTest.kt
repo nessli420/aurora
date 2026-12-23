@@ -95,7 +95,7 @@ class DesktopPlayerCatchUpTest {
     private fun open(saved: List<Song> = book) {
         if (saved.isNotEmpty()) container.queueStore.save("abs|alice", SavedQueue(saved.map { it.toSavedTrack() }, currentIndex = 0, positionSec = 5))
         player = on {
-            DesktopPlayer(commands, container.playerDependencies().copy(
+            DesktopPlayer(commands, container.testDependencies().copy(
                 scope = scope, sessionReady = MutableStateFlow(true), accountKey = { "abs|alice" }, reportingAllowed = { true },
                 playbackReports = PlaybackReportDispatcher(scope),
                 repository = MusicRepository(backendProvider = { shelf }, downloadManager = container.downloadManager, mapping = EmptyCoroutineContext),

@@ -58,7 +58,7 @@ class DesktopAutoplayPlaybackTest {
     }
 
     private fun play(seed: Song, settings: SettingsStore = container.settingsStore) = runBlocking(dispatcher) {
-        player = DesktopPlayer(engine, container.playerDependencies().copy(scope = scope, settingsStore = settings))
+        player = DesktopPlayer(engine, container.testDependencies().copy(scope = scope, settingsStore = settings))
         player.play(seed)
     }
 

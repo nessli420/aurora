@@ -47,7 +47,7 @@ class MediaControlsSmokeTest {
         var handle = 0L
         SwingUtilities.invokeAndWait { handle = window.windowHandle }
         val engine = FakeEngine()
-        val player = runBlocking(dispatcher) { DesktopPlayer(engine, container.playerDependencies().copy(scope = scope)) }
+        val player = runBlocking(dispatcher) { DesktopPlayer(engine, container.testDependencies().copy(scope = scope)) }
         try {
             runBlocking(dispatcher) {
                 player.mediaControls.attach(handle)

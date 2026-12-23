@@ -37,7 +37,7 @@ class SpokenPlaybackIntegrationTest {
         val player = runBlocking(dispatcher) {
             withTimeout(10_000) { container.sessionReady.first { it != null } }
             container.applySession(container.authenticator.local())
-            DesktopPlayer(engine, container.playerDependencies().copy(scope = scope))
+            DesktopPlayer(engine, container.testDependencies().copy(scope = scope))
         }
         try {
             val audio = wavBytes(48_000, 2, 16, 48_000 * 8) { frame, _ -> frame % 1_000 }
