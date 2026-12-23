@@ -141,6 +141,14 @@ class HardwareVolumeTest {
         eventually { followed.isNotEmpty() }
         assertEquals(10.0.pow(-12.0 / 20), followed.last(), 1e-9)
         assertTrue(dac.writes.isEmpty())
+        // the volume from before the turn can be asked for again
+        driver.setGain(0.1)
+        flush()
+        dac.db = -4.0
+        eventually { followed.size == 2 }
+        driver.setGain(0.1)
+        flush()
+        assertEquals(-20.0, dac.db, 1e-9)
     }
 
     @Test fun reopeningTheSameDacKeepsItsLevelAndReleaseHandsItBack() {

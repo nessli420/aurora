@@ -187,6 +187,8 @@ internal class HardwareVolumeDriver(
         val last = written ?: return
         if (same(level, last)) return
         written = level
+        // the volume asked for before the turn may be asked for again
+        requested = null
         val dacGain = HardwareVolumeCurve.gainFor(level)
         synchronized(lock) {
             gain = dacGain
