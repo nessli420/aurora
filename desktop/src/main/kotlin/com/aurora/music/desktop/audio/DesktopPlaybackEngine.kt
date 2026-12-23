@@ -108,7 +108,7 @@ class DesktopPlaybackEngine(
             emit(EngineEvent.HardwareVolumeChanged(gain.toFloat()))
             deliver { publish() }
         },
-        next = { if (output == null) nextDeviceId() else null },
+        next = { if (output == null || sharedBriefly) nextDeviceId() else null },
     )
     @Volatile private var wholeSongs = false
     @Volatile private var closed = false
@@ -121,7 +121,7 @@ class DesktopPlaybackEngine(
     private var speed = 1.0
     @Volatile private var requestedDevice: String? = null
     private var exclusive = false
-    private var sharedBriefly = false
+    @Volatile private var sharedBriefly = false
     @Volatile private var deviceFallback: String? = null
     private var exclusiveBlocked: String? = null
     // when exclusive mode was refused last, 0 once it worked or another device was chosen

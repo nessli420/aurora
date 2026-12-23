@@ -320,6 +320,20 @@ class OutputDeviceTest {
             plays("headset", 20 * log10(volume.toDouble()))
             assertEquals(volume, engine.state.value.volume)
         }
+        // muted on the speakers and unmuted while something else is shared, it is no louder than it last was either
+        engine.setOutput(null, exclusive = true)
+        engine.setVolume(0.1f)
+        plays("headset", -20.0)
+        plug(false)
+        engine.setVolume(0.5f)
+        plays("speakers", -6.0206)
+        engine.setVolume(0f)
+        plug(true)
+        engine.await { it.output?.deviceId == "headset" && it.output.hardwareVolumeDb != null }
+        engine.setOutput(null, exclusive = false, briefly = true)
+        engine.await { it.output?.deviceId == "headset" && it.output.exclusive.not() }
+        engine.setVolume(0.5f, unmute = true)
+        engine.await { it.volume == 0.1f }
     }
 
     // what is set for "this device" in a pause would otherwise be kept for the one before

@@ -290,6 +290,8 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
             if (volumeSave == null) {
                 _volume.value = saved
                 unmuteVolume = audible
+                // a dac that is unmuted by hand goes back to the volume from before the silence
+                engine.setVolume(volumeGain(audible))
                 engine.setVolume(volumeGain(saved))
             }
         }

@@ -9,7 +9,7 @@ import kotlin.math.abs
 import kotlin.math.log10
 import kotlin.math.pow
 
-data class HardwareLevel(val minDb: Double, val maxDb: Double, val db: Double, val muted: Boolean)
+data class HardwareLevel(val minDb: Double, val maxDb: Double, val db: Double, val muted: Boolean, val canMute: Boolean = true)
 
 // a dac's own volume control, the desktop counterpart of android's direct usb volume
 interface HardwareVolume {
@@ -48,14 +48,25 @@ internal class HardwareVolumeDriver(
     // guards the hand-over between software gain and the dac so the two never both attenuate
     private val lock = Any()
     @Volatile private var gain = 1.0
+        set(value) {
+            field = value
+            if (value > INAUDIBLE) audible = value
+        }
+    // the volume from before the silence, on whatever device
+    @Volatile private var audible = 1.0
+    // the silence is that of a dac muted by hand, and the app's volume was not touched since
+    @Volatile private var mutedByHand = false
+    // the volume that unmuting asked for, of which a dac gets at most what was last heard on it
+    @Volatile private var unmuted: Double? = null
     @Volatile var active = false
         private set
 
     /**
      * A dac that was handed back. [own] is its own level, [left] the one it still stands at when it couldn't get that back.
      * [loudest] is how loud it last was or was set to, so it starts again no louder; null is as on first contact.
+     * [silenced] by hand while aurora had it, which ends for other programs too once it is heard again.
      */
-    private class Resting(val control: HardwareVolume, val own: HardwareLevel, var left: HardwareLevel?, var loudest: Double?)
+    private class Resting(val control: HardwareVolume, var own: HardwareLevel, var left: HardwareLevel?, var loudest: Double?, var silenced: Boolean)
 
     // worker thread only
     private var device: String? = null
@@ -64,10 +75,14 @@ internal class HardwareVolumeDriver(
     private var written: HardwareLevel? = null
     // the volume it was heard at last, or would be without the mute, so never silence
     private var heard = 1.0
+    // muted by hand while aurora has it, by the keyboard for example, and not heard since
+    private var silenced = false
     private var requested: Pair<Double, Boolean>? = null
     private val resting = HashMap<String, Resting>()
     // something else plays for a while
     private var shared = false
+    // the device that music plays on with software volume
+    private var outside: String? = null
     private var polling: ScheduledFuture<*>? = null
 
     /**
@@ -77,16 +92,19 @@ internal class HardwareVolumeDriver(
     fun setGain(value: Double, unmute: Boolean = false) {
         synchronized(lock) {
             gain = value
+            mutedByHand = false
+            unmuted = value.takeIf { unmute }
             if (active) engage() else softwareGain(value)
         }
         val next = next()
         run {
             if (control != null) {
                 // no longer active, it is about to be handed back and the newest volume is not meant for it
-                if (!active) return@run
-                if (unmute && gain == value) limit(heard)
-                push()
-            } else if (value > INAUDIBLE && !shared) resting[next]?.let { dac ->
+                if (active) push()
+                return@run
+            }
+            unsilence(if (shared) next else outside.takeIf { next == null })
+            if (value > INAUDIBLE && (unmute || !shared)) resting[next]?.let { dac ->
                 val loudest = dac.loudest ?: return@let
                 if (!unmute) dac.loudest = value else if (gain == value) limit(loudest)
             }
@@ -103,21 +121,28 @@ internal class HardwareVolumeDriver(
             val level = candidate?.let(::read)
             if (candidate == null || level == null) {
                 if (known != null) resting[deviceId] = known.apply { loudest = null }
+                playsOn(deviceId)
                 softwareGain(gain)
                 onLevel(null)
                 return@run
             }
-            val before = known?.takeIf { same(level, it.own) || it.left?.let { left -> same(level, left) } == true }
-            val own = before?.own ?: level
+            // where it was left, unless somebody turned it since then
+            val last = known?.let { listOfNotNull(it.left, it.own) }?.firstOrNull { near(level, it) }
+            val own = if (known != null && last != null) known.own.mutedAs(level, last) else level
+            val before = known?.loudest.takeIf { last != null }
             // a quieter dac keeps its level, so first contact never gets louder
-            val loudest = before?.loudest ?: HardwareVolumeCurve.unmutedGainFor(own)
+            val loudest = before ?: HardwareVolumeCurve.unmutedGainFor(own)
             device = deviceId
             control = candidate
-            original = own
+            silenced = known?.silenced == true && own.muted
+            original = if (silenced) own.copy(muted = false) else own
             written = level
-            heard = if (gain > INAUDIBLE) minOf(gain, loudest) else loudest
+            // unmuted by hand since then, which brings the music back as it does while it plays
+            if (known?.own?.muted == true && !level.muted) wake(minOf(audible, loudest))
+            val now = gain
+            heard = if (now > INAUDIBLE) minOf(now, loudest) else loudest
             // muted by hand, it stays silent until somebody wants to hear it
-            limit(if (level.muted && before?.loudest == null) 0.0 else loudest)
+            limit(if (level.muted && (before == null || last?.muted != true)) 0.0 else loudest)
             push()
         } else if (control != null) {
             follow()
@@ -135,10 +160,14 @@ internal class HardwareVolumeDriver(
 
     // leaving exclusive mode or turning the feature off hands the dac back as it was found; software volume returns at
     // once so nothing rendered from here on is louder than asked
-    fun release() = letGo { resting.values.forEach { it.loudest = null } }
+    fun release() = letGo {
+        shared = false
+        resting.values.forEach { it.loudest = null }
+    }
 
     /** Music plays on [deviceId] with software volume, so on top of the dac's own level; an output without a name may be any of them. */
     fun elsewhere(deviceId: String?) = letGo {
+        playsOn(deviceId)
         if (deviceId != null) resting[deviceId]?.loudest = null
         else resting.values.forEach { dac -> dac.loudest = dac.loudest?.let { minOf(it, HardwareVolumeCurve.unmutedGainFor(dac.own)) } }
     }
@@ -154,6 +183,7 @@ internal class HardwareVolumeDriver(
         letGo(tell = false) {
             val ended = this.shared && !shared
             this.shared = shared
+            if (shared) unsilence(next)
             // turned up for what was shared, the music goes on as loud as that was heard, on top of the dac's own level
             if (ended) resting[next]?.let { dac ->
                 val level = read(dac.control) ?: return@let
@@ -181,6 +211,7 @@ internal class HardwareVolumeDriver(
     private fun letGo(tell: Boolean = true, then: () -> Unit) {
         disengage()
         run {
+            outside = null
             handBack(tell = tell)
             resting.values.forEach(::settle)
             then()
@@ -190,20 +221,52 @@ internal class HardwareVolumeDriver(
     private fun limit(loudest: Double) {
         synchronized(lock) {
             if (gain <= loudest) return
-            gain = loudest
-            if (!active) softwareGain(loudest)
+            take(loudest)
         }
         onDacChange(loudest)
+    }
+
+    private fun wake(volume: Double) {
+        synchronized(lock) {
+            if (!mutedByHand) return
+            take(volume)
+        }
+        onDacChange(volume)
+    }
+
+    // what the dac decides counts like the app's volume
+    private fun take(value: Double) = synchronized(lock) {
+        mutedByHand = value <= 0 && (mutedByHand || gain > 0)
+        gain = value
+        if (active) engage() else softwareGain(value)
     }
 
     // still where a song left it, a dac that went away gets its own level back
     private fun settle(dac: Resting) {
         val left = dac.left ?: return
         val level = read(dac.control) ?: return
-        if (!same(level, left) || write(dac.control, dac.own)) dac.left = null
+        if (!near(level, left) || write(dac.control, dac.own.mutedAs(level, left))) dac.left = null
     }
 
-    private fun same(a: HardwareLevel, b: HardwareLevel) = abs(a.db - b.db) <= FOLLOW_TOLERANCE_DB && a.muted == b.muted
+    private fun playsOn(deviceId: String?) {
+        outside = deviceId
+        unsilence(deviceId)
+    }
+
+    // muted by hand while aurora had it and heard with software volume now, so the mute is over for every program
+    private fun unsilence(deviceId: String?) {
+        val dac = resting[deviceId]?.takeIf { it.silenced && gain > 0 } ?: return
+        val level = read(dac.control) ?: return
+        if (!write(dac.control, level.copy(muted = false))) return
+        dac.silenced = false
+        dac.own = dac.own.copy(muted = false)
+        dac.left = dac.left?.copy(muted = false)
+    }
+
+    private fun near(a: HardwareLevel, b: HardwareLevel) = abs(a.db - b.db) <= FOLLOW_TOLERANCE_DB
+
+    // a mute that changed since [last] was meant for every program
+    private fun HardwareLevel.mutedAs(now: HardwareLevel, last: HardwareLevel) = if (now.muted == last.muted) this else copy(muted = now.muted)
 
     // a single failed answer is no lost dac yet
     private fun read(control: HardwareVolume) = runCatching { control.read() }.getOrNull() ?: runCatching { control.read() }.getOrNull()
@@ -213,10 +276,14 @@ internal class HardwareVolumeDriver(
     private fun push() {
         val control = control ?: return
         val level = read(control) ?: return lose()
+        turned(level)
+        if (gain == unmuted) limit(heard)
         val gain = gain
-        val db = HardwareVolumeCurve.dbFor(gain, level)
         val mute = gain <= 0.0
+        if (!mute) silenced = false
         if (gain > INAUDIBLE) heard = gain
+        // a muted dac stands where the volume was before the silence, so that unmuting it by hand brings that back
+        val db = HardwareVolumeCurve.dbFor(if (mute && level.canMute) minOf(heard, audible) else gain, level)
         val last = written
         // a dac snaps to its own steps, so asking again for the same level is not a change
         val unchanged = last != null && abs(level.db - last.db) < STEP_EPSILON_DB && level.muted == last.muted &&
@@ -227,29 +294,44 @@ internal class HardwareVolumeDriver(
         }
         if (!runCatching { control.write(db, mute) }.getOrDefault(false)) return lose()
         requested = db to mute
-        written = read(control) ?: return lose()
+        written = level.copy(db = db, muted = mute && level.canMute)
+        // muted by hand in that moment, the next look has to find it
+        written = read(control)?.let { if (it.muted && !mute) it.copy(muted = false) else it } ?: return lose()
         if (active) onLevel(written?.db)
     }
 
     private fun follow() {
         val control = control ?: return
         val level = read(control) ?: return lose()
-        val last = written ?: return
-        if (same(level, last)) return
-        written = level
-        // the volume asked for before the turn may be asked for again
-        requested = null
+        if (!turned(level)) return
         val dacGain = HardwareVolumeCurve.gainFor(level)
-        if (dacGain > 0) heard = dacGain
-        synchronized(lock) {
-            gain = dacGain
-            if (active) engage()
-        }
+        take(dacGain)
         onDacChange(dacGain)
         if (active) onLevel(level.db)
     }
 
-    // silence stays in software too, since not every dac can mute and its floor is still audible
+    // whether somebody turned or muted it since it was looked at last
+    private fun turned(level: HardwareLevel): Boolean {
+        val last = written ?: return false
+        if (near(level, last) && level.muted == last.muted) return false
+        written = level
+        if (level.muted != last.muted) {
+            silenced = level.muted
+            if (!silenced) original = original?.copy(muted = false)
+        }
+        // the volume asked for before the turn may be asked for again
+        requested = null
+        // turned while it is muted, it comes back like that
+        if (!level.muted || !near(level, last)) {
+            val now = HardwareVolumeCurve.unmutedGainFor(level)
+            // a dac may only report another level because it is muted, and that must not make it louder
+            heard = if (level.muted && !last.muted) minOf(heard, now) else now
+            synchronized(lock) { if (gain <= INAUDIBLE) audible = heard }
+        }
+        return true
+    }
+
+    // silence stays in software too, since not every dac can mute
     private fun engage() = softwareGain(if (gain <= 0.0) 0.0 else 1.0)
 
     private fun disengage() = synchronized(lock) {
@@ -260,14 +342,20 @@ internal class HardwareVolumeDriver(
     }
 
     // the dac vanished or stopped answering; software volume takes over without touching it again
-    private fun lose() = handBack(restore = false)
+    private fun lose() {
+        val lost = device
+        handBack(restore = false)
+        outside = lost
+    }
 
     private fun handBack(restore: Boolean = true, tell: Boolean = true) {
         polling?.cancel(false)
         polling = null
         val id = device
         val previous = control
-        val own = original
+        // muted by hand, other programs stay silent too
+        val own = original?.let { it.copy(muted = it.muted || silenced) }
+        val ours = silenced && original?.muted == false
         val last = written
         device = null
         control = null
@@ -276,7 +364,7 @@ internal class HardwareVolumeDriver(
         requested = null
         disengage()
         if (id != null && previous != null && own != null && last != null) {
-            resting[id] = Resting(previous, own, last.takeUnless { restore && write(previous, own) }, heard)
+            resting[id] = Resting(previous, own, last.takeUnless { restore && write(previous, own) }, heard, ours)
         }
         if (tell) onLevel(null)
     }

@@ -937,6 +937,10 @@ class DesktopPlayerTest {
         val restarted = FakeEngine()
         val again = player(restarted)
         waitFor { again.volume.value == 0f }
+        // so does a dac that is unmuted by hand
+        waitFor { restarted.volumes.size == 2 }
+        assertEquals(0.008f, restarted.volumes[0], 1e-6f)
+        assertEquals(0f, restarted.volumes[1])
         on { again.toggleMute() }
         assertEquals(0.008f, restarted.level, 1e-6f)
         assertEquals(0.2f, on { again.volume.value })

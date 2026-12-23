@@ -32,6 +32,7 @@ internal class FakeEngine(random: Random = Random(7), override val exclusiveAvai
     override val afterMeter = PcmLevelMeter()
     override var visualizer: VisualizerController? = null
     val calls = CopyOnWriteArrayList<String>()
+    val volumes = CopyOnWriteArrayList<Float>()
 
     var positionMs = 0L
     var playWhenReady = false
@@ -125,6 +126,7 @@ internal class FakeEngine(random: Random = Random(7), override val exclusiveAvai
 
     override fun setVolume(volume: Float, unmute: Boolean) {
         level = volume
+        volumes += volume
         if (unmute) calls += "unmute"
     }
 

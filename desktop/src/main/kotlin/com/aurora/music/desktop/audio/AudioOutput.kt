@@ -87,8 +87,8 @@ object WasapiBackend : OutputBackend {
 }
 
 class WasapiHardwareVolume(private val deviceId: String) : HardwareVolume {
-    override fun read(): HardwareLevel? = WasapiNative.hardwareVolume(deviceId)?.takeIf { it.size >= 5 }?.let {
-        HardwareLevel(it[0].toDouble(), it[1].toDouble(), it[3].toDouble(), it[4] != 0f)
+    override fun read(): HardwareLevel? = WasapiNative.hardwareVolume(deviceId)?.takeIf { it.size >= 6 }?.let {
+        HardwareLevel(it[0].toDouble(), it[1].toDouble(), it[3].toDouble(), it[4] != 0f, it[5] != 0f)
     }
 
     override fun write(db: Double, mute: Boolean) = WasapiNative.setHardwareVolume(deviceId, db.toFloat(), mute) >= 0

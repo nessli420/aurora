@@ -22,19 +22,20 @@ internal class FakeDac(
     private val maxDb: Double = 0.0,
     private val stepDb: Double = 0.0,
     private val log: MutableList<String>? = null,
+    private val canMute: Boolean = true,
 ) : HardwareVolume {
     @Volatile var gone = false
     // answers that fail before it answers again
     val silences = AtomicInteger()
     val writes = CopyOnWriteArrayList<Pair<Double, Boolean>>()
 
-    override fun read(): HardwareLevel? = if (gone || silences.getAndUpdate { maxOf(0, it - 1) } > 0) null else HardwareLevel(minDb, maxDb, db, muted)
+    override fun read(): HardwareLevel? = if (gone || silences.getAndUpdate { maxOf(0, it - 1) } > 0) null else HardwareLevel(minDb, maxDb, db, muted, canMute)
 
     override fun write(db: Double, mute: Boolean): Boolean {
         if (gone) return false
         val clamped = db.coerceIn(minDb, maxDb)
         this.db = if (stepDb > 0) maxDb - ceil((maxDb - clamped) / stepDb - 1e-9) * stepDb else clamped
-        muted = mute
+        muted = mute && canMute
         writes += db to mute
         log?.add("dac $db")
         return true
@@ -129,10 +130,20 @@ class HardwareVolumeTest {
         flush()
         assertTrue(dac.muted)
         assertEquals(0.0, software.last(), 0.0)
+        // it waits where it was heard, unless it can't mute
+        assertEquals(floor(20 * log10(0.3) / 0.5) * 0.5, dac.db, 1e-9)
         driver.setGain(0.5)
         flush()
         assertFalse(dac.muted)
         assertEquals(1.0, software.last(), 0.0)
+        val plain = FakeDac(db = 0.0, canMute = false)
+        play(plain, "plain")
+        driver.setGain(0.0)
+        flush()
+        assertEquals(-60.0, plain.db, 1e-9)
+        assertEquals(0.0, software.last(), 0.0)
+        volume(-20.0)
+        assertEquals(-20.0, plain.db, 1e-9)
     }
 
     @Test fun turningTheDacKnobComesBackAsAppVolume() {
@@ -480,6 +491,478 @@ class HardwareVolumeTest {
         assertEquals(0.1, followed.last(), 1e-9)
         play(dac)
         assertEquals(-20.0, dac.db, 1e-9)
+        // unmuted while the preview plays, on another device it was louder before
+        play(FakeDac(), "speakers")
+        volume(-4.0)
+        mute()
+        next = "dac"
+        driver.lend(shared = true)
+        unmute(-4.0)
+        assertEquals(0.1, software.last(), 1e-9)
+        assertEquals(0.1, followed.last(), 1e-9)
+        volume(-4.0)
+        assertEquals(10.0.pow(-4.0 / 20), software.last(), 1e-9)
+    }
+
+    // the mute key of a keyboard belongs to the whole computer, and what it silenced comes back with it
+    @Test fun aDacMutedByHandStaysMutedAndComesBackAsLoudAsItWas() {
+        val dac = FakeDac(db = -10.0)
+        fun silent() {
+            assertTrue(dac.muted)
+            assertEquals(0.0, followed.last(), 0.0)
+            assertEquals(0.0, software.last(), 0.0)
+        }
+        fun press(muted: Boolean) {
+            val moves = followed.size
+            dac.muted = muted
+            eventually { followed.size > moves }
+            if (muted) silent() else assertEquals(10.0.pow(-20.0 / 20), followed.last(), 1e-9)
+        }
+        volume(-20.0)
+        play(dac)
+        // in a pause
+        rest()
+        dac.muted = true
+        play(dac)
+        silent()
+        press(false)
+        assertEquals(-20.0, dac.db, 1e-9)
+        rest()
+        assertEquals(-10.0, dac.db, 0.0)
+        assertFalse(dac.muted)
+        // while it plays, and other programs stay silent too, until it is unmuted again or aurora is
+        for (again in listOf({ press(false) }, { unmute(-20.0) })) {
+            play(dac)
+            press(true)
+            rest()
+            assertEquals(-10.0, dac.db, 0.0)
+            assertTrue(dac.muted)
+            play(dac)
+            silent()
+            press(false)
+            press(true)
+            // the next song has another sample rate
+            play(dac)
+            again()
+            assertEquals(-20.0, dac.db, 1e-9)
+            rest()
+            assertFalse(dac.muted)
+        }
+        // another dac isn't muted with it
+        play(dac)
+        press(true)
+        val other = FakeDac(db = -10.0)
+        play(other, "other")
+        assertTrue(dac.muted)
+        rest("other")
+        assertFalse(other.muted)
+        play(dac)
+        press(false)
+        // after it was pulled out
+        dac.gone = true
+        rest("speakers")
+        dac.gone = false
+        dac.muted = true
+        driver.returned("dac")
+        flush()
+        assertEquals(-10.0, dac.db, 0.0)
+        assertTrue(dac.muted)
+        play(dac)
+        silent()
+        // heard again by aurora's own volume, which is not meant for other programs
+        volume(-20.0)
+        assertFalse(dac.muted)
+        rest()
+        assertTrue(dac.muted)
+        play(dac)
+        assertFalse(dac.muted)
+        assertEquals(-20.0, dac.db, 1e-9)
+        driver.release()
+        // the same for one that was muted before aurora came, which starts with the quieter of the two
+        for ((app, heard) in mapOf(-6.0 to -20.0, -40.0 to -40.0)) {
+            val muted = FakeDac(db = -20.0, muted = true)
+            volume(app)
+            play(muted, "muted $app")
+            assertTrue(muted.muted)
+            val moves = followed.size
+            muted.muted = false
+            eventually { followed.size > moves }
+            assertEquals(10.0.pow(heard / 20), followed.last(), 1e-9)
+            rest("muted $app")
+            assertEquals(-20.0, muted.db, 0.0)
+            assertFalse(muted.muted)
+        }
+        // and later no louder than that, though nobody heard it yet
+        val unheard = FakeDac(db = 0.0, muted = true)
+        volume(-30.0)
+        play(unheard, "unheard")
+        play(FakeDac(), "speakers")
+        volume(-4.0)
+        play(unheard, "unheard")
+        assertEquals(-30.0, unheard.db, 1e-9)
+    }
+
+    // a dac may stand at full level, so what unmuting it brings back has to be the volume from before, wherever that was
+    @Test fun aDacTakenWhileSilentIsUnmutedByHandAtTheVolumeFromBefore() {
+        // aurora was closed while it was muted, and hears about the volume from before when it starts
+        volume(-42.0)
+        mute()
+        val first = FakeDac(db = 0.0)
+        play(first, "first")
+        assertEquals(-42.0, press(first, false), 1e-9)
+        volume(-15.0)
+        // another one is chosen, or takes over
+        volume(-42.0)
+        mute()
+        val second = FakeDac(db = 0.0)
+        play(second, "second")
+        assertEquals(-42.0, press(second, false), 1e-9)
+        // somebody turned it up in the pause
+        mute()
+        rest("second")
+        second.db = -5.0
+        play(second, "second")
+        assertEquals(-42.0, press(second, false), 1e-9)
+        // one that was louder when it was heard last
+        volume(-15.0)
+        play(first, "first")
+        volume(-42.0)
+        mute()
+        play(second, "second")
+        assertEquals(-42.0, press(second, false), 1e-9)
+        // it was heard with software volume in between
+        mute()
+        driver.release()
+        volume(-30.0)
+        mute()
+        play(second, "second")
+        assertEquals(-30.0, press(second, false), 1e-9)
+        // the slider's first percent is no volume to come back to
+        volume(-140.0)
+        val third = FakeDac(db = 0.0)
+        play(third, "third")
+        mute()
+        assertEquals(-30.0, press(third, false), 1e-9)
+        // a quieter one still is not turned up
+        mute()
+        val quiet = FakeDac(db = -50.0)
+        play(quiet, "quiet")
+        assertEquals(-50.0, press(quiet, false), 1e-9)
+    }
+
+    // the silence came from the key, so it ends with it, also while aurora does not have the dac
+    @Test fun aDacUnmutedByHandInAPauseIsHeardAgain() {
+        val dac = FakeDac(db = -10.0)
+        fun heard() {
+            play(dac)
+            assertFalse(dac.muted)
+            assertEquals(-20.0, dac.db, 1e-9)
+            assertEquals(0.1, followed.last(), 1e-9)
+            assertEquals(1.0, software.last(), 0.0)
+        }
+        volume(-20.0)
+        play(dac)
+        press(dac, true)
+        rest()
+        dac.muted = false
+        heard()
+        // muted in the pause as well, which one song kept
+        rest()
+        dac.muted = true
+        play(dac)
+        assertEquals(0.0, followed.last(), 0.0)
+        rest()
+        dac.muted = false
+        heard()
+        // unmuted by the key that also turns it up
+        press(dac, true)
+        rest()
+        dac.muted = false
+        dac.db = -9.0
+        heard()
+        // turned while it was muted
+        press(dac, true)
+        turn(dac, -30.0)
+        rest()
+        dac.muted = false
+        play(dac)
+        assertFalse(dac.muted)
+        assertEquals(-30.0, dac.db, 1e-9)
+        volume(-20.0)
+        // the listener muted aurora itself since then
+        for (again in listOf({ unmute(-20.0); mute() }, { mute() })) {
+            press(dac, true)
+            rest()
+            again()
+            dac.muted = false
+            play(dac)
+            assertTrue(dac.muted)
+            assertEquals(0.0, software.last(), 0.0)
+            // which is nothing to other programs
+            rest()
+            assertFalse(dac.muted)
+            play(dac)
+            unmute(-20.0)
+        }
+        // also when it was turned since then, on one that was muted before aurora came
+        val found = FakeDac(db = -10.0, muted = true)
+        play(found, "found")
+        unmute(-20.0)
+        mute()
+        turn(found, -30.0)
+        rest("found")
+        found.muted = false
+        play(found, "found")
+        assertTrue(found.muted)
+    }
+
+    // by a song after a pause, and by software volume on top of the dac's own level
+    @Test fun aMuteByHandIsOverForEveryProgramOnceAuroraIsHeard() {
+        val dac = FakeDac(db = -10.0)
+        fun shared() {
+            next = null
+            driver.elsewhere("dac")
+            flush()
+        }
+        val heard = listOf(
+            { play(dac); unmute(-20.0) },
+            { volume(-25.0); play(dac) },
+            { shared(); assertTrue(dac.muted); unmute(-20.0) },
+            { volume(-25.0); assertTrue(dac.muted); shared() },
+            { driver.lend(shared = true); flush(); assertTrue(dac.muted); volume(-25.0) },
+            { volume(-25.0); driver.lend(shared = true); flush() },
+            // exclusive mode is switched off during a preview
+            { driver.lend(shared = true); driver.release(); shared(); assertTrue(dac.muted); unmute(-20.0) },
+            // it does not answer when it is wanted
+            { play(null); assertTrue(dac.muted); unmute(-20.0) },
+            { volume(-25.0); play(null) },
+        )
+        for ((index, again) in heard.withIndex()) {
+            volume(-20.0)
+            play(dac)
+            press(dac, true)
+            rest()
+            assertTrue(dac.muted)
+            again()
+            assertFalse("$index", dac.muted)
+            if (index > 1) {
+                assertEquals("$index", -10.0, dac.db, 0.0)
+                // the key works as for any other program from here on, and aurora is silent with it
+                dac.muted = true
+                volume(-26.0)
+                assertTrue("$index", dac.muted)
+                rest()
+                play(dac)
+                assertTrue("$index", dac.muted)
+                assertEquals("$index", 0.0, software.last(), 0.0)
+                assertEquals("$index", -26.0, press(dac, false), 1e-9)
+            }
+            repeat(2) {
+                rest()
+                assertFalse("$index", dac.muted)
+                assertEquals(-10.0, dac.db, 0.0)
+                play(dac)
+            }
+            // and the next time it is muted counts again
+            rest()
+            dac.muted = true
+            play(dac)
+            assertTrue("$index", dac.muted)
+            assertEquals("$index", 0.0, software.last(), 0.0)
+            press(dac, false)
+        }
+        // one that stopped answering still stands at the level of the music
+        volume(-20.0)
+        play(dac)
+        press(dac, true)
+        dac.gone = true
+        eventually { !driver.active }
+        dac.gone = false
+        volume(-25.0)
+        assertFalse(dac.muted)
+        assertEquals(-20.0, dac.db, 1e-9)
+        dac.muted = true
+        rest()
+        assertTrue(dac.muted)
+        assertEquals(-10.0, dac.db, 0.0)
+        dac.muted = false
+        // one that was muted before aurora came stays it, and so does another one
+        val before = FakeDac(db = -10.0, muted = true)
+        play(before, "before")
+        unmute(-20.0)
+        press(before, true)
+        rest("before")
+        driver.lend(shared = true)
+        volume(-25.0)
+        assertTrue(before.muted)
+        rest("before")
+        play(dac)
+        press(dac, true)
+        next = null
+        driver.elsewhere("speakers")
+        volume(-20.0)
+        assertTrue(dac.muted)
+        // the output is closed, so nothing is heard on it yet
+        play(dac)
+        press(dac, true)
+        next = null
+        driver.elsewhere("dac")
+        flush()
+        next = "dac"
+        volume(-20.0)
+        assertTrue(dac.muted)
+        rest()
+        next = null
+        volume(-25.0)
+        assertTrue(dac.muted)
+    }
+
+    // aurora looks once a second, and its own mute button may be faster than that
+    @Test fun whatAHandDidToTheDacCountsBeforeTheNextLookToo() {
+        val dac = FakeDac(db = 0.0)
+        fun quickly(hand: () -> Unit, volume: Double, unmute: Boolean = false) {
+            worker.submit {
+                hand()
+                driver.setGain(volume, unmute)
+            }.get()
+            flush()
+        }
+        volume(-10.0)
+        play(dac)
+        quickly({ dac.db = -40.0 }, 0.0)
+        unmute(-10.0)
+        assertEquals(-40.0, dac.db, 1e-9)
+        // the knob and the key at once
+        volume(-10.0)
+        val moves = followed.size
+        worker.submit {
+            dac.db = -40.0
+            dac.muted = true
+        }.get()
+        eventually { followed.size > moves }
+        unmute(-10.0)
+        assertEquals(-40.0, dac.db, 1e-9)
+        mute()
+        quickly({ dac.db = -50.0 }, 10.0.pow(-40.0 / 20), unmute = true)
+        assertEquals(-50.0, dac.db, 1e-9)
+        // the slider moved right after the knob
+        quickly({ dac.db = -40.0 }, 10.0.pow(-10.0 / 20))
+        assertEquals(-10.0, dac.db, 1e-9)
+        press(dac, true)
+        play(dac)
+        assertEquals(-10.0, press(dac, false), 1e-9)
+        // the key and aurora's button, which makes it audible again
+        volume(-20.0)
+        quickly({ dac.muted = true }, 0.0)
+        assertTrue(dac.muted)
+        unmute(-20.0)
+        assertFalse(dac.muted)
+        assertEquals(-20.0, dac.db, 1e-9)
+        // other programs get what the key did
+        quickly({ dac.muted = true }, 0.0)
+        rest()
+        assertTrue(dac.muted)
+        assertEquals(0.0, dac.db, 0.0)
+        driver.release()
+        volume(-20.0)
+        val muted = FakeDac(db = -10.0, muted = true)
+        play(muted, "muted")
+        quickly({ muted.muted = false }, 0.1, unmute = true)
+        rest("muted")
+        assertFalse(muted.muted)
+    }
+
+    @Test fun aDacTurnedWhileItIsMutedComesBackLikeThat() {
+        val dac = FakeDac(db = 0.0)
+        for ((from, to) in listOf(-10.0 to -30.0, -40.0 to -20.0)) for (between in listOf({}, { rest(); play(dac) }, { play(dac) })) {
+            volume(from)
+            play(dac)
+            press(dac, true)
+            turn(dac, to)
+            between()
+            assertEquals("$from $to", to, press(dac, false), 1e-9)
+        }
+        volume(-10.0)
+        mute()
+        turn(dac, -30.0)
+        unmute(-10.0)
+        assertEquals(-30.0, dac.db, 1e-9)
+        // another level that comes with the mute may be the dac's way to report it, so it gets no louder
+        volume(-20.0)
+        val moves = followed.size
+        worker.submit {
+            dac.muted = true
+            dac.db = -15.0
+        }.get()
+        eventually { followed.size > moves }
+        play(FakeDac(), "speakers")
+        volume(-4.0)
+        mute()
+        play(dac)
+        assertEquals(-20.0, press(dac, false), 1e-9)
+    }
+
+    // everything that can happen in the middle of a call to the dac
+    @Test fun nothingIsLostWhileTheDacIsBusy() {
+        val dac = FakeDac(db = 0.0)
+        var reading: (() -> Unit)? = null
+        var written: (() -> Unit)? = null
+        val busy = object : HardwareVolume {
+            override fun read(): HardwareLevel? {
+                val now = reading
+                reading = null
+                now?.invoke()
+                return dac.read()
+            }
+
+            override fun write(db: Double, mute: Boolean) = dac.write(db, mute).also {
+                val now = written
+                written = null
+                now?.invoke()
+            }
+        }
+        // unmuted while it is taken
+        volume(-30.0)
+        play(busy)
+        play(FakeDac(db = 0.0), "speakers")
+        volume(-4.0)
+        mute()
+        written = { driver.setGain(10.0.pow(-4.0 / 20), unmute = true) }
+        play(busy)
+        flush()
+        assertEquals(-30.0, dac.db, 1e-9)
+        assertEquals(10.0.pow(-30.0 / 20), followed.last(), 1e-9)
+        assertFalse(dac.muted)
+        // muted by hand while the volume moves
+        written = { dac.muted = true }
+        volume(-15.0)
+        eventually { followed.last() == 0.0 }
+        rest()
+        assertTrue(dac.muted)
+        dac.muted = false
+        play(busy)
+        // turned while exclusive mode is switched off
+        worker.submit {
+            dac.db = -40.0
+            reading = { driver.release() }
+        }.get()
+        eventually { !driver.active }
+        flush()
+        assertEquals(0.01, followed.last(), 1e-9)
+        assertEquals(0.01, software.last(), 1e-9)
+        assertEquals(0.0, dac.db, 0.0)
+        // it takes the new level, but doesn't answer any more
+        for ((level, mute) in listOf(-4.0 to false, -140.0 to true)) {
+            dac.db = -10.0
+            volume(-20.0)
+            play(busy)
+            written = { dac.silences.set(2) }
+            if (mute) mute() else volume(level)
+            eventually { !driver.active }
+            rest()
+            assertEquals(-10.0, dac.db, 0.0)
+            assertFalse(dac.muted)
+        }
     }
 
     @Test fun aDacThatStopsAnsweringIsNotLeftAtTheLevelOfTheMusic() {
@@ -561,6 +1044,24 @@ class HardwareVolumeTest {
     private fun unmute(db: Double) {
         driver.setGain(10.0.pow(db / 20), unmute = true)
         flush()
+    }
+
+    // the mute key of the keyboard; the volume the app shows afterwards in db
+    private fun press(dac: FakeDac, muted: Boolean): Double {
+        val moves = followed.size
+        assertEquals(!muted, dac.muted)
+        dac.muted = muted
+        eventually { followed.size > moves }
+        return 20 * log10(followed.last())
+    }
+
+    // somebody turns it while it is muted
+    private fun turn(dac: FakeDac, db: Double) {
+        val moves = followed.size
+        assertTrue(dac.muted)
+        dac.db = db
+        eventually { followed.size > moves }
+        assertEquals(0.0, followed.last(), 0.0)
     }
 
     // as the engine does it: a device plays next only while no output is open
