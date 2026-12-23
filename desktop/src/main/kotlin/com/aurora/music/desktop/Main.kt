@@ -112,13 +112,16 @@ fun main() {
     val customTitleBar = !runBlocking { settings.systemTitleBar.first() }
     AppStrings.setLocale(language)
     thread(isDaemon = true, name = "strings-warm") { AppStrings.table }
-    val player = DesktopPlayer(DesktopPlaybackEngine(resolver = container.streamResolver), container.playerDependencies())
+    val engine = DesktopPlaybackEngine(resolver = container.streamResolver)
+    val player = DesktopPlayer(engine, container.playerDependencies())
     container.mixService.attach(player, container.scope)
     val connect = com.aurora.music.desktop.connect.DesktopConnect(container, player)
     val controlled = container.mixControls.over(connect.active)
     AppLog.d(TAG, "Player built${since()}")
     val shortcuts = MutableSharedFlow<Shortcut>(extraBufferCapacity = 8)
     val raises = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    // when the computer shuts down with music playing, a dac would keep the level of the music as its own
+    Runtime.getRuntime().addShutdownHook(Thread(engine::close))
     Runtime.getRuntime().addShutdownHook(Thread { container.folderLibrary.close(); container.queueStore.flushNow(); container.playHistory.flushNow(); container.downloadManager.flushNow() })
 
     application {
