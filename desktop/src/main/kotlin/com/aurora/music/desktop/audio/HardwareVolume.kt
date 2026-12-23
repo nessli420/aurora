@@ -54,8 +54,9 @@ internal class HardwareVolumeDriver(
     private var original: HardwareLevel? = null
     private var written: HardwareLevel? = null
     private var requested: Pair<Double, Boolean>? = null
-    // the dac as it was handed back for a pause, to tell afterwards whether somebody has turned it since
-    private var lent: Pair<String, HardwareLevel>? = null
+    // the dac as it was handed back for a while, to tell afterwards whether somebody has turned it since, and how loud it may start again
+    private class Lent(val device: String, val level: HardwareLevel, val loudest: Double)
+    private var lent: Lent? = null
     private var polling: ScheduledFuture<*>? = null
 
     fun setGain(value: Double) {
@@ -73,7 +74,7 @@ internal class HardwareVolumeDriver(
     // a reopen on the same dac (a new sample rate) keeps its level; a new dac starts from the quieter of the two
     fun attach(deviceId: String, open: () -> HardwareVolume?): Future<*>? = run {
         if (deviceId != device) {
-            val before = lent?.takeIf { it.first == deviceId }?.second
+            val before = lent?.takeIf { it.device == deviceId }
             release(restore = true, tell = before == null)
             val candidate = runCatching(open).getOrNull()
             val level = candidate?.let { runCatching { it.read() }.getOrNull() }
@@ -86,15 +87,13 @@ internal class HardwareVolumeDriver(
             control = candidate
             original = level
             written = level
-            val dacGain = HardwareVolumeCurve.gainFor(level)
-            val untouched = before != null && abs(level.db - before.db) <= FOLLOW_TOLERANCE_DB && level.muted == before.muted
             // a quieter dac keeps its level, so first contact never gets louder
-            if (dacGain < gain && !untouched) {
-                synchronized(lock) { gain = dacGain }
-                onDacChange(dacGain)
-            } else {
-                push()
+            val loudest = if (before != null && same(level, before.level)) before.loudest else HardwareVolumeCurve.gainFor(level)
+            if (loudest < gain) {
+                synchronized(lock) { gain = loudest }
+                onDacChange(loudest)
             }
+            push()
         } else if (control != null) {
             follow()
             push()
@@ -116,17 +115,27 @@ internal class HardwareVolumeDriver(
         run { release(restore = true) }
     }
 
-    /** Hands the dac back while nothing plays; afterwards the app's volume counts again, unless the dac was turned in the meantime. */
-    fun lend() {
+    /**
+     * Hands the dac back while nothing plays or, [shared], while something else plays on it at the dac's own level. Afterwards
+     * the app's volume counts again, unless the dac was turned in the meantime. Turned up for what was shared, it goes back to
+     * where it was.
+     */
+    fun lend(shared: Boolean = false) {
         disengage()
+        val now = gain
         run {
-            val id = device ?: return@run
-            val back = original ?: return@run
-            // the level it plays at stays known, or every longer pause counts as a change of the output
-            release(restore = true, tell = false)
-            lent = id to back
+            val id = device
+            val back = original
+            if (id != null && back != null) {
+                // the level it plays at stays known, or every longer pause counts as a change of the output
+                release(restore = true, tell = false)
+                lent = Lent(id, back, 1.0)
+            }
+            lent = lent?.let { Lent(it.device, it.level, if (shared) minOf(now, it.loudest) else if (now <= it.loudest) 1.0 else it.loudest) }
         }
     }
+
+    private fun same(a: HardwareLevel, b: HardwareLevel) = abs(a.db - b.db) <= FOLLOW_TOLERANCE_DB && a.muted == b.muted
 
     override fun close() {
         run { release(restore = true) }
@@ -159,7 +168,7 @@ internal class HardwareVolumeDriver(
         val control = control ?: return
         val level = runCatching { control.read() }.getOrNull() ?: return lose()
         val last = written ?: return
-        if (abs(level.db - last.db) <= FOLLOW_TOLERANCE_DB && level.muted == last.muted) return
+        if (same(level, last)) return
         written = level
         val dacGain = HardwareVolumeCurve.gainFor(level)
         synchronized(lock) {

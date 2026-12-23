@@ -120,6 +120,7 @@ class DesktopPlaybackEngine(
     private var speed = 1.0
     private var requestedDevice: String? = null
     private var exclusive = false
+    private var sharedBriefly = false
     private var deviceFallback: String? = null
     private var exclusiveBlocked: String? = null
     // when exclusive mode was refused last, 0 once it worked or another device was chosen
@@ -408,15 +409,16 @@ class DesktopPlaybackEngine(
         }
     }
 
-    override fun setOutput(deviceId: String?, exclusive: Boolean) = post {
+    override fun setOutput(deviceId: String?, exclusive: Boolean, briefly: Boolean) = post {
         // asked for again, as when something else shares it for a while, an unplugged device stays replaced
         if (deviceId != requestedDevice) deviceFallback = null
         requestedDevice = deviceId
         this.exclusive = exclusive
+        sharedBriefly = briefly
         unblockExclusive()
         negotiator.clear()
         closeOutput()
-        if (!exclusive) hardwareVolume.release()
+        if (exclusive || briefly) hardwareVolume.lend(shared = briefly) else hardwareVolume.release()
         restartAtHeard()
     }
 
@@ -959,7 +961,7 @@ class DesktopPlaybackEngine(
         if (current.exclusive && config.hardwareVolume && deviceId != null) {
             // the dac settles before the first block renders, so the stream never starts with both gains applied
             hardwareVolume.attach(deviceId) { backend.hardwareVolume(deviceId) }?.let { runCatching { it.get(HARDWARE_VOLUME_WAIT_MS, TimeUnit.MILLISECONDS) } }
-        } else {
+        } else if (!sharedBriefly) {
             hardwareVolume.release()
         }
     }

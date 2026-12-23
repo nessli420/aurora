@@ -670,7 +670,7 @@ class DesktopPlayerTest {
         engine.calls.clear()
         on { waiting.hold() }
         settle()
-        assertEquals(listOf("pause", "setOutput(null, false)"), engine.calls.toList())
+        assertEquals(listOf("pause", "setOutput(null, false, briefly)"), engine.calls.toList())
         assertFalse(on { player.state.value.isPlaying })
         on { waiting.release(resume = true) }
         settle()
@@ -689,7 +689,7 @@ class DesktopPlayerTest {
         on { player.shareOutput(true); player.shareOutput(false) }
         on { player.setPreferredDevice("dac") }
         waitFor { "setOutput(dac, false)" in engine.calls }
-        assertEquals(listOf("setOutput(null, false)", "setOutput(dac, false)"), engine.calls.toList())
+        assertEquals(listOf("setOutput(null, false, briefly)", "setOutput(dac, false)"), engine.calls.toList())
         on { player.shareOutput(false) }
         assertEquals("setOutput(dac, true)", engine.calls.last())
     }

@@ -987,7 +987,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     override fun shareOutput(share: Boolean) {
         val before = sharing
         sharing = (if (share) before + 1 else before - 1).coerceAtLeast(0)
-        if (_exclusiveOutput.value && (before == 0) != (sharing == 0)) engine.setOutput(_preferredOutput.value, exclusive = sharing == 0)
+        if (_exclusiveOutput.value && (before == 0) != (sharing == 0)) engine.setOutput(_preferredOutput.value, exclusive = sharing == 0, briefly = sharing > 0)
     }
 
     override fun setExclusiveOutput(enabled: Boolean) {

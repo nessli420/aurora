@@ -59,7 +59,8 @@ interface PlaybackEngine : SoundTarget, AutoCloseable {
     /** While on, songs are heard to their end: none fades into the next. */
     fun playWhole(on: Boolean) {}
     fun configure(config: EngineConfig)
-    fun setOutput(deviceId: String?, exclusive: Boolean)
+    /** [briefly] when an exclusive device is only shared until something else has played on it. */
+    fun setOutput(deviceId: String?, exclusive: Boolean, briefly: Boolean = false)
     fun dspReport(): DspChainReport?
     fun rackMeters(): List<RackNodeMeter>
 }

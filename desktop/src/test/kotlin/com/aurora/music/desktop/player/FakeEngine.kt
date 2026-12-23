@@ -141,8 +141,8 @@ internal class FakeEngine(random: Random = Random(7), override val exclusiveAvai
         this.config = config
     }
 
-    override fun setOutput(deviceId: String?, exclusive: Boolean) {
-        calls += "setOutput($deviceId, $exclusive)"
+    override fun setOutput(deviceId: String?, exclusive: Boolean, briefly: Boolean) {
+        calls += "setOutput($deviceId, $exclusive${if (briefly) ", briefly" else ""})"
     }
 
     override fun applyDsp(settings: DspChainSettings) = Unit

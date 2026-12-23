@@ -14,6 +14,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.abs
 import kotlin.random.Random
 
 class OutputDeviceTest {
@@ -195,6 +196,39 @@ class OutputDeviceTest {
         engine.await { it.isPlaying }
         assertEquals(0.0, knob.db, 0.0)
         assertEquals(1f, engine.state.value.volume)
+    }
+
+    // it dropped to the dac's own level with every preview, mix and comparison
+    @Test fun theVolumeStaysWhenSomethingElseSharedTheDac() {
+        val knob = FakeDac(db = -30.0)
+        val backend = FakeBackend(exclusive = dac, speed = 1.0).apply { hardware = knob }
+        val engine = engine(backend)
+        engine.setOutput(null, exclusive = true)
+        EventLog(engine).use { log ->
+            engine.setQueue(listOf(marked("song", 20_000)))
+            engine.await { it.isPlaying && it.output?.hardwareVolumeDb != null }
+            engine.setVolume(0.1f)
+            eventually { abs(knob.db + 20) < 1e-3 }
+            val followed = log.all<EngineEvent.HardwareVolumeChanged>().size
+            for (paused in listOf(false, true)) {
+                if (paused) engine.pause()
+                engine.setOutput(null, exclusive = false, briefly = true)
+                engine.await { it.output?.exclusive == false }
+                assertEquals(-30.0, knob.db, 0.0)
+                engine.setOutput(null, exclusive = true)
+                engine.play()
+                engine.await { it.isPlaying && it.output?.hardwareVolumeDb != null }
+                assertEquals(-20.0, knob.db, 1e-3)
+            }
+            assertEquals(0.1f, engine.state.value.volume)
+            assertEquals(followed, log.all<EngineEvent.HardwareVolumeChanged>().size)
+            // switched off by hand, exclusive mode starts from the quieter of the two again
+            engine.setOutput(null, exclusive = false)
+            engine.await { it.isPlaying && it.output?.exclusive == false }
+            engine.setOutput(null, exclusive = true)
+            engine.await { it.isPlaying && it.output?.hardwareVolumeDb != null }
+            assertEquals(-30.0, knob.db, 0.0)
+        }
     }
 
     @Test fun musicWaitsForTheNextDefaultDeviceWhenTheOldOneIsPulledOut() {

@@ -190,6 +190,42 @@ class HardwareVolumeTest {
         assertEquals(10.0.pow(-30.0 / 20), followed.single(), 1e-9)
     }
 
+    @Test fun aDacThatWasSharedForAWhileTakesTheVolumeOfTheAppAgain() {
+        val dac = FakeDac(db = -30.0)
+        fun play() { driver.attach("dac") { dac }; flush() }
+        fun volume(db: Double) { driver.setGain(10.0.pow(db / 20)); flush() }
+        fun share() { driver.lend(shared = true); flush(); assertEquals(-30.0, dac.db, 0.0) }
+        play()
+        assertEquals(1, followed.size)
+        volume(-4.0)
+        share()
+        driver.lend()
+        play()
+        assertEquals(-4.0, dac.db, 1e-9)
+        share()
+        volume(-10.0)
+        driver.lend()
+        play()
+        assertEquals(-10.0, dac.db, 1e-9)
+        // paused before, and turned up in the silence after it
+        driver.lend()
+        share()
+        driver.lend()
+        volume(-2.0)
+        play()
+        assertEquals(-2.0, dac.db, 1e-9)
+        assertEquals(1, followed.size)
+        // turned up to hear what was shared, which was quieter by the dac's own level
+        driver.lend()
+        share()
+        volume(0.0)
+        driver.lend()
+        play()
+        assertEquals(-2.0, dac.db, 1e-9)
+        assertEquals(10.0.pow(-2.0 / 20), followed.last(), 1e-9)
+        assertEquals(2, followed.size)
+    }
+
     @Test fun anotherDacRestoresTheFirst() {
         val first = FakeDac(db = -3.0)
         val second = FakeDac(db = 0.0)
