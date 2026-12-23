@@ -35,7 +35,8 @@ class PlacesStoreTest {
         val deadline = System.currentTimeMillis() + 5_000
         while (System.currentTimeMillis() < deadline) {
             val result = store.sample(zone, point)
-            if (result.first != null || result.second != null) return result
+            // the location is there a moment before its place
+            if ((result.first != null || !zone) && (result.second != null || !point)) return result
             Thread.sleep(20)
         }
         return store.sample(zone, point)

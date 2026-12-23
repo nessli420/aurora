@@ -62,7 +62,7 @@ class DesktopAutoplayPlaybackTest {
         player.play(seed)
     }
 
-    private fun wav() = wavBytes(48_000, 2, 16, 48_000) { frame, _ -> frame % 1_000 }
+    private fun wav(seconds: Int = 1) = wavBytes(48_000, 2, 16, seconds * 48_000) { frame, _ -> frame % 1_000 }
 
     // a player that starts before the sign-in is complete takes it for a change of account and stops
     private suspend fun signIn(session: Session) = withTimeout(10_000) {
@@ -76,7 +76,8 @@ class DesktopAutoplayPlaybackTest {
         listOf("First", "Second").forEach { File(music, "$it.wav").writeBytes(wav()) }
         signIn(container.authenticator.local())
         container.desktopSettings.addMusicFolder(music.path)
-        withTimeout(10_000) { container.folderLibrary.revision.first { container.folderLibrary.songs.size == 2 } }
+        // the first scan also loads ffmpeg, which can take a busy computer more than ten seconds
+        withTimeout(60_000) { container.folderLibrary.revision.first { container.folderLibrary.songs.size == 2 } }
         container.repository.allLibrarySongs(cap = 10).single { it.title == "First" }
     }
 
@@ -106,7 +107,8 @@ class DesktopAutoplayPlaybackTest {
 
     @Test fun theDjsNextSetIsHeardFromItsFirstItemEvenWhenTheLastOneRanOut() {
         runBlocking { container.settingsStore.setAutoplayRadio(false) }
-        fun tune(id: String) = song(id).copy(durationSec = 1, streamUrl = File(root, "$id.wav").apply { writeBytes(wav()) }.toURI().toString())
+        fun tune(id: String, seconds: Int = 1) =
+            song(id).copy(durationSec = seconds, streamUrl = File(root, "$id.wav").apply { writeBytes(wav(seconds)) }.toURI().toString())
         fun ranOut(id: String) = engine.await { it.phase == EnginePhase.ENDED && it.current?.song?.id == id }
         fun dj(block: com.aurora.music.ai.DjMode.Queue.() -> Unit) = runBlocking(dispatcher) { player.djQueue.block() }
         EventLog(engine).use { log ->
@@ -119,8 +121,8 @@ class DesktopAutoplayPlaybackTest {
             dj { playInstead(listOf(tune("line2"), tune("c"))); play() }
             ranOut("c")
             assertEquals(listOf("line2" to TransitionReason.AUTO, "c" to TransitionReason.AUTO), heard().drop(3))
-            // and while something plays, straight away
-            dj { append(listOf(tune("d"), tune("e"))) }
+            // and while something plays, straight away; that is long enough not to end first on a busy computer
+            dj { append(listOf(tune("d", seconds = 30), tune("e"))) }
             engine.await { it.isPlaying && it.current?.song?.id == "d" }
             dj { playInstead(listOf(tune("line3"), tune("f"))); play() }
             ranOut("f")
