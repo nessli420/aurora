@@ -1431,8 +1431,12 @@ class DesktopPlaybackEngine(
         control.execute {
             runCatching { backend.devices() }.onSuccess {
                 mutableOutputs.value = it
-                // in a longer pause no device is open, and the next one is the new default
-                deliver { if (output == null) publish() }
+                deliver {
+                    // what is shared goes along to another device
+                    if (sharedBriefly) hardwareVolume.lend(shared = true)
+                    // in a longer pause no device is open, and the next one is the new default
+                    if (output == null) publish()
+                }
             }
         }
         held?.let { it.at = System.nanoTime() }

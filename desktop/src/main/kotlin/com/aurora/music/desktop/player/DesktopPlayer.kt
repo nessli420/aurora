@@ -165,7 +165,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     private val _exclusiveOutput = MutableStateFlow(false)
     override val exclusiveOutput: StateFlow<Boolean> = _exclusiveOutput.asStateFlow()
     // how many others need the device just now: a mix can go on while a preview comes and goes
-    @Volatile private var sharing = 0
+    private var sharing = 0
     override val exclusiveAvailable: Boolean get() = engine.exclusiveAvailable
     private val _volume = MutableStateFlow(1f)
     override val volume: StateFlow<Float> = _volume.asStateFlow()
@@ -279,7 +279,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
                 val exclusive = prefs.exclusive && engine.exclusiveAvailable
                 _exclusiveOutput.value = exclusive
                 val target = prefs.deviceId to exclusive
-                if (target != applied) engine.setOutput(prefs.deviceId, exclusive && sharing == 0)
+                if (target != applied) applyOutput()
                 applied = target
                 if (engine.config.bufferMs != prefs.bufferMs) engine.configure(engine.config.copy(bufferMs = prefs.bufferMs))
             }
@@ -990,7 +990,13 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     override fun shareOutput(share: Boolean) {
         val before = sharing
         sharing = (if (share) before + 1 else before - 1).coerceAtLeast(0)
-        if (_exclusiveOutput.value && (before == 0) != (sharing == 0)) engine.setOutput(_preferredOutput.value, exclusive = sharing == 0, briefly = sharing > 0)
+        if (_exclusiveOutput.value && (before == 0) != (sharing == 0)) applyOutput()
+    }
+
+    @Synchronized
+    private fun applyOutput() {
+        val exclusive = _exclusiveOutput.value
+        engine.setOutput(_preferredOutput.value, exclusive && sharing == 0, briefly = exclusive && sharing > 0)
     }
 
     override fun setExclusiveOutput(enabled: Boolean) {

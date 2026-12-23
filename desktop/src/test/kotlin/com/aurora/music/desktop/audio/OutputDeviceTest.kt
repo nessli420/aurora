@@ -335,6 +335,34 @@ class OutputDeviceTest {
         engine.setVolume(0.5f, unmute = true)
         engine.await { it.volume == 0.1f }
         assertEquals(0.1f, engine.volume)
+        // neither when something else goes along to them, nor when that is the first on them
+        for (first in listOf(false, true)) {
+            engine.setOutput(null, exclusive = true)
+            engine.play()
+            plays("headset", -20.0)
+            plug(false)
+            engine.setVolume(0.5f)
+            plays("speakers", -6.0206)
+            engine.pause()
+            if (!first) {
+                engine.setOutput(null, exclusive = false, briefly = true)
+                engine.await { it.output?.exclusive == false }
+            }
+            plug(true)
+            engine.await { it.output?.deviceId == "headset" }
+            if (first) {
+                assertEquals(0.5f, engine.state.value.volume)
+                engine.setOutput(null, exclusive = false, briefly = true)
+            }
+            engine.await { it.volume == 0.1f }
+            // turned up on them since then, the music goes on like that
+            engine.setVolume(0.3f)
+            engine.setOutput(null, exclusive = true)
+            engine.play()
+            plays("headset", 20 * log10(0.3))
+            assertEquals(0.3f, engine.state.value.volume)
+            engine.setVolume(0.1f)
+        }
     }
 
     // what is set for "this device" in a pause would otherwise be kept for the one before

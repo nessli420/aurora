@@ -688,8 +688,8 @@ class DesktopPlayerTest {
         // a preview comes and goes while a mix plays, and the listener picks another device
         on { player.shareOutput(true); player.shareOutput(false) }
         on { player.setPreferredDevice("dac") }
-        waitFor { "setOutput(dac, false)" in engine.calls }
-        assertEquals(listOf("setOutput(null, false, briefly)", "setOutput(dac, false)"), engine.calls.toList())
+        waitFor { "setOutput(dac, false, briefly)" in engine.calls }
+        assertEquals(listOf("setOutput(null, false, briefly)", "setOutput(dac, false, briefly)"), engine.calls.toList())
         on { player.shareOutput(false) }
         assertEquals("setOutput(dac, true)", engine.calls.last())
     }

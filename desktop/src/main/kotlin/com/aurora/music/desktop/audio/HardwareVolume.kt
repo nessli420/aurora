@@ -79,8 +79,10 @@ internal class HardwareVolumeDriver(
     private var silenced = false
     private var requested: Pair<Double, Boolean>? = null
     private val resting = HashMap<String, Resting>()
-    // something else plays for a while
+    // something else plays for a while on that device, with the volume that was set for it there
     private var shared = false
+    private var sharedOn: String? = null
+    private var sharedAt: Double? = null
     // the device that music plays on with software volume
     private var outside: String? = null
     private var polling: ScheduledFuture<*>? = null
@@ -104,9 +106,10 @@ internal class HardwareVolumeDriver(
                 return@run
             }
             if (shared) unsilence(next) else if (next == null) heardOutside(limited = unmute && gain == value)
-            if (value > INAUDIBLE && (unmute || !shared)) resting[next]?.let { dac ->
-                val loudest = dac.loudest ?: return@let
-                if (!unmute) dac.loudest = value else if (gain == value) limit(loudest)
+            if (value > INAUDIBLE) resting[next]?.let { dac ->
+                if (unmute) {
+                    if (gain == value) limit(dac, sharedAt.takeIf { next == sharedOn })
+                } else if (shared) sharedAt = value else if (dac.loudest != null) dac.loudest = value
             }
         }
     }
@@ -170,6 +173,8 @@ internal class HardwareVolumeDriver(
     // once so nothing rendered from here on is louder than asked
     fun release() = letGo {
         shared = false
+        sharedOn = null
+        sharedAt = null
         resting.values.forEach { it.loudest = null }
     }
 
@@ -181,24 +186,27 @@ internal class HardwareVolumeDriver(
 
     /**
      * Hands the dac back while nothing plays or, [shared], while something else plays on it at the dac's own level. Afterwards
-     * the app's volume counts again, unless the dac was turned in the meantime.
+     * the app's volume counts again, unless the dac was turned in the meantime. Told again meanwhile, it may play on another one.
      */
     fun lend(shared: Boolean = false) {
         val now = gain
         val next = next()
         // the level it plays at stays known, or every longer pause counts as a change of the output
         letGo(tell = false) {
-            val ended = this.shared && !shared
-            this.shared = shared
             if (shared) unsilence(next)
+            val before = sharedOn
+            if (shared == this.shared && (!shared || next == before)) return@letGo
             // turned up for what was shared, the music goes on as loud as that was heard, on top of the dac's own level
-            if (ended) resting[next]?.let { dac ->
+            resting[before]?.let { dac ->
                 val level = read(dac.control) ?: return@let
-                val loudest = maxOf(dac.loudest ?: return@let, now * HardwareVolumeCurve.gainFor(level))
-                dac.loudest = loudest
-                // moved again since then, the new one counts
-                if (gain == now) limit(loudest)
+                dac.loudest = dac.loudest?.let { maxOf(it, now * HardwareVolumeCurve.gainFor(level)) }
             }
+            this.shared = shared
+            sharedOn = next.takeIf { shared }
+            sharedAt = null
+            val dac = resting[next] ?: return@letGo
+            // moved again since then, the new one counts
+            if (gain == now) if (next == before) dac.loudest?.let(::limit) else limit(dac)
         }
     }
 
@@ -234,8 +242,8 @@ internal class HardwareVolumeDriver(
     }
 
     // still at the level of the music it isn't louder than that was, and turned by hand its own level is limit enough
-    private fun limit(dac: Resting) {
-        if (dac.left == null && read(dac.control)?.let { near(it, dac.own) } != false) dac.loudest?.let(::limit)
+    private fun limit(dac: Resting, heard: Double? = null) {
+        if (dac.left == null && read(dac.control)?.let { near(it, dac.own) } != false) dac.loudest?.let { limit(maxOf(it, heard ?: 0.0)) }
     }
 
     private fun wake(volume: Double) {

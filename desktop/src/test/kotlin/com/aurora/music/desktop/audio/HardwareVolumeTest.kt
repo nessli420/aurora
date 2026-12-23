@@ -405,6 +405,91 @@ class HardwareVolumeTest {
         }
     }
 
+    // a preview may be the first on the headphones since the speakers were turned up, or play on while they are plugged in
+    @Test fun somethingSharedKeepsWhatWasLastHeardOnEachDac() {
+        val headphones = FakeDac(db = 0.0)
+        val speakers = FakeDac(db = 0.0)
+        fun turnedUpOnTheSpeakers() {
+            play(headphones, "headphones")
+            volume(-40.0)
+            play(speakers, "speakers")
+            volume(-10.0)
+        }
+        turnedUpOnTheSpeakers()
+        rest("headphones")
+        driver.lend(shared = true)
+        flush()
+        assertEquals(0.01, software.last(), 1e-9)
+        assertEquals(0.01, followed.last(), 1e-9)
+        // turned up since then, it was heard on them
+        volume(-20.0)
+        rest("headphones")
+        play(headphones, "headphones")
+        assertEquals(-20.0, headphones.db, 1e-9)
+        for (on in listOf("speakers", "another one", null)) for (picked in listOf(true, false)) {
+            turnedUpOnTheSpeakers()
+            next = on
+            driver.lend(shared = true)
+            flush()
+            next = "headphones"
+            // it goes along to them, or is over before that
+            if (picked) driver.lend(shared = true)
+            flush()
+            assertEquals("$on $picked", if (picked) 0.01 else 10.0.pow(-10.0 / 20), software.last(), 1e-9)
+            rest("headphones")
+            assertEquals("$on $picked", 0.01, followed.last(), 1e-9)
+            play(headphones, "headphones")
+            assertEquals("$on $picked", -40.0, headphones.db, 1e-9)
+        }
+        // what was set for it on either of them counts there afterwards
+        turnedUpOnTheSpeakers()
+        rest("speakers")
+        driver.lend(shared = true)
+        volume(-5.0)
+        next = "headphones"
+        driver.lend(shared = true)
+        flush()
+        assertEquals(0.01, software.last(), 1e-9)
+        volume(-20.0)
+        var moves = followed.size
+        rest("headphones")
+        play(headphones, "headphones")
+        assertEquals(-20.0, headphones.db, 1e-9)
+        assertEquals(moves, followed.size)
+        volume(-2.0)
+        play(speakers, "speakers")
+        assertEquals(-5.0, speakers.db, 1e-9)
+        // but not once exclusive mode was switched off meanwhile
+        for (muted in listOf(true, false)) {
+            rest("headphones")
+            driver.lend(shared = true)
+            volume(-1.0)
+            driver.release()
+            turnedUpOnTheSpeakers()
+            if (muted) {
+                mute()
+                rest("headphones")
+                unmute(-10.0)
+                assertEquals(0.01, software.last(), 1e-9)
+            } else {
+                rest("speakers")
+                driver.lend(shared = true)
+                rest("speakers")
+            }
+            play(headphones, "headphones")
+            assertEquals("$muted", -40.0, headphones.db, 1e-9)
+        }
+        // turned down by hand in the meantime, its own level is limit enough
+        turnedUpOnTheSpeakers()
+        headphones.db = -20.0
+        moves = followed.size
+        rest("headphones")
+        driver.lend(shared = true)
+        flush()
+        assertEquals(10.0.pow(-10.0 / 20), software.last(), 1e-9)
+        assertEquals(moves, followed.size)
+    }
+
     // software volume plays on top of the dac's own level, as when exclusive mode was refused, and so can an output without a name
     @Test fun aDacThatPlayedWithSoftwareVolumeStartsFromItsOwnLevel() {
         val dac = FakeDac(db = -30.0)
@@ -501,7 +586,32 @@ class HardwareVolumeTest {
         assertEquals(0.1, software.last(), 1e-9)
         assertEquals(0.1, followed.last(), 1e-9)
         volume(-4.0)
+        // told again, as when any other device comes or goes
+        driver.lend(shared = true)
+        flush()
         assertEquals(10.0.pow(-4.0 / 20), software.last(), 1e-9)
+        // what was heard of the preview comes back, until it goes along to another device
+        repeat(2) {
+            mute()
+            unmute(-4.0)
+            assertEquals(10.0.pow(-4.0 / 20), software.last(), 1e-9)
+        }
+        next = "speakers"
+        driver.lend(shared = true)
+        volume(-1.0)
+        mute()
+        next = "dac"
+        driver.lend(shared = true)
+        unmute(-1.0)
+        assertEquals(0.1, software.last(), 1e-9)
+        // turned by hand, its own level is limit enough
+        dac.db -= 5.0
+        for (shared in listOf(true, false)) {
+            driver.lend(shared)
+            mute()
+            unmute(-1.0)
+            assertEquals(10.0.pow(-1.0 / 20), software.last(), 1e-9)
+        }
     }
 
     // the mute key of a keyboard belongs to the whole computer, and what it silenced comes back with it
@@ -985,11 +1095,15 @@ class HardwareVolumeTest {
                 play(speakers, "speakers")
                 volume(-4.0)
             }
-            turnedUpOnTheSpeakers()
-            plays()
-            assertFalse(driver.active)
-            assertEquals(10.0.pow(-30.0 / 20), software.last(), 1e-9)
-            assertEquals(10.0.pow(-30.0 / 20), followed.last(), 1e-9)
+            for (silent in listOf(true, false)) {
+                turnedUpOnTheSpeakers()
+                headphones.gone = silent
+                plays()
+                headphones.gone = false
+                assertFalse(driver.active)
+                assertEquals("$silent", 10.0.pow(-30.0 / 20), software.last(), 1e-9)
+                assertEquals("$silent", 10.0.pow(-30.0 / 20), followed.last(), 1e-9)
+            }
             // turned up with software volume since then, on top of its own level
             volume(-10.0)
             assertEquals(10.0.pow(-10.0 / 20), software.last(), 1e-9)
@@ -1027,30 +1141,33 @@ class HardwareVolumeTest {
             moves = followed.size
             plays()
             assertEquals(moves, followed.size)
+            assertEquals(10.0.pow(-4.0 / 20), software.last(), 1e-9)
         }
     }
 
     // the music waits a second for it, and starts with software volume then
     @Test fun aDacThatTakesLongToAnswerIsNoLouderThanItWas() {
         val headphones = FakeDac(db = 0.0)
-        volume(-30.0)
-        play(headphones, "headphones")
-        play(FakeDac(db = 0.0), "speakers")
-        volume(-4.0)
-        // the one before keeps its thread busy, and that one's level is not that of the headphones
-        val gate = CountDownLatch(1)
-        worker.submit { gate.await() }
-        var asked = 1.0
-        driver.attach("headphones") {
-            asked = software.last()
-            headphones
+        for ((before, now) in listOf(-30.0 to -4.0, -4.0 to -30.0)) {
+            play(headphones, "headphones")
+            volume(before)
+            play(FakeDac(db = 0.0), "speakers")
+            volume(now)
+            // the one before keeps its thread busy, and that one's level is not that of the headphones
+            val gate = CountDownLatch(1)
+            worker.submit { gate.await() }
+            var asked = 1.0
+            driver.attach("headphones") {
+                asked = software.last()
+                headphones
+            }
+            assertEquals(10.0.pow(now / 20), software.last(), 1e-9)
+            gate.countDown()
+            flush()
+            assertEquals(10.0.pow(-30.0 / 20), asked, 1e-9)
+            assertEquals(-30.0, headphones.db, 1e-9)
+            assertEquals(1.0, software.last(), 0.0)
         }
-        assertEquals(10.0.pow(-4.0 / 20), software.last(), 1e-9)
-        gate.countDown()
-        flush()
-        assertEquals(10.0.pow(-30.0 / 20), asked, 1e-9)
-        assertEquals(-30.0, headphones.db, 1e-9)
-        assertEquals(1.0, software.last(), 0.0)
     }
 
     // everything that can happen in the middle of a call to the dac
