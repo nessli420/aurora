@@ -1231,6 +1231,42 @@ class HardwareVolumeTest {
             assertEquals(-10.0, dac.db, 0.0)
             assertFalse(dac.muted)
         }
+        // something else is wanted while it is still being taken, and that needs the software volume
+        val ways = listOf({ driver.attach("speakers") { null } }, { driver.elsewhere("speakers") }, { driver.release() }, { driver.lend() },
+            { driver.lend(shared = true) })
+        for ((index, way) in ways.withIndex()) for (turned in listOf(false, true)) {
+            dac.db = -10.0
+            volume(-20.0)
+            play(busy)
+            rest()
+            next = null
+            // turned by hand in between, its own level is limit enough
+            if (turned) dac.db = -2.0
+            volume(if (turned) -8.0 else -20.0)
+            val asked = software.last()
+            var from = 0
+            written = {
+                way()
+                from = software.size
+            }
+            play(busy)
+            flush()
+            assertFalse("$index", driver.active)
+            assertTrue("$index ${software.drop(from)}", software.drop(from).all { it <= asked })
+            assertEquals("$index", asked, software.last(), 0.0)
+            assertEquals("$index", if (turned) -2.0 else -10.0, dac.db, 0.0)
+        }
+        // unless it is wanted again
+        volume(-20.0)
+        written = {
+            driver.lend()
+            driver.attach("dac") { busy }
+        }
+        play(busy)
+        flush()
+        assertTrue(driver.active)
+        assertEquals(-20.0, dac.db, 1e-9)
+        assertEquals(1.0, software.last(), 0.0)
     }
 
     @Test fun aDacThatStopsAnsweringIsNotLeftAtTheLevelOfTheMusic() {

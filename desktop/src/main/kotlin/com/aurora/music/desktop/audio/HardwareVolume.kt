@@ -60,6 +60,8 @@ internal class HardwareVolumeDriver(
     @Volatile private var unmuted: Double? = null
     @Volatile var active = false
         private set
+    // the dac asked for last, null once aurora let go of it
+    private var wanted: String? = null
 
     /**
      * A dac that was handed back. [own] is its own level, [left] the one it still stands at when it couldn't get that back.
@@ -117,7 +119,10 @@ internal class HardwareVolumeDriver(
     // a reopen on the same dac (a new sample rate) keeps its level; a new dac starts from the quieter of the two
     fun attach(deviceId: String, open: () -> HardwareVolume?): Future<*>? {
         // the dac before may keep the worker waiting, and its level says nothing about this one
-        if (deviceId != device) disengage()
+        synchronized(lock) {
+            wanted = deviceId
+            if (deviceId != device) disengage()
+        }
         return run { start(deviceId, open) }
     }
 
@@ -133,7 +138,7 @@ internal class HardwareVolumeDriver(
             if (candidate == null || level == null) {
                 if (known != null) resting[deviceId] = known
                 playsOn(deviceId)
-                softwareGain(gain)
+                synchronized(lock) { softwareGain(gain) }
                 onLevel(null)
                 return
             }
@@ -161,6 +166,8 @@ internal class HardwareVolumeDriver(
         }
         if (control == null) return
         synchronized(lock) {
+            // something else plays by now, and that still needs the software volume
+            if (wanted != deviceId) return softwareGain(gain)
             active = true
             engage()
         }
@@ -224,7 +231,10 @@ internal class HardwareVolumeDriver(
     private fun run(task: () -> Unit): Future<*>? = runCatching { worker.submit(task) }.getOrNull()
 
     private fun letGo(tell: Boolean = true, then: () -> Unit) {
-        disengage()
+        synchronized(lock) {
+            wanted = null
+            disengage()
+        }
         run {
             handBack(tell = tell)
             outside = null
