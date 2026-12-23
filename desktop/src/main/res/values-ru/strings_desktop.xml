@@ -120,4 +120,5 @@
     <string name="volume_shortcuts_everywhere" formatted="false">"Сочетания клавиш для громкости в любом приложении"</string>
     <string name="volume_shortcuts_everywhere_summary" formatted="false">"Менять громкость Aurora клавишами Ctrl + Alt + ↑ и ↓ из любого приложения, в том числе когда Aurora в трее"</string>
     <string name="volume_shortcuts_taken" formatted="false">"Сочетание Ctrl + Alt + ↑ или ↓ уже занято другим приложением. Чтобы использовать эти клавиши здесь, закройте это приложение или измените его сочетания клавиш."</string>
+    <string name="whats_new_volume_shortcuts" formatted="false">"Сочетания Ctrl + Alt + ↑ и ↓ могут менять громкость из любого приложения, в том числе когда Aurora в трее. Включите их в настройках."</string>
 </resources>

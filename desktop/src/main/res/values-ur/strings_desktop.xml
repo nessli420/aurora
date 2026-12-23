@@ -118,4 +118,5 @@
     <string name="volume_shortcuts_everywhere" formatted="false">"\u2067ہر ایپ میں والیوم کے شارٹ کٹس\u2069"</string>
     <string name="volume_shortcuts_everywhere_summary" formatted="false">"\u2067کسی بھی ایپ سے \u2066Ctrl + Alt + ↑\u2069 اور ↓ دبا کر Aurora کا والیوم بدلیں، تب بھی جب Aurora ٹرے میں ہو\u2069"</string>
     <string name="volume_shortcuts_taken" formatted="false">"\u2067کوئی دوسری ایپ پہلے سے \u2066Ctrl + Alt + ↑\u2069 یا ↓ استعمال کر رہی ہے۔ انہیں یہاں استعمال کرنے کے لیے وہ ایپ بند کریں یا اس کے شارٹ کٹس بدلیں۔\u2069"</string>
+    <string name="whats_new_volume_shortcuts" formatted="false">"\u2067\u2066Ctrl + Alt + ↑\u2069 اور ↓ دبا کر کسی بھی ایپ سے والیوم بدلا جا سکتا ہے، تب بھی جب Aurora ٹرے میں ہو۔ اسے ترتیبات میں آن کریں۔\u2069"</string>
 </resources>

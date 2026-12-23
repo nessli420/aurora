@@ -118,4 +118,5 @@
     <string name="volume_shortcuts_everywhere" formatted="false">"どのアプリでも使える音量ショートカット"</string>
     <string name="volume_shortcuts_everywhere_summary" formatted="false">"他のアプリの使用中や Aurora がトレイにあるときも、Ctrl + Alt + ↑ と ↓ で Aurora の音量を変更します"</string>
     <string name="volume_shortcuts_taken" formatted="false">"Ctrl + Alt + ↑ または ↓ は他のアプリが使用しています。ここで使うには、そのアプリを閉じるか、そのアプリのショートカットを変更してください。"</string>
+    <string name="whats_new_volume_shortcuts" formatted="false">"他のアプリの使用中や Aurora がトレイにあるときも、Ctrl + Alt + ↑ と ↓ で音量を変更できます。設定でオンにしてください。"</string>
 </resources>

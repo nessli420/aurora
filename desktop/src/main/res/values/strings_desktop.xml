@@ -120,4 +120,5 @@
     <string name="volume_shortcuts_everywhere" formatted="false">"Volume Shortcuts In Any App"</string>
     <string name="volume_shortcuts_everywhere_summary" formatted="false">"Change Aurora's volume with Ctrl + Alt + ↑ and ↓ from any app, even when Aurora is in the tray"</string>
     <string name="volume_shortcuts_taken" formatted="false">"Another app already uses Ctrl + Alt + ↑ or ↓. To use these keys here, close that app or change its shortcuts."</string>
+    <string name="whats_new_volume_shortcuts" formatted="false">"Ctrl + Alt + ↑ and ↓ can change the volume from any app, even when Aurora is in the tray. Turn this on in Settings."</string>
 </resources>

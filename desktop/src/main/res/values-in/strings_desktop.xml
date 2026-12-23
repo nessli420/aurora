@@ -118,4 +118,5 @@
     <string name="volume_shortcuts_everywhere" formatted="false">"Pintasan volume di semua aplikasi"</string>
     <string name="volume_shortcuts_everywhere_summary" formatted="false">"Ubah volume Aurora dengan Ctrl + Alt + ↑ dan ↓ dari aplikasi mana pun, juga saat Aurora ada di baki"</string>
     <string name="volume_shortcuts_taken" formatted="false">"Aplikasi lain sudah memakai Ctrl + Alt + ↑ atau ↓. Untuk memakai tombol ini di sini, tutup aplikasi itu atau ubah pintasannya."</string>
+    <string name="whats_new_volume_shortcuts" formatted="false">"Ctrl + Alt + ↑ dan ↓ bisa mengubah volume dari aplikasi mana pun, juga saat Aurora ada di baki. Aktifkan di Setelan."</string>
 </resources>

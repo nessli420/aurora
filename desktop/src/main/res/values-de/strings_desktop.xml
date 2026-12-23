@@ -118,4 +118,5 @@
     <string name="volume_shortcuts_everywhere" formatted="false">"Lautstärke-Tastenkürzel in jeder App"</string>
     <string name="volume_shortcuts_everywhere_summary" formatted="false">"Die Lautstärke von Aurora mit Ctrl + Alt + ↑ und ↓ aus jeder App heraus ändern, auch wenn Aurora im Infobereich läuft"</string>
     <string name="volume_shortcuts_taken" formatted="false">"Eine andere App verwendet Ctrl + Alt + ↑ oder ↓ bereits. Damit die Tasten hier funktionieren, schließe diese App oder ändere ihre Tastenkürzel."</string>
+    <string name="whats_new_volume_shortcuts" formatted="false">"Ctrl + Alt + ↑ und ↓ können die Lautstärke aus jeder App heraus ändern, auch wenn Aurora im Infobereich läuft. Schalte das in den Einstellungen ein."</string>
 </resources>

@@ -118,4 +118,5 @@
     <string name="volume_shortcuts_everywhere" formatted="false">"모든 앱에서 볼륨 단축키 사용"</string>
     <string name="volume_shortcuts_everywhere_summary" formatted="false">"다른 앱을 사용 중이거나 Aurora가 트레이에 있을 때도 Ctrl + Alt + ↑ 및 ↓로 Aurora의 볼륨을 조절합니다"</string>
     <string name="volume_shortcuts_taken" formatted="false">"다른 앱이 이미 Ctrl + Alt + ↑ 또는 ↓를 사용하고 있습니다. 여기서 사용하려면 그 앱을 닫거나 그 앱의 단축키를 바꾸세요."</string>
+    <string name="whats_new_volume_shortcuts" formatted="false">"다른 앱을 사용 중이거나 Aurora가 트레이에 있을 때도 Ctrl + Alt + ↑ 및 ↓로 볼륨을 조절할 수 있습니다. 설정에서 켜세요."</string>
 </resources>

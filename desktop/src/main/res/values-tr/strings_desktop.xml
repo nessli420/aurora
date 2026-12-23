@@ -118,4 +118,5 @@
     <string name="volume_shortcuts_everywhere" formatted="false">"Her uygulamada ses kısayolları"</string>
     <string name="volume_shortcuts_everywhere_summary" formatted="false">"Aurora tepsideyken bile her uygulamadan Ctrl + Alt + ↑ ve ↓ ile Aurora'nın ses düzeyini değiştirin"</string>
     <string name="volume_shortcuts_taken" formatted="false">"Ctrl + Alt + ↑ veya ↓ başka bir uygulama tarafından kullanılıyor. Burada kullanmak için o uygulamayı kapatın veya kısayollarını değiştirin."</string>
+    <string name="whats_new_volume_shortcuts" formatted="false">"Ctrl + Alt + ↑ ve ↓, Aurora tepsideyken bile her uygulamadan ses düzeyini değiştirebilir. Bunu Ayarlar'da aç."</string>
 </resources>

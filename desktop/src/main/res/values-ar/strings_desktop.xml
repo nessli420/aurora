@@ -118,4 +118,5 @@
     <string name="volume_shortcuts_everywhere" formatted="false">"\u2067اختصارات الصوت في أي تطبيق\u2069"</string>
     <string name="volume_shortcuts_everywhere_summary" formatted="false">"\u2067تغيير مستوى صوت Aurora من أي تطبيق باستخدام \u2066Ctrl + Alt + ↑\u2069 و↓، حتى عندما يكون Aurora في علبة النظام\u2069"</string>
     <string name="volume_shortcuts_taken" formatted="false">"\u2067يستخدم تطبيق آخر \u2066Ctrl + Alt + ↑\u2069 أو ↓ بالفعل. لاستخدام هذه المفاتيح هنا، أغلق ذلك التطبيق أو غيّر اختصاراته.\u2069"</string>
+    <string name="whats_new_volume_shortcuts" formatted="false">"\u2067يمكن للاختصارين \u2066Ctrl + Alt + ↑\u2069 و↓ تغيير مستوى الصوت من أي تطبيق، حتى عندما يكون Aurora في علبة النظام. فعّلهما من الإعدادات.\u2069"</string>
 </resources>

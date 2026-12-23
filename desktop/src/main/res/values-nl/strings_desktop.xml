@@ -118,4 +118,5 @@
     <string name="volume_shortcuts_everywhere" formatted="false">"Sneltoetsen voor volume in elke app"</string>
     <string name="volume_shortcuts_everywhere_summary" formatted="false">"Wijzig het volume van Aurora met Ctrl + Alt + ↑ en ↓ vanuit elke app, ook als Aurora in het systeemvak staat"</string>
     <string name="volume_shortcuts_taken" formatted="false">"Een andere app gebruikt Ctrl + Alt + ↑ of ↓ al. Sluit die app of wijzig de sneltoetsen ervan als je deze toetsen hier wilt gebruiken."</string>
+    <string name="whats_new_volume_shortcuts" formatted="false">"Met Ctrl + Alt + ↑ en ↓ kun je het volume vanuit elke app wijzigen, ook als Aurora in het systeemvak staat. Zet dit aan in Instellingen."</string>
 </resources>

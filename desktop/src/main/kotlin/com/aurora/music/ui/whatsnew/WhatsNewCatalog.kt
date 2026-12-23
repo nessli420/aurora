@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.aurora.music.R
 import com.aurora.music.desktop.platform.HostPlatform
+import com.aurora.music.desktop.platform.VolumeKeys
 import com.aurora.music.navigation.Routes
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -53,6 +54,7 @@ object WhatsNewCatalog {
                 // picked from the playing song's menu, so there is no screen to open
                 WhatsNewFeature(Icons.Filled.Search, R.string.whats_new_match_soundcloud_title, R.string.whats_new_match_soundcloud_body),
             ),
+            fixes = listOfNotNull(R.string.whats_new_volume_shortcuts.takeIf { VolumeKeys.supported }),
         ),
         WhatsNewRelease(
             "4.1.0",
