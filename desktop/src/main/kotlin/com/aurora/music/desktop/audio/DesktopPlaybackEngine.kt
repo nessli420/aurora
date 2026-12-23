@@ -108,6 +108,7 @@ class DesktopPlaybackEngine(
             emit(EngineEvent.HardwareVolumeChanged(gain.toFloat()))
             deliver { publish() }
         },
+        next = { if (output == null) nextDeviceId() else null },
     )
     @Volatile private var wholeSongs = false
     @Volatile private var closed = false
@@ -118,15 +119,15 @@ class DesktopPlaybackEngine(
     private var phase = EnginePhase.IDLE
     private var error: PlaybackFailure? = null
     private var speed = 1.0
-    private var requestedDevice: String? = null
+    @Volatile private var requestedDevice: String? = null
     private var exclusive = false
     private var sharedBriefly = false
-    private var deviceFallback: String? = null
+    @Volatile private var deviceFallback: String? = null
     private var exclusiveBlocked: String? = null
     // when exclusive mode was refused last, 0 once it worked or another device was chosen
     private var refusedAt = 0L
     private var lastFallback: String? = null
-    private var output: AudioOutput? = null
+    @Volatile private var output: AudioOutput? = null
     private var negotiated: NegotiatedOutput? = null
     private var openedFor: String? = null
     private var openedBufferMs = 0
@@ -962,7 +963,7 @@ class DesktopPlaybackEngine(
             // the dac settles before the first block renders, so the stream never starts with both gains applied
             hardwareVolume.attach(deviceId) { backend.hardwareVolume(deviceId) }?.let { runCatching { it.get(HARDWARE_VOLUME_WAIT_MS, TimeUnit.MILLISECONDS) } }
         } else if (!sharedBriefly) {
-            hardwareVolume.release()
+            hardwareVolume.elsewhere(deviceId)
         }
     }
 
@@ -1481,7 +1482,7 @@ class DesktopPlaybackEngine(
     }
 
     private fun deviceBack(deviceId: String) {
-        hardwareVolume.returned(deviceId) { backend.hardwareVolume(deviceId) }
+        hardwareVolume.returned(deviceId)
         if (deviceId != requestedDevice || deviceFallback == null) return
         deviceFallback = null
         unblockExclusive()
@@ -1489,6 +1490,8 @@ class DesktopPlaybackEngine(
     }
 
     private fun activeDeviceId(): String? = if (deviceFallback != null) null else requestedDevice
+
+    private fun nextDeviceId(): String? = activeDeviceId() ?: mutableOutputs.value.firstOrNull { it.isDefault }?.id
 
     private fun setPrimary(deck: Deck?) {
         primary = deck
@@ -1539,7 +1542,7 @@ class DesktopPlaybackEngine(
         // a device that is let go of during a pause still is the one that plays next; an open one without a name stays nameless,
         // since presets and profiles are bound to it as the system output
         val current = output
-        val deviceId = if (current != null) current.deviceId else format?.deviceId ?: mutableOutputs.value.firstOrNull { it.isDefault }?.id
+        val deviceId = if (current != null) current.deviceId else nextDeviceId()
         val report = primary?.chain?.report()
         val integer = format != null && format.encoding != OutputEncoding.F32
         val waiting = playWhenReady && phase == EnginePhase.READY && stalled && !contentEnded &&

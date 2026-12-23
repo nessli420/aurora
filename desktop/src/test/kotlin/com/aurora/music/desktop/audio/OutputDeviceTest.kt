@@ -17,6 +17,7 @@ import java.nio.ByteOrder
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.abs
+import kotlin.math.log10
 import kotlin.random.Random
 
 class OutputDeviceTest {
@@ -230,6 +231,17 @@ class OutputDeviceTest {
             engine.setOutput(null, exclusive = true)
             engine.await { it.isPlaying && it.output?.hardwareVolumeDb != null }
             assertEquals(-30.0, knob.db, 0.0)
+            // turned up in a pause to hear something at the dac's own level, the volume goes back as soon as that is over
+            engine.pause()
+            engine.setOutput(null, exclusive = false, briefly = true)
+            engine.await { it.output?.exclusive == false }
+            engine.setVolume(1f)
+            engine.setOutput(null, exclusive = true)
+            engine.await { abs(it.volume - 0.0316f) < 1e-3 }
+            engine.setVolume(0.2f)
+            engine.play()
+            engine.await { it.isPlaying && it.output?.hardwareVolumeDb != null }
+            assertEquals(20 * log10(0.2), knob.db, 1e-3)
         }
     }
 
@@ -256,6 +268,58 @@ class OutputDeviceTest {
         engine.play()
         engine.await { it.isPlaying && it.output?.hardwareVolumeDb != null }
         assertEquals(0.0, knob.db, 0.0)
+    }
+
+    // the speakers were turned up in the meantime, and the headphones have their own level back, which is the loudest they can do
+    @Test fun headphonesPulledOutStartAgainAsLoudAsTheyWere() {
+        val levels = mapOf("headset" to FakeDac(db = 0.0), "speakers" to FakeDac(db = 0.0))
+        val headset = levels.getValue("headset")
+        val fake = FakeBackend(exclusive = dac, speed = 1.0)
+        val backend = object : OutputBackend by fake {
+            override fun hardwareVolume(deviceId: String) = levels[deviceId]
+        }
+        fun plug(on: Boolean, default: String = if (on) "headset" else "speakers") {
+            headset.gone = !on
+            fake.devices = listOf(AudioDevice("speakers", "Speakers", DeviceKind.SPEAKERS, default == "speakers"),
+                AudioDevice("headset", "Headset", DeviceKind.HEADSET, default == "headset"))
+            fake.fire(DeviceEvent.StateChanged("headset", if (on) 1 else 8))
+            fake.fire(DeviceEvent.DefaultChanged(default))
+        }
+        val engine = engine(backend, OutputTimes(releaseMs = 100))
+        fun plays(device: String, db: Double) {
+            engine.await { it.isPlaying && it.output?.deviceId == device && it.output.hardwareVolumeDb != null }
+            eventually { abs(levels.getValue(device).db - db) < 1e-3 }
+        }
+        plug(true)
+        engine.setOutput(null, exclusive = true)
+        engine.setVolume(0.1f)
+        engine.setQueue(listOf(marked("song", 60_000)))
+        plays("headset", -20.0)
+        plug(false)
+        plays("speakers", -20.0)
+        assertEquals(-20.0, headset.db, 1e-3)
+        engine.setVolume(0.5f)
+        plays("speakers", -6.0206)
+        plug(true)
+        plays("headset", -20.0)
+        assertEquals(0.1f, engine.state.value.volume)
+        assertEquals(0.0, levels.getValue("speakers").db, 0.0)
+        // the output of a pause, by itself or by hand, and turned up before anything plays, they start as loud as that
+        for ((byHand, volume) in listOf(false to 0.3f, true to 0.4f)) {
+            plug(false)
+            engine.setVolume(0.5f)
+            plays("speakers", -6.0206)
+            engine.pause()
+            eventually { fake.last.closed }
+            plug(true, if (byHand) "speakers" else "headset")
+            if (byHand) engine.setOutput("headset", exclusive = true)
+            engine.await { it.output?.deviceId == "headset" }
+            eventually { headset.db == 0.0 }
+            engine.setVolume(volume)
+            engine.play()
+            plays("headset", 20 * log10(volume.toDouble()))
+            assertEquals(volume, engine.state.value.volume)
+        }
     }
 
     // what is set for "this device" in a pause would otherwise be kept for the one before

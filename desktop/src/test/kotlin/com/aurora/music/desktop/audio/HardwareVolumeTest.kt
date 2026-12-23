@@ -7,7 +7,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.log10
@@ -22,9 +24,11 @@ internal class FakeDac(
     private val log: MutableList<String>? = null,
 ) : HardwareVolume {
     @Volatile var gone = false
+    // answers that fail before it answers again
+    val silences = AtomicInteger()
     val writes = CopyOnWriteArrayList<Pair<Double, Boolean>>()
 
-    override fun read(): HardwareLevel? = if (gone) null else HardwareLevel(minDb, maxDb, db, muted)
+    override fun read(): HardwareLevel? = if (gone || silences.getAndUpdate { maxOf(0, it - 1) } > 0) null else HardwareLevel(minDb, maxDb, db, muted)
 
     override fun write(db: Double, mute: Boolean): Boolean {
         if (gone) return false
@@ -43,6 +47,7 @@ class HardwareVolumeTest {
     private val software = CopyOnWriteArrayList<Double>()
     private val levels = CopyOnWriteArrayList<Double?>()
     private val followed = CopyOnWriteArrayList<Double>()
+    @Volatile private var next: String? = null
     private val driver = HardwareVolumeDriver(
         softwareGain = {
             software += it
@@ -50,6 +55,7 @@ class HardwareVolumeTest {
         },
         onLevel = { levels += it },
         onDacChange = { followed += it },
+        next = { next },
         pollMs = 20,
         worker = worker,
     )
@@ -200,80 +206,233 @@ class HardwareVolumeTest {
 
     @Test fun aDacThatWasSharedForAWhileTakesTheVolumeOfTheAppAgain() {
         val dac = FakeDac(db = -30.0)
-        fun play() { driver.attach("dac") { dac }; flush() }
-        fun volume(db: Double) { driver.setGain(10.0.pow(db / 20)); flush() }
-        fun share() { driver.lend(shared = true); flush(); assertEquals(-30.0, dac.db, 0.0) }
-        play()
+        play(dac)
         assertEquals(1, followed.size)
         volume(-4.0)
-        share()
-        driver.lend()
-        play()
+        driver.lend(shared = true)
+        flush()
+        assertEquals(-30.0, dac.db, 0.0)
+        rest()
+        play(dac)
         assertEquals(-4.0, dac.db, 1e-9)
-        share()
-        volume(-10.0)
-        driver.lend()
-        play()
+        share(-10.0)
+        play(dac)
         assertEquals(-10.0, dac.db, 1e-9)
         // paused before, and turned up in the silence after it
-        driver.lend()
+        rest()
         share()
-        driver.lend()
         volume(-2.0)
-        play()
+        play(dac)
         assertEquals(-2.0, dac.db, 1e-9)
         assertEquals(1, followed.size)
-        // turned up to hear what was shared, which was quieter by the dac's own level
-        driver.lend()
-        share()
-        volume(0.0)
-        driver.lend()
-        play()
-        assertEquals(-2.0, dac.db, 1e-9)
-        assertEquals(10.0.pow(-2.0 / 20), followed.last(), 1e-9)
-        assertEquals(2, followed.size)
+        // turned up to hear what was shared, which was quieter by the dac's own level. The volume goes back as that ends, so
+        // what is set from there on is heard
+        for (after in listOf(null, -1.0)) {
+            rest()
+            share(0.0)
+            assertEquals(10.0.pow(-2.0 / 20), followed.last(), 1e-9)
+            after?.let(::volume)
+            play(dac)
+            assertEquals(after ?: -2.0, dac.db, 1e-9)
+        }
+        assertEquals(3, followed.size)
+    }
+
+    // at full level the dac takes nothing off, so what was shared was as loud as the app said
+    @Test fun aVolumeTurnedUpForSomethingSharedStaysWhenItWasHeardThatLoud() {
+        for ((own, heard) in mapOf(0.0 to -6.0, -8.0 to -14.0, -30.0 to -20.0)) {
+            val dac = FakeDac(db = own)
+            volume(-30.0)
+            play(dac, "$own")
+            volume(-20.0)
+            share(-6.0, "$own")
+            play(dac, "$own")
+            assertEquals(heard, dac.db, 1e-9)
+            // muted before, and unmuted to hear it
+            driver.setGain(0.0)
+            share(-6.0, "$own")
+            play(dac, "$own")
+            assertFalse(dac.muted)
+            assertEquals(heard, dac.db, 1e-9)
+            driver.release()
+        }
+    }
+
+    // calls to a dac take their time, so its thread may be behind the slider
+    @Test fun aVolumeSetWhileTheDacIsHandedBackIsNotMeantForIt() {
+        val dac = FakeDac(db = -8.0)
+        fun behind(block: () -> Unit) {
+            val gate = CountDownLatch(1)
+            worker.submit { gate.await() }
+            block()
+            gate.countDown()
+            flush()
+        }
+        volume(-20.0)
+        play(dac)
+        behind {
+            driver.setGain(0.05)
+            driver.lend(shared = true)
+            driver.setGain(1.0)
+        }
+        assertTrue(dac.writes.all { it.first <= -8.0 })
+        assertEquals(-8.0, dac.db, 0.0)
+        next = "dac"
+        behind {
+            driver.lend()
+            driver.setGain(0.7)
+        }
+        assertTrue(followed.isEmpty())
+        play(dac)
+        assertEquals(20 * log10(0.7), dac.db, 1e-9)
     }
 
     // the system keeps the level of a dac that is unplugged, and other programs would then play on it as loud as the music
     @Test fun aDacPulledOutDuringASongGetsItsLevelBack() {
         for (idle in listOf(true, false)) {
             val dac = FakeDac(db = -30.0)
-            fun play() { driver.attach("dac $idle") { dac }; flush() }
-            fun volume(db: Double) { driver.setGain(10.0.pow(db / 20)); flush() }
+            val name = "dac $idle"
             fun pull() {
                 volume(-4.0)
                 assertEquals(-4.0, dac.db, 1e-9)
                 dac.gone = true
-                if (idle) driver.lend() else eventually { !driver.active }
+                if (idle) rest("speakers") else eventually { !driver.active }
                 flush()
                 assertEquals(-4.0, dac.db, 1e-9)
                 dac.gone = false
             }
-            play()
+            play(dac, name)
             pull()
             // turned up for another device in the meantime
+            driver.elsewhere("speakers")
             volume(0.0)
             if (idle) {
-                driver.returned("dac $idle") { dac }
+                driver.returned(name)
                 flush()
                 assertEquals(-30.0, dac.db, 0.0)
             }
-            play()
+            play(dac, name)
             assertEquals(-4.0, dac.db, 1e-9)
             assertEquals(10.0.pow(-4.0 / 20), followed.last(), 1e-9)
-            driver.lend()
-            flush()
+            rest(name)
             assertEquals(-30.0, dac.db, 0.0)
             // whoever set it since then wanted it that way
-            play()
+            play(dac, name)
             pull()
             dac.db = -12.0
-            driver.returned("dac $idle") { dac }
+            driver.returned(name)
             flush()
             assertEquals(-12.0, dac.db, 0.0)
             driver.release()
-            flush()
         }
+    }
+
+    // headphones at full level would otherwise start as loud as the speakers were turned up
+    @Test fun aDacStartsAtMostAsLoudAsItWasBeforeAnotherOnePlayed() {
+        for (own in listOf(0.0, -30.0)) for (pulled in listOf(true, false)) for (other in listOf<FakeDac?>(FakeDac(db = 0.0), null)) {
+            val name = "headphones $own $pulled ${other != null}"
+            val headphones = FakeDac(db = own)
+            fun playOther(db: Double) {
+                play(other, "other $name")
+                volume(db)
+                rest("other $name")
+            }
+            volume(-30.0)
+            play(headphones, name)
+            volume(-20.0)
+            headphones.gone = pulled
+            rest("other $name")
+            playOther(-4.0)
+            headphones.gone = false
+            driver.returned(name)
+            flush()
+            assertEquals(name, own, headphones.db, 0.0)
+            volume(-3.0)
+            play(headphones, name)
+            assertEquals(name, -20.0, headphones.db, 1e-9)
+            assertEquals(name, 0.1, followed.last(), 1e-9)
+            // never touched on the other one, it plays on as before
+            val moves = followed.size
+            playOther(-20.0)
+            play(headphones, name)
+            assertEquals(name, -20.0, headphones.db, 1e-9)
+            // picked and turned up before anything plays, even when the other one is looked at again in between
+            rest(name)
+            volume(-10.0)
+            next = "other $name"
+            volume(-8.0)
+            next = name
+            volume(-9.0)
+            play(headphones, name)
+            assertEquals(name, -9.0, headphones.db, 1e-9)
+            assertEquals(name, moves, followed.size)
+            // muted while it plays, after it or before it, it is neither silent nor louder once the other one was turned up
+            val mute = { driver.setGain(0.0) }
+            for (muted in listOf(mute, { rest(name); mute() }, { playOther(-4.0); mute(); play(headphones, name) })) {
+                muted()
+                playOther(-4.0)
+                play(headphones, name)
+                assertEquals(name, -9.0, headphones.db, 1e-9)
+            }
+            driver.release()
+            flush()
+            assertEquals(name, own, headphones.db, 0.0)
+        }
+    }
+
+    // software volume plays on top of the dac's own level, as when exclusive mode was refused, and so can an output without a name
+    @Test fun aDacThatPlayedWithSoftwareVolumeStartsFromItsOwnLevel() {
+        val dac = FakeDac(db = -30.0)
+        val ways = mapOf<String?, () -> Unit>("refused" to { driver.elsewhere("dac") }, "no volume" to { play(null) },
+            "by hand" to { driver.release() }, null to { driver.elsewhere(null) })
+        for ((way, plays) in ways) {
+            volume(-30.0)
+            play(dac)
+            volume(-4.0)
+            rest()
+            next = null
+            plays()
+            volume(-2.0)
+            assertFalse(driver.active)
+            rest()
+            // still by ear on top of that level
+            if (way != null) volume(0.0)
+            play(dac)
+            assertEquals(way, -30.0, dac.db, 1e-9)
+            driver.release()
+        }
+    }
+
+    @Test fun aDacThatStopsAnsweringIsNotLeftAtTheLevelOfTheMusic() {
+        val dac = FakeDac(db = -30.0)
+        volume(-30.0)
+        play(dac)
+        volume(-4.0)
+        // a single failed answer is nothing
+        dac.silences.set(1)
+        eventually { dac.silences.get() == 0 }
+        flush()
+        assertTrue(driver.active)
+        fun lose() {
+            dac.gone = true
+            eventually { !driver.active }
+            dac.gone = false
+        }
+        // both volumes apply now, and what is turned up against that doesn't count once only one of them does
+        for (between in listOf<(() -> Unit)?>(null, { rest() }, { play(FakeDac(), "another one") })) {
+            lose()
+            volume(0.0)
+            assertEquals(-4.0, dac.db, 1e-9)
+            between?.let {
+                it()
+                assertEquals(-30.0, dac.db, 0.0)
+            }
+            play(dac)
+            assertEquals(-4.0, dac.db, 1e-9)
+        }
+        lose()
+        driver.close()
+        assertEquals(-30.0, dac.db, 0.0)
     }
 
     @Test fun anotherDacRestoresTheFirst() {
@@ -307,6 +466,31 @@ class HardwareVolumeTest {
         assertEquals(0.4, software.last(), 0.0)
         driver.setGain(0.6)
         assertEquals(0.6, software.last(), 0.0)
+    }
+
+    private fun volume(db: Double) {
+        driver.setGain(10.0.pow(db / 20))
+        flush()
+    }
+
+    // as the engine does it: a device plays next only while no output is open
+    private fun play(dac: HardwareVolume?, name: String = "dac") {
+        next = null
+        driver.attach(name) { dac }
+        flush()
+    }
+
+    private fun rest(name: String = "dac") {
+        next = name
+        driver.lend()
+        flush()
+    }
+
+    private fun share(db: Double? = null, name: String = "dac") {
+        next = name
+        driver.lend(shared = true)
+        db?.let(::volume)
+        rest(name)
     }
 
     private fun flush() = worker.submit {}.get()
