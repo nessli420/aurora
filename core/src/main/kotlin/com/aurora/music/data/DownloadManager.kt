@@ -939,7 +939,8 @@ class DownloadManager(
             }
             return Attempt.ENDED
         } finally {
-            staging?.deleteRecursively()
+            // fails when somebody else deletes the folder at the same moment, as the tests do
+            runCatching { staging?.deleteRecursively() }
         }
     }
 
