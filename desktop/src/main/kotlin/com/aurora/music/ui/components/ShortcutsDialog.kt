@@ -16,12 +16,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import com.aurora.music.ui.theme.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.aurora.music.R
+import com.aurora.music.desktop.platform.VolumeKeys
+import com.aurora.music.desktop.ui.EverywhereKeys
+import com.aurora.music.desktop.ui.LocalDesktopContainer
 import com.aurora.music.desktop.ui.Shortcut
 import com.aurora.music.desktop.ui.ShortcutKeys
 import com.aurora.music.localization.appString
@@ -30,6 +35,8 @@ import com.aurora.music.ui.theme.themedCorner
 
 @Composable
 fun ShortcutsDialog(onDismiss: () -> Unit) {
+    val volumeKeys by LocalDesktopContainer.current.volumeKeys.state.collectAsState()
+    val everywhere = if (volumeKeys == VolumeKeys.State.READY) EverywhereKeys else emptyMap()
     AlertDialog(
         containerColor = solidColors().surfaceContainerHigh,
         onDismissRequest = onDismiss,
@@ -40,7 +47,7 @@ fun ShortcutsDialog(onDismiss: () -> Unit) {
                     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(shortcut.label(), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            keys.forEach { KeyCap(it) }
+                            (keys + listOfNotNull(everywhere[shortcut])).forEach { KeyCap(it) }
                         }
                     }
                 }

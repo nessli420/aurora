@@ -128,6 +128,7 @@ import com.aurora.music.desktop.player.PlayerController
 import com.aurora.music.desktop.player.PlayerUiState
 import com.aurora.music.desktop.player.settledState
 import com.aurora.music.desktop.player.shown
+import com.aurora.music.desktop.player.stepVolume
 import com.aurora.music.desktop.ui.FilePickers
 import com.aurora.music.desktop.ui.LocalDesktopContainer
 import com.aurora.music.desktop.ui.LocalPlayer
@@ -698,8 +699,8 @@ private fun Shell(
             Shortcut.NEXT -> if (hasTrack) player.next()
             Shortcut.SEEK_BACK -> seekBy(-1)
             Shortcut.SEEK_FORWARD -> seekBy(1)
-            Shortcut.VOLUME_UP -> player.setVolume(player.volume.value + VOLUME_STEP)
-            Shortcut.VOLUME_DOWN -> player.setVolume(player.volume.value - VOLUME_STEP)
+            Shortcut.VOLUME_UP -> player.stepVolume(1)
+            Shortcut.VOLUME_DOWN -> player.stepVolume(-1)
             Shortcut.MUTE -> player.toggleMute()
             Shortcut.SHUFFLE -> player.toggleShuffle()
             Shortcut.REPEAT -> player.cycleRepeat()
@@ -2077,7 +2078,6 @@ private suspend fun playlistMutation(block: suspend () -> Boolean): Boolean = tr
 
 private const val SUGGESTIONS = 8
 private const val SEEK_STEP_SECONDS = 5
-private const val VOLUME_STEP = 0.1f
 private const val KEY_SEEK_WINDOW_MS = 1_000L
 private const val KEY_REPEAT_GAP_MS = 150L
 private const val KEY_SEEK_SEND_MS = 100L

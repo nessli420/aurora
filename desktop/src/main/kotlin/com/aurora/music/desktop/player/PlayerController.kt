@@ -83,6 +83,11 @@ data class PlayerUiState(
     fun settled(): PlayerUiState = copy(positionSec = 0f)
 }
 
+private const val VOLUME_STEP = 0.1f
+
+// what one press of a volume key does, 1 being louder and -1 quieter
+fun PlayerController.stepVolume(direction: Int) = setVolume(volume.value + direction * VOLUME_STEP)
+
 // the state without the playback position, for views that would otherwise recompose on every tick
 val PlayerController.settledState: Flow<PlayerUiState> get() = state.map { it.settled() }.distinctUntilChanged()
 

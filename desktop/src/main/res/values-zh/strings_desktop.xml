@@ -115,4 +115,7 @@
     <string name="discord_without_app_desktop" formatted="false">"不使用 Discord 应用"</string>
     <string name="discord_without_app_summary_desktop" formatted="false">"仅在此电脑上未运行 Discord 应用时需要"</string>
     <string name="whats_new_radio_body_desktop" formatted="false">"发送歌曲名称的电台现在会在播放器中显示歌曲和艺人。点击标题即可查找这首歌并保存到播放列表。"</string>
+    <string name="volume_shortcuts_everywhere" formatted="false">"在任何应用中使用音量快捷键"</string>
+    <string name="volume_shortcuts_everywhere_summary" formatted="false">"使用其他应用时，或 Aurora 在托盘中时，也能用 Ctrl + Alt + ↑ 和 ↓ 调节 Aurora 的音量"</string>
+    <string name="volume_shortcuts_taken" formatted="false">"Ctrl + Alt + ↑ 或 ↓ 已被其他应用占用。请关闭该应用或更改它的快捷键，然后即可在这里使用。"</string>
 </resources>

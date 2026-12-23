@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.MergeType
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -73,6 +74,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.aurora.music.data.SignalPath
 import com.aurora.music.desktop.platform.BuildInfo
+import com.aurora.music.desktop.platform.VolumeKeys
 import com.aurora.music.desktop.ui.LocalDesktopContainer
 import com.aurora.music.desktop.ui.LocalPlayer
 import com.aurora.music.desktop.ui.LocalTrayAvailable
@@ -253,6 +255,15 @@ fun SettingsScreen(
                                 appString(if (mac) R.string.text_close_to_menu_bar_mac else R.string.text_close_to_tray_f91cc6),
                                 appString(if (mac) R.string.text_close_to_menu_bar_detail_mac else R.string.text_keep_aurora_playing_in_the_notification_area_when_the_window_clos_e5fed5), closeToTray) { enabled ->
                                 scope.launch { container.desktopSettings.setCloseToTray(enabled) }
+                            }
+                        }
+                        if (VolumeKeys.supported) {
+                            SettingsRowDivider()
+                            val everywhere by container.desktopSettings.volumeKeysEverywhere.collectAsStateWithLifecycle(initialValue = false)
+                            val keys by container.volumeKeys.state.collectAsStateWithLifecycle()
+                            SettingsSwitchRow(Icons.Filled.Keyboard, appString(R.string.volume_shortcuts_everywhere),
+                                appString(if (keys == VolumeKeys.State.TAKEN) R.string.volume_shortcuts_taken else R.string.volume_shortcuts_everywhere_summary), everywhere) { enabled ->
+                                scope.launch { container.desktopSettings.setVolumeKeysEverywhere(enabled) }
                             }
                         }
                         if (onReplayTour != null) {

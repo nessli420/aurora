@@ -115,4 +115,7 @@
     <string name="discord_without_app_desktop" formatted="false">"Ohne die Discord-App"</string>
     <string name="discord_without_app_summary_desktop" formatted="false">"Nur nötig, wenn die Discord-App auf diesem Computer nicht läuft"</string>
     <string name="whats_new_radio_body_desktop" formatted="false">"Sender, die Songtitel mitsenden, zeigen jetzt Song und Künstler im Player. Klicke auf den Titel, um den Song zu finden und in einer Playlist zu speichern."</string>
+    <string name="volume_shortcuts_everywhere" formatted="false">"Lautstärke-Tastenkürzel in jeder App"</string>
+    <string name="volume_shortcuts_everywhere_summary" formatted="false">"Die Lautstärke von Aurora mit Ctrl + Alt + ↑ und ↓ aus jeder App heraus ändern, auch wenn Aurora im Infobereich läuft"</string>
+    <string name="volume_shortcuts_taken" formatted="false">"Eine andere App verwendet Ctrl + Alt + ↑ oder ↓ bereits. Damit die Tasten hier funktionieren, schließe diese App oder ändere ihre Tastenkürzel."</string>
 </resources>

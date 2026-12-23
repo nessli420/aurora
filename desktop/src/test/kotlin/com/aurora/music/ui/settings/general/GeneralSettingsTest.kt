@@ -1,6 +1,7 @@
 package com.aurora.music.ui.settings.general
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Size
@@ -31,8 +32,10 @@ import com.aurora.music.data.ThemeStyle
 import com.aurora.music.data.UiPrefs
 import com.aurora.music.data.accountKey
 import com.aurora.music.desktop.auth.AccountAuthenticator
+import com.aurora.music.desktop.platform.VolumeKeys
 import com.aurora.music.navigation.Routes
 import com.aurora.music.desktop.ui.LocalDesktopContainer
+import com.aurora.music.desktop.ui.LocalPlayer
 import com.aurora.music.desktop.ui.LocalTrayAvailable
 import com.aurora.music.localization.AppStrings
 import com.aurora.music.localization.appString
@@ -60,6 +63,13 @@ import com.aurora.music.ui.testing.differsFrom
 import com.aurora.music.ui.testing.distinctColors
 import com.aurora.music.ui.testing.inkRows
 import com.aurora.music.ui.testing.saveTo
+import com.sun.jna.platform.win32.User32
+import com.sun.jna.platform.win32.Win32VK
+import com.sun.jna.platform.win32.WinUser
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.skia.Image
 import kotlinx.coroutines.delay
@@ -69,6 +79,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.File
 import java.util.concurrent.CompletableFuture
@@ -88,18 +99,19 @@ class GeneralSettingsTest {
             settingsStore.saveSession(navidrome)
             settingsStore.setSimpleMode(simpleMode)
         }) {
-            CompositionLocalProvider(LocalTrayAvailable provides tray) {
-                SettingsScreen(
-                    contentPadding = padding, username = "Mara", server = navidrome.server, onBack = {},
-                    onOpenPlayback = { opened += "playback" }, onOpenOutput = { opened += "output" }, onOpenLoudness = { opened += "loudness" },
-                    onOpenAdvancedAudio = { opened += "advanced" }, onOpenSignalPath = { opened += "signal" }, onOpenEq = { opened += "eq" },
-                    onOpenVisualizer = { opened += "visualizer" }, onOpenSonic = { opened += "sonic" }, onOpenSources = { opened += "sources" },
-                    onOpenDownloads = { opened += "storage" }, onOpenAppearance = { opened += "appearance" }, onOpenLyricsSettings = { opened += "lyrics" }, onOpenMerge = { opened += "merge" }, onOpenLanguage = { opened += "language" },
-                    onOpenIntegrations = { opened += "integrations" }, onOpenConnect = { opened += "connect" }, onOpenAbout = { opened += "about" }, onOpenProfile = { opened += "profile" },
-                    onOpenAccounts = { opened += "accounts" }, onOpenBackup = if (backup) ({ opened += "backup" }) else null, onLogout = { opened += "logout" },
-                )
-            }
+            CompositionLocalProvider(LocalTrayAvailable provides tray) { RootPage(opened, backup) }
         }
+
+    @Composable
+    private fun RootPage(opened: MutableList<String>, backup: Boolean = true) = SettingsScreen(
+        contentPadding = padding, username = "Mara", server = navidrome.server, onBack = {},
+        onOpenPlayback = { opened += "playback" }, onOpenOutput = { opened += "output" }, onOpenLoudness = { opened += "loudness" },
+        onOpenAdvancedAudio = { opened += "advanced" }, onOpenSignalPath = { opened += "signal" }, onOpenEq = { opened += "eq" },
+        onOpenVisualizer = { opened += "visualizer" }, onOpenSonic = { opened += "sonic" }, onOpenSources = { opened += "sources" },
+        onOpenDownloads = { opened += "storage" }, onOpenAppearance = { opened += "appearance" }, onOpenLyricsSettings = { opened += "lyrics" }, onOpenMerge = { opened += "merge" }, onOpenLanguage = { opened += "language" },
+        onOpenIntegrations = { opened += "integrations" }, onOpenConnect = { opened += "connect" }, onOpenAbout = { opened += "about" }, onOpenProfile = { opened += "profile" },
+        onOpenAccounts = { opened += "accounts" }, onOpenBackup = if (backup) ({ opened += "backup" }) else null, onLogout = { opened += "logout" },
+    )
 
     @Test fun settingsRootOpensDesktopDestinations() {
         val opened = mutableListOf<String>()
@@ -133,6 +145,37 @@ class GeneralSettingsTest {
         val withTray = root("root-tray", height = 2600, opened = mutableListOf()).use { it.shot() }
         val withoutTray = root("root-no-tray", tray = false, height = 2600, opened = mutableListOf()).use { it.shot() }
         assertTrue(withoutTray.inkRows() < withTray.inkRows())
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test fun volumeShortcutsInAnyAppAreTurnedOnHereAndSayWhenTheirKeysAreTaken() {
+        assumeTrue(VolumeKeys.supported)
+        AccountEnvironment { settingsStore.saveSession(navidrome) }.use { environment ->
+            val everywhere = environment.container.desktopSettings.volumeKeysEverywhere
+            val keys = environment.container.volumeKeys
+            runSkikoComposeUiTest(size = Size(380f, 3000f)) {
+                setContent {
+                    environment.Content { CompositionLocalProvider(LocalPlayer provides FakePlayer(), LocalTrayAvailable provides true) { RootPage(mutableListOf()) } }
+                }
+                fun shows(text: Int) = waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText(appString(text))).fetchSemanticsNodes().size == 1 }
+                shows(R.string.volume_shortcuts_everywhere_summary)
+                clickControlBeside(appString(R.string.volume_shortcuts_everywhere), isToggleable())
+                waitUntil(timeoutMillis = 5_000) { runBlocking { everywhere.first() } }
+
+                // the other app: this thread has one of the keys, unless a real one already does
+                val taken = User32.INSTANCE.RegisterHotKey(null, 1, WinUser.MOD_CONTROL or WinUser.MOD_ALT, Win32VK.VK_DOWN.code)
+                val listening = CoroutineScope(Dispatchers.Default).launch { keys.presses.collect {} }
+                try {
+                    shows(R.string.volume_shortcuts_taken)
+                } finally {
+                    runBlocking { listening.cancelAndJoin() }
+                    if (taken) User32.INSTANCE.UnregisterHotKey(null, 1)
+                }
+                shows(R.string.volume_shortcuts_everywhere_summary)
+                clickControlBeside(appString(R.string.volume_shortcuts_everywhere), isToggleable())
+                waitUntil(timeoutMillis = 5_000) { !runBlocking { everywhere.first() } }
+            }
+        }
     }
 
     @Test fun signalPathRowSummarisesTheLivePath() {

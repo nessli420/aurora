@@ -47,6 +47,7 @@ import com.aurora.music.desktop.library.FolderLibrary
 import com.aurora.music.desktop.platform.DesktopPaths
 import com.aurora.music.desktop.platform.DesktopSettings
 import com.aurora.music.desktop.platform.SkiaArtworkImages
+import com.aurora.music.desktop.platform.VolumeKeys
 import com.aurora.music.desktop.platform.desktopClientInfo
 import com.aurora.music.desktop.platform.desktopFileUri
 import com.aurora.music.desktop.platform.desktopImageLoader
@@ -326,6 +327,7 @@ class DesktopContainer(
     val listenBrainz = ListenBrainzScrobbler(settingsStore, scope, queueFile = java.io.File(paths.local, "listenbrainz_scrobbles.json"))
 
     val visualizer = VisualizerController(scope)
+    val volumeKeys = VolumeKeys()
     val placesStore = com.aurora.music.desktop.platform.PlacesStore(paths.local)
     val sonicStore = com.aurora.music.data.SonicStore(paths.local)
     val autoEqController = com.aurora.music.data.AutoEqController(settingsStore, scope)

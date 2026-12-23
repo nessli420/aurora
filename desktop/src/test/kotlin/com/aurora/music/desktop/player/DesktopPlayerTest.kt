@@ -908,6 +908,22 @@ class DesktopPlayerTest {
         assertEquals(400, engine.config.bufferMs)
     }
 
+    @Test fun aVolumeKeyMovesTheVolumeByATenthAndStopsAtBothEnds() {
+        val engine = FakeEngine()
+        val player = player(engine)
+        waitFor { "setOutput(null, false)" in engine.calls }
+        fun after(steps: Int): Float = on {
+            repeat(kotlin.math.abs(steps)) { player.stepVolume(if (steps > 0) 1 else -1) }
+            player.volume.value
+        }
+        on { player.setVolume(0.5f) }
+        assertEquals(0.6f, after(1), 1e-6f)
+        assertEquals(0.4f, after(-2), 1e-6f)
+        assertEquals(0f, after(-6))
+        assertEquals(0.1f, after(1), 1e-6f)
+        assertEquals(1f, after(12))
+    }
+
     @Test fun exclusiveModeStaysOffWhenTheEngineCannotUseIt() {
         runBlocking { container.desktopSettings.setExclusiveMode(true) }
         val engine = FakeEngine(exclusiveAvailable = false)

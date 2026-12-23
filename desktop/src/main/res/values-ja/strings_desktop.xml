@@ -115,4 +115,7 @@
     <string name="discord_without_app_desktop" formatted="false">"Discord アプリを使わない場合"</string>
     <string name="discord_without_app_summary_desktop" formatted="false">"このコンピューターで Discord アプリが起動していない場合にのみ必要です"</string>
     <string name="whats_new_radio_body_desktop" formatted="false">"曲名を配信している局では、プレーヤーに曲名とアーティストが表示されるようになりました。タイトルをクリックすると曲を検索して、プレイリストに保存できます。"</string>
+    <string name="volume_shortcuts_everywhere" formatted="false">"どのアプリでも使える音量ショートカット"</string>
+    <string name="volume_shortcuts_everywhere_summary" formatted="false">"他のアプリの使用中や Aurora がトレイにあるときも、Ctrl + Alt + ↑ と ↓ で Aurora の音量を変更します"</string>
+    <string name="volume_shortcuts_taken" formatted="false">"Ctrl + Alt + ↑ または ↓ は他のアプリが使用しています。ここで使うには、そのアプリを閉じるか、そのアプリのショートカットを変更してください。"</string>
 </resources>

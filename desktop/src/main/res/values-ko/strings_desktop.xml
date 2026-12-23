@@ -115,4 +115,7 @@
     <string name="discord_without_app_desktop" formatted="false">"Discord 앱 없이"</string>
     <string name="discord_without_app_summary_desktop" formatted="false">"이 컴퓨터에서 Discord 앱이 실행 중이 아닐 때만 필요합니다"</string>
     <string name="whats_new_radio_body_desktop" formatted="false">"곡 제목을 보내는 방송국은 이제 플레이어에 곡과 아티스트를 표시합니다. 제목을 클릭하면 곡을 찾아 플레이리스트에 저장할 수 있습니다."</string>
+    <string name="volume_shortcuts_everywhere" formatted="false">"모든 앱에서 볼륨 단축키 사용"</string>
+    <string name="volume_shortcuts_everywhere_summary" formatted="false">"다른 앱을 사용 중이거나 Aurora가 트레이에 있을 때도 Ctrl + Alt + ↑ 및 ↓로 Aurora의 볼륨을 조절합니다"</string>
+    <string name="volume_shortcuts_taken" formatted="false">"다른 앱이 이미 Ctrl + Alt + ↑ 또는 ↓를 사용하고 있습니다. 여기서 사용하려면 그 앱을 닫거나 그 앱의 단축키를 바꾸세요."</string>
 </resources>

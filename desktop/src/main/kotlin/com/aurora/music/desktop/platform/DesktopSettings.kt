@@ -40,6 +40,7 @@ class DesktopSettings(private val dataStore: DataStore<Preferences>) {
     val languageTag: Flow<String> = dataStore.data.map { it[LANGUAGE] ?: "" }.distinctUntilChanged()
     val musicFolders: Flow<List<String>> = dataStore.data.map { it[MUSIC_FOLDERS] }.distinctUntilChanged().map { parseFolders(it) }.distinctUntilChanged()
     val closeToTray: Flow<Boolean> = dataStore.data.map { it[CLOSE_TO_TRAY] ?: HostPlatform.isMac }.distinctUntilChanged()
+    val volumeKeysEverywhere: Flow<Boolean> = dataStore.data.map { it[VOLUME_KEYS_EVERYWHERE] ?: false }.distinctUntilChanged()
     val allowRemoteControl: Flow<Boolean> = dataStore.data.map { it[REMOTE_CONTROL] ?: false }.distinctUntilChanged()
     val accentFollowsPlaying: Flow<Boolean> = dataStore.data.map { it[ACCENT_FOLLOWS_PLAYING] ?: false }.distinctUntilChanged()
     val translucentWindow: Flow<Boolean> = dataStore.data.map { it[TRANSLUCENT_WINDOW] ?: true }.distinctUntilChanged()
@@ -68,6 +69,7 @@ class DesktopSettings(private val dataStore: DataStore<Preferences>) {
     }
     suspend fun setLanguageTag(tag: String) = dataStore.edit { it[LANGUAGE] = tag.trim() }
     suspend fun setCloseToTray(enabled: Boolean) = dataStore.edit { it[CLOSE_TO_TRAY] = enabled }
+    suspend fun setVolumeKeysEverywhere(enabled: Boolean) = dataStore.edit { it[VOLUME_KEYS_EVERYWHERE] = enabled }
     suspend fun setAllowRemoteControl(enabled: Boolean) = dataStore.edit { it[REMOTE_CONTROL] = enabled }
     suspend fun setAccentFollowsPlaying(enabled: Boolean) = dataStore.edit { it[ACCENT_FOLLOWS_PLAYING] = enabled }
     suspend fun setTranslucentWindow(enabled: Boolean) = dataStore.edit { it[TRANSLUCENT_WINDOW] = enabled }
@@ -123,6 +125,7 @@ class DesktopSettings(private val dataStore: DataStore<Preferences>) {
         private val LANGUAGE = stringPreferencesKey("language_tag")
         private val MUSIC_FOLDERS = stringPreferencesKey("music_folders")
         private val CLOSE_TO_TRAY = booleanPreferencesKey("close_to_tray")
+        private val VOLUME_KEYS_EVERYWHERE = booleanPreferencesKey("volume_keys_everywhere")
         private val REMOTE_CONTROL = booleanPreferencesKey("allow_remote_control")
         private val ACCENT_FOLLOWS_PLAYING = booleanPreferencesKey("accent_follows_playing")
         private val TRANSLUCENT_WINDOW = booleanPreferencesKey("translucent_window")

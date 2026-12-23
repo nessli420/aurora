@@ -2,6 +2,7 @@ package com.aurora.music.ui.screens.settings
 
 import com.aurora.music.R
 import com.aurora.music.desktop.platform.HostPlatform
+import com.aurora.music.desktop.platform.VolumeKeys
 import com.aurora.music.navigation.Routes
 
 // every settings row by its title and description and the page it lives on, null being the main settings page
@@ -23,6 +24,7 @@ internal object SettingsSearchIndex {
         e(R.string.hidden_songs_title, R.string.hidden_songs_summary, Routes.SETTINGS_HIDDEN_SONGS),
         e(R.string.blocked_artists_title, null, Routes.SETTINGS_HIDDEN_SONGS),
         e(R.string.text_close_to_tray_f91cc6, R.string.text_keep_aurora_playing_in_the_notification_area_when_the_window_clos_e5fed5, null),
+        e(R.string.volume_shortcuts_everywhere, R.string.volume_shortcuts_everywhere_summary, null),
         e(R.string.tablet_favourites_size, null, Routes.SETTINGS_APPEARANCE_LAYOUTS),
         e(R.string.tablet_player_split, null, Routes.SETTINGS_APPEARANCE_LAYOUTS),
         e(R.string.tablet_hero_size, null, Routes.SETTINGS_APPEARANCE_LAYOUTS),
@@ -178,12 +180,15 @@ internal object SettingsSearchIndex {
     )
 
     // only what the settings show right now, a result for anything else would lead nowhere
-    fun shown(simpleMode: Boolean, replay: Boolean, tray: Boolean, mac: Boolean = HostPlatform.isMac): List<SettingsSearchEntry> = rows.mapNotNull { row ->
+    fun shown(
+        simpleMode: Boolean, replay: Boolean, tray: Boolean, mac: Boolean = HostPlatform.isMac, volumeKeys: Boolean = VolumeKeys.supported,
+    ): List<SettingsSearchEntry> = rows.mapNotNull { row ->
         when {
             simpleMode && row.route in SettingsDestinations.hiddenInSimpleMode -> null
             row.title == R.string.onboarding_replay_title -> row.takeIf { replay }
             row.title == R.string.text_close_to_tray_f91cc6 ->
                 (if (mac) e(R.string.text_close_to_menu_bar_mac, R.string.text_close_to_menu_bar_detail_mac, null) else row).takeIf { tray }
+            row.title == R.string.volume_shortcuts_everywhere -> row.takeIf { volumeKeys }
             else -> row
         }
     }

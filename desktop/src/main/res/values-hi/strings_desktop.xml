@@ -115,4 +115,7 @@
     <string name="discord_without_app_desktop" formatted="false">"Discord ऐप के बिना"</string>
     <string name="discord_without_app_summary_desktop" formatted="false">"केवल तब ज़रूरी है जब इस कंप्यूटर पर Discord ऐप नहीं चल रहा हो"</string>
     <string name="whats_new_radio_body_desktop" formatted="false">"जो स्टेशन गानों के नाम भेजते हैं, वे अब प्लेयर में गाना और कलाकार दिखाते हैं। गाना ढूंढने और उसे किसी प्लेलिस्ट में सहेजने के लिए शीर्षक पर क्लिक करें।"</string>
+    <string name="volume_shortcuts_everywhere" formatted="false">"हर ऐप में वॉल्यूम के शॉर्टकट"</string>
+    <string name="volume_shortcuts_everywhere_summary" formatted="false">"किसी भी ऐप से Ctrl + Alt + ↑ और ↓ दबाकर Aurora का वॉल्यूम बदलें, तब भी जब Aurora ट्रे में हो"</string>
+    <string name="volume_shortcuts_taken" formatted="false">"कोई दूसरा ऐप पहले से Ctrl + Alt + ↑ या ↓ इस्तेमाल कर रहा है। इन्हें यहाँ इस्तेमाल करने के लिए उस ऐप को बंद करें या उसके शॉर्टकट बदलें।"</string>
 </resources>

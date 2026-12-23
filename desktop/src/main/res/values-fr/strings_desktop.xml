@@ -115,4 +115,7 @@
     <string name="discord_without_app_desktop" formatted="false">"Sans l'application Discord"</string>
     <string name="discord_without_app_summary_desktop" formatted="false">"Nécessaire uniquement si l'application Discord n'est pas lancée sur cet ordinateur"</string>
     <string name="whats_new_radio_body_desktop" formatted="false">"Les stations qui envoient le titre des morceaux affichent désormais le morceau et l\'artiste dans le lecteur. Cliquez sur le titre pour trouver le morceau et l\'enregistrer dans une playlist."</string>
+    <string name="volume_shortcuts_everywhere" formatted="false">"Raccourcis de volume dans toutes les applications"</string>
+    <string name="volume_shortcuts_everywhere_summary" formatted="false">"Change le volume d'Aurora avec Ctrl + Alt + ↑ et ↓ depuis n'importe quelle application, même quand Aurora est dans la zone de notification"</string>
+    <string name="volume_shortcuts_taken" formatted="false">"Une autre application utilise déjà Ctrl + Alt + ↑ ou ↓. Pour utiliser ces touches ici, fermez l'autre application ou changez ses raccourcis."</string>
 </resources>

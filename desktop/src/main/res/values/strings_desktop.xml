@@ -117,4 +117,7 @@
     <string name="discord_without_app_desktop" formatted="false">"Without The Discord App"</string>
     <string name="discord_without_app_summary_desktop" formatted="false">"Only needed when the Discord app isn't running on this computer"</string>
     <string name="whats_new_radio_body_desktop" formatted="false">"Stations that send song titles now show the song and artist in the player. Click the title to find the song and save it to a playlist."</string>
+    <string name="volume_shortcuts_everywhere" formatted="false">"Volume Shortcuts In Any App"</string>
+    <string name="volume_shortcuts_everywhere_summary" formatted="false">"Change Aurora's volume with Ctrl + Alt + ↑ and ↓ from any app, even when Aurora is in the tray"</string>
+    <string name="volume_shortcuts_taken" formatted="false">"Another app already uses Ctrl + Alt + ↑ or ↓. To use these keys here, close that app or change its shortcuts."</string>
 </resources>

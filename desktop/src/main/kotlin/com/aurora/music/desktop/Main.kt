@@ -33,9 +33,11 @@ import com.aurora.music.desktop.platform.HostPlatform
 import com.aurora.music.desktop.platform.QuitRequests
 import com.aurora.music.desktop.platform.SystemAccent
 import com.aurora.music.desktop.platform.SystemCertificates
+import com.aurora.music.desktop.platform.VolumeKeys
 import com.aurora.music.desktop.platform.WindowBackdrop
 import com.aurora.music.desktop.player.DesktopPlayer
 import com.aurora.music.desktop.player.playerDependencies
+import com.aurora.music.desktop.player.stepVolume
 import com.aurora.music.desktop.resources.AuroraLogo
 import com.aurora.music.desktop.ui.AppTray
 import com.aurora.music.desktop.ui.AuroraRoot
@@ -234,6 +236,13 @@ fun main() {
         }
 
         LaunchedEffect(Unit) { container.appUpdater.quitRequests.collect { quit() } }
+
+        // these come from windows and not from the window, which may be closed to the tray
+        if (VolumeKeys.supported && !quitting) LaunchedEffect(Unit) {
+            settings.volumeKeysEverywhere.collectLatest { on ->
+                if (on) container.volumeKeys.presses.collect { connect.active.value.stepVolume(it) }
+            }
+        }
 
         // a window closed to the menu bar takes aurora out of the dock until it is shown again
         if (HostPlatform.isMac) LaunchedEffect(visible) { com.aurora.music.desktop.mac.MacDock.setVisible(visible) }

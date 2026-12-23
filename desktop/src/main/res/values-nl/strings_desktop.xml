@@ -115,4 +115,7 @@
     <string name="discord_without_app_desktop" formatted="false">"Zonder de Discord-app"</string>
     <string name="discord_without_app_summary_desktop" formatted="false">"Alleen nodig als de Discord-app niet op deze computer draait"</string>
     <string name="whats_new_radio_body_desktop" formatted="false">"Zenders die songtitels meesturen tonen nu het nummer en de artiest in de speler. Klik op de titel om het nummer te zoeken en in een playlist te bewaren."</string>
+    <string name="volume_shortcuts_everywhere" formatted="false">"Sneltoetsen voor volume in elke app"</string>
+    <string name="volume_shortcuts_everywhere_summary" formatted="false">"Wijzig het volume van Aurora met Ctrl + Alt + ↑ en ↓ vanuit elke app, ook als Aurora in het systeemvak staat"</string>
+    <string name="volume_shortcuts_taken" formatted="false">"Een andere app gebruikt Ctrl + Alt + ↑ of ↓ al. Sluit die app of wijzig de sneltoetsen ervan als je deze toetsen hier wilt gebruiken."</string>
 </resources>

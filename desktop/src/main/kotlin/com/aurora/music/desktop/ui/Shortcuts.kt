@@ -63,6 +63,9 @@ val ShortcutKeys: Map<Shortcut, List<String>> = if (mac) linkedMapOf(
     Shortcut.SHORTCUTS to listOf("Ctrl + /"),
 )
 
+// these work in every other app too, once they are turned on in the settings
+val EverywhereKeys: Map<Shortcut, String> = mapOf(Shortcut.VOLUME_UP to "Ctrl + Alt + ↑", Shortcut.VOLUME_DOWN to "Ctrl + Alt + ↓")
+
 // a focused button would also click on space, so the window keeps the key presses and lets only the typed space through
 fun KeyEvent.claimsSpace(): Boolean =
     key == Key.Spacebar && type != KeyEventType.Unknown && !isCtrlPressed && !isAltPressed && !isMetaPressed

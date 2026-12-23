@@ -115,4 +115,7 @@
     <string name="discord_without_app_desktop" formatted="false">"Senza l'app Discord"</string>
     <string name="discord_without_app_summary_desktop" formatted="false">"Serve solo se l'app Discord non è in esecuzione su questo computer"</string>
     <string name="whats_new_radio_body_desktop" formatted="false">"Le stazioni che inviano i titoli dei brani ora mostrano brano e artista nel player. Fai clic sul titolo per trovare il brano e salvarlo in una playlist."</string>
+    <string name="volume_shortcuts_everywhere" formatted="false">"Scorciatoie del volume in qualsiasi app"</string>
+    <string name="volume_shortcuts_everywhere_summary" formatted="false">"Cambia il volume di Aurora con Ctrl + Alt + ↑ e ↓ da qualsiasi app, anche quando Aurora è nell'area di notifica"</string>
+    <string name="volume_shortcuts_taken" formatted="false">"Un'altra app usa già Ctrl + Alt + ↑ o ↓. Per usare questi tasti qui, chiudi quell'app o cambia le sue scorciatoie."</string>
 </resources>

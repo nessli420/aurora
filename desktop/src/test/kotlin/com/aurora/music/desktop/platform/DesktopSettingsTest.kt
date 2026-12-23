@@ -36,6 +36,7 @@ class DesktopSettingsTest {
         assertEquals("", it.languageTag.first())
         assertEquals(emptyList<String>(), it.musicFolders.first())
         assertFalse(it.closeToTray.first())
+        assertFalse(it.volumeKeysEverywhere.first())
         assertNull(it.window.first())
     }
 
@@ -50,6 +51,7 @@ class DesktopSettingsTest {
             it.setLanguageTag(" ru ")
             it.setMusicFolders(listOf(music.path))
             it.setCloseToTray(true)
+            it.setVolumeKeysEverywhere(true)
             it.setWindow(placement)
         }
         settings {
@@ -58,6 +60,7 @@ class DesktopSettingsTest {
             assertEquals("ru", it.languageTag.first())
             assertEquals(listOf(music.path), it.musicFolders.first())
             assertEquals(true, it.closeToTray.first())
+            assertEquals(true, it.volumeKeysEverywhere.first())
             assertEquals(placement, it.window.first())
             it.setOutputDevice(null)
             assertNull(it.outputDeviceId.first())
