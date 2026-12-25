@@ -1,5 +1,8 @@
 package com.aurora.music.data
 
+import com.aurora.music.data.copying.Merged
+import com.aurora.music.data.copying.PlaylistMerge
+import com.aurora.music.data.copying.union
 import com.aurora.music.model.Song
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
@@ -169,6 +172,35 @@ class GuestLikes(filesDir: File? = null, private val persist: (File, ByteArray) 
         val library = oldLibrary + saved.library.orEmpty()
         replace(songs, library)
         return { synchronized(lock) { (map === songs && shelves === library).also { if (it) replace(oldSongs, oldLibrary) } } }
+    }
+
+    internal class Addition(val likes: Merged<*>, val playlists: Merged<*>, val undo: () -> Boolean)
+
+    /** Adds what another device kept for the same services. [dry] only counts. Fails without having changed anything. */
+    internal fun merge(songs: Map<ServerType, List<Song>>, liked: Map<ServerType, List<String>>, playlists: Map<ServerType, List<DevicePlaylist>>, dry: Boolean): Addition = synchronized(lock) {
+        val oldSongs = map
+        val oldLibrary = shelves
+        val nextSongs = oldSongs.toMutableMap()
+        val nextLibrary = oldLibrary.toMutableMap()
+        val likes = ArrayList<Merged<*>>()
+        val lists = ArrayList<Merged<*>>()
+        // newest first, and what this device liked itself stays the newest
+        for ((type, more) in songs) union(of(type), more) { it.id }.let { likes += it; if (it.added > 0) nextSongs[type.name] = it.list }
+        for (type in liked.keys + playlists.keys) {
+            val hearts = union(likedCollections(type), liked[type].orEmpty()) { it }
+            val shelf = merging.merge(playlists(type), playlists[type].orEmpty())
+            likes += hearts
+            lists += shelf
+            if (hearts.added + shelf.added + shelf.grown > 0) nextLibrary[type.name] = DeviceShelf(hearts.list, shelf.list)
+        }
+        fun sum(all: List<Merged<*>>) = Merged<Any>(emptyList(), all.sumOf { it.added }, all.sumOf { it.same }, all.sumOf { it.grown }, all.sumOf { it.grownSongs })
+        if (dry || nextSongs == oldSongs && nextLibrary == oldLibrary) return Addition(sum(likes), sum(lists)) { true }
+        replace(nextSongs, nextLibrary)
+        Addition(sum(likes), sum(lists)) { synchronized(lock) { (map === nextSongs && shelves === nextLibrary).also { if (it) replace(oldSongs, oldLibrary) } } }
+    }
+
+    private val merging = PlaylistMerge<DevicePlaylist>({ it.id }, { it.name.orEmpty() }, { p -> p.songs.orEmpty().map { it.id } }) { mine, theirs ->
+        mine.copy(songs = (mine.songs.orEmpty() + theirs.songs.orEmpty()).distinctBy { it.id })
     }
 
     // both files or neither

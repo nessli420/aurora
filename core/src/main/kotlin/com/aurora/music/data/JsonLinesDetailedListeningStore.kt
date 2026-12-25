@@ -58,6 +58,27 @@ class JsonLinesDetailedListeningStore(private val file: File, private val platfo
         lines = map.size
     }
 
+    override suspend fun measured(): Int = withContext(dispatcher) { synchronized(lock) { loaded().values.count { !it.imported } } }
+
+    override suspend fun known(ids: Collection<String>): Set<String> = withContext(dispatcher) {
+        synchronized(lock) { loaded().let { map -> ids.filterTo(HashSet()) { it in map } } }
+    }
+
+    // written as a whole, because lines added to the end of a full disk would stop halfway
+    override suspend fun add(plays: List<DetailedPlay>) = withContext(dispatcher) {
+        synchronized(lock) {
+            val map = LinkedHashMap(loaded())
+            plays.forEach { map.putIfAbsent(it.id, it) }
+            if (map.size == loaded().size) return@withContext
+            file.parentFile?.mkdirs()
+            writeFileAtomically(file) { out -> out.bufferedWriter().also { w -> map.values.forEach { gson.toJson(it, w); w.append('\n') } }.flush() }
+            rows = map
+            lines = map.size
+        }
+    }
+
+    override suspend fun remove(ids: Collection<String>) = withContext(dispatcher) { synchronized(lock) { remove(ids.toList()) } }
+
     override suspend fun clear() = withContext(dispatcher) {
         synchronized(lock) {
             rows = LinkedHashMap()

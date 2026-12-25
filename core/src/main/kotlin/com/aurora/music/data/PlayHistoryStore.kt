@@ -1,5 +1,6 @@
 package com.aurora.music.data
 
+import com.aurora.music.data.copying.HistoryAdditions
 import com.aurora.music.data.remote.ServerLinks
 import com.aurora.music.model.Song
 import com.aurora.music.util.AppLog
@@ -211,17 +212,64 @@ class PlayHistoryStore(filesDir: File, private val persist: (File, (OutputStream
             val current = _history.value
             val incoming = events.sortedByDescending { it.timestamp }.take((MAX - current.size).coerceAtLeast(0))
             if (incoming.isEmpty()) return emptyList()
-            val out = ArrayList<PlayEvent>(current.size + incoming.size)
-            var i = 0
-            var j = 0
-            while (i < current.size || j < incoming.size) {
-                if (j < incoming.size && (i >= current.size || incoming[j].timestamp > current[i].timestamp)) out += incoming[j++] else out += current[i++]
-            }
-            replace(out)
+            replace(slotIn(current, incoming))
             incoming
         }
         scope.launch { save() }
         return added
+    }
+
+    private fun slotIn(current: List<PlayEvent>, incoming: List<PlayEvent>): List<PlayEvent> {
+        val out = ArrayList<PlayEvent>(current.size + incoming.size)
+        var i = 0
+        var j = 0
+        while (i < current.size || j < incoming.size) {
+            if (j < incoming.size && (i >= current.size || incoming[j].timestamp > current[i].timestamp)) out += incoming[j++] else out += current[i++]
+        }
+        return out
+    }
+
+    /**
+     * Adds the plays of another device, or fails and leaves the history alone. [find] says which of them are new to it.
+     * What it added is handed to [undoMerge] to take it back.
+     */
+    internal suspend fun merge(find: (List<PlayEvent>) -> HistoryAdditions): HistoryAdditions = withContext(Dispatchers.IO) {
+        awaitLoaded()
+        synchronized(writeLock) {
+            val before = _history.value
+            val more = find(before)
+            if (more.add.isNotEmpty() || more.longer.isNotEmpty()) {
+                val longer = java.util.IdentityHashMap<PlayEvent, PlayEvent>().apply { more.longer.forEach { (old, new) -> put(old, new) } }
+                rewrite(before, strict = true) { now -> slotIn(if (longer.isEmpty()) now else now.map { longer[it] ?: it }, more.add) }
+            }
+            more
+        }
+    }
+
+    /** Plays that were recorded since the merge stay. */
+    internal suspend fun undoMerge(more: HistoryAdditions) = withContext(Dispatchers.IO) {
+        synchronized(writeLock) {
+            val added = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<PlayEvent, Boolean>()).apply { addAll(more.add) }
+            val longer = java.util.IdentityHashMap<PlayEvent, PlayEvent>().apply { more.longer.forEach { (old, new) -> put(new, old) } }
+            rewrite(_history.value, strict = false) { now -> now.mapNotNull { if (it in added) null else longer[it] ?: it } }
+        }
+    }
+
+    // caller holds writeLock. a tick of the playing song never waits for the file, so what it changed goes through [change] again
+    private fun rewrite(before: List<PlayEvent>, strict: Boolean, change: (List<PlayEvent>) -> List<PlayEvent>) {
+        val next = change(before)
+        val written = runCatching { write(file, next) }
+        if (strict) written.getOrThrow()
+        val current = synchronized(lock) {
+            val unchanged = _history.value === before
+            replace(if (unchanged) next else change(_history.value))
+            if (written.isSuccess) {
+                fileHead = next.take(2)
+                if (unchanged) { savedRevision = revision; wroteAll(next, revision) }
+            }
+            unchanged && written.isSuccess
+        }
+        if (!current) scope.launch { save() }
     }
 
     fun removeImport(origin: String): List<PlayEvent> {

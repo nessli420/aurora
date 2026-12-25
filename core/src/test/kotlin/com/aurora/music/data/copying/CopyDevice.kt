@@ -1,0 +1,71 @@
+package com.aurora.music.data.copying
+
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import com.aurora.music.data.DetailedListeningRepository
+import com.aurora.music.data.GuestLikes
+import com.aurora.music.data.JsonLinesDetailedListeningStore
+import com.aurora.music.data.LocalCatalog
+import com.aurora.music.data.LocalStore
+import com.aurora.music.data.NoDeviceFiles
+import com.aurora.music.data.PlayEvent
+import com.aurora.music.data.PlayHistoryStore
+import com.aurora.music.data.SettingsStore
+import com.aurora.music.data.TrackChoices
+import com.aurora.music.data.persistBackupFileAtomically
+import com.aurora.music.data.writeFileAtomically
+import com.aurora.music.model.Song
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import java.io.File
+import java.io.IOException
+import java.io.OutputStream
+import java.nio.file.Files
+
+/** One aurora with a throwaway profile of its own. */
+internal class CopyDevice(name: String, files: List<Song> = emptyList()) : AutoCloseable {
+    val folder: File = Files.createTempDirectory("aurora-copy-$name-").toFile()
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    // names of the stores whose next write finds a full disk
+    val broken = HashSet<String>()
+    var detailsOn = true
+    var library: List<Song> = files
+
+    private val catalog = object : LocalCatalog by NoDeviceFiles {
+        override val songs: List<Song> get() = library
+        override fun song(id: String) = library.firstOrNull { it.id == id }
+    }
+    private fun check(file: File) { if (file.name in broken) throw IOException("No space left on device") }
+    private val persist: (File, ByteArray) -> Unit = { file, bytes -> check(file); persistBackupFileAtomically(file, bytes) }
+
+    val local = LocalStore(folder, persist)
+    val history = PlayHistoryStore(folder) { file: File, content: (OutputStream) -> Unit -> check(file); writeFileAtomically(file, content) }
+    val details = JsonLinesDetailedListeningStore(File(folder, "details.jsonl"), "test")
+    // the last thing the statistics are asked for, after everything else went in
+    private val touchyDetails = object : DetailedListeningRepository by details {
+        override suspend fun importHistory(events: List<PlayEvent>): Int = details.importHistory(events).also { if ("details.jsonl" in broken) throw IOException("No space left on device") }
+    }
+    val guests = GuestLikes(folder, persist)
+    val choices = TrackChoices(folder, persist)
+    val settingsStore = SettingsStore(PreferenceDataStoreFactory.create(scope = scope) { File(folder, "prefs.preferences_pb") }, folder, folder)
+    var changes = 0
+    val stores = CopyStores(catalog, local, history, { touchyDetails }, guests, choices, settingsStore, { detailsOn }, changed = { changes++ })
+
+    suspend fun file(parts: Set<CopyPart> = CopyPart.entries.toSet()): File =
+        File(folder, "out-${System.nanoTime()}.copy").also { stores.write(parts, it, "Phone") }
+
+    suspend fun take(from: CopyDevice, parts: Set<CopyPart> = CopyPart.entries.toSet()): CopyResult = stores.merge(CopyReader.read(from.file(parts)))
+
+    /** Everything it keeps, to compare before and after. */
+    suspend fun everything(): String = listOf(local.playlists(), local.likedIds(), history.snapshot(), details.plays(0, Long.MAX_VALUE), guests.exportBackup(null),
+        choices.exportBackup(null), settingsStore.copyLists()).joinToString("\n")
+
+    override fun close() { scope.cancel(); folder.deleteRecursively() }
+}
+
+internal fun song(id: String, title: String, artist: String = "Band", album: String = "Album", seconds: Int = 200, path: String = "/music/$artist/$album/$title.flac") =
+    Song(id, title, artist, album, "", seconds, albumId = "local-album-$album", artistId = "local-artist-$artist", path = path)
+
+internal fun play(id: String, title: String, at: Long, artist: String = "Band", listened: Long? = 180_000, origin: String? = null) =
+    PlayEvent(id, title, artist, "Album", "al", "ar", "", 200, at, listened, origin)

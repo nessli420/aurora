@@ -38,7 +38,7 @@ internal suspend fun LocalCatalog.idNow(saved: Song): String {
 
 internal object LocalFiles {
     // a file that is gone while its id belongs to another song waits under a name no song has
-    private const val MISSING = "local-missing-"
+    const val MISSING = "local-missing-"
     private const val UNKNOWN_ARTIST = "Unknown Artist"
 
     fun of(song: Song) = LocalFile(song.path, song.title, song.artist, song.durationSec)

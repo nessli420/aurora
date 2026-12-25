@@ -194,6 +194,21 @@ class LocalStore(filesDir: File, persist: (File, ByteArray) -> Unit = ::persistB
         }
     }
 
+    internal class Addition(val playlists: List<LocalPlaylist>, val likedIds: List<String>, val files: Map<String, LocalFile>)
+
+    /** Adds to the likes and playlists in one step, or fails and leaves them alone. Null when there was nothing to add. */
+    internal suspend fun merge(change: (List<LocalPlaylist>, List<String>) -> Addition?): BackupRollback? = withContext(Dispatchers.IO) {
+        synchronized(lock) {
+            val more = change(state.playlists.orEmpty(), state.likedIds.orEmpty()) ?: return@withContext null
+            val previous = gson.toJson(state)
+            replace(state.copy(playlists = more.playlists, likedIds = more.likedIds, files = (more.files + state.files.orEmpty()).ifEmpty { null }))
+            BackupRollback(previous, revision)
+        }
+    }
+
+    /** What the on-device ids in here stand for, as it was last looked up. */
+    internal fun savedFiles(): Map<String, LocalFile> = state.files.orEmpty()
+
     suspend fun rollbackBackup(token: BackupRollback): Boolean = withContext(Dispatchers.IO) {
         val previous = requireNotNull(gson.fromJson(token.previous, LocalState::class.java))
         synchronized(lock) {
