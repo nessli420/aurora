@@ -1,6 +1,5 @@
-package com.aurora.music.desktop.platform
+package com.aurora.music.util
 
-import com.aurora.music.util.AppLog
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -21,5 +20,15 @@ class FileLogTest {
         assertTrue(current, current.contains(" E/Scan: last\n"))
         assertTrue(current, current.contains("java.lang.IllegalStateException: broken"))
         assertTrue(File(dir, "aurora.1.log").readText().contains("D/Scan: message number 29\n"))
+    }
+
+    @Test fun listsItsFilesFromTheOldestAndForgetsThem() {
+        val log = FileLog(temp.newFolder("logs"), maxBytes = 100, keep = 2, echo = false)
+        repeat(12) { log.write(AppLog.Level.DEBUG, "Scan", "message number $it", null) }
+        assertEquals(listOf("aurora.2.log", "aurora.1.log", "aurora.log"), log.files.map { it.name })
+        log.clear()
+        assertEquals(emptyList<File>(), log.files)
+        log.write(AppLog.Level.DEBUG, "Scan", "goes on", null)
+        assertEquals(1, log.files.size)
     }
 }

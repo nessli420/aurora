@@ -18,11 +18,15 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.CoroutineContext
 import kotlin.math.abs
 
+import com.aurora.music.diagnostics.DiagnosticArea
+import com.aurora.music.diagnostics.DiagnosticLevel
+import com.aurora.music.diagnostics.Diagnostics
 import com.aurora.music.model.Album
 import com.aurora.music.model.Artist
 import com.aurora.music.model.DetailInfo
 import com.aurora.music.model.Playlist
 import com.aurora.music.model.Song
+import com.aurora.music.util.AppLog
 import com.aurora.music.util.TrackMatch
 import com.aurora.music.util.accentArgbFor
 import com.aurora.music.util.tryLoad
@@ -986,7 +990,11 @@ class MusicRepository(
             return@withContext backend?.distinct(both) ?: both
         }
         val source = backend ?: return@withContext SearchResults()
-        source.search(query, sourceId).let { it.copy(songs = it.songs.map { song -> tag(song, source) }, albums = it.albums.map { album -> artwork(album) }) }
+        val started = System.nanoTime()
+        source.search(query, sourceId).also { found ->
+            Diagnostics.action { "searched ${AppLog.name(query)} (${query.length} letters) in $sourceId: ${found.songs.size} songs, ${found.albums.size} albums, " +
+                "${found.artists.size} artists, ${found.playlists.size} playlists in ${(System.nanoTime() - started) / 1_000_000} ms" }
+        }.let { it.copy(songs = it.songs.map { song -> tag(song, source) }, albums = it.albums.map { album -> artwork(album) }) }
     }
 
     suspend fun scrobble(id: String) {
@@ -1061,6 +1069,7 @@ class MusicRepository(
         if (description.isNotBlank() && !source.updatePlaylist(id, null, description)) {
             com.aurora.music.util.AppLog.w("Playlists", "created $id but its description was not saved")
         }
+        Diagnostics.action { "made a playlist in ${source.session.type}" }
         playlistChangeEvents.tryEmit(id)
         return true
     }
@@ -1110,6 +1119,7 @@ class MusicRepository(
             ownPlaylists?.addTracks(playlistId, filed.map { it.id }, filed.map { it.toSavedTrack() })
             true
         } else source.addSongsToPlaylist(playlistId, songs)
+        Diagnostics.action { "add ${songs.size} songs to a playlist of ${source.session.type}: ${if (added) "done" else "refused"}" }
         if (added) playlistChangeEvents.tryEmit(playlistId)
         return added
     }
@@ -1123,6 +1133,7 @@ class MusicRepository(
             ownPlaylists?.removeTracks(playlistId, filed.map { it.id })
             songs.size
         } else writeInBatches(songs) { batch -> source.removeFromPlaylist(playlistId, batch.map { it.id }) }
+        Diagnostics.action { "take ${songs.size} songs out of a playlist of ${source.session.type}: $removed done" }
         if (removed > 0) playlistChangeEvents.tryEmit(playlistId)
         return PlaylistWrite(removed, complete = removed == songs.size)
     }
@@ -1135,6 +1146,7 @@ class MusicRepository(
 
     suspend fun addToPlaylist(playlistId: String, trackIds: List<String>): Boolean {
         val added = backend?.addToPlaylist(playlistId, trackIds) ?: false
+        Diagnostics.action { "add ${trackIds.size} songs to a playlist: ${if (added) "done" else "refused"}" }
         if (added) playlistChangeEvents.tryEmit(playlistId)
         return added
     }
@@ -1147,6 +1159,7 @@ class MusicRepository(
         val rest = own.drop(WRITE_BATCH)
         val id = source.createPlaylistWithId(name, first.map { it.id }) ?: source.createMixedPlaylist(name, first) ?: return false
         val added = writeInBatches(rest) { source.addSongsToPlaylist(id, it) }
+        Diagnostics.action { "made a playlist with ${songs.size} songs in ${source.session.type}: ${first.size + added} added" }
         playlistChangeEvents.tryEmit(id)
         return added == rest.size && own.size == songs.size
     }
@@ -1204,6 +1217,7 @@ class MusicRepository(
     suspend fun updatePlaylist(id: String, name: String?, comment: String?): Boolean {
         val updated = if (savedMix("playlist", id) != null) { ownPlaylists?.updatePlaylist(id, name, comment); true }
             else backend?.updatePlaylist(id, name, comment) ?: false
+        Diagnostics.action { "change a playlist's details: ${if (updated) "done" else "refused"}" }
         if (updated) playlistChangeEvents.tryEmit(id)
         return updated
     }
@@ -1211,6 +1225,7 @@ class MusicRepository(
     suspend fun deletePlaylist(id: String): Boolean {
         val source = backend ?: return false
         val deleted = if (savedMix("playlist", id) != null) { ownPlaylists?.deletePlaylist(id); true } else source.deletePlaylist(id)
+        Diagnostics.action { "delete a playlist of ${source.session.type}: ${if (deleted) "done" else "refused"}" }
         if (deleted) {
             onPlaylistDeleted(source.session.accountKey(), id)
             playlistDeletionEvents.tryEmit(id)
@@ -1238,13 +1253,18 @@ class MusicRepository(
 
     private suspend fun folderEdit(view: String?, edit: suspend (MediaBackend) -> Boolean): Boolean {
         val source = viewOf(view)?.takeIf { supportsPlaylistFolders(view) } ?: return false
-        return edit(source).also { if (it) playlistChangeEvents.tryEmit("") }
+        return edit(source).also { done ->
+            Diagnostics.action { "change the playlist folders of ${source.session.type}: ${if (done) "done" else "refused"}" }
+            if (done) playlistChangeEvents.tryEmit("")
+        }
     }
 
     // playlists arent server-starrable handled locally by the caller
     suspend fun setStarred(id: String, starred: Boolean, kind: String = "song"): Boolean {
         if (offline || savedMix(kind, id) != null) return false
-        return backend?.setStarred(backendSongId(id) ?: return false, starred, kind) ?: false
+        val done = backend?.setStarred(backendSongId(id) ?: return false, starred, kind) ?: false
+        Diagnostics.action { "${if (starred) "like" else "unlike"} a $kind: ${if (done) "done" else "refused"}" }
+        return done
     }
 
     private fun librarySources(): List<MediaBackend> = ((backend as? MergedBackend)?.sources ?: listOfNotNull(backend))
@@ -1265,7 +1285,19 @@ class MusicRepository(
     private val spokenChangeEvents = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 16)
     val spokenChanges: kotlinx.coroutines.flow.Flow<String> = spokenChangeEvents
 
-    suspend fun detail(kind: String, id: String): DetailData? = withContext(mapping) { loadDetail(kind, id) }
+    suspend fun detail(kind: String, id: String): DetailData? = withContext(mapping) {
+        val started = System.nanoTime()
+        try {
+            loadDetail(kind, id).also { found ->
+                Diagnostics.note(DiagnosticArea.LIBRARY, if (found == null) DiagnosticLevel.WARN else DiagnosticLevel.INFO) {
+                    "opened a $kind: ${found?.let { "${it.tracks.size} songs" } ?: "nothing found"} in ${(System.nanoTime() - started) / 1_000_000} ms"
+                }
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
+            Diagnostics.write(DiagnosticArea.LIBRARY, DiagnosticLevel.WARN, "a $kind could not be opened", e)
+            throw e
+        }
+    }
 
     private suspend fun loadDetail(kind: String, id: String): DetailData? {
         if (kind == "downloaded") {

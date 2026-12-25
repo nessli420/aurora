@@ -150,7 +150,7 @@ class SoundCloudClient(
                 }
             } catch (_: IOException) { throw IOException("Could not connect to SoundCloud. Please retry.") }
         }
-        if (method != "GET" && code !in 200..299) com.aurora.music.util.AppLog.d("SoundCloud", "$method ${base.encodedPath} -> $code ${text.take(120)}")
+        if (method != "GET" && code !in 200..299) com.aurora.music.util.AppLog.d("SoundCloud", "$method ${base.encodedPath} -> $code ${com.aurora.music.util.AppLog.name(text.take(120))}")
         // a fresh client id won't pass the bot check either, and asking again would open its window a second time
         if (code == 403 && "captcha-delivery.com" in text) throw SoundCloudCheckException()
         if (code == 401 || (code == 403 && !again)) return Attempt(null, code)

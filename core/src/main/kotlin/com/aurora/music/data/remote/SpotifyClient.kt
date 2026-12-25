@@ -103,7 +103,7 @@ class SpotifyClient(
                 AppLog.d("SpotifyOAuth", "login: me() failed code=$c ${e.message}"); null
             } ?: return null
             val id = me.id ?: return null
-            AppLog.d("SpotifyOAuth", "login: SUCCESS user=$id")
+            AppLog.d("SpotifyOAuth", "login: SUCCESS user ${AppLog.name(id)}")
             return Session(
                 server = API_BASE,
                 username = me.displayName ?: id,

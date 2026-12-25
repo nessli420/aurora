@@ -369,10 +369,10 @@ class SpotifyBackend internal constructor(
                 artists = r.artists?.items?.mapNotNull { it?.takeIf { a -> a.id != null }?.toArtist() }.orEmpty(),
                 playlists = r.playlists?.items?.mapNotNull { it?.takeIf { p -> p.id != null }?.toPlaylist() }.orEmpty(),
             )
-            AppLog.d("SpotifyBE", "search '$q' → songs=${res.songs.size} albums=${res.albums.size} artists=${res.artists.size} playlists=${res.playlists.size}")
+            AppLog.d("SpotifyBE", "search ${AppLog.name(q)} → songs=${res.songs.size} albums=${res.albums.size} artists=${res.artists.size} playlists=${res.playlists.size}")
             res
         }.getOrElse {
-            AppLog.d("SpotifyBE", "search '$q' failed: ${it.message}")
+            AppLog.d("SpotifyBE", "search ${AppLog.name(q)} failed: ${it.message}")
             SearchResults()
         }
     }
@@ -400,7 +400,7 @@ class SpotifyBackend internal constructor(
                 val mkt = market()
                 val top = runCatching { api.artistTopTracks(id, mkt).tracks?.map { it.toSong() } }.getOrNull().orEmpty()
                 val albums = runCatching { api.artistAlbums(id).items?.map { it.toAlbum() } }.getOrNull().orEmpty()
-                AppLog.d("SpotifyBE", "artist $id (${ar.name}) market=$mkt → top=${top.size} albums=${albums.size}")
+                AppLog.d("SpotifyBE", "artist ${AppLog.name("$id, ${ar.name}")} market=$mkt → top=${top.size} albums=${albums.size}")
                 val followers = ar.followers?.total ?: 0
                 val sub = if (followers > 0) "${formatCount(followers)} followers" else "Artist"
                 DetailData(
