@@ -10,6 +10,7 @@ class RendererEndpoint(
     playback: RendererPlayback?,
     name: String,
     connect: ConnectHost? = null,
+    copy: CopyHost? = null,
 ) : EndpointServer(
     name = name,
     identity = RendererTls::server,
@@ -21,6 +22,7 @@ class RendererEndpoint(
     playback = playback,
     connect = connect,
     reachable = { reachableAddresses(context.applicationContext) },
+    copy = copy,
 ) {
     companion object {
         @Suppress("DEPRECATION")

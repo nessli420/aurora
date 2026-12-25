@@ -26,6 +26,7 @@ class NetworkPlaybackBridge(
     private val control: (PairedRenderer?) -> Unit = {},
     /** Ends the wake-up alarm whose songs are in the player. */
     private val endAlarm: () -> Unit = {},
+    private val copyHost: () -> CopyHost? = { null },
 ) : NetworkOutputHost, RendererPlayback, Closeable {
     private val player get() = deck()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -94,7 +95,7 @@ class NetworkPlaybackBridge(
             var candidate: RendererEndpoint? = null
             try {
                 foreground(true)
-                candidate = RendererEndpoint(context, this@NetworkPlaybackBridge, "Aurora · ${android.os.Build.MODEL}", connectHost)
+                candidate = RendererEndpoint(context, this@NetworkPlaybackBridge, "Aurora · ${android.os.Build.MODEL}", connectHost, copyHost())
                 val address = withContext(Dispatchers.IO) { candidate.start() }
                 if (closed || generation != receiverGeneration || !desiredReceiver) {
                     withContext(NonCancellable + Dispatchers.IO) { candidate.stop() }

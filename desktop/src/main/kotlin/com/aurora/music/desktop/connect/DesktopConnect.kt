@@ -79,7 +79,8 @@ class DesktopConnect(private val container: DesktopContainer, private val local:
             return
         }
         val candidate = EndpointServer(name, { connectIdentity(vault) }, trust.controllers(), trust::saveControllers, MdnsAdvertiser(),
-            { EndpointTls.localAddresses().firstOrNull() ?: "127.0.0.1" }, HostPlatform.name.lowercase(), connect = DesktopConnectHost(local, container))
+            { EndpointTls.localAddresses().firstOrNull() ?: "127.0.0.1" }, HostPlatform.name.lowercase(), connect = DesktopConnectHost(local, container),
+            copy = container.deviceCopies.desk)
         try {
             val address = withContext(Dispatchers.IO) { candidate.start() }
             server = candidate
@@ -136,7 +137,7 @@ class DesktopConnect(private val container: DesktopContainer, private val local:
         catch (e: Exception) { mutable.update { it.copy(error = (e as? RendererException)?.message ?: "Cannot reach that device.") }; null }
     }
 
-    fun pairDiscovered(found: DiscoveredRenderer, confirmed: String, code: String) = pairing {
+    fun pairDiscovered(found: DiscoveredRenderer, confirmed: String, code: String, thenControl: Boolean = true) = pairing(thenControl) {
         trust.saveRenderer(ConnectPairing.pairDiscovered(found, confirmed, code, name))
         trust.renderers().firstOrNull { it.id == found.id }
     }
@@ -165,13 +166,13 @@ class DesktopConnect(private val container: DesktopContainer, private val local:
         }
     }
 
-    private fun pairing(block: () -> PairedRenderer?) {
+    private fun pairing(thenControl: Boolean = true, block: () -> PairedRenderer?) {
         scope.launch {
             mutable.update { it.copy(busy = true, error = null) }
             try {
                 val paired = withContext(Dispatchers.IO) { block() }
                 mutable.update { it.copy(paired = trust.renderers()) }
-                paired?.let(::control)
+                if (thenControl) paired?.let(::control)
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) { mutable.update { it.copy(error = (e as? RendererException)?.message ?: "Pairing failed. Check the code.") } }
             finally { mutable.update { it.copy(busy = false) } }
