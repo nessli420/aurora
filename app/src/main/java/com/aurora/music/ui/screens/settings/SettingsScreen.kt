@@ -33,6 +33,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Alarm
@@ -53,6 +55,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.NewReleases
 import com.aurora.music.navigation.Routes
+import com.aurora.music.ui.diagnostics.diagnosticSummary
 import androidx.compose.material.icons.filled.SwitchAccount
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.SwapHoriz
@@ -320,6 +323,16 @@ fun SettingsScreen(
                     SettingsDestinationRow(Icons.Filled.Info, SettingsDestinations.about,
                         if (appUpdate.updateAvailable) appString(R.string.text_update_available_6d5dfc, (appUpdate.release?.tag))
                         else appString(R.string.text_version_app_updates_ebf387, (com.aurora.music.BuildConfig.VERSION_NAME)), onClick = onOpenAbout)
+                }
+            }
+
+            item { SettingsSectionTitle(appString(R.string.diag_section)) }
+            item {
+                SettingsGroup {
+                    SettingsDestinationRow(Icons.Filled.BugReport, SettingsDestinations.diagnosticRun,
+                        diagnosticSummary(container.diagnostics.recorder) ?: SettingsDestinations.diagnosticRun.description, onClick = { onOpenRoute(Routes.SETTINGS_DIAGNOSTIC_RUN) })
+                    SettingsRowDivider()
+                    SettingsDestinationRow(Icons.Filled.Description, SettingsDestinations.diagnosticLogs, onClick = { onOpenRoute(Routes.SETTINGS_DIAGNOSTIC_LOGS) })
                 }
             }
 

@@ -33,6 +33,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Devices
@@ -82,6 +84,7 @@ import com.aurora.music.desktop.ui.LocalTrayAvailable
 import com.aurora.music.localization.AppStrings
 import com.aurora.music.localization.localizedSignalLabel
 import com.aurora.music.navigation.Routes
+import com.aurora.music.ui.diagnostics.diagnosticSummary
 import com.aurora.music.ui.components.Artwork
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -299,6 +302,16 @@ fun SettingsScreen(
                         SettingsRowDivider()
                         SettingsDestinationRow(Icons.Filled.Info, SettingsDestinations.about,
                             appString(R.string.text_version_d2f210, BuildInfo.VERSION_NAME), onClick = onOpenAbout)
+                    }
+                }
+
+                item { SettingsSectionTitle(appString(R.string.diag_section)) }
+                item {
+                    SettingsGroup {
+                        SettingsDestinationRow(Icons.Filled.BugReport, SettingsDestinations.diagnosticRun,
+                            diagnosticSummary(container.diagnostics.recorder) ?: SettingsDestinations.diagnosticRun.description, onClick = { onOpenRoute(Routes.SETTINGS_DIAGNOSTIC_RUN) })
+                        SettingsRowDivider()
+                        SettingsDestinationRow(Icons.Filled.Description, SettingsDestinations.diagnosticLogs, onClick = { onOpenRoute(Routes.SETTINGS_DIAGNOSTIC_LOGS) })
                     }
                 }
 
