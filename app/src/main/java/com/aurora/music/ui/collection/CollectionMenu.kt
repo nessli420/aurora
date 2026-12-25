@@ -243,6 +243,8 @@ private fun LinkItems(menus: CollectionMenus, item: CollectionItem, onDismiss: (
 /** The menu of a held or right-clicked card and what a picked option asks next. They sit at the app's root, as the card may be gone by then. */
 @Composable
 internal fun CollectionMenuHost(menus: CollectionMenus) {
+    // outside it the menu would stay away without a word
+    check(LocalCollectionMenus.current === menus) { "The menu host belongs inside what LocalCollectionMenus is provided to" }
     var origin by remember { mutableStateOf(Offset.Zero) }
     Box(Modifier.size(0.dp).onGloballyPositioned { origin = it.positionInWindow() }) {
         menus.shown?.let { shown ->

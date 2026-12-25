@@ -1211,6 +1211,8 @@ fun AuroraApp() {
             )
         },
     ) {
+    // in here, as its menu needs everything provided above
+    CollectionMenuHost(collectionMenus)
     ModalNavigationDrawer(
         drawerState = drawerState,
         gesturesEnabled = drawerState.isOpen || drawerState.targetValue == DrawerValue.Open ||
@@ -2125,7 +2127,6 @@ fun AuroraApp() {
             onPlayAll = { songs, index -> playerVM.playAll(songs, index) },
         )
     }
-    CollectionMenuHost(collectionMenus)
     }
 
     // the queue sheet stays composed, so its handler re-registers on open to beat the nav host's
