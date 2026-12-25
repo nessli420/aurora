@@ -110,7 +110,7 @@ class TagEditViewModel(app: Application) : AndroidViewModel(app) {
         val durationSec = _state.value.durationSec
         viewModelScope.launch {
             val fingerprint = runCatching { container.acoustId.fingerprint(path) }.getOrNull()
-            android.util.Log.i("AuroraFp", "fingerprint(${path.substringAfterLast('/')}) len=${fingerprint?.length ?: -1}")
+            com.aurora.music.util.AppLog.d("AuroraFp", "fingerprint(${com.aurora.music.util.AppLog.name(path.substringAfterLast('/'))}) len=${fingerprint?.length ?: -1}")
             when {
                 fingerprint == null -> _state.update { it.copy(identifying = false, matchError = appString(R.string.text_couldn_t_fingerprint_this_file_ccbec4)) }
                 !container.acoustId.configured -> _state.update {

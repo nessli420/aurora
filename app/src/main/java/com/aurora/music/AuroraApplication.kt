@@ -7,9 +7,12 @@ import android.os.Bundle
 import android.util.Log
 import coil.size.pxOrElse
 import com.aurora.music.data.AppContainer
+import com.aurora.music.data.appLogOf
+import com.aurora.music.diagnostics.Diagnostics
 import com.aurora.music.util.AppLog
 import java.util.concurrent.Callable
 import java.util.concurrent.ExecutionException
+import java.util.concurrent.Executors
 import java.util.concurrent.FutureTask
 import kotlin.concurrent.thread
 
@@ -22,7 +25,7 @@ class AuroraApplication : Application(), coil.ImageLoaderFactory, androidx.lifec
 
     @Volatile private var startedActivities = 0
     internal val hasVisibleActivity: Boolean get() = startedActivities > 0
-    private val built = FutureTask(Callable { AppContainer(this, ::hasVisibleActivity).also { it.aiDjMode } })
+    private val built = FutureTask(Callable { AppContainer(this, ::hasVisibleActivity).also { it.aiDjMode; it.recoverDiagnostics() } })
     @Volatile private var builder: Thread? = null
 
     // throws like the old lateinit before onCreate or from inside the build, so a provider never waits forever
@@ -39,15 +42,25 @@ class AuroraApplication : Application(), coil.ImageLoaderFactory, androidx.lifec
         super.onCreate()
         com.aurora.music.data.artwork.ArtworkUrls.useAndroidApplicationId(packageName)
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
-            override fun onActivityStarted(activity: Activity) { startedActivities++ }
-            override fun onActivityStopped(activity: Activity) { startedActivities-- }
+            override fun onActivityStarted(activity: Activity) { if (startedActivities++ == 0) Diagnostics.action { "Aurora comes to the front" } }
+            override fun onActivityStopped(activity: Activity) { if (--startedActivities == 0) Diagnostics.action { "Aurora goes to the background" } }
             override fun onActivityCreated(activity: Activity, state: Bundle?) {}
             override fun onActivityResumed(activity: Activity) {}
             override fun onActivityPaused(activity: Activity) {}
             override fun onActivitySaveInstanceState(activity: Activity, state: Bundle) {}
             override fun onActivityDestroyed(activity: Activity) {}
         })
+        val kept = appLogOf(this)
+        val writer = Executors.newSingleThreadExecutor { work -> Thread(work, "app-log").apply { isDaemon = true; priority = Thread.MIN_PRIORITY } }
+        val crash = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            // on this thread, as nothing else gets a turn anymore
+            runCatching { kept.write(AppLog.Level.ERROR, "Crash", "Uncaught exception on ${thread.name}", error) }
+            runCatching { Diagnostics.crashed(thread.name, error) }
+            crash?.uncaughtException(thread, error)
+        }
         AppLog.sink = { level, tag, message, error ->
+            writer.execute { kept.write(level, tag, message, error) }
             when (level) {
                 AppLog.Level.DEBUG -> if (error == null) Log.d(tag, message) else Log.d(tag, message, error)
                 AppLog.Level.WARN -> if (error == null) Log.w(tag, message) else Log.w(tag, message, error)

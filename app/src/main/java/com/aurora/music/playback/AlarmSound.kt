@@ -33,7 +33,7 @@ internal class AlarmSound(private val context: Context) {
         player = AlarmWatch.firstThatStarts(SOUNDS.map(RingtoneManager::getDefaultUri) - damaged, ::play)
         if (player == null) beeps = runCatching {
             ToneGenerator(AudioManager.STREAM_ALARM, (ToneGenerator.MAX_VOLUME * gain).toInt()).apply { startTone(ToneGenerator.TONE_SUP_ERROR) }
-        }.onFailure { android.util.Log.w("AuroraAlarm", "The alarm could not even beep", it) }.getOrNull()
+        }.onFailure { com.aurora.music.util.AppLog.w("AuroraAlarm", "The alarm could not even beep", it) }.getOrNull()
     }
 
     private fun play(sound: Uri): MediaPlayer {
@@ -54,7 +54,7 @@ internal class AlarmSound(private val context: Context) {
             started.start()
             return started
         } catch (e: Exception) {
-            android.util.Log.w("AuroraAlarm", "An alarm sound did not play", e)
+            com.aurora.music.util.AppLog.w("AuroraAlarm", "An alarm sound did not play", e)
             started.release()
             throw e
         }

@@ -12,7 +12,7 @@ import android.media.MediaScannerConnection
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
-import android.util.Log
+import com.aurora.music.util.AppLog
 import com.aurora.music.data.remote.YouTubeMusicWebSession
 import com.aurora.music.playback.YoutubeResolver
 import kotlinx.coroutines.CancellationException
@@ -95,13 +95,13 @@ class YouTubeDownloader(
             val file = File(work, "$id.${option.format.extension}").also { target = it }
             remux(source, file, option.format)
             val cover = if (settings.embedArtwork) runCatching { cover(info.thumbnailUrl) }.getOrNull() else null
-            runCatching { writeTags(file, info.tags, cover) }.onFailure { Log.w(TAG, "Tagging failed: ${it.javaClass.simpleName}") }
+            runCatching { writeTags(file, info.tags, cover) }.onFailure { AppLog.w(TAG, "Tagging failed: ${it.javaClass.simpleName}") }
             publish(file, YouTubeDownloads.fileName(info.tags, option.format), option.format)
             setState(id, State.Done)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w(TAG, "Download failed: ${e.javaClass.simpleName}: ${e.message}")
+            AppLog.w(TAG, "Download failed: ${e.javaClass.simpleName}: ${e.message}")
             setState(id, State.Failed)
         } finally {
             source.delete()

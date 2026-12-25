@@ -147,7 +147,7 @@ class MixPlayer(
             configureGlobal(deck, globalConfig, true)
             p.addListener(object : Player.Listener {
                 override fun onPlayerError(e: PlaybackException) {
-                    android.util.Log.w("AuroraMix", "A track of the mix failed: ${e.errorCodeName}")
+                    com.aurora.music.util.AppLog.w("AuroraMix", "A track of the mix failed: ${e.errorCodeName}")
                     recovery.fail(clip.id)
                     failure = e
                     // without a working audio output the other tracks would fare no better

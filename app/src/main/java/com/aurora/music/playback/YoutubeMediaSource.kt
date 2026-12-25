@@ -3,7 +3,7 @@ package com.aurora.music.playback
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.util.Log
+import com.aurora.music.util.AppLog
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Timeline
@@ -139,7 +139,7 @@ class YoutubeMediaSourceFactory(
             val stream = try { resolveStream(selected) } catch (e: Exception) { error = e; null }
             coroutineContext.ensureActive()
             if (stream != null) return YoutubeResolution(selected, stream)
-            Log.w(TAG, "YouTube resolve attempt ${attempt + 1}/$RESOLVE_ATTEMPTS failed")
+            AppLog.w(TAG, "YouTube resolve attempt ${attempt + 1}/$RESOLVE_ATTEMPTS failed")
         }
         return YoutubeResolution(selected, null, error)
     }

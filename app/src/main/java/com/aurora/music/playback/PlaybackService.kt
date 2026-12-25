@@ -151,7 +151,7 @@ class PlaybackService : MediaLibraryService() {
             recovery.heard(EndOfTrackStall.CHECK_INTERVAL_MS)
             offlineHold.heard()
             if (!fades.xfadeActive && p.repeatMode != Player.REPEAT_MODE_ONE && endStall.check(android.os.SystemClock.elapsedRealtime(), true, p.hasNextMediaItem(), p.currentPosition, p.duration)) {
-                android.util.Log.w("AuroraPlayback", "Stuck at the end of the track, moving to the next one")
+                com.aurora.music.util.AppLog.w("AuroraPlayback", "Stuck at the end of the track, moving to the next one")
                 if (container.sleepAtEndOfTrack.compareAndSet(expect = true, update = false)) p.pause()
                 p.seekToNextMediaItem()
             }
@@ -224,6 +224,7 @@ class PlaybackService : MediaLibraryService() {
         } else loadControl)
         player = playerBuilder.build().also { it.trackSelectionParameters = it.trackSelectionParameters.withVideoShown(0, 0) }
         output.attachMainDeck(player)
+        player.addAnalyticsListener(PlaybackDiagnostics("player"))
 
         // share session id so the system dsp effects created on it apply to playback
         if (container.audioSessionId != 0) {
@@ -364,7 +365,7 @@ class PlaybackService : MediaLibraryService() {
         // without a working audio output the next song would fare no better
         val next = if (youtube || error.errorCode in SONG_ERRORS) songAfter(lost = connectionLost(error)) else null
         val step = recovery.failed(otherSongNext = next != null)
-        android.util.Log.w("AuroraPlayback", "Playback failed (${error.errorCodeName}): $step")
+        com.aurora.music.util.AppLog.w("AuroraPlayback", "Playback failed (${error.errorCodeName}): $step")
         when (step) {
             PlaybackRecovery.Step.REOPEN -> player.prepare()
             PlaybackRecovery.Step.SKIP -> {
@@ -558,8 +559,12 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
+    private val stuckPlayback = com.aurora.music.diagnostics.StuckPlayback()
+
     private fun trackPlayback() {
         val active = mediaSession?.player
+        // a player that still loads says so itself
+        if (active === player) stuckPlayback.sample(player.isPlaying, player.currentPosition, android.os.SystemClock.elapsedRealtime())
         playbackReporting.observe(active)
         resumeTracker.observe(active)
         scrobbles.sample()
@@ -740,12 +745,14 @@ class PlaybackService : MediaLibraryService() {
         it.volume = 0f
         if (container.audioSessionId != 0) it.setAudioSessionId(container.audioSessionId)
         it.addListener(serviceListener(it))
+        it.addAnalyticsListener(PlaybackDiagnostics("second player"))
         it.addListener(RadioTitles(it))
     }
 
     private fun attach(next: Player, count: Int = next.mediaItemCount) {
         sessionCallback.gatePlatformQueue(mediaSession, count)
         mediaSession?.player = next
+        com.aurora.music.diagnostics.Diagnostics.note(com.aurora.music.diagnostics.DiagnosticArea.PLAYBACK) { "plays through ${next.javaClass.simpleName}" }
         djQueue.follow(next)
         // a device controlled from here scrobbles what it plays itself
         scrobbles.observe(next.takeIf { it !== remotePlayer })
@@ -904,7 +911,7 @@ class PlaybackService : MediaLibraryService() {
         val task = runCatching {
             com.google.android.gms.cast.framework.CastContext.getSharedInstance(applicationContext, Dispatchers.IO.asExecutor())
         }.getOrNull() ?: return
-        task.addOnFailureListener { android.util.Log.w("AuroraCast", "Cast is unavailable", it) }
+        task.addOnFailureListener { com.aurora.music.util.AppLog.w("AuroraCast", "Cast is unavailable", it) }
         task.addOnSuccessListener { castContext ->
             if (networkDisposed) return@addOnSuccessListener
             val cp = androidx.media3.cast.CastPlayer(castContext)

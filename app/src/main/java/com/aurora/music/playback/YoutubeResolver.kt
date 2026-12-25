@@ -1,6 +1,6 @@
 package com.aurora.music.playback
 
-import android.util.Log
+import com.aurora.music.util.AppLog
 import com.aurora.music.data.YouTubeAudioOption
 import com.aurora.music.data.YouTubeDownloadFormat
 import com.aurora.music.data.YouTubeDownloads
@@ -74,14 +74,14 @@ class YoutubeResolver(
         if (query.isBlank()) return null
         matched[key]?.let { id -> resolvePlayback(id)?.let { return it.url } }
         val match = YouTubeSearchMatch.find(query, durationSec, { source -> searchCandidates(query, source) },
-            { id -> resolvePlayback(id) }, { Log.d(TAG, it) })
+            { id -> resolvePlayback(id) }, { AppLog.d(TAG, it) })
         if (match == null) {
-            Log.w(TAG, "No playable YouTube match for '$query'")
+            AppLog.w(TAG, "No playable YouTube match for ${AppLog.name(query)}")
             return null
         }
         if (matched.size >= 512) matched.clear()
         matched[key] = match.candidate.videoId
-        Log.d(TAG, "Matched '$query' to ${match.candidate.videoId} (${match.candidate.durationSec}s)")
+        AppLog.d(TAG, "Matched ${AppLog.name(query)} to ${AppLog.name(match.candidate.videoId)} (${match.candidate.durationSec}s)")
         return match.stream.url
     }
 
@@ -192,7 +192,7 @@ class YoutubeResolver(
                     runCatching { resolveVisualStream(id, 720)?.let { MusicVideo(id, it) } }.getOrNull()
                 } else null
             }
-        }.getOrElse { Log.w(TAG, "Video search failed: ${it.javaClass.simpleName}"); null }
+        }.getOrElse { AppLog.w(TAG, "Video search failed: ${it.javaClass.simpleName}"); null }
     }
 
     fun resolveVisualStream(videoId: String, maxHeight: Int?): String? {
@@ -269,7 +269,7 @@ class YoutubeResolver(
                 if (!live && audio.isNotEmpty()) save(SavedStream(cacheKey, videoId, maxHeight, audioUrls.take(4),
                     if (video == null) emptyList() else videoUrls.take(2) + audio.first().content, audio.first().averageBitrate, expiresAt))
             }
-        }.getOrElse { Log.w(TAG, "Stream extraction failed for $videoId: ${it.javaClass.simpleName}"); null }
+        }.getOrElse { AppLog.w(TAG, "Stream extraction failed for ${AppLog.name(videoId)}: ${it.javaClass.simpleName}"); null }
     }
 
     // the link was refused, so the song's next lookup asks for new ones
