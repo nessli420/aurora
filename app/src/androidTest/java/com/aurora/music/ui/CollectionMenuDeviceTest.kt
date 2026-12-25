@@ -104,6 +104,20 @@ class CollectionMenuDeviceTest {
         }
     }
 
+    @Test fun holdingAPlaylistInTheLibraryOpensItsMenu() = withLibrary { _, _ ->
+        click(appString(R.string.text_library_b8100f))
+        click(appString(R.string.text_playlists_77b69f))
+        node("Find fixture") { match ->
+            var row: AccessibilityNodeInfo? = match
+            while (row != null && !row.isLongClickable) row = row.parent
+            row?.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK) == true
+        }
+        node(appString(R.string.text_pin_to_library_7b01e2))
+        click(appString(R.string.text_delete_playlist_b55b18))
+        node(appString(R.string.text_delete_137cdc, "Find fixture"))
+        click(appString(R.string.text_cancel_77dfd2))
+    }
+
     private fun openLikedSongs() {
         click(appString(R.string.text_library_b8100f))
         click(appString(R.string.text_playlists_77b69f))
