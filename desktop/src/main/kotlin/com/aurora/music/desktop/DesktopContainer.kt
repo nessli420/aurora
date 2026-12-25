@@ -451,6 +451,16 @@ class DesktopContainer(
         com.aurora.music.data.copying.DeviceCopies({ stores }, java.io.File(paths.cache, "aurora-copy"), scope) { com.aurora.music.desktop.connect.deviceName() }
     }
 
+    /** Recordings of what the app does, and its own log, to look at or hand to somebody who can help. */
+    val diagnostics by lazy {
+        com.aurora.music.diagnostics.DiagnosticDesk(java.io.File(paths.logs, "diagnostics"), com.aurora.music.util.FileLog(paths.logs), scope, settingsStore) {
+            com.aurora.music.desktop.platform.deviceFacts(paths)
+        }.also { desk ->
+            desk.probes += com.aurora.music.diagnostics.DiagnosticDesk.shared(offline, sourceErrors, downloadManager.states)
+            desk.probes += com.aurora.music.desktop.platform.appProbes()
+        }
+    }
+
     private suspend fun detailedSkips(since: Long): Map<String, Int> {
         if (!settingsStore.insightsPrefs.first().enabled) return emptyMap()
         return listeningDetails.plays(since, System.currentTimeMillis()).filter { it.ending == com.aurora.music.data.PlayEnding.SKIPPED }

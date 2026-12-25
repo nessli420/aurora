@@ -116,6 +116,8 @@ fun main() {
     thread(isDaemon = true, name = "strings-warm") { AppStrings.table }
     val engine = DesktopPlaybackEngine(resolver = container.streamResolver)
     val player = DesktopPlayer(engine, container.playerDependencies())
+    container.diagnostics.probes += player.diagnosticProbes
+    container.scope.launch(Dispatchers.IO) { container.diagnostics.recorder.recover() }
     container.mixService.attach(player, container.scope)
     val connect = com.aurora.music.desktop.connect.DesktopConnect(container, player)
     val controlled = container.mixControls.over(connect.active)

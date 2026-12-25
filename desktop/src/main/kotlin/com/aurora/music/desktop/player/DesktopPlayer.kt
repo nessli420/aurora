@@ -41,6 +41,7 @@ import com.aurora.music.desktop.audio.bindSettings
 import com.aurora.music.desktop.audio.signalPath
 import com.aurora.music.desktop.natives.AudioDevice
 import com.aurora.music.desktop.platform.DesktopSettings
+import com.aurora.music.diagnostics.Diagnostics
 import com.aurora.music.localization.appString
 import com.aurora.music.model.Song
 import com.aurora.music.playback.VisualizerController
@@ -178,6 +179,8 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         }
     }.flowOn(Dispatchers.Default).stateIn(scope, SharingStarted.WhileSubscribed(1_000), SignalPath())
     val mediaControls = MediaControls(this, scope, deps.artwork)
+    /** For a diagnostic, which watches the player only while it runs. */
+    internal val diagnosticProbes = engineProbes(engine)
 
     private val catchUp = deps.resumePoints?.let { com.aurora.music.data.SpokenCatchUp(scope, it, deps.repository::spokenPlace) }
     private var caughtUpUid = -1L
@@ -942,6 +945,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     private fun currentIndex(): Int = if (retiredEntries != null) _state.value.currentIndex else engine.state.value.index
 
     override fun stopPlayback() {
+        Diagnostics.action { "stop" }
         undo.clear()
         pendingShuffleOrder = null
         cancelQueueFill()
@@ -959,6 +963,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     }
 
     override fun setSleepTimer(minutes: Int) {
+        Diagnostics.action { "sleep timer $minutes minutes" }
         sleepJob?.cancel()
         sleepFade(0)
         _state.update { it.copy(sleepTimerMinutes = minutes, sleepEndOfTrack = false) }
@@ -971,6 +976,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     }
 
     override fun setSleepEndOfTrack() {
+        Diagnostics.action { "sleep at the end of the song" }
         sleepJob?.cancel()
         sleepFade(0)
         _state.update { it.copy(sleepTimerMinutes = 0, sleepEndOfTrack = true) }
@@ -982,6 +988,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     }
 
     override fun setPreferredDevice(deviceId: String?) {
+        Diagnostics.action { if (deviceId == null) "let the system choose the output" else "choose another output" }
         _preferredOutput.value = deviceId
         scope.launch { deps.desktopSettings.setOutputDevice(deviceId) }
     }
@@ -1001,6 +1008,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
 
     override fun setExclusiveOutput(enabled: Boolean) {
         if (enabled && !engine.exclusiveAvailable) return
+        Diagnostics.action { "exclusive output ${if (enabled) "on" else "off"}" }
         _exclusiveOutput.value = enabled
         scope.launch { deps.desktopSettings.setExclusiveMode(enabled) }
     }
@@ -1027,7 +1035,10 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
 
     override fun toggleMute() = if (_volume.value > 0f) setVolume(0f) else setVolume(unmuteVolume, unmute = true)
 
-    override fun playAll(songs: List<Song>, startIndex: Int, collection: PlaybackCollectionIdentity?) = playAll(songs, startIndex, collection, null)
+    override fun playAll(songs: List<Song>, startIndex: Int, collection: PlaybackCollectionIdentity?) {
+        Diagnostics.action { "play ${songs.size} songs from number ${startIndex + 1}" }
+        playAll(songs, startIndex, collection, null)
+    }
 
     internal fun playFromConnect(songs: List<Song>, startIndex: Int, positionMs: Long = 0, play: Boolean = true) =
         playAll(songs, startIndex, null, null, offerUndo = false, positionMs = positionMs, play = play)
@@ -1118,6 +1129,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     }
 
     override fun startAiDj(onResult: (String) -> Unit) {
+        Diagnostics.action { "start the ai dj" }
         val dj = aiDj ?: return
         val mine = starts.next()
         dj.start(djQueue, { if (starts.isLast(mine)) playAll(it, 0, null) else dj.stop() }) { ok ->
@@ -1136,6 +1148,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     override fun aiDjHear() { aiDj?.stopListening(djQueue) }
 
     override fun playCollection(kind: String, id: String, loaded: List<Song>, startIndex: Int?, total: Int, mode: CollectionShuffle) {
+        Diagnostics.action { "play a $kind of $total songs${startIndex?.let { ", number ${it + 1}" }.orEmpty()}, shuffle ${mode.name.lowercase()}" }
         val collection = deps.repository.playbackCollectionIdentity(kind, id)
         val origin = QueueOrigin.of(kind, id)
         val picked = startIndex?.let(loaded::getOrNull)
@@ -1187,6 +1200,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
 
     // the server's radio when it knows the song better, otherwise tracks that sound alike from sonic analysis
     override fun startSonicRadio(seed: Song, onResult: (String) -> Unit) {
+        Diagnostics.action { "start a radio" }
         if (seed.id.isEmpty() || loadingRadio) return
         val mine = starts.next()
         radioStart = mine
@@ -1222,6 +1236,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     }
 
     override fun startAutoDj(seed: Song, onResult: (String) -> Unit) {
+        Diagnostics.action { "start the auto dj" }
         if (seed.id.isEmpty() || loadingRadio) return
         val mine = starts.next()
         radioStart = mine
@@ -1257,6 +1272,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     }
 
     override fun playSongs(library: SongQueue, picked: Song?, shuffle: Boolean) {
+        Diagnostics.action { "play the library${if (shuffle) " shuffled" else ""}" }
         val rest = library.rest
         // only a few up front, so the shuffle still mixes the whole library
         val first = if (shuffle && rest != null) deps.repository.visible(library.songs).shuffled().take(SHUFFLE_START) else library.songs
@@ -1289,6 +1305,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
 
     override fun addToQueue(songs: List<Song>) {
         if (songs.isEmpty()) return
+        Diagnostics.action { "add ${songs.size} songs to the queue" }
         if (queueSize() == 0) { playAll(songs, 0); return }
         queueGeneration++
         // what you add yourself plays before autoplay's picks
@@ -1300,6 +1317,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
 
     override fun playNext(songs: List<Song>) {
         if (songs.isEmpty()) return
+        Diagnostics.action { "play ${songs.size} songs next" }
         val count = queueSize()
         if (count == 0) { playAll(songs, 0); return }
         queueGeneration++
@@ -1329,6 +1347,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     }
 
     override fun jumpTo(index: Int) {
+        Diagnostics.action { "jump to number ${index + 1} of the queue" }
         if (index in 0 until queueSize()) {
             starts.next()
             engine.seekTo(index, 0)
@@ -1344,6 +1363,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     }
 
     override fun removeFromQueue(index: Int) {
+        Diagnostics.action { "remove number ${index + 1} from the queue" }
         if (index in 0 until queueSize()) {
             queueGeneration++
             engine.remove(index)
@@ -1384,6 +1404,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
 
     // drops only what's queued after the current track history stays
     override fun clearQueue() {
+        Diagnostics.action { "clear the queue" }
         cancelQueueFill()
         origin = null
         _state.update { it.copy(origin = null) }
@@ -1394,6 +1415,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     }
 
     override fun moveQueueItem(from: Int, to: Int) {
+        Diagnostics.action { "move number ${from + 1} of the queue to ${to + 1}" }
         val count = queueSize()
         if (from in 0 until count && to in 0 until count && from != to) {
             queueGeneration++
@@ -1415,27 +1437,39 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
         }
     }
 
-    override fun play() = engine.play()
+    override fun play() {
+        Diagnostics.action { "play" }
+        engine.play()
+    }
 
-    override fun pause() = engine.pause()
+    override fun pause() {
+        Diagnostics.action { "pause" }
+        engine.pause()
+    }
 
     override fun togglePlay() {
-        if (_state.value.isPlaying) engine.pause() else engine.play()
+        if (_state.value.isPlaying) pause() else play()
     }
 
     override fun seekTo(fraction: Float) {
+        Diagnostics.action { "seek to ${(fraction * 100).toInt()}%" }
         val dur = _state.value.durationSec
         if (dur > 0) engine.seekTo((fraction.coerceIn(0f, 1f) * dur * 1000).toLong())
     }
 
-    override fun next() = engine.next()
+    override fun next() {
+        Diagnostics.action { "next" }
+        engine.next()
+    }
 
     override fun previous() {
+        Diagnostics.action { "previous" }
         if (engine.state.value.positionMs > 4000) engine.seekTo(0) else engine.previousItem()
     }
 
     // off, then shuffle, then shuffle with autoplay picks mixed in, then off again
     override fun toggleShuffle() {
+        Diagnostics.action { "change shuffle" }
         if (djActive) return
         shuffleTaps.enqueue()
         val s = engine.state.value
@@ -1470,6 +1504,7 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     }
 
     override fun cycleRepeat() {
+        Diagnostics.action { "change repeat" }
         if (!djActive) setRepeat(when (_state.value.repeat) {
             RepeatMode.OFF -> RepeatMode.ALL
             RepeatMode.ALL -> RepeatMode.ONE
@@ -1501,9 +1536,13 @@ class DesktopPlayer(private val engine: PlaybackEngine, private val deps: Player
     override suspend fun setLikedOn(song: Song, option: com.aurora.music.data.LikeOption, liked: Boolean) = likes.set(song, option, liked)
     override fun likedSources() = likes.likedSources()
 
-    override fun setExpanded(value: Boolean) = _state.update { it.copy(expanded = value) }
+    override fun setExpanded(value: Boolean) {
+        Diagnostics.action { if (value) "open the player" else "close the player" }
+        _state.update { it.copy(expanded = value) }
+    }
 
     override fun setSpeed(value: Float) {
+        Diagnostics.action { "speed $value" }
         val snapped = (Math.round(value / 0.05f) * 0.05f).coerceIn(0.5f, 2.0f)
         _state.update { it.copy(speed = snapped) }
         engine.setSpeed(snapped)
