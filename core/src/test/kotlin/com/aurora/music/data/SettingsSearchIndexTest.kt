@@ -29,12 +29,13 @@ class SettingsSearchIndexTest {
         assertTrue("these switches do nothing: $idle", idle.isEmpty())
     }
 
-    private fun pages(path: String) = File(root, path).listFiles { f -> f.extension == "kt" && f.name != "SettingsSearchIndex.kt" }.orEmpty().toList()
+    // the pages of one app, with those both apps share
+    private fun pages(path: String) = listOf(path, SHARED).flatMap { File(root, it).listFiles { f -> f.extension == "kt" && f.name != "SettingsSearchIndex.kt" }.orEmpty().toList() }
 
     private fun check(path: String) {
         val dir = File(root, path)
         val index = File(dir, "SettingsSearchIndex.kt").readText()
-        val missing = dir.listFiles { f -> f.extension == "kt" && f.name !in SKIPPED }.orEmpty().flatMap { file ->
+        val missing = pages(path).filter { it.name !in SKIPPED }.flatMap { file ->
             rowTitles(file.readText()).filter { "R.string.$it," !in index }.map { "${file.name}: $it" }
         }
         assertTrue("add these settings rows to $path/SettingsSearchIndex.kt:\n" + missing.joinToString("\n"), missing.isEmpty())
@@ -58,6 +59,7 @@ class SettingsSearchIndexTest {
     private companion object {
         const val ANDROID = "app/src/main/java/com/aurora/music/ui/screens/settings"
         const val DESKTOP = "desktop/src/main/kotlin/com/aurora/music/ui/screens/settings"
+        const val SHARED = "app/src/main/java/com/aurora/music/ui/diagnostics"
         val ENTRY = Regex("""\be\(R\.string\.(\w+),""")
         val PAGE_SWITCH = Regex("""SettingsSwitchRow\(.*, (\w+)\) \{ \1 = it \}""")
         val SKIPPED = setOf("SettingsComponents.kt", "SettingsDestinations.kt", "SettingsSearchIndex.kt")

@@ -520,6 +520,10 @@ private fun Shell(
 
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    LaunchedEffect(currentRoute) {
+        // the pattern of the page, which says nothing about what is on it
+        currentRoute?.let { com.aurora.music.diagnostics.Diagnostics.action { "page $it" } }
+    }
     val showChrome = currentRoute != null && currentRoute != Routes.SIGN_IN
     val windowLayout = LocalWindowLayout.current
     val rail = windowLayout.useNavigationRail && showChrome
@@ -947,6 +951,14 @@ private fun Shell(
                 initialWindow = RecapWindow.containing(period, date), onOpenMap = { nav.navigate(Routes.LISTENING_MAP) })
         }
         composable(Routes.SETTINGS_COPY) { com.aurora.music.ui.screens.settings.CopySettingsScreen(padding, onBack = pop) }
+        composable(Routes.SETTINGS_DIAGNOSTIC_RUN) { com.aurora.music.ui.screens.settings.DiagnosticRunScreen(padding, onBack = pop, confirm = { confirm(it) }) }
+        composable(Routes.SETTINGS_DIAGNOSTIC_LOGS) {
+            com.aurora.music.ui.screens.settings.DiagnosticLogsScreen(padding, onBack = pop, onOpen = { nav.navigate(Routes.diagnosticLog(it)) }, confirm = { confirm(it) })
+        }
+        composable(Routes.SETTINGS_DIAGNOSTIC_LOG) { entry ->
+            // deleting takes a moment, in which somebody may already have gone back
+            com.aurora.music.ui.screens.settings.DiagnosticLogScreen(padding, entry.arg("name"), onBack = { if (nav.currentBackStackEntry?.id == entry.id) pop() }, confirm = { confirm(it) })
+        }
         composable(Routes.SETTINGS_CONNECT) { ConnectSettingsScreen(padding, onBack = pop) }
         composable(Routes.SETTINGS_INTEGRATIONS) {
             IntegrationsSettingsScreen(
@@ -1644,7 +1656,8 @@ private fun Shell(
                                 val paneNav = rememberNavController()
                                 val paneRoots = remember(paneNav) {
                                     val roots = HashSet<String>()
-                                    paneNav.addOnDestinationChangedListener { nav, _, _ ->
+                                    paneNav.addOnDestinationChangedListener { nav, to, _ ->
+                                        com.aurora.music.diagnostics.Diagnostics.action { "settings page ${to.route}" }
                                         val entry = nav.currentBackStackEntry
                                         if (entry != null && nav.previousBackStackEntry == null) roots += entry.id
                                     }

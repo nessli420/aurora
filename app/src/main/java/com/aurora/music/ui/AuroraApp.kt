@@ -431,6 +431,10 @@ fun AuroraApp() {
 
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    androidx.compose.runtime.LaunchedEffect(currentRoute) {
+        // the pattern of the page, which says nothing about what is on it
+        currentRoute?.let { com.aurora.music.diagnostics.Diagnostics.action { "page $it" } }
+    }
     val navRoute = if (currentRoute == Routes.EXPLORE_CATEGORY) Routes.EXPLORE else currentRoute
     androidx.compose.runtime.LaunchedEffect(savedSessions, onboarding.phase, onboarding.connectingSource) {
         val source = onboarding.connectingSource
@@ -930,6 +934,18 @@ fun AuroraApp() {
                 }
                 composable(Routes.SETTINGS_COPY) {
                     com.aurora.music.ui.screens.settings.CopySettingsScreen(padding) { nav.popBackStack() }
+                }
+                composable(Routes.SETTINGS_DIAGNOSTIC_RUN) {
+                    com.aurora.music.ui.screens.settings.DiagnosticRunScreen(padding, onBack = { nav.popBackStack() }, confirm = { confirm(it) })
+                }
+                composable(Routes.SETTINGS_DIAGNOSTIC_LOGS) {
+                    com.aurora.music.ui.screens.settings.DiagnosticLogsScreen(padding, onBack = { nav.popBackStack() },
+                        onOpen = { nav.navigate(Routes.diagnosticLog(it)) }, confirm = { confirm(it) })
+                }
+                composable(Routes.SETTINGS_DIAGNOSTIC_LOG) { entry ->
+                    com.aurora.music.ui.screens.settings.DiagnosticLogScreen(padding, entry.arguments?.getString("name").orEmpty(),
+                        // deleting takes a moment, in which somebody may already have gone back
+                        onBack = { if (host.currentBackStackEntry?.id == entry.id) nav.popBackStack() }, confirm = { confirm(it) })
                 }
                 composable(Routes.SETTINGS_CONNECT) {
                     com.aurora.music.ui.screens.settings.ConnectSettingsScreen(padding) { nav.popBackStack() }
@@ -1710,7 +1726,8 @@ fun AuroraApp() {
                         val paneNav = rememberNavController()
                         val paneRoots = remember(paneNav) {
                             val roots = HashSet<String>()
-                            paneNav.addOnDestinationChangedListener { nav, _, _ ->
+                            paneNav.addOnDestinationChangedListener { nav, to, _ ->
+                                com.aurora.music.diagnostics.Diagnostics.action { "settings page ${to.route}" }
                                 val entry = nav.currentBackStackEntry
                                 if (entry != null && nav.previousBackStackEntry == null) roots += entry.id
                             }
