@@ -102,10 +102,35 @@ class RendererClient private constructor(
     suspend fun commandCancellable(command: RendererCommand, requestId: String = UUID.randomUUID().toString()): RendererStatus =
         parseStatus(callCancellable("/v1/command", RendererJson.encode(command).apply { addProperty("requestId", requestId) }))
 
-    private fun request(path: String, body: JsonObject?): Request {
+    internal suspend fun copyBegin(request: CopyRequest): CopyStatus = copyStatus(CopyJson.encode(request))
+
+    internal suspend fun copyAction(id: String, action: String): CopyStatus = copyStatus(JsonObject().apply { addProperty("action", action); addProperty("id", id) })
+
+    /** Answers when something changed there, or after a while. */
+    internal suspend fun copyStatus(id: String): CopyStatus = parseCopy(callCancellable("/v1/copy?id=${encoded(id)}"))
+
+    internal suspend fun copySend(id: String, offset: Long, bytes: ByteArray): CopyStatus =
+        parseCopy(answer(asking("/v1/copy/data?id=${encoded(id)}&offset=$offset", bytes.toRequestBody("application/octet-stream".toMediaType())), ::readResponse))
+
+    internal suspend fun copyRead(id: String, offset: Long): ByteArray = answer(asking("/v1/copy/data?id=${encoded(id)}&offset=$offset", null)) { response ->
+        if (response.isSuccessful) response.use { bounded(it.body?.byteStream() ?: throw RendererException("invalid_response", "Empty renderer response."), CopyJson.CHUNK) }
+        else { readResponse(response); throw RendererException("invalid_response", "Invalid renderer response.") }
+    }
+
+    private suspend fun copyStatus(body: JsonObject) = parseCopy(callCancellable("/v1/copy", body))
+
+    private fun parseCopy(value: JsonObject): CopyStatus = try { CopyJson.status(value) } catch (error: RendererException) { throw error } catch (_: Exception) {
+        throw RendererException("invalid_response", "Invalid copy response.")
+    }
+
+    private fun encoded(text: String) = java.net.URLEncoder.encode(text, "UTF-8")
+
+    private fun request(path: String, body: JsonObject?): Request = asking(path, body?.toString()?.toRequestBody("application/json".toMediaType()))
+
+    private fun asking(path: String, body: okhttp3.RequestBody?): Request {
         val request = Request.Builder().url(endpoint.address + path)
         token?.let { request.header("Authorization", "Bearer $it") }
-        body?.let { request.post(it.toString().toRequestBody("application/json".toMediaType())) }
+        body?.let(request::post)
         return request.build()
     }
 
@@ -113,8 +138,10 @@ class RendererClient private constructor(
         readResponse(client.newCall(request(path, body)).execute())
     } catch (error: Exception) { throw transportError(error) }
 
-    private suspend fun callCancellable(path: String, body: JsonObject? = null): JsonObject = suspendCancellableCoroutine { continuation ->
-        val call = client.newCall(request(path, body))
+    private suspend fun callCancellable(path: String, body: JsonObject? = null): JsonObject = answer(request(path, body), ::readResponse)
+
+    private suspend fun <T> answer(request: Request, read: (Response) -> T): T = suspendCancellableCoroutine { continuation ->
+        val call = client.newCall(request)
         continuation.invokeOnCancellation { call.cancel() }
         call.enqueue(object : Callback {
             override fun onFailure(call: Call, error: IOException) {
@@ -122,7 +149,7 @@ class RendererClient private constructor(
             }
             override fun onResponse(call: Call, response: Response) {
                 try {
-                    val value = readResponse(response)
+                    val value = read(response)
                     if (continuation.isActive) continuation.resume(value)
                 } catch (error: Exception) {
                     if (continuation.isActive) continuation.resumeWithException(transportError(error))

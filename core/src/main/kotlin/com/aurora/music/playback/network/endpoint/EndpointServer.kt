@@ -1,5 +1,6 @@
 package com.aurora.music.playback.network.endpoint
 
+import com.aurora.music.data.copying.COPY_FORMAT
 import com.aurora.music.playback.network.BoundedHttpServer
 import com.aurora.music.playback.network.HttpRequest
 import com.aurora.music.playback.network.HttpResponse
@@ -41,6 +42,7 @@ open class EndpointServer(
     @Volatile var playback: RendererPlayback? = null,
     connect: ConnectHost? = null,
     private val reachable: () -> List<String> = EndpointTls::localAddresses,
+    private val copy: CopyHost? = null,
 ) {
     private val pairingAuth = RendererPairing(trust, persist = persist)
     private val mutableClients = MutableStateFlow(pairingAuth.clients())
@@ -90,6 +92,7 @@ open class EndpointServer(
 
     @Synchronized
     fun stop() {
+        copy?.stopped()
         advertiser.stop()
         server?.close()
         generation++
@@ -116,6 +119,7 @@ open class EndpointServer(
 
     fun revokeClient(id: String) {
         pairingAuth.revoke(id)
+        copy?.revoked(id)
         responses.keys.removeAll { it.startsWith("$id:") }
         mutableClients.value = pairingAuth.clients()
     }
@@ -167,6 +171,7 @@ open class EndpointServer(
                 addProperty("platform", platform)
                 addProperty("renderer", playback != null)
                 addProperty("connect", connect != null)
+                if (copy != null) addProperty("copy", COPY_FORMAT)
                 addProperty("maxQueueTracks", 100)
                 addProperty("sourceMode", "scoped-cache")
                 add("commands", RendererJson.gson.toJsonTree(listOf("queue", "append", "playing", "seek", "volume", "route", "repeat", "reorder", "next", "previous", "stop")))
@@ -258,6 +263,27 @@ open class EndpointServer(
                 val bytes = connectHost().artwork(id)?.takeIf { it.size in 1..8_388_608 }
                     ?: throw RendererException("not_found", "No artwork.", 404)
                 HttpResponse(200, mapOf("Content-Type" to imageType(bytes)), bytes)
+            }
+            copy != null && path == "/v1/copy" -> {
+                val controller = authenticate(request)
+                val status = if (request.method == "GET") copy.status(controller, query(request.path)["id"].orEmpty()) else {
+                    val body = RendererJson.parse(request.body)
+                    when (body.text("action", 16)) {
+                        "begin" -> copy.begin(controller, CopyJson.request(body))
+                        "finish" -> copy.finish(controller, body.text("id", 64))
+                        "cancel" -> copy.cancel(controller, body.text("id", 64))
+                        else -> throw RendererException("invalid_request", "Invalid copy request.")
+                    }
+                }
+                json(CopyJson.encode(status))
+            }
+            copy != null && path == "/v1/copy/data" -> {
+                val controller = authenticate(request)
+                val query = query(request.path)
+                val id = query["id"].orEmpty()
+                val offset = query["offset"]?.toLongOrNull()?.takeIf { it >= 0 } ?: throw RendererException("invalid_request", "Invalid copy request.")
+                if (request.method == "GET") HttpResponse(200, mapOf("Content-Type" to "application/octet-stream", "Cache-Control" to "no-store"), copy.read(controller, id, offset))
+                else json(CopyJson.encode(copy.receive(controller, id, offset, request.body)))
             }
             else -> throw RendererException("not_found", "Unsupported renderer request.", 404)
         }
