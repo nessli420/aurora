@@ -107,9 +107,8 @@ class LibraryListDeviceTest {
                     LibraryScreen(contentPadding = PaddingValues(), state = state.value, username = "Mara", likedIds = emptySet(), currentSongId = "", isPlaying = false,
                         onFilter = {}, onSort = {}, onToggleLayout = {}, onOpenDrawer = {}, onPlayAll = { _, _ -> }, onAddToQueue = {}, onPlayNext = {},
                         onToggleLike = {}, onOpenDetail = { _, _ -> }, downloadedIds = emptySet(), onDownload = {}, onRemoveDownload = {}, onOpenSearch = {},
-                        onCreatePlaylist = { _, _, _ -> true }, onCreateSmart = {}, onEditSmart = {}, onDeleteSmart = {}, onImportM3u = {},
-                        onExportPlaylist = { _, _, _ -> }, onOpenFolders = {}, onPlayCollection = { _, _ -> }, onShuffleCollection = { _, _ -> },
-                        onQueueCollection = { _, _ -> }, onToggleLikeKind = { _, _ -> }, onDeletePlaylist = {})
+                        onCreatePlaylist = { _, _, _ -> true }, onCreateSmart = {}, onImportM3u = {},
+                        onOpenFolders = {}, onShuffleCollection = { _, _ -> })
                 }
             }
         }

@@ -344,7 +344,7 @@ private fun Crate(row: LibRow, actions: LibActions, fan: () -> Float, modifier: 
             if (row.menu) Box(Modifier.size(36.dp)) {
                 if (hovered || menuOpen) Icon(Icons.Filled.MoreVert, more, tint = colors.onSurfaceVariant,
                     modifier = Modifier.size(36.dp).paperClip(CircleShape).clickable(onClickLabel = more) { menuOpen = true }.pointerHoverIcon(PointerIcon.Hand).padding(8.dp))
-                CollectionMenu(row, actions, expanded = menuOpen, onDismiss = { menuOpen = false })
+                RowMenu(row, actions, expanded = menuOpen, onDismiss = { menuOpen = false })
             }
         }
     }
@@ -385,7 +385,7 @@ private fun WallCover(row: LibRow, size: Dp, big: Boolean, actions: LibActions, 
                 if (active) Icon(Icons.Filled.MoreVert, more, tint = Color.White,
                     modifier = Modifier.size(32.dp).paperClip(CircleShape).background(Color.Black.copy(alpha = 0.45f))
                         .clickable(onClickLabel = more) { menuOpen = true }.pointerHoverIcon(PointerIcon.Hand).padding(7.dp))
-                CollectionMenu(row, actions, expanded = menuOpen, onDismiss = { menuOpen = false })
+                RowMenu(row, actions, expanded = menuOpen, onDismiss = { menuOpen = false })
             }
             if (isSelected(row)) Box(Modifier.matchParentSize().border(3.dp, colors.primary, shape))
         }

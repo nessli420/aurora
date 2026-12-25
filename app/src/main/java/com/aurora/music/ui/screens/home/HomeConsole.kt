@@ -4,7 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -99,12 +99,15 @@ import com.aurora.music.model.Artist
 import com.aurora.music.model.Song
 import com.aurora.music.model.accent
 import com.aurora.music.ui.artwork.LikedSongsArtwork
+import com.aurora.music.ui.collection.CollectionItem
+import com.aurora.music.ui.collection.asCollection
 import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.components.Eyebrow
 import com.aurora.music.ui.components.LocalHiddenSongs
 import com.aurora.music.ui.components.LottieLoader
 import com.aurora.music.ui.components.StatusBarScrim
 import com.aurora.music.ui.components.TrackGrid
+import com.aurora.music.ui.components.collectionClickable
 import com.aurora.music.ui.layout.LocalWindowLayout
 import com.aurora.music.ui.screens.library.ShelfCard
 import com.aurora.music.ui.screens.stats.RecapInboxButton
@@ -128,7 +131,7 @@ private val Gap = 10.dp
 private val Inset = 14.dp
 private val CardWidth = 112.dp
 
-private class Featured(val label: String, val title: String, val subtitle: String, val art: String, val accent: Color, val mix: String, val item: HomeFeedItem?)
+private class Featured(val label: String, val title: String, val subtitle: String, val art: String, val accent: Color, val mix: String, val item: HomeFeedItem?, val menu: CollectionItem? = null)
 
 private class Week(val millis: Long, val streak: Int, val days: FloatArray, val today: Int)
 
@@ -293,7 +296,7 @@ internal fun HomeConsole(
                     ShelfModule(appString(title)) {
                         items(tiles.size, key = { tiles[it].id }) { i ->
                             val mix = tiles[i]
-                            ShelfCard(mix.title, mix.subtitle, mix.coverUrl, mix.accent, width = CardWidth, titleLines = 2) { onOpenDetail(MIX_KIND, mix.id) }
+                            ShelfCard(mix.title, mix.subtitle, mix.coverUrl, mix.accent, width = CardWidth, titleLines = 2, item = mix.asCollection(MIX_KIND)) { onOpenDetail(MIX_KIND, mix.id) }
                         }
                     }
                 }
@@ -314,7 +317,7 @@ internal fun HomeConsole(
                 ShelfModule(appString(R.string.text_your_playlists_df03eb)) {
                     items(data.playlists.size) { i ->
                         val playlist = data.playlists[i]
-                        ShelfCard(playlist.title, playlist.subtitle, playlist.coverUrl, playlist.accent, width = CardWidth) { onOpenDetail("playlist", playlist.id) }
+                        ShelfCard(playlist.title, playlist.subtitle, playlist.coverUrl, playlist.accent, width = CardWidth, item = playlist.asCollection()) { onOpenDetail("playlist", playlist.id) }
                     }
                 }
             }
@@ -347,12 +350,12 @@ internal fun HomeConsole(
 
 private fun featuredOf(mix: GeneratedMix?, section: HomeFeedSection?): Featured? {
     if (mix != null) return mix.asPlaylist().let {
-        Featured(appString(mix.rowTitle()), it.title, it.subtitle, it.coverUrl, it.accent, it.id, null)
+        Featured(appString(mix.rowTitle()), it.title, it.subtitle, it.coverUrl, it.accent, it.id, null, it.asCollection(MIX_KIND))
     }
     val label = section?.title ?: return null
     return when (val item = section.items.getOrNull(1)) {
-        is HomeFeedItem.Record -> Featured(label, item.album.title, item.album.artist, item.album.artworkUrl, accentFor(item.album.id), "", item)
-        is HomeFeedItem.Collection -> item.playlist.let { Featured(label, it.title, it.subtitle, it.coverUrl, it.accent, "", item) }
+        is HomeFeedItem.Record -> Featured(label, item.album.title, item.album.artist, item.album.artworkUrl, accentFor(item.album.id), "", item, item.album.asCollection())
+        is HomeFeedItem.Collection -> item.playlist.let { Featured(label, it.title, it.subtitle, it.coverUrl, it.accent, "", item, it.asCollection()) }
         is HomeFeedItem.Performer -> Featured(label, item.artist.name, appString(R.string.text_artist_6c3f3d), item.artist.imageUrl, accentFor(item.artist.id), "", item)
         is HomeFeedItem.Track -> Featured(label, item.song.title, item.song.artist, item.song.artworkUrl, item.song.accent, "", item)
         null -> null
@@ -401,13 +404,15 @@ internal fun ConsoleModule(
     modifier: Modifier = Modifier,
     tint: Color = Color.Unspecified,
     padding: PaddingValues = PaddingValues(Inset),
+    // set where holding the module opens its menu
+    item: CollectionItem? = null,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shape = moduleShape()
     val surface = if (tint.isUnspecified) modifier.spotSurface(shape, MaterialTheme.colorScheme.surface, outlined = true)
         else modifier.paperFrame(shape, { background(tint) }, fill = tint)
-    Column(surface.then(if (onClick != null) Modifier.pressClickable(onClick = onClick) else Modifier).padding(padding), content = content)
+    Column(surface.then(if (onClick != null) Modifier.collectionClickable(item, onClick = onClick) else Modifier).padding(padding), content = content)
 }
 
 @Composable
@@ -463,7 +468,7 @@ private fun HeroModule(hero: Hero, wide: Boolean, cover: Dp, modifier: Modifier,
     val colors = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
     val soft = colors.onSurface.copy(alpha = 0.85f)
-    ConsoleModule(modifier, tint = spotlightTint(hero.art, hero.accent), onClick = onOpen) {
+    ConsoleModule(modifier, tint = spotlightTint(hero.art, hero.accent), item = hero.asCollection(), onClick = onOpen) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Artwork(hero.art, hero.accent, Modifier.size(cover), corner = 16.dp)
             Spacer(Modifier.width(Inset))
@@ -515,7 +520,7 @@ private fun LikedModule(count: Int, modifier: Modifier, onOpen: () -> Unit, onSh
 private fun FeaturedModule(item: Featured, modifier: Modifier, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val scrim = colors.background.copy(alpha = 0.8f)
-    ConsoleModule(modifier.heightIn(min = 150.dp), padding = PaddingValues(0.dp), onClick = onClick) {
+    ConsoleModule(modifier.heightIn(min = 150.dp), padding = PaddingValues(0.dp), item = item.menu, onClick = onClick) {
         Box(Modifier.fillMaxWidth().weight(1f)) {
             Artwork(item.art, item.accent, Modifier.matchParentSize(), corner = 0.dp)
             Text(item.label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = colors.onSurface,
@@ -536,7 +541,7 @@ private fun QuickModule(albums: List<Album>, columns: Int, modifier: Modifier, o
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             albums.forEach { album ->
-                Column(Modifier.weight(1f).paperClip(MaterialTheme.shapes.small).pressClickable { onOpenDetail("album", album.id) }) {
+                Column(Modifier.weight(1f).paperClip(MaterialTheme.shapes.small).collectionClickable(album.asCollection()) { onOpenDetail("album", album.id) }) {
                     Artwork(album.artworkUrl, accentFor(album.id), Modifier.fillMaxWidth().aspectRatio(1f), corner = 12.dp)
                     Spacer(Modifier.height(7.dp))
                     Text(album.title, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -560,7 +565,7 @@ private fun ChartModule(albums: List<Album>, clock: Animatable<Float, AnimationV
         Spacer(Modifier.height(4.dp))
         albums.forEach { album ->
             Row(
-                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { onOpenDetail("album", album.id) }.heightIn(min = 54.dp).padding(horizontal = 8.dp, vertical = 6.dp),
+                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).collectionClickable(album.asCollection(), indication = LocalIndication.current) { onOpenDetail("album", album.id) }.heightIn(min = 54.dp).padding(horizontal = 8.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Artwork(album.artworkUrl, accentFor(album.id), Modifier.size(40.dp), corner = 9.dp)
@@ -676,7 +681,7 @@ private fun ShelfModule(title: String, subtitle: String = "", content: LazyListS
 private fun AlbumTile(album: Album, onOpenDetail: (String, String) -> Unit) {
     val label = album.typeLabel.localizedMediaType()
     ShelfCard(album.title, album.artist, album.artworkUrl, accentFor(album.id),
-        badge = if (label == appString(R.string.text_album_dfb4c9)) "" else label, width = CardWidth) { onOpenDetail("album", album.id) }
+        badge = if (label == appString(R.string.text_album_dfb4c9)) "" else label, width = CardWidth, item = album.asCollection()) { onOpenDetail("album", album.id) }
 }
 
 @Composable
@@ -694,7 +699,7 @@ private fun FeedModule(section: HomeFeedSection, onOpenDetail: (String, String) 
         items(section.items.size, key = { section.items[it].key }) { index ->
             when (val entry = section.items[index]) {
                 is HomeFeedItem.Record -> AlbumTile(entry.album, onOpenDetail)
-                is HomeFeedItem.Collection -> entry.playlist.let { ShelfCard(it.title, it.subtitle, it.coverUrl, it.accent, width = CardWidth) { onOpenDetail("playlist", it.id) } }
+                is HomeFeedItem.Collection -> entry.playlist.let { ShelfCard(it.title, it.subtitle, it.coverUrl, it.accent, width = CardWidth, item = it.asCollection()) { onOpenDetail("playlist", it.id) } }
                 is HomeFeedItem.Performer -> ArtistTile(entry.artist, onOpenDetail)
                 is HomeFeedItem.Track -> entry.song.let {
                     ShelfCard(it.title, it.artist, it.artworkUrl, it.accent, width = CardWidth) { openFeedItem(entry, section, onOpenDetail, onPlayAll) }

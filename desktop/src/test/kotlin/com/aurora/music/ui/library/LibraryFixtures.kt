@@ -29,6 +29,7 @@ import com.aurora.music.model.Artist
 import com.aurora.music.model.DetailInfo
 import com.aurora.music.model.Playlist
 import com.aurora.music.model.Song
+import com.aurora.music.ui.collection.testMenus
 import com.aurora.music.ui.components.AmbientBackground
 import com.aurora.music.ui.layout.LocalWindowLayout
 import com.aurora.music.ui.layout.WindowLayout
@@ -158,13 +159,16 @@ internal class Harness(private val width: Int, private val height: Int, dark: Bo
     private val lifecycle = object : androidx.lifecycle.LifecycleOwner {
         override val lifecycle = androidx.lifecycle.LifecycleRegistry.createUnsafe(this).apply { currentState = androidx.lifecycle.Lifecycle.State.RESUMED }
     }
+    val menus = testMenus(container)
     private val ui = EdtScene(width, height) {
         AuroraTheme(UiPrefs(themeMode = if (dark) ThemeMode.DARK else ThemeMode.LIGHT)) {
             CompositionLocalProvider(LocalWindowLayout provides WindowLayout(1440, 900), com.aurora.music.desktop.ui.LocalDesktopContainer provides container,
-                androidx.lifecycle.compose.LocalLifecycleOwner provides lifecycle) {
+                androidx.lifecycle.compose.LocalLifecycleOwner provides lifecycle,
+                com.aurora.music.ui.collection.LocalCollectionMenus provides menus) {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                     AmbientBackground()
                     content()
+                    com.aurora.music.ui.collection.CollectionMenuHost(menus)
                 }
             }
         }

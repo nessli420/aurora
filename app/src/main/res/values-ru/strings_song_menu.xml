@@ -16,4 +16,6 @@
     <string name="match_search_source">"Найти нужный трек"</string>
     <string name="match_failed_source">"Не удалось выполнить поиск. Проверьте подключение и повторите попытку."</string>
     <string name="match_none_source">"Треки не найдены."</string>
+    <string name="collection_no_link">"Нет публичной ссылки"</string>
+    <string name="collection_no_artist">"Страница исполнителя этого альбома не найдена"</string>
 </resources>

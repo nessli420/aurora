@@ -15,7 +15,10 @@ import com.aurora.music.ui.theme.screenEnter
 import com.aurora.music.ui.components.longPressFirst
 import com.aurora.music.localization.localizedMediaType
 
-import com.aurora.music.ui.offline.PlaylistOfflineDialog
+import com.aurora.music.ui.collection.CollectionConnection
+import com.aurora.music.ui.collection.CollectionMenuHost
+import com.aurora.music.ui.collection.CollectionMenus
+import com.aurora.music.ui.collection.LocalCollectionMenus
 import com.aurora.music.data.CollectionShuffle
 import com.aurora.music.ui.playing.LocalQueuePlayback
 import com.aurora.music.ui.playing.QueuePlayback
@@ -157,7 +160,6 @@ import com.aurora.music.viewmodel.PlayerViewModel
 import com.aurora.music.viewmodel.SearchViewModel
 import com.aurora.music.viewmodel.SongTaps
 import com.aurora.music.viewmodel.loadErrorText
-import com.aurora.music.data.AutoDownloadPlaylist
 import com.aurora.music.data.accountKey
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collectLatest
@@ -635,12 +637,6 @@ fun AuroraApp() {
         if (d.tracks.isEmpty()) return@play
         if (shuffle) playerVM.shuffleCollection(kind, id, d.tracks, d.info.songCount) else playerVM.playCollection(kind, id, d.tracks, null, d.info.songCount)
     }
-    fun queueCollection(kind: String, id: String, loaded: com.aurora.music.data.DetailData? = null, order: com.aurora.music.data.TrackSortOrder = com.aurora.music.data.TrackSortOrder()) = taps.load {
-        val songs = order.apply(container.repository.queueTracks(kind, id, loaded))
-        if (songs.isEmpty()) return@load
-        playerVM.addToQueue(songs)
-        confirm(appString(R.string.text_added_to_queue_88e96c, appPlural(R.plurals.track_count, songs.size)))
-    }
     fun playById(id: String) = taps.play({ container.repository.songFor(id) ?: throw java.io.IOException() }) { playerVM.play(it) }
     fun logout() {
         // dont stop playback here the account-change observer saves the queue first then stops
@@ -796,27 +792,12 @@ fun AuroraApp() {
         container.madeForYou.saved.collect { confirm(appString(if (it) R.string.foryou_saved else R.string.foryou_removed)) }
     }
 
+    val keepsDownloads = !onlyDevice && sessionReady == true
     val detailContent: @Composable (SongFocus?, String, String, DetailViewModel, androidx.compose.foundation.layout.PaddingValues, () -> Unit, (String, String) -> Unit) -> Unit =
         { focus, kind, id, detailVM, padding, onBack, onOpen ->
             androidx.compose.runtime.LaunchedEffect(kind, id, accountEpoch) { detailVM.load(kind, id) }
             val detailState by detailVM.state.collectAsStateWithLifecycle()
             val account = remember(session) { session?.accountKey() }
-            val autoDownloadKey = if (kind == "playlist" && account != null && !onlyDevice && sessionReady == true &&
-                (!offlineMode || container.repository.isActivePlaylistDownload(id))) {
-                AutoDownloadPlaylist(account, id)
-            } else null
-            val autoDownload = if (autoDownloadKey != null) {
-                val subscriptions by container.settingsStore.autoDownloadPlaylists.collectAsStateWithLifecycle(initialValue = null)
-                subscriptions?.contains(autoDownloadKey)?.takeIf { it || !offlineMode }
-            } else null
-            var showOffline by rememberSaveable(kind, id, account) { mutableStateOf(false) }
-            if (showOffline) detailState.data?.let { data ->
-                val allowed by container.playlistNetworkAllowed.collectAsStateWithLifecycle()
-                PlaylistOfflineDialog(container.repository, kind, id, data, account,
-                    allowDownload = !offlineMode && allowed == true,
-                    checkDownloadAllowed = { container.playlistNetworkAllowed.value == true },
-                    offlineMode = offlineMode, onDismiss = { showOffline = false })
-            }
             val ownPlaylist = kind == "playlist" && !offlineMode && sessionReady == true && detailState.data?.info?.editable == true
             androidx.compose.runtime.DisposableEffect(kind, id) { onDispose { playerVM.previews.stop() } }
             // resolve liked state for visible tracks so hearts show beyond page 1
@@ -843,7 +824,6 @@ fun AuroraApp() {
                     confirm(appString(R.string.text_preparing_mix_83b489))
                 },
                 onAddToQueue = { playerVM.addToQueue(it); confirm(appString(R.string.text_added_to_queue_9d7749)) },
-                onAddAllToQueue = { order -> queueCollection(kind, id, detailState.data, order) },
                 onPlayNext = { playerVM.playNext(it); confirm(appString(R.string.text_playing_next_b23445)) },
                 onToggleLike = { playerVM.toggleLike(it) },
                 onOpenDetail = onOpen,
@@ -869,7 +849,8 @@ fun AuroraApp() {
                 onRemoveDownloads = {
                     val tracks = detailState.data?.tracks.orEmpty()
                     scope.launch(kotlinx.coroutines.Dispatchers.IO) {
-                        if (autoDownloadKey != null) container.settingsStore.setPlaylistAutoDownload(autoDownloadKey.account, id, false)
+                        if (keepsDownloads && kind == "playlist" && account != null && (!offlineMode || container.repository.isActivePlaylistDownload(id)))
+                            container.settingsStore.setPlaylistAutoDownload(account, id, false)
                         if (container.backend?.session?.accountKey() != account) return@launch
                         if ((kind != "album" && kind != "playlist") || !container.repository.removeDownloadedCollection(id, kind)) {
                             if (container.repository.removeLooseDownloads(kind, id, tracks.map { it.id })) confirm(appString(R.string.downloads_kept_listed))
@@ -883,37 +864,9 @@ fun AuroraApp() {
                         confirm(if (added) appString(R.string.suggest_added, song.title) else appString(R.string.track_playlists_save_error))
                     }
                 } else null,
-                autoDownload = autoDownload,
-                onOpenOffline = if (kind == "playlist" || kind == "liked") ({ showOffline = true }) else null,
-                onAutoDownloadChange = { enabled ->
-                    if (autoDownloadKey != null) scope.launch {
-                        container.settingsStore.setPlaylistAutoDownload(autoDownloadKey.account, id, enabled)
-                    }
-                },
-                onEditPlaylist = { name, desc ->
-                    playlistMutation { container.repository.updatePlaylist(id, name, desc) }
-                },
-                onDeletePlaylist = {
-                    scope.launch {
-                        if (playlistMutation { container.repository.deletePlaylist(id) }) onBack()
-                        else confirm(appString(R.string.playlist_delete_failed))
-                    }
-                },
                 onLoadMore = { detailVM.loadMore() },
                 onVisibleSongs = playerVM::checkVisibleLiked,
                 canDownload = !onlyDevice,
-                isPinned = pins.any { it.id == id && it.kind == kind },
-                onTogglePin = {
-                    val d = detailState.data
-                    val pin = com.aurora.music.data.Pin(
-                        id = id, kind = kind,
-                        title = d?.info?.title ?: kind,
-                        subtitle = d?.info?.subtitle ?: "",
-                        coverUrl = d?.info?.artUrl ?: "",
-                        serverId = currentServer,
-                    )
-                    scope.launch { container.settingsStore.togglePin(pin) }
-                },
                 onEditTags = { song -> navController.navigate(Routes.tagEdit(song.id)) },
                 serverTagEditing = serverTagEditing,
                 artistInfo = detailState.artistInfo,
@@ -1174,6 +1127,36 @@ fun AuroraApp() {
         }
 
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+    val networkAllowed by container.playlistNetworkAllowed.collectAsStateWithLifecycle()
+    val connection by androidx.compose.runtime.rememberUpdatedState(CollectionConnection(currentServer, remember(session) { session?.accountKey() },
+        offlineMode, keepsDownloads, networkAllowed == true, pins))
+    // an m3u export is staged here and written once a file is picked
+    val stagedM3u = remember { com.aurora.music.util.StagedExport(java.io.File(context.cacheDir, "playlist-export.m3u8")) }
+    val exportM3uLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/x-mpegurl")) { uri ->
+        scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            if (uri == null) { stagedM3u.discard(); return@launch }
+            val ok = stagedM3u.moveTo { context.contentResolver.openOutputStream(uri, "wt") }
+            confirm(appString(if (ok) R.string.text_playlist_exported_0efbda else R.string.text_export_failed_d6c17e))
+        }
+    }
+    val collectionMenus = remember(container, playerVM, taps) {
+        CollectionMenus(container.repository, container.settingsStore, playerVM.follows, scope, taps,
+            connection = { connection },
+            likedIds = { playerVM.state.collectAsStateWithLifecycle().value.likedIds },
+            play = { kind, id, songs, total, shuffle ->
+                if (shuffle) playerVM.shuffleCollection(kind, id, songs, total) else playerVM.playCollection(kind, id, songs, null, total)
+            },
+            addToQueue = playerVM::addToQueue,
+            toggleLike = playerVM::toggleLike,
+            open = { kind, id -> leavePlayer { openDetail(kind, id) } },
+            editSmart = { id -> navController.navigate(Routes.smartEdit(id)) },
+            save = { title, text ->
+                val staged = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { stagedM3u.write(text) }.isSuccess }
+                if (staged) exportM3uLauncher.launchOrTell(context, "$title.m3u8") else confirm(appString(R.string.text_export_failed_d6c17e))
+            },
+            message = ::confirm,
+        )
+    }
     androidx.compose.runtime.CompositionLocalProvider(
         LocalShownEntry provides androidx.compose.runtime.rememberUpdatedState(backStackEntry?.id),
         com.aurora.music.ui.playlist.LocalSongSelecting provides selection.selecting,
@@ -1194,6 +1177,7 @@ fun AuroraApp() {
                 leavePlayer { navController.showSongIn(collection.first, collection.second, focus, fromExpandedPlayer = live.expanded) }
             }
         },
+        LocalCollectionMenus provides collectionMenus,
         LocalQueuePlayback provides remember(playerVM, playerState.origin, playerState.isPlaying, playerState.shuffle, playerState.smartShuffle, playerState.remote) {
             QueuePlayback(playerState.origin, playerState.isPlaying, CollectionShuffle.from(playerState.shuffle, playerState.smartShuffle),
                 smartAvailable = !playerState.remote, toggle = playerVM::togglePlay,
@@ -1518,19 +1502,12 @@ fun AuroraApp() {
                         androidx.compose.runtime.LaunchedEffect(libraryState.songs.size) {
                             playerVM.checkLikedList(libraryState.songs)
                         }
-                        val stagedM3u = remember { com.aurora.music.util.StagedExport(java.io.File(context.cacheDir, "playlist-export.m3u8")) }
-                        val exportM3uLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/x-mpegurl")) { uri ->
-                            scope.launch(kotlinx.coroutines.Dispatchers.IO) {
-                                if (uri == null) { stagedM3u.discard(); return@launch }
-                                val ok = stagedM3u.moveTo { context.contentResolver.openOutputStream(uri, "wt") }
-                                confirm(if (ok) appString(R.string.text_playlist_exported_0efbda) else appString(R.string.text_export_failed_d6c17e))
-                            }
-                        }
                         var showImport by rememberSaveable { mutableStateOf(false) }
                         if (showImport) com.aurora.music.ui.screens.library.ImportPlaylistSheet(container.playlistImporter,
                             onOpen = { id -> navController.navigate(Routes.detail("playlist", id)) },
                             onImported = { libraryVM.load() }, onDismiss = { showImport = false })
                         var librarySelection by androidx.compose.runtime.key(session?.accountKey()) { rememberSaveable { mutableStateOf<String?>(null) } }
+                        androidx.compose.runtime.LaunchedEffect(collectionMenus) { collectionMenus.deleted.collect { if (librarySelection == "${it.kind}:${it.id}") librarySelection = null } }
                         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
                         val split = rail && maxWidth >= 960.dp
                         BackHandler(enabled = split && librarySelection != null) { librarySelection = null }
@@ -1568,37 +1545,16 @@ fun AuroraApp() {
                                 playlistTargets = remember(libraryState.view, libraryState.views, libraryState.loading) { container.repository.playlistTargets(libraryVM.scope()) },
                                 playlistHome = session?.typeLabel?.localizedMediaType() ?: "",
                                 onCreateSmart = { navController.navigate(Routes.smartEdit()) },
-                                onEditSmart = { id -> navController.navigate(Routes.smartEdit(id)) },
-                                onDeleteSmart = { id -> scope.launch {
-                                    container.settingsStore.deleteSmartPlaylist(id)
-                                    if (librarySelection == "smart:$id") librarySelection = null
-                                } },
                                 onImportM3u = { showImport = true },
                                 onCreateWithAi = { navController.navigate(Routes.AI_PLAYLIST) { launchSingleTop = true } },
                                 onAiDj = openAiDj,
                                 aiDjDetail = if (aiDjState.active) com.aurora.music.ui.screens.aidj.aiDjLabel(aiDjState) else com.aurora.music.localization.appString(R.string.ai_dj_tile_detail),
-                                onExportPlaylist = { id, kind, title -> taps.load {
-                                    val text = container.repository.exportPlaylist(kind, id)
-                                    if (text == null) confirm(appString(R.string.text_nothing_to_export_7faf33)) else {
-                                        val staged = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { stagedM3u.write(text) }.isSuccess }
-                                        if (staged) exportM3uLauncher.launchOrTell(context, "$title.m3u8") else confirm(appString(R.string.text_export_failed_d6c17e))
-                                    }
-                                } },
                                 onOpenFolders = { navController.navigate(Routes.folders()) },
                                 onOpenRadio = { navController.navigate(Routes.RADIO) },
                                 onOpenYouTubeDownload = { navController.navigate(Routes.YOUTUBE_DOWNLOAD) },
                                 onOpenPodcasts = { navController.navigate(Routes.PODCASTS) },
                                 onOpenAudiobooks = { navController.navigate(Routes.AUDIOBOOKS) },
-                                onPlayCollection = { id, kind -> playCollection(kind, id) },
                                 onShuffleCollection = { id, kind -> playCollection(kind, id, shuffle = true) },
-                                onQueueCollection = { id, kind -> queueCollection(kind, id) },
-                                onToggleLikeKind = { id, kind -> playerVM.toggleLike(id, kind) },
-                                onDeletePlaylist = { id -> scope.launch {
-                                    if (playlistMutation { container.repository.deletePlaylist(id) }) {
-                                        if (librarySelection == "playlist:$id") librarySelection = null
-                                        libraryVM.load()
-                                    } else confirm(appString(R.string.playlist_delete_failed))
-                                } },
                                 canDownload = !onlyDevice,
                                 pins = remember(pins, libraryState.playlists) { pins.current(libraryState.playlists, ::playlistCountLabel) },
                                 onEditTags = { song -> navController.navigate(Routes.tagEdit(song.id)) },
@@ -1614,8 +1570,6 @@ fun AuroraApp() {
                                     com.aurora.music.ui.screens.library.FolderEdits(libraryVM::createFolder, libraryVM::renameFolder, libraryVM::deleteFolder, libraryVM::moveToFolder)
                                 },
                                 followed = playerVM.follows.followed.collectAsStateWithLifecycle().value,
-                                followedIds = playerVM.follows.ids.collectAsStateWithLifecycle().value,
-                                onToggleFollow = playerVM.follows::toggle,
                             )
                             }
                             val selected = librarySelection?.split(":", limit = 2)
@@ -2171,6 +2125,7 @@ fun AuroraApp() {
             onPlayAll = { songs, index -> playerVM.playAll(songs, index) },
         )
     }
+    CollectionMenuHost(collectionMenus)
     }
 
     // the queue sheet stays composed, so its handler re-registers on open to beat the nav host's

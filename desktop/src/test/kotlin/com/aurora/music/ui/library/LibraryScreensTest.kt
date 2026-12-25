@@ -71,9 +71,9 @@ class LibraryScreensTest {
         contentPadding = padding, state = state, username = "Mara", likedIds = setOf("s1", "s3", "a1"), currentSongId = "s2", isPlaying = true,
         onFilter = onFilter, onSort = {}, onToggleLayout = {}, onOpenDrawer = {}, onPlayAll = onPlay, onAddToQueue = {}, onPlayNext = {},
         onToggleLike = {}, onOpenDetail = onOpenDetail, downloadedIds = setOf("s4"), onDownload = {}, onRemoveDownload = {}, onOpenSearch = {},
-        onCreatePlaylist = { _, _, _ -> true }, onCreateSmart = {}, onEditSmart = {}, onDeleteSmart = {}, onImportM3u = {}, onExportPlaylist = { _, _, _ -> },
-        onOpenFolders = {}, onPlayCollection = { _, _ -> }, onShuffleCollection = { _, _ -> }, onQueueCollection = { _, _ -> },
-        onToggleLikeKind = { _, _ -> }, onDeletePlaylist = {}, pins = Samples.pins, selectedItem = selected,
+        onCreatePlaylist = { _, _, _ -> true }, onCreateSmart = {}, onImportM3u = {},
+        onOpenFolders = {}, onPlayCollection = { _, _ -> }, onShuffleCollection = { _, _ -> },
+        pins = Samples.pins, selectedItem = selected,
     )
 
     private fun shot(name: String, width: Int = 1180, height: Int = 860, dark: Boolean = true, content: @Composable () -> Unit) =
@@ -257,7 +257,6 @@ class LibraryScreensTest {
                         currentSongId = "s2", isPlaying = true, onBack = {}, onPlayAll = { _, _ -> }, onShufflePlay = {}, onAddToQueue = {},
                         onPlayNext = {}, onToggleLike = {}, onOpenDetail = { _, _ -> }, itemKind = "album", isItemLiked = true, onToggleItemLike = {},
                         downloadedIds = emptySet(), onDownload = {}, onRemoveDownload = {}, onDownloadAll = {}, onRemoveDownloads = {},
-                        onEditPlaylist = { _, _ -> true }, onDeletePlaylist = {},
                     )
                 }
             }

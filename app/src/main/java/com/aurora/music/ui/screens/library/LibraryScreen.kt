@@ -2,7 +2,6 @@ package com.aurora.music.ui.screens.library
 
 import androidx.compose.foundation.combinedClickable
 import com.aurora.music.data.playsOf
-import com.aurora.music.ui.playlist.DeletePlaylistDialog
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.ui.theme.paperFrame
 import com.aurora.music.localization.localizedMediaType
@@ -55,19 +54,14 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.CreateNewFolder
-import androidx.compose.material.icons.automirrored.filled.DriveFileMove
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.IosShare
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material.icons.filled.PersonRemove
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.CloudDownload
@@ -119,7 +113,12 @@ import com.aurora.music.model.LibrarySort
 import com.aurora.music.model.Playlist
 import com.aurora.music.model.Song
 import com.aurora.music.ui.artwork.LikedSongsArtwork
+import com.aurora.music.data.Pin
+import com.aurora.music.ui.collection.CollectionItem
+import com.aurora.music.ui.collection.CollectionMenu
+import com.aurora.music.ui.collection.asCollection
 import com.aurora.music.ui.components.Artwork
+import com.aurora.music.ui.components.collectionClickable
 import com.aurora.music.ui.components.SongRow
 import com.aurora.music.ui.offline.DownloadedLibraryTab
 import com.aurora.music.ui.offline.offlineDetail
@@ -146,7 +145,6 @@ import com.aurora.music.ui.components.EmptyState
 import com.aurora.music.ui.components.SectionHeader
 import com.aurora.music.ui.theme.Motion
 import com.aurora.music.ui.theme.PressScaleIndication
-import com.aurora.music.ui.theme.pressClickable
 import com.aurora.music.ui.theme.screenEnter
 import com.aurora.music.ui.components.glass.GlassAction
 import com.aurora.music.ui.components.glass.GlassIconButton
@@ -186,21 +184,14 @@ internal fun rowKey(kind: String, id: String, index: Int): String = if (id.isBla
 internal class LibActions(
     val onOpenAllLiked: (() -> Unit)?,
     val likedPicker: @Composable () -> Unit,
-    val isLiked: (String) -> Boolean,
-    val onPlay: (LibRow) -> Unit,
     val onShuffle: (LibRow) -> Unit,
-    val onQueue: (LibRow) -> Unit,
-    val onToggleLike: (LibRow) -> Unit,
-    val onDelete: (LibRow) -> Unit,
-    val onEditSmart: (LibRow) -> Unit,
-    val onDeleteSmart: (LibRow) -> Unit,
-    val onExport: (LibRow) -> Unit,
+    val onOpenDetail: (String, String) -> Unit,
     val prompt: (FolderPrompt) -> Unit = {},
-    // the folder a playlist sits in ("" at the top), null where it can't be filed
-    val folderOf: (String) -> String? = { null },
-    val isFollowed: (String) -> Boolean = { false },
-    val onToggleFollow: (LibRow) -> Unit = {},
 )
+
+// listed here, so it can be deleted from here too
+internal fun LibRow.asCollection() = CollectionItem(kind, id, title, subtitle, art, inLibrary = true)
+internal fun Pin.asCollection() = CollectionItem(kind, id, title, subtitle, coverUrl)
 
 @Composable
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -230,23 +221,16 @@ fun LibraryScreen(
     playlistTargets: List<com.aurora.music.data.PlaylistTarget> = emptyList(),
     playlistHome: String = "",
     onCreateSmart: () -> Unit,
-    onEditSmart: (String) -> Unit,
-    onDeleteSmart: (String) -> Unit,
     onImportM3u: () -> Unit,
     onCreateWithAi: (() -> Unit)? = null,
     onAiDj: (() -> Unit)? = null,
     aiDjDetail: String = "",
-    onExportPlaylist: (String, String, String) -> Unit,
     onOpenFolders: () -> Unit,
     onOpenRadio: () -> Unit = {},
     onOpenPodcasts: () -> Unit = {},
     onOpenAudiobooks: () -> Unit = {},
     onOpenYouTubeDownload: () -> Unit = {},
-    onPlayCollection: (String, String) -> Unit,
     onShuffleCollection: (String, String) -> Unit,
-    onQueueCollection: (String, String) -> Unit,
-    onToggleLikeKind: (String, String) -> Unit,
-    onDeletePlaylist: (String) -> Unit,
     canDownload: Boolean = true,
     pins: List<com.aurora.music.data.Pin> = emptyList(),
     onEditTags: ((Song) -> Unit)? = null,
@@ -266,8 +250,6 @@ fun LibraryScreen(
     onSignIn: () -> Unit = {},
     // every source's followed artists, one row each
     followed: List<com.aurora.music.model.Artist> = emptyList(),
-    followedIds: Set<String> = emptySet(),
-    onToggleFollow: (com.aurora.music.model.Artist) -> Unit = {},
 ) {
     androidx.compose.runtime.CompositionLocalProvider(LocalLibrarySelection provides selectedItem) {
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -304,7 +286,6 @@ fun LibraryScreen(
     // a folder deleted or moved away meanwhile drops back to the top
     val folder = openFolder?.let { tree?.find(it) }
     var prompt by remember { mutableStateOf<FolderPrompt?>(null) }
-    var deleting by remember { mutableStateOf<LibRow?>(null) }
     // registered before the folder handler, so back leaves an open folder first
     androidx.activity.compose.BackHandler(enabled = console && filter != LibraryFilter.ALL && selectedItem == null) { onFilter(LibraryFilter.ALL) }
     androidx.activity.compose.BackHandler(enabled = folder != null && filter == LibraryFilter.PLAYLISTS) {
@@ -313,30 +294,16 @@ fun LibraryScreen(
     var followingOnly by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val places = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val openFollowed = { followingOnly = true; onFilter(LibraryFilter.ARTISTS) }
-    val actions = remember(likedIds, onPlayCollection, onShuffleCollection, onQueueCollection, onToggleLikeKind,
-        onDeletePlaylist, onEditSmart, onDeleteSmart, onExportPlaylist, multiLibrary, tree, followedIds, onToggleFollow) {
+    val actions = remember(onShuffleCollection, onOpenDetail, multiLibrary) {
         LibActions(
             onOpenAllLiked = openAllLiked,
             likedPicker = likedPicker,
-            isLiked = { id -> likedIds.contains(id) },
-            onPlay = { r -> onPlayCollection(r.id, r.kind) },
             onShuffle = { r -> onShuffleCollection(r.id, r.kind) },
-            onQueue = { r -> onQueueCollection(r.id, r.kind) },
-            onToggleLike = { r -> onToggleLikeKind(r.id, r.kind) },
-            onDelete = { deleting = it },
-            onEditSmart = { r -> onEditSmart(r.id) },
-            onDeleteSmart = { deleting = it },
-            onExport = { r -> onExportPlaylist(r.id, r.kind, r.title) },
+            onOpenDetail = onOpenDetail,
             prompt = { prompt = it },
-            folderOf = { id -> tree?.folderOf(id)?.id },
-            isFollowed = { id -> id in followedIds },
-            onToggleFollow = { r -> onToggleFollow(com.aurora.music.model.Artist(r.id, r.title, r.art, 0)) },
         )
     }
     if (folderEdits != null) prompt?.let { FolderPromptDialog(it, tree, folderEdits) { prompt = null } }
-    deleting?.let { row ->
-        DeletePlaylistDialog(row.title, onDismiss = { deleting = null }) { if (row.kind == "smart") onDeleteSmart(row.id) else onDeletePlaylist(row.id) }
-    }
 
     Column(Modifier.fillMaxWidth().padding(top = topInset)) {
         // the stats run under the icons on their own line, so they fit without wrapping mid-phrase
@@ -681,7 +648,7 @@ private fun AllOverview(
                         ShelfCard(
                             title = p.title, subtitle = p.kind.localizedMediaType(), art = p.coverUrl,
                             accent = accentFor(p.id), circle = p.kind == "artist", badge = "",
-                            width = 112.dp, selectionKey = "${p.kind}:${p.id}", likedSongs = p.kind == "liked",
+                            width = 112.dp, selectionKey = "${p.kind}:${p.id}", likedSongs = p.kind == "liked", item = p.asCollection(), onOpen = onOpenDetail,
                         ) { onOpenDetail(p.kind, p.id) }
                     }
                 }
@@ -694,13 +661,15 @@ private fun AllOverview(
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(state.smartPlaylists.size) { i ->
                         val sp = state.smartPlaylists[i]
-                        ShelfCard(sp.name ?: appString(R.string.text_smart_playlist_f77ad7), appString(R.string.text_smart_playlist_f77ad7), "", accentFor(sp.id ?: "smart"), badge = appString(R.string.text_auto_50c3f1)) {
+                        ShelfCard(sp.name ?: appString(R.string.text_smart_playlist_f77ad7), appString(R.string.text_smart_playlist_f77ad7), "", accentFor(sp.id ?: "smart"), badge = appString(R.string.text_auto_50c3f1),
+                            item = CollectionItem("smart", sp.id ?: "", sp.name ?: appString(R.string.text_smart_playlist_f77ad7), inLibrary = true), onOpen = onOpenDetail) {
                             onOpenDetail("smart", sp.id ?: "")
                         }
                     }
                     items(state.playlists.size) { i ->
                         val p = state.playlists[i]
-                        ShelfCard(p.title, if (p.songCount >= 0) appPlural(R.plurals.track_count, (p.songCount)) else appString(R.string.text_playlist_cd95b4), p.coverUrl, p.accent, selectionKey = "playlist:${p.id}") { onOpenDetail("playlist", p.id) }
+                        ShelfCard(p.title, if (p.songCount >= 0) appPlural(R.plurals.track_count, (p.songCount)) else appString(R.string.text_playlist_cd95b4), p.coverUrl, p.accent, selectionKey = "playlist:${p.id}",
+                            item = p.asCollection().copy(inLibrary = true), onOpen = onOpenDetail) { onOpenDetail("playlist", p.id) }
                     }
                 }
             }
@@ -712,7 +681,8 @@ private fun AllOverview(
                     items(state.albums.size) { i ->
                         val a = state.albums[i]
                         val label = a.typeLabel.localizedMediaType()
-                        ShelfCard(a.title, a.artist, a.artworkUrl, accentFor(a.id), badge = if (label == appString(R.string.text_album_dfb4c9)) "" else label, selectionKey = "album:${a.id}") {
+                        ShelfCard(a.title, a.artist, a.artworkUrl, accentFor(a.id), badge = if (label == appString(R.string.text_album_dfb4c9)) "" else label, selectionKey = "album:${a.id}",
+                            item = a.asCollection(), onOpen = onOpenDetail) {
                             onOpenDetail("album", a.id)
                         }
                     }
@@ -865,10 +835,13 @@ internal fun ShelfCard(
     selectionKey: String = "",
     titleLines: Int = 1,
     likedSongs: Boolean = false,
+    // set where holding the card opens its menu; onOpen is where its options go
+    item: CollectionItem? = null,
+    onOpen: ((String, String) -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     Column(
-        Modifier.width(width).paperClip(RoundedCornerShape(14.dp)).background(selectionTint(selectionKey)).pressClickable(onClick = onClick).padding(4.dp),
+        Modifier.width(width).paperClip(RoundedCornerShape(14.dp)).background(selectionTint(selectionKey)).collectionClickable(item, onOpen = onOpen, onClick = onClick).padding(4.dp),
         horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
     ) {
         Box {
@@ -1204,6 +1177,7 @@ internal fun buildRows(state: LibraryUiState, filter: LibraryFilter, sort: Libra
 
 @Composable
 private fun LibListItem(row: LibRow, actions: LibActions, onClick: () -> Unit) {
+    var menuOpen by remember { mutableStateOf(false) }
     Row(
         Modifier
             .fillMaxWidth()
@@ -1211,7 +1185,7 @@ private fun LibListItem(row: LibRow, actions: LibActions, onClick: () -> Unit) {
             .then(if (isGlassTheme()) Modifier.glassCard(MaterialTheme.shapes.small)
                 else Modifier.paperClip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.45f)))
             .background(selectionTint("${row.kind}:${row.id}"))
-            .likedLongPress(row, actions, onClick)
+            .rowClickable(row, actions, openMenu = { menuOpen = true }, onClick = onClick)
             .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1239,14 +1213,13 @@ private fun LibListItem(row: LibRow, actions: LibActions, onClick: () -> Unit) {
             Text(row.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (row.menu) {
-            var menuOpen by remember { mutableStateOf(false) }
             Box {
                 Icon(
                     Icons.Filled.MoreVert, appString(R.string.text_more_4bab2d),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(40.dp).paperClip(CircleShape).clickable { menuOpen = true }.padding(9.dp),
                 )
-                CollectionMenu(row, actions, expanded = menuOpen, onDismiss = { menuOpen = false })
+                RowMenu(row, actions, menuOpen) { menuOpen = false }
             }
         }
     }
@@ -1254,8 +1227,9 @@ private fun LibListItem(row: LibRow, actions: LibActions, onClick: () -> Unit) {
 
 @Composable
 internal fun LibGridItem(row: LibRow, actions: LibActions, onClick: () -> Unit) {
+    var menuOpen by remember { mutableStateOf(false) }
     Column(Modifier.then(if (isGlassTheme()) Modifier.glassCard(MaterialTheme.shapes.small) else Modifier.paperClip(RoundedCornerShape(14.dp)))
-        .background(selectionTint("${row.kind}:${row.id}")).likedLongPress(row, actions, onClick, PressScaleIndication).padding(6.dp)) {
+        .background(selectionTint("${row.kind}:${row.id}")).rowClickable(row, actions, PressScaleIndication, { menuOpen = true }, onClick).padding(6.dp)) {
         if (row.kind == "liked") actions.likedPicker()
         Box {
             if (row.kind == "liked") LikedSongsArtwork(Modifier.fillMaxWidth().aspectRatio(1f), corner = 12.dp)
@@ -1280,89 +1254,34 @@ internal fun LibGridItem(row: LibRow, actions: LibActions, onClick: () -> Unit) 
                 Text(row.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (row.menu) {
-                var menuOpen by remember { mutableStateOf(false) }
                 Box {
                     Icon(
                         Icons.Filled.MoreVert, appString(R.string.text_more_4bab2d),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(28.dp).paperClip(CircleShape).clickable { menuOpen = true }.padding(4.dp),
                     )
-                    CollectionMenu(row, actions, expanded = menuOpen, onDismiss = { menuOpen = false })
+                    RowMenu(row, actions, menuOpen) { menuOpen = false }
                 }
             }
         }
     }
 }
 
+// holding a row opens its menu; liked songs shared by several sources ask which one instead
 @Composable
-private fun Modifier.likedLongPress(row: LibRow, actions: LibActions, onClick: () -> Unit,
-    indication: androidx.compose.foundation.Indication = androidx.compose.foundation.LocalIndication.current): Modifier {
-    val longPress = actions.onOpenAllLiked?.takeIf { row.kind == "liked" }
-    return combinedClickable(interactionSource = null, indication = indication, onClick = onClick, onLongClick = longPress,
-        onLongClickLabel = if (longPress != null) appString(R.string.liked_sources_choose) else null)
+internal fun Modifier.rowClickable(row: LibRow, actions: LibActions, indication: androidx.compose.foundation.Indication = androidx.compose.foundation.LocalIndication.current,
+    openMenu: () -> Unit, onClick: () -> Unit): Modifier {
+    val hold = if (row.kind == "folder") openMenu else actions.onOpenAllLiked?.takeIf { row.kind == "liked" }
+        ?: return collectionClickable(row.asCollection(), indication = indication, onOpen = actions.onOpenDetail, onClick = onClick)
+    return combinedClickable(interactionSource = null, indication = indication, onClick = onClick, onLongClick = hold,
+        onLongClickLabel = appString(if (row.kind == "folder") R.string.text_more_4bab2d else R.string.liked_sources_choose))
 }
 
+// everything with a page has the menu that page has
 @Composable
-internal fun CollectionMenu(row: LibRow, actions: LibActions, expanded: Boolean, onDismiss: () -> Unit) {
-    if (row.kind == "folder") return FolderMenu(row.id, row.title, actions, expanded, onDismiss)
-    // liked row is virtual no like/delete just playback
-    val isVirtual = row.kind == "liked"
-    val isSmart = row.kind == "smart"
-    val isPlaylist = row.kind == "playlist"
-    val liked = actions.isLiked(row.id)
-    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
-        DropdownMenuItem(text = { Text(appString(R.string.text_play_5d12bd)) }, onClick = { onDismiss(); actions.onPlay(row) }, leadingIcon = { Icon(Icons.Filled.PlayArrow, null) })
-        DropdownMenuItem(text = { Text(appString(R.string.text_shuffle_5b772b)) }, onClick = { onDismiss(); actions.onShuffle(row) }, leadingIcon = { Icon(Icons.Filled.Shuffle, null) })
-        DropdownMenuItem(text = { Text(appString(R.string.text_add_to_queue_69b498)) }, onClick = { onDismiss(); actions.onQueue(row) }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.QueueMusic, null) })
-        if (isPlaylist || isSmart || isVirtual) {
-            DropdownMenuItem(
-                text = { Text(appString(R.string.text_export_as_m3u_5189ed)) },
-                onClick = { onDismiss(); actions.onExport(row) },
-                leadingIcon = { Icon(Icons.Filled.IosShare, null) },
-            )
-        }
-        if (isSmart) {
-            DropdownMenuItem(
-                text = { Text(appString(R.string.text_edit_rules_83bf03)) },
-                onClick = { onDismiss(); actions.onEditSmart(row) },
-                leadingIcon = { Icon(Icons.Filled.Edit, null) },
-            )
-            DropdownMenuItem(
-                text = { Text(appString(R.string.text_delete_f6fdbe)) },
-                onClick = { onDismiss(); actions.onDeleteSmart(row) },
-                leadingIcon = { Icon(Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.error) },
-            )
-        }
-        if (row.kind == "artist") {
-            val followed = actions.isFollowed(row.id)
-            DropdownMenuItem(
-                text = { Text(appString(if (followed) R.string.unfollow else R.string.follow)) },
-                onClick = { onDismiss(); actions.onToggleFollow(row) },
-                leadingIcon = { Icon(if (followed) Icons.Filled.PersonRemove else Icons.Filled.PersonAdd, null) },
-            )
-        } else if (!isVirtual && !isSmart) {
-            if (com.aurora.music.ui.components.LocalCanLike.current(row.id)) DropdownMenuItem(
-                text = { Text(if (liked) appString(R.string.text_unlike_e4fc40) else appString(R.string.text_like_c7e02c)) },
-                onClick = { onDismiss(); actions.onToggleLike(row) },
-                leadingIcon = { Icon(if (liked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, null) },
-            )
-            if (isPlaylist) actions.folderOf(row.id)?.let { from ->
-                DropdownMenuItem(
-                    text = { Text(appString(R.string.playlist_folder_move)) },
-                    onClick = { onDismiss(); actions.prompt(FolderPrompt.Move(row.id, from)) },
-                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.DriveFileMove, null) },
-                )
-            }
-            if (isPlaylist) {
-                DropdownMenuItem(
-                    text = { Text(appString(R.string.text_delete_playlist_b55b18)) },
-                    onClick = { onDismiss(); actions.onDelete(row) },
-                    leadingIcon = { Icon(Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.error) },
-                )
-            }
-        }
-    }
-}
+internal fun RowMenu(row: LibRow, actions: LibActions, expanded: Boolean, onDismiss: () -> Unit) =
+    if (row.kind == "folder") FolderMenu(row.id, row.title, actions, expanded, onDismiss)
+    else CollectionMenu(row.asCollection(), expanded, onOpen = actions.onOpenDetail, onDismiss = onDismiss)
 
 @Composable
 private fun IconTile(icon: ImageVector, modifier: Modifier, big: Boolean = false) {

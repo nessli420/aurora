@@ -9,7 +9,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.aurora.music.MainActivity
 import com.aurora.music.R
 import com.aurora.music.data.DetailData
-import com.aurora.music.data.TrackSortOrder
+import com.aurora.music.localization.appPlural
 import com.aurora.music.localization.appString
 import com.aurora.music.model.DetailInfo
 import com.aurora.music.model.Song
@@ -36,13 +36,14 @@ class DetailMenuDeviceTest {
         assertEquals(emptyList<String>(), calls.toList())
         click(delete)
         click(appString(R.string.text_delete_f6fdbe))
-        awaitCalls("delete")
+        // no source has this playlist, so the deletion fails, which says that it was asked for
+        awaitCalls(appString(R.string.playlist_delete_failed))
     }
 
-    @Test fun addAllToQueueAsksForTheWholePlaylistOnce() = withPlaylist {
+    @Test fun addAllToQueueTakesTheWholePlaylistAtOnce() = withPlaylist {
         click(menu)
         click(appString(R.string.text_add_all_to_queue_6cb104))
-        awaitCalls("queue ${TrackSortOrder()}")
+        awaitCalls("queue 12", appString(R.string.text_added_to_queue_88e96c, appPlural(R.plurals.track_count, 12)))
     }
 
     private fun withPlaylist(test: () -> Unit) {
@@ -52,20 +53,18 @@ class DetailMenuDeviceTest {
         ) as MainActivity
         try {
             instrumentation.runOnMainSync {
-                activity.setContent {
+                activity.setContent { WithMenus(calls) {
                     DetailScreen(
                         contentPadding = PaddingValues(),
-                        state = DetailUiState(loading = false, data = DetailData(DetailInfo("Road trip", "", "", 0xFF28D572, false, 300, "Playlist"), songs)),
+                        state = DetailUiState(loading = false, data = DetailData(DetailInfo("Road trip", "", "", 0xFF28D572, false, songs.size, "Playlist"), songs)),
                         likedIds = emptySet(), currentSongId = "", isPlaying = false, onBack = {},
                         onPlayAll = { _, _ -> }, onShufflePlay = {},
-                        onAddToQueue = { calls += "song" }, onAddAllToQueue = { calls += "queue $it" },
+                        onAddToQueue = { calls += "song" },
                         onPlayNext = {}, onToggleLike = {}, onOpenDetail = { _, _ -> },
                         itemKind = "playlist", isItemLiked = false, onToggleItemLike = {},
                         downloadedIds = emptySet(), onDownload = {}, onRemoveDownload = {}, onDownloadAll = {}, onRemoveDownloads = {},
-                        autoDownload = null, onAutoDownloadChange = {},
-                        onEditPlaylist = { _, _ -> true }, onDeletePlaylist = { calls += "delete" },
                     )
-                }
+                } }
             }
             test()
         } finally {
@@ -75,7 +74,7 @@ class DetailMenuDeviceTest {
 
     private fun awaitCalls(vararg expected: String) {
         val end = SystemClock.uptimeMillis() + 5_000
-        while (calls.isEmpty() && SystemClock.uptimeMillis() < end) SystemClock.sleep(30)
+        while (calls.size < expected.size && SystemClock.uptimeMillis() < end) SystemClock.sleep(30)
         instrumentation.waitForIdleSync()
         assertEquals(expected.toList(), calls.toList())
     }

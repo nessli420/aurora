@@ -41,6 +41,7 @@ import com.aurora.music.data.HomeFeedSection
 import com.aurora.music.model.Song
 import com.aurora.music.model.accent
 import com.aurora.music.ui.layout.cardHeight
+import com.aurora.music.ui.collection.asCollection
 import com.aurora.music.ui.theme.pressClickable
 
 val LocalStartRadio = androidx.compose.runtime.staticCompositionLocalOf<((Song) -> Unit)?> { null }
@@ -73,8 +74,8 @@ fun FeedSection(
         } else LazyRow(contentPadding = PaddingValues(horizontal = (gutter - 8.dp).coerceAtLeast(0.dp))) {
             items(section.items.size, key = { section.items[it].key }) { index ->
                 when (val entry = section.items[index]) {
-                    is HomeFeedItem.Record -> AlbumCard(entry.album, { onOpenDetail("album", entry.album.id) })
-                    is HomeFeedItem.Collection -> PlaylistCard(entry.playlist, { onOpenDetail("playlist", entry.playlist.id) })
+                    is HomeFeedItem.Record -> AlbumCard(entry.album, { onOpenDetail("album", entry.album.id) }, menuFor = entry.album.asCollection())
+                    is HomeFeedItem.Collection -> PlaylistCard(entry.playlist, { onOpenDetail("playlist", entry.playlist.id) }, menuFor = entry.playlist.asCollection())
                     is HomeFeedItem.Performer -> ArtistCircle(entry.artist, { onOpenDetail("artist", entry.artist.id) })
                     is HomeFeedItem.Track -> FeedTrackCard(entry.song) {
                         onPlayAll(tracks, tracks.indexOfFirst { it.id == entry.song.id }.coerceAtLeast(0))

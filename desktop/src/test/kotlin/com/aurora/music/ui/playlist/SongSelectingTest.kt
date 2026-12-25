@@ -351,7 +351,7 @@ class SongSelectingTest {
                 DetailScreen(contentPadding = PaddingValues(bottom = 24.dp), state = DetailUiState(loading = false, data = data), likedIds = emptySet(), currentSongId = "",
                     isPlaying = false, onBack = {}, onPlayAll = { _, _ -> }, onShufflePlay = {}, onAddToQueue = {}, onPlayNext = {}, onToggleLike = {},
                     onOpenDetail = { _, _ -> }, itemKind = "playlist", isItemLiked = false, onToggleItemLike = {}, downloadedIds = emptySet(), onDownload = {}, onRemoveDownload = {},
-                    onDownloadAll = {}, onRemoveDownloads = {}, onEditPlaylist = { _, _ -> true }, onDeletePlaylist = {}, isPinned = false,
+                    onDownloadAll = {}, onRemoveDownloads = {},
                     collectionKey = "playlist:p", suggestions = ui)
             }.use { scene ->
                 scene.settle(1200).close()

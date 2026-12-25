@@ -190,7 +190,7 @@ internal fun LibrarySpotlightAll(
                         ShelfCard(
                             title = p.title, subtitle = p.kind.localizedMediaType(), art = p.coverUrl,
                             accent = accentFor(p.id), circle = p.kind == "artist", badge = "",
-                            width = 112.dp, selectionKey = "${p.kind}:${p.id}", likedSongs = p.kind == "liked",
+                            width = 112.dp, selectionKey = "${p.kind}:${p.id}", likedSongs = p.kind == "liked", item = p.asCollection(), onOpen = onOpenDetail,
                         ) { onOpenDetail(p.kind, p.id) }
                     }
                 }

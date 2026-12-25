@@ -62,7 +62,7 @@ class DetailSearchTest {
                         if (open) pages.SaveableStateProvider("detail") { DetailScreen(contentPadding = PaddingValues(), state = state, likedIds = emptySet(), currentSongId = "", isPlaying = false, onBack = {}, onPlayAll = { _, _ -> },
                             onShufflePlay = {}, onAddToQueue = {}, onPlayNext = {}, onToggleLike = {}, onOpenDetail = { _, _ -> }, itemKind = "playlist", isItemLiked = false,
                             onToggleItemLike = {}, downloadedIds = emptySet(), onDownload = {}, onRemoveDownload = {}, onDownloadAll = {}, onRemoveDownloads = {},
-                            onEditPlaylist = { _, _ -> true }, onDeletePlaylist = {}, onAllTracks = { asked++; songs + song("Later", "Nirvana", "Bleach") }, collectionKey = "playlist:$id") }
+                            onAllTracks = { asked++; songs + song("Later", "Nirvana", "Bleach") }, collectionKey = "playlist:$id") }
                     }
                 }
             }

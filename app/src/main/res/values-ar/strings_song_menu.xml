@@ -16,4 +16,6 @@
     <string name="match_search_source">"\u2067ابحث عن الأغنية الصحيحة\u2069"</string>
     <string name="match_failed_source">"\u2067تعذّر البحث. تحقق من اتصالك وحاول مرة أخرى.\u2069"</string>
     <string name="match_none_source">"\u2067لم يتم العثور على أغانٍ.\u2069"</string>
+    <string name="collection_no_link">"\u2067لا يوجد رابط عام\u2069"</string>
+    <string name="collection_no_artist">"\u2067لم يتم العثور على صفحة فنان لهذا الألبوم\u2069"</string>
 </resources>

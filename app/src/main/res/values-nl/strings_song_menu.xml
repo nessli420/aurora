@@ -16,4 +16,6 @@
     <string name="match_search_source">"Zoek het juiste nummer"</string>
     <string name="match_failed_source">"Zoeken lukt niet. Controleer je verbinding en probeer het opnieuw."</string>
     <string name="match_none_source">"Geen nummers gevonden."</string>
+    <string name="collection_no_link">"Geen openbare link"</string>
+    <string name="collection_no_artist">"Geen artiestpagina gevonden voor dit album"</string>
 </resources>

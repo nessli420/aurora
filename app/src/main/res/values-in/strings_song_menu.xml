@@ -16,4 +16,6 @@
     <string name="match_search_source">"Cari lagu yang benar"</string>
     <string name="match_failed_source">"Tidak dapat mencari. Periksa koneksi Anda dan coba lagi."</string>
     <string name="match_none_source">"Tidak ada lagu yang ditemukan."</string>
+    <string name="collection_no_link">"Tidak ada tautan publik"</string>
+    <string name="collection_no_artist">"Halaman artis untuk album ini tidak ditemukan"</string>
 </resources>

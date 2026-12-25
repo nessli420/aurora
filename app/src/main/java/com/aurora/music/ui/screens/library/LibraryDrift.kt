@@ -68,6 +68,7 @@ import com.aurora.music.model.LibrarySort
 import com.aurora.music.model.label
 import com.aurora.music.ui.artwork.LikedSongsArtwork
 import com.aurora.music.ui.components.Artwork
+import com.aurora.music.ui.components.collectionClickable
 import com.aurora.music.ui.layout.LocalWindowLayout
 import com.aurora.music.ui.screens.home.ConsoleLabel
 import com.aurora.music.ui.screens.home.DriftForm
@@ -205,7 +206,8 @@ internal fun LibraryDriftAll(
                             items(pins.size) { i ->
                                 val pin = pins[i]
                                 DriftTile(pin.title, pin.subtitle, pin.coverUrl, accentFor(pin.id),
-                                    when (pin.kind) { "liked" -> DriftForm.LIKED; "artist" -> DriftForm.CIRCLE; "album" -> DriftForm.COVER; else -> DriftForm.STACK }, clock) { onOpenDetail(pin.kind, pin.id) }
+                                    when (pin.kind) { "liked" -> DriftForm.LIKED; "artist" -> DriftForm.CIRCLE; "album" -> DriftForm.COVER; else -> DriftForm.STACK }, clock,
+                                    item = pin.asCollection(), onOpen = onOpenDetail) { onOpenDetail(pin.kind, pin.id) }
                             }
                         }
                     }
@@ -295,27 +297,14 @@ private fun CollectionDisc(tile: QuickTile) {
     }
 }
 
-// a long press opens the menu classic keeps behind a row's more button
-@Composable
-private fun MenuOnHold(row: LibRow, actions: LibActions, modifier: Modifier = Modifier, content: @Composable (hold: () -> Unit) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    val haptics = LocalHapticFeedback.current
-    Box(modifier) {
-        content {
-            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-            open = true
-        }
-        CollectionMenu(row, actions, open) { open = false }
-    }
-}
-
 @Composable
 private fun Crate(row: LibRow, actions: LibActions, clock: Animatable<Float, AnimationVector1D>, modifier: Modifier, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    MenuOnHold(row, actions, modifier) { hold ->
+    var menuOpen by remember { mutableStateOf(false) }
+    Box(modifier) {
         Row(
             Modifier.fillMaxWidth().paperClip(RoundedCornerShape(14.dp))
-                .combinedClickable(interactionSource = null, indication = PressScaleIndication, onLongClick = hold, onClick = onClick).padding(horizontal = 8.dp, vertical = 6.dp),
+                .rowClickable(row, actions, PressScaleIndication, { menuOpen = true }, onClick).padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             FanStack(row.art, row.accent, 84.dp, clock, mark = row.icon)
@@ -326,6 +315,7 @@ private fun Crate(row: LibRow, actions: LibActions, clock: Animatable<Float, Ani
             }
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = colors.onSurfaceVariant, modifier = Modifier.size(20.dp))
         }
+        RowMenu(row, actions, menuOpen) { menuOpen = false }
     }
 }
 
@@ -354,18 +344,16 @@ private fun AlbumWall(albums: List<Album>, columns: Int, actions: LibActions, mo
 private fun WallCover(album: Album, big: Boolean, albumLabel: String, actions: LibActions, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val row = remember(album, albumLabel) { albumRow(album, albumLabel) }
-    MenuOnHold(row, actions) { hold ->
-        Box(
-            Modifier.fillMaxSize().paperClip(MaterialTheme.shapes.medium)
-                .then(if (isPaperTheme()) Modifier.border(1.dp, PaperTokens.ink) else Modifier)
-                .semantics { contentDescription = "${album.title}, ${album.artist}" }
-                .combinedClickable(interactionSource = null, indication = PressScaleIndication, onLongClick = hold, onClick = onClick),
-        ) {
-            Artwork(album.artworkUrl, row.accent, Modifier.matchParentSize(), corner = 0.dp)
-            if (big) Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(colors.background.copy(alpha = 0.8f)).padding(horizontal = 14.dp, vertical = 10.dp).clearAndSetSemantics {}) {
-                Text(album.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(album.artist, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+    Box(
+        Modifier.fillMaxSize().paperClip(MaterialTheme.shapes.medium)
+            .then(if (isPaperTheme()) Modifier.border(1.dp, PaperTokens.ink) else Modifier)
+            .semantics { contentDescription = "${album.title}, ${album.artist}" }
+            .collectionClickable(row.asCollection(), onOpen = actions.onOpenDetail, onClick = onClick),
+    ) {
+        Artwork(album.artworkUrl, row.accent, Modifier.matchParentSize(), corner = 0.dp)
+        if (big) Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(colors.background.copy(alpha = 0.8f)).padding(horizontal = 14.dp, vertical = 10.dp).clearAndSetSemantics {}) {
+            Text(album.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(album.artist, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
