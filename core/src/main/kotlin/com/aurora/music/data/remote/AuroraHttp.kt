@@ -18,6 +18,8 @@ object AuroraHttp {
         OkHttpClient.Builder()
             .connectionPool(ConnectionPool(16, 5, TimeUnit.MINUTES))
             .dispatcher(Dispatcher().apply { maxRequestsPerHost = 12 })
+            // only listens, and only while somebody records a diagnostic
+            .eventListenerFactory(com.aurora.music.diagnostics.DiagnosticHttp.factory)
             .also { prepare(it) }
             .build()
     }

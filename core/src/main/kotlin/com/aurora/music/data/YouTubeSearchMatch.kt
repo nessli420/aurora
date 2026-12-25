@@ -44,7 +44,7 @@ object YouTubeSearchMatch {
                 tried += candidate.videoId
                 val stream = try { open(candidate.videoId) } catch (e: InterruptedException) { throw e } catch (_: Exception) { null }
                 if (stream != null) return Match(candidate, stream)
-                log("${source.filter} result ${candidate.videoId} did not open")
+                log("${source.filter} result ${com.aurora.music.util.AppLog.name(candidate.videoId)} did not open")
             }
         }
         return null

@@ -4,6 +4,7 @@ import androidx.compose.ui.awt.ComposeWindow
 import com.aurora.music.desktop.audio.decode.FfmpegRuntime
 import com.aurora.music.desktop.natives.SystemNative
 import com.aurora.music.util.AppLog
+import com.aurora.music.util.FileLog
 import kotlin.concurrent.thread
 
 object DesktopRuntime {
@@ -13,7 +14,10 @@ object DesktopRuntime {
     fun init(paths: DesktopPaths = DesktopPaths.default()): InstanceLock? {
         val instance = InstanceLock.acquire(paths.local) ?: return null
         AppLog.sink = FileLog(paths.logs)::write
-        Thread.setDefaultUncaughtExceptionHandler { thread, error -> AppLog.e(TAG, "Uncaught exception on ${thread.name}", error) }
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            AppLog.e(TAG, "Uncaught exception on ${thread.name}", error)
+            com.aurora.music.diagnostics.Diagnostics.crashed(thread.name, error)
+        }
         if (HostPlatform.isWindows) {
             runCatching { check(SystemNative.setAppUserModelId(APP_USER_MODEL_ID)) }
                 .onFailure { AppLog.w(TAG, "Could not set the app user model id", it) }

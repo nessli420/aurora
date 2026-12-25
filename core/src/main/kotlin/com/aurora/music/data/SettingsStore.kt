@@ -42,7 +42,9 @@ import com.aurora.music.data.rules.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 
 class SettingsStore private constructor(
     // a failed save throws here and is told through onNotSaved in saves
@@ -78,6 +80,19 @@ class SettingsStore private constructor(
             is Set<*> -> sets[k.name] = v.filterIsInstance<String>()
         }
         return PrefsBackup(strings, ints, longs, booleans, floats, sets)
+    }
+
+    /** Switches, numbers and choices for a diagnostic. No other text, since that can be a login, a name or an address. */
+    val diagnosticValues: Flow<Map<String, String>> = dataStore.data.map { p ->
+        p.asMap().entries.mapNotNull { (key, value) ->
+            val shown = when (value) {
+                is Boolean, is Int, is Long, is Float -> value.toString().takeIf { key.name !in PRIVATE_NUMBERS }
+                is String -> value.takeIf { key.name in DIAGNOSTIC_CHOICES && it.length <= 40 }
+                else -> null
+            }
+            // some keys carry an id or a name of what they belong to
+            if (shown == null || !key.name.matches(PLAIN_KEY)) null else key.name to shown
+        }.toMap()
     }
 
     suspend fun importPrefs(b: PrefsBackup) = dataStore.edit { p ->
@@ -166,3 +181,8 @@ class SettingsStore private constructor(
         }
     }
 }
+
+private val PLAIN_KEY = Regex("[a-z][a-z0-9_]{2,48}")
+// when somebody gets up and how long they have listened are nobody's business
+private val PRIVATE_NUMBERS = setOf("alarm_hour", "alarm_minute", "historical_listening_ms")
+private val DIAGNOSTIC_CHOICES = setOf("server_type", "crossfade_curve", "youtube_download_format", "usb_dsd_mode", UsbOutputPolicy.MODE_KEY, UsbOutputPolicy.FALLBACK_KEY)

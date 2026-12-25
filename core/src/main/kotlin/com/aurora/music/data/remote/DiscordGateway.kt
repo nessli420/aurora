@@ -203,7 +203,7 @@ class DiscordGateway(
                     status = json.getAsJsonObject("d").text("user_settings_proto")?.let(::pickedStatus) ?: "online"
                     val user = json.getAsJsonObject("d").child("user")
                     val name = user?.text("global_name").orEmpty().ifBlank { user?.text("username").orEmpty() }
-                    AppLog.d(TAG, "READY as $name")
+                    AppLog.d(TAG, "READY as ${AppLog.name(name)}")
                     onUsername(name)
                     onConnected(true)
                     ready = true
