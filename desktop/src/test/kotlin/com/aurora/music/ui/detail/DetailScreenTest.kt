@@ -17,6 +17,7 @@ import com.aurora.music.data.DetailData
 import com.aurora.music.data.SongFocus
 import com.aurora.music.data.remote.ArtistInfo
 import com.aurora.music.model.accent
+import com.aurora.music.ui.collection.CollectionDialog
 import com.aurora.music.ui.library.Harness
 import com.aurora.music.ui.library.Samples
 import com.aurora.music.ui.library.pixels
@@ -44,12 +45,11 @@ class DetailScreenTest {
     private fun Detail(state: DetailUiState, kind: String, artistInfo: ArtistInfo? = null, isPlaying: Boolean = true,
                        onShufflePlay: () -> Unit = {},
                        origin: String? = null, onPlayPlaylist: (CollectionShuffle) -> Unit = {},
-                       onOpenOffline: (() -> Unit)? = null, onOpen: (String, String) -> Unit = { _, _ -> }) = DetailScreen(
+                       onOpen: (String, String) -> Unit = { _, _ -> }) = DetailScreen(
         contentPadding = PaddingValues(bottom = 96.dp), state = state, likedIds = setOf("s1", "s3"), currentSongId = "s2", isPlaying = isPlaying,
         onBack = {}, onPlayAll = { _, _ -> }, onShufflePlay = { onShufflePlay() }, onAddToQueue = {}, onPlayNext = {}, onToggleLike = {}, onOpenDetail = onOpen,
         itemKind = kind, isItemLiked = kind == "album", onToggleItemLike = {}, downloadedIds = setOf("s0"), onDownload = {}, onRemoveDownload = {},
-        onDownloadAll = {}, onRemoveDownloads = {}, onEditPlaylist = { _, _ -> true }, onDeletePlaylist = {}, isPinned = true, artistInfo = artistInfo,
-        onOpenOffline = onOpenOffline,
+        onDownloadAll = {}, onRemoveDownloads = {}, artistInfo = artistInfo,
         collectionKey = origin, onPlayPlaylist = { _, _, _, mode -> onPlayPlaylist(mode) },
     )
 
@@ -196,17 +196,16 @@ class DetailScreenTest {
 
     @Test fun readyOfflineOpensFromThePlaylistAndLikedSongsOverflow() {
         for (kind in listOf("playlist", "liked")) {
-            var opens = 0
             Harness(460, 860) {
-                Detail(DetailUiState(loading = false, data = Samples.playlistDetail), kind, onOpenOffline = { opens++ })
+                Detail(DetailUiState(loading = false, data = Samples.playlistDetail), kind)
             }.use { scene ->
                 scene.settle().close()
                 scene.click(424f, 28f)
                 scene.settle(350).close()
-                assertEquals(0, opens)
+                assertEquals(null, scene.menus.dialog)
                 scene.click(344f, 84f)
                 scene.settle(350).close()
-                assertEquals(kind, 1, opens)
+                assertEquals(kind, (scene.menus.dialog as? CollectionDialog.Offline)?.kind)
             }
         }
     }
@@ -240,27 +239,27 @@ class DetailScreenTest {
                 scene.click(344f, y)
                 scene.settle(250).close()
             }
-            menu(132f) // Shuffle on.
-            menu(132f) // Shuffle with autoplay.
+            menu(180f) // Shuffle on.
+            menu(180f) // Shuffle with autoplay.
             assertTrue(starts.isEmpty())
             assertEquals("playlist:other", queue.origin)
-            menu(84f)
+            menu(132f)
             assertEquals(listOf(CollectionShuffle.SMART), starts)
-            menu(84f)
-            menu(84f)
+            menu(132f)
+            menu(132f)
             assertEquals(2, toggles)
             assertTrue(queue.playing)
-            menu(132f) // Live shuffle changes the current queue in place.
+            menu(180f) // Live shuffle changes the current queue in place.
             assertEquals(CollectionShuffle.OFF, queue.mode)
-            menu(132f)
+            menu(180f)
             assertEquals(CollectionShuffle.SHUFFLE, queue.mode)
             assertEquals(listOf(CollectionShuffle.SMART), starts)
             assertEquals(2, toggles)
-            menu(84f) // A paused playlist waits for Play.
-            menu(132f)
+            menu(132f) // A paused playlist waits for Play.
+            menu(180f)
             assertFalse(queue.playing)
             assertEquals(CollectionShuffle.SHUFFLE, queue.mode)
-            menu(84f)
+            menu(132f)
             assertEquals(listOf(CollectionShuffle.SMART, CollectionShuffle.SMART), starts)
             assertTrue(queue.playing)
         }
@@ -280,7 +279,6 @@ class DetailScreenTest {
                 onBack = {}, onPlayAll = { tracks, i -> clicked = tracks[i].id }, onShufflePlay = {}, onAddToQueue = {},
                 onPlayNext = {}, onToggleLike = {}, onOpenDetail = { _, _ -> }, isItemLiked = false, onToggleItemLike = {},
                 downloadedIds = emptySet(), onDownload = {}, onRemoveDownload = {}, onDownloadAll = {}, onRemoveDownloads = {},
-                onEditPlaylist = { _, _ -> true }, onDeletePlaylist = {},
                 onLoadMore = { loaded = (loaded + 100).coerceAtMost(songs.size) },
                 focus = SongFocus(songs[450].id, 0), onFocusMissing = { missing = true },
             )

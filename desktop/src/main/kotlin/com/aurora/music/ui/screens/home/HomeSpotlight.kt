@@ -97,7 +97,10 @@ import com.aurora.music.model.Album
 import com.aurora.music.model.Playlist
 import com.aurora.music.model.Song
 import com.aurora.music.model.accent
+import com.aurora.music.ui.collection.CollectionItem
+import com.aurora.music.ui.collection.asCollection
 import com.aurora.music.ui.components.AdaptiveShelf
+import com.aurora.music.ui.components.collectionMenu
 import com.aurora.music.ui.components.ArtistCircle
 import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.components.Eyebrow
@@ -140,6 +143,9 @@ private val TileGap = 12.dp
 private val TileMinWidth = 230.dp
 
 internal class Hero(val kind: String, val id: String, val label: String, val title: String, val subtitle: String, val meta: String, val art: String, val accent: Color)
+
+// an artist or a song can lead a page too, and they have menus of their own
+internal fun Hero.asCollection(): CollectionItem? = if (kind == "album" || kind == "playlist") CollectionItem(kind, id, title, subtitle, art) else null
 
 @Composable
 internal fun HomeSpotlight(
@@ -211,7 +217,7 @@ internal fun HomeSpotlight(
                         Section(appString(R.string.text_jump_back_in_1d9181)) {
                             TileGrid {
                                 recent.forEach { album ->
-                                    SpotlightTile(album.artworkUrl, accentFor(album.id), album.title, album.artist, Modifier.spotSurface(MaterialTheme.shapes.medium),
+                                    SpotlightTile(album.artworkUrl, accentFor(album.id), album.title, album.artist, Modifier.spotSurface(MaterialTheme.shapes.medium).collectionMenu(album.asCollection()),
                                         colors.onSurfaceVariant) { onOpenDetail("album", album.id) }
                                 }
                             }
@@ -264,7 +270,7 @@ internal fun HomeSpotlight(
                 item(key = "playlists") {
                     PageSection(appString(R.string.text_your_playlists_df03eb)) {
                         AdaptiveShelf(data.playlists, bleed = gutter) { playlist, card ->
-                            PlaylistCard(playlist, onClick = { onOpenDetail("playlist", playlist.id) }, width = card)
+                            PlaylistCard(playlist, onClick = { onOpenDetail("playlist", playlist.id) }, width = card, menuFor = playlist.asCollection())
                         }
                     }
                 }
@@ -390,7 +396,7 @@ private fun Mixes(title: String, mixes: List<Playlist>, onOpen: (String) -> Unit
         TileGrid {
             mixes.forEach { mix ->
                 val tint = spotlightTint(mix.coverUrl, mix.accent)
-                SpotlightTile(mix.coverUrl, mix.accent, mix.title, mix.subtitle, Modifier.paperFrame(MaterialTheme.shapes.medium, { background(tint) }, fill = tint),
+                SpotlightTile(mix.coverUrl, mix.accent, mix.title, mix.subtitle, Modifier.paperFrame(MaterialTheme.shapes.medium, { background(tint) }, fill = tint).collectionMenu(mix.asCollection(MIX_KIND)),
                     MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)) { onOpen(mix.id) }
             }
         }
@@ -449,7 +455,7 @@ private fun HeroBlock(heroes: List<Hero>, width: Dp, scale: Float, modifier: Mod
             val hero = heroes[page]
             val soft = colors.onSurface.copy(alpha = 0.85f)
             Row(Modifier.height(maxOf(cover, text)), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(cover).paperClip(MaterialTheme.shapes.large).pressClickable { onOpen(hero) }.pointerHoverIcon(PointerIcon.Hand).coverHover(hero.art)) {
+                Box(Modifier.size(cover).paperClip(MaterialTheme.shapes.large).collectionMenu(hero.asCollection()).pressClickable { onOpen(hero) }.pointerHoverIcon(PointerIcon.Hand).coverHover(hero.art)) {
                     Artwork(hero.art, hero.accent, Modifier.matchParentSize(), corner = 0.dp)
                 }
                 Spacer(Modifier.width(36.dp))
@@ -509,7 +515,7 @@ private fun RoundButton(icon: ImageVector, label: String, size: Dp, onClick: () 
 private fun ChartRow(rank: Int, album: Album, onClick: () -> Unit) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
-        Modifier.fillMaxWidth().height(64.dp).clip(MaterialTheme.shapes.small).clickable(onClick = onClick).pointerHoverIcon(PointerIcon.Hand).padding(horizontal = 8.dp),
+        Modifier.fillMaxWidth().height(64.dp).clip(MaterialTheme.shapes.small).collectionMenu(album.asCollection()).clickable(onClick = onClick).pointerHoverIcon(PointerIcon.Hand).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(rank.toString(), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black, color = muted, textAlign = TextAlign.Center, modifier = Modifier.width(26.dp))

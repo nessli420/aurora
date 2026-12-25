@@ -16,4 +16,6 @@
     <string name="match_search_source">"Nach dem richtigen Song suchen"</string>
     <string name="match_failed_source">"Suche nicht möglich. Prüfe deine Verbindung und versuche es erneut."</string>
     <string name="match_none_source">"Keine Songs gefunden."</string>
+    <string name="collection_no_link">"Kein öffentlicher Link"</string>
+    <string name="collection_no_artist">"Keine Künstlerseite für dieses Album gefunden"</string>
 </resources>

@@ -298,7 +298,7 @@ fun SongPageMenu(song: Song, page: SongMenuPage, onDismiss: () -> Unit) {
 }
 
 // the icon each source has on the sign-in screen
-private fun linkIcon(type: ServerType): ImageVector = when (type) {
+internal fun linkIcon(type: ServerType): ImageVector = when (type) {
     ServerType.YOUTUBE_MUSIC -> Icons.Outlined.PlayCircle
     ServerType.SPOTIFY -> Icons.Outlined.MusicNote
     ServerType.SOUNDCLOUD -> Icons.Outlined.GraphicEq

@@ -16,4 +16,6 @@
     <string name="match_search_source">"Szukaj właściwego utworu"</string>
     <string name="match_failed_source">"Nie udało się wyszukać. Sprawdź połączenie i spróbuj ponownie."</string>
     <string name="match_none_source">"Nie znaleziono utworów."</string>
+    <string name="collection_no_link">"Brak publicznego linku"</string>
+    <string name="collection_no_artist">"Nie znaleziono strony wykonawcy tego albumu"</string>
 </resources>

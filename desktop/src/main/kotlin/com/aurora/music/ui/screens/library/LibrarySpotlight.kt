@@ -322,7 +322,7 @@ private fun TintCard(row: LibRow, label: String, compact: Boolean, actions: LibA
                             .clickable(onClickLabel = appString(R.string.text_more_4bab2d)) { menuOpen = true }.pointerHoverIcon(PointerIcon.Hand),
                         contentAlignment = Alignment.Center,
                     ) { Icon(Icons.Filled.MoreVert, appString(R.string.text_more_4bab2d), tint = Color.White, modifier = Modifier.size(18.dp)) }
-                    CollectionMenu(row, actions, expanded = menuOpen, onDismiss = { menuOpen = false })
+                    RowMenu(row, actions, expanded = menuOpen, onDismiss = { menuOpen = false })
                 }
                 if (!isLiked) Box(
                     Modifier.size(40.dp).paperClip(CircleShape).background(colors.primary)

@@ -16,4 +16,6 @@
     <string name="match_search_source">"搜索正确的歌曲"</string>
     <string name="match_failed_source">"无法搜索。请检查网络连接后重试。"</string>
     <string name="match_none_source">"未找到歌曲。"</string>
+    <string name="collection_no_link">"没有公开链接"</string>
+    <string name="collection_no_artist">"找不到此专辑的艺人页面"</string>
 </resources>

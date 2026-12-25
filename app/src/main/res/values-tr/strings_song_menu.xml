@@ -16,4 +16,6 @@
     <string name="match_search_source">"Doğru şarkıyı ara"</string>
     <string name="match_failed_source">"Arama yapılamadı. Bağlantını kontrol edip tekrar dene."</string>
     <string name="match_none_source">"Şarkı bulunamadı."</string>
+    <string name="collection_no_link">"Herkese açık bağlantı yok"</string>
+    <string name="collection_no_artist">"Bu albüm için sanatçı sayfası bulunamadı"</string>
 </resources>

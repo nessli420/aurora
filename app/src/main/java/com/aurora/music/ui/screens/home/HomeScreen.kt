@@ -57,11 +57,14 @@ import com.aurora.music.model.Album
 import com.aurora.music.model.Song
 import com.aurora.music.ui.components.AlbumCard
 import com.aurora.music.ui.components.ArtistCircle
+import com.aurora.music.ui.collection.CollectionItem
+import com.aurora.music.ui.collection.asCollection
 import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.components.Eyebrow
 import com.aurora.music.ui.components.PlaylistCard
 import com.aurora.music.ui.components.SectionHeader
 import com.aurora.music.ui.components.Waveform
+import com.aurora.music.ui.components.collectionClickable
 import com.aurora.music.ui.components.formatTime
 import com.aurora.music.ui.theme.PaperTokens
 import com.aurora.music.ui.theme.isPaperTheme
@@ -176,7 +179,7 @@ fun HomeScreen(
                     LazyRow(contentPadding = PaddingValues(horizontal = 8.dp)) {
                         items(tiles.size, key = { tiles[it].id }) { i ->
                             // mix names run long in some languages and have no artwork to tell them apart
-                            PlaylistCard(tiles[i], onClick = { onOpenDetail(com.aurora.music.foryou.MIX_KIND, tiles[i].id) }, titleLines = 2)
+                            PlaylistCard(tiles[i], onClick = { onOpenDetail(com.aurora.music.foryou.MIX_KIND, tiles[i].id) }, titleLines = 2, menuFor = tiles[i].asCollection(com.aurora.music.foryou.MIX_KIND))
                         }
                     }
                     }
@@ -250,7 +253,7 @@ fun HomeScreen(
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(data.recentlyPlayed.size) { i ->
                         val a = data.recentlyPlayed[i]
-                        OverlayTile(a.title, a.artworkUrl, accentFor(a.id)) { onOpenDetail("album", a.id) }
+                        OverlayTile(a.title, a.artworkUrl, accentFor(a.id), a.asCollection()) { onOpenDetail("album", a.id) }
                     }
                 }
                 }
@@ -264,7 +267,7 @@ fun HomeScreen(
                 Spacer(Modifier.height(10.dp))
                 LazyRow(contentPadding = PaddingValues(horizontal = 8.dp)) {
                     items(data.playlists.size) { i ->
-                        PlaylistCard(data.playlists[i], onClick = { onOpenDetail("playlist", data.playlists[i].id) })
+                        PlaylistCard(data.playlists[i], onClick = { onOpenDetail("playlist", data.playlists[i].id) }, menuFor = data.playlists[i].asCollection())
                     }
                 }
                 }
@@ -324,7 +327,7 @@ fun HomeScreen(
                 Spacer(Modifier.height(10.dp))
                 LazyRow(contentPadding = PaddingValues(horizontal = 8.dp)) {
                     items(data.mostPlayed.size) { i ->
-                        AlbumCard(data.mostPlayed[i], onClick = { onOpenDetail("album", data.mostPlayed[i].id) })
+                        AlbumCard(data.mostPlayed[i], onClick = { onOpenDetail("album", data.mostPlayed[i].id) }, menuFor = data.mostPlayed[i].asCollection())
                     }
                 }
                 }
@@ -338,7 +341,7 @@ fun HomeScreen(
                 Spacer(Modifier.height(10.dp))
                 LazyRow(contentPadding = PaddingValues(horizontal = 8.dp)) {
                     items(data.random.size) { i ->
-                        AlbumCard(data.random[i], onClick = { onOpenDetail("album", data.random[i].id) })
+                        AlbumCard(data.random[i], onClick = { onOpenDetail("album", data.random[i].id) }, menuFor = data.random[i].asCollection())
                     }
                 }
                 }
@@ -366,7 +369,7 @@ fun HomeScreen(
                 Spacer(Modifier.height(10.dp))
                 LazyRow(contentPadding = PaddingValues(horizontal = 8.dp)) {
                     items(data.newReleases.size) { i ->
-                        AlbumCard(data.newReleases[i], onClick = { onOpenDetail("album", data.newReleases[i].id) })
+                        AlbumCard(data.newReleases[i], onClick = { onOpenDetail("album", data.newReleases[i].id) }, menuFor = data.newReleases[i].asCollection())
                     }
                 }
                 }
@@ -460,7 +463,7 @@ private fun HeroCard(album: Album, onOpenDetail: (String, String) -> Unit, onPla
             .height(height)
             .clip(shape)
             .then(if (glass) Modifier.glassEdge(shape, com.aurora.music.ui.theme.glassIsDark()) else Modifier)
-            .pressClickable { onOpenDetail("album", album.id) },
+            .collectionClickable(album.asCollection()) { onOpenDetail("album", album.id) },
     ) {
         Box(Modifier.matchParentSize().then(if (cover != null) Modifier.layerBackdrop(cover) else Modifier)) {
         Artwork(album.artworkUrl, accent, Modifier.matchParentSize(), corner = if (paper || glass) 0.dp else 24.dp)
@@ -495,9 +498,9 @@ private fun HeroCard(album: Album, onOpenDetail: (String, String) -> Unit, onPla
 }
 
 @Composable
-private fun OverlayTile(title: String, artUrl: String, accent: Color, onClick: () -> Unit) {
+private fun OverlayTile(title: String, artUrl: String, accent: Color, item: CollectionItem, onClick: () -> Unit) {
     Box(
-        Modifier.size(160.dp).clip(paperSquare(RoundedCornerShape(18.dp))).pressClickable(onClick = onClick),
+        Modifier.size(160.dp).clip(paperSquare(RoundedCornerShape(18.dp))).collectionClickable(item, onClick = onClick),
     ) {
         Artwork(artUrl, accent, Modifier.matchParentSize(), corner = if (isPaperTheme()) 0.dp else 18.dp)
         if (isPaperTheme()) Box(Modifier.matchParentSize().border(1.dp, PaperTokens.ink))

@@ -12,9 +12,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import com.aurora.music.R
-import com.aurora.music.data.TrackSortOrder
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.auth.AccountEnvironment
+import com.aurora.music.ui.collection.WithMenus
 import com.aurora.music.ui.library.Samples
 import com.aurora.music.ui.screens.detail.DetailScreen
 import com.aurora.music.viewmodel.DetailUiState
@@ -23,8 +23,9 @@ import org.junit.Test
 
 @OptIn(ExperimentalTestApi::class)
 class DetailMenuTest {
-    private var deletes = 0
-    private val queued = mutableListOf<TrackSortOrder>()
+    // without a server a deletion fails, which says that it was asked for
+    private val done = java.util.concurrent.CopyOnWriteArrayList<String>()
+    private val failed = appString(R.string.playlist_delete_failed)
     private var visible = emptyList<String>()
 
     private fun playlist(test: ComposeUiTest.() -> Unit) = AccountEnvironment().use { environment ->
@@ -33,16 +34,16 @@ class DetailMenuTest {
         val state = DetailUiState(loading = false, data = sample.copy(info = sample.info.copy(title = "Late Night Drive", typeLabel = "Playlist", songCount = songs.size), tracks = songs))
         runSkikoComposeUiTest(size = Size(1180f, 900f)) {
             setContent {
-                environment.Content {
+                environment.Content { WithMenus(done) {
                     DetailScreen(
                         contentPadding = PaddingValues(), state = state, likedIds = emptySet(), currentSongId = "", isPlaying = false, itemKind = "playlist",
-                        onBack = {}, onPlayAll = { _, _ -> }, onShufflePlay = {}, onAddToQueue = { error("one song at a time") }, onAddAllToQueue = { queued += it },
+                        onBack = {}, onPlayAll = { _, _ -> }, onShufflePlay = {}, onAddToQueue = { error("one song at a time") },
                         onPlayNext = {}, onToggleLike = {}, onOpenDetail = { _, _ -> }, isItemLiked = false, onToggleItemLike = {},
                         downloadedIds = emptySet(), onDownload = {}, onRemoveDownload = {}, onDownloadAll = {}, onRemoveDownloads = {},
-                        onEditPlaylist = { _, _ -> true }, onDeletePlaylist = { deletes++ }, collectionKey = "playlist:p2",
+                        collectionKey = "playlist:p2",
                         onVisibleSongs = { songs -> visible = songs.map { it.id } },
                     )
-                }
+                } }
             }
             test()
         }
@@ -58,15 +59,15 @@ class DetailMenuTest {
         val question = appString(R.string.text_delete_137cdc, "Late Night Drive")
         choose(appString(R.string.text_delete_playlist_b55b18))
         onNodeWithText(question).assertExists()
-        assertEquals(0, deletes)
+        assertEquals(emptyList<String>(), done.toList())
         onNodeWithText(appString(R.string.text_cancel_77dfd2)).performClick()
         waitForIdle()
         onAllNodesWithText(question).assertCountEquals(0)
-        assertEquals(0, deletes)
+        assertEquals(emptyList<String>(), done.toList())
         choose(appString(R.string.text_delete_playlist_b55b18))
         onNodeWithText(appString(R.string.text_delete_f6fdbe)).performClick()
-        waitForIdle()
-        assertEquals(1, deletes)
+        waitUntil(timeoutMillis = 10_000) { done.isNotEmpty() }
+        assertEquals(listOf(failed), done.toList())
     }
 
     @Test fun thePagesSongsAreAskedAboutForLikesFromOtherAccounts() = playlist {
@@ -76,6 +77,7 @@ class DetailMenuTest {
 
     @Test fun addingAllToTheQueueIsOneRequestForTheWholeList() = playlist {
         choose(appString(R.string.text_add_all_to_queue_6cb104))
-        assertEquals(listOf(TrackSortOrder()), queued)
+        waitUntil(timeoutMillis = 10_000) { done.isNotEmpty() }
+        assertEquals("queue 30", done.first())
     }
 }

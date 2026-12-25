@@ -491,6 +491,7 @@ val generateBuildInfo by tasks.registering {
 
 kotlin.sourceSets.named("main") {
     kotlin.srcDir(rootProject.layout.projectDirectory.dir("app/src/main/java/com/aurora/music/ui/artwork"))
+    kotlin.srcDir(rootProject.layout.projectDirectory.dir("app/src/main/java/com/aurora/music/ui/collection"))
     kotlin.srcDir(rootProject.layout.projectDirectory.dir("app/src/main/java/com/aurora/music/ui/offline"))
     kotlin.srcDir(rootProject.layout.projectDirectory.dir("app/src/main/java/com/aurora/music/ui/playing"))
     kotlin.srcDir(rootProject.layout.projectDirectory.dir("app/src/main/java/com/aurora/music/ui/playlist"))

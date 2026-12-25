@@ -150,7 +150,7 @@ private fun Module(
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    if (!isGlassTheme()) return ConsoleModule(modifier, tint, padding, onClick, content)
+    if (!isGlassTheme()) return ConsoleModule(modifier, tint, padding, onClick = onClick, content = content)
     Column(modifier.glassCard(MaterialTheme.shapes.large, tint).then(if (onClick != null) Modifier.pressClickable(onClick = onClick) else Modifier).padding(padding), content = content)
 }
 

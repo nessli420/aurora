@@ -104,8 +104,8 @@ class DriftShotsTest {
                     contentPadding = PaddingValues(), state = LibraryUiState(loading = false, signedIn = false), username = "", likedIds = emptySet(), currentSongId = "", isPlaying = false,
                     onFilter = {}, onSort = {}, onToggleLayout = {}, onOpenDrawer = {}, onPlayAll = { _, _ -> }, onAddToQueue = {}, onPlayNext = {}, onToggleLike = {},
                     onOpenDetail = { _, _ -> }, downloadedIds = emptySet(), onDownload = {}, onRemoveDownload = {}, onOpenSearch = {}, onCreatePlaylist = { _, _, _ -> true },
-                    onCreateSmart = {}, onEditSmart = {}, onDeleteSmart = {}, onImportM3u = {}, onExportPlaylist = { _, _, _ -> }, onOpenFolders = {},
-                    onPlayCollection = { _, _ -> }, onShuffleCollection = { _, _ -> }, onQueueCollection = { _, _ -> }, onToggleLikeKind = { _, _ -> }, onDeletePlaylist = {},
+                    onCreateSmart = {}, onImportM3u = {}, onOpenFolders = {},
+                    onPlayCollection = { _, _ -> }, onShuffleCollection = { _, _ -> },
                 )
             }
         }.use { it.shot("library", 2_000) }

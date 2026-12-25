@@ -89,7 +89,7 @@ class DetailShotsTest {
                                     currentSongId = d.tracks[2].id, isPlaying = true, onBack = {}, onPlayAll = { _, _ -> }, onShufflePlay = {},
                                     onAddToQueue = {}, onPlayNext = {}, onToggleLike = {}, onOpenDetail = { _, _ -> }, itemKind = "album",
                                     isItemLiked = false, onToggleItemLike = {}, downloadedIds = emptySet(), onDownload = {}, onRemoveDownload = {},
-                                    onDownloadAll = {}, onRemoveDownloads = {}, onEditPlaylist = { _, _ -> true }, onDeletePlaylist = {},
+                                    onDownloadAll = {}, onRemoveDownloads = {},
                                 )
                             }
                         }

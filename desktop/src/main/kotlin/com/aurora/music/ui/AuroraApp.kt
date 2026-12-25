@@ -112,11 +112,9 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.savedstate.read
 import com.aurora.music.R
-import com.aurora.music.data.AutoDownloadPlaylist
 import com.aurora.music.data.BarStyle
 import com.aurora.music.data.DownloadState
 import com.aurora.music.data.GesturePrefs
-import com.aurora.music.data.Pin
 import com.aurora.music.data.RecapPeriod
 import com.aurora.music.data.RecapWindow
 import com.aurora.music.data.ServerType
@@ -135,7 +133,10 @@ import com.aurora.music.desktop.ui.LocalPlayer
 import com.aurora.music.desktop.ui.BackDispatcher
 import com.aurora.music.desktop.ui.Shortcut
 import com.aurora.music.localization.AppStrings
-import com.aurora.music.ui.offline.PlaylistOfflineDialog
+import com.aurora.music.ui.collection.CollectionConnection
+import com.aurora.music.ui.collection.CollectionMenuHost
+import com.aurora.music.ui.collection.CollectionMenus
+import com.aurora.music.ui.collection.LocalCollectionMenus
 import com.aurora.music.data.CollectionShuffle
 import com.aurora.music.ui.playing.LocalQueuePlayback
 import com.aurora.music.ui.playing.QueuePlayback
@@ -623,12 +624,6 @@ private fun Shell(
         authVM.reset()
         navController.navigate(Routes.SIGN_IN) { popUpTo(navController.graph.id) { inclusive = true } }
     }
-    fun queueCollection(kind: String, id: String, loaded: com.aurora.music.data.DetailData? = null, order: com.aurora.music.data.TrackSortOrder = com.aurora.music.data.TrackSortOrder()) = taps.load {
-        val songs = order.apply(repository.queueTracks(kind, id, loaded))
-        if (songs.isEmpty()) return@load
-        player.addToQueue(songs)
-        confirm(appString(R.string.text_added_to_queue_88e96c, com.aurora.music.localization.appPlural(R.plurals.track_count, songs.size)))
-    }
 
     if (sessionReady == null) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.Center) {
@@ -810,22 +805,12 @@ private fun Shell(
         )
     }
 
+    val keepsDownloads = !onlyDevice && sessionReady == true
     val detailContent: @Composable (SongFocus?, String, String, DetailViewModel, PaddingValues, () -> Unit, (String, String) -> Unit, (() -> Unit)?) -> Unit =
         { focus, kind, id, detailVM, padding, onBack, onOpen, onExpand ->
             LaunchedEffect(kind, id, accountEpoch) { detailVM.load(kind, id) }
             val detailState by detailVM.state.collectAsStateWithLifecycle()
             val account = remember(session) { session?.accountKey() }
-            val playlist = if (kind == "playlist" && account != null && !onlyDevice && sessionReady == true &&
-                (!offlineMode || repository.isActivePlaylistDownload(id))) AutoDownloadPlaylist(account, id) else null
-            val autoDownloadEnabled = if (playlist != null) {
-                val subscriptions by store.autoDownloadPlaylists.collectAsStateWithLifecycle(initialValue = null)
-                subscriptions?.contains(playlist)?.takeIf { it || !offlineMode }
-            } else null
-            var showOffline by rememberSaveable(kind, id, account) { mutableStateOf(false) }
-            if (showOffline) detailState.data?.let { data ->
-                PlaylistOfflineDialog(repository, kind, id, data, account,
-                    allowDownload = !offlineMode, offlineMode = offlineMode, onDismiss = { showOffline = false })
-            }
             LaunchedEffect(detailState.data?.tracks?.size) {
                 detailState.data?.tracks?.let { ts -> player.checkLikedList(ts) }
             }
@@ -849,7 +834,6 @@ private fun Shell(
                 onShufflePlay = { songs -> player.shuffleCollection(kind, id, songs, detailState.data?.info?.songCount ?: songs.size) },
                 onPlayPlaylist = { songs, index, total, mode -> player.playCollection(kind, id, songs, index, total, mode) },
                 onAddToQueue = { player.addToQueue(it); confirm(appString(R.string.text_added_to_queue_9d7749)) },
-                onAddAllToQueue = { order -> queueCollection(kind, id, detailState.data, order) },
                 onPlayNext = { player.playNext(it); confirm(appString(R.string.text_playing_next_b23445)) },
                 onToggleLike = { player.toggleLike(it) },
                 onOpenDetail = onOpen,
@@ -864,8 +848,6 @@ private fun Shell(
                 downloadedIds = downloadedIds,
                 onDownload = onDownload,
                 onRemoveDownload = onRemoveDownload,
-                autoDownloadEnabled = autoDownloadEnabled,
-                onOpenOffline = if (kind == "playlist" || kind == "liked") ({ showOffline = true }) else null,
                 onRemoveSongs = if (ownPlaylist) ({ songs, done -> detailVM.removeSongs(id, songs, done) }) else null,
                 onAllTracks = remember(kind, id) { { repository.allTracks(kind, id) } },
                 suggestions = if (ownPlaylist) remember(detailVM, id, previews) {
@@ -874,9 +856,6 @@ private fun Shell(
                         confirm(if (added) appString(R.string.suggest_added, song.title) else appString(R.string.track_playlists_save_error))
                     }
                 } else null,
-                onAutoDownloadChange = { enabled ->
-                    if (playlist != null) scope.launch { store.setPlaylistAutoDownload(playlist.account, playlist.id, enabled) }
-                },
                 onDownloadAll = {
                     detailState.data?.let { data ->
                         scope.launch {
@@ -888,37 +867,15 @@ private fun Shell(
                 onRemoveDownloads = {
                     val tracks = detailState.data?.tracks.orEmpty()
                     scope.launch(Dispatchers.IO) {
-                        if (playlist != null) store.setPlaylistAutoDownload(playlist.account, id, false)
+                        if (keepsDownloads && kind == "playlist" && account != null && (!offlineMode || repository.isActivePlaylistDownload(id)))
+                            store.setPlaylistAutoDownload(account, id, false)
                         if (account.orEmpty() != container.currentAccountKey()) return@launch
                         val removed = (kind == "album" || kind == "playlist") && repository.removeDownloadedCollection(id, kind)
                         if (!removed && repository.removeLooseDownloads(kind, id, tracks.map { it.id })) confirm(appString(R.string.downloads_kept_listed))
                     }
                 },
-                onEditPlaylist = { name, desc ->
-                    playlistMutation { repository.updatePlaylist(id, name, desc) }.also { updated -> if (updated) playlistsVersion++ }
-                },
-                onDeletePlaylist = {
-                    scope.launch {
-                        if (playlistMutation { repository.deletePlaylist(id) }) {
-                            playlistsVersion++
-                            onBack()
-                        } else confirm(appString(R.string.playlist_delete_failed))
-                    }
-                },
                 onLoadMore = { detailVM.loadMore() },
                 canDownload = !onlyDevice,
-                isPinned = pins.any { it.id == id && it.kind == kind },
-                onTogglePin = {
-                    val info = detailState.data?.info
-                    val pin = Pin(
-                        id = id, kind = kind,
-                        title = info?.title ?: kind,
-                        subtitle = info?.subtitle ?: "",
-                        coverUrl = info?.artUrl ?: "",
-                        serverId = currentServer,
-                    )
-                    scope.launch { store.togglePin(pin) }
-                },
                 artistInfo = detailState.artistInfo,
                 onExpand = onExpand,
             )
@@ -1118,6 +1075,31 @@ private fun Shell(
             }
         }
     } }
+    val connection by androidx.compose.runtime.rememberUpdatedState(CollectionConnection(currentServer, remember(session) { session?.accountKey() },
+        offlineMode, keepsDownloads, pins = pins))
+    val collectionMenus = remember(container, player, taps) {
+        CollectionMenus(container.repository, container.settingsStore, container.follows, scope, taps,
+            connection = { connection },
+            likedIds = { player.state.collectAsStateWithLifecycle().value.likedIds },
+            play = { kind, id, songs, total, shuffle ->
+                if (shuffle) player.shuffleCollection(kind, id, songs, total) else player.playCollection(kind, id, songs, null, total)
+            },
+            addToQueue = player::addToQueue,
+            toggleLike = player::toggleLike,
+            open = { kind, id -> player.setExpanded(false); openDetail(kind, id) },
+            editSmart = { id -> navController.navigate(Routes.smartEdit(id)) },
+            save = { title, text ->
+                val file = FilePickers.saveFile(appString(R.string.text_export_as_m3u_5189ed), "${title.replace(Regex("[\\\\/:*?\"<>|]"), "_")}.m3u8")
+                if (file != null) {
+                    val saved = withContext(Dispatchers.IO) { runCatching { file.writeText(text) }.isSuccess }
+                    confirm(appString(if (saved) R.string.text_playlist_exported_0efbda else R.string.text_export_failed_d6c17e))
+                }
+            },
+            message = ::confirm,
+        )
+    }
+    // the sidebar lists playlists too, wherever one was renamed, moved or deleted
+    LaunchedEffect(container) { container.repository.playlistChanges.collect { playlistsVersion++ } }
     CompositionLocalProvider(
         LocalShownEntry provides androidx.compose.runtime.rememberUpdatedState(backStackEntry?.id),
         com.aurora.music.ui.playlist.LocalSongSelecting provides selection.selecting,
@@ -1140,6 +1122,7 @@ private fun Shell(
                 navController.showSongIn(collection.first, collection.second, focus, fromExpandedPlayer = live.expanded)
             }
         },
+        LocalCollectionMenus provides collectionMenus,
         LocalQueuePlayback provides remember(player, playerState.origin, playerState.isPlaying, playerState.shuffle, playerState.smartShuffle, playerState.remote) {
             QueuePlayback(playerState.origin, playerState.isPlaying, CollectionShuffle.from(playerState.shuffle, playerState.smartShuffle),
                 smartAvailable = !playerState.remote, toggle = player::togglePlay,
@@ -1174,6 +1157,7 @@ private fun Shell(
             (if (exploreAvailable) PlayerPane.entries else listOf(PlayerPane.LYRICS, PlayerPane.QUEUE)).let { if (aiDjActive) it - PlayerPane.QUEUE else it },
     ) {
     com.aurora.music.ui.playlist.SelectionDialogs(selection)
+    CollectionMenuHost(collectionMenus)
     matchSong?.let { song -> com.aurora.music.ui.components.MatchPickerDialog(song, ::confirm, onSwap = { player.swapCurrent(it, replacing = song.id) }) { matchSong = null } }
     com.aurora.music.ui.components.GuestLikesPrompt(savedSessions, container.guestLikes, container::moveGuestLikes, container::guestLikesHeld,
         onMoved = { player.refreshLikes() }, notify = ::confirm, canTake = container::acceptsGuestLikes)
@@ -1479,6 +1463,7 @@ private fun Shell(
                                 val libraryState by libraryVM.state.collectAsStateWithLifecycle()
                                 LaunchedEffect(libraryState.songs.size) { player.checkLikedList(libraryState.songs) }
                                 var librarySelection by androidx.compose.runtime.key(session?.accountKey()) { rememberSaveable { mutableStateOf<String?>(null) } }
+                                LaunchedEffect(collectionMenus) { collectionMenus.deleted.collect { if (librarySelection == "${it.kind}:${it.id}") librarySelection = null } }
                                 if (showImport) com.aurora.music.ui.screens.library.ImportPlaylistDialog(container.playlistImporter,
                                     onOpen = { id -> openDetail("playlist", id) },
                                     onImported = { libraryVM.load(); playlistsVersion++ }, onDismiss = { showImport = false })
@@ -1530,27 +1515,7 @@ private fun Shell(
                                                     }
                                                 },
                                                 onCreateSmart = { navController.navigate(Routes.smartEdit()) },
-                                                onEditSmart = { id -> navController.navigate(Routes.smartEdit(id)) },
-                                                onDeleteSmart = { id ->
-                                                    scope.launch {
-                                                        store.deleteSmartPlaylist(id)
-                                                        if (librarySelection == "smart:$id") librarySelection = null
-                                                    }
-                                                },
                                                 onImportM3u = { showImport = true },
-                                                onExportPlaylist = { id, kind, title ->
-                                                    taps.load {
-                                                        val text = repository.exportPlaylist(kind, id)
-                                                        if (text == null) {
-                                                            confirm(appString(R.string.text_nothing_to_export_7faf33))
-                                                            return@load
-                                                        }
-                                                        val file = FilePickers.saveFile(appString(R.string.text_export_as_m3u_5189ed),
-                                                            "${title.replace(Regex("[\\\\/:*?\"<>|]"), "_")}.m3u8") ?: return@load
-                                                        val saved = withContext(Dispatchers.IO) { runCatching { file.writeText(text) }.isSuccess }
-                                                        confirm(if (saved) appString(R.string.text_playlist_exported_0efbda) else appString(R.string.text_export_failed_d6c17e))
-                                                    }
-                                                },
                                                 onOpenFolders = { navController.navigate(Routes.folders()) },
                                                 onOpenRadio = { navController.navigate(Routes.RADIO) },
                                                 onAiDj = openAiDj.takeIf { player.aiDj != null },
@@ -1560,17 +1525,6 @@ private fun Shell(
                                                 onOpenYouTubeDownload = { navController.navigate(Routes.YOUTUBE_DOWNLOAD) },
                                                 onPlayCollection = { id, kind -> playCollection(kind, id) },
                                                 onShuffleCollection = { id, kind -> playCollection(kind, id, shuffle = true) },
-                                                onQueueCollection = { id, kind -> queueCollection(kind, id) },
-                                                onToggleLikeKind = { id, kind -> player.toggleLike(id, kind) },
-                                                onDeletePlaylist = { id ->
-                                                    scope.launch {
-                                                        if (playlistMutation { repository.deletePlaylist(id) }) {
-                                                            if (librarySelection == "playlist:$id") librarySelection = null
-                                                            libraryVM.load()
-                                                            playlistsVersion++
-                                                        } else confirm(appString(R.string.playlist_delete_failed))
-                                                    }
-                                                },
                                                 canDownload = !onlyDevice,
                                                 pins = remember(pins, libraryState.playlists) { pins.current(libraryState.playlists, ::playlistCountLabel) },
                                                 onLoadMoreSongs = libraryVM::loadMoreSongs,
@@ -1584,8 +1538,6 @@ private fun Shell(
                                                     com.aurora.music.ui.screens.library.FolderEdits(libraryVM::createFolder, libraryVM::renameFolder, libraryVM::deleteFolder, libraryVM::moveToFolder)
                                                 },
                                                 followed = container.follows.followed.collectAsState().value,
-                                                followedIds = container.follows.ids.collectAsState().value,
-                                                onToggleFollow = container.follows::toggle,
                                             )
                                         }
                                         if (selected != null) {

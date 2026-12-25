@@ -110,7 +110,10 @@ import com.aurora.music.localization.localizedSignalLabel
 import com.aurora.music.model.Album
 import com.aurora.music.model.Song
 import com.aurora.music.model.accent
+import com.aurora.music.ui.collection.CollectionItem
+import com.aurora.music.ui.collection.asCollection
 import com.aurora.music.ui.components.AdaptiveShelf
+import com.aurora.music.ui.components.collectionMenu
 import com.aurora.music.ui.components.AlbumCard
 import com.aurora.music.ui.components.ArtistCircle
 import com.aurora.music.ui.components.Artwork
@@ -160,7 +163,7 @@ private val Solo = 100_000.dp
 // a module's share of a wrapping row, as css flex-grow and flex-basis; lazy marks one that cannot say how tall it will be before it is measured
 private class Cell(val key: String, val grow: Float, val basis: Dp, val lazy: Boolean = false, val content: @Composable (width: Dp) -> Unit)
 
-private class Featured(val label: String, val title: String, val subtitle: String, val art: String, val accent: Color, val mix: String, val item: HomeFeedItem?)
+private class Featured(val label: String, val title: String, val subtitle: String, val art: String, val accent: Color, val mix: String, val item: HomeFeedItem?, val menu: CollectionItem? = null)
 
 private class Week(val millis: Long, val streak: Int, val days: FloatArray, val today: Int)
 
@@ -238,17 +241,17 @@ internal fun HomeConsole(
         val lead = !blank && chart.isNotEmpty() && ChartBasis + Gap + ShelfBasis <= width
         val shelves = buildList<Cell> {
             shelfMixes.forEach { (title, row) ->
-                shelf("mixes:$title", appString(title), row, lead, itemKey = { it.id }) { mix, w -> PlaylistCard(mix, { onOpenDetail(MIX_KIND, mix.id) }, width = w) }
+                shelf("mixes:$title", appString(title), row, lead, itemKey = { it.id }) { mix, w -> PlaylistCard(mix, { onOpenDetail(MIX_KIND, mix.id) }, width = w, menuFor = mix.asCollection(MIX_KIND)) }
             }
             if (blank) return@buildList
             if (HomeSection.PLAYLISTS !in hidden) shelf("playlists", appString(R.string.text_your_playlists_df03eb), data.playlists, lead) { playlist, w ->
-                PlaylistCard(playlist, { onOpenDetail("playlist", playlist.id) }, width = w)
+                PlaylistCard(playlist, { onOpenDetail("playlist", playlist.id) }, width = w, menuFor = playlist.asCollection())
             }
             listOf(
                 Triple(HomeSection.RECOMMENDED, R.string.text_recommended_albums_36271e, data.random),
                 Triple(HomeSection.NEW, R.string.text_new_releases_3cdd02, data.newReleases),
             ).forEach { (section, title, albums) ->
-                if (section !in hidden) shelf(section, appString(title), albums, lead) { album, w -> AlbumCard(album, { onOpenDetail("album", album.id) }, width = w) }
+                if (section !in hidden) shelf(section, appString(title), albums, lead) { album, w -> AlbumCard(album, { onOpenDetail("album", album.id) }, width = w, menuFor = album.asCollection()) }
             }
             if (HomeSection.ARTISTS !in hidden) shelf("artists", appString(R.string.text_artists_1528d8), data.artists, lead) { artist, w ->
                 ArtistCircle(artist, { onOpenDetail("artist", artist.id) }, width = w)
@@ -369,8 +372,8 @@ private fun MutableList<Cell>.feed(section: HomeFeedSection, lead: Boolean, onOp
         }
     }) else shelf("feed:${section.id}", section.title, section.items, lead, section.subtitle, itemKey = { it.key }) { entry, w ->
         when (entry) {
-            is HomeFeedItem.Record -> AlbumCard(entry.album, { onOpenDetail("album", entry.album.id) }, width = w)
-            is HomeFeedItem.Collection -> PlaylistCard(entry.playlist, { onOpenDetail("playlist", entry.playlist.id) }, width = w)
+            is HomeFeedItem.Record -> AlbumCard(entry.album, { onOpenDetail("album", entry.album.id) }, width = w, menuFor = entry.album.asCollection())
+            is HomeFeedItem.Collection -> PlaylistCard(entry.playlist, { onOpenDetail("playlist", entry.playlist.id) }, width = w, menuFor = entry.playlist.asCollection())
             is HomeFeedItem.Performer -> ArtistCircle(entry.artist, { onOpenDetail("artist", entry.artist.id) }, width = w)
             is HomeFeedItem.Track -> FeedTrackCard(entry.song, w) { openFeedItem(entry, section, onOpenDetail, onPlayAll) }
         }
@@ -379,12 +382,12 @@ private fun MutableList<Cell>.feed(section: HomeFeedSection, lead: Boolean, onOp
 
 private fun featuredOf(mix: GeneratedMix?, section: HomeFeedSection?): Featured? {
     if (mix != null) return mix.asPlaylist().let {
-        Featured(appString(mix.rowTitle()), it.title, it.subtitle, it.coverUrl, it.accent, it.id, null)
+        Featured(appString(mix.rowTitle()), it.title, it.subtitle, it.coverUrl, it.accent, it.id, null, it.asCollection(MIX_KIND))
     }
     val label = section?.title ?: return null
     return when (val item = section.items.getOrNull(1)) {
-        is HomeFeedItem.Record -> Featured(label, item.album.title, item.album.artist, item.album.artworkUrl, accentFor(item.album.id), "", item)
-        is HomeFeedItem.Collection -> item.playlist.let { Featured(label, it.title, it.subtitle, it.coverUrl, it.accent, "", item) }
+        is HomeFeedItem.Record -> Featured(label, item.album.title, item.album.artist, item.album.artworkUrl, accentFor(item.album.id), "", item, item.album.asCollection())
+        is HomeFeedItem.Collection -> item.playlist.let { Featured(label, it.title, it.subtitle, it.coverUrl, it.accent, "", item, it.asCollection()) }
         is HomeFeedItem.Performer -> Featured(label, item.artist.name, appString(R.string.text_artist_6c3f3d), item.artist.imageUrl, accentFor(item.artist.id), "", item)
         is HomeFeedItem.Track -> Featured(label, item.song.title, item.song.artist, item.song.artworkUrl, item.song.accent, "", item)
         null -> null
@@ -440,6 +443,8 @@ internal fun ConsoleModule(
     tint: Color = Color.Unspecified,
     padding: PaddingValues = PaddingValues(Inset),
     lift: Boolean = true,
+    // set where right-clicking the module opens its menu
+    item: CollectionItem? = null,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -458,7 +463,7 @@ internal fun ConsoleModule(
                 // half of the stroke falls outside the clip, which leaves a hairline
                 if (hairline && raised.value > 0f) drawOutline(shape.createOutline(size, layoutDirection, this), edge, raised.value, Stroke(2.dp.toPx()))
             }
-            .then(if (onClick != null) Modifier.pressClickable(onClick = onClick).pointerHoverIcon(PointerIcon.Hand) else Modifier)
+            .then(if (onClick != null) Modifier.collectionMenu(item).pressClickable(onClick = onClick).pointerHoverIcon(PointerIcon.Hand) else Modifier)
             .padding(padding),
         content = content,
     )
@@ -526,7 +531,7 @@ private fun HeroModule(hero: Hero, cover: Dp, onOpen: () -> Unit, onPlay: (shuff
     val soft = colors.onSurface.copy(alpha = 0.85f)
     val title = type.displayLarge.let { it.copy(fontSize = it.fontSize * 0.8f, lineHeight = it.lineHeight * 0.8f) }
     val shuffle = appString(R.string.text_shuffle_5b772b)
-    ConsoleModule(Modifier.heightIn(min = TopHeight).coverHover(hero.art), tint = spotlightTint(hero.art, hero.accent), onClick = onOpen) {
+    ConsoleModule(Modifier.heightIn(min = TopHeight).coverHover(hero.art), tint = spotlightTint(hero.art, hero.accent), item = hero.asCollection(), onClick = onOpen) {
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
             Artwork(hero.art, hero.accent, Modifier.size(cover), corner = 18.dp)
             Spacer(Modifier.width(20.dp))
@@ -669,7 +674,7 @@ internal fun QuickModule(albums: List<Album>, columns: Int, onOpenDetail: (Strin
         Row(horizontalArrangement = Arrangement.spacedBy(Gap)) {
             albums.take(columns).forEach { album ->
                 Column(
-                    Modifier.weight(1f).paperClip(MaterialTheme.shapes.small).pressClickable { onOpenDetail("album", album.id) }
+                    Modifier.weight(1f).paperClip(MaterialTheme.shapes.small).collectionMenu(album.asCollection()).pressClickable { onOpenDetail("album", album.id) }
                         .pointerHoverIcon(PointerIcon.Hand).coverHover(album.artworkUrl),
                 ) {
                     Artwork(album.artworkUrl, accentFor(album.id), Modifier.fillMaxWidth().aspectRatio(1f), corner = 14.dp)
@@ -699,7 +704,7 @@ private fun LikedModule(count: Int, onOpen: () -> Unit) {
 private fun FeaturedModule(item: Featured, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val scrim = colors.background.copy(alpha = 0.8f)
-    ConsoleModule(Modifier.heightIn(min = TileHeight).coverHover(item.art), padding = PaddingValues(0.dp), onClick = onClick) {
+    ConsoleModule(Modifier.heightIn(min = TileHeight).coverHover(item.art), padding = PaddingValues(0.dp), item = item.menu, onClick = onClick) {
         Box(Modifier.fillMaxWidth().weight(1f)) {
             Artwork(item.art, item.accent, Modifier.matchParentSize(), corner = 0.dp)
             Text(item.label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = colors.onSurface,
@@ -725,7 +730,7 @@ private fun ChartModule(albums: List<Album>, clock: Animatable<Float, AnimationV
         Spacer(Modifier.height(6.dp))
         albums.forEach { album ->
             Row(
-                Modifier.fillMaxWidth().weight(1f).heightIn(min = 48.dp).paperClip(MaterialTheme.shapes.small).clickable { onOpenDetail("album", album.id) }
+                Modifier.fillMaxWidth().weight(1f).heightIn(min = 48.dp).paperClip(MaterialTheme.shapes.small).collectionMenu(album.asCollection()).clickable { onOpenDetail("album", album.id) }
                     .pointerHoverIcon(PointerIcon.Hand).padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

@@ -12,7 +12,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -94,6 +94,8 @@ import com.aurora.music.model.Album
 import com.aurora.music.model.Playlist
 import com.aurora.music.model.Song
 import com.aurora.music.model.accent
+import com.aurora.music.ui.collection.CollectionItem
+import com.aurora.music.ui.collection.asCollection
 import com.aurora.music.ui.components.AlbumCard
 import com.aurora.music.ui.components.ArtistCircle
 import com.aurora.music.ui.components.Artwork
@@ -104,6 +106,7 @@ import com.aurora.music.ui.components.LottieLoader
 import com.aurora.music.ui.components.PlaylistCard
 import com.aurora.music.ui.components.SectionHeader
 import com.aurora.music.ui.components.StatusBarScrim
+import com.aurora.music.ui.components.collectionClickable
 import com.aurora.music.ui.layout.LocalWindowLayout
 import com.aurora.music.ui.layout.cardHeight
 import com.aurora.music.ui.screens.stats.RecapInboxButton
@@ -127,6 +130,9 @@ private const val ENTRANCE_MS = MotionTokens.EMPHASIZED + 2 * RISE_GAP_MS
 private val ShelfWidths = listOf(168.dp, 144.dp)
 
 internal class Hero(val kind: String, val id: String, val label: String, val title: String, val subtitle: String, val meta: String, val art: String, val accent: Color)
+
+// an artist or a song can lead a page too, and they have menus of their own
+internal fun Hero.asCollection(): CollectionItem? = if (kind == "album" || kind == "playlist") CollectionItem(kind, id, title, subtitle, art) else null
 
 @Composable
 internal fun HomeSpotlight(
@@ -286,7 +292,7 @@ internal fun HomeSpotlight(
                 val width = ShelfWidths[shelf++ % 2]
                 item(key = "playlists") {
                     Shelf(appString(R.string.text_your_playlists_df03eb), gutter) {
-                        items(data.playlists.size) { i -> PlaylistCard(data.playlists[i], onClick = { onOpenDetail("playlist", data.playlists[i].id) }, width = width) }
+                        items(data.playlists.size) { i -> PlaylistCard(data.playlists[i], onClick = { onOpenDetail("playlist", data.playlists[i].id) }, width = width, menuFor = data.playlists[i].asCollection()) }
                     }
                 }
             }
@@ -298,7 +304,7 @@ internal fun HomeSpotlight(
                     val width = ShelfWidths[shelf++ % 2]
                     item(key = section) {
                         Shelf(appString(title), gutter) {
-                            items(albums.size) { i -> AlbumCard(albums[i], onClick = { onOpenDetail("album", albums[i].id) }, width = width) }
+                            items(albums.size) { i -> AlbumCard(albums[i], onClick = { onOpenDetail("album", albums[i].id) }, width = width, menuFor = albums[i].asCollection()) }
                         }
                     }
                 }
@@ -485,7 +491,7 @@ private fun HeroPage(hero: Hero, wide: Boolean, cover: Dp, button: Dp, clock: An
         Box(
             Modifier.size(cover)
                 .graphicsLayer { val p = entrance(clock.value, 0); scaleX = 0.92f + 0.08f * p; scaleY = 0.92f + 0.08f * p }
-                .paperClip(MaterialTheme.shapes.large).pressClickable(onClick = onOpen),
+                .paperClip(MaterialTheme.shapes.large).collectionClickable(hero.asCollection(), onClick = onOpen),
         ) { Artwork(hero.art, hero.accent, Modifier.matchParentSize(), corner = 0.dp) }
     }
     val text: @Composable () -> Unit = {
@@ -546,7 +552,7 @@ private fun MixCard(mix: Playlist, modifier: Modifier, onClick: () -> Unit) {
     val type = MaterialTheme.typography
     val height = cardHeight(76.dp, type.titleSmall, type.titleSmall, type.bodySmall)
     Row(
-        modifier.height(height).paperFrame(MaterialTheme.shapes.medium, { background(tint) }, fill = tint).pressClickable(onClick = onClick),
+        modifier.height(height).paperFrame(MaterialTheme.shapes.medium, { background(tint) }, fill = tint).collectionClickable(mix.asCollection(MIX_KIND), onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Artwork(mix.coverUrl, mix.accent, Modifier.size(height), corner = 0.dp)
@@ -569,7 +575,7 @@ internal fun QuickGrid(albums: List<Album>, columns: Int, least: Dp, onOpenDetai
                 if (album == null) Spacer(Modifier.weight(1f))
                 else Row(
                     Modifier.weight(1f).height(height).spotSurface(MaterialTheme.shapes.small, MaterialTheme.colorScheme.surfaceContainer)
-                        .pressClickable { onOpenDetail("album", album.id) },
+                        .collectionClickable(album.asCollection()) { onOpenDetail("album", album.id) },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Artwork(album.artworkUrl, accentFor(album.id), Modifier.size(height), corner = 0.dp)
@@ -587,7 +593,7 @@ internal fun QuickGrid(albums: List<Album>, columns: Int, least: Dp, onOpenDetai
 private fun ChartRow(rank: Int, album: Album, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(
-        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(onClick = onClick).heightIn(min = 62.dp).padding(horizontal = 8.dp, vertical = 4.dp),
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).collectionClickable(album.asCollection(), indication = LocalIndication.current, onClick = onClick).heightIn(min = 62.dp).padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(rank.toString(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black, color = colors.onSurfaceVariant.copy(alpha = 0.8f),

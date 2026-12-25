@@ -70,6 +70,7 @@ import com.aurora.music.model.Album
 import com.aurora.music.model.Artist
 import com.aurora.music.model.Playlist
 import com.aurora.music.model.Song
+import com.aurora.music.ui.collection.CollectionItem
 import com.aurora.music.ui.screens.player.CopyLinkMenuItem
 import com.aurora.music.ui.screens.player.PlaybackSourceMenuItems
 import com.aurora.music.ui.screens.player.SongMenuPage
@@ -377,13 +378,15 @@ fun PlaylistCard(
     modifier: Modifier = Modifier,
     width: androidx.compose.ui.unit.Dp = 156.dp,
     titleLines: Int = 1,
+    // set where holding the card opens its menu
+    menuFor: CollectionItem? = null,
 ) {
     Column(
         modifier = modifier
             .width(width)
             .clip(if (LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA) RoundedCornerShape(16.dp) else MaterialTheme.shapes.medium)
             .then(if (LocalUiPrefs.current.themeStyle.let { it != ThemeStyle.AURORA && it != ThemeStyle.GLASS }) Modifier.auroraPanel(MaterialTheme.shapes.medium) else Modifier)
-            .pressClickable(onClick = onClick)
+            .collectionClickable(menuFor, onClick = onClick)
             .padding(8.dp),
     ) {
         Artwork(playlist.coverUrl, playlist.accent, Modifier.size(width - 16.dp), corner = 14.dp)
@@ -407,13 +410,13 @@ fun PlaylistCard(
 }
 
 @Composable
-fun AlbumCard(album: Album, onClick: () -> Unit, modifier: Modifier = Modifier, width: androidx.compose.ui.unit.Dp = 156.dp) {
+fun AlbumCard(album: Album, onClick: () -> Unit, modifier: Modifier = Modifier, width: androidx.compose.ui.unit.Dp = 156.dp, menuFor: CollectionItem? = null) {
     Column(
         modifier = modifier
             .width(width)
             .clip(if (LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA) RoundedCornerShape(16.dp) else MaterialTheme.shapes.medium)
             .then(if (LocalUiPrefs.current.themeStyle.let { it != ThemeStyle.AURORA && it != ThemeStyle.GLASS }) Modifier.auroraPanel(MaterialTheme.shapes.medium) else Modifier)
-            .pressClickable(onClick = onClick)
+            .collectionClickable(menuFor, onClick = onClick)
             .padding(8.dp),
     ) {
         Box {

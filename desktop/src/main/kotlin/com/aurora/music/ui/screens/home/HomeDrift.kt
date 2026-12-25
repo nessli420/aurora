@@ -113,7 +113,10 @@ import com.aurora.music.model.Artist
 import com.aurora.music.model.Playlist
 import com.aurora.music.model.Song
 import com.aurora.music.model.accent
+import com.aurora.music.ui.collection.CollectionItem
+import com.aurora.music.ui.collection.asCollection
 import com.aurora.music.ui.components.AdaptiveShelf
+import com.aurora.music.ui.components.collectionMenu
 import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.components.Eyebrow
 import com.aurora.music.ui.components.LocalHiddenSongs
@@ -204,7 +207,7 @@ internal fun HomeDrift(
         val width = maxWidth - gutter * 2
         val two = width >= PairMinWidth * 2 + PairGap
         fun stacks(key: String, title: Int, kind: String, items: List<Playlist>) = if (items.isEmpty()) null else Block(key, SHELF) { paired, _ ->
-            Section(appString(title)) { Shelf(items, paired, { it.id }) { item, slot -> StackTile(item, slot, fan) { onOpenDetail(kind, item.id) } } }
+            Section(appString(title)) { Shelf(items, paired, { it.id }) { item, slot -> StackTile(item, slot, fan, kind) { onOpenDetail(kind, item.id) } } }
         }
         fun covers(key: String, title: Int, items: List<Album>) = if (items.isEmpty()) null else Block(key, SHELF) { paired, _ ->
             Section(appString(title)) { Shelf(items, paired, { it.id }) { album, slot -> AlbumTile(album, slot) { onOpenDetail("album", album.id) } } }
@@ -484,10 +487,10 @@ private fun <T> Shelf(items: List<T>, paired: Boolean, key: (T) -> Any, min: Dp 
 
 // every kind of shelf tile keeps its art in a box of one height, so a mixed row lines its titles up
 @Composable
-private fun Tile(art: String, title: String, subtitle: String, width: Dp, centered: Boolean = false, onClick: () -> Unit, cover: @Composable () -> Unit) {
+private fun Tile(art: String, title: String, subtitle: String, width: Dp, centered: Boolean = false, item: CollectionItem? = null, onClick: () -> Unit, cover: @Composable () -> Unit) {
     val align = if (centered) TextAlign.Center else TextAlign.Start
     Column(
-        Modifier.width(width).driftLift().paperClip(MaterialTheme.shapes.medium).pressClickable(onClick = onClick).pointerHoverIcon(PointerIcon.Hand).coverHover(art),
+        Modifier.width(width).driftLift().paperClip(MaterialTheme.shapes.medium).collectionMenu(item).pressClickable(onClick = onClick).pointerHoverIcon(PointerIcon.Hand).coverHover(art),
     ) {
         Box(Modifier.size(width, (width - FanOverhang) * 1.12f + Slack), contentAlignment = Alignment.BottomStart) { cover() }
         Spacer(Modifier.height(12.dp))
@@ -505,14 +508,14 @@ private fun FlatCover(art: String, accent: Color, size: Dp) {
 }
 
 @Composable
-private fun StackTile(playlist: Playlist, width: Dp, fan: () -> Float, onClick: () -> Unit) {
-    Tile(playlist.coverUrl, playlist.title, playlist.subtitle, width, onClick = onClick) { FanStack(playlist.coverUrl, playlist.accent, width - FanOverhang, fan) }
+private fun StackTile(playlist: Playlist, width: Dp, fan: () -> Float, kind: String = "playlist", onClick: () -> Unit) {
+    Tile(playlist.coverUrl, playlist.title, playlist.subtitle, width, item = playlist.asCollection(kind), onClick = onClick) { FanStack(playlist.coverUrl, playlist.accent, width - FanOverhang, fan) }
 }
 
 @Composable
 private fun AlbumTile(album: Album, width: Dp, onClick: () -> Unit) {
     val line = listOf(album.artist, album.year.takeIf { it > 0 }?.toString().orEmpty()).filter { it.isNotBlank() }.joinToString(" • ")
-    Tile(album.artworkUrl, album.title, line, width, onClick = onClick) { FlatCover(album.artworkUrl, accentFor(album.id), width) }
+    Tile(album.artworkUrl, album.title, line, width, item = album.asCollection(), onClick = onClick) { FlatCover(album.artworkUrl, accentFor(album.id), width) }
 }
 
 @Composable
@@ -527,7 +530,7 @@ private fun RecentDisc(album: Album, first: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val size = 124.dp
     Column(
-        Modifier.width(size).driftLift().paperClip(MaterialTheme.shapes.medium).pressClickable(onClick = onClick).pointerHoverIcon(PointerIcon.Hand).coverHover(album.artworkUrl),
+        Modifier.width(size).driftLift().paperClip(MaterialTheme.shapes.medium).collectionMenu(album.asCollection()).pressClickable(onClick = onClick).pointerHoverIcon(PointerIcon.Hand).coverHover(album.artworkUrl),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.size(size).border(6.dp, if (first) colors.primary else colors.outlineVariant, paperSquare(RoundedCornerShape(themedCorner(size)))).padding(10.dp)) {
@@ -547,7 +550,7 @@ private fun Chart(albums: List<Album>, onOpen: (Album) -> Unit) {
     Column {
         albums.forEachIndexed { i, album ->
             Row(
-                Modifier.fillMaxWidth().height(72.dp).paperClip(MaterialTheme.shapes.medium).clickable { onOpen(album) }.pointerHoverIcon(PointerIcon.Hand)
+                Modifier.fillMaxWidth().height(72.dp).paperClip(MaterialTheme.shapes.medium).collectionMenu(album.asCollection()).clickable { onOpen(album) }.pointerHoverIcon(PointerIcon.Hand)
                     .coverHover(album.artworkUrl).padding(horizontal = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -693,7 +696,7 @@ private fun Carousel(heroes: List<Hero>, width: Dp, scale: Float, clock: Animata
                             translationX = turn * slide(d, cover.toPx(), gap.toPx())
                         }
                         .paperClip(shape)
-                        .then(if (!shown) Modifier else Modifier.pressClickable(onClickLabel = hero.title) { if (away == 0) onOpen(hero) else go(away) }
+                        .then(if (!shown) Modifier else Modifier.collectionMenu(hero.asCollection()).pressClickable(onClickLabel = hero.title) { if (away == 0) onOpen(hero) else go(away) }
                             .pointerHoverIcon(PointerIcon.Hand).coverHover(hero.art)),
                 ) { Artwork(hero.art, hero.accent, Modifier.matchParentSize(), corner = 0.dp) }
             }

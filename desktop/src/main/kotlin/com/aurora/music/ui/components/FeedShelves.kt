@@ -59,6 +59,7 @@ import com.aurora.music.data.HomeFeedSection
 import com.aurora.music.data.ThemeStyle
 import com.aurora.music.model.Song
 import com.aurora.music.model.accent
+import com.aurora.music.ui.collection.asCollection
 import com.aurora.music.ui.layout.PageMetrics
 import com.aurora.music.ui.theme.LocalUiPrefs
 import com.aurora.music.ui.theme.Motion
@@ -90,8 +91,8 @@ fun FeedSection(section: HomeFeedSection, bleed: Dp, onOpenDetail: (String, Stri
             TrackGrid(tracks) { index -> onPlayAll(tracks, index) }
         } else AdaptiveShelf(section.items, bleed = bleed, key = { it.key }) { entry, width ->
             when (entry) {
-                is HomeFeedItem.Record -> AlbumCard(entry.album, { onOpenDetail("album", entry.album.id) }, width = width)
-                is HomeFeedItem.Collection -> PlaylistCard(entry.playlist, { onOpenDetail("playlist", entry.playlist.id) }, width = width)
+                is HomeFeedItem.Record -> AlbumCard(entry.album, { onOpenDetail("album", entry.album.id) }, width = width, menuFor = entry.album.asCollection())
+                is HomeFeedItem.Collection -> PlaylistCard(entry.playlist, { onOpenDetail("playlist", entry.playlist.id) }, width = width, menuFor = entry.playlist.asCollection())
                 is HomeFeedItem.Performer -> ArtistCircle(entry.artist, { onOpenDetail("artist", entry.artist.id) }, width = width)
                 is HomeFeedItem.Track -> FeedTrackCard(entry.song, width) {
                     onPlayAll(tracks, tracks.indexOfFirst { it.id == entry.song.id }.coerceAtLeast(0))

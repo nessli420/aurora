@@ -90,7 +90,9 @@ import com.aurora.music.data.ThemeStyle
 import com.aurora.music.model.Album
 import com.aurora.music.model.Song
 import com.aurora.music.model.accent
+import com.aurora.music.ui.collection.asCollection
 import com.aurora.music.ui.components.AdaptiveShelf
+import com.aurora.music.ui.components.collectionMenu
 import com.aurora.music.ui.components.AlbumCard
 import com.aurora.music.ui.components.ArtistCircle
 import com.aurora.music.ui.components.Artwork
@@ -192,7 +194,7 @@ fun HomeScreen(
                     val tiles = androidx.compose.runtime.remember(row) { row.map { it.asPlaylist() } }
                     PageSection(appString(title)) {
                         AdaptiveShelf(tiles, bleed = gutter) { playlist, width ->
-                            PlaylistCard(playlist, onClick = { onOpenDetail(com.aurora.music.foryou.MIX_KIND, playlist.id) }, width = width)
+                            PlaylistCard(playlist, onClick = { onOpenDetail(com.aurora.music.foryou.MIX_KIND, playlist.id) }, width = width, menuFor = playlist.asCollection(com.aurora.music.foryou.MIX_KIND))
                         }
                     }
                 }
@@ -243,7 +245,7 @@ fun HomeScreen(
             item(key = "playlists") {
                 PageSection(appString(R.string.text_your_playlists_df03eb)) {
                     AdaptiveShelf(data.playlists, bleed = gutter) { playlist, width ->
-                        PlaylistCard(playlist, onClick = { onOpenDetail("playlist", playlist.id) }, width = width)
+                        PlaylistCard(playlist, onClick = { onOpenDetail("playlist", playlist.id) }, width = width, menuFor = playlist.asCollection())
                     }
                 }
             }
@@ -291,7 +293,7 @@ internal fun LazyListScope.albumShelf(
     item(key = key) {
         PageSection(title) {
             AdaptiveShelf(albums, bleed = gutter) { album, width ->
-                AlbumCard(album, onClick = { onOpenDetail("album", album.id) }, width = width)
+                AlbumCard(album, onClick = { onOpenDetail("album", album.id) }, width = width, menuFor = album.asCollection())
             }
         }
     }
@@ -445,6 +447,7 @@ private fun HeroCard(album: Album, height: Dp, onOpenDetail: (String, String) ->
             .fillMaxWidth()
             .height(height)
             .paperClip(RoundedCornerShape(themedCorner(24.dp)))
+            .collectionMenu(album.asCollection())
             .pressClickable { onOpenDetail("album", album.id) }
             .pointerHoverIcon(PointerIcon.Hand)
             .coverHover(album.artworkUrl),
@@ -570,7 +573,7 @@ internal fun LikedRow(song: Song, showAlbum: Boolean = true, onClick: () -> Unit
 @Composable
 private fun OverlayTile(album: Album, width: Dp, onClick: () -> Unit) {
     Box(
-        Modifier.size(width).paperClip(RoundedCornerShape(themedCorner(18.dp))).pressClickable(onClick = onClick).pointerHoverIcon(PointerIcon.Hand)
+        Modifier.size(width).paperClip(RoundedCornerShape(themedCorner(18.dp))).collectionMenu(album.asCollection()).pressClickable(onClick = onClick).pointerHoverIcon(PointerIcon.Hand)
             .coverHover(album.artworkUrl),
     ) {
         Artwork(album.artworkUrl, accentFor(album.id), Modifier.matchParentSize(), corner = 18.dp)
@@ -631,4 +634,3 @@ internal fun HomeSearchBar(onOpenSearch: () -> Unit, modifier: Modifier = Modifi
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }
-

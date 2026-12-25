@@ -2,6 +2,7 @@ package com.aurora.music.ui.screens.library
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -55,6 +56,7 @@ import com.aurora.music.model.LibrarySort
 import com.aurora.music.model.label
 import com.aurora.music.ui.artwork.LikedSongsArtwork
 import com.aurora.music.ui.components.Artwork
+import com.aurora.music.ui.components.collectionClickable
 import com.aurora.music.ui.layout.LocalWindowLayout
 import com.aurora.music.ui.layout.cardHeight
 import com.aurora.music.ui.screens.home.ConsoleLabel
@@ -205,7 +207,7 @@ internal fun LibraryConsoleAll(
         items(cells.size, contentType = { "cell" }) { i -> HubCell(cells[i], if (i < drillIns.size) customizeLabel else likedLabel, Modifier.rise(clock, 0)) }
         if (pins.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }, contentType = "pinned") {
             LazyRow(Modifier.bleed(Side).rise(clock, 1), contentPadding = PaddingValues(horizontal = Side), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(pins.size) { i -> PinChip(pins[i]) { onOpenDetail(pins[i].kind, pins[i].id) } }
+                items(pins.size) { i -> PinChip(pins[i], onOpenDetail) { onOpenDetail(pins[i].kind, pins[i].id) } }
             }
         }
         if (playlists.isEmpty() && state.albums.isEmpty() && state.artists.isEmpty() && state.songs.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }, contentType = "empty") {
@@ -231,9 +233,7 @@ internal fun LibraryConsoleAll(
             Triple(LibraryFilter.ARTISTS, state.artists.size, artists),
         ).forEachIndexed { i, (tab, count, rows) ->
             if (rows.isNotEmpty()) item(key = tab.name, span = { GridItemSpan(maxLineSpan) }, contentType = "list") {
-                HubList(tab.label, count, rows, if (i == 0) Modifier.rise(clock, 2) else Modifier, onOpenAll = if (tab in tabs) ({ onFilter(tab) }) else null) { row ->
-                    onOpenDetail(row.kind, row.id)
-                }
+                HubList(tab.label, count, rows, if (i == 0) Modifier.rise(clock, 2) else Modifier, onOpenAll = if (tab in tabs) ({ onFilter(tab) }) else null, onOpenDetail)
             }
         }
     }
@@ -263,13 +263,13 @@ private fun HubCell(tile: QuickTile, longClickLabel: String, modifier: Modifier)
 }
 
 @Composable
-private fun PinChip(pin: Pin, onClick: () -> Unit) {
+private fun PinChip(pin: Pin, onOpen: (String, String) -> Unit, onClick: () -> Unit) {
     val accent = accentFor(pin.id)
     val liked = pin.kind == "liked"
     val tint = if (liked) spotlightTint("", MaterialTheme.colorScheme.primary) else spotlightTint(pin.coverUrl, accent)
     Row(
         Modifier.height(48.dp).widthIn(max = 220.dp).paperFrame(MaterialTheme.shapes.medium, { background(tint) }, fill = tint)
-            .pressClickable(onClick = onClick).padding(start = 6.dp, end = 14.dp),
+            .collectionClickable(pin.asCollection(), onOpen = onOpen, onClick = onClick).padding(start = 6.dp, end = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (liked) LikedSongsArtwork(Modifier.size(36.dp), corner = 9.dp)
@@ -280,7 +280,7 @@ private fun PinChip(pin: Pin, onClick: () -> Unit) {
 }
 
 @Composable
-private fun HubList(title: String, count: Int, rows: List<LibRow>, modifier: Modifier, onOpenAll: (() -> Unit)?, onOpen: (LibRow) -> Unit) {
+private fun HubList(title: String, count: Int, rows: List<LibRow>, modifier: Modifier, onOpenAll: (() -> Unit)?, onOpenDetail: (String, String) -> Unit) {
     val colors = MaterialTheme.colorScheme
     ConsoleModule(modifier.fillMaxWidth(), padding = PaddingValues(start = 6.dp, end = 6.dp, top = 4.dp, bottom = 6.dp)) {
         Row(
@@ -296,7 +296,7 @@ private fun HubList(title: String, count: Int, rows: List<LibRow>, modifier: Mod
         }
         rows.forEach { row ->
             Row(
-                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { onOpen(row) }.heightIn(min = 62.dp).padding(horizontal = 8.dp, vertical = 8.dp),
+                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).collectionClickable(row.asCollection(), indication = LocalIndication.current, onOpen = onOpenDetail) { onOpenDetail(row.kind, row.id) }.heightIn(min = 62.dp).padding(horizontal = 8.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Artwork(row.art, row.accent, Modifier.size(46.dp), corner = if (row.circle) 46.dp else 10.dp)

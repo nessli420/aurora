@@ -1,11 +1,7 @@
 package com.aurora.music.ui.screens.detail
 
-import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material.icons.filled.PersonRemove
 import androidx.compose.material.icons.filled.GraphicEq
 import com.aurora.music.ui.theme.paperClip
-import androidx.compose.material.icons.filled.Radio
-import androidx.compose.material.icons.filled.Block
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
@@ -48,22 +44,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.DownloadDone
-import androidx.compose.material.icons.filled.OfflinePin
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.outlined.PushPin
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -94,10 +81,6 @@ import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.lerp as lerpTextStyle
@@ -118,7 +101,9 @@ import com.aurora.music.model.Album
 import com.aurora.music.model.Song
 import com.aurora.music.data.CollectionShuffle
 import com.aurora.music.data.PlaylistWrite
-import com.aurora.music.ui.playing.DetailPlaybackMenuItems
+import com.aurora.music.ui.collection.CollectionItem
+import com.aurora.music.ui.collection.CollectionMenu
+import com.aurora.music.ui.collection.CollectionPage
 import com.aurora.music.ui.playing.rememberDetailPlayback
 import com.aurora.music.model.accent
 import com.aurora.music.ui.components.AdaptiveShelf
@@ -128,7 +113,6 @@ import com.aurora.music.ui.artwork.LikedSongsArtwork
 import com.aurora.music.ui.components.CoverKey
 import com.aurora.music.ui.components.Eyebrow
 import com.aurora.music.ui.components.LottieLoader
-import com.aurora.music.ui.components.NameField
 import com.aurora.music.ui.components.PageSection
 import com.aurora.music.ui.components.ReflowingRow
 import com.aurora.music.ui.components.SectionHeader
@@ -136,7 +120,6 @@ import com.aurora.music.ui.components.SongListHeader
 import com.aurora.music.ui.components.FullPageButton
 import com.aurora.music.ui.components.HoverTooltip
 import com.aurora.music.ui.components.SongRow
-import com.aurora.music.ui.playlist.DeletePlaylistDialog
 import com.aurora.music.ui.playlist.playlistSuggestions
 import com.aurora.music.ui.layout.LocalPageGutter
 import com.aurora.music.ui.layout.PageMetrics
@@ -179,7 +162,6 @@ fun DetailScreen(
     onShufflePlay: (List<Song>) -> Unit,
     onAddToQueue: (Song) -> Unit,
     // the whole collection in the order chosen here, also when only its first part is on the page
-    onAddAllToQueue: (TrackSortOrder) -> Unit = {},
     onPlayNext: (Song) -> Unit,
     onToggleLike: (String) -> Unit,
     onOpenDetail: (String, String) -> Unit,
@@ -192,12 +174,8 @@ fun DetailScreen(
     onRemoveDownload: (String) -> Unit,
     onDownloadAll: () -> Unit,
     onRemoveDownloads: () -> Unit,
-    onEditPlaylist: suspend (String, String) -> Boolean,
-    onDeletePlaylist: () -> Unit,
     onLoadMore: () -> Unit = {},
     canDownload: Boolean = true,
-    isPinned: Boolean = false,
-    onTogglePin: () -> Unit = {},
     onEditTags: ((Song) -> Unit)? = null,
     serverTagEditing: Boolean = false,
     // the songs near the scroll position, which is what shows likes made on another account
@@ -213,9 +191,6 @@ fun DetailScreen(
     // an artist page follows instead of liking
     follow: com.aurora.music.ui.components.FollowUi? = null,
     onToggleFollow: () -> Unit = {},
-    autoDownloadEnabled: Boolean? = null,
-    onAutoDownloadChange: (Boolean) -> Unit = {},
-    onOpenOffline: (() -> Unit)? = null,
     // set where the playlist's songs can be taken out again
     onRemoveSongs: ((List<Song>, (PlaylistWrite) -> Unit) -> Unit)? = null,
     // reads the whole list, for selecting all of one that loads as it scrolls
@@ -228,9 +203,7 @@ fun DetailScreen(
     val sortStore = com.aurora.music.desktop.ui.LocalDesktopContainer.current.settingsStore
     val sorts by sortStore.trackSorts.collectAsStateWithLifecycle(initialValue = null)
     val sortScope = androidx.compose.runtime.rememberCoroutineScope()
-    var confirmDelete by remember(collectionKey) { mutableStateOf(false) }
     var headerMenu by remember { mutableStateOf(false) }
-    var showEdit by remember { mutableStateOf(false) }
     // the search comes back with the page as it was left; another collection in the same pane starts without one
     var query by rememberSaveable(collectionKey) { mutableStateOf("") }
     var searchOpen by rememberSaveable(collectionKey) { mutableStateOf(false) }
@@ -268,7 +241,6 @@ fun DetailScreen(
     val sortOrder = sortKey?.let { sorts?.get(it) } ?: TrackSortOrder()
     val tracks = remember(data.tracks, sortOrder) { sortOrder.apply(data.tracks) }
     val playback = rememberDetailPlayback(itemKind, collectionKey, tracks, info.songCount, onPlayAll, onShufflePlay, onPlayPlaylist)
-    val hiddenSongs = com.aurora.music.ui.components.LocalHiddenSongs.current
     val effectiveArt = artistInfo?.imageUrl?.takeIf { info.isArtist && it.isNotBlank() } ?: info.artUrl
     val albumCover = if (itemKind == "album") CoverKey(info.title, info.subtitle,
         tracks.firstNotNullOfOrNull { CoverKey.localPath(it).takeIf(String::isNotBlank) }.orEmpty()) else null
@@ -375,49 +347,8 @@ fun DetailScreen(
     val menuButton: @Composable (Color, Modifier) -> Unit = { tint, modifier ->
         Box(modifier) {
             HeaderIcon(Icons.Filled.MoreVert, appString(R.string.text_more_4bab2d), tint) { headerMenu = true }
-            val isPlaylist = info.typeLabel.equals("Playlist", true)
-            DropdownMenu(expanded = headerMenu, onDismissRequest = { headerMenu = false }) {
-                com.aurora.music.ui.playing.FindPlayingSongMenuItem { headerMenu = false }
-                if (onOpenOffline != null) DropdownMenuItem(
-                    text = { Text(appString(R.string.playlist_offline)) },
-                    leadingIcon = { Icon(Icons.Filled.OfflinePin, null) },
-                    onClick = { headerMenu = false; onOpenOffline() },
-                )
-                DetailPlaybackMenuItems(playback, enabled = tracks.isNotEmpty()) { headerMenu = false }
-                DropdownMenuItem(text = { Text(appString(R.string.text_add_all_to_queue_6cb104)) }, enabled = tracks.isNotEmpty(), onClick = { headerMenu = false; onAddAllToQueue(sortOrder) }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.QueueMusic, null) })
-                com.aurora.music.data.SpokenPlayback.book(tracks)?.let { com.aurora.music.ui.components.SpokenFinishedMenuItem(it) { headerMenu = false } }
-                if (autoDownloadEnabled != null) DropdownMenuItem(
-                    text = { Text(appString(R.string.playlist_auto_download)) },
-                    leadingIcon = { Checkbox(checked = autoDownloadEnabled, onCheckedChange = null) },
-                    modifier = Modifier.semantics {
-                        role = Role.Checkbox
-                        toggleableState = ToggleableState(autoDownloadEnabled)
-                    },
-                    onClick = { headerMenu = false; onAutoDownloadChange(!autoDownloadEnabled) },
-                )
-                com.aurora.music.ui.components.LocalStartRadio.current?.let { startRadio ->
-                    DropdownMenuItem(text = { Text(appString(R.string.discovery_start_radio)) }, enabled = tracks.isNotEmpty(),
-                        onClick = { headerMenu = false; startRadio(tracks.first()) }, leadingIcon = { Icon(Icons.Filled.Radio, null) })
-                }
-                if (follow != null) DropdownMenuItem(text = { Text(appString(if (follow.followed) R.string.unfollow else R.string.follow)) },
-                    onClick = { headerMenu = false; onToggleFollow() },
-                    leadingIcon = { Icon(if (follow.followed) Icons.Filled.PersonRemove else Icons.Filled.PersonAdd, null) })
-                if (info.isArtist) com.aurora.music.ui.components.LocalBlockArtist.current?.let { block ->
-                    val blocked = hiddenSongs.isBlocked(info.title)
-                    DropdownMenuItem(text = { Text(appString(if (blocked) R.string.unblock_artist else R.string.block_artist)) },
-                        onClick = { headerMenu = false; block(info.title, !blocked) }, leadingIcon = { Icon(Icons.Filled.Block, null) })
-                }
-                // a generated mix lives on home only
-                if (itemKind != com.aurora.music.foryou.MIX_KIND) DropdownMenuItem(
-                    text = { Text(appString(if (isPinned) R.string.text_unpin_from_library_5b3f2e else R.string.text_pin_to_library_7b01e2)) },
-                    onClick = { headerMenu = false; onTogglePin() },
-                    leadingIcon = { Icon(if (isPinned) Icons.Filled.PushPin else Icons.Outlined.PushPin, null) },
-                )
-                if (isPlaylist && info.editable) {
-                    DropdownMenuItem(text = { Text(appString(R.string.text_edit_playlist_1528d5)) }, onClick = { headerMenu = false; showEdit = true }, leadingIcon = { Icon(Icons.Filled.Edit, null) })
-                    DropdownMenuItem(text = { Text(appString(R.string.text_delete_playlist_b55b18)) }, onClick = { headerMenu = false; confirmDelete = true }, leadingIcon = { Icon(Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.error) })
-                }
-            }
+            CollectionMenu(CollectionItem(itemKind, collectionKey?.substringAfter(':').orEmpty(), info.title, info.subtitle, info.artUrl),
+                expanded = headerMenu, page = CollectionPage(data, tracks, playback, onBack), onOpen = onOpenDetail) { headerMenu = false }
         }
     }
     val sortedFocus = focus.takeIf { sortKey == null || sorts != null }
@@ -699,16 +630,6 @@ fun DetailScreen(
     }
     }
     }
-
-    if (showEdit) {
-        EditPlaylistDialog(
-            initialName = info.title,
-            initialDesc = info.editableDescription.orEmpty(),
-            onSave = onEditPlaylist,
-            onDismiss = { showEdit = false },
-        )
-    }
-    if (confirmDelete) DeletePlaylistDialog(info.title, onDismiss = { confirmDelete = false }, onDelete = onDeletePlaylist)
 }
 
 @Composable
@@ -862,46 +783,4 @@ private fun ArtistAbout(info: ArtistInfo, accent: Color, modifier: Modifier, car
             }
         }
     }
-}
-
-@Composable
-private fun EditPlaylistDialog(initialName: String, initialDesc: String, onSave: suspend (String, String) -> Boolean, onDismiss: () -> Unit) {
-    var name by remember { mutableStateOf(initialName) }
-    var desc by remember { mutableStateOf(initialDesc) }
-    var saving by remember { mutableStateOf(false) }
-    var failed by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    fun save() {
-        if (name.isBlank() || saving) return
-        saving = true
-        failed = false
-        scope.launch {
-            try {
-                if (onSave(name.trim(), desc.trim())) onDismiss() else failed = true
-            } finally {
-                saving = false
-            }
-        }
-    }
-    androidx.compose.material3.AlertDialog(containerColor = com.aurora.music.ui.theme.solidColors().surfaceContainerHigh, 
-        onDismissRequest = { if (!saving) onDismiss() },
-        title = { Text(appString(R.string.text_edit_playlist_1528d5), fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-        text = {
-            Column {
-                NameField(name, { name = it; failed = false }, appString(R.string.text_name_709a23), ::save, enabled = !saving)
-                Spacer(Modifier.height(10.dp))
-                androidx.compose.material3.OutlinedTextField(value = desc, onValueChange = { desc = it; failed = false }, label = { Text(appString(R.string.text_description_55f8eb)) }, enabled = !saving)
-                AnimatedVisibility(failed) {
-                    Text(appString(R.string.playlist_update_failed), color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
-                }
-            }
-        },
-        confirmButton = {
-            com.aurora.music.ui.theme.TextButton(onClick = ::save, enabled = name.isNotBlank() && !saving) {
-                Text(appString(if (saving) R.string.playlist_saving else R.string.text_save_efc007))
-            }
-        },
-        dismissButton = { com.aurora.music.ui.theme.TextButton(onClick = onDismiss, enabled = !saving) { Text(appString(R.string.text_cancel_77dfd2)) } },
-    )
 }

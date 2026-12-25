@@ -16,4 +16,6 @@
     <string name="match_search_source">"\u2067درست گانا تلاش کریں\u2069"</string>
     <string name="match_failed_source">"\u2067تلاش نہیں ہو سکی۔ اپنا کنکشن چیک کریں اور دوبارہ کوشش کریں۔\u2069"</string>
     <string name="match_none_source">"\u2067کوئی گانا نہیں ملا۔\u2069"</string>
+    <string name="collection_no_link">"\u2067کوئی عوامی لنک نہیں\u2069"</string>
+    <string name="collection_no_artist">"\u2067اس البم کے لیے فنکار کا صفحہ نہیں ملا\u2069"</string>
 </resources>

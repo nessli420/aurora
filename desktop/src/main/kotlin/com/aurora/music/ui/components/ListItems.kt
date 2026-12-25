@@ -102,6 +102,7 @@ import com.aurora.music.model.Album
 import com.aurora.music.model.Artist
 import com.aurora.music.model.Playlist
 import com.aurora.music.model.Song
+import com.aurora.music.ui.collection.CollectionItem
 import com.aurora.music.model.accent
 import com.aurora.music.ui.layout.PageMetrics
 import com.aurora.music.ui.theme.LocalUiPrefs
@@ -515,7 +516,7 @@ private fun RowAction(icon: ImageVector, label: String, tint: Color, visible: Bo
 private fun rowShape(): Shape = if (LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA) RoundedCornerShape(themedCorner(12.dp)) else MaterialTheme.shapes.small
 
 @Composable
-private fun MediaCard(width: Dp, cover: String, onClick: () -> Unit, modifier: Modifier, content: @Composable ColumnScope.(art: Dp) -> Unit) {
+private fun MediaCard(width: Dp, cover: String, onClick: () -> Unit, modifier: Modifier, menuFor: CollectionItem?, content: @Composable ColumnScope.(art: Dp) -> Unit) {
     val aurora = LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA
     val shape = if (aurora) RoundedCornerShape(themedCorner(16.dp)) else MaterialTheme.shapes.medium
     Column(
@@ -523,6 +524,7 @@ private fun MediaCard(width: Dp, cover: String, onClick: () -> Unit, modifier: M
             .width(width)
             .clip(shape)
             .then(if (aurora) Modifier else Modifier.auroraPanel(shape))
+            .collectionMenu(menuFor)
             .pressClickable(onClick = onClick)
             .pointerHoverIcon(PointerIcon.Hand)
             .coverHover(cover)
@@ -539,8 +541,10 @@ fun PlaylistCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     width: Dp = PageMetrics.CardWidth,
+    // set where right-clicking the card opens its menu
+    menuFor: CollectionItem? = null,
 ) {
-    MediaCard(width, playlist.coverUrl, onClick, modifier) { art ->
+    MediaCard(width, playlist.coverUrl, onClick, modifier, menuFor) { art ->
         Artwork(playlist.coverUrl, playlist.accent, Modifier.size(art), corner = 14.dp)
         Spacer(Modifier.height(8.dp))
         Text(playlist.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -555,8 +559,8 @@ fun PlaylistCard(
 }
 
 @Composable
-fun AlbumCard(album: Album, onClick: () -> Unit, modifier: Modifier = Modifier, width: Dp = PageMetrics.CardWidth) {
-    MediaCard(width, album.artworkUrl, onClick, modifier) { art ->
+fun AlbumCard(album: Album, onClick: () -> Unit, modifier: Modifier = Modifier, width: Dp = PageMetrics.CardWidth, menuFor: CollectionItem? = null) {
+    MediaCard(width, album.artworkUrl, onClick, modifier, menuFor) { art ->
         Box {
             Artwork(album.artworkUrl, MaterialTheme.colorScheme.secondary, Modifier.size(art), corner = 14.dp)
             val label = album.typeLabel.localizedMediaType()

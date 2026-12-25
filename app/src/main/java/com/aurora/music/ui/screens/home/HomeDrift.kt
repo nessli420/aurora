@@ -7,6 +7,7 @@ import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
@@ -95,12 +96,15 @@ import com.aurora.music.model.Album
 import com.aurora.music.model.Song
 import com.aurora.music.model.accent
 import com.aurora.music.ui.artwork.LikedSongsArtwork
+import com.aurora.music.ui.collection.CollectionItem
+import com.aurora.music.ui.collection.asCollection
 import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.components.Eyebrow
 import com.aurora.music.ui.components.LocalHiddenSongs
 import com.aurora.music.ui.components.LottieLoader
 import com.aurora.music.ui.components.StatusBarScrim
 import com.aurora.music.ui.components.TrackGrid
+import com.aurora.music.ui.components.collectionClickable
 import com.aurora.music.ui.layout.LocalWindowLayout
 import com.aurora.music.ui.screens.stats.RecapInboxButton
 import com.aurora.music.ui.theme.LocalUiPrefs
@@ -209,7 +213,7 @@ internal fun HomeDrift(
                         items(tiles.size, key = { tiles[it].id }) { i ->
                             val mix = tiles[i]
                             // mix names run long in some languages and have no artwork to tell them apart
-                            DriftTile(mix.title, mix.subtitle, mix.coverUrl, mix.accent, DriftForm.STACK, clock, titleLines = 2) { onOpenDetail(MIX_KIND, mix.id) }
+                            DriftTile(mix.title, mix.subtitle, mix.coverUrl, mix.accent, DriftForm.STACK, clock, titleLines = 2, item = mix.asCollection(MIX_KIND)) { onOpenDetail(MIX_KIND, mix.id) }
                         }
                     }
                 }
@@ -246,7 +250,7 @@ internal fun HomeDrift(
                 DriftShelf(appString(R.string.text_your_playlists_df03eb)) {
                     items(data.playlists.size) { i ->
                         val playlist = data.playlists[i]
-                        DriftTile(playlist.title, playlist.subtitle, playlist.coverUrl, playlist.accent, DriftForm.STACK, clock) { onOpenDetail("playlist", playlist.id) }
+                        DriftTile(playlist.title, playlist.subtitle, playlist.coverUrl, playlist.accent, DriftForm.STACK, clock, item = playlist.asCollection()) { onOpenDetail("playlist", playlist.id) }
                     }
                 }
             }
@@ -258,7 +262,7 @@ internal fun HomeDrift(
                     DriftShelf(appString(title)) {
                         items(albums.size) { i ->
                             val album = albums[i]
-                            DriftTile(album.title, album.artist, album.artworkUrl, accentFor(album.id), DriftForm.COVER, clock) { onOpenDetail("album", album.id) }
+                            DriftTile(album.title, album.artist, album.artworkUrl, accentFor(album.id), DriftForm.COVER, clock, item = album.asCollection()) { onOpenDetail("album", album.id) }
                         }
                     }
                 }
@@ -385,12 +389,14 @@ internal fun DriftTile(
     form: DriftForm,
     clock: Animatable<Float, AnimationVector1D>,
     titleLines: Int = 1,
+    item: CollectionItem? = null,
+    onOpen: ((String, String) -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     val round = form == DriftForm.CIRCLE
     // the padding is the room a cover's shadow needs inside the clip
     Column(
-        Modifier.width(if (round) 116.dp else 152.dp).paperClip(RoundedCornerShape(14.dp)).pressClickable(onClick = onClick).padding(8.dp),
+        Modifier.width(if (round) 116.dp else 152.dp).paperClip(RoundedCornerShape(14.dp)).collectionClickable(item, onOpen = onOpen, onClick = onClick).padding(8.dp),
         horizontalAlignment = if (round) Alignment.CenterHorizontally else Alignment.Start,
     ) {
         when (form) {
@@ -503,7 +509,7 @@ internal fun DriftCarousel(heroes: List<Hero>, width: Dp, cover: Dp, gap: Dp, cl
                     }
                     .then(if (paper) Modifier.border(1.dp, PaperTokens.ink) else Modifier)
                     .semantics { contentDescription = "${hero.title}, ${hero.subtitle}" }
-                    .pressClickable { if (page == pager.currentPage) onOpen(hero) else scope.launch { pager.animateScrollToPage(page) } },
+                    .collectionClickable(hero.asCollection()) { if (page == pager.currentPage) onOpen(hero) else scope.launch { pager.animateScrollToPage(page) } },
             ) { Artwork(hero.art, hero.accent, Modifier.matchParentSize(), corner = 0.dp) }
         }
         Box(
@@ -550,7 +556,7 @@ private fun HeroCaption(heroes: List<Hero>, pager: PagerState, modifier: Modifie
 internal fun RecentDisc(album: Album, first: Boolean, size: Dp, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Column(
-        Modifier.width(size + 8.dp).paperClip(RoundedCornerShape(14.dp)).pressClickable(onClick = onClick).padding(4.dp),
+        Modifier.width(size + 8.dp).paperClip(RoundedCornerShape(14.dp)).collectionClickable(album.asCollection(), onClick = onClick).padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.size(size).border(if (first) 3.dp else 1.dp, if (first) colors.primary else colors.outlineVariant, paperSquare(CircleShape)), contentAlignment = Alignment.Center) {
@@ -574,7 +580,7 @@ private fun DriftChart(albums: List<Album>, onOpenDetail: (String, String) -> Un
             Row(
                 Modifier.fillMaxWidth()
                     .drawBehind { drawLine(colors.outlineVariant, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }
-                    .clip(MaterialTheme.shapes.small).clickable { onOpenDetail("album", album.id) }.heightIn(min = 68.dp).padding(vertical = 8.dp),
+                    .clip(MaterialTheme.shapes.small).collectionClickable(album.asCollection(), indication = LocalIndication.current) { onOpenDetail("album", album.id) }.heightIn(min = 68.dp).padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text((i + 1).toString(), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.ExtraBold, color = colors.onSurfaceVariant, maxLines = 1,
@@ -621,8 +627,8 @@ private fun DriftFeed(shelf: HomeFeedSection, clock: Animatable<Float, Animation
     } else DriftShelf(shelf.title, shelf.subtitle) {
         items(shelf.items.size, key = { shelf.items[it].key }) { index ->
             when (val entry = shelf.items[index]) {
-                is HomeFeedItem.Record -> entry.album.let { DriftTile(it.title, it.artist, it.artworkUrl, accentFor(it.id), DriftForm.COVER, clock) { onOpenDetail("album", it.id) } }
-                is HomeFeedItem.Collection -> entry.playlist.let { DriftTile(it.title, it.subtitle, it.coverUrl, it.accent, DriftForm.STACK, clock) { onOpenDetail("playlist", it.id) } }
+                is HomeFeedItem.Record -> entry.album.let { DriftTile(it.title, it.artist, it.artworkUrl, accentFor(it.id), DriftForm.COVER, clock, item = it.asCollection()) { onOpenDetail("album", it.id) } }
+                is HomeFeedItem.Collection -> entry.playlist.let { DriftTile(it.title, it.subtitle, it.coverUrl, it.accent, DriftForm.STACK, clock, item = it.asCollection()) { onOpenDetail("playlist", it.id) } }
                 is HomeFeedItem.Performer -> entry.artist.let { DriftTile(it.name, "", it.imageUrl, accentFor(it.id), DriftForm.CIRCLE, clock) { onOpenDetail("artist", it.id) } }
                 is HomeFeedItem.Track -> entry.song.let {
                     DriftTile(it.title, it.artist, it.artworkUrl, it.accent, DriftForm.COVER, clock) { onPlayAll(tracks, tracks.indexOfFirst { track -> track.id == it.id }.coerceAtLeast(0)) }

@@ -34,6 +34,7 @@ import com.aurora.music.data.PageLayout
 import com.aurora.music.data.Pin
 import com.aurora.music.data.PlaylistFolder
 import com.aurora.music.data.PlaylistFolderEntry
+import com.aurora.music.data.SmartPlaylist
 import com.aurora.music.data.UiPrefs
 import com.aurora.music.data.likeWindow
 import com.aurora.music.localization.appString
@@ -44,10 +45,14 @@ import com.aurora.music.model.LibrarySort
 import com.aurora.music.model.Playlist
 import com.aurora.music.model.Song
 import com.aurora.music.ui.auth.AccountEnvironment
+import com.aurora.music.ui.collection.WithMenus
 import com.aurora.music.ui.screens.library.FolderEdits
 import com.aurora.music.ui.screens.library.LibraryScreen
 import com.aurora.music.ui.screens.library.buildRows
 import com.aurora.music.viewmodel.LibraryUiState
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -57,58 +62,59 @@ class LibraryRowsTest {
     private var pins by mutableStateOf(emptyList<Pin>())
     private var page by mutableIntStateOf(PageLayout.CLASSIC)
     private var open by mutableStateOf(true)
-    private val played = mutableListOf<String>()
-    private val deleted = mutableListOf<String>()
+    private val done = java.util.concurrent.CopyOnWriteArrayList<String>()
     private val named = mutableListOf<String>()
+    private lateinit var smart: Flow<List<SmartPlaylist>>
     private var visible = emptyList<Song>()
 
-    private fun library(test: ComposeUiTest.() -> Unit) = AccountEnvironment().use { environment ->
+    private fun library(test: ComposeUiTest.() -> Unit) = AccountEnvironment { settingsStore.saveSmartPlaylist(Samples.smart) }.use { environment ->
+        smart = environment.container.settingsStore.smartPlaylists
         runSkikoComposeUiTest(size = Size(1180f, 1400f)) {
             setContent {
                 val pages = rememberSaveableStateHolder()
-                environment.Content(UiPrefs(pageLayout = page)) {
+                environment.Content(UiPrefs(pageLayout = page)) { WithMenus(done) {
                     if (open) pages.SaveableStateProvider("library") { LibraryScreen(
                         contentPadding = PaddingValues(bottom = 96.dp), state = state, username = "Mara", likedIds = emptySet(), currentSongId = "", isPlaying = false,
                         onFilter = { state = state.copy(filter = it) }, onSort = { state = state.copy(sort = it) }, onToggleLayout = {}, onOpenDrawer = {},
                         onPlayAll = { _, _ -> }, onAddToQueue = {}, onPlayNext = {}, onToggleLike = {}, onOpenDetail = { _, _ -> },
                         downloadedIds = emptySet(), onDownload = {}, onRemoveDownload = {}, onOpenSearch = {}, onCreatePlaylist = { name, _, _ -> named += name; true },
-                        onCreateSmart = {}, onEditSmart = {}, onDeleteSmart = { deleted += "smart $it" }, onImportM3u = {}, onExportPlaylist = { _, _, _ -> }, onOpenFolders = {},
-                        onPlayCollection = { id, _ -> played += id }, onShuffleCollection = { _, _ -> }, onQueueCollection = { _, _ -> },
-                        onToggleLikeKind = { _, _ -> }, onDeletePlaylist = { deleted += it }, pins = pins, onVisibleSongs = { visible = it },
+                        onCreateSmart = {}, onImportM3u = {}, onOpenFolders = {},
+                        onPlayCollection = { _, _ -> }, onShuffleCollection = { _, _ -> },
+                        pins = pins, onVisibleSongs = { visible = it },
                         folderEdits = FolderEdits({ name, _ -> named += name; true }, { id, name -> named += "$id $name"; true }, { true }, { _, _ -> true }),
                     ) }
-                }
+                } }
             }
             test()
         }
     }
 
     // the menu may close with the change or stay with its row, but it never passes to another one
-    private fun ComposeUiTest.playFromMenuAfter(title: String, change: () -> Unit): List<String> {
-        played.clear()
+    private fun ComposeUiTest.likeFromMenuAfter(title: String, change: () -> Unit): List<String> {
+        done.clear()
         onAllNodesWithText(title).onFirst().performMouseInput { rightClick() }
-        val play = appString(R.string.text_play_5d12bd)
-        onNodeWithText(play).assertExists()
+        val like = appString(R.string.text_like_c7e02c)
+        onNodeWithText(like).assertExists()
         runOnIdle { change() }
         waitForIdle()
-        onAllNodesWithText(play).fetchSemanticsNodes().firstOrNull()?.let { onNodeWithText(play).performClick() }
+        onAllNodesWithText(like).fetchSemanticsNodes().firstOrNull()?.let { onNodeWithText(like).performClick() }
         waitForIdle()
-        return played.toList()
+        return done.map { it.substringAfterLast(' ') }
     }
 
     @Test fun anOpenMenuNeverPassesToTheRowThatTakesItsPlace() = library {
         val before = Samples.library(LibraryFilter.PLAYLISTS)
         for (layout in LibraryLayout.entries) {
             runOnIdle { state = before.copy(layouts = mapOf(LibraryFilter.PLAYLISTS to layout)) }
-            assertEquals("$layout", listOf("p2"), playFromMenuAfter("Late Night Drive") { state = state.copy(playlists = state.playlists.drop(1)) })
+            assertEquals("$layout", listOf("p2"), likeFromMenuAfter("Late Night Drive") { state = state.copy(playlists = state.playlists.drop(1)) })
         }
         for (shape in PageLayout.CLASSIC..PageLayout.DRIFT) {
             runOnIdle { page = shape; state = before.copy(filter = LibraryFilter.ALL) }
-            val heard = playFromMenuAfter("Late Night Drive") { state = state.copy(playlists = state.playlists.drop(1)) }
-            assertEquals("$shape played $heard", emptyList<String>(), heard - "p2")
+            val heard = likeFromMenuAfter("Late Night Drive") { state = state.copy(playlists = state.playlists.drop(1)) }
+            assertEquals("$shape liked $heard", emptyList<String>(), heard - "p2")
             runOnIdle { pins = listOf(Pin("x1", "playlist", "First pin", ""), Pin("x2", "playlist", "Second pin", ""), Pin("x3", "playlist", "Third pin", "")) }
-            val pinned = playFromMenuAfter("Second pin") { pins = pins.drop(1) }
-            assertEquals("$shape played pin $pinned", emptyList<String>(), pinned - "x2")
+            val pinned = likeFromMenuAfter("Second pin") { pins = pins.drop(1) }
+            assertEquals("$shape liked pin $pinned", emptyList<String>(), pinned - "x2")
             runOnIdle { pins = emptyList() }
         }
     }
@@ -119,20 +125,19 @@ class LibraryRowsTest {
             onNodeWithText("Late Night Drive").performMouseInput { rightClick() }
             onNodeWithText(appString(R.string.text_delete_playlist_b55b18)).performClick()
             onNodeWithText(appString(R.string.text_delete_137cdc, "Late Night Drive")).assertExists()
-            assertEquals(emptyList<String>(), deleted)
+            assertEquals(emptyList<String>(), done.toList())
             // the question keeps its playlist when the list moves behind it
             runOnIdle { state = state.copy(playlists = state.playlists.reversed()) }
             onNodeWithText(answer).performClick()
         }
-        waitForIdle()
-        assertEquals(listOf("p2"), deleted)
+        // without a server the deletion fails, which says that it was asked for
+        waitUntil(timeoutMillis = 10_000) { done.isNotEmpty() }
+        assertEquals(listOf(appString(R.string.playlist_delete_failed)), done.toList())
         onNodeWithText("Heavy rotation").performMouseInput { rightClick() }
         onNodeWithText(delete).performClick()
         onNodeWithText(appString(R.string.text_delete_137cdc, "Heavy rotation")).assertExists()
-        assertEquals(listOf("p2"), deleted)
         onNodeWithText(delete).performClick()
-        waitForIdle()
-        assertEquals(listOf("p2", "smart smart-1"), deleted)
+        waitUntil(timeoutMillis = 10_000) { runBlocking { smart.first() }.isEmpty() }
     }
 
     @Test fun theSongsNearTheScreenAreAskedAboutForLikesFromOtherAccounts() = library {

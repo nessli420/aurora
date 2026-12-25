@@ -119,6 +119,9 @@ internal class BrowseScene(
         frames(3)
     }
 
+    // a right click with no frame drawn after it
+    fun press(x: Float, y: Float) = ui.click(x, y, PointerButton.Secondary, PointerButtons(isSecondaryPressed = true))
+
     fun hold(x: Float, y: Float) {
         ui.hold(x, y)
         frames(3)
