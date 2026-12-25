@@ -176,7 +176,7 @@ internal class PlaybackFades(
         incoming.volume = 0f
         attach(incoming)
         incoming.play()
-        android.util.Log.i("AuroraCrossfade", "begin durationMs=$xfadeDurationMs curve=$activeCurve protected=$activeHeadroom")
+        com.aurora.music.util.AppLog.d("AuroraCrossfade", "begin durationMs=$xfadeDurationMs curve=$activeCurve protected=$activeHeadroom")
     }
 
     private fun driveXfade(master: Float) {

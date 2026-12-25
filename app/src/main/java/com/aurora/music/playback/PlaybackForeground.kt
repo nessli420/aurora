@@ -96,7 +96,7 @@ internal class PlaybackForeground(
             if (android.os.Build.VERSION.SDK_INT >= 29) service.startForeground(id, notification,
                 android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
             else service.startForeground(id, notification)
-        }.onFailure { android.util.Log.w("AuroraPlayback", "$channel runs outside the foreground", it) }.isSuccess
+        }.onFailure { com.aurora.music.util.AppLog.w("AuroraPlayback", "$channel runs outside the foreground", it) }.isSuccess
     }
 
     fun releaseAlarmForeground() {

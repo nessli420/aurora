@@ -41,7 +41,7 @@ object AudioDecoder {
             if (clip != null && clip.startMs > 0) extractor.seekTo(clip.startMs * 1000, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
             decodeTrack(extractor, inFormat, onFormat, onPcm, isCancelled, clip)
         } catch (t: Throwable) {
-            android.util.Log.w("AudioDecoder", "Decode failed: ${t.javaClass.simpleName}")
+            com.aurora.music.util.AppLog.w("AudioDecoder", "Decode failed: ${t.javaClass.simpleName}")
             false
         } finally {
             runCatching { extractor.release() }
@@ -122,7 +122,7 @@ object AudioDecoder {
             }
             sawOutputEOS
         } catch (t: Throwable) {
-            android.util.Log.w("AudioDecoder", "decodeTrack failed: ${t.message}")
+            com.aurora.music.util.AppLog.w("AudioDecoder", "decodeTrack failed: ${t.message}")
             false
         } finally {
             runCatching { codec.stop() }

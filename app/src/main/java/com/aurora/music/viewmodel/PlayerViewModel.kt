@@ -627,6 +627,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         container.queueStore.run { get(key)?.caughtUp(savedAtMs(key), container.resumePoints, prefs) }
 
     fun stopPlayback() {
+        com.aurora.music.diagnostics.Diagnostics.action { "stop" }
         undo.clear()
         deliveredSongs = emptyList()
         if (remoteSession != null) { container.networkOutput.control(null); return }
@@ -814,6 +815,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setSleepTimer(minutes: Int) {
+        com.aurora.music.diagnostics.Diagnostics.action { "sleep timer $minutes minutes" }
         if (remoteSession != null) { container.networkOutput.command(com.aurora.music.playback.network.endpoint.ConnectCommand.Sleep(minutes, false)); return }
         sleepJob?.cancel()
         sendSleepFade(start = false)
@@ -829,6 +831,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setSleepEndOfTrack() {
+        com.aurora.music.diagnostics.Diagnostics.action { "sleep at the end of the song" }
         if (remoteSession != null) { container.networkOutput.command(com.aurora.music.playback.network.endpoint.ConnectCommand.Sleep(0, true)); return }
         sleepJob?.cancel()
         sendSleepFade(start = false)
@@ -846,6 +849,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setPreferredDevice(deviceId: Int) {
+        com.aurora.music.diagnostics.Diagnostics.action { if (deviceId == 0) "let the system choose the output" else "choose another output" }
         container.preferredAudioDeviceId.value = deviceId
     }
 
@@ -1074,6 +1078,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         // a lone song is an explicit pick and plays even when hidden
         val kept = if (songs.size > 1) container.repository.visible(songs) else songs
         if (kept.size != songs.size) return playAll(kept, kept.indexOfFirst { it === picked }.coerceAtLeast(0), collection, origin, resumeWholeItem, later)
+        com.aurora.music.diagnostics.Diagnostics.action { "play ${songs.size} songs from number ${startIndex + 1}" }
         cancelMediaSearch()
         starts.next()
         if (leaveMixThen { playAll(songs, startIndex, collection, origin, resumeWholeItem, later) }) return
@@ -1165,6 +1170,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         playCollection(kind, id, loaded, startIndex, total, CollectionShuffle.OFF)
 
     fun playCollection(kind: String, id: String, loaded: List<Song>, startIndex: Int?, total: Int, mode: CollectionShuffle) {
+        com.aurora.music.diagnostics.Diagnostics.action { "play a $kind of $total songs${startIndex?.let { ", number ${it + 1}" }.orEmpty()}, shuffle ${mode.name.lowercase()}" }
         cancelMediaSearch()
         starts.next()
         if (leaveMixThen { playCollection(kind, id, loaded, startIndex, total, mode) }) return
@@ -1230,7 +1236,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             if (result?.resultCode == androidx.media3.session.SessionResult.RESULT_SUCCESS) return true
             val reason = result?.extras?.getString("reason") ?: "session unavailable"
             if (reason != "queue changed" || android.os.SystemClock.elapsedRealtime() >= deadline) {
-                android.util.Log.w("AuroraQueue", "Backfill stopped: $reason; expected=$expectedCount; actual=${result?.extras?.getInt("count", -1)}")
+                com.aurora.music.util.AppLog.w("AuroraQueue", "Backfill stopped: $reason; expected=$expectedCount; actual=${result?.extras?.getInt("count", -1)}")
                 return false
             }
             delay(25)
@@ -1346,6 +1352,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
 
     // the songs that are in play at once; the others follow when the library has been read
     fun playSongs(library: SongQueue, picked: Song? = null, shuffle: Boolean = false) {
+        com.aurora.music.diagnostics.Diagnostics.action { "play the library${if (shuffle) " shuffled" else ""}" }
         cancelMediaSearch()
         starts.next()
         if (leaveMixThen { playSongs(library, picked, shuffle) }) return
@@ -1401,6 +1408,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun startSonicRadio(seed: Song = _state.value.current, onResult: (String) -> Unit = {}) {
+        com.aurora.music.diagnostics.Diagnostics.action { "start a radio" }
         cancelMediaSearch()
         if (seed.id.isEmpty() || loadingRadio) return
         val mine = starts.next()
@@ -1438,6 +1446,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun startAutoDj(seed: Song = _state.value.current, onResult: (String) -> Unit = {}) {
+        com.aurora.music.diagnostics.Diagnostics.action { "start the auto dj" }
         cancelMediaSearch()
         if (seed.id.isEmpty() || loadingRadio) return
         val mine = starts.next()
@@ -1454,6 +1463,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun startAiDj(onResult: (String) -> Unit = {}) {
+        com.aurora.music.diagnostics.Diagnostics.action { "start the ai dj" }
         val queue = container.aiDjQueue ?: return onResult(appString(R.string.ai_dj_nothing))
         val mine = starts.next()
         aiDj.start(queue, { if (starts.isLast(mine)) playAll(it, 0) else aiDj.stop() }) { ok ->
@@ -1519,6 +1529,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
 
     fun addToQueue(songs: List<Song>) {
         if (songs.isEmpty()) return
+        com.aurora.music.diagnostics.Diagnostics.action { "add ${songs.size} songs to the queue" }
         if (leaveMixThen { addToQueue(songs) }) return
         if (afterRestoreFill { addToQueue(songs) }) return
         val c = controller ?: run { playAll(songs); return }
@@ -1537,6 +1548,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
 
     fun playNext(songs: List<Song>) {
         if (songs.isEmpty()) return
+        com.aurora.music.diagnostics.Diagnostics.action { "play ${songs.size} songs next" }
         if (leaveMixThen { playNext(songs) }) return
         if (afterRestoreFill { playNext(songs) }) return
         val c = controller ?: run { playAll(songs); return }
@@ -1557,6 +1569,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun jumpTo(index: Int) {
+        com.aurora.music.diagnostics.Diagnostics.action { "jump to number ${index + 1} of the queue" }
         cancelMediaSearch()
         starts.next()
         val c = controller ?: return
@@ -1569,6 +1582,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun removeFromQueue(index: Int) {
+        com.aurora.music.diagnostics.Diagnostics.action { "remove number ${index + 1} from the queue" }
         if (afterRestoreFill { removeFromQueue(index + it) }) return
         val c = controller ?: return
         if (index in 0 until c.mediaItemCount) {
@@ -1624,6 +1638,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun clearQueue() {
+        com.aurora.music.diagnostics.Diagnostics.action { "clear the queue" }
         if (afterRestoreFill { clearQueue() }) return
         cancelQueueFill()
         val c = controller ?: return
@@ -1634,6 +1649,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun moveQueueItem(from: Int, to: Int) {
+        com.aurora.music.diagnostics.Diagnostics.action { "move number ${from + 1} of the queue to ${to + 1}" }
         val c = controller ?: return
         val count = c.mediaItemCount
         if (from in 0 until count && to in 0 until count && from != to) {
@@ -1658,7 +1674,9 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
 
     fun togglePlay() {
         cancelMediaSearch()
-        val c = controller ?: return
+        val c = controller
+        com.aurora.music.diagnostics.Diagnostics.action { if (c == null) "play or pause, but the player is not connected" else if (c.effectivelyPlaying) "pause" else "play" }
+        if (c == null) return
         container.haptic()
         if (c.effectivelyPlaying) c.pause() else {
             if (c.playbackState == Player.STATE_IDLE) c.prepare()
@@ -1667,6 +1685,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun seekTo(fraction: Float) {
+        com.aurora.music.diagnostics.Diagnostics.action { "seek to ${(fraction * 100).toInt()}%" }
         cancelMediaSearch()
         val c = controller ?: return
         val dur = _state.value.durationSec
@@ -1674,6 +1693,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setVideoQuality(height: Int?) {
+        com.aurora.music.diagnostics.Diagnostics.action { "video quality ${height ?: "automatic"}" }
         if (companionVideo.setQuality(height)) return
         val c = controller ?: return
         val index = c.currentMediaItemIndex.takeIf { it in 0 until c.mediaItemCount } ?: return
@@ -1731,12 +1751,14 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun next() {
+        com.aurora.music.diagnostics.Diagnostics.action { "next" }
         cancelMediaSearch()
         container.haptic()
         controller?.seekToNextMediaItem()
     }
 
     fun previous() {
+        com.aurora.music.diagnostics.Diagnostics.action { "previous" }
         cancelMediaSearch()
         val c = controller ?: return
         container.haptic()
@@ -1745,6 +1767,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
 
     // off, then shuffle, then shuffle with autoplay picks mixed in, then off again
     fun toggleShuffle() {
+        com.aurora.music.diagnostics.Diagnostics.action { "change shuffle" }
         val context = smartContext
         if (afterRestoreFill { if (context == smartContext) toggleShuffle() }) return
         val c = controller ?: return
@@ -1803,6 +1826,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun cycleRepeat() {
+        com.aurora.music.diagnostics.Diagnostics.action { "change repeat" }
         val c = controller ?: return
         c.repeatMode = when (c.repeatMode) {
             Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
@@ -1917,7 +1941,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun setLikedOn(song: Song, option: com.aurora.music.data.LikeOption, liked: Boolean) = likes.set(song, option, liked)
     fun likedSources(): List<com.aurora.music.data.LikedSource> = if (remoteSession != null) emptyList() else likes.likedSources()
 
-    fun setExpanded(value: Boolean) = _state.update { it.copy(expanded = value) }
+    fun setExpanded(value: Boolean) = _state.also { com.aurora.music.diagnostics.Diagnostics.action { if (value) "open the player" else "close the player" } }.update { it.copy(expanded = value) }
 
     fun setSpeed(value: Float) {
         val snapped = (Math.round(value / 0.05f) * 0.05f).coerceIn(0.5f, 2.0f)
@@ -1931,6 +1955,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     fun resetSpeedPitch() = changeSpeedPitch { it.copy(speed = 1.0f, pitch = 0.0f) }
 
     private fun changeSpeedPitch(change: (PlayerUiState) -> PlayerUiState) {
+        com.aurora.music.diagnostics.Diagnostics.action { "change speed or pitch" }
         val c = controller
         // speakers in the network play at their own speed
         if (c?.isCommandAvailable(Player.COMMAND_SET_SPEED_AND_PITCH) == false) return

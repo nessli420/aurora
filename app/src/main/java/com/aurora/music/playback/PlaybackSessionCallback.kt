@@ -111,7 +111,7 @@ internal class PlaybackSessionCallback(
         controller: MediaSession.ControllerInfo,
     ): MediaSession.ConnectionResult {
         if (!access.allows(controller.uid)) {
-            android.util.Log.i("AuroraPlayback", "${controller.packageName} may not control playback without access to notifications")
+            com.aurora.music.util.AppLog.d("AuroraPlayback", "${controller.packageName} may not control playback without access to notifications")
             return MediaSession.ConnectionResult.reject()
         }
         if (access.isAndroidAuto(controller.uid)) {

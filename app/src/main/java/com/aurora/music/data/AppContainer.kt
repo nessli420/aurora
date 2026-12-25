@@ -644,6 +644,18 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
         com.aurora.music.data.copying.DeviceCopies({ stores }, java.io.File(appContext.cacheDir, "aurora-copy"), scope) { android.os.Build.MODEL }
     }
 
+    /** Recordings of what the app does, and its own log, to look at or hand to somebody who can help. */
+    val diagnostics by lazy {
+        com.aurora.music.diagnostics.DiagnosticDesk(java.io.File(appContext.noBackupFilesDir, "diagnostics"), appLogOf(appContext), scope, settingsStore) { deviceFacts(appContext) }.also { desk ->
+            desk.probes += com.aurora.music.diagnostics.DiagnosticDesk.shared(offline, sourceErrors, downloadManager.states) { signalPath.value }
+            desk.probes += com.aurora.music.diagnostics.DiagnosticProbes.changes(com.aurora.music.diagnostics.DiagnosticArea.NETWORK, connection) { "connection: ${network(appContext)}" }
+            desk.probes += appProbes()
+        }
+    }
+
+    /** Files what a diagnostic left behind that Aurora did not survive. */
+    fun recoverDiagnostics() { scope.launch(Dispatchers.IO) { diagnostics.recorder.recover() } }
+
     private suspend fun detailedSkips(since: Long): Map<String, Int> {
         if (!settingsStore.insightsPrefs.first().enabled) return emptyMap()
         return listeningDetails.plays(since, System.currentTimeMillis()).filter { it.ending == com.aurora.music.data.PlayEnding.SKIPPED }

@@ -61,7 +61,7 @@ class TagEditor(private val context: Context) {
         try {
             rewriter.rewrite(song) { file -> TagFiles.edit(file, before, after, artwork?.takeIf { it.isNotEmpty() }?.let(::cover)) }
         } catch (t: Throwable) {
-            android.util.Log.e("TagEditor", "write(${song.path}) failed", t)
+            com.aurora.music.util.AppLog.e("TagEditor", "write(${song.path}) failed", t)
             false
         }
     }

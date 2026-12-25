@@ -178,7 +178,7 @@ internal class AlarmPlayback(
         try { load() } catch (e: Exception) {
             // a request that ran out of time looks cancelled as well
             currentCoroutineContext().ensureActive()
-            android.util.Log.w("AuroraAlarm", "The alarm goes on without something it wanted to load", e)
+            com.aurora.music.util.AppLog.w("AuroraAlarm", "The alarm goes on without something it wanted to load", e)
             null
         }
 

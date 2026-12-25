@@ -1,6 +1,6 @@
 package com.aurora.music.data
 
-import android.util.Log
+import com.aurora.music.util.AppLog
 import com.aurora.music.data.remote.AuroraHttp
 import com.aurora.music.data.remote.DiscordGateway
 import com.aurora.music.data.remote.ImgurUploader
@@ -173,10 +173,10 @@ class DiscordRpc(
             .build()
         http.newCall(req).execute().use { resp ->
             val bodyStr = resp.body?.string()
-            if (!resp.isSuccessful) { Log.w(TAG, "external-assets HTTP ${resp.code}: ${bodyStr?.take(300)}"); return@use null }
+            if (!resp.isSuccessful) { AppLog.w(TAG, "external-assets HTTP ${resp.code}: ${bodyStr?.take(300)}"); return@use null }
             val arr = JSONArray(bodyStr ?: return@use null)
             val path = arr.optJSONObject(0)?.optString("external_asset_path").orEmpty()
-            if (path.isBlank()) { Log.w(TAG, "external-assets no path: ${bodyStr?.take(300)}"); null } else "mp:$path"
+            if (path.isBlank()) { AppLog.w(TAG, "external-assets no path: ${bodyStr?.take(300)}"); null } else "mp:$path"
         }
     }.getOrNull()
 

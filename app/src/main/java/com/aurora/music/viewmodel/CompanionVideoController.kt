@@ -108,11 +108,11 @@ internal class CompanionVideoController(
                     ensureActive()
                     if (songId != song.id || videoId != match.videoId) return@launch
                     if (plan == null) {
-                        android.util.Log.d("CompanionVideo", "Audio alignment unavailable")
+                        com.aurora.music.util.AppLog.d("CompanionVideo", "Audio alignment unavailable")
                         return@launch
                     }
                     syncPlan = plan
-                    android.util.Log.d("CompanionVideo", "Audio sync plan $plan")
+                    com.aurora.music.util.AppLog.d("CompanionVideo", "Audio sync plan $plan")
                     if (planCache.size >= 64) planCache.remove(planCache.keys.first())
                     planCache[cacheKey] = plan
                     sync(forceSeek = true)

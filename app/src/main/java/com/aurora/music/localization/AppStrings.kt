@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
+import java.util.Locale
 
 /** Resource access for shared UI helpers, callbacks and background components. */
 object AppStrings {
@@ -25,6 +26,7 @@ object AppStrings {
     }
 
     val context: Context get() = localizedContext
+    val locale: Locale get() = localizedContext.resources.configuration.locales[0]
 }
 
 fun appString(@StringRes id: Int, vararg args: Any?): String =
