@@ -226,14 +226,14 @@ class NetworkOutputManager(private val context: Context) {
         catch (e: Exception) { update { it.copy(error = (e as? RendererException)?.message ?: "Cannot reach that device.") }; null }
     }
 
-    fun pairDiscovered(found: DiscoveredRenderer, confirmed: String, code: String) {
+    fun pairDiscovered(found: DiscoveredRenderer, confirmed: String, code: String, thenControl: Boolean = true) {
         scope.launch {
             update { it.copy(preparing = true, error = null) }
             try {
                 val paired = withContext(Dispatchers.IO) { ConnectPairing.pairDiscovered(found, confirmed, code, android.os.Build.MODEL) }
                 trust.saveRenderer(paired)
                 update { it.copy(paired = trust.renderers()) }
-                control(paired)
+                if (thenControl) control(paired)
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) { update { it.copy(error = if (e is RendererException) e.message else "Pairing failed. Check the code.") } }
             finally { update { it.copy(preparing = false) } }

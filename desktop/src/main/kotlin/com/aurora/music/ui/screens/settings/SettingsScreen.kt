@@ -50,6 +50,7 @@ import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.NewReleases
 import androidx.compose.material.icons.filled.SwitchAccount
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Minimize
@@ -233,10 +234,18 @@ fun SettingsScreen(
                     }
                 }
 
+                item { SettingsSectionTitle(appString(R.string.copy_section)) }
+                item {
+                    SettingsGroup {
+                        SettingsDestinationRow(Icons.Filled.Devices, SettingsDestinations.connect, appString(R.string.connect_settings_summary), onClick = onOpenConnect)
+                        SettingsRowDivider()
+                        SettingsDestinationRow(Icons.Filled.SwapHoriz, SettingsDestinations.copy, onClick = { onOpenRoute(Routes.SETTINGS_COPY) })
+                    }
+                }
+
                 item { SettingsSectionTitle(appString(R.string.text_connections_8f3509)) }
                 item {
                     SettingsGroup {
-                        SettingsDestinationRow(Icons.Filled.Devices, SettingsDestinations.connect, onClick = onOpenConnect)
                         SettingsDestinationRow(Icons.Filled.Extension, SettingsDestinations.integrations, onClick = onOpenIntegrations)
                     }
                 }

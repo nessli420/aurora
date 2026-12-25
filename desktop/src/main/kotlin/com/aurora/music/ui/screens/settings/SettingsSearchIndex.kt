@@ -58,6 +58,7 @@ internal object SettingsSearchIndex {
         e(R.string.text_bottom_utilities_8b97ef, R.string.text_speed_lyrics_queue_row_814225, Routes.SETTINGS_APPEARANCE_PLAYER),
         e(R.string.backup_include_sign_ins, R.string.backup_include_sign_ins_summary, Routes.SETTINGS_BACKUP),
         e(R.string.text_allow_remote_control_0f0d85, null, Routes.SETTINGS_CONNECT),
+        e(R.string.copy_section, R.string.copy_summary, Routes.SETTINGS_COPY),
         e(R.string.text_mono_audio_b977b4, R.string.text_combine_left_and_right_channels_where_the_active_path_supports_pr_3682b6, Routes.SETTINGS_EQ),
         e(R.string.text_limiter_20fee6, R.string.text_sample_peak_control_with_attack_and_release_936da5, Routes.SETTINGS_EQ),
         e(R.string.text_compressor_b23f61, R.string.text_even_out_loud_quiet_passages_5f8fe4, Routes.SETTINGS_EQ),

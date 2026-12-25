@@ -637,6 +637,13 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
         HistoryImporter(playHistory, repository, { listeningDetails }, { settingsStore.insightsPrefs.first().enabled }, { madeForYou.invalidate() })
     }
 
+    /** Copying playlists, likes, history and more to and from another aurora. */
+    val deviceCopies by lazy {
+        val stores = com.aurora.music.data.copying.CopyStores(localLibrary, localStore, playHistory, { listeningDetails }, guestLikes, trackChoices, settingsStore,
+            { settingsStore.insightsPrefs.first().enabled }) { sessions.reloadLibrary(); madeForYou.invalidate() }
+        com.aurora.music.data.copying.DeviceCopies({ stores }, java.io.File(appContext.cacheDir, "aurora-copy"), scope) { android.os.Build.MODEL }
+    }
+
     private suspend fun detailedSkips(since: Long): Map<String, Int> {
         if (!settingsStore.insightsPrefs.first().enabled) return emptyMap()
         return listeningDetails.plays(since, System.currentTimeMillis()).filter { it.ending == com.aurora.music.data.PlayEnding.SKIPPED }

@@ -55,6 +55,7 @@ import androidx.compose.material.icons.filled.NewReleases
 import com.aurora.music.navigation.Routes
 import androidx.compose.material.icons.filled.SwitchAccount
 import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Icon
@@ -214,8 +215,6 @@ fun SettingsScreen(
                     SettingsRowDivider()
                     SettingsDestinationRow(Icons.Filled.Devices, SettingsDestinations.network, onClick = onOpenNetwork)
                     SettingsRowDivider()
-                    SettingsDestinationRow(Icons.Filled.Devices, SettingsDestinations.connect, onClick = onOpenConnect)
-                    SettingsRowDivider()
                     SettingsDestinationRow(Icons.Filled.Tune, SettingsDestinations.equalizer, onClick = onOpenEq)
                     AnimatedVisibility(
                         visible = !simpleMode,
@@ -274,6 +273,15 @@ fun SettingsScreen(
                     SettingsDestinationRow(Icons.Filled.GraphicEq, SettingsDestinations.visualizer, onClick = onOpenVisualizer)
                     SettingsRowDivider()
                     SettingsDestinationRow(Icons.Filled.TouchApp, SettingsDestinations.gestures, onClick = onOpenGestures)
+                }
+            }
+
+            item { SettingsSectionTitle(appString(R.string.copy_section)) }
+            item {
+                SettingsGroup {
+                    SettingsDestinationRow(Icons.Filled.Devices, SettingsDestinations.connect, onClick = onOpenConnect)
+                    SettingsRowDivider()
+                    SettingsDestinationRow(Icons.Filled.SwapHoriz, SettingsDestinations.copy, onClick = { onOpenRoute(Routes.SETTINGS_COPY) })
                 }
             }
 

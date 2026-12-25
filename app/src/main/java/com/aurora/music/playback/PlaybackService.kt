@@ -255,7 +255,7 @@ class PlaybackService : MediaLibraryService() {
         connectHost = com.aurora.music.playback.network.AndroidConnectHost(this, { player }, output::rendererRoute,
             { player.shuffleModeEnabled }, { on -> shuffleQueue.setShuffle(if (on) 1 else 0, null) }, shuffleQueue::replace)
         networkBridge = NetworkPlaybackBridge(this, { player }, container.networkOutput,
-            ::selectNetworkOutput, output::rendererRoute, foreground::setReceiverForeground, connectHost, ::selectRemote, { alarm.handOver() })
+            ::selectNetworkOutput, output::rendererRoute, foreground::setReceiverForeground, connectHost, ::selectRemote, { alarm.handOver() }, { container.deviceCopies.desk })
 
         startAudioObservers()
         output.listen()

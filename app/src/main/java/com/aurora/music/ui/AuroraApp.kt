@@ -928,6 +928,9 @@ fun AuroraApp() {
                     com.aurora.music.ui.screens.settings.NetworkOutputScreen(padding, onBack = { nav.popBackStack() },
                         onOpenConnect = { nav.navigate(Routes.SETTINGS_CONNECT) })
                 }
+                composable(Routes.SETTINGS_COPY) {
+                    com.aurora.music.ui.screens.settings.CopySettingsScreen(padding) { nav.popBackStack() }
+                }
                 composable(Routes.SETTINGS_CONNECT) {
                     com.aurora.music.ui.screens.settings.ConnectSettingsScreen(padding) { nav.popBackStack() }
                 }
@@ -2155,6 +2158,7 @@ fun AuroraApp() {
     com.aurora.music.ui.components.FollowsPrompt(savedSessions, container.settingsStore.followedArtists.collectAsStateWithLifecycle(emptyList()).value,
         container::keepsFollows, container::moveFollows, onMoved = { playerVM.follows.refresh() }, notify = ::confirm)
 
+    com.aurora.music.ui.copying.CopyAskDialog(container.deviceCopies.desk)
     val tour = whatsNew?.let { versions -> WhatsNewCatalog.releases.filter { it.version in versions }.reversed() }
     if (tour != null) {
         val whatsNewEnabled by container.settingsStore.whatsNewEnabled.collectAsStateWithLifecycle(initialValue = true)

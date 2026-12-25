@@ -946,6 +946,7 @@ private fun Shell(
             com.aurora.music.ui.screens.stats.InsightsScreen(padding, onBack = pop, onSetup = { nav.navigate(Routes.SETTINGS_INSIGHTS) },
                 initialWindow = RecapWindow.containing(period, date), onOpenMap = { nav.navigate(Routes.LISTENING_MAP) })
         }
+        composable(Routes.SETTINGS_COPY) { com.aurora.music.ui.screens.settings.CopySettingsScreen(padding, onBack = pop) }
         composable(Routes.SETTINGS_CONNECT) { ConnectSettingsScreen(padding, onBack = pop) }
         composable(Routes.SETTINGS_INTEGRATIONS) {
             IntegrationsSettingsScreen(
@@ -1905,6 +1906,7 @@ private fun Shell(
                     com.aurora.music.ui.screens.player.MixScreen(mixVM, mixQueue, onClose = { showMix = false })
                 }
             }
+            com.aurora.music.ui.copying.CopyAskDialog(container.deviceCopies.desk)
             val tour = whatsNew?.let { versions -> WhatsNewCatalog.releases.filter { it.version in versions }.reversed() }
             if (tour != null) {
                 val whatsNewEnabled by store.whatsNewEnabled.collectAsStateWithLifecycle(initialValue = true)
