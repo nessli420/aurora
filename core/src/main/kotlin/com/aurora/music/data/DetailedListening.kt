@@ -101,6 +101,13 @@ interface DetailedListeningRepository : DetailedPlaySink {
     suspend fun clear()
     suspend fun plays(from: Long, to: Long): List<DetailedPlay>
     suspend fun firstArtistPlays(): Map<String, Long>
+    /** How many plays were measured live, without the ones taken over from the history. */
+    suspend fun measured(): Int = plays(0, Long.MAX_VALUE).count { !it.imported }
+    /** Which of these plays are in here already. */
+    suspend fun known(ids: Collection<String>): Set<String> = ids.toHashSet().let { wanted -> plays(0, Long.MAX_VALUE).mapNotNullTo(HashSet()) { p -> p.id.takeIf { it in wanted } } }
+    /** Adds plays measured on another device, all or none. One that is in here already stays as it is. */
+    suspend fun add(plays: List<DetailedPlay>): Unit = throw UnsupportedOperationException()
+    suspend fun remove(ids: Collection<String>): Unit = throw UnsupportedOperationException()
 }
 
 // finishes even when the page is left, or the old plays would be in and nothing new be recorded

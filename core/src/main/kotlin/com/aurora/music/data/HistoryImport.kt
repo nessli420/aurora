@@ -156,6 +156,31 @@ object HistoryImports {
     fun records(history: Flow<List<PlayEvent>>): Flow<List<HistoryImportRecord>> =
         history.map { records(it) }.distinctUntilChanged().flowOn(Dispatchers.Default)
 
+    /**
+     * Whether one of two histories already has a play of the other, where one of the two comes from a service's export.
+     * Plays that aurora recorded itself are told apart by their moment alone, so they never overlap each other here.
+     */
+    internal class Overlaps(here: List<PlayEvent>, incoming: List<PlayEvent>) {
+        private val keys = HashMap<String, String>()
+        private fun key(e: PlayEvent) = "${e.artist as String?}\u0000${e.title as String?}".let { text ->
+            keys.getOrPut(text) { TrackMatch.key((e.artist as String?).orEmpty(), (e.title as String?).orEmpty()) }
+        }
+        // the slow part, which two histories without an import never need
+        private val needed = here.any { HistoryService.of(it.origin) != null } || incoming.any { HistoryService.of(it.origin) != null }
+        private val own = SpanIndex()
+        private val imported = SpanIndex()
+
+        init {
+            if (needed) for (e in here.asReversed()) Span.of(e).let { (if (it.service == null) own else imported).add(key(e), it) }
+        }
+
+        fun has(e: PlayEvent): Boolean {
+            if (!needed) return false
+            val span = Span.of(e)
+            return if (span.service == null) imported.touches(key(e), span) else own.touches(key(e), span) || imported.clash(key(e), span) != null
+        }
+    }
+
     // what the exports would add: duplicates, plays aurora recorded itself and rows that are no music play are left out
     fun plan(rows: List<ExportedPlay>, skipped: Map<ImportSkip, Int>, files: List<String>, history: List<PlayEvent>,
              library: List<Song>, importedAt: Long, now: Long = importedAt, room: Int = PlayHistoryStore.MAX - history.size,
@@ -288,6 +313,8 @@ object HistoryImports {
             }
             return null
         }
+
+        fun touches(key: String, span: Span): Boolean = byKey[key].orEmpty().any { it.start <= span.end + OVERLAP_MS && span.start <= it.end + OVERLAP_MS }
 
         private fun sameRow(a: Span, b: Span): Boolean {
             if (abs(a.stated - b.stated) > if (a.toTheMinute != b.toTheMinute) MINUTE_MS else SAME_ROW_MS) return false

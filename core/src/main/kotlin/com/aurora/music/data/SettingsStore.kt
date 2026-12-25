@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.aurora.music.data.SettingsKeys as Keys
+import com.aurora.music.data.copying.CopyLists
 import com.aurora.music.data.remote.ServerLinks
 import com.aurora.music.data.settings.AccountSettings
 import com.aurora.music.data.settings.AccountSettingsStore
@@ -86,6 +87,17 @@ class SettingsStore private constructor(
         b.booleans.forEach { (k, v) -> p[booleanPreferencesKey(k)] = v }
         b.floats.forEach { (k, v) -> p[floatPreferencesKey(k)] = v }
         b.stringSets.forEach { (k, v) -> p[stringSetPreferencesKey(k)] = v.toSet() }
+    }
+
+    /** The lists another device can add to. */
+    internal suspend fun copyLists(): CopyLists = CopyLists.read(dataStore.data.first())
+
+    /** Adds to them in one edit; a list that [change] hands back as it was isn't touched. */
+    internal suspend fun changeCopyLists(change: (CopyLists) -> CopyLists) {
+        dataStore.edit { p ->
+            val before = CopyLists.read(p)
+            change(before).write(before, p)
+        }
     }
 
     /** Replace one validated backup atomically after its caller has restored/remapped all assets. */

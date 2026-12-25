@@ -84,6 +84,40 @@ class DetailedListeningStore(context: Context) : DetailedListeningRepository {
         }
     }
 
+    override suspend fun measured(): Int = withContext(dispatcher) {
+        if (!file.exists()) return@withContext 0
+        helper.readableDatabase.rawQuery("SELECT COUNT(*) FROM plays WHERE imported = 0", null).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
+    }
+
+    override suspend fun known(ids: Collection<String>): Set<String> = withContext(dispatcher) {
+        if (!file.exists() || ids.isEmpty()) return@withContext emptySet()
+        val wanted = ids.toHashSet()
+        helper.readableDatabase.rawQuery("SELECT id FROM plays", null).use { c ->
+            buildSet { while (c.moveToNext()) c.getString(0).let { if (it in wanted) add(it) } }
+        }
+    }
+
+    override suspend fun add(plays: List<DetailedPlay>) = withContext(dispatcher) {
+        if (plays.isEmpty()) return@withContext
+        change { db -> plays.forEach { db.insertWithOnConflict("plays", null, values(it), SQLiteDatabase.CONFLICT_IGNORE) } }
+    }
+
+    override suspend fun remove(ids: Collection<String>) = withContext(dispatcher) {
+        if (!file.exists()) return@withContext
+        change { db -> ids.forEach { db.delete("plays", "id = ?", arrayOf(it)) } }
+    }
+
+    private fun change(block: (SQLiteDatabase) -> Unit) {
+        val db = helper.writableDatabase
+        db.beginTransaction()
+        try {
+            block(db)
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     override suspend fun clear() = withContext(dispatcher) {
         helper.close()
         SQLiteDatabase.deleteDatabase(file)

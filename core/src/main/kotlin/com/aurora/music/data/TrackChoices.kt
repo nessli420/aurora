@@ -76,6 +76,25 @@ class TrackChoices(dir: File, persist: (File, ByteArray) -> Unit = ::persistBack
         return { synchronized(lock) { (_matches.value == matches && _hidden.value == hidden).also { if (it) replace(oldMatches, oldHidden) } } }
     }
 
+    internal class Addition(val matches: Int, val sameMatches: Int, val hidden: Int, val sameHidden: Int, val undo: () -> Boolean)
+
+    /** Adds the choices of another device; what was chosen here stays. [dry] only counts. */
+    internal fun merge(matches: Map<String, MatchChoice>, hidden: Map<String, List<String>>, dry: Boolean): Addition = synchronized(lock) {
+        val oldMatches = _matches.value
+        val oldHidden = _hidden.value
+        val freshMatches = matches - oldMatches.keys
+        val freshHidden = hidden.mapValues { (key, songs) -> songs.toSet() - oldHidden[key].orEmpty() }.filterValues { it.isNotEmpty() }
+        val count = freshHidden.values.sumOf { it.size }
+        val same = hidden.values.sumOf { it.toSet().size } - count
+        if (dry || freshMatches.isEmpty() && freshHidden.isEmpty()) return Addition(freshMatches.size, matches.size - freshMatches.size, count, same) { true }
+        val nextMatches = oldMatches + freshMatches
+        val nextHidden = oldHidden + freshHidden.mapValues { (key, songs) -> oldHidden[key].orEmpty() + songs }
+        replace(nextMatches, nextHidden)
+        Addition(freshMatches.size, matches.size - freshMatches.size, count, same) {
+            synchronized(lock) { (_matches.value == nextMatches && _hidden.value == nextHidden).also { if (it) replace(oldMatches, oldHidden) } }
+        }
+    }
+
     private fun replace(matches: Map<String, MatchChoice>, hidden: Map<String, Set<String>>) {
         writer.replace(json(matches, hidden))
         _matches.value = matches
