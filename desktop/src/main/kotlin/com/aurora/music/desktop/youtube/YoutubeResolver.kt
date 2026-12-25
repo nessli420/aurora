@@ -86,7 +86,7 @@ class YoutubeResolver(http: OkHttpClient, private val chosenVideo: (String) -> S
         return runCatching {
             val url = try { openVideo(videoId) } catch (_: java.io.IOException) { null }
             url ?: run { http.connectionPool.evictAll(); openVideo(videoId) }
-        }.getOrElse { AppLog.w(TAG, "stream extraction failed for $videoId: ${it.javaClass.simpleName}"); null }
+        }.getOrElse { AppLog.w(TAG, "stream extraction failed for ${AppLog.name(videoId)}: ${it.javaClass.simpleName}"); null }
     }
 
     private fun openVideo(videoId: String): String? {
