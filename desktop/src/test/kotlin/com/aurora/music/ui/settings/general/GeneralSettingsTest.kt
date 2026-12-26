@@ -189,13 +189,13 @@ class GeneralSettingsTest {
     }
 
     @Test fun playbackHidesStreamingForLocalAndRevealsFadeControls() {
-        val plain = GeneralSettingsScene("playback-plain", height = 1400) {
+        val plain = GeneralSettingsScene("playback-plain", height = 1700) {
             PlaybackSettingsScreen(padding, onBack = {}, onOpenOutput = {}, onOpenLoudness = {}, onOpenEq = {})
         }.use { it.shot() }
-        val crossfade = GeneralSettingsScene("playback", height = 1400, seed = { settingsStore.setCrossfade(6) }) {
+        val crossfade = GeneralSettingsScene("playback", height = 1700, seed = { settingsStore.setCrossfade(6) }) {
             PlaybackSettingsScreen(padding, onBack = {}, onOpenOutput = {}, onOpenLoudness = {}, onOpenEq = {})
         }.use { it.shot() }
-        val localOnly = GeneralSettingsScene("playback-local", height = 1400, seed = {
+        val localOnly = GeneralSettingsScene("playback-local", height = 1700, seed = {
             // whoever starts to read while datastore saves can miss the change, so the container reads first
             sessionReady.first { it != null }
             settingsStore.saveSession(local)
