@@ -6,6 +6,7 @@ import com.aurora.music.data.YouTubeDownloadFormat
 import com.aurora.music.data.YouTubeDownloads
 import com.aurora.music.data.YouTubeSearchMatch
 import com.aurora.music.data.YouTubeTrackTags
+import com.aurora.music.data.remote.YouTubeDirect
 import com.aurora.music.data.remote.YouTubeMusicWebSession
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -28,6 +29,8 @@ import org.schabi.newpipe.extractor.downloader.Response as NpResponse
 class YoutubeResolver(
     private val http: OkHttpClient = OkHttpClient(),
     private val store: java.io.File? = null,
+    private val direct: YouTubeDirect = YouTubeDirect(http),
+    private val useDirect: () -> Boolean = { false },
     private val chosenVideo: (String) -> String? = { null },
 ) {
 
@@ -221,10 +224,16 @@ class YoutubeResolver(
     fun resolvePlayback(videoId: String, maxHeight: Int? = null, fresh: Boolean = false): PlaybackStream? {
         if (!videoId.matches(Regex("[A-Za-z0-9_-]{11}"))) return null
         val qualityKey = maxHeight?.coerceAtLeast(144) ?: Int.MAX_VALUE
-        val cacheKey = "$videoId:${maxHeight?.coerceAtLeast(144) ?: "max"}"
+        val quick = useDirect()
+        // each way keeps its own links, so turning the setting looks a song up the other way
+        val cacheKey = "$videoId:${maxHeight?.coerceAtLeast(144) ?: "max"}" + if (quick) DIRECT else ""
         if (!fresh) {
             restoreSaved()
             playbackCache[cacheKey]?.takeIf { it.expiresAt > System.currentTimeMillis() }?.let { return it.stream }
+        }
+        if (quick) direct.streams(videoId)?.let { found ->
+            val video = found.video.filter { it.height in 1..qualityKey }.ifEmpty { found.video.asReversed() }.take(6).map { it.url }
+            return offer(cacheKey, videoId, maxHeight, found.audio.take(6).map { it.url }, video, found.audio.first().kbps)
         }
         return runCatching {
             ensureInit()
@@ -245,42 +254,58 @@ class YoutubeResolver(
                 .sortedBy(::height).distinctBy { it.content }.take(6).map { it.content }
             val videoUrls = candidates.distinctBy { it.content }.take(6).map { it.content }
             val audioUrls = audio.map { it.content } + muxed
-            // the audio stream ends the video's list, so refused videos leave the song playable without one
-            val video = if (live || audio.isEmpty() || videoUrls.isEmpty()) null
-                else failover.offer(videoUrls + audio.first().content, refresh(videoId, maxHeight) { it.videoUrl })
+            if (!live && audio.isNotEmpty()) return offer(cacheKey, videoId, maxHeight, audioUrls, videoUrls, audio.first().averageBitrate)
             val stream = when {
                 live && info.hlsUrl.isNotBlank() -> PlaybackStream(info.hlsUrl, "application/x-mpegURL")
                 live && info.dashMpdUrl.isNotBlank() -> PlaybackStream(info.dashMpdUrl, "application/dash+xml")
                 live -> null
-                audio.isNotEmpty() -> PlaybackStream(failover.offer(audioUrls, refresh(videoId, maxHeight) { it.url }), videoUrl = video)
-                    .also { rememberBitrate("video:$videoId", audio.first().averageBitrate) }
-                muxed.isNotEmpty() -> PlaybackStream(failover.offer(muxed, refresh(videoId, maxHeight) { it.url }))
+                muxed.isNotEmpty() -> PlaybackStream(failover.offer(muxed, refresh(cacheKey, videoId, maxHeight) { it.url }))
                 info.hlsUrl.isNotBlank() -> PlaybackStream(info.hlsUrl, "application/x-mpegURL")
                 info.dashMpdUrl.isNotBlank() -> PlaybackStream(info.dashMpdUrl, "application/dash+xml")
                 else -> null
             }
             stream?.also {
                 if (audio.isEmpty()) rememberBitrate("video:$videoId", 0)
-                val now = System.currentTimeMillis()
-                val expiresAt = if (live) now + 60_000 else linkExpiry(it.url) ?: (now + 600_000)
-                playbackCache.entries.removeAll { entry -> entry.value.expiresAt <= now }
-                if (playbackCache.size >= 256) playbackCache.clear()
-                playbackCache[cacheKey] = CachedPlayback(it, expiresAt)
-                if (!live && audio.isNotEmpty()) save(SavedStream(cacheKey, videoId, maxHeight, audioUrls.take(4),
-                    if (video == null) emptyList() else videoUrls.take(2) + audio.first().content, audio.first().averageBitrate, expiresAt))
+                cache(cacheKey, it, if (live) System.currentTimeMillis() + 60_000 else expiry(it.url))
             }
         }.getOrElse { AppLog.w(TAG, "Stream extraction failed for ${AppLog.name(videoId)}: ${it.javaClass.simpleName}"); null }
     }
 
+    // a song with audio-only streams: they are offered best first, with the video's next to them
+    private fun offer(key: String, videoId: String, maxHeight: Int?, audio: List<String>, video: List<String>, kbps: Int): PlaybackStream {
+        // the audio stream ends the video's list, so refused videos leave the song playable without one
+        val videos = if (video.isEmpty()) emptyList() else video + audio.first()
+        val stream = PlaybackStream(failover.offer(audio, refresh(key, videoId, maxHeight) { it.url }),
+            videoUrl = videos.takeIf { it.isNotEmpty() }?.let { urls -> failover.offer(urls, refresh(key, videoId, maxHeight) { it.videoUrl }) })
+        rememberBitrate("video:$videoId", kbps)
+        val expiresAt = expiry(stream.url)
+        cache(key, stream, expiresAt)
+        save(SavedStream(key, videoId, maxHeight, audio.take(4), if (videos.isEmpty()) emptyList() else video.take(2) + audio.first(), kbps, expiresAt))
+        return stream
+    }
+
+    private fun cache(key: String, stream: PlaybackStream, expiresAt: Long) {
+        val now = System.currentTimeMillis()
+        playbackCache.entries.removeAll { entry -> entry.value.expiresAt <= now }
+        if (playbackCache.size >= 256) playbackCache.clear()
+        playbackCache[key] = CachedPlayback(stream, expiresAt)
+    }
+
+    private fun expiry(url: String): Long = linkExpiry(url) ?: (System.currentTimeMillis() + 600_000)
+
     // the link was refused, so the song's next lookup asks for new ones
     fun forget(url: String) {
+        playbackCache.forEach { (key, cached) -> if (cached.stream.url == url) refused(key) }
         playbackCache.values.removeAll { it.stream.url == url }
         http.connectionPool.evictAll()
     }
 
     // links only open from the address that asked for them, so the fresh one isn't asked for over a connection left from another network
-    private fun refresh(videoId: String, maxHeight: Int?, pick: (PlaybackStream) -> String?): () -> List<String>? =
-        { http.connectionPool.evictAll(); resolvePlayback(videoId, maxHeight, fresh = true)?.let(pick)?.let(failover::urls) }
+    private fun refresh(key: String, videoId: String, maxHeight: Int?, pick: (PlaybackStream) -> String?): () -> List<String>? =
+        { refused(key); http.connectionPool.evictAll(); resolvePlayback(videoId, maxHeight, fresh = true)?.let(pick)?.let(failover::urls) }
+
+    // a song whose direct links were refused is looked up through NewPipe next
+    private fun refused(key: String) { if (key.endsWith(DIRECT)) direct.refuse(key.substringBefore(':')) }
 
     // the links carry their own expiry; ten minutes of slack covers a song started just before it
     private fun linkExpiry(url: String): Long? = param(url, "expire")?.toLongOrNull()?.times(1000)?.minus(10 * 60_000)
@@ -309,8 +334,8 @@ class YoutubeResolver(
                 val audio = entry.audio?.takeIf { it.isNotEmpty() } ?: continue
                 val expiresAt = entry.expiresAt?.takeIf { it > now } ?: continue
                 saved[key] = entry
-                val video = entry.video?.takeIf { it.isNotEmpty() }?.let { failover.offer(it, refresh(videoId, entry.maxHeight) { s -> s.videoUrl }) }
-                playbackCache[key] = CachedPlayback(PlaybackStream(failover.offer(audio, refresh(videoId, entry.maxHeight) { s -> s.url }), videoUrl = video), expiresAt)
+                val video = entry.video?.takeIf { it.isNotEmpty() }?.let { failover.offer(it, refresh(key, videoId, entry.maxHeight) { s -> s.videoUrl }) }
+                playbackCache[key] = CachedPlayback(PlaybackStream(failover.offer(audio, refresh(key, videoId, entry.maxHeight) { s -> s.url }), videoUrl = video), expiresAt)
                 rememberBitrate("video:$videoId", entry.bitrate ?: 0)
             }
         }
@@ -388,6 +413,7 @@ class YoutubeResolver(
     companion object {
         const val USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
         private const val TAG = "YtResolver"
+        private const val DIRECT = ":direct"
         private val VIDEO_ID = Regex("[A-Za-z0-9_-]{11}")
     }
 }
