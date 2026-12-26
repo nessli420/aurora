@@ -67,15 +67,16 @@ class YouTubeServers(private val now: () -> Long = System::nanoTime) : Intercept
         /**
          * The first of a video's streams that opens, on the server that answered. Streams on a server that didn't are not
          * tried one by one; when that leaves none, this throws, as a fresh link often names other servers.
+         * [whole] asks for all of it, as a player does: some links give their first bytes and refuse that.
          */
-        fun firstOpen(http: Call.Factory, urls: List<String>, userAgent: String): String? {
+        fun firstOpen(http: Call.Factory, urls: List<String>, userAgent: String, whole: Boolean = false): String? {
             val dead = HashSet<String>()
             var failure: IOException? = null
             for (url in urls) {
                 val target = url.toHttpUrlOrNull() ?: continue
                 if (target.host in dead) continue
                 try {
-                    http.newCall(Request.Builder().url(target).header("Range", "bytes=0-0").header("User-Agent", userAgent).build()).execute().use {
+                    http.newCall(Request.Builder().url(target).header("Range", if (whole) "bytes=0-" else "bytes=0-0").header("User-Agent", userAgent).build()).execute().use {
                         if (it.isSuccessful) return if (it.request.url.host == target.host) url else it.request.url.toString()
                     }
                 } catch (e: IOException) {

@@ -139,6 +139,7 @@ data class PlaybackPrefs(
     val autoplayRadio: Boolean = true,
     val mirrorSpotify: Boolean = false,
     val preferSoundCloud: Boolean = false,
+    val directYouTube: Boolean = false, // youtube streams through YouTubeDirect, NewPipe where that has none
     val resumePodcasts: Boolean = true,
     val resumeLongTracks: Boolean = true,
     val longFormSkipButtons: Boolean = true,
