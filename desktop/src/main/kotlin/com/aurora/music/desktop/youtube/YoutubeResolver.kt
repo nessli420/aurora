@@ -1,6 +1,8 @@
 package com.aurora.music.desktop.youtube
 
 import com.aurora.music.data.YouTubeSearchMatch
+import com.aurora.music.data.remote.YouTubeDirect
+import com.aurora.music.data.remote.YouTubeServers
 import com.aurora.music.util.AppLog
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -23,7 +25,8 @@ import org.schabi.newpipe.extractor.downloader.Response as NpResponse
 // youtube audio for spotify, youtube music and soundcloud fallbacks; every call blocks on the network
 data class MusicVideo(val videoId: String, val streamUrl: String)
 
-class YoutubeResolver(http: OkHttpClient, private val chosenVideo: (String) -> String? = { null }) {
+class YoutubeResolver(http: OkHttpClient, private val direct: YouTubeDirect = YouTubeDirect(http), private val useDirect: () -> Boolean = { false },
+    private val chosenVideo: (String) -> String? = { null }) {
     private val http = http.newBuilder().connectTimeout(8, TimeUnit.SECONDS).readTimeout(12, TimeUnit.SECONDS).build()
     private data class Cached(val url: String, val expiresAt: Long)
     private val cache = ConcurrentHashMap<String, Cached>()
@@ -64,10 +67,11 @@ class YoutubeResolver(http: OkHttpClient, private val chosenVideo: (String) -> S
 
     // the best search result that opens, so one refused video doesn't fail the song
     fun resolveSearch(key: String, query: String, durationSec: Int): String? {
-        cached("search:$key")?.let { return it }
+        val searched = "search:$key" + way()
+        cached(searched)?.let { return it }
         val match = YouTubeSearchMatch.find(query, durationSec, { source -> searchCandidates(query, source) },
             ::resolveVideo, { AppLog.d(TAG, it) }) ?: return null
-        return match.stream.also { remember("search:$key", it) }
+        return match.stream.also { remember(searched, it) }
     }
 
     private fun searchCandidates(query: String, source: YouTubeSearchMatch.Source): List<YouTubeSearchMatch.Candidate> {
@@ -81,15 +85,27 @@ class YoutubeResolver(http: OkHttpClient, private val chosenVideo: (String) -> S
 
     fun resolveVideo(videoId: String): String? {
         if (!videoId.matches(VIDEO_ID)) return null
-        cached("video:$videoId")?.let { return it }
+        val key = "video:$videoId" + way()
+        cached(key)?.let { return it }
+        if (key.endsWith(DIRECT)) openDirect(videoId)?.let { remember(key, it); return it }
         // a fresh link often names other servers and is made out to the current address, so a song that didn't open is looked up once more
         return runCatching {
-            val url = try { openVideo(videoId) } catch (_: java.io.IOException) { null }
-            url ?: run { http.connectionPool.evictAll(); openVideo(videoId) }
+            val url = try { openVideo(videoId, key) } catch (_: java.io.IOException) { null }
+            url ?: run { http.connectionPool.evictAll(); openVideo(videoId, key) }
         }.getOrElse { AppLog.w(TAG, "stream extraction failed for ${AppLog.name(videoId)}: ${it.javaClass.simpleName}"); null }
     }
 
-    private fun openVideo(videoId: String): String? {
+    // each way keeps its own links, so turning the setting looks a song up the other way
+    private fun way() = if (useDirect()) DIRECT else ""
+
+    // a song whose direct links don't open is left to NewPipe
+    private fun openDirect(videoId: String): String? {
+        val streams = direct.streams(videoId) ?: return null
+        val url = try { YouTubeServers.firstOpen(http, streams.audio.take(6).map { it.url }, USER_AGENT, whole = true) } catch (_: java.io.IOException) { null }
+        return url.also { if (it == null) direct.refuse(videoId) }
+    }
+
+    private fun openVideo(videoId: String, key: String): String? {
         ensureInit()
         val info = StreamInfo.getInfo(ServiceList.YouTube, "https://www.youtube.com/watch?v=$videoId")
         val live = info.streamType in setOf(StreamType.LIVE_STREAM, StreamType.AUDIO_LIVE_STREAM)
@@ -102,7 +118,7 @@ class YoutubeResolver(http: OkHttpClient, private val chosenVideo: (String) -> S
             .sortedBy { it.resolution.orEmpty().takeWhile(Char::isDigit).toIntOrNull() ?: 9999 }
             .distinctBy { it.content }.take(6).let { streams -> firstOpen(streams.map { it.content }) }
         val url = audio ?: muxed ?: info.hlsUrl.takeIf { it.isNotBlank() } ?: info.dashMpdUrl.takeIf { it.isNotBlank() }
-        return url?.also { if (!live) remember("video:$videoId", it) }
+        return url?.also { if (!live) remember(key, it) }
     }
 
     data class SearchResult(val videoId: String, val title: String, val artist: String, val durationSec: Int, val thumbnailUrl: String)
@@ -234,6 +250,7 @@ class YoutubeResolver(http: OkHttpClient, private val chosenVideo: (String) -> S
 
     // the link was refused, so the song's next lookup asks for a new one, and not over a connection left from another network
     fun forget(url: String) {
+        cache.forEach { (key, cached) -> if (cached.url == url && key.startsWith("video:") && key.endsWith(DIRECT)) direct.refuse(key.removePrefix("video:").removeSuffix(DIRECT)) }
         cache.values.removeIf { it.url == url }
         http.connectionPool.evictAll()
     }
@@ -267,6 +284,7 @@ class YoutubeResolver(http: OkHttpClient, private val chosenVideo: (String) -> S
     companion object {
         const val USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
         private const val TAG = "YtResolver"
+        private const val DIRECT = ":direct"
         private val VIDEO_ID = Regex("[A-Za-z0-9_-]{11}")
     }
 }
