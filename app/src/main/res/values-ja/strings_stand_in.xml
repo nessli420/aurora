@@ -3,4 +3,6 @@
     <string name="stand_in_skipped">「%1$s」をスキップしました: YouTube でも SoundCloud でも再生できませんでした</string>
     <string name="prefer_soundcloud_title">"SoundCloud のストリームを優先"</string>
     <string name="prefer_soundcloud_detail">"SoundCloud に同じ録音の完全版がある場合、YouTube より先に SoundCloud の音源を再生します。プレビューのみ、Go+ 限定、または見つからない曲は引き続き YouTube から再生します。"</string>
+    <string name="direct_youtube_title">"YouTube への直接問い合わせ"</string>
+    <string name="direct_youtube_detail">"NewPipe を経由せず、曲の音声を YouTube に直接問い合わせるため、再生が早く始まることがあります。この方法で開けない曲は、引き続き NewPipe を使います。"</string>
 </resources>

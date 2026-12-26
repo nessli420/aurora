@@ -3,4 +3,6 @@
     <string name="stand_in_skipped">Se omitió “%1$s”: ni YouTube ni SoundCloud pudieron reproducirla</string>
     <string name="prefer_soundcloud_title">"Preferir streams de SoundCloud"</string>
     <string name="prefer_soundcloud_detail">"Reproduce la copia de SoundCloud de una canción antes que la de YouTube cuando SoundCloud tiene la misma grabación completa. Las vistas previas, las copias solo para Go+ y las canciones que faltan siguen sonando desde YouTube."</string>
+    <string name="direct_youtube_title">"Consulta directa a YouTube"</string>
+    <string name="direct_youtube_detail">"Pide el audio de una canción directamente a YouTube en lugar de usar NewPipe, así las canciones pueden empezar antes. Las que no se puedan abrir así siguen pasando por NewPipe."</string>
 </resources>

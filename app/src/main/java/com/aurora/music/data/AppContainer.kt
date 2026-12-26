@@ -77,6 +77,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
         prefs.scrobble && !private
     }.stateIn(scope, SharingStarted.Eagerly, false)
     private val mirrorSpotify = settingsStore.playbackPrefs.map { it.mirrorSpotify }.stateIn(scope, SharingStarted.Eagerly, false)
+    private val directYouTube = settingsStore.playbackPrefs.map { it.directYouTube }.stateIn(scope, SharingStarted.Eagerly, false)
     private val preferSoundCloud = settingsStore.playbackPrefs.map { it.preferSoundCloud }.stateIn(scope, SharingStarted.Eagerly, false)
     val playbackReports = PlaybackReportDispatcher(scope, allowed = { playbackReportingAllowed.value }) {
         _sourceErrors.tryEmit(com.aurora.music.localization.appString(com.aurora.music.R.string.playback_history_sync_failed))
@@ -420,7 +421,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     private val connectionLosses = com.aurora.music.data.remote.LossWatch()
     val youtubeResolver by lazy {
         com.aurora.music.playback.YoutubeResolver(http.newBuilder().apply { interceptors().add(0, connectionLosses) }.build(),
-            java.io.File(appContext.cacheDir, "youtube-streams.json")) { trackChoices.matchFor(it)?.youtubeId }
+            java.io.File(appContext.cacheDir, "youtube-streams.json"), useDirect = { directYouTube.value }) { trackChoices.matchFor(it)?.youtubeId }
     }
     val youtubeMusicCredentials = WebCredentials.youtubeMusic(appContext)
     val spotifyCredentials = WebCredentials.spotify(appContext)

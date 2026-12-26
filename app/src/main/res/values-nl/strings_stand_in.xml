@@ -3,4 +3,6 @@
     <string name="stand_in_skipped">“%1$s” overgeslagen: YouTube en SoundCloud konden het niet afspelen</string>
     <string name="prefer_soundcloud_title">"SoundCloud-streams voorrang geven"</string>
     <string name="prefer_soundcloud_detail">"Speelt de SoundCloud-versie van een nummer vóór die van YouTube als SoundCloud dezelfde opname volledig heeft. Previews, versies alleen voor Go+ en ontbrekende nummers spelen nog steeds via YouTube."</string>
+    <string name="direct_youtube_title">"Direct opzoeken bij YouTube"</string>
+    <string name="direct_youtube_detail">"Vraagt de audio van een nummer rechtstreeks aan YouTube in plaats van via NewPipe, zodat nummers sneller kunnen starten. Nummers die zo niet openen, gaan nog steeds via NewPipe."</string>
 </resources>
