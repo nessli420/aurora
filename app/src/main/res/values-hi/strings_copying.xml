@@ -37,7 +37,7 @@
     <string name="copy_cut">"पहले से मौजूद प्लेलिस्ट से हटाए गए गाने: %1$s"</string>
     <string name="copy_smart_renewed">"अपडेट की गई स्मार्ट प्लेलिस्ट: %1$s"</string>
     <string name="copy_unmatched">"बिना फ़ाइल वाले गाने: %1$s"</string>
-    <string name="copy_unmatched_note">"जिस डिवाइस पर ये गए, उस पर ये फ़ाइलें नहीं हैं। ये प्लेलिस्ट और पसंद में रहेंगे और फ़ाइल वहाँ आते ही चलेंगे।"</string>
+    <string name="copy_unmatched_note">"जिस डिवाइस पर ये गए, उस पर ये फ़ाइलें नहीं हैं। फ़ाइल वहाँ आने तक प्लेलिस्ट में किसी दूसरे स्रोत से मिलता गाना चलेगा। फ़ाइल आते ही ये पसंद में दिखेंगे।"</string>
     <string name="copy_unknown_song">"अज्ञात गाना"</string>
     <string name="copy_show_all">"सभी दिखाएँ"</string>
     <string name="copy_more">"और %1$s"</string>

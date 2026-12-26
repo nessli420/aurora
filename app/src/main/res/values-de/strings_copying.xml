@@ -37,7 +37,7 @@
     <string name="copy_cut">"Aus vorhandenen Playlists entfernte Songs: %1$s"</string>
     <string name="copy_smart_renewed">"Aktualisierte intelligente Playlists: %1$s"</string>
     <string name="copy_unmatched">"Songs ohne Datei: %1$s"</string>
-    <string name="copy_unmatched_note">"Das Zielgerät hat diese Dateien nicht. Sie bleiben in den Playlists und Likes und spielen, sobald die Datei dort ist."</string>
+    <string name="copy_unmatched_note">"Das Zielgerät hat diese Dateien nicht. In Playlists spielt eine passende Version aus einer anderen Quelle, bis die Datei dort ist. In den Likes erscheinen sie, sobald sie da ist."</string>
     <string name="copy_unknown_song">"Unbekannter Song"</string>
     <string name="copy_show_all">"Alle anzeigen"</string>
     <string name="copy_more">"Und %1$s weitere"</string>

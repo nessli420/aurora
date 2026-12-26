@@ -37,7 +37,7 @@
     <string name="copy_cut">"Zaten var olan çalma listelerinden kaldırılan şarkılar: %1$s"</string>
     <string name="copy_smart_renewed">"Güncellenen akıllı çalma listeleri: %1$s"</string>
     <string name="copy_unmatched">"Dosyası olmayan şarkılar: %1$s"</string>
-    <string name="copy_unmatched_note">"Hedef cihazda bu dosyalar yok. Çalma listelerinde ve beğenilerde kalırlar, dosya oraya gelince çalarlar."</string>
+    <string name="copy_unmatched_note">"Hedef cihazda bu dosyalar yok. Dosya oraya gelene kadar çalma listelerinde başka bir kaynaktan eşleşen sürüm çalar. Beğenilerde dosya gelince görünürler."</string>
     <string name="copy_unknown_song">"Bilinmeyen şarkı"</string>
     <string name="copy_show_all">"Tümünü göster"</string>
     <string name="copy_more">"Ve %1$s tane daha"</string>

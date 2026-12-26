@@ -37,7 +37,7 @@
     <string name="copy_cut">"Canciones quitadas de listas que ya estaban: %1$s"</string>
     <string name="copy_smart_renewed">"Listas inteligentes actualizadas: %1$s"</string>
     <string name="copy_unmatched">"Canciones sin archivo: %1$s"</string>
-    <string name="copy_unmatched_note">"El dispositivo de destino no tiene estos archivos. Se quedan en las listas y los me gusta, y sonarán cuando el archivo esté allí."</string>
+    <string name="copy_unmatched_note">"El dispositivo de destino no tiene estos archivos. En las listas suena una versión equivalente de otra fuente hasta que el archivo esté allí. En los me gusta aparecen cuando esté."</string>
     <string name="copy_unknown_song">"Canción desconocida"</string>
     <string name="copy_show_all">"Mostrar todo"</string>
     <string name="copy_more">"Y %1$s más"</string>
