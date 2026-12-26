@@ -44,6 +44,8 @@ class MergedBackend(
     private val nested: Boolean = false,
     // a source found down in one view stays skipped in the others; keyed by namespace because view indices differ
     private val downUntil: ConcurrentHashMap<String, Long> = ConcurrentHashMap(),
+    // every account signed in here, also those left out of the merge
+    private val accounts: List<Session> = emptyList(),
 ) : MediaBackend {
 
     private val router = SourceRouter(sources, session, nested, downUntil)
@@ -424,8 +426,8 @@ class MergedBackend(
     fun sourceOf(id: String): Pair<MediaBackend, String>? = router.unwrap(id)?.let { (i, oid) -> sources[i] to oid }
 
     override val signedIn: Boolean get() = sources.all { it.signedIn }
-    override fun signedIn(id: String): Boolean = router.unwrap(id)?.let { (i, oid) -> sources[i].signedIn(oid) } ?: router.primary?.signedIn(id) ?: true
-    override fun likesLocally(id: String): Boolean = router.unwrap(id)?.let { (i, oid) -> sources[i].likesLocally(oid) } ?: router.primary?.likesLocally(id) ?: false
+    override fun signedIn(id: String): Boolean = router.unwrap(id)?.let { (i, oid) -> sources[i].signedIn(oid) } ?: (MERGE_NAMESPACE_SEP !in id && router.primary?.signedIn(id) != false)
+    override fun likesLocally(id: String): Boolean = router.unwrap(id)?.let { (i, oid) -> sources[i].likesLocally(oid) } ?: (MERGE_NAMESPACE_SEP !in id && router.primary?.likesLocally(id) == true)
 
     // liked songs follow the library view or the picked sources they were opened from; any other id is every source together
     private fun likedScope(id: String): MediaBackend {
@@ -448,7 +450,7 @@ class MergedBackend(
         }
         return router.route(id) { src, i, oid ->
             src.detail(kind, oid)?.let { d ->
-                val mixed = if (kind == "playlist") src.playlistEntries(oid)?.let { router.mixed(it, i) } else null
+                val mixed = if (kind == "playlist") src.playlistEntries(oid)?.let { router.mixed(it, i, accounts) } else null
                 d.copy(tracks = mixed ?: d.tracks.map { it.wrap(i) }, albums = d.albums.map { it.wrap(i) },
                     info = if (mixed == null) d.info else d.info.copy(songCount = mixed.size,
                         subtitle = "${mixed.size} song${if (mixed.size == 1) "" else "s"}",
@@ -463,7 +465,7 @@ class MergedBackend(
     override suspend fun collectionTracks(kind: String, id: String): List<Song> =
         if (kind == "liked") likedScope(id).starredSongs()
         else router.route(id) { src, i, oid ->
-            (if (kind == "playlist") src.playlistEntries(oid)?.let { router.mixed(it, i) } else null) ?: src.collectionTracks(kind, oid).map { it.wrap(i) }
+            (if (kind == "playlist") src.playlistEntries(oid)?.let { router.mixed(it, i, accounts) } else null) ?: src.collectionTracks(kind, oid).map { it.wrap(i) }
         }
             ?: error("This collection's source is unavailable.")
 
@@ -573,8 +575,8 @@ class MergedBackend(
         val (i, oPid) = router.unwrap(playlistId) ?: return false
         val src = sources.getOrNull(i) ?: return false
         val own = songs.map { song ->
-            val (index, original) = router.unwrap(song.id) ?: return false
-            if (index == i) song.copy(id = original) else if (src.acceptsForeignTracks) song else return false
+            val own = router.unwrap(song.id)?.takeIf { it.first == i }?.second
+            if (own != null) song.copy(id = own) else if (src.acceptsForeignTracks && MERGE_NAMESPACE_SEP in song.id) song else return false
         }
         return src.addSongsToPlaylist(oPid, own)
     }
@@ -582,7 +584,7 @@ class MergedBackend(
     override fun playlistAccepts(playlistId: String, songId: String): Boolean {
         val (index, original) = router.unwrap(playlistId) ?: return false
         val source = sources.getOrNull(index) ?: return false
-        val (i, id) = router.unwrap(songId) ?: return false
+        val (i, id) = router.unwrap(songId) ?: return source.acceptsForeignTracks && MERGE_NAMESPACE_SEP in songId
         return if (i == index) source.playlistAccepts(original, id) else source.acceptsForeignTracks
     }
 
@@ -598,8 +600,8 @@ class MergedBackend(
         val (index, original) = router.unwrap(playlistId) ?: return false
         val source = sources.getOrNull(index) ?: return false
         val ids = trackIds.map { id ->
-            val (i, oid) = router.unwrap(id) ?: return false
-            if (i == index) oid else if (source.acceptsForeignTracks) id else return false
+            val own = router.unwrap(id)?.takeIf { it.first == index }?.second
+            own ?: if (source.acceptsForeignTracks && MERGE_NAMESPACE_SEP in id) id else return false
         }
         return source.removeFromPlaylist(original, ids)
     }

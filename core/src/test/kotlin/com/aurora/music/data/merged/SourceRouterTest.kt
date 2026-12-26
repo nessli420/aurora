@@ -4,6 +4,7 @@ import com.aurora.music.data.MediaBackend
 import com.aurora.music.data.PlaybackSourceIdentity
 import com.aurora.music.data.ServerType
 import com.aurora.music.data.Session
+import com.aurora.music.data.StandIn
 import com.aurora.music.data.mergeNamespace
 import com.aurora.music.model.Song
 import kotlinx.coroutines.runBlocking
@@ -34,8 +35,8 @@ class SourceRouterTest {
             }
         } as MediaBackend
 
-    private fun routerOf(sessions: List<Session>, session: Session = sessions.first(), downUntil: ConcurrentHashMap<String, Long> = ConcurrentHashMap()) =
-        SourceRouter(sessions.map(::source), session, nested = false, downUntil = downUntil)
+    private fun routerOf(sessions: List<Session>, session: Session = sessions.first(), downUntil: ConcurrentHashMap<String, Long> = ConcurrentHashMap(), nested: Boolean = false) =
+        SourceRouter(sessions.map(::source), session, nested = nested, downUntil = downUntil)
 
     private fun song(id: String) = Song(id, "Title", "Artist", "Album", "", 180)
 
@@ -52,11 +53,15 @@ class SourceRouterTest {
         assertNull(router.unwrap("${mergeNamespace(outside)}\u0001x"))
     }
 
-    @Test fun mixedKeepsLentSongsAndDropsSourcesNoLongerMerged() {
-        val router = routerOf(listOf(server, yt))
+    @Test fun mixedKeepsLentSongsAndMatchesThoseOfSourcesNotMerged() {
         val lent = "${mergeNamespace(yt)}\u0001lent"
-        val entries = listOf(song("plain"), song(lent), song("${mergeNamespace(outside)}\u0001gone"))
-        assertEquals(listOf("${mergeNamespace(server)}\u0001plain", lent), router.mixed(entries, 0).map { it.id })
+        val gone = "${mergeNamespace(outside)}\u0001gone"
+        val entries = listOf(song("plain"), song(lent), song(gone))
+        val mixed = routerOf(listOf(server, yt)).mixed(entries, 0, emptyList())
+        assertEquals(listOf("${mergeNamespace(server)}\u0001plain", lent, gone), mixed.map { it.id })
+        assertEquals(listOf(gone), mixed.filter(StandIn::isOne).map { it.id })
+        // a view of some sources isn't the place for what the others lent
+        assertEquals(listOf("${mergeNamespace(server)}\u0001plain", lent), routerOf(listOf(server, yt), nested = true).mixed(entries, 0, emptyList()).map { it.id })
     }
 
     @Test fun aFailedSourceIsSkippedByEveryRouterSharingTheMap() = runBlocking {

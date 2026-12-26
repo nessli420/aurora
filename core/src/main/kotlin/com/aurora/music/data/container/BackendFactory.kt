@@ -90,7 +90,7 @@ class BackendFactory(
             ServerType.JELLYFIN -> JellyfinBackend(JellyfinClient(session, clientInfo), maxBitrate, localize)
             ServerType.AUDIOBOOKSHELF -> ReportingMediaBackend(AudiobookshelfBackend(session, localize)) { reportError(session, it) }
             ServerType.PLEX -> ReportingMediaBackend(PlexBackend(PlexClient(session, clientInfo), maxBitrate, localize)) { reportError(session, it) }
-            ServerType.LOCAL -> LocalBackend(localLibrary, localStore, session)
+            ServerType.LOCAL -> LocalBackend(localLibrary, localStore, session) { accounts.savedSessions.first() }
             ServerType.SPOTIFY -> if (session.salt == SpotifyWebBackend.WEB_PLAYER)
                 SpotifyWebBackend(session, spotifyWeb { spotifyLogin(session.token) }, mirrorSpotify, localize) else platformBackend(session, localize)
             ServerType.YOUTUBE_MUSIC -> ReportingMediaBackend(YouTubeMusicBackend(session,

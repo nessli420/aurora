@@ -48,7 +48,7 @@ class MixedLocalPlaylistTest {
         assertTrue(runCatching { repository.exportPlaylist("playlist", "gone") }.exceptionOrNull() is IOException)
     }
 
-    @Test fun aLocalPlaylistHoldsServerSongsOnlyWhileMerged() = runBlocking {
+    @Test fun aLocalPlaylistHoldsServerSongs() = runBlocking {
         val store = LocalStore(temp.root)
         val local = LocalBackend(catalog, store, Session("local", "Me", "", "local", ServerType.LOCAL))
         val merged = MergedBackend(listOf(local, server), server.session)
@@ -63,7 +63,9 @@ class MixedLocalPlaylistTest {
         assertTrue(merged.addSongsToPlaylist(mix, listOf(remote, own)))
         assertEquals(listOf(remote.id, own.id), merged.detail("playlist", mix)!!.tracks.map { it.id })
         assertEquals(listOf(remote.id, own.id), merged.collectionTracks("playlist", mix).map { it.id })
-        assertEquals(listOf("l1"), local.detail("playlist", playlistId)!!.tracks.map { it.id })
+        val alone = local.detail("playlist", playlistId)!!.tracks
+        assertEquals(listOf(remote.id, "l1"), alone.map { it.id })
+        assertEquals("without the server its song plays a match", listOf(true, false), alone.map(StandIn::isOne))
 
         assertTrue(merged.removeFromPlaylist(mix, listOf(remote.id)))
         assertEquals(listOf(own.id), merged.detail("playlist", mix)!!.tracks.map { it.id })
