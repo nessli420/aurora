@@ -10,7 +10,7 @@
 
 [![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3ddc84?style=flat-square&logo=android&logoColor=white)](https://github.com/nessli420/aurora/releases/latest) [![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4?style=flat-square&logo=windows&logoColor=white)](https://github.com/nessli420/aurora/releases/latest) [![Linux beta](https://img.shields.io/badge/Linux-beta-f7b733?style=flat-square&logo=linux&logoColor=black)](https://github.com/nessli420/aurora/releases/latest) [![macOS experimental](https://img.shields.io/badge/macOS-experimental-8e8e93?style=flat-square&logo=apple&logoColor=white)](mac/README.md) [![Kotlin](https://img.shields.io/badge/Kotlin-Compose-7f52ff?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org) [![Discord](https://img.shields.io/badge/Discord-join-5865f2?style=flat-square&logo=discord&logoColor=white)](https://discord.gg/zrxXejkywP) [![Website](https://img.shields.io/badge/auroraplayer.lol-website-ff2e7e?style=flat-square)](https://auroraplayer.lol)
 
-[**Download**](https://github.com/nessli420/aurora/releases/latest) · [Website](https://auroraplayer.lol) · [All features](https://auroraplayer.lol/features/) · [Screenshots](#screenshots) · [Build from source](#build-from-source) · [Report a bug](https://github.com/nessli420/aurora/issues/new/choose) · [Discord](https://discord.gg/zrxXejkywP)
+[**Download**](https://github.com/nessli420/aurora/releases/latest) · [Website](https://auroraplayer.lol) · [All features](https://auroraplayer.lol/features/) · [Screenshots](#screenshots) · [Next release](#in-the-next-release) · [Build from source](#build-from-source) · [Report a bug](https://github.com/nessli420/aurora/issues/new/choose) · [Discord](https://discord.gg/zrxXejkywP)
 
 <img src="docs/readme/hero.png" alt="Aurora on a phone, a tablet and a Windows desktop" width="100%">
 
@@ -102,7 +102,7 @@ Media keys work through MPRIS. Server passwords go in your keyring (GNOME Keyrin
 | --- | --- | --- |
 | Music on this device | Nothing, just the files | Yes |
 | Navidrome, Subsonic, OpenSubsonic | Server address, username and password | Yes |
-| Audiobookshelf | Server address and account API key | Yes |
+| Audiobookshelf ([next release](#in-the-next-release)) | Server address and account API key | Yes |
 | Jellyfin | Server address, then a username and password or Quick Connect | Yes |
 | Plex | Server address and an [X-Plex-Token](https://support.plex.tv/articles/204059436-finding-an-authentication-token-x-plex-token/) | Yes |
 | YouTube Music | Nothing to browse and play; a Google account for likes and playlists | As its own view |
@@ -121,8 +121,6 @@ Hide a song or block an artist once and it's gone from every source: greyed out 
 
 The full, searchable list is on [auroraplayer.lol/features](https://auroraplayer.lol/features/). The highlights:
 
-Open **Radio → Server Stations** for stations configured on a Navidrome or OpenSubsonic server. Audiobookshelf accounts have **Audiobooks** and **Podcasts** shelves on Home. During playback, open **⋮ → Chapters** to jump within a book or episode that supplies chapters.
-
 **Library and playback.** Albums, artists, folders, playlists and smart playlists, with gapless playback, crossfade and an editable queue saved per account. Autoplay keeps the music going with similar songs when the queue runs out, and a song can switch to another source's copy without losing its place. Import playlists from other services or files, find duplicates, fix tags, and split single-file albums with `.cue` sheets. Podcasts and audiobooks resume where you left off.
 
 **Lyrics.** Synced lyrics from your server, the file itself (embedded or `.lrc`), Apple Music, Green Music App or LRCLIB, highlighted word by word. With sources merged, a song can borrow lyrics from a service that has them. On Android, Follow vocals listens to the track and moves each word onto the singing, and lyrics can be translated on the device.
@@ -138,6 +136,18 @@ Open **Radio → Server Stations** for stations configured on a Navidrome or Ope
 **Make it yours.** Five interface styles (Aurora, Paper, Retro hi-fi, Aero and Liquid Glass), light, dark and black modes, accent colours or Material You, 31 visualizers, tablet layouts with side panels, and 17 languages including Arabic and Urdu.
 
 A few things are Android only: Chromecast and DLNA, USB DAC output on the phone, Follow vocals, lyric translation, widgets, Music Haptics, Android Auto, alarms and extensions.
+
+## In the next release
+
+These are finished and on `main`, but not in 4.1.0 yet. If you don't want to wait, [build from source](#build-from-source).
+
+- **Audiobookshelf.** Listen to the audiobooks and podcasts on your own server. Both get their own shelf on Home, chapters are under **⋮ → Chapters**, and any book or episode can be marked as finished.
+- **Radio from your server.** Stations set up on a Navidrome or OpenSubsonic server are under **Radio → Server Stations**. Stations that send titles show the song and artist while they play.
+- **Better search.** Find songs by genre, year, length or a line from the lyrics. Results from your library show up as you type, even with a typo.
+- **Copy between devices.** Send playlists, likes, history and statistics to another Aurora on the same network, or get them from it, without duplicates. Songs in a playlist that the other device has no file for play a match from another source.
+- **Volume from any app on Windows.** Ctrl + Alt + ↑ and ↓ change Aurora's volume, also while it sits in the tray. It's off until you turn it on in Settings.
+- **Diagnostics.** Record what Aurora does while something goes wrong, then save or share the log. Logins, server addresses and file names are always left out.
+- **Hundreds of fixes** for playback, search, downloads, USB DACs, Android Auto and Aurora Connect.
 
 ## FAQ
 
@@ -194,7 +204,7 @@ cd aurora
 mac/build.sh run                    # macOS, see mac/README.md
 ```
 
-Set `sdk.dir` in `local.properties` if Android Studio hasn't. On Windows, use `gradlew.bat`. The Windows desktop build also needs Visual Studio 2022 Build Tools with the C++ workload. Linux needs a vendor JDK such as Temurin, a C++ compiler, CMake and the ALSA headers.
+Set `sdk.dir` in `local.properties` if Android Studio hasn't. On Windows, use `gradlew.bat`. The Windows desktop build also needs Visual Studio 2022 Build Tools with the C++ workload. Linux needs a vendor JDK such as Temurin, a C++ compiler, CMake and the ALSA headers. To build only the desktop app without the Android SDK, add `-Paurora.desktopOnly=true`.
 
 Run the tests with `./gradlew :core:test :desktop:test :app:testDebugUnitTest`. Shared code lives in `core/`, the Android app in `app/`, the desktop app in `desktop/` and the native audio code in `native/`.
 
