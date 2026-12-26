@@ -570,19 +570,6 @@ class MusicRepository(
     /** Explore reads every source there is, so all it needs is a library to start from and a connection. */
     val canExplore: Boolean get() = !offline && backend != null && !spokenOnly
 
-    suspend fun explore(): ExploreData = withContext(mapping) {
-        if (offline) throw java.io.IOException("Offline")
-        val source = backend ?: return@withContext ExploreData()
-        val data = source.explore()
-        data.copy(sections = tagHome(HomeData(sections = data.sections), source).sections)
-    }
-
-    suspend fun exploreCategory(params: String): HomeData = withContext(mapping) {
-        if (offline) throw java.io.IOException("Offline")
-        val source = backend ?: return@withContext HomeData()
-        tagHome(source.exploreCategory(params), source)
-    }
-
     // what a source outside the library lists, dressed like the library's own
     internal fun filed(song: Song, source: MediaBackend): Song = tag(song, source)
     internal fun filed(album: Album): Album = artwork(album)

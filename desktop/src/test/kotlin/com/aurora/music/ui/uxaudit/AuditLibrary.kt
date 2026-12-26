@@ -145,7 +145,7 @@ internal object AuditLibrary {
         return Color.makeRGB(((r + m) * 255).toInt(), ((g + m) * 255).toInt(), ((b + m) * 255).toInt())
     }
 
-    private fun cover(style: Int, hue: Float, seed: Int): ByteArray {
+    fun cover(style: Int, hue: Float, seed: Int): ByteArray {
         val size = 480f
         val surface = Surface.makeRasterN32Premul(size.toInt(), size.toInt())
         val canvas = surface.canvas

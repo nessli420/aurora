@@ -34,7 +34,7 @@ class NavMenuItem(
     val locked: Boolean = false,
     val advancedAudio: Boolean = false,
     val audio: Boolean = false,
-    // shown only while the signed-in sources can explore a streaming catalogue
+    // shown only while there is a source to look for new music on
     val discovery: Boolean = false,
 ) {
     val label: String get() = destination?.label ?: appString(labelRes)
