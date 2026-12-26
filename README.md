@@ -4,7 +4,7 @@
 
 # Aurora Music Player
 
-**A free, open-source music player for Android, Windows and Linux that plays your own files and servers, streaming services and everything in between, with a serious audio engine underneath.**
+**A free, open-source music player for Android, Windows and Linux. It plays your own files, your music servers and your streaming services, and lets you tune the sound as much as you like.**
 
 [![Latest release](https://img.shields.io/github/v/release/nessli420/aurora?style=for-the-badge&color=ff2e7e&labelColor=1b1418&label=release)](https://github.com/nessli420/aurora/releases/latest) [![Downloads](https://img.shields.io/github/downloads/nessli420/aurora/total?style=for-the-badge&color=1b1418&labelColor=1b1418&label=downloads)](https://github.com/nessli420/aurora/releases) [![Stars](https://img.shields.io/github/stars/nessli420/aurora?style=for-the-badge&color=1b1418&labelColor=1b1418)](https://github.com/nessli420/aurora/stargazers) [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-1b1418?style=for-the-badge&labelColor=1b1418)](LICENSE)
 
@@ -18,20 +18,23 @@
 
 ## What is Aurora?
 
-Aurora is a music player and a Navidrome, Subsonic, Jellyfin and Plex client in one app. It also plays the music on your device and streams from YouTube Music, SoundCloud, Apple Music and Green Music App, and it can merge all of them into a single library where each song plays from the best copy you have.
+Aurora is one app for all the music you listen to. It plays the files on your device, connects to Navidrome, Subsonic, Jellyfin and Plex servers, and streams from YouTube Music, SoundCloud, Apple Music and Green Music App. You can keep these apart or merge them into one library, where each song plays from the best copy you have.
 
-Under the library sits a 64-bit audio engine with parametric EQ, a 16-stage effects rack, measured headphone corrections and bit-perfect output to USB DACs. You can ignore all of that and just press play, or tune every stage. No Aurora account, no ads and no tracking.
+If you care about sound, there's a 64-bit audio engine with a parametric EQ, effects, headphone corrections and bit-perfect output to USB DACs. If you don't, you can leave all of it alone and just press play.
 
-## Why people pick it
+There's no Aurora account, no ads and no tracking.
 
-| Everyday listening | Audio you can tune |
-| --- | --- |
-| One library across your files, servers and streaming services | 64-bit DSP with graphic and parametric EQ |
-| Lyrics that light up word by word, and can follow the singer's voice | A 16-stage rack: dynamics, convolution, crossfeed, reverb and more |
-| AI DJ and AI playlists that run entirely on your device | 5,057 measured headphone and 1,083 speaker corrections |
-| Downloads, offline mode, podcasts and internet radio | Bit-perfect USB DAC output up to 384 kHz, native DSD up to DSD1024 |
-| Recaps, a listening heatmap and statistics that stay on your device | Exclusive output on Windows (WASAPI) and Linux (ALSA) |
-| Tablet layouts, 5 interface styles and 17 languages | Signal Path shows exactly what happens to every sample |
+### At a glance
+
+- One library for your files, servers and streaming services
+- Lyrics that light up word by word
+- An AI DJ and AI playlists that run on your own device
+- Downloads, offline mode, podcasts and internet radio
+- Graphic and parametric EQ, plus a 16-stage effects rack
+- Corrections for 5,057 headphones and 1,083 speakers, based on measurements
+- Bit-perfect output to USB DACs at up to 384 kHz, and native DSD
+- Listening stats and recaps that stay on your device
+- Five interface styles, tablet layouts and 17 languages
 
 ## Screenshots
 
@@ -80,7 +83,12 @@ Under the library sits a 64-bit audio engine with parametric EQ, a 16-stage effe
 | Linux (beta) | `.deb`, `.rpm` or AppImage, each in a zip | x86_64, glibc 2.35 or newer. Java is included. |
 | macOS (experimental) | Build it yourself, see [mac/README.md](mac/README.md) | macOS 12 or newer, Apple silicon or Intel |
 
-Get the files from the [latest release](https://github.com/nessli420/aurora/releases/latest). On Android, open the APK and allow installs from your browser if asked; Aurora updates itself from GitHub after that. The Windows installers aren't code-signed yet, so SmartScreen may ask you to confirm the first launch. There is no iOS version and no Google Play listing.
+You can get the Android, Windows and Linux files from the [latest release](https://github.com/nessli420/aurora/releases/latest).
+
+- **Android:** open the APK and allow installs from your browser if your phone asks. After that, Aurora updates itself from GitHub.
+- **Windows:** the installers aren't code-signed yet, so SmartScreen may ask you to confirm the first time.
+
+Aurora isn't on Google Play, and there's no iOS version.
 
 <details>
 <summary>Installing on Linux</summary>
@@ -92,61 +100,101 @@ Get the files from the [latest release](https://github.com/nessli420/aurora/rele
 | openSUSE | `sudo zypper install ./aurora-<version>-1.x86_64.rpm` |
 | Any distribution | `chmod +x Aurora-<version>-x86_64.AppImage`, then run it. If it won't start, install your distribution's FUSE package or add `--appimage-extract-and-run`. |
 
-Media keys work through MPRIS. Server passwords go in your keyring (GNOME Keyring, KWallet or another Secret Service); without one, they last until Aurora closes. For exclusive output, pick the sound card itself under Output device, not the PipeWire or PulseAudio entry.
+Media keys work through MPRIS. Aurora saves your server passwords in your keyring (GNOME Keyring, KWallet or another Secret Service). Without a keyring, you have to sign in again each time you open the app.
+
+For exclusive output, pick the sound card itself under Output device, not the PipeWire or PulseAudio entry.
 
 </details>
 
 ## Sources
 
-| Source | What you need | Joins the merged library |
+| Source | What you need | In the merged library |
 | --- | --- | --- |
-| Music on this device | Nothing, just the files | Yes |
+| Music on this device | Just the files | Yes |
 | Navidrome, Subsonic, OpenSubsonic | Server address, username and password | Yes |
 | Audiobookshelf ([next release](#in-the-next-release)) | Server address and account API key | Yes |
 | Jellyfin | Server address, then a username and password or Quick Connect | Yes |
 | Plex | Server address and an [X-Plex-Token](https://support.plex.tv/articles/204059436-finding-an-authentication-token-x-plex-token/) | Yes |
-| YouTube Music | Nothing to browse and play; a Google account for likes and playlists | As its own view |
-| SoundCloud | Nothing to browse and play; a SoundCloud account for likes, comments and playlists | As its own view |
-| Apple Music | Nothing to browse and play; an Apple ID with a subscription for your library and synced lyrics | As its own view |
-| Green Music App | A free or paid account, signed in inside Aurora. No API key and no Premium. | As its own view |
-| Extensions (Android) | A compatible extension app; read-only libraries | No |
+| YouTube Music | No account to browse and play, a Google account for likes and playlists | As its own view |
+| SoundCloud | No account to browse and play, a SoundCloud account for likes, comments and playlists | As its own view |
+| Apple Music | No account to browse and play, an Apple ID with a subscription for your library and synced lyrics | As its own view |
+| Green Music App | A free or paid account. You don't need Premium or an API key. | As its own view |
+| Extensions (Android) | A compatible extension app. Its library is read-only. | No |
 
-Turn on **Merge all sources** in Settings, under Library & sources, to combine them. Duplicates fold into one song, and Aurora plays the best copy it can reach: a file on your device first, then a download, then a server stream. A streaming track you also own plays from your own copy. Likes, playlist edits and play history go back to the source each song came from. The [merge guide](https://auroraplayer.lol/features/#merge) on the website explains every step.
+### Merging your sources
 
-YouTube Music, SoundCloud, Apple Music and Green Music App are unofficial integrations. Their streams are lossy, and a change on their side can break them until Aurora catches up. Apple Music and Green Music App never send audio themselves: their songs play from your own copy or a matching YouTube recording.
+Turn on **Merge all sources** in Settings, under Library & sources. Songs you have in more than one place then show up once, and Aurora plays the best copy it can reach: a file on your device first, then a download, then a server. If you own a song that you find on a streaming service, your own copy plays.
 
-Hide a song or block an artist once and it's gone from every source: greyed out in lists, skipped in playback and taken out of the queue.
+Likes, playlist edits and play history still go back to the source each song came from. The [merge guide](https://auroraplayer.lol/features/#merge) covers the details.
+
+You can also hide a song or block an artist across every source. They're grayed out in lists, skipped during playback and taken out of the queue.
+
+### About the streaming services
+
+The YouTube Music, SoundCloud, Apple Music and Green Music App integrations are unofficial. If a service changes something on its side, it can stop working in Aurora until there's an update. The streams are lossy.
+
+Aurora never gets audio from Apple Music or Green Music App. Songs you play there come from your own copy or from a matching recording on YouTube.
 
 ## Features
 
-The full, searchable list is on [auroraplayer.lol/features](https://auroraplayer.lol/features/). The highlights:
+This is a selection. You can search the full list on [auroraplayer.lol/features](https://auroraplayer.lol/features/).
 
-**Library and playback.** Albums, artists, folders, playlists and smart playlists, with gapless playback, crossfade and an editable queue saved per account. Autoplay keeps the music going with similar songs when the queue runs out, and a song can switch to another source's copy without losing its place. Import playlists from other services or files, find duplicates, fix tags, and split single-file albums with `.cue` sheets. Podcasts and audiobooks resume where you left off.
+### Library and playback
 
-**Lyrics.** Synced lyrics from your server, the file itself (embedded or `.lrc`), Apple Music, Green Music App or LRCLIB, highlighted word by word. With sources merged, a song can borrow lyrics from a service that has them. On Android, Follow vocals listens to the track and moves each word onto the singing, and lyrics can be translated on the device.
+Browse by album, artist, folder or playlist, or let smart playlists fill themselves. Playback is gapless, with crossfade if you want it, and each account keeps its own queue. When the queue runs out, Autoplay carries on with similar songs. You can also switch a song to another source's copy without losing your place.
 
-**AI that stays on your device.** AI DJ builds sets from your listening history and talks between them. Ask for music by voice or text, or describe a playlist and let Aurora build it from real tracks in your library. The language model, speech recognition and natural voice are optional downloads, and nothing leaves the device.
+Aurora can import playlists from other services or from files, find duplicates, fix tags and split single-file albums that come with a `.cue` sheet. Podcasts and audiobooks resume where you left off.
 
-**Sound.** A 64-bit engine with up to 64 bands per equalizer stage and 256 across the rack. Fit corrections from AutoEQ, squig.link or your own REW measurements, run impulse responses, compare presets in a blind ABX test, and bind presets to a DAC or a pair of headphones. A global reverb includes a Concert mode that places you in a venue.
+### Lyrics
 
-**Output.** Direct USB output on Android skips every effect and software volume on the way to your DAC, and the phone's volume buttons drive the DAC's own hardware volume. DSF and DFF files play as native DSD or DoP; the FiiO KA13 is tested up to DSD256. Desktop exclusive mode does the same through WASAPI and ALSA, and Chromecast, DLNA and Aurora Connect send music to other devices.
+Synced lyrics come from your server, the music file or a `.lrc` next to it, Apple Music, Green Music App or LRCLIB, and are highlighted word by word where the timing is available. If your sources are merged, a song from one can use lyrics from another.
 
-**Listening history.** Daily to all-time recaps, a 7 × 24 listening heatmap, badges and shareable recap images, all kept on the device. Scrobble to Last.fm or ListenBrainz and show what's playing on Discord if you want to.
+On Android, Follow vocals listens to the song and times each word to the singing. Lyrics can also be translated on the device.
 
-**Make it yours.** Five interface styles (Aurora, Paper, Retro hi-fi, Aero and Liquid Glass), light, dark and black modes, accent colours or Material You, 31 visualizers, tablet layouts with side panels, and 17 languages including Arabic and Urdu.
+### AI on your device
 
-A few things are Android only: Chromecast and DLNA, USB DAC output on the phone, Follow vocals, lyric translation, widgets, Music Haptics, Android Auto, alarms and extensions.
+The AI DJ puts together sets from your listening history and talks between songs. You can ask it for music by voice or text. You can also describe a playlist, and Aurora builds it from songs in your library.
+
+The language model, speech recognition and natural voice are optional downloads. They run on your device, so what you say or type isn't sent anywhere.
+
+### Sound
+
+- Up to 64 bands in each equalizer, and 256 across the whole effects rack
+- Headphone corrections from AutoEQ, squig.link or your own REW measurements
+- Impulse responses, and a reverb with a Concert mode that places you in a venue
+- Blind ABX tests to compare presets
+- Presets that switch on with a certain DAC or pair of headphones
+
+### Output
+
+On Android, Direct mode sends music straight to your USB DAC without effects or software volume, and the phone's volume buttons control the DAC's hardware volume. On desktop, exclusive mode does the same through WASAPI on Windows and ALSA on Linux. Signal Path shows what happens to the sound on the way out.
+
+DSF and DFF files can play as native DSD or DoP. The FiiO KA13 has been tested up to DSD256. Rates up to DSD1024 are available as an experimental option.
+
+You can also play on other devices with Chromecast, DLNA or Aurora Connect.
+
+### Listening history
+
+See recaps from a single day to all time, a heatmap of the hours you listen, badges and images you can share. All of it stays on your device. If you want, Aurora can scrobble to Last.fm or ListenBrainz and show what's playing on Discord.
+
+### Themes and layouts
+
+Choose between five interface styles (Aurora, Paper, Retro hi-fi, Aero and Liquid Glass) in light, dark or black, with your own accent color or Material You. There are 31 visualizers, tablet layouts with side panels, and 17 languages, including Arabic and Urdu.
+
+### Only on Android
+
+Chromecast and DLNA, Direct USB output, Follow vocals, lyric translation, widgets, Music Haptics, Android Auto, alarms and extensions aren't in the desktop app.
 
 ## In the next release
 
-These are finished and on `main`, but not in 4.1.0 yet. If you don't want to wait, [build from source](#build-from-source).
+These are finished but came after 4.1.0. If you don't want to wait, you can [build Aurora from source](#build-from-source).
 
-- **Audiobookshelf.** Listen to the audiobooks and podcasts on your own server. Both get their own shelf on Home, chapters are under **⋮ → Chapters**, and any book or episode can be marked as finished.
-- **Radio from your server.** Stations set up on a Navidrome or OpenSubsonic server are under **Radio → Server Stations**. Stations that send titles show the song and artist while they play.
-- **Better search.** Find songs by genre, year, length or a line from the lyrics. Results from your library show up as you type, even with a typo.
-- **Copy between devices.** Send playlists, likes, history and statistics to another Aurora on the same network, or get them from it, without duplicates. Songs in a playlist that the other device has no file for play a match from another source.
-- **Volume from any app on Windows.** Ctrl + Alt + ↑ and ↓ change Aurora's volume, also while it sits in the tray. It's off until you turn it on in Settings.
-- **Diagnostics.** Record what Aurora does while something goes wrong, then save or share the log. Logins, server addresses and file names are always left out.
+- **Audiobookshelf:** listen to the audiobooks and podcasts on your own server. Both get a shelf on Home. You'll find chapters under **⋮ → Chapters**, and you can mark a book or episode as finished.
+- **Radio from your server:** play the stations you set up in Navidrome or OpenSubsonic, under **Radio → Server Stations**. If a station sends titles, you see the song and artist.
+- **Better search:** find songs by genre, year, length or a line from the lyrics. Results from your library appear as you type, even if you make a typo.
+- **Copy between devices:** send playlists, likes, history and statistics to another Aurora on the same network, or get them from it, without duplicates. If a song's file isn't on the other device, it plays a match from another source.
+- **Volume shortcuts on Windows:** change Aurora's volume from any app with Ctrl + Alt + ↑ and ↓. You can turn this on in Settings.
+- **Diagnostics:** record what Aurora does while something goes wrong, then save or share the log. It leaves out logins, server addresses and file names.
 - **Hundreds of fixes** for playback, search, downloads, USB DACs, Android Auto and Aurora Connect.
 
 ## FAQ
@@ -154,37 +202,39 @@ These are finished and on `main`, but not in 4.1.0 yet. If you don't want to wai
 <details>
 <summary>Is Aurora a Navidrome or Jellyfin client for Android?</summary>
 
-Yes. It signs in to Navidrome and any Subsonic or OpenSubsonic server, Jellyfin and Plex, on Android, Windows and Linux. You can use one server, several, or merge them with the music on your device.
+Yes, and it works with Plex and any Subsonic or OpenSubsonic server too, on Android, Windows and Linux. You can use one server or several, and merge them with the music on your device.
 </details>
 
 <details>
 <summary>Does it support bit-perfect playback?</summary>
 
-Yes, with a USB DAC on Android (Direct mode) and with exclusive output on Windows (WASAPI) and Linux (ALSA). Signal Path reports whether samples reached the output unchanged, and says so honestly when it can't verify it.
+Yes. On Android you need a USB DAC and Direct mode, and on Windows and Linux you turn on exclusive output. Signal Path tells you whether the audio reached the output unchanged, or that it couldn't check.
 </details>
 
 <details>
 <summary>Do I need an account or an API key?</summary>
 
-No Aurora account exists. Local files need nothing, servers use your own login, and YouTube Music, SoundCloud and Apple Music play without signing in at all. Likes you make as a guest stay on your device until you sign in. Last.fm, ListenBrainz and AcoustID are optional and use your own keys.
+No, Aurora has no accounts of its own. You sign in to your servers with your usual login, and YouTube Music, SoundCloud and Apple Music play without signing in. Only Green Music App needs an account. Songs you like as a guest are kept on your device until you sign in.
+
+Last.fm, ListenBrainz and AcoustID are optional and use your own keys.
 </details>
 
 <details>
 <summary>Does it work with Spotify?</summary>
 
-Yes. Green Music App is Aurora's name for its Spotify source: sign in inside the app to browse your library, playlists and synced lyrics, with no API key or Premium. The audio plays from matching YouTube recordings or your own copies.
+Yes. Aurora calls its Spotify source Green Music App. Sign in to see your library, playlists and synced lyrics. You don't need Premium or an API key. The audio comes from your own copy or a matching recording on YouTube.
 </details>
 
 <details>
 <summary>Is it free?</summary>
 
-Yes. Aurora is open source under the Apache 2.0 license, with no ads, subscriptions or analytics.
+Yes. There are no ads, subscriptions or analytics, and the code is open source under the Apache 2.0 license.
 </details>
 
 <details>
 <summary>Why isn't it on Google Play?</summary>
 
-Releases are published on GitHub, and the Android app updates itself from there after you install it once.
+Releases are published on GitHub instead. You install the app once, and it updates itself from there.
 </details>
 
 ## Build from source
@@ -192,7 +242,7 @@ Releases are published on GitHub, and the Android app updates itself from there 
 <details>
 <summary>Requirements and commands</summary>
 
-You need JDK 21, Android SDK 35 (compileSdk 36), NDK 27.0.12077973 and CMake 3.22.1. Always build with the included Gradle wrapper.
+You need JDK 21, Android SDK 35 (compileSdk 36), NDK 27.0.12077973 and CMake 3.22.1. Use the Gradle wrapper that comes with the project.
 
 ```bash
 git clone https://github.com/nessli420/aurora.git
@@ -204,15 +254,24 @@ cd aurora
 mac/build.sh run                    # macOS, see mac/README.md
 ```
 
-Set `sdk.dir` in `local.properties` if Android Studio hasn't. On Windows, use `gradlew.bat`. The Windows desktop build also needs Visual Studio 2022 Build Tools with the C++ workload. Linux needs a vendor JDK such as Temurin, a C++ compiler, CMake and the ALSA headers. To build only the desktop app without the Android SDK, add `-Paurora.desktopOnly=true`.
+If Android Studio hasn't done it for you, set `sdk.dir` in `local.properties`. To build only the desktop app, without the Android SDK, add `-Paurora.desktopOnly=true`.
 
-Run the tests with `./gradlew :core:test :desktop:test :app:testDebugUnitTest`. Shared code lives in `core/`, the Android app in `app/`, the desktop app in `desktop/` and the native audio code in `native/`.
+- **Windows:** use `gradlew.bat`. For the desktop app you also need Visual Studio 2022 Build Tools with the C++ workload.
+- **Linux:** you need a vendor JDK such as Temurin, a C++ compiler, CMake and the ALSA headers.
+
+To run the tests:
+
+```bash
+./gradlew :core:test :desktop:test :app:testDebugUnitTest
+```
+
+The Android app is in `app/`, the desktop app in `desktop/`, the code they share in `core/` and the native audio code in `native/`.
 
 </details>
 
 ## Contributing
 
-Bug reports, fixes, translations and ideas are all welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md), open an [issue](https://github.com/nessli420/aurora/issues/new/choose), or talk to us on [Discord](https://discord.gg/zrxXejkywP). For audio problems, include your device, DAC and the Signal Path report.
+Bug reports, fixes, translations and ideas are welcome. You can open an [issue](https://github.com/nessli420/aurora/issues/new/choose) or talk to us on [Discord](https://discord.gg/zrxXejkywP). If you want to change the code, read [CONTRIBUTING.md](CONTRIBUTING.md) first. When you report an audio problem, include your device, your DAC and the Signal Path report.
 
 ## Credits and license
 
@@ -224,7 +283,7 @@ Aurora is licensed under [Apache 2.0](LICENSE). Third-party code and models keep
 - [decent-player](https://github.com/Ma145/decent-player) provides the USB audio libraries ([notices](decent/NOTICE.md)).
 - [libFLAC](https://github.com/xiph/flac), [Chromaprint](https://github.com/acoustid/chromaprint) with KissFFT, [Jellyfin's FFmpeg decoder](https://github.com/jellyfin/jellyfin-androidx-media) and [JAudiotagger](https://github.com/Adonai/jaudiotagger) handle decoding, fingerprints and tags.
 - DST decoding derives from Peter Ross's FFmpeg decoder through DSD-Nexus ([notice](app/src/main/cpp/dst/NOTICE.md)).
-- [tonearm](https://github.com/nessli420/tonearm) finds YouTube songs, videos and comments, with [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor) as the other choice. [JSch](https://github.com/mwiede/jsch) provides SFTP in the USB libraries.
+- [tonearm](https://github.com/nessli420/tonearm) finds songs, videos and comments on YouTube. You can switch to [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor) in Settings. [JSch](https://github.com/mwiede/jsch) provides SFTP in the USB libraries.
 - [MusicBrainz](https://musicbrainz.org) and the [Cover Art Archive](https://coverartarchive.org) provide metadata and artwork.
 - Vocal separation uses Ultimate Vocal Remover's model on ONNX Runtime ([attribution](docs/vocal-separation-attribution.md)).
 - AI features run on [llama.cpp](https://github.com/ggml-org/llama.cpp) with the optional Qwen3.5 0.8B model, [whisper.cpp](https://github.com/ggml-org/whisper.cpp) with the optional Whisper base model, and the optional Supertonic 3 voice (OpenRAIL-M, use restrictions apply) on ONNX Runtime ([attribution](docs/ai-dj-attribution.md)).
