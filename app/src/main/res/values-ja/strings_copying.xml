@@ -37,7 +37,7 @@
     <string name="copy_cut">"既存のプレイリストから削除された曲: %1$s"</string>
     <string name="copy_smart_renewed">"更新されたスマートプレイリスト: %1$s"</string>
     <string name="copy_unmatched">"ファイルのない曲: %1$s"</string>
-    <string name="copy_unmatched_note">"コピー先のデバイスにこれらのファイルがありません。プレイリストといいねには残り、ファイルが入ると再生できます。"</string>
+    <string name="copy_unmatched_note">"コピー先のデバイスにこれらのファイルがありません。プレイリストでは、ファイルが入るまで別のソースの一致する曲を再生します。いいねにはファイルが入ると表示されます。"</string>
     <string name="copy_unknown_song">"不明な曲"</string>
     <string name="copy_show_all">"すべて表示"</string>
     <string name="copy_more">"ほか%1$s件"</string>

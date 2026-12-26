@@ -37,7 +37,7 @@
     <string name="copy_cut">"Brani rimossi da playlist già presenti: %1$s"</string>
     <string name="copy_smart_renewed">"Playlist intelligenti aggiornate: %1$s"</string>
     <string name="copy_unmatched">"Brani senza file: %1$s"</string>
-    <string name="copy_unmatched_note">"Il dispositivo di destinazione non ha questi file. Restano nelle playlist e nei preferiti, e si riproducono quando il file è lì."</string>
+    <string name="copy_unmatched_note">"Il dispositivo di destinazione non ha questi file. Nelle playlist si riproduce una versione corrispondente da un'altra fonte finché il file non è lì. Nei preferiti compaiono quando c'è."</string>
     <string name="copy_unknown_song">"Brano sconosciuto"</string>
     <string name="copy_show_all">"Mostra tutto"</string>
     <string name="copy_more">"E altri %1$s"</string>

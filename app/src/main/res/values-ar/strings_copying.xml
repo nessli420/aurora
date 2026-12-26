@@ -37,7 +37,7 @@
     <string name="copy_cut">"\u2067أغانٍ أُزيلت من قوائم تشغيل موجودة: %1$s\u2069"</string>
     <string name="copy_smart_renewed">"\u2067قوائم تشغيل ذكية حُدِّثت: %1$s\u2069"</string>
     <string name="copy_unmatched">"\u2067أغانٍ بلا ملف: %1$s\u2069"</string>
-    <string name="copy_unmatched_note">"\u2067الجهاز الذي نُسخت إليه لا يحتوي على هذه الملفات. ستبقى في قوائم التشغيل والإعجابات وتعمل حالما يتوفر الملف هناك.\u2069"</string>
+    <string name="copy_unmatched_note">"\u2067الجهاز الذي نُسخت إليه لا يحتوي على هذه الملفات. في قوائم التشغيل تعمل نسخة مطابقة من مصدر آخر إلى أن يتوفر الملف هناك. وتظهر في الإعجابات حالما يتوفر.\u2069"</string>
     <string name="copy_unknown_song">"\u2067أغنية غير معروفة\u2069"</string>
     <string name="copy_show_all">"\u2067عرض الكل\u2069"</string>
     <string name="copy_more">"\u2067و%1$s أخرى\u2069"</string>

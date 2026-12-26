@@ -37,7 +37,7 @@
     <string name="copy_cut">"Nummers verwijderd uit playlists die er al waren: %1$s"</string>
     <string name="copy_smart_renewed">"Slimme playlists bijgewerkt: %1$s"</string>
     <string name="copy_unmatched">"Nummers zonder bestand: %1$s"</string>
-    <string name="copy_unmatched_note">"Het apparaat waar ze heen gingen heeft deze bestanden niet. Ze blijven in de playlists en likes staan en spelen zodra het bestand er is."</string>
+    <string name="copy_unmatched_note">"Het apparaat waar ze heen gingen heeft deze bestanden niet. In playlists speelt een passende versie uit een andere bron tot het bestand er is. In je likes verschijnen ze zodra het er is."</string>
     <string name="copy_unknown_song">"Onbekend nummer"</string>
     <string name="copy_show_all">"Alles tonen"</string>
     <string name="copy_more">"En nog %1$s"</string>

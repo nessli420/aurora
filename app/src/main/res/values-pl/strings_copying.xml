@@ -37,7 +37,7 @@
     <string name="copy_cut">"Utwory usunięte z istniejących playlist: %1$s"</string>
     <string name="copy_smart_renewed">"Zaktualizowane inteligentne playlisty: %1$s"</string>
     <string name="copy_unmatched">"Utwory bez pliku: %1$s"</string>
-    <string name="copy_unmatched_note">"Urządzenie docelowe nie ma tych plików. Zostają w playlistach i polubieniach i zagrają, gdy plik się tam pojawi."</string>
+    <string name="copy_unmatched_note">"Urządzenie docelowe nie ma tych plików. W playlistach gra pasująca wersja z innego źródła, dopóki plik się tam nie pojawi. W polubieniach pokażą się, gdy już będzie."</string>
     <string name="copy_unknown_song">"Nieznany utwór"</string>
     <string name="copy_show_all">"Pokaż wszystko"</string>
     <string name="copy_more">"I jeszcze %1$s"</string>

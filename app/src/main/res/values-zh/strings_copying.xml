@@ -37,7 +37,7 @@
     <string name="copy_cut">"从已有播放列表中移除的歌曲：%1$s"</string>
     <string name="copy_smart_renewed">"已更新的智能播放列表：%1$s"</string>
     <string name="copy_unmatched">"没有文件的歌曲：%1$s"</string>
-    <string name="copy_unmatched_note">"目标设备上没有这些文件。它们会保留在播放列表和喜欢中，文件出现后即可播放。"</string>
+    <string name="copy_unmatched_note">"目标设备上没有这些文件。在文件出现之前，播放列表会播放其他来源的匹配版本。文件出现后，它们会显示在喜欢中。"</string>
     <string name="copy_unknown_song">"未知歌曲"</string>
     <string name="copy_show_all">"全部显示"</string>
     <string name="copy_more">"还有 %1$s 个"</string>

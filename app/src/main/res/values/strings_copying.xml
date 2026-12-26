@@ -37,7 +37,7 @@
     <string name="copy_cut">"Songs removed from playlists that were already there: %1$s"</string>
     <string name="copy_smart_renewed">"Smart playlists updated: %1$s"</string>
     <string name="copy_unmatched">"Songs without a file: %1$s"</string>
-    <string name="copy_unmatched_note">"The device they went to doesn't have these files. They stay in the playlists and likes, and play once the file is there."</string>
+    <string name="copy_unmatched_note">"The device they went to doesn't have these files. In playlists they play a match from another source until the file is there. Likes show them once it is."</string>
     <string name="copy_unknown_song">"Unknown Song"</string>
     <string name="copy_show_all">"Show All"</string>
     <string name="copy_more">"And %1$s more"</string>

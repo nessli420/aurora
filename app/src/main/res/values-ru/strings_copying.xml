@@ -37,7 +37,7 @@
     <string name="copy_cut">"Треков удалено из существующих плейлистов: %1$s"</string>
     <string name="copy_smart_renewed">"Умных плейлистов обновлено: %1$s"</string>
     <string name="copy_unmatched">"Треков без файла: %1$s"</string>
-    <string name="copy_unmatched_note">"На устройстве, куда они скопированы, нет этих файлов. Они останутся в плейлистах и лайках и заиграют, как только файл там появится."</string>
+    <string name="copy_unmatched_note">"На устройстве, куда они скопированы, нет этих файлов. В плейлистах играет подходящая версия из другого источника, пока файл там не появится. В лайках они появятся вместе с файлом."</string>
     <string name="copy_unknown_song">"Неизвестный трек"</string>
     <string name="copy_show_all">"Показать все"</string>
     <string name="copy_more">"И ещё %1$s"</string>

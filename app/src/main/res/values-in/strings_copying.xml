@@ -37,7 +37,7 @@
     <string name="copy_cut">"Lagu yang dihapus dari playlist yang sudah ada: %1$s"</string>
     <string name="copy_smart_renewed">"Playlist pintar yang diperbarui: %1$s"</string>
     <string name="copy_unmatched">"Lagu tanpa file: %1$s"</string>
-    <string name="copy_unmatched_note">"Perangkat tujuan tidak punya file ini. Lagunya tetap ada di playlist dan suka, dan bisa diputar begitu filenya ada di sana."</string>
+    <string name="copy_unmatched_note">"Perangkat tujuan tidak punya file ini. Di playlist, lagu yang cocok dari sumber lain diputar sampai filenya ada di sana. Di suka, lagunya muncul begitu filenya ada."</string>
     <string name="copy_unknown_song">"Lagu Tidak Dikenal"</string>
     <string name="copy_show_all">"Tampilkan Semua"</string>
     <string name="copy_more">"Dan %1$s lagi"</string>

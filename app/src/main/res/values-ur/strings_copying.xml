@@ -37,7 +37,7 @@
     <string name="copy_cut">"\u2067پہلے سے موجود پلے لسٹس سے ہٹائے گئے گانے: %1$s\u2069"</string>
     <string name="copy_smart_renewed">"\u2067اپ ڈیٹ کی گئی اسمارٹ پلے لسٹس: %1$s\u2069"</string>
     <string name="copy_unmatched">"\u2067بغیر فائل کے گانے: %1$s\u2069"</string>
-    <string name="copy_unmatched_note">"\u2067جس آلے پر یہ گئے اس کے پاس یہ فائلیں نہیں ہیں۔ یہ پلے لسٹس اور پسند میں رہیں گے اور فائل وہاں آتے ہی چلیں گے۔\u2069"</string>
+    <string name="copy_unmatched_note">"\u2067جس آلے پر یہ گئے اس کے پاس یہ فائلیں نہیں ہیں۔ فائل وہاں آنے تک پلے لسٹس میں کسی اور ذریعے سے ملتا گانا چلے گا۔ فائل آتے ہی یہ پسند میں نظر آئیں گے۔\u2069"</string>
     <string name="copy_unknown_song">"\u2067نامعلوم گانا\u2069"</string>
     <string name="copy_show_all">"\u2067سب دکھائیں\u2069"</string>
     <string name="copy_more">"\u2067اور %1$s مزید\u2069"</string>

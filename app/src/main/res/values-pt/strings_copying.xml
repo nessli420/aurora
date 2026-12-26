@@ -37,7 +37,7 @@
     <string name="copy_cut">"Músicas removidas de playlists que já existiam: %1$s"</string>
     <string name="copy_smart_renewed">"Playlists inteligentes atualizadas: %1$s"</string>
     <string name="copy_unmatched">"Músicas sem arquivo: %1$s"</string>
-    <string name="copy_unmatched_note">"O dispositivo de destino não tem esses arquivos. Elas ficam nas playlists e curtidas e tocam assim que o arquivo estiver lá."</string>
+    <string name="copy_unmatched_note">"O dispositivo de destino não tem esses arquivos. Nas playlists toca uma versão correspondente de outra fonte até o arquivo estar lá. Nas curtidas elas aparecem assim que ele estiver."</string>
     <string name="copy_unknown_song">"Música desconhecida"</string>
     <string name="copy_show_all">"Mostrar tudo"</string>
     <string name="copy_more">"E mais %1$s"</string>
