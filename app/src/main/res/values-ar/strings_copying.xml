@@ -18,7 +18,7 @@
     <string name="copy_presets">"\u2067إعدادات الصوت المسبقة\u2069"</string>
     <string name="copy_presets_note">"\u2067من دون التي تستخدم ملفات الاستجابة النبضية\u2069"</string>
     <string name="copy_pins">"\u2067العناصر المثبّتة\u2069"</string>
-    <string name="copy_keeps">"\u2067النسخ يضيف فقط. لا يُحذف شيء ولا يُستبدل على أي من الجهازين، وإعادة النسخ لا تضيف أي شيء مرتين.\u2069"</string>
+    <string name="copy_keeps">"\u2067قوائم التشغيل التي نُسخت من قبل تحصل على الأغاني التي أضفتها وتُحذف منها الأغاني التي أزلتها، وتُحدَّث قوائم التشغيل الذكية التي تغيّرت. كل ما عدا ذلك يُضاف فقط، ولا يُضاف مرتين أبدًا.\u2069"</string>
     <string name="copy_left_out">"\u2067لا تُنسخ ملفات الموسيقى والحسابات والإعدادات والأماكن والبودكاست ومجلدات قوائم التشغيل.\u2069"</string>
     <string name="copy_start_send">"\u2067إرسال\u2069"</string>
     <string name="copy_start_fetch">"\u2067جلب\u2069"</string>
@@ -29,11 +29,13 @@
     <string name="copy_moving">"\u2067جارٍ النسخ…\u2069"</string>
     <string name="copy_checking">"\u2067جارٍ التحقق…\u2069"</string>
     <string name="copy_merging">"\u2067جارٍ الإضافة…\u2069"</string>
-    <string name="copy_review">"\u2067ستُضاف هذه العناصر إلى هذا الجهاز.\u2069"</string>
+    <string name="copy_review">"\u2067سيتغير هذا على هذا الجهاز.\u2069"</string>
     <string name="copy_row_preview">"\u2067جديد: %1$s · موجود من قبل: %2$s\u2069"</string>
     <string name="copy_row_done">"\u2067أُضيف: %1$s · موجود من قبل: %2$s\u2069"</string>
     <string name="copy_nothing_new">"\u2067كل شيء كان موجودًا من قبل.\u2069"</string>
     <string name="copy_grown">"\u2067أغانٍ أُضيفت إلى قوائم تشغيل موجودة: %1$s\u2069"</string>
+    <string name="copy_cut">"\u2067أغانٍ أُزيلت من قوائم تشغيل موجودة: %1$s\u2069"</string>
+    <string name="copy_smart_renewed">"\u2067قوائم تشغيل ذكية حُدِّثت: %1$s\u2069"</string>
     <string name="copy_unmatched">"\u2067أغانٍ بلا ملف: %1$s\u2069"</string>
     <string name="copy_unmatched_note">"\u2067الجهاز الذي نُسخت إليه لا يحتوي على هذه الملفات. ستبقى في قوائم التشغيل والإعجابات وتعمل حالما يتوفر الملف هناك.\u2069"</string>
     <string name="copy_unknown_song">"\u2067أغنية غير معروفة\u2069"</string>
@@ -45,6 +47,7 @@
     <string name="copy_details_off">"\u2067لرؤية الإحصاءات المنسوخة، فعّل «%1$s» على الجهاز الذي نُسخت إليه.\u2069"</string>
     <string name="copy_ask_send">"\u2067يريد %1$s إضافة هذا إلى هذا الجهاز.\u2069"</string>
     <string name="copy_ask_fetch">"\u2067يريد %1$s نسخ هذا من هذا الجهاز.\u2069"</string>
+    <string name="copy_ask_removes">"\u2067قوائم التشغيل التي نُسخت من قبل تُحذف منها أيضًا الأغاني التي أُزيلت على %1$s.\u2069"</string>
     <string name="copy_ask_note">"\u2067لا تسمح بذلك إلا إذا بدأته بنفسك.\u2069"</string>
     <string name="copy_allow">"\u2067السماح\u2069"</string>
     <string name="copy_refuse">"\u2067عدم السماح\u2069"</string>

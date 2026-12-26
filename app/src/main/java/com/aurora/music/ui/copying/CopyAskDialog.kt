@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.aurora.music.R
 import com.aurora.music.data.copying.CopyDesk
+import com.aurora.music.data.copying.CopyPart
 import com.aurora.music.data.copying.CopyResult
 import com.aurora.music.localization.appString
 import com.aurora.music.playback.network.endpoint.CopyDirection
@@ -43,6 +44,7 @@ internal fun CopyAskDialog(desk: CopyDesk) {
                         copy.parts.forEach { (part, count) ->
                             Text(if (sends) "${part.label} · ${number(count)}" else part.label, style = MaterialTheme.typography.titleSmall)
                         }
+                        if (sends && CopyPart.PLAYLISTS in copy.parts) Note(appString(R.string.copy_ask_removes, copy.device))
                         Note(appString(R.string.copy_ask_note))
                     }
                     CopyState.DONE -> if (sends) {

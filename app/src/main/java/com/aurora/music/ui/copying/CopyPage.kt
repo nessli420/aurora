@@ -169,7 +169,7 @@ private fun RunBlock(run: CopyRun, copies: DeviceCopies, onAgain: (() -> Unit)?)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             when {
                 run.step == CopyStep.REVIEW -> {
-                    Button(onClick = copies.runner::confirm) { Text(appString(R.string.text_add_61cc55)) }
+                    Button(onClick = copies.runner::confirm) { Text(appString(R.string.text_apply_cfea41)) }
                     TextButton(onClick = copies.runner::cancel) { Text(appString(R.string.text_cancel_77dfd2)) }
                 }
                 run.step.over -> {
@@ -188,7 +188,7 @@ internal fun CopyBar(progress: Float?) {
     else LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
 }
 
-/** What a copy added, or would add, and what it couldn't find. */
+/** What a copy changed, or would change, and what it couldn't find. */
 @Composable
 internal fun CopyOutcome(result: CopyResult, done: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -201,6 +201,8 @@ internal fun CopyOutcome(result: CopyResult, done: Boolean) {
             }
         }
         if (result.grownSongs > 0) Note(appString(R.string.copy_grown, number(result.grownSongs)))
+        if (result.cutSongs > 0) Note(appString(R.string.copy_cut, number(result.cutSongs)))
+        if (result.renewedSmart > 0) Note(appString(R.string.copy_smart_renewed, number(result.renewedSmart)))
         if (result.playsWithoutFile > 0) Note(appString(R.string.copy_plays_without_file, number(result.playsWithoutFile)))
         if (result.playsLeftOut > 0) Note(appString(R.string.copy_plays_left_out, number(result.playsLeftOut)))
         if (result.presetsLeftOut > 0) Note(appString(R.string.copy_presets_left_out, number(result.presetsLeftOut)))

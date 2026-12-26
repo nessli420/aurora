@@ -18,7 +18,7 @@
     <string name="copy_presets">"Geluidspresets"</string>
     <string name="copy_presets_note">"Zonder die met impulsbestanden"</string>
     <string name="copy_pins">"Vastgezette items"</string>
-    <string name="copy_keeps">"Kopiëren voegt alleen toe. Op geen van beide apparaten wordt iets verwijderd of vervangen, en nog een keer kopiëren voegt niets dubbel toe."</string>
+    <string name="copy_keeps">"Playlists die al eens gekopieerd zijn, krijgen de nummers die je hebt toegevoegd en raken de nummers kwijt die je hebt verwijderd. Gewijzigde slimme playlists worden bijgewerkt. Al het andere wordt alleen toegevoegd, en nooit dubbel."</string>
     <string name="copy_left_out">"Muziekbestanden, accounts, instellingen, plaatsen, podcasts en playlistmappen worden niet gekopieerd."</string>
     <string name="copy_start_send">"Sturen"</string>
     <string name="copy_start_fetch">"Ophalen"</string>
@@ -29,11 +29,13 @@
     <string name="copy_moving">"Kopiëren…"</string>
     <string name="copy_checking">"Controleren…"</string>
     <string name="copy_merging">"Toevoegen…"</string>
-    <string name="copy_review">"Dit wordt aan dit apparaat toegevoegd."</string>
+    <string name="copy_review">"Dit verandert op dit apparaat."</string>
     <string name="copy_row_preview">"%1$s nieuw · %2$s stond er al"</string>
     <string name="copy_row_done">"%1$s toegevoegd · %2$s stond er al"</string>
     <string name="copy_nothing_new">"Alles stond er al."</string>
     <string name="copy_grown">"Nummers toegevoegd aan playlists die er al waren: %1$s"</string>
+    <string name="copy_cut">"Nummers verwijderd uit playlists die er al waren: %1$s"</string>
+    <string name="copy_smart_renewed">"Slimme playlists bijgewerkt: %1$s"</string>
     <string name="copy_unmatched">"Nummers zonder bestand: %1$s"</string>
     <string name="copy_unmatched_note">"Het apparaat waar ze heen gingen heeft deze bestanden niet. Ze blijven in de playlists en likes staan en spelen zodra het bestand er is."</string>
     <string name="copy_unknown_song">"Onbekend nummer"</string>
@@ -45,6 +47,7 @@
     <string name="copy_details_off">"Zet op het apparaat waar ze heen gingen “%1$s” aan om de gekopieerde statistieken te zien."</string>
     <string name="copy_ask_send">"%1$s wil dit aan dit apparaat toevoegen."</string>
     <string name="copy_ask_fetch">"%1$s wil dit van dit apparaat kopiëren."</string>
+    <string name="copy_ask_removes">"Playlists die al eens gekopieerd zijn, raken ook de nummers kwijt die op %1$s zijn verwijderd."</string>
     <string name="copy_ask_note">"Sta het alleen toe als je dit zelf hebt gestart."</string>
     <string name="copy_allow">"Toestaan"</string>
     <string name="copy_refuse">"Niet toestaan"</string>

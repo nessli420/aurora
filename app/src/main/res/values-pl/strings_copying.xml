@@ -18,7 +18,7 @@
     <string name="copy_presets">"Presety dźwięku"</string>
     <string name="copy_presets_note">"Bez tych, które używają plików impulsów"</string>
     <string name="copy_pins">"Przypięte"</string>
-    <string name="copy_keeps">"Kopiowanie tylko dodaje. Na żadnym z urządzeń nic nie jest usuwane ani zastępowane, a ponowne kopiowanie niczego nie dubluje."</string>
+    <string name="copy_keeps">"Playlisty skopiowane wcześniej otrzymują dodane utwory i tracą usunięte, a zmienione inteligentne playlisty są aktualizowane. Wszystko inne jest tylko dodawane, nigdy podwójnie."</string>
     <string name="copy_left_out">"Pliki muzyczne, konta, ustawienia, miejsca, podcasty i foldery playlist nie są kopiowane."</string>
     <string name="copy_start_send">"Wyślij"</string>
     <string name="copy_start_fetch">"Pobierz"</string>
@@ -29,11 +29,13 @@
     <string name="copy_moving">"Kopiowanie…"</string>
     <string name="copy_checking">"Sprawdzanie…"</string>
     <string name="copy_merging">"Dodawanie…"</string>
-    <string name="copy_review">"To zostanie dodane do tego urządzenia."</string>
+    <string name="copy_review">"To zmieni się na tym urządzeniu."</string>
     <string name="copy_row_preview">"Nowe: %1$s · już tam były: %2$s"</string>
     <string name="copy_row_done">"Dodano: %1$s · już tam były: %2$s"</string>
     <string name="copy_nothing_new">"Wszystko już tam było."</string>
     <string name="copy_grown">"Utwory dodane do istniejących playlist: %1$s"</string>
+    <string name="copy_cut">"Utwory usunięte z istniejących playlist: %1$s"</string>
+    <string name="copy_smart_renewed">"Zaktualizowane inteligentne playlisty: %1$s"</string>
     <string name="copy_unmatched">"Utwory bez pliku: %1$s"</string>
     <string name="copy_unmatched_note">"Urządzenie docelowe nie ma tych plików. Zostają w playlistach i polubieniach i zagrają, gdy plik się tam pojawi."</string>
     <string name="copy_unknown_song">"Nieznany utwór"</string>
@@ -45,6 +47,7 @@
     <string name="copy_details_off">"Aby zobaczyć skopiowane statystyki, włącz „%1$s” na urządzeniu docelowym."</string>
     <string name="copy_ask_send">"%1$s chce dodać to do tego urządzenia."</string>
     <string name="copy_ask_fetch">"%1$s chce skopiować to z tego urządzenia."</string>
+    <string name="copy_ask_removes">"Playlisty skopiowane wcześniej tracą też utwory usunięte na urządzeniu %1$s."</string>
     <string name="copy_ask_note">"Zezwól tylko wtedy, gdy to Ty to rozpocząłeś."</string>
     <string name="copy_allow">"Zezwól"</string>
     <string name="copy_refuse">"Nie zezwalaj"</string>

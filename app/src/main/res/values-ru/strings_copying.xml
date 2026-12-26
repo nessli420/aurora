@@ -18,7 +18,7 @@
     <string name="copy_presets">"Пресеты звука"</string>
     <string name="copy_presets_note">"Без тех, что используют файлы импульсов"</string>
     <string name="copy_pins">"Закреплённое"</string>
-    <string name="copy_keeps">"Копирование только добавляет. Ни на одном устройстве ничего не удаляется и не заменяется, а повторное копирование ничего не дублирует."</string>
+    <string name="copy_keeps">"В плейлисты, скопированные ранее, попадают добавленные вами треки, а удалённые вами исчезают; изменённые умные плейлисты обновляются. Всё остальное только добавляется и никогда не дублируется."</string>
     <string name="copy_left_out">"Музыкальные файлы, аккаунты, настройки, места, подкасты и папки плейлистов не копируются."</string>
     <string name="copy_start_send">"Отправить"</string>
     <string name="copy_start_fetch">"Получить"</string>
@@ -29,11 +29,13 @@
     <string name="copy_moving">"Копирование…"</string>
     <string name="copy_checking">"Проверка…"</string>
     <string name="copy_merging">"Добавление…"</string>
-    <string name="copy_review">"Это будет добавлено на это устройство."</string>
+    <string name="copy_review">"На этом устройстве изменится следующее."</string>
     <string name="copy_row_preview">"Новых: %1$s · уже было: %2$s"</string>
     <string name="copy_row_done">"Добавлено: %1$s · уже было: %2$s"</string>
     <string name="copy_nothing_new">"Всё уже было на месте."</string>
     <string name="copy_grown">"Треков добавлено в существующие плейлисты: %1$s"</string>
+    <string name="copy_cut">"Треков удалено из существующих плейлистов: %1$s"</string>
+    <string name="copy_smart_renewed">"Умных плейлистов обновлено: %1$s"</string>
     <string name="copy_unmatched">"Треков без файла: %1$s"</string>
     <string name="copy_unmatched_note">"На устройстве, куда они скопированы, нет этих файлов. Они останутся в плейлистах и лайках и заиграют, как только файл там появится."</string>
     <string name="copy_unknown_song">"Неизвестный трек"</string>
@@ -45,6 +47,7 @@
     <string name="copy_details_off">"Чтобы увидеть скопированную статистику, включите «%1$s» на устройстве, куда она скопирована."</string>
     <string name="copy_ask_send">"%1$s хочет добавить это на это устройство."</string>
     <string name="copy_ask_fetch">"%1$s хочет скопировать это с этого устройства."</string>
+    <string name="copy_ask_removes">"Из плейлистов, скопированных ранее, исчезнут и треки, удалённые на устройстве %1$s."</string>
     <string name="copy_ask_note">"Разрешайте, только если вы сами это начали."</string>
     <string name="copy_allow">"Разрешить"</string>
     <string name="copy_refuse">"Не разрешать"</string>
