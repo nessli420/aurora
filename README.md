@@ -191,6 +191,7 @@ These are finished but came after 4.1.0. If you don't want to wait, you can [bui
 
 - **Audiobookshelf:** listen to the audiobooks and podcasts on your own server. Both get a shelf on Home. You'll find chapters under **⋮ → Chapters**, and you can mark a book or episode as finished.
 - **Radio from your server:** play the stations you set up in Navidrome or OpenSubsonic, under **Radio → Server Stations**. If a station sends titles, you see the song and artist.
+- **A new Explore page:** a map of the artists you play and the ones next to them, songs you've never played, new albums, and trails that lead from one artist to the next. It's made from your own listening and asks all your sources, merged or not. YouTube Music, SoundCloud and Apple Music are asked even when you aren't signed in, and you can switch each source off.
 - **Better search:** find songs by genre, year, length or a line from the lyrics. Results from your library appear as you type, even if you make a typo.
 - **Copy between devices:** send playlists, likes, history and statistics to another Aurora on the same network, or get them from it, without duplicates. If a song's file isn't on the other device, it plays a match from another source.
 - **Volume shortcuts on Windows:** change Aurora's volume from any app with Ctrl + Alt + ↑ and ↓. You can turn this on in Settings.
