@@ -4,11 +4,15 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.aurora.music.data.DetailedListeningRepository
 import com.aurora.music.data.GuestLikes
 import com.aurora.music.data.JsonLinesDetailedListeningStore
+import com.aurora.music.data.LocalBackend
 import com.aurora.music.data.LocalCatalog
 import com.aurora.music.data.LocalStore
+import com.aurora.music.data.MediaBackend
+import com.aurora.music.data.MergedBackend
 import com.aurora.music.data.NoDeviceFiles
 import com.aurora.music.data.PlayEvent
 import com.aurora.music.data.PlayHistoryStore
+import com.aurora.music.data.Session
 import com.aurora.music.data.SettingsStore
 import com.aurora.music.data.TrackChoices
 import com.aurora.music.data.persistBackupFileAtomically
@@ -49,6 +53,11 @@ internal class CopyDevice(name: String, files: List<Song> = emptyList()) : AutoC
     val guests = GuestLikes(folder, persist)
     val choices = TrackChoices(folder, persist)
     val settingsStore = SettingsStore(PreferenceDataStoreFactory.create(scope = scope) { File(folder, "prefs.preferences_pb") }, folder, folder)
+    /** Its library of only its own files, or merged with [servers]; [accounts] are signed in without being part of it. */
+    fun library(servers: List<MediaBackend> = emptyList(), accounts: List<Session> = emptyList()): MediaBackend {
+        val own = LocalBackend(catalog, local, Session.local()) { accounts }
+        return if (servers.isEmpty()) own else MergedBackend(listOf(own) + servers, servers.first().session, accounts = accounts)
+    }
     var changes = 0
     val stores = CopyStores(catalog, local, history, { touchyDetails }, guests, choices, settingsStore, { detailsOn }, changed = { changes++ })
 

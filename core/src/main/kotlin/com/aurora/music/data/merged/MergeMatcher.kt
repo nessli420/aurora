@@ -7,6 +7,7 @@ import com.aurora.music.data.MediaBackend
 import com.aurora.music.data.PlaybackSourceIdentity
 import com.aurora.music.data.ServerType
 import com.aurora.music.data.SourceCopy
+import com.aurora.music.data.StandIn
 import com.aurora.music.data.accountKey
 import com.aurora.music.data.attempt
 import com.aurora.music.data.findTwin
@@ -44,11 +45,12 @@ internal class MergeMatcher(
     private val matchDownUntil = ConcurrentHashMap<Int, Long>()
 
     suspend fun playbackCandidates(song: Song): List<Song> {
-        if (SEP in song.id && router.unwrap(song.id) == null) return emptyList()
+        // a song that can't play from its own source takes any copy there is
+        val standIn = StandIn.isOne(song)
+        if (!standIn && SEP in song.id && router.unwrap(song.id) == null) return emptyList()
         val index = router.unwrap(song.id)?.first ?: router.sources.indexOfFirst { it.session.accountKey() == router.session.accountKey() }
-        if (index !in router.sources.indices) return emptyList()
-        if (!router.isCatalogue(router.sources[index])) return emptyList()
-        val rules = catalogueMatch()
+        if (!standIn && (index !in router.sources.indices || !router.isCatalogue(router.sources[index]))) return emptyList()
+        val rules = catalogueMatch().let { if (standIn) it.copy(useLibrary = true, losslessOnly = false) else it }
         if (!rules.useLibrary) return emptyList()
         val order = priority()
         val key = order.joinToString(",") + "\u0000" + recordingTitle(song.title) + "\u0000" + song.artist
@@ -78,7 +80,7 @@ internal class MergeMatcher(
         }
         fun itself(copy: Song) = account(copy) == account(song) && original(copy) == original(song)
         // on soundcloud another upload is another song, however alike the two are
-        val uploads = router.sources[index].session.type == ServerType.SOUNDCLOUD
+        val uploads = !standIn && router.sources[index].session.type == ServerType.SOUNDCLOUD
         return (copies + downloads(song)).filter { copy ->
             copy.streamUrl.isNotBlank() && (recordingMatches(song, copy) || rules.relaxed && sameLength(song, copy)) &&
                 (!rules.losslessOnly || copy.suffix.lowercase() in LOSSLESS) && !(uploads && account(copy) == account(song) && !itself(copy))

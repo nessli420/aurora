@@ -112,6 +112,6 @@ class SourceLocalizer(
             downloads = { song ->
                 val title = recordingKey(song.title)
                 downloads.downloads.value.values.filter { recordingKey(it.title) == title && File(it.audioPath).isFile }.map { it.toSong(downloads.fileUri) }
-            })
+            }, accounts = saved + session)
     }
 }

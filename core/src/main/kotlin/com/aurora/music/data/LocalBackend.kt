@@ -19,6 +19,8 @@ class LocalBackend(
     private val library: LocalCatalog,
     private val store: LocalStore,
     override val session: Session,
+    // every account signed in here, whichever library is open
+    private val accounts: suspend () -> List<Session> = { emptyList() },
 ) : MediaBackend {
 
     // a rescan can have given the files other ids since
@@ -29,10 +31,12 @@ class LocalBackend(
 
     private fun LocalPlaylist.entries(): List<Song> {
         val others = foreign.orEmpty().associateBy { it.id }
-        return trackIds.orEmpty().mapNotNull { library.song(it) ?: others[it]?.toSong() }
+        val files = store.savedFiles()
+        return trackIds.orEmpty().mapNotNull { id ->
+            library.song(id) ?: others[id]?.toSong() ?: files[id]?.takeIf { id.startsWith(LocalFiles.MISSING) }?.let { StandIn.missing(id, it) }
+        }
     }
 
-    // the list counts songs from merged sources too; only the merged library can open those, apart from catalogue songs that stream on their own
     private fun LocalPlaylist.toPlaylist(): Playlist {
         val tracks = entries()
         // the lists show before a large library is read, and nothing asks for them again when it is
@@ -211,7 +215,8 @@ class LocalBackend(
             }
             "playlist" -> {
                 val pl = saved().playlist(id) ?: return null
-                val tracks = pl.entries().filter { MERGE_NAMESPACE_SEP !in it.id || it.streamUrl.startsWith("aurora-yt://") || it.streamUrl.startsWith("aurora-sc://") }
+                val signedIn = accounts()
+                val tracks = pl.entries().mapNotNull { if (MERGE_NAMESPACE_SEP in it.id) StandIn.lent(it, signedIn) else it }
                 DetailData(
                     info = DetailInfo(pl.title ?: "", "${tracks.size} song${if (tracks.size == 1) "" else "s"}", tracks.firstOrNull { it.artworkUrl.isNotBlank() }?.artworkUrl ?: "", accentArgbFor(id), false, tracks.size, "Playlist",
                         editableDescription = pl.subtitle.orEmpty(), description = pl.subtitle.orEmpty()),

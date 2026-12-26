@@ -6,6 +6,7 @@ import com.aurora.music.data.HomeFeedSection
 import com.aurora.music.data.MediaBackend
 import com.aurora.music.data.ServerType
 import com.aurora.music.data.Session
+import com.aurora.music.data.StandIn
 import com.aurora.music.data.accountKey
 import com.aurora.music.data.mergeNamespace
 import com.aurora.music.data.remote.ServerLinks
@@ -103,11 +104,15 @@ internal class SourceRouter(
         is HomeFeedItem.Collection -> HomeFeedItem.Collection(wrap(entry.playlist, i))
     } }) }
 
-    // songs another source lent a local playlist keep their ids; ones from a source no longer merged drop out
-    fun mixed(entries: List<Song>, index: Int) = entries.mapNotNull { if (SEP in it.id) refreshed(it) else wrap(it, index) }
+    // songs another source lent a local playlist keep their ids; a view of some sources leaves out what the others lent
+    fun mixed(entries: List<Song>, index: Int, accounts: List<Session>) = entries.mapNotNull {
+        if (SEP !in it.id) wrap(it, index) else refreshed(it) ?: if (nested) null else StandIn.lent(it, accounts)
+    }
 
     fun refreshed(song: Song): Song? = unwrap(song.id)?.let { (i, id) ->
-        if (ServerLinks.needsLogin(song.streamUrl)) sources[i].refreshed(song.copy(id = id)).copy(id = song.id) else song
+        // queued or put in a playlist before its account was signed in
+        val address = if (StandIn.isOne(song)) sources[i].streamUrl(id, 0, true).ifBlank { song.streamUrl } else song.streamUrl
+        if (ServerLinks.needsLogin(address)) sources[i].refreshed(song.copy(id = id, streamUrl = address)).copy(id = song.id) else song
     }
 
     // a whole streaming library takes a while to page in, and spotify may have to start its web player first; servers keep the usual limit
