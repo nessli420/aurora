@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="explore_building">"소스를 살펴보는 중…"</string>
+    <string name="explore_from_likes">"보관함에 있는 음악으로 만들었습니다"</string>
+    <string name="explore_offline">"오프라인입니다. 연결되면 둘러보기가 다시 나타납니다."</string>
+    <string name="explore_new_title">"처음 재생한 곡부터 지도가 시작됩니다"</string>
+    <string name="explore_new_hint">"그때까지는 각 소스가 추천하는 음악을 보여 드립니다."</string>
+    <string name="explore_silent">"%1$s에서 응답이 없습니다. 나머지 페이지는 그대로 표시됩니다."</string>
+    <string name="explore_map">"내 지도"</string>
+    <string name="explore_reach_near">"가까이"</string>
+    <string name="explore_reach_further">"한 걸음 더"</string>
+    <string name="explore_reach_far">"멀리"</string>
+    <string name="explore_reach_near_hint">"즐겨 듣는 아티스트와 바로 옆의 아티스트."</string>
+    <string name="explore_reach_further_hint">"내 아티스트를 지나 그 옆의 모든 아티스트로."</string>
+    <string name="explore_reach_far_hint">"더 멀리, 그 옆의 아티스트로."</string>
+    <string name="explore_unheard">"아직 재생하지 않은 곡"</string>
+    <string name="explore_next_to_one">"%1$s 옆"</string>
+    <string name="explore_next_to_two">"%1$s, %2$s 옆"</string>
+    <string name="explore_not_for_me">"취향이 아님"</string>
+    <string name="explore_gone">"%1$s 항목은 이제 여기에 나타나지 않습니다."</string>
+    <string name="explore_listens">"처음 듣는 곡"</string>
+    <string name="explore_listens_hint">"아직 재생하지 않은 곡입니다. 모두 즐겨 듣는 음악 옆에 있습니다."</string>
+    <string name="explore_you_play_them">"즐겨 듣는 아티스트의 곡"</string>
+    <string name="explore_trails">"길"</string>
+    <string name="explore_trails_hint">"즐겨 듣는 아티스트에서 모르는 아티스트까지, 한 걸음씩."</string>
+    <string name="explore_trail_name">"%1$s에서 %2$s까지"</string>
+    <string name="explore_trail_save">"재생목록으로 저장"</string>
+    <string name="explore_save_failed">"재생목록을 저장할 수 없습니다. 다시 시도하세요."</string>
+    <string name="explore_started">"듣다 만 앨범"</string>
+    <string name="explore_started_heard">"%2$d곡 중 %1$d곡 재생함"</string>
+    <string name="explore_started_rest">"나머지 재생"</string>
+    <string name="explore_releases">"즐겨 듣는 아티스트의 새 음악"</string>
+    <string name="explore_waiting">"보관함에서 기다리는 앨범"</string>
+    <string name="explore_waiting_hint">"가지고 있지만 아직 재생하지 않은 앨범."</string>
+    <string name="explore_genres">"내 주변의 장르"</string>
+    <string name="explore_genre_yours">"나를 위한 선곡"</string>
+    <string name="explore_genre_empty">"소스에 %1$s 관련 항목이 없습니다."</string>
+    <string name="explore_browse">"소스별로 둘러보기"</string>
+    <string name="explore_browse_hint">"각 서비스가 직접 추천하는 음악."</string>
+    <string name="explore_browse_failed">"%1$s에서 응답이 없습니다."</string>
+    <plurals name="explore_from_plays">
+        <item quantity="one">"%1$,d회 재생으로 만들었습니다"</item>
+        <item quantity="other">"%1$,d회 재생으로 만들었습니다"</item>
+    </plurals>
+</resources>

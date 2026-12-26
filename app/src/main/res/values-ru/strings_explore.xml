@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="explore_building">"Просматриваем ваши источники…"</string>
+    <string name="explore_from_likes">"Составлено из вашей медиатеки"</string>
+    <string name="explore_offline">"Нет подключения. Обзор вернётся, когда появится связь."</string>
+    <string name="explore_new_title">"Ваша карта начнётся с первых прослушанных треков"</string>
+    <string name="explore_new_hint">"А пока посмотрите, что предлагают сами источники."</string>
+    <string name="explore_silent">"Нет ответа от %1$s. Остальная страница собрана без этого источника."</string>
+    <string name="explore_map">"Ваша карта"</string>
+    <string name="explore_reach_near">"Рядом"</string>
+    <string name="explore_reach_further">"На шаг дальше"</string>
+    <string name="explore_reach_far">"Далеко"</string>
+    <string name="explore_reach_near_hint">"Артисты, которых вы слушаете, и те, кто совсем рядом."</string>
+    <string name="explore_reach_further_hint">"За пределы ваших артистов — ко всем, кто рядом с ними."</string>
+    <string name="explore_reach_far_hint">"Ещё дальше — к артистам рядом с теми."</string>
+    <string name="explore_unheard">"Треки, которых вы ещё не слышали"</string>
+    <string name="explore_next_to_one">"Рядом: %1$s"</string>
+    <string name="explore_next_to_two">"Рядом: %1$s и %2$s"</string>
+    <string name="explore_not_for_me">"Не для меня"</string>
+    <string name="explore_gone">"%1$s здесь больше не появится."</string>
+    <string name="explore_listens">"Первое прослушивание"</string>
+    <string name="explore_listens_hint">"Вы их ещё не слушали. Каждый рядом с тем, что вы слушаете."</string>
+    <string name="explore_you_play_them">"От артиста, которого вы слушаете"</string>
+    <string name="explore_trails">"Тропы"</string>
+    <string name="explore_trails_hint">"От артиста, которого вы слушаете, к незнакомому — шаг за шагом."</string>
+    <string name="explore_trail_name">"%1$s → %2$s"</string>
+    <string name="explore_trail_save">"Сохранить как плейлист"</string>
+    <string name="explore_save_failed">"Не удалось сохранить плейлист. Повторите попытку."</string>
+    <string name="explore_started">"Начатые альбомы"</string>
+    <string name="explore_started_heard">"Прослушано треков: %1$d из %2$d"</string>
+    <string name="explore_started_rest">"Дослушать остальное"</string>
+    <string name="explore_releases">"Новое от ваших артистов"</string>
+    <string name="explore_waiting">"Ждут в медиатеке"</string>
+    <string name="explore_waiting_hint">"Альбомы, которые у вас есть, но вы их ещё не слушали."</string>
+    <string name="explore_genres">"Жанры вокруг вас"</string>
+    <string name="explore_genre_yours">"Подобрано для вас"</string>
+    <string name="explore_genre_empty">"В ваших источниках нет ничего в жанре %1$s."</string>
+    <string name="explore_browse">"Обзор по источникам"</string>
+    <string name="explore_browse_hint">"То, что предлагает каждый сервис сам."</string>
+    <string name="explore_browse_failed">"%1$s не отвечает."</string>
+    <plurals name="explore_from_plays">
+        <item quantity="one">"На основе %1$,d прослушивания"</item>
+        <item quantity="few">"На основе %1$,d прослушиваний"</item>
+        <item quantity="many">"На основе %1$,d прослушиваний"</item>
+        <item quantity="other">"На основе %1$,d прослушивания"</item>
+    </plurals>
+</resources>

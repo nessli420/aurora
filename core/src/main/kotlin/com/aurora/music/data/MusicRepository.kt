@@ -162,8 +162,11 @@ class MusicRepository(
     private val serversLeftOut: () -> Boolean = { false },
     // whether all of a song is kept under the address it has, so it plays without a connection
     private val keptWhole: (Song) -> Boolean = { false },
+    // the source of an id the library doesn't hold: explore lists every source, and what it finds opens and plays like the rest
+    private val outside: (String) -> MediaBackend? = { null },
 ) {
     private val backend: MediaBackend? get() = backendProvider()
+    private fun sourceFor(id: String): MediaBackend? = (if (MERGE_NAMESPACE_SEP in id) outside(id) else null) ?: backend
     private val offline: Boolean get() = offlineProvider() && backend?.supportsOfflineBrowsing != true
     private val everyDownload: Boolean get() = offline || serversLeftOut()
     val isOffline: Boolean get() = offline
@@ -286,7 +289,7 @@ class MusicRepository(
     }
 
     private fun sourceOwner(id: String): DownloadOwner? {
-        val source = backend ?: return null
+        val source = sourceFor(id) ?: return null
         return DownloadOwner(source.playbackSourceIdentity(Song(id, "", "", "", "", 0))?.providerId, source.session.server)
     }
 
@@ -564,20 +567,15 @@ class MusicRepository(
 
     val supportsExplore: Boolean get() = !offline && backend?.supportsExplore == true
 
+    /** Explore reads every source there is, so all it needs is a library to start from and a connection. */
+    val canExplore: Boolean get() = !offline && backend != null && !spokenOnly
+
+    // what a source outside the library lists, dressed like the library's own
+    internal fun filed(song: Song, source: MediaBackend): Song = tag(song, source)
+    internal fun filed(album: Album): Album = artwork(album)
+    internal fun filed(shelves: HomeData, source: MediaBackend): HomeData = tagHome(shelves, source)
+
     suspend fun canMirrorPlays(): Boolean = !offline && backend?.canMirrorPlays() == true
-
-    suspend fun explore(): ExploreData = withContext(mapping) {
-        if (offline) throw java.io.IOException("Offline")
-        val source = backend ?: return@withContext ExploreData()
-        val data = source.explore()
-        data.copy(sections = tagHome(HomeData(sections = data.sections), source).sections)
-    }
-
-    suspend fun exploreCategory(params: String): HomeData = withContext(mapping) {
-        if (offline) throw java.io.IOException("Offline")
-        val source = backend ?: return@withContext HomeData()
-        tagHome(source.exploreCategory(params), source)
-    }
 
     suspend fun related(song: Song): HomeData = withContext(mapping) {
         val source = backend?.takeIf { !offline && song.id.isNotEmpty() } ?: return@withContext HomeData()
@@ -783,7 +781,7 @@ class MusicRepository(
         supportsReposts(id) && backend?.setReposted(backendSongId(id) ?: id, reposted) == true
 
     // guest sources hide likes, playlist edits and their personal library
-    fun canLike(id: String): Boolean = id.isNotEmpty() && !id.startsWith(com.aurora.music.ai.DJ_SPEECH_PREFIX) && backend?.signedIn(backendSongId(id) ?: id) != false
+    fun canLike(id: String): Boolean = id.isNotEmpty() && !id.startsWith(com.aurora.music.ai.DJ_SPEECH_PREFIX) && sourceFor(id)?.signedIn(backendSongId(id) ?: id) != false
     // a guest catalogue keeps song likes on this device, so the heart still shows for its songs
     fun likesLocally(id: String): Boolean = !offline && id.isNotEmpty() && backend?.likesLocally(backendSongId(id) ?: id) == true
     fun canLikeSong(id: String): Boolean = keptByAurora(id) || canLike(id) || likesLocally(id)
@@ -803,8 +801,11 @@ class MusicRepository(
     suspend fun likeComment(song: Song, source: ServerType, commentId: String, liked: Boolean): Boolean =
         !offline && backend?.likeComment(song, source, commentId, liked) == true
 
+    // the likes ledger knows the songs of accounts outside the library
     suspend fun likedSongIds(ids: List<String>): Set<String> =
-        if (offline) emptySet() else withContext(mapping) { backend?.likedSongIds(ids).orEmpty() }
+        if (offline) emptySet() else withContext(mapping) {
+            ids.filter { MERGE_NAMESPACE_SEP !in it || outside(it) == null }.takeIf { it.isNotEmpty() }?.let { backend?.likedSongIds(it) }.orEmpty()
+        }
 
     // right after a switch the previous account's library may still be the one that answers
     suspend fun profileImageUrl(account: Session): String =
@@ -824,7 +825,8 @@ class MusicRepository(
         if (offline) return@withContext (offlineSongs() + cachedSongs()).firstOrNull { it.id == id }
             ?: source?.takeIf { onDevice(id) }?.let { own -> own.songFor(id)?.let { tag(it, own) } }
         if (source == null) return@withContext null
-        source.songFor(id)?.let { tag(it, source) }
+        val owner = sourceFor(id) ?: source
+        owner.songFor(id)?.let { tag(it, owner) }
     }
 
     /**
@@ -999,14 +1001,14 @@ class MusicRepository(
 
     suspend fun scrobble(id: String) {
         if (offline) return
-        backend?.scrobble(backendSongId(id) ?: return)
+        sourceFor(id)?.scrobble(backendSongId(id) ?: return)
     }
 
     fun playbackReportTarget(song: Song): PlaybackReportTarget? {
         if (song.isRadio() || song.isPodcast() || song.id.startsWith("aurora-mix:")) return null
         // where a book was left is worth telling later
         if (offline && (song.spokenPart == null || unsentPlaces == null)) return null
-        val source = backend ?: return null
+        val source = sourceFor(song.id) ?: return null
         val original = if (song.id.startsWith("cached:")) {
             cachedSongsProvider().singleOrNull { "cached:${it.streamUrl.substringAfter("://")}" == song.id }
                 ?: song.takeIf { it.playbackSource?.songId != null } ?: return null
@@ -1034,7 +1036,8 @@ class MusicRepository(
     suspend fun radio(seedId: String): List<Song> {
         if (offline) return emptyList()
         val id = radioSeedId(seedId) ?: return emptyList()
-        return sourceSongs { it.radio(id) }
+        val source = sourceFor(id) ?: return emptyList()
+        return withContext(mapping) { source.radio(id).map { tag(it, source) } }
     }
 
     suspend fun autoplayAlternatives(seeds: List<Song>, accepts: (Song) -> Boolean): List<Song> {
@@ -1049,7 +1052,7 @@ class MusicRepository(
     fun prefersServerRadio(seedId: String): Boolean {
         if (offline) return false
         val id = radioSeedId(seedId) ?: return false
-        return backend?.prefersServerRadio(id) == true
+        return sourceFor(id)?.prefersServerRadio(id) == true
     }
 
     // a song filed under a source's merge namespace (from an imported playlist, say) goes back to that
@@ -1083,14 +1086,24 @@ class MusicRepository(
 
     fun playlistEditor(song: Song): PlaylistMembershipEditor? {
         if (offline) return null
-        val source = backend ?: return null
+        val source = playlistHome(song.id) ?: return null
         val id = backendSongId(song.id) ?: return null
         // a guest on its own has no playlists; merged, its songs still go in local ones
-        if (!source.signedIn(id) && source.libraryViews.isEmpty()) return null
+        val foreign = lentTo(source, id)
+        if (!foreign && !source.signedIn(id) && source.libraryViews.isEmpty()) return null
         val expectedProvider = source.playbackSourceIdentity(song.copy(id = id, playbackSource = null, streamUrl = ""))?.providerId
-        if (song.playbackSource?.providerId != null && song.playbackSource.providerId != expectedProvider) return null
-        return PlaylistMembershipEditor(source, id, song.copy(id = id), isActive = { !offline && backend === source },
+        if (!foreign && song.playbackSource?.providerId != null && song.playbackSource.providerId != expectedProvider) return null
+        return PlaylistMembershipEditor(source, id, song.copy(id = id), isActive = { !offline && playlistHome(song.id) === source },
             onChanged = { playlistChangeEvents.tryEmit(it) })
+    }
+
+    // a merged library has aurora's own playlists, which keep songs of any source
+    private fun lentTo(source: MediaBackend, id: String) = source === backend && source is MergedBackend && MERGE_NAMESPACE_SEP in id && outside(id) != null
+
+    // where a song can be put in a playlist: this library, or the account it came from
+    private fun playlistHome(id: String): MediaBackend? {
+        val source = sourceFor(id)
+        return if (source === backend || backend is MergedBackend) backend else source?.takeIf { it.signedIn(id) }
     }
 
     /** For adding several songs at once; null when none of them can go in a playlist right now. */
@@ -1099,9 +1112,10 @@ class MusicRepository(
         val source = backend ?: return null
         val own = songs.mapNotNull { song ->
             val id = backendSongId(song.id) ?: return@mapNotNull null
-            if (!source.signedIn(id) && source.libraryViews.isEmpty()) return@mapNotNull null
+            val foreign = lentTo(source, id)
+            if (!foreign && !source.signedIn(id) && source.libraryViews.isEmpty()) return@mapNotNull null
             val provider = song.playbackSource?.providerId
-            if (provider != null && provider != source.playbackSourceIdentity(song.copy(id = id, playbackSource = null, streamUrl = ""))?.providerId) return@mapNotNull null
+            if (!foreign && provider != null && provider != source.playbackSourceIdentity(song.copy(id = id, playbackSource = null, streamUrl = ""))?.providerId) return@mapNotNull null
             song.copy(id = id)
         }.distinctBy { it.id }
         if (own.isEmpty()) return null
@@ -1180,7 +1194,7 @@ class MusicRepository(
     /** All of a collection as an M3U file, or null for an empty one. Throws when some of it can't be loaded. */
     suspend fun exportPlaylist(kind: String, id: String): String? {
         val page = detail(kind, id) ?: throw java.io.IOException()
-        val tracks = if (everyDownload || page.tracks.size >= page.info.songCount) page.tracks else sourceSongs { it.collectionTracks(kind, id) }
+        val tracks = if (everyDownload || page.tracks.size >= page.info.songCount) page.tracks else ownerSongs(id) { it.collectionTracks(kind, id) }
         return tracks.takeIf { it.isNotEmpty() }?.let { M3u.write(it) }
     }
 
@@ -1262,7 +1276,7 @@ class MusicRepository(
     // playlists arent server-starrable handled locally by the caller
     suspend fun setStarred(id: String, starred: Boolean, kind: String = "song"): Boolean {
         if (offline || savedMix(kind, id) != null) return false
-        val done = backend?.setStarred(backendSongId(id) ?: return false, starred, kind) ?: false
+        val done = sourceFor(id)?.setStarred(backendSongId(id) ?: return false, starred, kind) ?: false
         Diagnostics.action { "${if (starred) "like" else "unlike"} a $kind: ${if (done) "done" else "refused"}" }
         return done
     }
@@ -1319,7 +1333,7 @@ class MusicRepository(
                 tracks,
             )
         }
-        (if (offline) deviceDetail(kind, id) else backend?.let { onlineDetail(it, kind, id) })?.let { return it }
+        (if (offline) deviceDetail(kind, id) else sourceFor(id)?.let { onlineDetail(it, kind, id) })?.let { return it }
         if (everyDownload) {
             return when (kind) {
                 "liked" -> offlineLiked(id).let { tracks ->
@@ -1386,10 +1400,10 @@ class MusicRepository(
 
     // throws when the page can't be had right now; empty means the list ends here
     suspend fun detailPage(kind: String, id: String, offset: Int): List<Song> =
-        if (offline) throw java.io.IOException("Offline") else sourceSongs { it.detailPage(kind, id, offset) }
+        if (offline) throw java.io.IOException("Offline") else ownerSongs(id) { it.detailPage(kind, id, offset) }
 
     suspend fun collectionOffline(kind: String, id: String, detail: DetailData, account: String?): PlaylistOffline = withContext(mapping) {
-        val source = backend?.takeIf { account == null || it.session.accountKey() == account }
+        val source = backend?.takeIf { account == null || it.session.accountKey() == account }?.let { sourceFor(id) }
         val offlineView = everyDownload
         var listingFailed = false
         val tracks = if (source == null || offlineView || detail.tracks.size >= detail.info.songCount || savedMix(kind, id) != null)
@@ -1403,7 +1417,7 @@ class MusicRepository(
             detail.tracks
         }
         val songs = if (kind == "liked") {
-            if (!offlineView && source != null && backend === source) {
+            if (!offlineView && source != null && sourceFor(id) === source) {
                 val saved = tracks.mapNotNull { song ->
                     val provider = sourceOwner(song.id)?.providerId
                     provider?.let { downloadManager.getByOriginalId(stripMergeNamespace(song.id), it) }?.id
@@ -1415,7 +1429,7 @@ class MusicRepository(
         } else tracks
         val batch = OfflineBatchKey(account ?: source?.session?.accountKey().orEmpty(), kind, id)
         PlaylistOffline(songs, detail.info.songCount, listingFailed, downloadManager, source.takeUnless { offlineView }, localPlaybackCopy, batchKey = batch, info = detail.info) {
-            source != null && backend === source && !everyDownload
+            source != null && sourceFor(id) === source && !everyDownload
         }
     }
 
@@ -1424,7 +1438,12 @@ class MusicRepository(
     // everything the page of a collection lists once all of it is loaded, with the songs hidden there
     suspend fun allTracks(kind: String, id: String): List<Song> = withContext(mapping) {
         if (everyDownload || kind == "smart" || kind == com.aurora.music.foryou.MIX_KIND || savedMix(kind, id) != null) detail(kind, id)?.tracks.orEmpty()
-        else sourceSongs { it.collectionTracks(kind, id) }
+        else ownerSongs(id) { it.collectionTracks(kind, id) }
+    }
+
+    private suspend fun ownerSongs(id: String, block: suspend (MediaBackend) -> List<Song>): List<Song> {
+        val source = sourceFor(id) ?: return emptyList()
+        return withContext(mapping) { block(source).map { tag(it, source) } }
     }
 
     /** What a collection adds to the queue: all of a list that loads in parts, without what is hidden in it. Throws when some of it can't be loaded. */
@@ -1432,7 +1451,7 @@ class MusicRepository(
         val page = loaded ?: loadDetail(kind, id) ?: error("Could not load this collection. Reconnect and retry.")
         // an artist queues what their page plays, not every album
         val whole = everyDownload || kind == "artist" || page.tracks.size >= page.info.songCount
-        playable(kind, id, if (whole) page.tracks else sourceSongs { it.collectionTracks(kind, id) })
+        playable(kind, id, if (whole) page.tracks else ownerSongs(id) { it.collectionTracks(kind, id) })
     }
 
     // songs hidden in a playlist stay listed but are left out when it plays

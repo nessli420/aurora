@@ -298,16 +298,16 @@ class DesktopContainer(
     val downloadManager: DownloadManager = DownloadManager(
         paths.downloads, ::desktopFileUri, ::openDownloadSource,
         httpProvider = { http },
-        streamUrlProvider = { id, bitrate, lossless -> backend?.streamUrl(id, bitrate, lossless) },
+        streamUrlProvider = { id, bitrate, lossless -> sourceOf(id)?.streamUrl(id, bitrate, lossless) },
         downloadBitrateProvider = { downloadBitrate },
         currentServerIdProvider = { currentServerId() },
         resolveSentinel = { sentinel, refused ->
             refused?.let(youtubeResolver::forget)
             listOfNotNull(connectionLosses.orThrow { youtubeResolver.resolveSentinel(sentinel) })
         },
-        playbackSourceProvider = { song -> backend?.playbackSourceIdentity(song) },
+        playbackSourceProvider = { song -> sourceOf(song.id)?.playbackSourceIdentity(song) },
         playbackCollectionProvider = { kind, id, name -> repository.playbackCollectionIdentity(kind, id)?.copy(name = name) },
-        downloadUrlResolverProvider = { backend?.let { source -> { id, bitrate, lossless -> source.downloadUrl(id, bitrate, lossless) } } },
+        downloadUrlResolverProvider = { backend?.let { source -> { id, bitrate, lossless -> (everySource.outside(id) ?: source).downloadUrl(id, bitrate, lossless) } } },
         automaticDownloadsAllowed = { source -> backend === source && playlistDownloadsAllowed() },
         copyCached = { uri, file, progress -> audioCache.copyTo(uri, file, progress) },
         networkAllowed = { downloadsAllowed },
@@ -439,7 +439,18 @@ class DesktopContainer(
         localPlaybackCopy = ::localCopy,
         unsentPlaces = unsentPlaces,
         serversLeftOut = { sessions.serversLeftOut },
+        outside = { everySource.outside(it) },
     )
+
+    // everything explore reads, also what the library leaves out
+    private val everySource by lazy {
+        com.aurora.music.data.EverySource({ backend }, { savedSessions.value }, { backends.build(localMergeSession) }, ::accountSource)
+    }
+    private fun sourceOf(id: String) = everySource.outside(id) ?: backend
+
+    val explore by lazy {
+        com.aurora.music.explore.Explore(repository, everySource, playHistory, java.io.File(paths.local, "explore.json"), ::detailedSkips)
+    }
 
     val madeForYou by lazy {
         com.aurora.music.foryou.MadeForYou(repository, playHistory, java.io.File(paths.local, "made-for-you.json"),
@@ -449,13 +460,13 @@ class DesktopContainer(
     }
 
     val historyImporter by lazy {
-        com.aurora.music.data.HistoryImporter(playHistory, repository, { listeningDetails }, { settingsStore.insightsPrefs.first().enabled }, { madeForYou.invalidate() })
+        com.aurora.music.data.HistoryImporter(playHistory, repository, { listeningDetails }, { settingsStore.insightsPrefs.first().enabled }, { madeForYou.invalidate(); explore.invalidate() })
     }
 
     /** Copying playlists, likes, history and more to and from another aurora. */
     val deviceCopies by lazy {
         val stores = com.aurora.music.data.copying.CopyStores(folderLibrary, localStore, playHistory, { listeningDetails }, guestLikes, trackChoices, settingsStore,
-            { settingsStore.insightsPrefs.first().enabled }) { sessions.reloadLibrary(); madeForYou.invalidate() }
+            { settingsStore.insightsPrefs.first().enabled }) { sessions.reloadLibrary(); madeForYou.invalidate(); explore.invalidate() }
         com.aurora.music.data.copying.DeviceCopies({ stores }, java.io.File(paths.cache, "aurora-copy"), scope) { com.aurora.music.desktop.connect.deviceName() }
     }
 
@@ -475,7 +486,8 @@ class DesktopContainer(
             .groupingBy { com.aurora.music.foryou.mixTrackKey(it.track.artist, it.track.title) }.eachCount()
     }
 
-    private val likeAccounts = com.aurora.music.data.LikeAccounts { if (AccountAuthenticator.supports(it)) backends.build(it) else null }
+    private fun accountSource(session: Session) = if (AccountAuthenticator.supports(session)) backends.build(session) else null
+    private val likeAccounts = com.aurora.music.data.LikeAccounts(::accountSource)
 
     // wait for the saved offline preference before starting downloads on launch
     private fun playlistDownloadsAllowed() = offlineToggle == false && !sessions.onlyDevice.value
@@ -509,7 +521,7 @@ class DesktopContainer(
     // the downloaded or on-device copy of a song, when it should play instead of the stream
     fun localCopy(song: Song): Song? = sourceLocalizer.localize(song).takeIf { it.streamUrl != song.streamUrl }
 
-    private fun forgetAiDjLibrary() { if (aiDjDelegate.isInitialized()) aiDj.forgetLibrary(); madeForYou.invalidate() }
+    private fun forgetAiDjLibrary() { if (aiDjDelegate.isInitialized()) aiDj.forgetLibrary(); madeForYou.invalidate(); explore.invalidate() }
 
     private fun recomputeOffline() {
         // local-files mode never needs the network so it's never offline
@@ -524,6 +536,7 @@ class DesktopContainer(
         withContext(Dispatchers.IO) { sonicStore.selectAccount(session?.accountKey().orEmpty()) }
         if (session != null && settingsStore.sonicAutoAnalyze.first()) sonicEngine.scan(automatic = true)
         madeForYou.recheck()
+        explore.recheck()
     }
 
     init {

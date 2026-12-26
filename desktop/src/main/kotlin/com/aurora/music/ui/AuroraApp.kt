@@ -539,7 +539,8 @@ private fun Shell(
     // spotlight and console run their dock edge to edge
     val dockGap = if (bars == BarStyle.SPOTLIGHT || bars == BarStyle.CONSOLE) 0.dp else 12.dp
     val libraryReloads by container.libraryReload.collectAsStateWithLifecycle()
-    val exploreAvailable = remember(sessionReady, accountEpoch, libraryReloads, offlineMode) { container.repository.supportsExplore }
+    val exploreAvailable = remember(sessionReady, accountEpoch, libraryReloads, offlineMode) { container.repository.canExplore }
+    val relatedAvailable = remember(sessionReady, accountEpoch, libraryReloads, offlineMode) { container.repository.supportsExplore }
     val navLayout = remember(uiPrefs.navLayout, simpleMode, exploreAvailable) {
         NavMenu.parse(uiPrefs.navLayout).visible(simpleMode, discovery = exploreAvailable).ported()
     }
@@ -610,6 +611,30 @@ private fun Shell(
         }
     }
     fun openDetail(kind: String, id: String) = navController.navigate(Routes.detail(kind, id))
+    val exploreHost = remember(container, player, navController) {
+        com.aurora.music.ui.explore.ExploreHost(
+            previews = previews,
+            open = ::openDetail,
+            play = { songs, index -> player.playAll(songs, index) },
+            playNext = { player.playNext(it); confirm(appString(R.string.text_playing_next_b23445)) },
+            addToQueue = { player.addToQueue(it); confirm(appString(R.string.text_added_to_queue_9d7749)) },
+            isLiked = { player.state.collectAsStateWithLifecycle().value.likedIds.contains(it.id) },
+            toggleLike = { player.toggleLike(it.id) },
+            savePlaylist = { name, songs ->
+                scope.launch {
+                    val saved = runCatching { container.repository.savePlaylistCopy(name, songs) }.getOrNull() != null
+                    confirm(appString(if (saved) R.string.foryou_saved else R.string.explore_save_failed))
+                }
+            },
+            openGenre = { navController.navigate(Routes.exploreCategory("", it)) },
+            openCategory = { navController.navigate(Routes.exploreCategory(it.params, it.title)) },
+            hintIndent = { if (com.aurora.music.ui.theme.isPaperTheme()) 20.dp else 14.dp },
+            shelf = { section ->
+                val margin = LocalPageGutter.current
+                Box(Modifier.padding(horizontal = margin)) { com.aurora.music.ui.components.FeedSection(section, margin, ::openDetail) { songs, index -> player.playAll(songs, index) } }
+            },
+        )
+    }
     val activePlayer by rememberUpdatedState(player)
     // a source that says itself what went wrong knows more, so its message stays
     fun loadFailed(error: Throwable) {
@@ -1167,7 +1192,7 @@ private fun Shell(
             )
         },
         com.aurora.music.ui.screens.player.LocalPlayerPanes provides
-            (if (exploreAvailable) PlayerPane.entries else listOf(PlayerPane.LYRICS, PlayerPane.QUEUE)).let { if (aiDjActive) it - PlayerPane.QUEUE else it },
+            (if (relatedAvailable) PlayerPane.entries else listOf(PlayerPane.LYRICS, PlayerPane.QUEUE)).let { if (aiDjActive) it - PlayerPane.QUEUE else it },
     ) {
     com.aurora.music.ui.playlist.SelectionDialogs(selection)
     CollectionMenuHost(collectionMenus)
@@ -1367,12 +1392,7 @@ private fun Shell(
                                 )
                             }
                             composable(Routes.EXPLORE) {
-                                com.aurora.music.ui.screens.explore.ExploreScreen(
-                                    contentPadding = inner,
-                                    onOpenDetail = { kind, id -> openDetail(kind, id) },
-                                    onPlayAll = { songs, index -> player.playAll(songs, index) },
-                                    onOpenCategory = { navController.navigate(Routes.exploreCategory(it.params, it.title)) },
-                                )
+                                com.aurora.music.ui.screens.explore.ExploreScreen(container.explore, exploreHost, online = !offlineMode, contentPadding = inner)
                             }
                             composable(Routes.TAG_EDIT, arguments = listOf(navArgument("songId") { defaultValue = "" })) { entry ->
                                 val songId = entry.arg("songId")
@@ -1419,14 +1439,8 @@ private fun Shell(
                             }
                             composable(Routes.EXPLORE_CATEGORY,
                                 arguments = listOf(navArgument("params") { defaultValue = "" }, navArgument("title") { defaultValue = "" })) { entry ->
-                                com.aurora.music.ui.screens.explore.ExploreCategoryScreen(
-                                    contentPadding = inner,
-                                    params = entry.arg("params"),
-                                    title = entry.arg("title"),
-                                    onBack = { navController.popBackStack() },
-                                    onOpenDetail = { kind, id -> openDetail(kind, id) },
-                                    onPlayAll = { songs, index -> player.playAll(songs, index) },
-                                )
+                                com.aurora.music.ui.screens.explore.ExploreShelvesScreen(container.explore, exploreHost, name = entry.arg("title"), params = entry.arg("params"),
+                                    contentPadding = inner, onBack = { navController.popBackStack() })
                             }
                             composable(Routes.SEARCH) {
                                 val searchVM = viewModel(viewModelStoreOwner = rootOwner) { SearchViewModel(container) }
