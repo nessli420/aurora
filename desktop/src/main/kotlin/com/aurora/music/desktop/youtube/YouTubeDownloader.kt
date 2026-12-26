@@ -5,6 +5,7 @@ import com.aurora.music.data.YouTubeDownloadFormat
 import com.aurora.music.data.YouTubeDownloadPrefs
 import com.aurora.music.data.YouTubeDownloads
 import com.aurora.music.data.YouTubeTrackTags
+import com.aurora.music.data.remote.YouTubeLookup
 import com.aurora.music.desktop.audio.decode.FfmpegInput
 import com.aurora.music.desktop.audio.decode.HttpOptions
 import com.aurora.music.desktop.audio.decode.errorText
@@ -64,7 +65,7 @@ class YouTubeDownloader(
     private val work: File,
     private val destination: suspend () -> File,
     private val onSaved: suspend (File) -> Unit = {},
-    private val info: (String) -> YoutubeResolver.DownloadInfo = resolver::downloadInfo,
+    private val info: (String) -> YouTubeLookup.Download = resolver::downloadInfo,
 ) {
     sealed interface State {
         data object Queued : State
@@ -106,7 +107,7 @@ class YouTubeDownloader(
                     break
                 } catch (e: IOException) {
                     remaining = remaining - option
-                    option = YouTubeDownloads.pick(remaining, settings) ?: throw e
+                    option = YouTubeDownloads.pick(remaining, settings) ?: run { resolver.downloadRefused(id); throw e }
                 }
             }
             setState(id, State.Saving)

@@ -4,6 +4,7 @@ import com.aurora.music.data.YouTubeAudioOption
 import com.aurora.music.data.YouTubeDownloadFormat
 import com.aurora.music.data.YouTubeDownloadPrefs
 import com.aurora.music.data.YouTubeTrackTags
+import com.aurora.music.data.remote.YouTubeLookup
 import com.aurora.music.desktop.audio.decode.FfmpegInput
 import com.aurora.music.desktop.audio.decode.HttpOptions
 import com.aurora.music.desktop.audio.decode.encodedTone
@@ -83,7 +84,7 @@ class YouTubeDownloaderTest {
         }).build()
         val music = File(temp.root, "Music/Aurora")
         val saved = mutableListOf<File>()
-        val info = YoutubeResolver.DownloadInfo(YouTubeTrackTags("Song", "Artist", "Album", "2024"), "https://i.ytimg.com/thumb.jpg",
+        val info = YouTubeLookup.Download(YouTubeTrackTags("Song", "Artist", "Album", "2024"), "https://i.ytimg.com/thumb.jpg",
             listOf(YouTubeAudioOption("https://example.com/audio", YouTubeDownloadFormat.M4A, 128)))
         val downloader = YouTubeDownloader(YoutubeResolver(client), { YouTubeDownloadPrefs(format = YouTubeDownloadFormat.OPUS) }, client,
             File(temp.root, "work"), { music }, onSaved = { saved += it }, info = { info })

@@ -123,6 +123,9 @@ fun Session.accountKey(): String = when (type) {
     else -> "${type.name}|$server|$username|$userId"
 }
 
+// who asks YouTube for songs, videos and comments: Aurora's own library or NewPipe's
+enum class YouTubeLookupChoice(val label: String) { TONEARM("Tonearm"), NEWPIPE("NewPipe") }
+
 data class PlaybackPrefs(
     val skipSilence: Boolean = false,
     val crossfadeSec: Int = 0,
@@ -139,7 +142,7 @@ data class PlaybackPrefs(
     val autoplayRadio: Boolean = true,
     val mirrorSpotify: Boolean = false,
     val preferSoundCloud: Boolean = false,
-    val directYouTube: Boolean = false, // youtube streams through YouTubeDirect, NewPipe where that has none
+    val youTubeLookup: YouTubeLookupChoice = YouTubeLookupChoice.TONEARM,
     val resumePodcasts: Boolean = true,
     val resumeLongTracks: Boolean = true,
     val longFormSkipButtons: Boolean = true,

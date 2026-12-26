@@ -88,7 +88,7 @@ class YouTubeDownloader(
                     break
                 } catch (e: IOException) {
                     remaining = remaining - option
-                    option = YouTubeDownloads.pick(remaining, settings, supported) ?: throw e
+                    option = YouTubeDownloads.pick(remaining, settings, supported) ?: run { resolver.downloadRefused(id); throw e }
                 }
             }
             setState(id, State.Saving)

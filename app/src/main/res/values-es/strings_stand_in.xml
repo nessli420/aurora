@@ -3,6 +3,6 @@
     <string name="stand_in_skipped">Se omitió “%1$s”: ni YouTube ni SoundCloud pudieron reproducirla</string>
     <string name="prefer_soundcloud_title">"Preferir streams de SoundCloud"</string>
     <string name="prefer_soundcloud_detail">"Reproduce la copia de SoundCloud de una canción antes que la de YouTube cuando SoundCloud tiene la misma grabación completa. Las vistas previas, las copias solo para Go+ y las canciones que faltan siguen sonando desde YouTube."</string>
-    <string name="direct_youtube_title">"Consulta directa a YouTube"</string>
-    <string name="direct_youtube_detail">"Pide el audio de una canción directamente a YouTube en lugar de usar NewPipe, así las canciones pueden empezar antes. Las que no se puedan abrir así siguen pasando por NewPipe."</string>
+    <string name="stream_lookup_title">"Búsqueda de streams"</string>
+    <string name="stream_lookup_detail">"Lo que encuentra un stream para las canciones que no tienen uno propio, como las de Spotify, además de vídeos, comentarios y descargas. Tonearm es propio de Aurora y empieza antes las canciones. Elige NewPipe si las canciones dejan de sonar. SoundCloud funciona igual con ambos."</string>
 </resources>

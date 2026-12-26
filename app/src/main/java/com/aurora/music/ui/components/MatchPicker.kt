@@ -89,7 +89,7 @@ fun MatchPickerSheet(song: Song, onSwap: (Song) -> Unit = {}, onDismiss: () -> U
         latest.run({
             if (key != null) coroutineScope {
                 val youtube = async(Dispatchers.IO) { runCatching { container.youtubeResolver.searchSongs(text)
-                    .map { Pick(it.videoId, it.title, it.artist, it.durationSec, it.thumbnailUrl, null) } } }
+                    .map { Pick(it.videoId, it.title, it.artist, it.durationSec, it.artworkUrl, null) } } }
                 val cloud = async(Dispatchers.IO) { runCatching { container.soundcloudMatches(text)
                     ?.filter { it.id.all(Char::isDigit) }?.map { Pick(it.id, it.title, it.artist, it.durationSec, it.artworkUrl, null, soundcloud = true) } } }
                 val yt = youtube.await(); val sc = cloud.await()

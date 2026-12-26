@@ -1,6 +1,6 @@
 package com.aurora.music.playback
 
-import com.aurora.music.data.remote.YouTubeDirect
+import com.aurora.music.data.YouTubeLookupChoice
 import okhttp3.OkHttpClient
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
@@ -16,8 +16,8 @@ class YoutubeResolverStoreTest {
         val file = temp.newFile("youtube-streams.json")
         val later = System.currentTimeMillis() + 3_600_000
         file.writeText("""[
-            {"key":"aaaaaaaaaaa:max","videoId":"aaaaaaaaaaa","audio":["https://old"],"expiresAt":1},
-            {"key":"dQw4w9WgXcQ:max","videoId":"dQw4w9WgXcQ","audio":["https://a/1","https://a/2"],
+            {"key":"aaaaaaaaaaa:max:tonearm","videoId":"aaaaaaaaaaa","audio":["https://old"],"expiresAt":1},
+            {"key":"dQw4w9WgXcQ:max:tonearm","videoId":"dQw4w9WgXcQ","audio":["https://a/1","https://a/2"],
              "video":["https://v/1","https://a/1"],"bitrate":160,"expiresAt":$later}]""")
         val resolver = YoutubeResolver(store = file)
         val stream = resolver.resolvePlayback("dQw4w9WgXcQ")
@@ -30,7 +30,7 @@ class YoutubeResolverStoreTest {
     @Test fun aRefusedLinkIsNotHandedOutAgain() {
         val file = temp.newFile("youtube-streams.json")
         val later = System.currentTimeMillis() + 3_600_000
-        file.writeText("""[{"key":"dQw4w9WgXcQ:max","videoId":"dQw4w9WgXcQ","audio":["https://a/1","https://a/2"],"expiresAt":$later}]""")
+        file.writeText("""[{"key":"dQw4w9WgXcQ:max:tonearm","videoId":"dQw4w9WgXcQ","audio":["https://a/1","https://a/2"],"expiresAt":$later}]""")
         val offline = OkHttpClient.Builder().addInterceptor { throw java.io.IOException("offline") }.build()
         val resolver = YoutubeResolver(offline, file)
         assertEquals("https://a/1", resolver.resolvePlayback("dQw4w9WgXcQ")?.url)
@@ -58,62 +58,60 @@ class YoutubeResolverStoreTest {
 
     private val asked = mutableListOf<String>()
 
-    // youtube's own answer for the direct lookup, while everything NewPipe asks for fails
+    // youtube's answers to Tonearm, while everything NewPipe asks for fails
     private val http = OkHttpClient.Builder().addInterceptor { chain ->
-        val url = chain.request().url
-        val direct = url.host == "direct"
-        asked += if (direct) url.encodedPath else "newpipe"
-        if (!direct) throw java.io.IOException("offline")
-        val body = if (url.encodedPath == "/visitor_id") """{"responseContext":{"visitorData":"v"}}"""
+        val request = chain.request()
+        val tonearm = request.header("X-YouTube-Client-Version") == "0.1"
+        asked += if (tonearm) request.url.encodedPath.substringAfterLast('/') else "newpipe"
+        if (!tonearm) throw java.io.IOException("offline")
+        val visitor = asked.count { it == "visitor_id" }
+        val body = if (asked.last() == "visitor_id") """{"responseContext":{"visitorData":"v$visitor"}}"""
             else """{"playabilityStatus":{"status":"OK"},"videoDetails":{"videoId":"dQw4w9WgXcQ"},"streamingData":{"adaptiveFormats":[
-                {"itag":137,"mimeType":"video/mp4","height":1080,"fps":25,"url":"https://g/video1080?itag=137"},
-                {"itag":134,"mimeType":"video/mp4","height":360,"fps":25,"url":"https://g/video360?itag=134"},
-                {"itag":140,"mimeType":"audio/mp4","url":"https://g/aac?itag=140"},
-                {"itag":251,"mimeType":"audio/webm","url":"https://g/opus?itag=251"}]}}"""
-        okhttp3.Response.Builder().request(chain.request()).protocol(okhttp3.Protocol.HTTP_1_1).code(200).message("OK")
+                {"mimeType":"video/mp4","height":1080,"fps":25,"url":"https://g/video1080?itag=137"},
+                {"mimeType":"video/mp4","height":360,"fps":25,"url":"https://g/video360?itag=134"},
+                {"mimeType":"audio/mp4; codecs=\"mp4a\"","averageBitrate":129000,"url":"https://g/aac?itag=140&v=$visitor"},
+                {"mimeType":"audio/webm; codecs=\"opus\"","averageBitrate":135000,"url":"https://g/opus?itag=251&v=$visitor"}]}}"""
+        okhttp3.Response.Builder().request(request).protocol(okhttp3.Protocol.HTTP_1_1).code(200).message("OK")
             .body(body.toResponseBody()).build()
     }.build()
 
-    private fun resolver(file: java.io.File? = null, on: () -> Boolean = { true }) =
-        YoutubeResolver(http, file, YouTubeDirect(http, "https://direct"), on)
+    private fun resolver(file: java.io.File? = null, choice: () -> YouTubeLookupChoice = { YouTubeLookupChoice.TONEARM }) = YoutubeResolver(http, file, choice)
 
-    @Test fun theDirectLookupGivesTheSameKindOfStreamsWithoutNewPipe() {
+    @Test fun aSongIsOfferedWithItsVideoFromOneLookup() {
         val resolver = resolver()
         val stream = resolver.resolvePlayback("dQw4w9WgXcQ", 480)
-        assertEquals("https://g/opus?itag=251", stream?.url)
+        assertEquals("https://g/opus?itag=251&v=1", stream?.url)
         assertEquals("https://g/video360?itag=134", stream?.videoUrl)
-        assertEquals(listOf("https://g/opus?itag=251", "https://g/aac?itag=140"), resolver.failover.urls(stream!!.url))
-        assertEquals("https://g/aac?itag=140", resolver.shareable(stream.url))
+        assertEquals(listOf("https://g/opus?itag=251&v=1", "https://g/aac?itag=140&v=1"), resolver.failover.urls(stream!!.url))
+        assertEquals("https://g/aac?itag=140&v=1", resolver.shareable(stream.url))
         assertEquals(stream, resolver.resolvePlayback("dQw4w9WgXcQ", 480))
-        assertEquals("the second play needs no lookup", listOf("/visitor_id", "/player"), asked)
+        assertEquals("the second play needs no lookup", listOf("visitor_id", "player"), asked)
     }
 
-    @Test fun turnedOffOnlyNewPipeIsAsked() {
-        assertNull(resolver(on = { false }).resolvePlayback("dQw4w9WgXcQ"))
+    @Test fun onlyNewPipeIsAskedWhenItIsChosen() {
+        assertNull(resolver { YouTubeLookupChoice.NEWPIPE }.resolvePlayback("dQw4w9WgXcQ"))
         assertEquals(setOf("newpipe"), asked.toSet())
     }
 
-    @Test fun turningTheSettingLooksASongUpTheOtherWayAlsoAfterARestart() {
+    @Test fun changingTheSettingLooksASongUpTheOtherWayAlsoAfterARestart() {
         val file = temp.newFile("youtube-streams.json")
-        var on = true
-        val first = resolver(file) { on }
-        assertEquals("https://g/opus?itag=251", first.resolvePlayback("dQw4w9WgXcQ")?.url)
-        on = false
+        var choice = YouTubeLookupChoice.TONEARM
+        val first = resolver(file) { choice }
+        assertEquals("https://g/opus?itag=251&v=1", first.resolvePlayback("dQw4w9WgXcQ")?.url)
+        choice = YouTubeLookupChoice.NEWPIPE
         assertNull(first.resolvePlayback("dQw4w9WgXcQ"))
         asked.clear()
-        assertEquals("https://g/opus?itag=251", resolver(file).resolvePlayback("dQw4w9WgXcQ")?.url)
+        assertEquals("https://g/opus?itag=251&v=1", resolver(file).resolvePlayback("dQw4w9WgXcQ")?.url)
         assertEquals("kept over a restart", emptyList<String>(), asked)
     }
 
-    @Test fun aSongWhoseDirectLinksAreRefusedIsLeftToNewPipe() {
+    @Test fun refusedLinksAreReplacedByAnotherVisitorsAndNeverThroughNewPipe() {
         val resolver = resolver()
         val url = resolver.resolvePlayback("dQw4w9WgXcQ")!!.url
-        asked.clear()
-        runCatching { resolver.failover.open(url, { true }) { throw java.io.IOException("403") } }
-        assertEquals(setOf("newpipe"), asked.toSet())
-        asked.clear()
-        resolver.forget(url)
-        assertNull(resolver.resolvePlayback("dQw4w9WgXcQ"))
-        assertEquals(setOf("newpipe"), asked.toSet())
+        val opened = resolver.failover.open(url, { true }) { if ("v=1" in it) throw java.io.IOException("403") else it }
+        assertEquals("https://g/opus?itag=251&v=2", opened)
+        resolver.forget(resolver.resolvePlayback("dQw4w9WgXcQ")!!.url)
+        assertEquals("https://g/opus?itag=251&v=3", resolver.resolvePlayback("dQw4w9WgXcQ")?.url)
+        assertEquals(List(3) { listOf("visitor_id", "player") }.flatten(), asked)
     }
 }
