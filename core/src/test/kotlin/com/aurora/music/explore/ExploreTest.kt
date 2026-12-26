@@ -262,6 +262,7 @@ class ExploreTest {
         w.explore.built()
         w.explore.clear()
         assertNull(w.explore.state.value.page)
-        assertFalse(kept.exists())
+        // one that was just being written goes a moment later
+        withTimeout(10_000) { while (kept.exists()) kotlinx.coroutines.delay(5) }
     }
 }

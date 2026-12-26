@@ -135,20 +135,19 @@ class Explore(
         job = scope.launch {
             try { show(round) } catch (e: CancellationException) { throw e } catch (e: Exception) {
                 AppLog.w("Explore", "failed: ${e.message}")
-                _state.update { it.copy(building = false, failed = it.page == null) }
+                publish { it.copy(building = false, failed = it.page == null) }
             }
         }
     }
 
     /** The library or its accounts changed. */
     fun recheck() {
-        attempted = null
-        synchronized(this) { job?.cancel(); job = null }
+        synchronized(this) { job?.cancel(); job = null; attempted = null }
         _state.update { it.copy(building = false, failed = false, shelves = emptyMap(), groups = emptyList(), era = it.era + 1) }
     }
 
     /** Many plays came in at once, so the next visit makes a new page. */
-    fun invalidate() {
+    @Synchronized fun invalidate() {
         stale = true
         recheck()
     }
@@ -212,27 +211,34 @@ class Explore(
         loaded = true
     }
 
+    // a build that was called off says nothing more, however far it was
+    private suspend fun publish(also: () -> Unit = {}, change: (ExploreState) -> ExploreState) {
+        val context = currentCoroutineContext()
+        synchronized(this) {
+            context.ensureActive()
+            also()
+            _state.update(change)
+        }
+    }
+
     private suspend fun show(round: Int?) = lock.withLock {
         load()
         val account = account()
         val clock = clock()
         val kept = _state.value.page?.takeIf { it.account == account }
-        if (kept == null && _state.value.page != null) _state.update { it.copy(page = null) }
+        if (kept == null && _state.value.page != null) publish { it.copy(page = null) }
         if (!repository.canExplore) return@withLock
         if (round == null && kept != null && kept.day == clock.day && kept.pending.isEmpty() && !stale) return@withLock
         // a source that is down gets another go later, not on every look at the page
         val attempt = "$account|${clock.day}"
         if (round == null && kept != null && attempted?.let { (k, at) -> k == attempt && now() - at < RETRY_MS } == true) return@withLock
-        attempted = attempt to now()
-        _state.update { it.copy(building = true, failed = false) }
+        publish({ attempted = attempt to now() }) { it.copy(building = true, failed = false) }
         // half a page is no better than a new one filling in
         val page = build(account, clock, round ?: 0, live = kept == null || kept.pending.isNotEmpty())
-        currentCoroutineContext().ensureActive()
         // yesterday's page is better than an empty one of today
-        if (page.isEmpty && kept != null && !kept.isEmpty) _state.update { it.copy(building = false) }
+        if (page.isEmpty && kept != null && !kept.isEmpty) publish { it.copy(building = false) }
         else {
-            stale = false
-            _state.update { it.copy(page = page, building = false, failed = page.isEmpty && page.sources.none { s -> s.on && s.answered }) }
+            publish({ stale = false }) { it.copy(page = page, building = false, failed = page.isEmpty && page.sources.none { s -> s.on && s.answered }) }
             if (!page.isEmpty) withContext(Dispatchers.IO) { save(page) }
         }
     }
@@ -251,8 +257,7 @@ class Explore(
         val publishing = Mutex()
         suspend fun put(done: ExplorePart? = null, change: (ExplorePage) -> ExplorePage) = publishing.withLock {
             page = change(page).let { p -> p.copy(pending = if (done == null) p.pending else p.pending - done) }
-            currentCoroutineContext().ensureActive()
-            if (live) _state.update { it.copy(page = page) }
+            if (live) publish { it.copy(page = page) }
         }
 
         val events = withContext(Dispatchers.IO) { history.snapshot() }
