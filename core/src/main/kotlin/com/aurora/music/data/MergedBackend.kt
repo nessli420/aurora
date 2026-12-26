@@ -590,7 +590,9 @@ class MergedBackend(
 
     // a song can go in its own source's playlists and in any local one
     override suspend fun playlistsForSong(songId: String): List<Playlist> {
-        val (index, original) = router.unwrap(songId) ?: return emptyList()
+        // a song from outside the merge still goes in a local one
+        val (index, original) = router.unwrap(songId) ?: return if (SEP !in songId) emptyList() else sources.withIndex().filter { it.value.acceptsForeignTracks }
+            .flatMap { (i, source) -> source.allPlaylists().map { it.wrap(i) } }
         val local = sources.withIndex().filter { it.index != index && it.value.acceptsForeignTracks }
             .flatMap { (i, source) -> source.allPlaylists().map { it.wrap(i) } }
         return sources[index].playlistsForSong(original).map { it.wrap(index) } + local
