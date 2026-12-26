@@ -3,6 +3,6 @@
     <string name="stand_in_skipped">Skipped “%1$s”: neither YouTube nor SoundCloud could play it</string>
     <string name="prefer_soundcloud_title">"Prefer SoundCloud Streams"</string>
     <string name="prefer_soundcloud_detail">"Plays SoundCloud's copy of a song before YouTube's when SoundCloud has the same recording in full. Previews, Go+ only copies and songs it doesn't have still play from YouTube."</string>
-    <string name="direct_youtube_title">"Direct YouTube Lookup"</string>
-    <string name="direct_youtube_detail">"Asks YouTube for a song's audio itself instead of through NewPipe, so songs can start sooner. Songs it can't open this way still go through NewPipe."</string>
+    <string name="stream_lookup_title">"Stream Lookup"</string>
+    <string name="stream_lookup_detail">"What finds a stream for songs without one of their own, such as Spotify's, plus videos, comments and downloads. Tonearm is Aurora's own and starts songs sooner. Pick NewPipe if songs stop playing. SoundCloud works the same with either."</string>
 </resources>

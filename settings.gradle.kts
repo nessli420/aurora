@@ -22,6 +22,7 @@ dependencyResolutionManagement {
             content {
                 includeGroup("com.github.TeamNewPipe")
                 includeGroup("com.github.Adonai")
+                includeGroup("com.github.nessli420")
             }
         }
     }

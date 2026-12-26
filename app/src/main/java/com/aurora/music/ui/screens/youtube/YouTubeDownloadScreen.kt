@@ -57,7 +57,7 @@ import com.aurora.music.AuroraApplication
 import com.aurora.music.R
 import com.aurora.music.data.YouTubeDownloader
 import com.aurora.music.localization.appString
-import com.aurora.music.playback.YoutubeResolver
+import com.aurora.music.data.remote.YouTubeLookup
 import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.components.EmptyState
 import com.aurora.music.ui.components.LoadingState
@@ -76,7 +76,7 @@ fun YouTubeDownloadScreen(contentPadding: PaddingValues, onBack: () -> Unit, onO
     val scope = rememberCoroutineScope()
     val keyboard = LocalSoftwareKeyboardController.current
     var query by rememberSaveable { mutableStateOf("") }
-    var results by remember { mutableStateOf<List<YoutubeResolver.SearchResult>?>(null) }
+    var results by remember { mutableStateOf<List<YouTubeLookup.Found>?>(null) }
     var searching by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     var job by remember { mutableStateOf<Job?>(null) }
@@ -151,14 +151,14 @@ fun YouTubeDownloadScreen(contentPadding: PaddingValues, onBack: () -> Unit, onO
 }
 
 @Composable
-private fun ResultRow(result: YoutubeResolver.SearchResult, state: YouTubeDownloader.State?, onDownload: () -> Unit) {
+private fun ResultRow(result: YouTubeLookup.Found, state: YouTubeDownloader.State?, onDownload: () -> Unit) {
     val busy = state == YouTubeDownloader.State.Queued || state == YouTubeDownloader.State.Saving || state is YouTubeDownloader.State.Downloading
     Row(
         Modifier.fillMaxWidth().clickable(enabled = !busy && state != YouTubeDownloader.State.Done, onClick = onDownload)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Artwork(result.thumbnailUrl, MaterialTheme.colorScheme.primary, Modifier.size(52.dp), corner = 8.dp)
+        Artwork(result.artworkUrl, MaterialTheme.colorScheme.primary, Modifier.size(52.dp), corner = 8.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(result.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)

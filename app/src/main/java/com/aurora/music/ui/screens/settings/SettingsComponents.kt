@@ -30,6 +30,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -219,6 +223,27 @@ fun SettingsSwitchRow(icon: ImageVector? = null, title: String, subtitle: String
                 checkedTrackColor = MaterialTheme.colorScheme.primary,
             ),
         )
+    }
+}
+
+@Composable
+fun SettingsDropdownRow(icon: ImageVector? = null, title: String, subtitle: String? = null, options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    RowScaffold(icon, title, subtitle, { expanded = true }) {
+        Box(Modifier.padding(start = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(options.getOrElse(selected) { "" }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 148.dp))
+                Icon(Icons.Filled.ArrowDropDown, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            DropdownMenu(expanded, { expanded = false }) {
+                options.forEachIndexed { index, label ->
+                    DropdownMenuItem(text = { Text(label, fontWeight = if (index == selected) FontWeight.Bold else FontWeight.Normal) },
+                        onClick = { expanded = false; onSelect(index) },
+                        trailingIcon = if (index == selected) { { Icon(Icons.Filled.Check, null, tint = MaterialTheme.colorScheme.primary) } } else null)
+                }
+            }
+        }
     }
 }
 

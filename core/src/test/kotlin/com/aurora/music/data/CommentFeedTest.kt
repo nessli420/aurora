@@ -1,6 +1,6 @@
 package com.aurora.music.data
 
-import com.aurora.music.data.remote.YouTubeComments
+import com.aurora.music.data.remote.NewPipeLookup
 import com.aurora.music.model.TrackComment
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -27,9 +27,9 @@ class CommentFeedTest {
             textualUploadDate = "6 years ago"
         }
         assertEquals(TrackComment("Ugy1", "Ok let's be honest\nit&s I'm 2:23", -1, "@fan", "https://yt3.ggpht.com/small", 429000, "6 years ago"),
-            YouTubeComments.comment(item))
-        assertNull(YouTubeComments.comment(CommentsInfoItem(0, "", "").apply { commentId = "Ugy2"; commentText = Description("<br>", Description.Type.HTML) }))
-        assertEquals("plain <b>", YouTubeComments.text(Description(" plain <b> ", Description.Type.PLAIN_TEXT)))
+            NewPipeLookup.comment(item))
+        assertNull(NewPipeLookup.comment(CommentsInfoItem(0, "", "").apply { commentId = "Ugy2"; commentText = Description("<br>", Description.Type.HTML) }))
+        assertEquals("plain <b>", NewPipeLookup.text(Description(" plain <b> ", Description.Type.PLAIN_TEXT)))
     }
 
     @Test fun aPageJoinsWhatWasPostedAndLikedMeanwhile() {

@@ -23,6 +23,7 @@ dependencies {
     implementation(libs.jaudiotagger)
     // the android and desktop builds each bring their own runtime with the same api
     compileOnly(libs.onnxruntime)
+    implementation(libs.tonearm)
     compileOnly(libs.newpipeextractor)
     testImplementation(libs.newpipeextractor)
     testImplementation(libs.junit)
