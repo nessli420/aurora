@@ -227,7 +227,14 @@ class DesktopContainer(
         // a queue from another day still has the quality chosen then
         val song = repository.refreshed(queued)
         (if (song.id in pinnedPlayback) null else localCopy(song))?.let { com.aurora.music.desktop.audio.StreamResolver.Default.resolve(it) }
-            ?: available(song).let { audioCache.resolve(it) { resolveUpstream(it) } }
+            ?: (ownCopy(song) ?: available(song)).let { audioCache.resolve(it) { resolveUpstream(it) } }
+    }
+
+    // a song that can't play from its own source takes the one on another of your servers before a match on youtube
+    private fun ownCopy(song: Song): Song? {
+        if (!com.aurora.music.data.StandIn.isOne(song) || song.id in pinnedPlayback) return null
+        if (com.aurora.music.data.TrackChoices.matchKey(song.streamUrl)?.let(trackChoices::matchFor) != null) return null
+        return runCatching { runBlocking { repository.playbackCandidates(song) } }.getOrNull()?.firstOrNull()
     }
 
     // a download deleted while its song was queued streams again
