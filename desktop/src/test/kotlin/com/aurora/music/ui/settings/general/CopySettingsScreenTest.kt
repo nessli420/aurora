@@ -2,12 +2,14 @@ package com.aurora.music.ui.settings.general
 
 import androidx.compose.foundation.layout.Column
 import com.aurora.music.data.PlayEvent
+import com.aurora.music.data.ServerType
 import com.aurora.music.data.copying.CopyPart
 import com.aurora.music.data.copying.CopyStep
 import com.aurora.music.desktop.DesktopContainer
 import com.aurora.music.desktop.connect.connectIdentity
 import com.aurora.music.desktop.platform.DesktopPaths
 import com.aurora.music.desktop.platform.WebCredentials
+import com.aurora.music.model.Song
 import com.aurora.music.playback.network.endpoint.CopyState
 import com.aurora.music.playback.network.endpoint.EndpointAdvertiser
 import com.aurora.music.playback.network.endpoint.EndpointServer
@@ -78,6 +80,34 @@ class CopySettingsScreenTest {
                 there.dismiss()
                 scene.shot("-done")
                 assertEquals(90, scene.container.playHistory.snapshot().size)
+
+                val type = ServerType.SOUNDCLOUD
+                val road = other.guestLikes.createPlaylist(type, "Road", (1..3).map { Song("s$it", "Glass Harbor $it", "Nova Pilot", "", "", 200) })
+                fun DesktopContainer.songs() = guestLikes.playlist(type, road)!!.songIds
+                fun DesktopContainer.takeOut(id: String) = guestLikes.changePlaylist(type, road) { p -> p.copy(songs = p.songs!!.filterNot { it.id == id }) }
+                fun copy(sent: Boolean) {
+                    here.runner.dismiss()
+                    if (sent) here.runner.send(peer, setOf(CopyPart.PLAYLISTS)) else here.runner.fetch(peer, setOf(CopyPart.PLAYLISTS))
+                    val asked = scene.await(read = { there.shown.value }) { it?.state == CopyState.WAITING }!!
+                    if (sent) scene.shot("-ask-playlists")
+                    there.answer(asked.id, true)
+                    if (!sent) {
+                        scene.await(read = { here.runner.run.value }) { it?.step == CopyStep.REVIEW }
+                        scene.shot("-review-playlists")
+                        here.runner.confirm()
+                    }
+                    scene.await(read = { here.runner.run.value }) { it?.step == CopyStep.DONE }
+                    if (!sent) there.dismiss()
+                }
+                copy(sent = false)
+                scene.container.takeOut("s1")
+                copy(sent = true)
+                scene.shot("-removed")
+                there.dismiss()
+                assertEquals(listOf("s2", "s3"), other.songs())
+                other.takeOut("s2")
+                copy(sent = false)
+                assertEquals(listOf("s3"), scene.container.songs())
 
                 here.runner.dismiss()
                 here.runner.send(peer, setOf(CopyPart.HISTORY))

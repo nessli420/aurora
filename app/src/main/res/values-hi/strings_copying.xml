@@ -18,7 +18,7 @@
     <string name="copy_presets">"साउंड प्रीसेट"</string>
     <string name="copy_presets_note">"इम्पल्स फ़ाइलों वाले प्रीसेट के बिना"</string>
     <string name="copy_pins">"पिन किए गए आइटम"</string>
-    <string name="copy_keeps">"कॉपी करने से सिर्फ़ जुड़ता है। किसी भी डिवाइस पर कुछ हटाया या बदला नहीं जाता, और दोबारा कॉपी करने पर कुछ भी दो बार नहीं जुड़ता।"</string>
+    <string name="copy_keeps">"पहले कॉपी की गई प्लेलिस्ट में आपके जोड़े गए गाने आ जाते हैं और हटाए गए गाने निकल जाते हैं, और बदली गई स्मार्ट प्लेलिस्ट अपडेट हो जाती हैं। बाकी सब सिर्फ़ जुड़ता है, और कभी दो बार नहीं।"</string>
     <string name="copy_left_out">"संगीत फ़ाइलें, खाते, सेटिंग, जगहें, पॉडकास्ट और प्लेलिस्ट फ़ोल्डर कॉपी नहीं होते।"</string>
     <string name="copy_start_send">"भेजें"</string>
     <string name="copy_start_fetch">"लें"</string>
@@ -29,11 +29,13 @@
     <string name="copy_moving">"कॉपी हो रहा है…"</string>
     <string name="copy_checking">"जाँच हो रही है…"</string>
     <string name="copy_merging">"जोड़ा जा रहा है…"</string>
-    <string name="copy_review">"यह इस डिवाइस में जोड़ा जाएगा।"</string>
+    <string name="copy_review">"इस डिवाइस पर ये बदलाव होंगे।"</string>
     <string name="copy_row_preview">"%1$s नए · %2$s पहले से थे"</string>
     <string name="copy_row_done">"%1$s जोड़े गए · %2$s पहले से थे"</string>
     <string name="copy_nothing_new">"सब कुछ पहले से था।"</string>
     <string name="copy_grown">"पहले से मौजूद प्लेलिस्ट में जोड़े गए गाने: %1$s"</string>
+    <string name="copy_cut">"पहले से मौजूद प्लेलिस्ट से हटाए गए गाने: %1$s"</string>
+    <string name="copy_smart_renewed">"अपडेट की गई स्मार्ट प्लेलिस्ट: %1$s"</string>
     <string name="copy_unmatched">"बिना फ़ाइल वाले गाने: %1$s"</string>
     <string name="copy_unmatched_note">"जिस डिवाइस पर ये गए, उस पर ये फ़ाइलें नहीं हैं। ये प्लेलिस्ट और पसंद में रहेंगे और फ़ाइल वहाँ आते ही चलेंगे।"</string>
     <string name="copy_unknown_song">"अज्ञात गाना"</string>
@@ -45,6 +47,7 @@
     <string name="copy_details_off">"कॉपी किए गए आँकड़े देखने के लिए, जिस डिवाइस पर वे गए उस पर “%1$s” चालू करें।"</string>
     <string name="copy_ask_send">"%1$s इसे इस डिवाइस में जोड़ना चाहता है।"</string>
     <string name="copy_ask_fetch">"%1$s इसे इस डिवाइस से कॉपी करना चाहता है।"</string>
+    <string name="copy_ask_removes">"पहले कॉपी की गई प्लेलिस्ट से वे गाने भी हट जाएंगे जो %1$s पर हटाए गए थे।"</string>
     <string name="copy_ask_note">"अनुमति तभी दें जब आपने इसे खुद शुरू किया हो।"</string>
     <string name="copy_allow">"अनुमति दें"</string>
     <string name="copy_refuse">"अनुमति न दें"</string>

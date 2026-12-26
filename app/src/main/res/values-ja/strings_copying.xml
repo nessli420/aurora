@@ -18,7 +18,7 @@
     <string name="copy_presets">"サウンドプリセット"</string>
     <string name="copy_presets_note">"インパルスファイルを使うものは除きます"</string>
     <string name="copy_pins">"固定した項目"</string>
-    <string name="copy_keeps">"コピーは追加するだけです。どちらのデバイスでも削除や置き換えは行われず、もう一度コピーしても重複しません。"</string>
+    <string name="copy_keeps">"以前コピーしたプレイリストには、追加した曲が加わり、削除した曲がなくなります。変更したスマートプレイリストも更新されます。それ以外は追加されるだけで、重複しません。"</string>
     <string name="copy_left_out">"音楽ファイル、アカウント、設定、場所、ポッドキャスト、プレイリストフォルダはコピーされません。"</string>
     <string name="copy_start_send">"送る"</string>
     <string name="copy_start_fetch">"受け取る"</string>
@@ -29,11 +29,13 @@
     <string name="copy_moving">"コピー中…"</string>
     <string name="copy_checking">"確認中…"</string>
     <string name="copy_merging">"追加中…"</string>
-    <string name="copy_review">"次の内容がこのデバイスに追加されます。"</string>
+    <string name="copy_review">"このデバイスで次の内容が変わります。"</string>
     <string name="copy_row_preview">"新規 %1$s · 既存 %2$s"</string>
     <string name="copy_row_done">"追加 %1$s · 既存 %2$s"</string>
     <string name="copy_nothing_new">"すべてすでにありました。"</string>
     <string name="copy_grown">"既存のプレイリストに追加された曲: %1$s"</string>
+    <string name="copy_cut">"既存のプレイリストから削除された曲: %1$s"</string>
+    <string name="copy_smart_renewed">"更新されたスマートプレイリスト: %1$s"</string>
     <string name="copy_unmatched">"ファイルのない曲: %1$s"</string>
     <string name="copy_unmatched_note">"コピー先のデバイスにこれらのファイルがありません。プレイリストといいねには残り、ファイルが入ると再生できます。"</string>
     <string name="copy_unknown_song">"不明な曲"</string>
@@ -45,6 +47,7 @@
     <string name="copy_details_off">"コピーした統計を見るには、コピー先のデバイスで「%1$s」をオンにしてください。"</string>
     <string name="copy_ask_send">"%1$sがこのデバイスに次の内容を追加しようとしています。"</string>
     <string name="copy_ask_fetch">"%1$sがこのデバイスから次の内容をコピーしようとしています。"</string>
+    <string name="copy_ask_removes">"以前コピーしたプレイリストからは、%1$s で削除された曲もなくなります。"</string>
     <string name="copy_ask_note">"自分で始めた場合にのみ許可してください。"</string>
     <string name="copy_allow">"許可"</string>
     <string name="copy_refuse">"許可しない"</string>

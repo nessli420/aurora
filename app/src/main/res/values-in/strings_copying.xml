@@ -18,7 +18,7 @@
     <string name="copy_presets">"Preset Suara"</string>
     <string name="copy_presets_note">"Tanpa yang memakai file impuls"</string>
     <string name="copy_pins">"Yang Disematkan"</string>
-    <string name="copy_keeps">"Menyalin hanya menambah. Tidak ada yang dihapus atau diganti di kedua perangkat, dan menyalin lagi tidak menambah apa pun dua kali."</string>
+    <string name="copy_keeps">"Playlist yang pernah disalin mendapat lagu yang Anda tambahkan dan kehilangan lagu yang Anda hapus, dan playlist pintar yang berubah diperbarui. Selebihnya hanya ditambahkan, dan tidak pernah dua kali."</string>
     <string name="copy_left_out">"File musik, akun, pengaturan, tempat, podcast, dan folder playlist tidak disalin."</string>
     <string name="copy_start_send">"Kirim"</string>
     <string name="copy_start_fetch">"Ambil"</string>
@@ -29,11 +29,13 @@
     <string name="copy_moving">"Menyalin…"</string>
     <string name="copy_checking">"Memeriksa…"</string>
     <string name="copy_merging">"Menambahkan…"</string>
-    <string name="copy_review">"Ini akan ditambahkan ke perangkat ini."</string>
+    <string name="copy_review">"Ini akan berubah di perangkat ini."</string>
     <string name="copy_row_preview">"%1$s baru · %2$s sudah ada"</string>
     <string name="copy_row_done">"%1$s ditambahkan · %2$s sudah ada"</string>
     <string name="copy_nothing_new">"Semuanya sudah ada."</string>
     <string name="copy_grown">"Lagu yang ditambahkan ke playlist yang sudah ada: %1$s"</string>
+    <string name="copy_cut">"Lagu yang dihapus dari playlist yang sudah ada: %1$s"</string>
+    <string name="copy_smart_renewed">"Playlist pintar yang diperbarui: %1$s"</string>
     <string name="copy_unmatched">"Lagu tanpa file: %1$s"</string>
     <string name="copy_unmatched_note">"Perangkat tujuan tidak punya file ini. Lagunya tetap ada di playlist dan suka, dan bisa diputar begitu filenya ada di sana."</string>
     <string name="copy_unknown_song">"Lagu Tidak Dikenal"</string>
@@ -45,6 +47,7 @@
     <string name="copy_details_off">"Untuk melihat statistik yang disalin, aktifkan “%1$s” di perangkat tujuan."</string>
     <string name="copy_ask_send">"%1$s ingin menambahkan ini ke perangkat ini."</string>
     <string name="copy_ask_fetch">"%1$s ingin menyalin ini dari perangkat ini."</string>
+    <string name="copy_ask_removes">"Playlist yang pernah disalin juga kehilangan lagu yang dihapus di %1$s."</string>
     <string name="copy_ask_note">"Izinkan hanya jika Anda sendiri yang memulainya."</string>
     <string name="copy_allow">"Izinkan"</string>
     <string name="copy_refuse">"Jangan Izinkan"</string>

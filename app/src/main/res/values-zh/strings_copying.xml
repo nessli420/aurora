@@ -18,7 +18,7 @@
     <string name="copy_presets">"声音预设"</string>
     <string name="copy_presets_note">"不含使用脉冲文件的预设"</string>
     <string name="copy_pins">"固定的项目"</string>
-    <string name="copy_keeps">"复制只会添加。两台设备上都不会删除或替换任何内容，再次复制也不会重复添加。"</string>
+    <string name="copy_keeps">"之前复制过的播放列表会加入你新增的歌曲，并去掉你移除的歌曲；修改过的智能播放列表会更新。其他内容只会添加，且不会重复。"</string>
     <string name="copy_left_out">"音乐文件、账号、设置、地点、播客和播放列表文件夹不会被复制。"</string>
     <string name="copy_start_send">"发送"</string>
     <string name="copy_start_fetch">"获取"</string>
@@ -29,11 +29,13 @@
     <string name="copy_moving">"正在复制…"</string>
     <string name="copy_checking">"正在检查…"</string>
     <string name="copy_merging">"正在添加…"</string>
-    <string name="copy_review">"以下内容将添加到此设备。"</string>
+    <string name="copy_review">"此设备上将发生以下更改。"</string>
     <string name="copy_row_preview">"%1$s 个新增 · %2$s 个已存在"</string>
     <string name="copy_row_done">"已添加 %1$s 个 · %2$s 个已存在"</string>
     <string name="copy_nothing_new">"所有内容都已存在。"</string>
     <string name="copy_grown">"添加到已有播放列表的歌曲：%1$s"</string>
+    <string name="copy_cut">"从已有播放列表中移除的歌曲：%1$s"</string>
+    <string name="copy_smart_renewed">"已更新的智能播放列表：%1$s"</string>
     <string name="copy_unmatched">"没有文件的歌曲：%1$s"</string>
     <string name="copy_unmatched_note">"目标设备上没有这些文件。它们会保留在播放列表和喜欢中，文件出现后即可播放。"</string>
     <string name="copy_unknown_song">"未知歌曲"</string>
@@ -45,6 +47,7 @@
     <string name="copy_details_off">"要查看复制的统计，请在目标设备上打开“%1$s”。"</string>
     <string name="copy_ask_send">"%1$s 想将以下内容添加到此设备。"</string>
     <string name="copy_ask_fetch">"%1$s 想从此设备复制以下内容。"</string>
+    <string name="copy_ask_removes">"之前复制过的播放列表也会去掉在 %1$s 上移除的歌曲。"</string>
     <string name="copy_ask_note">"仅在是你自己发起时才允许。"</string>
     <string name="copy_allow">"允许"</string>
     <string name="copy_refuse">"不允许"</string>

@@ -18,7 +18,7 @@
     <string name="copy_presets">"Preset audio"</string>
     <string name="copy_presets_note">"Senza quelli che usano file di impulso"</string>
     <string name="copy_pins">"Elementi fissati"</string>
-    <string name="copy_keeps">"La copia aggiunge soltanto. Nulla viene rimosso o sostituito su nessun dispositivo, e copiare di nuovo non aggiunge doppioni."</string>
+    <string name="copy_keeps">"Le playlist già copiate ricevono i brani che hai aggiunto e perdono quelli che hai rimosso, e le playlist intelligenti modificate vengono aggiornate. Tutto il resto viene solo aggiunto, mai due volte."</string>
     <string name="copy_left_out">"File musicali, account, impostazioni, luoghi, podcast e cartelle di playlist non vengono copiati."</string>
     <string name="copy_start_send">"Invia"</string>
     <string name="copy_start_fetch">"Prendi"</string>
@@ -29,11 +29,13 @@
     <string name="copy_moving">"Copia in corso…"</string>
     <string name="copy_checking">"Verifica…"</string>
     <string name="copy_merging">"Aggiunta…"</string>
-    <string name="copy_review">"Questo verrà aggiunto a questo dispositivo."</string>
+    <string name="copy_review">"Questo cambierà su questo dispositivo."</string>
     <string name="copy_row_preview">"%1$s nuovi · %2$s già presenti"</string>
     <string name="copy_row_done">"%1$s aggiunti · %2$s già presenti"</string>
     <string name="copy_nothing_new">"Era già tutto presente."</string>
     <string name="copy_grown">"Brani aggiunti a playlist già presenti: %1$s"</string>
+    <string name="copy_cut">"Brani rimossi da playlist già presenti: %1$s"</string>
+    <string name="copy_smart_renewed">"Playlist intelligenti aggiornate: %1$s"</string>
     <string name="copy_unmatched">"Brani senza file: %1$s"</string>
     <string name="copy_unmatched_note">"Il dispositivo di destinazione non ha questi file. Restano nelle playlist e nei preferiti, e si riproducono quando il file è lì."</string>
     <string name="copy_unknown_song">"Brano sconosciuto"</string>
@@ -45,6 +47,7 @@
     <string name="copy_details_off">"Per vedere le statistiche copiate, attiva “%1$s” sul dispositivo di destinazione."</string>
     <string name="copy_ask_send">"%1$s vuole aggiungere questo a questo dispositivo."</string>
     <string name="copy_ask_fetch">"%1$s vuole copiare questo da questo dispositivo."</string>
+    <string name="copy_ask_removes">"Le playlist già copiate perdono anche i brani rimossi su %1$s."</string>
     <string name="copy_ask_note">"Consentilo solo se lo hai avviato tu."</string>
     <string name="copy_allow">"Consenti"</string>
     <string name="copy_refuse">"Non consentire"</string>

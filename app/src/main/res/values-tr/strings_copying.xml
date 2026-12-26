@@ -18,7 +18,7 @@
     <string name="copy_presets">"Ses ön ayarları"</string>
     <string name="copy_presets_note">"Dürtü dosyası kullananlar hariç"</string>
     <string name="copy_pins">"Sabitlenenler"</string>
-    <string name="copy_keeps">"Kopyalama yalnızca ekler. Hiçbir cihazda bir şey silinmez veya değiştirilmez, yeniden kopyalamak da hiçbir şeyi iki kez eklemez."</string>
+    <string name="copy_keeps">"Daha önce kopyalanan çalma listelerine eklediğiniz şarkılar gelir, kaldırdıklarınız çıkar; değişen akıllı çalma listeleri güncellenir. Geri kalan her şey yalnızca eklenir ve asla iki kez eklenmez."</string>
     <string name="copy_left_out">"Müzik dosyaları, hesaplar, ayarlar, yerler, podcast'ler ve çalma listesi klasörleri kopyalanmaz."</string>
     <string name="copy_start_send">"Gönder"</string>
     <string name="copy_start_fetch">"Al"</string>
@@ -29,11 +29,13 @@
     <string name="copy_moving">"Kopyalanıyor…"</string>
     <string name="copy_checking">"Kontrol ediliyor…"</string>
     <string name="copy_merging">"Ekleniyor…"</string>
-    <string name="copy_review">"Bunlar bu cihaza eklenecek."</string>
+    <string name="copy_review">"Bu cihazda şunlar değişecek."</string>
     <string name="copy_row_preview">"%1$s yeni · %2$s zaten vardı"</string>
     <string name="copy_row_done">"%1$s eklendi · %2$s zaten vardı"</string>
     <string name="copy_nothing_new">"Her şey zaten vardı."</string>
     <string name="copy_grown">"Zaten var olan çalma listelerine eklenen şarkılar: %1$s"</string>
+    <string name="copy_cut">"Zaten var olan çalma listelerinden kaldırılan şarkılar: %1$s"</string>
+    <string name="copy_smart_renewed">"Güncellenen akıllı çalma listeleri: %1$s"</string>
     <string name="copy_unmatched">"Dosyası olmayan şarkılar: %1$s"</string>
     <string name="copy_unmatched_note">"Hedef cihazda bu dosyalar yok. Çalma listelerinde ve beğenilerde kalırlar, dosya oraya gelince çalarlar."</string>
     <string name="copy_unknown_song">"Bilinmeyen şarkı"</string>
@@ -45,6 +47,7 @@
     <string name="copy_details_off">"Kopyalanan istatistikleri görmek için hedef cihazda “%1$s” seçeneğini açın."</string>
     <string name="copy_ask_send">"%1$s bunları bu cihaza eklemek istiyor."</string>
     <string name="copy_ask_fetch">"%1$s bunları bu cihazdan kopyalamak istiyor."</string>
+    <string name="copy_ask_removes">"Daha önce kopyalanan çalma listelerinden, %1$s cihazında kaldırılan şarkılar da çıkar."</string>
     <string name="copy_ask_note">"Yalnızca bunu kendiniz başlattıysanız izin verin."</string>
     <string name="copy_allow">"İzin ver"</string>
     <string name="copy_refuse">"İzin verme"</string>

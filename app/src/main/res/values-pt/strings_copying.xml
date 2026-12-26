@@ -18,7 +18,7 @@
     <string name="copy_presets">"Predefinições de som"</string>
     <string name="copy_presets_note">"Sem as que usam arquivos de impulso"</string>
     <string name="copy_pins">"Itens fixados"</string>
-    <string name="copy_keeps">"Copiar só adiciona. Nada é removido ou substituído em nenhum dos dispositivos, e copiar de novo não adiciona nada em dobro."</string>
+    <string name="copy_keeps">"As playlists já copiadas recebem as músicas que você adicionou e perdem as que você removeu, e as playlists inteligentes alteradas são atualizadas. Todo o resto só é adicionado, e nunca em dobro."</string>
     <string name="copy_left_out">"Arquivos de música, contas, configurações, lugares, podcasts e pastas de playlists não são copiados."</string>
     <string name="copy_start_send">"Enviar"</string>
     <string name="copy_start_fetch">"Trazer"</string>
@@ -29,11 +29,13 @@
     <string name="copy_moving">"Copiando…"</string>
     <string name="copy_checking">"Verificando…"</string>
     <string name="copy_merging">"Adicionando…"</string>
-    <string name="copy_review">"Isto será adicionado a este dispositivo."</string>
+    <string name="copy_review">"Isto vai mudar neste dispositivo."</string>
     <string name="copy_row_preview">"%1$s novos · %2$s já existiam"</string>
     <string name="copy_row_done">"%1$s adicionados · %2$s já existiam"</string>
     <string name="copy_nothing_new">"Tudo já existia."</string>
     <string name="copy_grown">"Músicas adicionadas a playlists que já existiam: %1$s"</string>
+    <string name="copy_cut">"Músicas removidas de playlists que já existiam: %1$s"</string>
+    <string name="copy_smart_renewed">"Playlists inteligentes atualizadas: %1$s"</string>
     <string name="copy_unmatched">"Músicas sem arquivo: %1$s"</string>
     <string name="copy_unmatched_note">"O dispositivo de destino não tem esses arquivos. Elas ficam nas playlists e curtidas e tocam assim que o arquivo estiver lá."</string>
     <string name="copy_unknown_song">"Música desconhecida"</string>
@@ -45,6 +47,7 @@
     <string name="copy_details_off">"Para ver as estatísticas copiadas, ative “%1$s” no dispositivo de destino."</string>
     <string name="copy_ask_send">"%1$s quer adicionar isto a este dispositivo."</string>
     <string name="copy_ask_fetch">"%1$s quer copiar isto deste dispositivo."</string>
+    <string name="copy_ask_removes">"As playlists já copiadas também perdem as músicas removidas em %1$s."</string>
     <string name="copy_ask_note">"Só permita se você mesmo iniciou isso."</string>
     <string name="copy_allow">"Permitir"</string>
     <string name="copy_refuse">"Não permitir"</string>

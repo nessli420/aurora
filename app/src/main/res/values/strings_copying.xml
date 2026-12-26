@@ -18,7 +18,7 @@
     <string name="copy_presets">"Sound Presets"</string>
     <string name="copy_presets_note">"Without the ones that use impulse files"</string>
     <string name="copy_pins">"Pins"</string>
-    <string name="copy_keeps">"Copying only adds. Nothing on either device is removed or replaced, and copying again adds nothing twice."</string>
+    <string name="copy_keeps">"Playlists that were copied before get the songs you added and lose the ones you removed, and changed smart playlists are updated. Everything else is only added, and never twice."</string>
     <string name="copy_left_out">"Music files, accounts, settings, places, podcasts and playlist folders aren't copied."</string>
     <string name="copy_start_send">"Send"</string>
     <string name="copy_start_fetch">"Get"</string>
@@ -29,11 +29,13 @@
     <string name="copy_moving">"Copying…"</string>
     <string name="copy_checking">"Checking…"</string>
     <string name="copy_merging">"Adding…"</string>
-    <string name="copy_review">"This will be added to this device."</string>
+    <string name="copy_review">"This will change on this device."</string>
     <string name="copy_row_preview">"%1$s new · %2$s already there"</string>
     <string name="copy_row_done">"%1$s added · %2$s already there"</string>
     <string name="copy_nothing_new">"Everything was already there."</string>
     <string name="copy_grown">"Songs added to playlists that were already there: %1$s"</string>
+    <string name="copy_cut">"Songs removed from playlists that were already there: %1$s"</string>
+    <string name="copy_smart_renewed">"Smart playlists updated: %1$s"</string>
     <string name="copy_unmatched">"Songs without a file: %1$s"</string>
     <string name="copy_unmatched_note">"The device they went to doesn't have these files. They stay in the playlists and likes, and play once the file is there."</string>
     <string name="copy_unknown_song">"Unknown Song"</string>
@@ -45,6 +47,7 @@
     <string name="copy_details_off">"To see the copied statistics, turn on %1$s on the device they went to."</string>
     <string name="copy_ask_send">"%1$s wants to add this to this device."</string>
     <string name="copy_ask_fetch">"%1$s wants to copy this from this device."</string>
+    <string name="copy_ask_removes">"Playlists that were copied before also lose the songs that were removed on %1$s."</string>
     <string name="copy_ask_note">"Only allow it if you started this yourself."</string>
     <string name="copy_allow">"Allow"</string>
     <string name="copy_refuse">"Don't Allow"</string>

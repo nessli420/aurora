@@ -18,7 +18,7 @@
     <string name="copy_presets">"Preajustes de sonido"</string>
     <string name="copy_presets_note">"Sin los que usan archivos de impulso"</string>
     <string name="copy_pins">"Elementos fijados"</string>
-    <string name="copy_keeps">"Copiar solo añade. No se elimina ni se reemplaza nada en ningún dispositivo, y volver a copiar no añade nada dos veces."</string>
+    <string name="copy_keeps">"Las listas ya copiadas reciben las canciones que añadiste y pierden las que quitaste, y las listas inteligentes modificadas se actualizan. Todo lo demás solo se añade, y nunca dos veces."</string>
     <string name="copy_left_out">"No se copian los archivos de música, las cuentas, los ajustes, los lugares, los pódcasts ni las carpetas de listas."</string>
     <string name="copy_start_send">"Enviar"</string>
     <string name="copy_start_fetch">"Traer"</string>
@@ -29,11 +29,13 @@
     <string name="copy_moving">"Copiando…"</string>
     <string name="copy_checking">"Comprobando…"</string>
     <string name="copy_merging">"Añadiendo…"</string>
-    <string name="copy_review">"Esto se añadirá a este dispositivo."</string>
+    <string name="copy_review">"Esto cambiará en este dispositivo."</string>
     <string name="copy_row_preview">"%1$s nuevos · %2$s ya estaban"</string>
     <string name="copy_row_done">"%1$s añadidos · %2$s ya estaban"</string>
     <string name="copy_nothing_new">"Ya estaba todo."</string>
     <string name="copy_grown">"Canciones añadidas a listas que ya estaban: %1$s"</string>
+    <string name="copy_cut">"Canciones quitadas de listas que ya estaban: %1$s"</string>
+    <string name="copy_smart_renewed">"Listas inteligentes actualizadas: %1$s"</string>
     <string name="copy_unmatched">"Canciones sin archivo: %1$s"</string>
     <string name="copy_unmatched_note">"El dispositivo de destino no tiene estos archivos. Se quedan en las listas y los me gusta, y sonarán cuando el archivo esté allí."</string>
     <string name="copy_unknown_song">"Canción desconocida"</string>
@@ -45,6 +47,7 @@
     <string name="copy_details_off">"Para ver las estadísticas copiadas, activa «%1$s» en el dispositivo de destino."</string>
     <string name="copy_ask_send">"%1$s quiere añadir esto a este dispositivo."</string>
     <string name="copy_ask_fetch">"%1$s quiere copiar esto de este dispositivo."</string>
+    <string name="copy_ask_removes">"Las listas ya copiadas también pierden las canciones que se quitaron en %1$s."</string>
     <string name="copy_ask_note">"Permítelo solo si lo has iniciado tú."</string>
     <string name="copy_allow">"Permitir"</string>
     <string name="copy_refuse">"No permitir"</string>

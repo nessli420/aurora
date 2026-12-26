@@ -18,7 +18,7 @@
     <string name="copy_presets">"\u2067آواز کے پری سیٹس\u2069"</string>
     <string name="copy_presets_note">"\u2067امپلس فائلیں استعمال کرنے والوں کے بغیر\u2069"</string>
     <string name="copy_pins">"\u2067پِن شدہ چیزیں\u2069"</string>
-    <string name="copy_keeps">"\u2067کاپی کرنے سے صرف اضافہ ہوتا ہے۔ کسی بھی آلے پر کچھ ہٹایا یا بدلا نہیں جاتا، اور دوبارہ کاپی کرنے سے کچھ بھی دو بار شامل نہیں ہوتا۔\u2069"</string>
+    <string name="copy_keeps">"\u2067پہلے کاپی کی گئی پلے لسٹس میں آپ کے شامل کیے گئے گانے آ جاتے ہیں اور ہٹائے گئے گانے نکل جاتے ہیں، اور بدلی ہوئی اسمارٹ پلے لسٹس اپ ڈیٹ ہو جاتی ہیں۔ باقی سب صرف شامل ہوتا ہے، اور کبھی دو بار نہیں۔\u2069"</string>
     <string name="copy_left_out">"\u2067موسیقی کی فائلیں، اکاؤنٹس، ترتیبات، جگہیں، پوڈکاسٹس اور پلے لسٹ فولڈرز کاپی نہیں ہوتے۔\u2069"</string>
     <string name="copy_start_send">"\u2067بھیجیں\u2069"</string>
     <string name="copy_start_fetch">"\u2067لیں\u2069"</string>
@@ -29,11 +29,13 @@
     <string name="copy_moving">"\u2067کاپی ہو رہا ہے…\u2069"</string>
     <string name="copy_checking">"\u2067جانچ ہو رہی ہے…\u2069"</string>
     <string name="copy_merging">"\u2067شامل کیا جا رہا ہے…\u2069"</string>
-    <string name="copy_review">"\u2067یہ اس آلے میں شامل کیا جائے گا۔\u2069"</string>
+    <string name="copy_review">"\u2067اس آلے پر یہ تبدیل ہو گا۔\u2069"</string>
     <string name="copy_row_preview">"\u2067%1$s نئے · %2$s پہلے سے موجود\u2069"</string>
     <string name="copy_row_done">"\u2067%1$s شامل ہوئے · %2$s پہلے سے موجود\u2069"</string>
     <string name="copy_nothing_new">"\u2067سب کچھ پہلے سے موجود تھا۔\u2069"</string>
     <string name="copy_grown">"\u2067پہلے سے موجود پلے لسٹس میں شامل کیے گئے گانے: %1$s\u2069"</string>
+    <string name="copy_cut">"\u2067پہلے سے موجود پلے لسٹس سے ہٹائے گئے گانے: %1$s\u2069"</string>
+    <string name="copy_smart_renewed">"\u2067اپ ڈیٹ کی گئی اسمارٹ پلے لسٹس: %1$s\u2069"</string>
     <string name="copy_unmatched">"\u2067بغیر فائل کے گانے: %1$s\u2069"</string>
     <string name="copy_unmatched_note">"\u2067جس آلے پر یہ گئے اس کے پاس یہ فائلیں نہیں ہیں۔ یہ پلے لسٹس اور پسند میں رہیں گے اور فائل وہاں آتے ہی چلیں گے۔\u2069"</string>
     <string name="copy_unknown_song">"\u2067نامعلوم گانا\u2069"</string>
@@ -45,6 +47,7 @@
     <string name="copy_details_off">"\u2067کاپی شدہ اعداد و شمار دیکھنے کے لیے، جس آلے پر وہ گئے اس پر “%1$s” آن کریں۔\u2069"</string>
     <string name="copy_ask_send">"\u2067%1$s اسے اس آلے میں شامل کرنا چاہتا ہے۔\u2069"</string>
     <string name="copy_ask_fetch">"\u2067%1$s اسے اس آلے سے کاپی کرنا چاہتا ہے۔\u2069"</string>
+    <string name="copy_ask_removes">"\u2067پہلے کاپی کی گئی پلے لسٹس سے وہ گانے بھی نکل جائیں گے جو %1$s پر ہٹائے گئے تھے۔\u2069"</string>
     <string name="copy_ask_note">"\u2067اجازت صرف تب دیں جب آپ نے یہ خود شروع کیا ہو۔\u2069"</string>
     <string name="copy_allow">"\u2067اجازت دیں\u2069"</string>
     <string name="copy_refuse">"\u2067اجازت نہ دیں\u2069"</string>
