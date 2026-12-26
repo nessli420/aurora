@@ -168,9 +168,10 @@ class DesktopContainer(
     val guestLikes = com.aurora.music.data.GuestLikes(paths.local)
     val spotifyWeb = com.aurora.music.desktop.web.SpotifyWebBridge(java.io.File(paths.local, "web"))
     val trackChoices = com.aurora.music.data.TrackChoices(paths.local)
+    private val directYouTube = settingsStore.playbackPrefs.map { it.directYouTube }.stateIn(scope, SharingStarted.Eagerly, false)
     private val connectionLosses = com.aurora.music.data.remote.LossWatch()
     val youtubeResolver by lazy {
-        com.aurora.music.desktop.youtube.YoutubeResolver(http.newBuilder().apply { interceptors().add(0, connectionLosses) }.build()) { trackChoices.matchFor(it)?.youtubeId }
+        com.aurora.music.desktop.youtube.YoutubeResolver(http.newBuilder().apply { interceptors().add(0, connectionLosses) }.build(), useDirect = { directYouTube.value }) { trackChoices.matchFor(it)?.youtubeId }
     }
 
     init {

@@ -3,4 +3,6 @@
     <string name="stand_in_skipped">\u2067تم تخطي “%1$s”: تعذّر تشغيلها من YouTube أو SoundCloud\u2069</string>
     <string name="prefer_soundcloud_title">"\u2067تفضيل بث SoundCloud\u2069"</string>
     <string name="prefer_soundcloud_detail">"\u2067يشغّل نسخة SoundCloud من الأغنية قبل نسخة YouTube عندما يملك SoundCloud التسجيل نفسه كاملًا. المقاطع التجريبية والنسخ المقتصرة على Go+ والأغاني غير الموجودة تُشغَّل من YouTube.\u2069"</string>
+    <string name="direct_youtube_title">"\u2067البحث المباشر في YouTube\u2069"</string>
+    <string name="direct_youtube_detail">"\u2067يطلب صوت الأغنية من YouTube مباشرةً بدلًا من المرور عبر NewPipe، فقد تبدأ الأغاني أسرع. الأغاني التي لا تُفتح بهذه الطريقة تمر عبر NewPipe كالمعتاد.\u2069"</string>
 </resources>

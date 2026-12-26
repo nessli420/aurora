@@ -3,4 +3,6 @@
     <string name="stand_in_skipped">\u2067“%1$s” چھوڑ دیا گیا: YouTube یا SoundCloud اسے نہیں چلا سکے\u2069</string>
     <string name="prefer_soundcloud_title">"\u2067SoundCloud اسٹریمز کو ترجیح دیں\u2069"</string>
     <string name="prefer_soundcloud_detail">"\u2067جب SoundCloud پر وہی ریکارڈنگ مکمل موجود ہو تو گانے کا SoundCloud والا ورژن YouTube سے پہلے چلاتا ہے۔ پری ویوز، صرف Go+ والے ورژن اور نہ ملنے والے گانے YouTube سے ہی چلتے ہیں۔\u2069"</string>
+    <string name="direct_youtube_title">"\u2067YouTube سے براہِ راست تلاش\u2069"</string>
+    <string name="direct_youtube_detail">"\u2067گانے کی آڈیو NewPipe کے بجائے براہِ راست YouTube سے مانگتا ہے، اس لیے گانے جلدی شروع ہو سکتے ہیں۔ جو گانے اس طرح نہ کھلیں وہ اب بھی NewPipe سے چلتے ہیں۔\u2069"</string>
 </resources>

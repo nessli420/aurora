@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Podcasts
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.DataSaverOn
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.GraphicEq
@@ -117,6 +118,9 @@ fun PlaybackSettingsScreen(
                     SettingsRowDivider()
                     SettingsSwitchRow(Icons.Filled.Cloud, appString(R.string.prefer_soundcloud_title), appString(R.string.prefer_soundcloud_detail),
                         prefs.preferSoundCloud) { v -> scope.launch { store.setPreferSoundCloud(v) } }
+                    SettingsRowDivider()
+                    SettingsSwitchRow(Icons.Filled.Speed, appString(R.string.direct_youtube_title), appString(R.string.direct_youtube_detail),
+                        prefs.directYouTube) { v -> scope.launch { store.setDirectYouTube(v) } }
                     if (canMirror) {
                         SettingsRowDivider()
                         SettingsSwitchRow(Icons.Filled.History, appString(R.string.mirror_spotify_title), appString(R.string.mirror_spotify_detail),
