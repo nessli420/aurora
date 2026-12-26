@@ -257,9 +257,9 @@ class ExploreTest {
         val asked = synchronized(w.open.asked) { w.open.asked.size }
         w.explore.invalidate()
         w.explore.open()
-        withTimeout(20_000) { w.explore.state.first { it.building } }
+        // the same day, but asked again; the page itself can be done before anyone sees it building
+        withTimeout(20_000) { while (synchronized(w.open.asked) { w.open.asked.size } <= asked) kotlinx.coroutines.delay(5) }
         w.explore.built()
-        assertTrue("the same day, but asked again", synchronized(w.open.asked) { w.open.asked.size } > asked)
         w.explore.clear()
         assertNull(w.explore.state.value.page)
         assertFalse(kept.exists())
