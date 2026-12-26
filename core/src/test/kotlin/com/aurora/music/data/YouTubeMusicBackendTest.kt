@@ -251,13 +251,15 @@ class YouTubeMusicBackendTest {
         catch (e: IOException) { assertEquals("no connection", e.message) }
     }
 
-    @Test fun exploreFailsOfflineInsteadOfShowingAnEmptyPage() {
+    @Test fun exploreIsThereOnlineAndNotOffline() {
         val directory = java.nio.file.Files.createTempDirectory("aurora-explore-").toFile()
         try {
             val source = YouTubeMusicBackend(session, YouTubeMusicTransport { _, _ -> error("Asked while offline") })
-            val offline = MusicRepository({ source }, DownloadManager(directory, { it }, { null }), offlineProvider = { true })
-            assertThrows(IOException::class.java) { runBlocking { offline.explore() } }
-            assertThrows(IOException::class.java) { runBlocking { offline.exploreCategory("mood") } }
+            var offline = false
+            val repository = MusicRepository({ source }, DownloadManager(directory, { it }, { null }), offlineProvider = { offline })
+            assertTrue(repository.canExplore)
+            offline = true
+            assertFalse(repository.canExplore)
         } finally { directory.deleteRecursively() }
     }
 

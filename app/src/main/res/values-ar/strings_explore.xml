@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="explore_building">"\u2067جارٍ تصفّح مصادرك…\u2069"</string>
+    <string name="explore_from_likes">"\u2067مبني على ما في مكتبتك\u2069"</string>
+    <string name="explore_offline">"\u2067أنت غير متصل. سيعود الاستكشاف مع عودة الاتصال.\u2069"</string>
+    <string name="explore_new_title">"\u2067تبدأ خريطتك بأول أغانٍ تشغّلها\u2069"</string>
+    <string name="explore_new_hint">"\u2067حتى ذلك الحين، هذا ما تقترحه مصادرك.\u2069"</string>
+    <string name="explore_silent">"\u2067لا رد من %1$s. بقية الصفحة تعمل من دونه.\u2069"</string>
+    <string name="explore_map">"\u2067خريطتك\u2069"</string>
+    <string name="explore_reach_near">"\u2067قريب\u2069"</string>
+    <string name="explore_reach_further">"\u2067خطوة أبعد\u2069"</string>
+    <string name="explore_reach_far">"\u2067بعيد\u2069"</string>
+    <string name="explore_reach_near_hint">"\u2067الفنانون الذين تسمعهم ومن بجوارهم مباشرة.\u2069"</string>
+    <string name="explore_reach_further_hint">"\u2067أبعد من فنانيك، إلى كل من بجوارهم.\u2069"</string>
+    <string name="explore_reach_far_hint">"\u2067وأبعد من ذلك، إلى الفنانين بجوار أولئك.\u2069"</string>
+    <string name="explore_unheard">"\u2067أغانٍ لم تشغّلها بعد\u2069"</string>
+    <string name="explore_next_to_one">"\u2067بجوار %1$s\u2069"</string>
+    <string name="explore_next_to_two">"\u2067بجوار %1$s و%2$s\u2069"</string>
+    <string name="explore_not_for_me">"\u2067لا يناسبني\u2069"</string>
+    <string name="explore_gone">"\u2067لن يظهر %1$s هنا مجددًا.\u2069"</string>
+    <string name="explore_listens">"\u2067تُسمع لأول مرة\u2069"</string>
+    <string name="explore_listens_hint">"\u2067لم تشغّل هذه الأغاني بعد. كل واحدة بجوار شيء تسمعه.\u2069"</string>
+    <string name="explore_you_play_them">"\u2067من فنان تسمعه\u2069"</string>
+    <string name="explore_trails">"\u2067مسارات\u2069"</string>
+    <string name="explore_trails_hint">"\u2067من فنان تسمعه إلى فنان لا تعرفه، خطوة بخطوة.\u2069"</string>
+    <string name="explore_trail_name">"\u2067من %1$s إلى %2$s\u2069"</string>
+    <string name="explore_trail_save">"\u2067حفظ كقائمة تشغيل\u2069"</string>
+    <string name="explore_save_failed">"\u2067تعذر حفظ قائمة التشغيل. حاول مرة أخرى.\u2069"</string>
+    <string name="explore_started">"\u2067ألبومات بدأتها\u2069"</string>
+    <string name="explore_started_heard">"\u2067شُغّلت %1$d من %2$d أغنية\u2069"</string>
+    <string name="explore_started_rest">"\u2067تشغيل الباقي\u2069"</string>
+    <string name="explore_releases">"\u2067جديد فنانيك\u2069"</string>
+    <string name="explore_waiting">"\u2067بانتظارك في مكتبتك\u2069"</string>
+    <string name="explore_waiting_hint">"\u2067ألبومات لديك ولم تشغّلها بعد.\u2069"</string>
+    <string name="explore_genres">"\u2067أنواع من حولك\u2069"</string>
+    <string name="explore_genre_yours">"\u2067مختارة لك\u2069"</string>
+    <string name="explore_genre_empty">"\u2067لا يوجد في مصادرك شيء ضمن %1$s.\u2069"</string>
+    <string name="explore_browse">"\u2067تصفّح حسب المصدر\u2069"</string>
+    <string name="explore_browse_hint">"\u2067ما تقترحه كل خدمة بنفسها.\u2069"</string>
+    <string name="explore_browse_failed">"\u2067لم يرد %1$s.\u2069"</string>
+    <plurals name="explore_from_plays">
+        <item quantity="zero">"\u2067مبني على %1$,d تشغيل\u2069"</item>
+        <item quantity="one">"\u2067مبني على %1$,d تشغيل\u2069"</item>
+        <item quantity="two">"\u2067مبني على %1$,d تشغيلين\u2069"</item>
+        <item quantity="few">"\u2067مبني على %1$,d تشغيلات\u2069"</item>
+        <item quantity="many">"\u2067مبني على %1$,d تشغيلًا\u2069"</item>
+        <item quantity="other">"\u2067مبني على %1$,d تشغيل\u2069"</item>
+    </plurals>
+</resources>

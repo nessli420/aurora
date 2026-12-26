@@ -473,9 +473,10 @@ fun AuroraApp() {
     val windowLayout = LocalWindowLayout.current
     val rail = windowLayout.useNavigationRail && showChrome
     var sidePaneName by rememberSaveable { mutableStateOf<String?>(null) }
-    val exploreAvailable = remember(sessionReady, downloadAccountEpoch, downloadLibraryEpoch, offlineMode) { container.repository.supportsExplore }
+    val exploreAvailable = remember(sessionReady, downloadAccountEpoch, downloadLibraryEpoch, offlineMode) { container.repository.canExplore }
+    val relatedAvailable = remember(sessionReady, downloadAccountEpoch, downloadLibraryEpoch, offlineMode) { container.repository.supportsExplore }
     val aiDjActive = playerVM.aiDj.state.collectAsStateWithLifecycle().value.active
-    val playerPanes = (if (exploreAvailable) PlayerPane.entries else listOf(PlayerPane.LYRICS, PlayerPane.QUEUE)).let { if (aiDjActive) it - PlayerPane.QUEUE else it }
+    val playerPanes = (if (relatedAvailable) PlayerPane.entries else listOf(PlayerPane.LYRICS, PlayerPane.QUEUE)).let { if (aiDjActive) it - PlayerPane.QUEUE else it }
     val sidePane = sidePaneName?.let { runCatching { PlayerPane.valueOf(it) }.getOrNull() }?.takeIf { it in playerPanes }
     val shell = windowLayout.shell(panelRequested = rail && sidePane != null && playerState.hasTrack)
     val uiPrefs = com.aurora.music.ui.theme.LocalUiPrefs.current
@@ -622,6 +623,26 @@ fun AuroraApp() {
         }
     }
     fun openDetail(kind: String, id: String) = navController.navigate(Routes.detail(kind, id))
+    val exploreHost = remember(container, playerVM, navController) {
+        com.aurora.music.ui.explore.ExploreHost(
+            previews = playerVM.previews,
+            open = ::openDetail,
+            play = { songs, index -> playerVM.playAll(songs, index) },
+            playNext = { playerVM.playNext(it); confirm(appString(R.string.text_playing_next_b23445)) },
+            addToQueue = { playerVM.addToQueue(it); confirm(appString(R.string.text_added_to_queue_9d7749)) },
+            isLiked = { playerVM.state.collectAsStateWithLifecycle().value.likedIds.contains(it.id) },
+            toggleLike = { playerVM.toggleLike(it.id) },
+            savePlaylist = { name, songs ->
+                scope.launch {
+                    val saved = runCatching { container.repository.savePlaylistCopy(name, songs) }.getOrNull() != null
+                    confirm(appString(if (saved) R.string.foryou_saved else R.string.explore_save_failed))
+                }
+            },
+            openGenre = { navController.navigate(Routes.exploreCategory("", it)) },
+            openCategory = { navController.navigate(Routes.exploreCategory(it.params, it.title)) },
+            shelf = { section -> com.aurora.music.ui.components.FeedSection(section, ::openDetail, { songs, index -> playerVM.playAll(songs, index) }) },
+        )
+    }
 
     fun leavePlayer(open: () -> Unit) {
         val below = navController.currentBackStackEntry?.id
@@ -1862,13 +1883,8 @@ fun AuroraApp() {
                         )
                     }
                     composable(Routes.EXPLORE) {
-                        com.aurora.music.ui.screens.explore.ExploreScreen(
-                            contentPadding = inner,
-                            onBack = { navController.popBackStack() },
-                            onOpenDetail = { kind, id -> openDetail(kind, id) },
-                            onPlayAll = { songs, index -> playerVM.playAll(songs, index) },
-                            onOpenCategory = { navController.navigate(Routes.exploreCategory(it.params, it.title)) },
-                        )
+                        com.aurora.music.ui.screens.explore.ExploreScreen(container.explore, exploreHost, online = !offlineMode, contentPadding = inner,
+                            onBack = { navController.popBackStack() })
                     }
                     composable(
                         Routes.EXPLORE_CATEGORY,
@@ -1877,14 +1893,8 @@ fun AuroraApp() {
                             androidx.navigation.navArgument("title") { defaultValue = "" },
                         ),
                     ) { entry ->
-                        com.aurora.music.ui.screens.explore.ExploreCategoryScreen(
-                            contentPadding = inner,
-                            params = entry.arguments?.getString("params").orEmpty(),
-                            title = entry.arguments?.getString("title").orEmpty(),
-                            onBack = { navController.popBackStack() },
-                            onOpenDetail = { kind, id -> openDetail(kind, id) },
-                            onPlayAll = { songs, index -> playerVM.playAll(songs, index) },
-                        )
+                        com.aurora.music.ui.screens.explore.ExploreShelvesScreen(container.explore, exploreHost, name = entry.arguments?.getString("title").orEmpty(),
+                            params = entry.arguments?.getString("params").orEmpty(), contentPadding = inner, onBack = { navController.popBackStack() })
                     }
                     composable(Routes.PODCASTS) {
                         val libraryVM: LibraryViewModel = viewModel(viewModelStoreOwner = activityOwner)
@@ -2036,7 +2046,7 @@ fun AuroraApp() {
                     onToggleComments = playerVM::setCommentsEnabled,
                     onLoadComments = playerVM::loadMoreComments,
                     onPickCommentSource = playerVM::pickCommentSource,
-                    onOpenRelated = if (exploreAvailable && !windowLayout.useNavigationRail) ({ showRelated = true }) else null,
+                    onOpenRelated = if (relatedAvailable && !windowLayout.useNavigationRail) ({ showRelated = true }) else null,
                     gestures = gesturePrefs,
                     requestedPane = playerPaneRequest,
                     onPaneRequestHandled = { playerPaneRequest = null },

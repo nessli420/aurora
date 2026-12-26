@@ -169,18 +169,18 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     val downloadManager: DownloadManager = DownloadManager(
         downloadsDir, ::androidFileUri, appContext::openUri,
         httpProvider = { http },
-        streamUrlProvider = { id, bitrate, lossless -> backend?.streamUrl(id, bitrate, lossless) },
+        streamUrlProvider = { id, bitrate, lossless -> sourceOf(id)?.streamUrl(id, bitrate, lossless) },
         downloadBitrateProvider = { downloadBitrate },
         currentServerIdProvider = { currentServerId() },
         resolveSentinel = { sentinel, refused ->
             refused?.let(youtubeResolver::forget)
             connectionLosses.orThrow { resolveYtSentinel(sentinel) }?.let(youtubeResolver.failover::urls).orEmpty()
         },
-        playbackSourceProvider = { song -> backend?.playbackSourceIdentity(song) },
+        playbackSourceProvider = { song -> sourceOf(song.id)?.playbackSourceIdentity(song) },
         playbackCollectionProvider = { kind, id, name -> repository.playbackCollectionIdentity(kind, id)?.copy(name = name) },
         copyExtension = extensions::copyAudio,
         copyCached = audioCache::copyTo,
-        downloadUrlResolverProvider = { backend?.let { source -> { id, bitrate, lossless -> source.downloadUrl(id, bitrate, lossless) } } },
+        downloadUrlResolverProvider = { backend?.let { source -> { id, bitrate, lossless -> (everySource.outside(id) ?: source).downloadUrl(id, bitrate, lossless) } } },
         automaticDownloadsAllowed = { source -> backend === source && playlistDownloadsAllowed() },
         networkAllowed = { playlistNetworkAllowed },
         formerAccount = { former, current -> formerAccount(savedSessions.value, former, current) },
@@ -602,7 +602,14 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
         unsentPlaces = unsentPlaces,
         serversLeftOut = { sessions.serversLeftOut },
         keptWhole = { audioCache.holds(it) },
+        outside = { everySource.outside(it) },
     )
+
+    // everything explore reads, also what the library leaves out
+    private val everySource by lazy { EverySource({ backend }, { savedSessions.value }, { backends.build(localMergeSession) }, ::accountSource) }
+    private fun sourceOf(id: String) = everySource.outside(id) ?: backend
+
+    val explore by lazy { com.aurora.music.explore.Explore(repository, everySource, playHistory, java.io.File(appContext.filesDir, "explore.json"), ::detailedSkips) }
 
     private val scheduledPlaylistJob = java.util.concurrent.atomic.AtomicReference<Job?>(null)
     private fun playlistDownloadsAllowed() = (hasVisibleActivity() || scheduledPlaylistJob.get()?.isActive == true) &&
@@ -635,13 +642,13 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     }
 
     val historyImporter by lazy {
-        HistoryImporter(playHistory, repository, { listeningDetails }, { settingsStore.insightsPrefs.first().enabled }, { madeForYou.invalidate() })
+        HistoryImporter(playHistory, repository, { listeningDetails }, { settingsStore.insightsPrefs.first().enabled }, { madeForYou.invalidate(); explore.invalidate() })
     }
 
     /** Copying playlists, likes, history and more to and from another aurora. */
     val deviceCopies by lazy {
         val stores = com.aurora.music.data.copying.CopyStores(localLibrary, localStore, playHistory, { listeningDetails }, guestLikes, trackChoices, settingsStore,
-            { settingsStore.insightsPrefs.first().enabled }) { sessions.reloadLibrary(); madeForYou.invalidate() }
+            { settingsStore.insightsPrefs.first().enabled }) { sessions.reloadLibrary(); madeForYou.invalidate(); explore.invalidate() }
         com.aurora.music.data.copying.DeviceCopies({ stores }, java.io.File(appContext.cacheDir, "aurora-copy"), scope) { android.os.Build.MODEL }
     }
 
@@ -664,7 +671,9 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     }
 
     // an oauth spotify login gets a new refresh token each time it renews, so a second copy of it would sign the first one out
-    private val likeAccounts = LikeAccounts { s -> if (s.type == ServerType.SPOTIFY && s.salt != SpotifyWebBackend.WEB_PLAYER) null else backends.build(s) }
+    private fun accountSource(session: Session) =
+        if (session.type == ServerType.SPOTIFY && session.salt != SpotifyWebBackend.WEB_PLAYER) null else backends.build(session)
+    private val likeAccounts = LikeAccounts(::accountSource)
 
     // the system's network thread asks for this too
     @Synchronized
@@ -685,9 +694,10 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
         if (session != null) prefetchLocalIndex()
         if (session != null && settingsStore.sonicAutoAnalyze.first()) sonicEngine.scan(automatic = true)
         madeForYou.recheck()
+        explore.recheck()
     }
 
-    private fun forgetAiDjLibrary() { if (aiDjDelegate.isInitialized()) aiDj.forgetLibrary(); madeForYou.invalidate() }
+    private fun forgetAiDjLibrary() { if (aiDjDelegate.isInitialized()) aiDj.forgetLibrary(); madeForYou.invalidate(); explore.invalidate() }
 
     private fun recomputeBitrate() {
         _streamLimit.value = if (onWifi) {

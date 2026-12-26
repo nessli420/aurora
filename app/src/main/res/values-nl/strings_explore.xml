@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="explore_building">"Je bronnen worden doorgenomen…"</string>
+    <string name="explore_from_likes">"Gemaakt van wat er in je bibliotheek staat"</string>
+    <string name="explore_offline">"Je bent offline. Ontdekken komt terug zodra je verbinding hebt."</string>
+    <string name="explore_new_title">"Je kaart begint met de eerste nummers die je speelt"</string>
+    <string name="explore_new_hint">"Tot die tijd zie je wat je bronnen zelf aanraden."</string>
+    <string name="explore_silent">"Geen antwoord van %1$s. De rest van de pagina gaat zonder verder."</string>
+    <string name="explore_map">"Jouw kaart"</string>
+    <string name="explore_reach_near">"Dichtbij"</string>
+    <string name="explore_reach_further">"Een stap verder"</string>
+    <string name="explore_reach_far">"Ver weg"</string>
+    <string name="explore_reach_near_hint">"Artiesten die je speelt, en wie er vlak naast ze staat."</string>
+    <string name="explore_reach_further_hint">"Voorbij je eigen artiesten, naar iedereen naast ze."</string>
+    <string name="explore_reach_far_hint">"Nog verder, naar de artiesten naast die artiesten."</string>
+    <string name="explore_unheard">"Nummers die je nog niet hebt gespeeld"</string>
+    <string name="explore_next_to_one">"Naast %1$s"</string>
+    <string name="explore_next_to_two">"Naast %1$s en %2$s"</string>
+    <string name="explore_not_for_me">"Niets voor mij"</string>
+    <string name="explore_gone">"%1$s komt hier niet meer voorbij."</string>
+    <string name="explore_listens">"Voor het eerst"</string>
+    <string name="explore_listens_hint">"Deze heb je nog niet gespeeld. Elk nummer ligt naast iets dat je wel speelt."</string>
+    <string name="explore_you_play_them">"Van een artiest die je speelt"</string>
+    <string name="explore_trails">"Paden"</string>
+    <string name="explore_trails_hint">"Van een artiest die je speelt naar een onbekende, stap voor stap."</string>
+    <string name="explore_trail_name">"%1$s naar %2$s"</string>
+    <string name="explore_trail_save">"Opslaan als playlist"</string>
+    <string name="explore_save_failed">"De playlist kon niet worden opgeslagen. Probeer het opnieuw."</string>
+    <string name="explore_started">"Albums waaraan je begon"</string>
+    <string name="explore_started_heard">"%1$d van %2$d nummers gespeeld"</string>
+    <string name="explore_started_rest">"De rest afspelen"</string>
+    <string name="explore_releases">"Nieuw van artiesten die je speelt"</string>
+    <string name="explore_waiting">"Wacht in je bibliotheek"</string>
+    <string name="explore_waiting_hint">"Albums die je hebt maar nog niet hebt gespeeld."</string>
+    <string name="explore_genres">"Genres om je heen"</string>
+    <string name="explore_genre_yours">"Voor jou gekozen"</string>
+    <string name="explore_genre_empty">"Je bronnen hebben niets onder %1$s."</string>
+    <string name="explore_browse">"Bladeren per bron"</string>
+    <string name="explore_browse_hint">"Wat elke dienst zelf naar voren schuift."</string>
+    <string name="explore_browse_failed">"%1$s gaf geen antwoord."</string>
+    <plurals name="explore_from_plays">
+        <item quantity="one">"Gemaakt van %1$,d keer afspelen"</item>
+        <item quantity="other">"Gemaakt van %1$,d keer afspelen"</item>
+    </plurals>
+</resources>

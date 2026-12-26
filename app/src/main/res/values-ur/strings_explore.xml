@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="explore_building">"\u2067آپ کے ذرائع دیکھے جا رہے ہیں…\u2069"</string>
+    <string name="explore_from_likes">"\u2067آپ کی لائبریری کی موسیقی سے بنا\u2069"</string>
+    <string name="explore_offline">"\u2067آپ آف لائن ہیں۔ کنکشن آتے ہی دریافت واپس آ جائے گا۔\u2069"</string>
+    <string name="explore_new_title">"\u2067آپ کا نقشہ آپ کے پہلے چلائے گانوں سے شروع ہوتا ہے\u2069"</string>
+    <string name="explore_new_hint">"\u2067تب تک دیکھیں کہ آپ کے ذرائع کیا تجویز کرتے ہیں۔\u2069"</string>
+    <string name="explore_silent">"\u2067%1$s سے جواب نہیں ملا۔ باقی صفحہ اس کے بغیر چل رہا ہے۔\u2069"</string>
+    <string name="explore_map">"\u2067آپ کا نقشہ\u2069"</string>
+    <string name="explore_reach_near">"\u2067قریب\u2069"</string>
+    <string name="explore_reach_further">"\u2067ایک قدم آگے\u2069"</string>
+    <string name="explore_reach_far">"\u2067بہت دور\u2069"</string>
+    <string name="explore_reach_near_hint">"\u2067وہ فنکار جنہیں آپ سنتے ہیں اور جو ان کے بالکل ساتھ ہیں۔\u2069"</string>
+    <string name="explore_reach_further_hint">"\u2067آپ کے فنکاروں سے آگے، ان کے ساتھ والے سب تک۔\u2069"</string>
+    <string name="explore_reach_far_hint">"\u2067اور آگے، ان کے ساتھ والے فنکاروں تک۔\u2069"</string>
+    <string name="explore_unheard">"\u2067گانے جو آپ نے نہیں چلائے\u2069"</string>
+    <string name="explore_next_to_one">"\u2067%1$s کے ساتھ\u2069"</string>
+    <string name="explore_next_to_two">"\u2067%1$s اور %2$s کے ساتھ\u2069"</string>
+    <string name="explore_not_for_me">"\u2067میرے لیے نہیں\u2069"</string>
+    <string name="explore_gone">"\u2067%1$s اب یہاں نظر نہیں آئے گا۔\u2069"</string>
+    <string name="explore_listens">"\u2067پہلی بار سنیں\u2069"</string>
+    <string name="explore_listens_hint">"\u2067یہ آپ نے نہیں چلائے۔ ہر ایک اس کے ساتھ ہے جو آپ سنتے ہیں۔\u2069"</string>
+    <string name="explore_you_play_them">"\u2067آپ کے سنے ہوئے فنکار سے\u2069"</string>
+    <string name="explore_trails">"\u2067راستے\u2069"</string>
+    <string name="explore_trails_hint">"\u2067جس فنکار کو آپ سنتے ہیں اس سے انجان فنکار تک، قدم بہ قدم۔\u2069"</string>
+    <string name="explore_trail_name">"\u2067%1$s سے %2$s تک\u2069"</string>
+    <string name="explore_trail_save">"\u2067پلے لسٹ کے طور پر محفوظ کریں\u2069"</string>
+    <string name="explore_save_failed">"\u2067پلے لسٹ محفوظ نہیں ہو سکی۔ دوبارہ کوشش کریں۔\u2069"</string>
+    <string name="explore_started">"\u2067ادھورے سنے البمز\u2069"</string>
+    <string name="explore_started_heard">"\u2067%2$d میں سے %1$d گانے چلائے\u2069"</string>
+    <string name="explore_started_rest">"\u2067باقی چلائیں\u2069"</string>
+    <string name="explore_releases">"\u2067آپ کے فنکاروں کی نئی موسیقی\u2069"</string>
+    <string name="explore_waiting">"\u2067آپ کی لائبریری میں منتظر\u2069"</string>
+    <string name="explore_waiting_hint">"\u2067البمز جو آپ کے پاس ہیں مگر ابھی چلائے نہیں۔\u2069"</string>
+    <string name="explore_genres">"\u2067آپ کے آس پاس کی اصناف\u2069"</string>
+    <string name="explore_genre_yours">"\u2067آپ کے لیے منتخب\u2069"</string>
+    <string name="explore_genre_empty">"\u2067آپ کے ذرائع میں %1$s کے تحت کچھ نہیں۔\u2069"</string>
+    <string name="explore_browse">"\u2067ذریعے کے لحاظ سے دیکھیں\u2069"</string>
+    <string name="explore_browse_hint">"\u2067ہر سروس خود کیا تجویز کرتی ہے۔\u2069"</string>
+    <string name="explore_browse_failed">"\u2067%1$s نے جواب نہیں دیا۔\u2069"</string>
+    <plurals name="explore_from_plays">
+        <item quantity="one">"\u2067%1$,d بار چلانے سے بنا\u2069"</item>
+        <item quantity="other">"\u2067%1$,d بار چلانے سے بنا\u2069"</item>
+    </plurals>
+</resources>

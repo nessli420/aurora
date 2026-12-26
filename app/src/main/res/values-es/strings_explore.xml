@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="explore_building">"Recorriendo tus fuentes…"</string>
+    <string name="explore_from_likes">"Hecho con lo que hay en tu biblioteca"</string>
+    <string name="explore_offline">"Estás sin conexión. Explorar volverá cuando te conectes."</string>
+    <string name="explore_new_title">"Tu mapa empieza con las primeras canciones que escuches"</string>
+    <string name="explore_new_hint">"Hasta entonces, esto es lo que proponen tus fuentes."</string>
+    <string name="explore_silent">"%1$s no responde. El resto de la página sigue sin esa fuente."</string>
+    <string name="explore_map">"Tu mapa"</string>
+    <string name="explore_reach_near">"Cerca"</string>
+    <string name="explore_reach_further">"Un paso más"</string>
+    <string name="explore_reach_far">"Muy lejos"</string>
+    <string name="explore_reach_near_hint">"Los artistas que escuchas y quienes están justo a su lado."</string>
+    <string name="explore_reach_further_hint">"Más allá de tus artistas, hasta todos los que tienen al lado."</string>
+    <string name="explore_reach_far_hint">"Aún más lejos, hasta los artistas que hay junto a esos."</string>
+    <string name="explore_unheard">"Canciones que no has escuchado"</string>
+    <string name="explore_next_to_one">"Junto a %1$s"</string>
+    <string name="explore_next_to_two">"Junto a %1$s y %2$s"</string>
+    <string name="explore_not_for_me">"No es para mí"</string>
+    <string name="explore_gone">"%1$s no volverá a aparecer aquí."</string>
+    <string name="explore_listens">"Primeras escuchas"</string>
+    <string name="explore_listens_hint">"No has escuchado estas canciones. Cada una está junto a algo que sí escuchas."</string>
+    <string name="explore_you_play_them">"De un artista que escuchas"</string>
+    <string name="explore_trails">"Senderos"</string>
+    <string name="explore_trails_hint">"De un artista que escuchas a uno que no, paso a paso."</string>
+    <string name="explore_trail_name">"De %1$s a %2$s"</string>
+    <string name="explore_trail_save">"Guardar como lista"</string>
+    <string name="explore_save_failed">"No se pudo guardar la lista. Inténtalo de nuevo."</string>
+    <string name="explore_started">"Álbumes que empezaste"</string>
+    <string name="explore_started_heard">"%1$d de %2$d canciones escuchadas"</string>
+    <string name="explore_started_rest">"Escuchar el resto"</string>
+    <string name="explore_releases">"Lo nuevo de tus artistas"</string>
+    <string name="explore_waiting">"Esperando en tu biblioteca"</string>
+    <string name="explore_waiting_hint">"Álbumes que tienes y aún no has escuchado."</string>
+    <string name="explore_genres">"Géneros a tu alrededor"</string>
+    <string name="explore_genre_yours">"Elegido para ti"</string>
+    <string name="explore_genre_empty">"Tus fuentes no tienen nada en %1$s."</string>
+    <string name="explore_browse">"Explorar por fuente"</string>
+    <string name="explore_browse_hint">"Lo que propone cada servicio por su cuenta."</string>
+    <string name="explore_browse_failed">"%1$s no respondió."</string>
+    <plurals name="explore_from_plays">
+        <item quantity="one">"Hecho con %1$,d reproducción"</item>
+        <item quantity="other">"Hecho con %1$,d reproducciones"</item>
+    </plurals>
+</resources>
