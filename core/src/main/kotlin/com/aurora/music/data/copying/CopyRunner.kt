@@ -62,7 +62,7 @@ class CopyRunner(
     fun send(peer: PairedRenderer, parts: Set<CopyPart>) = start(peer, CopyDirection.SEND, parts)
     fun fetch(peer: PairedRenderer, parts: Set<CopyPart>) = start(peer, CopyDirection.FETCH, parts)
 
-    /** Goes on after the look at what a fetched copy would add. */
+    /** Goes on after the look at what a fetched copy would change. */
     fun confirm() { agreed?.complete(true) }
 
     /** Stops it, also on the other device. What is being added already is finished. */
@@ -217,8 +217,8 @@ class CopyRunner(
         val copy = CopyReader.read(file, parts, limits)
         file.delete()
         val preview = stores().preview(copy)
-        // nothing to add is nothing to ask about
-        if (preview.addsNothing) return step { it.copy(step = CopyStep.DONE, result = preview) }
+        // nothing to change is nothing to ask about
+        if (preview.changesNothing) return step { it.copy(step = CopyStep.DONE, result = preview) }
         val answer = CompletableDeferred<Boolean>()
         agreed = answer
         step { it.copy(step = CopyStep.REVIEW, preview = preview) }

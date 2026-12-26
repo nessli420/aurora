@@ -48,6 +48,10 @@ class CopyFormatTest {
             arrayOf(head, """play {"songId":["x"],"timestamp":5}""", """end {"rows":2}"""),
             arrayOf(head, """playlist {"id":"../../x","title":"T"}""", """end {"rows":2}"""),
             arrayOf(head, """tracks {"ids":["1"]}""", """end {"rows":2}"""),
+            arrayOf(head, """playlist {"id":"local-pl-1"}""", """tracks {"edited":{"1":-5}}""", """end {"rows":3}"""),
+            arrayOf(head, """playlist {"id":"local-pl-1"}""", """tracks {"edited":{"1":9223372036854775807}}""", """end {"rows":3}"""),
+            arrayOf(head, """playlist {"id":"local-pl-1"}""", """tracks {"edited":{"1":null}}""", """end {"rows":3}"""),
+            arrayOf(head, """smart {"id":"s","changedAt":9223372036854775807}""", """end {"rows":2}"""),
             arrayOf(head, """likes {"ids":["1"]}""", """end {"rows":2}"""),
             arrayOf(head.replace("history", "passwords"), """end {"rows":1}"""),
             arrayOf("""head {"aurora":"backup","format":1}""", """end {"rows":1}"""),
@@ -128,9 +132,11 @@ class CopyFormatTest {
 
     @Test fun aLongPlaylistKeepsItsOrder() {
         val ids = (1..3_210).map { "s1\u0001$it" }
-        CopyWriter(file, "P", setOf(CopyPart.PLAYLISTS), 0).run { playlist(LocalPlaylist("local-pl-1", "P", "", ids, ids.map { SavedTrack(it, "T$it") })); finish() }
+        val edited = ids.associateWith { it.length + 1L } + ("s1\u0001gone" to 9L)
+        CopyWriter(file, "P", setOf(CopyPart.PLAYLISTS), 0).run { playlist(LocalPlaylist("local-pl-1", "P", "", ids, ids.map { SavedTrack(it, "T$it") }, edited = edited)); finish() }
         val p = CopyReader.read(file).playlists.single()
         assertEquals(ids, p.trackIds)
         assertEquals(ids, p.foreign!!.map { it.id })
+        assertEquals(edited, p.edited)
     }
 }

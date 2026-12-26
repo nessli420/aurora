@@ -79,14 +79,17 @@ class CopyPackage(
 
 data class UnmatchedSong(val title: String = "", val artist: String = "")
 
-/** What a copy adds, or has added, to the device it goes to. */
+/** What a copy changes, or has changed, on the device it goes to. */
 data class CopyResult(
     val added: Map<CopyPart, Int> = emptyMap(),
     // was there already, so nothing happened to it
     val same: Map<CopyPart, Int> = emptyMap(),
-    // playlists that were there and got songs they didn't have, and how many
+    // playlists that were there and changed, with how many songs they got and lost
     val grownPlaylists: Int = 0,
     val grownSongs: Int = 0,
+    val cutSongs: Int = 0,
+    // smart playlists that were there and got newer rules
+    val renewedSmart: Int = 0,
     // the history was full
     val playsLeftOut: Int = 0,
     // plays of songs that are not on this device; they count but can't be played
@@ -98,7 +101,7 @@ data class CopyResult(
     val unmatched: List<UnmatchedSong> = emptyList(),
     val unmatchedCount: Int = 0,
 ) {
-    val addsNothing: Boolean get() = added.values.all { it == 0 } && grownSongs == 0
+    val changesNothing: Boolean get() = added.values.all { it == 0 } && grownSongs + cutSongs + renewedSmart == 0
 
     companion object {
         // as many as the list on the page and an answer over the network can take

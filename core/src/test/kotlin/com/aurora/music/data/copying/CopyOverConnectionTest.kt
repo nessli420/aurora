@@ -81,8 +81,15 @@ class CopyOverConnectionTest {
         phone.runner.dismiss()
         phone.runner.send(peer, parts)
         desk.desk.answer(desk.asked().id, true)
-        assertTrue(phone.at(CopyStep.DONE).result!!.addsNothing)
+        assertTrue(phone.at(CopyStep.DONE).result!!.changesNothing)
         assertEquals(3_000, desk.device.history.snapshot().size)
+        // what the other device says about songs that left arrives as well
+        phone.device.local.removeTracks(phone.device.local.playlists().single().id, listOf("1"))
+        phone.runner.dismiss()
+        phone.runner.send(peer, parts)
+        desk.desk.answer(desk.asked().id, true)
+        assertEquals(1, phone.at(CopyStep.DONE).result!!.cutSongs)
+        assertEquals(1, desk.device.local.playlists().single().trackIds!!.size)
         phone.runner.join()
         assertEquals(emptyList<String>(), desk.leftovers + phone.leftovers)
     }

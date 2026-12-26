@@ -113,6 +113,8 @@ internal object CopyJson {
         add("same", counts(result.same))
         addProperty("grownPlaylists", result.grownPlaylists)
         addProperty("grownSongs", result.grownSongs)
+        addProperty("cutSongs", result.cutSongs)
+        addProperty("renewedSmart", result.renewedSmart)
         addProperty("playsLeftOut", result.playsLeftOut)
         addProperty("playsWithoutFile", result.playsWithoutFile)
         addProperty("detailsHidden", result.detailsHidden)
@@ -127,7 +129,7 @@ internal object CopyJson {
         val unmatched = value.getAsJsonArray("unmatched")?.take(CopyResult.MAX_UNMATCHED).orEmpty().map { song ->
             song.asJsonObject.let { UnmatchedSong(it.get("title")?.asString.orEmpty().take(200), it.get("artist")?.asString.orEmpty().take(200)) }
         }
-        return CopyResult(parts("added"), parts("same"), number("grownPlaylists"), number("grownSongs"), number("playsLeftOut"), number("playsWithoutFile"),
+        return CopyResult(parts("added"), parts("same"), number("grownPlaylists"), number("grownSongs"), number("cutSongs"), number("renewedSmart"), number("playsLeftOut"), number("playsWithoutFile"),
             value.get("detailsHidden")?.asBoolean == true, number("presetsLeftOut"), unmatched, number("unmatchedCount"))
     }
 }

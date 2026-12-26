@@ -17,6 +17,8 @@ data class LocalPlaylist(
     val foreign: List<SavedTrack>? = null,
     // what made it, for the ones the listener didn't build by hand
     val origin: String? = null,
+    // see SongEdits
+    val edited: Map<String, Long>? = null,
 )
 
 const val LOCAL_PLAYLIST_PREFIX = "local-pl-"
@@ -60,6 +62,9 @@ class LocalStore(filesDir: File, persist: (File, ByteArray) -> Unit = ::persistB
     private fun LocalState.deviceIds(): Set<String> = (likedIds.orEmpty().asSequence() + playlists.orEmpty().asSequence().flatMap { it.trackIds.orEmpty() })
         .filterTo(LinkedHashSet()) { MERGE_NAMESPACE_SEP !in it }
 
+    // a song that was taken out is still known by its file, or another device couldn't tell which one it was
+    private fun LocalState.knownIds(): Set<String> = playlists.orEmpty().flatMapTo(LinkedHashSet(deviceIds())) { p -> p.edited.orEmpty().keys.filter { MERGE_NAMESPACE_SEP !in it } }
+
     val holdsDeviceSongs: Boolean get() = state.deviceIds().isNotEmpty()
 
     fun follows(library: LocalCatalog): Boolean = library.songs.let { it.isEmpty() || it === followed && !unfollowed }
@@ -88,7 +93,7 @@ class LocalStore(filesDir: File, persist: (File, ByteArray) -> Unit = ::persistB
     }
 
     private fun LocalState.following(songs: List<Song>, known: Boolean): LocalState {
-        val used = deviceIds()
+        val used = knownIds()
         val saved = files.orEmpty().filterKeys { it in used }
         val moved = if (known) emptyMap() else LocalFiles.moved(saved, songs)
         fun now(id: String) = moved[id] ?: id
@@ -98,7 +103,7 @@ class LocalStore(filesDir: File, persist: (File, ByteArray) -> Unit = ::persistB
         for (id in used) (here[now(id)]?.let { LocalFiles.of(it, saved[id]) } ?: saved[id])?.let { current[now(id)] = it }
         val next = copy(files = current.ifEmpty { null })
         return if (moved.isEmpty()) next else next.copy(likedIds = likedIds?.map(::now)?.distinct(),
-            playlists = playlists?.map { it.copy(trackIds = it.trackIds?.map(::now)?.distinct()) })
+            playlists = playlists?.map { it.copy(trackIds = it.trackIds?.map(::now)?.distinct(), edited = SongEdits.renamed(it.edited, ::now)) })
     }
 
     fun playlists(): List<LocalPlaylist> = state.playlists.orEmpty()
@@ -131,7 +136,7 @@ class LocalStore(filesDir: File, persist: (File, ByteArray) -> Unit = ::persistB
     fun addTracks(id: String, trackIds: List<String>, foreign: List<SavedTrack> = emptyList()) = synchronized(lock) {
         val added = foreign.map { it.id }.toSet()
         state = state.copy(playlists = state.playlists.orEmpty().map {
-            if (it.id == id) it.copy(trackIds = (it.trackIds.orEmpty() + trackIds).distinct(),
+            if (it.id == id) it.withSongs((it.trackIds.orEmpty() + trackIds).distinct()).copy(
                 foreign = it.foreign.orEmpty().filterNot { t -> t.id in added } + foreign) else it
         })
         persist()
@@ -140,11 +145,13 @@ class LocalStore(filesDir: File, persist: (File, ByteArray) -> Unit = ::persistB
     fun removeTracks(id: String, trackIds: List<String>) = synchronized(lock) {
         val drop = trackIds.toSet()
         state = state.copy(playlists = state.playlists.orEmpty().map {
-            if (it.id == id) it.copy(trackIds = it.trackIds.orEmpty().filterNot { t -> t in drop },
+            if (it.id == id) it.withSongs(it.trackIds.orEmpty().filterNot { t -> t in drop }).copy(
                 foreign = it.foreign?.filterNot { t -> t.id in drop }) else it
         })
         persist()
     }
+
+    private fun LocalPlaylist.withSongs(ids: List<String>) = copy(trackIds = ids, edited = SongEdits.noted(edited, trackIds.orEmpty(), ids))
 
     /**
      * A new Plex token makes another account, and songs the old one lent to a playlist would drop out along with it. They
@@ -166,7 +173,8 @@ class LocalStore(filesDir: File, persist: (File, ByteArray) -> Unit = ::persistB
                         playbackSource = PlaybackSourceIdentity.fromSession(heir, own(track.albumId)))
                 }
                 if (moved.isEmpty()) playlist else playlist.copy(trackIds = playlist.trackIds.orEmpty().map { moved[it]?.id ?: it }.distinct(),
-                    foreign = playlist.foreign.orEmpty().map { moved[it.id] ?: it }.distinctBy { it.id })
+                    foreign = playlist.foreign.orEmpty().map { moved[it.id] ?: it }.distinctBy { it.id },
+                    edited = SongEdits.renamed(playlist.edited) { moved[it]?.id ?: it })
             }
             if (playlists == state.playlists.orEmpty()) return
             state = state.copy(playlists = playlists)
@@ -196,7 +204,7 @@ class LocalStore(filesDir: File, persist: (File, ByteArray) -> Unit = ::persistB
 
     internal class Addition(val playlists: List<LocalPlaylist>, val likedIds: List<String>, val files: Map<String, LocalFile>)
 
-    /** Adds to the likes and playlists in one step, or fails and leaves them alone. Null when there was nothing to add. */
+    /** Changes the likes and playlists in one step, or fails and leaves them alone. Null when there was nothing to change. */
     internal suspend fun merge(change: (List<LocalPlaylist>, List<String>) -> Addition?): BackupRollback? = withContext(Dispatchers.IO) {
         synchronized(lock) {
             val more = change(state.playlists.orEmpty(), state.likedIds.orEmpty()) ?: return@withContext null

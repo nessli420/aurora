@@ -16,6 +16,7 @@ import com.aurora.music.data.PlayHistoryStore
 import com.aurora.music.data.ProcessingPresetCodec
 import com.aurora.music.data.ServerType
 import com.aurora.music.data.SettingsStore
+import com.aurora.music.data.SongEdits
 import com.aurora.music.data.TrackChoices
 import com.aurora.music.data.artistKey
 import com.aurora.music.data.stripMergeNamespace
@@ -30,7 +31,10 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 
-/** Reads what this device has into a copy and adds another device's copy to it. Nothing here removes or replaces anything. */
+/**
+ * Reads what this device has into a copy and adds another device's copy to it. Playlists that are on both follow what was
+ * changed last, so songs can leave those; nothing else here removes or replaces anything.
+ */
 class CopyStores(
     private val library: LocalCatalog,
     private val local: LocalStore,
@@ -98,6 +102,7 @@ class CopyStores(
                 for (p in local.playlists()) {
                     val lent = p.foreign.orEmpty().mapTo(HashSet()) { it.id }
                     p.trackIds.orEmpty().forEach { if (MERGE_NAMESPACE_SEP !in it && it !in lent) song(it) }
+                    p.edited.orEmpty().keys.forEach { if (MERGE_NAMESPACE_SEP !in it && it !in lent) song(it) }
                     writer.playlist(p)
                 }
                 types.forEach { type -> guests.playlists(type).forEach { writer.guestPlaylist(type, it) } }
@@ -164,7 +169,7 @@ class CopyStores(
         repository.plays(end, Long.MAX_VALUE).forEach { if (!it.imported && it.startedAt >= from) use(it) }
     }
 
-    /** What [copy] would add, without adding it. */
+    /** What [copy] would change, without changing it. */
     suspend fun preview(copy: CopyPackage): CopyResult = mutex.withLock { Run(copy, dry = true).all() }
 
     /** Adds [copy], or fails and leaves everything as it was. Once begun it isn't stopped halfway. */
@@ -187,6 +192,8 @@ class CopyStores(
         private val same = LinkedHashMap<CopyPart, Int>()
         private var grownPlaylists = 0
         private var grownSongs = 0
+        private var cutSongs = 0
+        private var renewedSmart = 0
         private val unmatched = LinkedHashMap<String, UnmatchedSong>()
         private lateinit var matcher: CopyMatcher
 
@@ -208,25 +215,25 @@ class CopyStores(
             val statistics = detailed(plays)
             // the last step and a single edit, so there is nothing to take back in it
             val presetsLeftOut = lists()
-            CopyResult(added.filterKeys { it in copy.parts }, same.filterKeys { it in copy.parts }, grownPlaylists, grownSongs, plays?.leftOut ?: 0,
+            CopyResult(added.filterKeys { it in copy.parts }, same.filterKeys { it in copy.parts }, grownPlaylists, grownSongs, cutSongs, renewedSmart, plays?.leftOut ?: 0,
                 plays?.add.orEmpty().count { it.songId.startsWith(com.aurora.music.data.IMPORTED_SONG_PREFIX) && it.origin == null }, statistics,
                 presetsLeftOut + copy.presetsLeftOut, unmatched.values.take(CopyResult.MAX_UNMATCHED), unmatched.size)
         }
 
         /**
          * The id a song of the other device has here, or the one it waits under until its file comes. Null when that device
-         * lost the file itself and nobody knows what it was.
+         * lost the file itself and nobody knows what it was. A song that was taken [out] of a playlist isn't missed here.
          */
-        private fun here(id: String, files: MutableMap<String, LocalFile>?): String? {
+        private fun here(id: String, files: MutableMap<String, LocalFile>?, out: Boolean = false): String? {
             val song = copy.songs[id]?.takeIf { it.title.isNotBlank() } ?: run {
-                if (files != null) unmatched.putIfAbsent(id, UnmatchedSong())
+                if (files != null && !out) unmatched.putIfAbsent(id, UnmatchedSong())
                 return null
             }
             val found = matcher.find(song)
             if (found != null && library.song(found.id) != null) return found.id
             val missing = found?.id ?: CopyMatcher.missingId(song)
             if (files != null) {
-                unmatched.putIfAbsent(missing, UnmatchedSong(song.title, song.artist))
+                if (!out) unmatched.putIfAbsent(missing, UnmatchedSong(song.title, song.artist))
                 if (found == null) files.putIfAbsent(missing, LocalFile(song.path, song.title, song.artist, song.durationSec))
             }
             return missing
@@ -236,7 +243,9 @@ class CopyStores(
             val files = HashMap<String, LocalFile>()
             val playlists = if (CopyPart.PLAYLISTS !in copy.parts) emptyList() else copy.playlists.map { p ->
                 val lent = p.foreign.orEmpty().mapTo(HashSet()) { it.id }
-                p.copy(trackIds = p.trackIds.orEmpty().mapNotNull { if (MERGE_NAMESPACE_SEP in it || it in lent) it else here(it, files) }.distinct())
+                val songs = p.trackIds.orEmpty().toSet()
+                fun own(id: String) = if (MERGE_NAMESPACE_SEP in id || id in lent) id else here(id, files, out = id !in songs)
+                p.copy(trackIds = songs.mapNotNull(::own).distinct(), edited = SongEdits.renamed(p.edited, ::own))
             }
             val likes = if (CopyPart.LIKES !in copy.parts) emptyList() else copy.likedIds.mapNotNull { here(it, files) }.distinct()
             fun merged(now: List<LocalPlaylist>, liked: List<String>) = localPlaylistMerge.merge(now, playlists) to union(liked, likes, infront = true) { it }
@@ -244,13 +253,14 @@ class CopyStores(
             if (dry) counted = merged(local.playlists(), local.likedIds().toList())
             else local.merge { now, liked ->
                 val (lists, hearts) = merged(now, liked).also { counted = it }
-                if (lists.added + lists.grown + hearts.added == 0) null else LocalStore.Addition(lists.list, hearts.list, files)
+                if (!lists.changed && hearts.added == 0) null else LocalStore.Addition(lists.list, hearts.list, files)
             }?.let { token -> undo.addFirst { local.rollbackBackup(token) } }
             val (lists, hearts) = counted!!
             count(CopyPart.PLAYLISTS, lists)
             count(CopyPart.LIKES, hearts)
             grownPlaylists += lists.grown
             grownSongs += lists.grownSongs
+            cutSongs += lists.cutSongs
         }
 
         private fun guests() {
@@ -262,6 +272,7 @@ class CopyStores(
             count(CopyPart.PLAYLISTS, more.playlists)
             grownPlaylists += more.playlists.grown
             grownSongs += more.playlists.grownSongs
+            cutSongs += more.playlists.cutSongs
         }
 
         private fun hiddenIn(): Map<String, List<String>> = copy.hiddenIn.mapValues { (collection, ids) ->
@@ -350,7 +361,7 @@ class CopyStores(
                 }
                 if (now.presets == null) leftOut = of(CopyPart.PRESETS, copy.presets).size
                 return now.copy(
-                    smart = union(now.smart, of(CopyPart.PLAYLISTS, copy.smartPlaylists)) { it.id }.noted(CopyPart.PLAYLISTS),
+                    smart = mergeSmart(now.smart, of(CopyPart.PLAYLISTS, copy.smartPlaylists)).also { if (counts) renewedSmart = it.grown }.noted(CopyPart.PLAYLISTS),
                     hidden = union(now.hidden, hidden) { listOf(TrackMatch.key(it.artist.orEmpty(), it.title.orEmpty()), it.durationSec) }.noted(CopyPart.HIDDEN),
                     blocked = union(now.blocked, of(CopyPart.HIDDEN, copy.blockedArtists)) { artistKey(it) }.noted(CopyPart.HIDDEN),
                     follows = union(now.follows, of(CopyPart.LIKES, copy.follows)) { it.account to it.id }.noted(CopyPart.LIKES),

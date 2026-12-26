@@ -18,7 +18,11 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
 
-data class DevicePlaylist(val id: String = "", val name: String? = "", val description: String? = "", val songs: List<Song>? = emptyList())
+data class DevicePlaylist(val id: String = "", val name: String? = "", val description: String? = "", val songs: List<Song>? = emptyList(),
+    // see SongEdits
+    val edited: Map<String, Long>? = null) {
+    val songIds: List<String> get() = songs.orEmpty().map { it.id }
+}
 
 // album, artist and playlist likes as kind:id, newest first
 private data class DeviceShelf(val liked: List<String>? = emptyList(), val playlists: List<DevicePlaylist>? = emptyList())
@@ -97,9 +101,11 @@ class GuestLikes(filesDir: File? = null, private val persist: (File, ByteArray) 
     // null deletes the playlist; false when there was none by that id
     fun changePlaylist(type: ServerType, id: String, change: (DevicePlaylist) -> DevicePlaylist?): Boolean {
         if (playlist(type, id) == null) return false
-        shelf(type) { s -> s.copy(playlists = s.playlists.orEmpty().mapNotNull { if (it.id == id) change(it) else it }) }
+        shelf(type) { s -> s.copy(playlists = s.playlists.orEmpty().mapNotNull { if (it.id == id) change(it)?.notedFrom(it) else it }) }
         return true
     }
+
+    private fun DevicePlaylist.notedFrom(before: DevicePlaylist) = copy(edited = SongEdits.noted(before.edited, before.songIds, songIds))
 
     fun addToPlaylist(type: ServerType, id: String, songs: List<Song>) =
         changePlaylist(type, id) { p -> p.copy(songs = (p.songs.orEmpty() + songs.map(::kept)).distinctBy { it.id }) }
@@ -176,7 +182,7 @@ class GuestLikes(filesDir: File? = null, private val persist: (File, ByteArray) 
 
     internal class Addition(val likes: Merged<*>, val playlists: Merged<*>, val undo: () -> Boolean)
 
-    /** Adds what another device kept for the same services. [dry] only counts. Fails without having changed anything. */
+    /** Adds what another device kept for the same services, and brings the playlists both have up to date. [dry] only counts. Fails without having changed anything. */
     internal fun merge(songs: Map<ServerType, List<Song>>, liked: Map<ServerType, List<String>>, playlists: Map<ServerType, List<DevicePlaylist>>, dry: Boolean): Addition = synchronized(lock) {
         val oldSongs = map
         val oldLibrary = shelves
@@ -191,16 +197,17 @@ class GuestLikes(filesDir: File? = null, private val persist: (File, ByteArray) 
             val shelf = merging.merge(playlists(type), playlists[type].orEmpty())
             likes += hearts
             lists += shelf
-            if (hearts.added + shelf.added + shelf.grown > 0) nextLibrary[type.name] = DeviceShelf(hearts.list, shelf.list)
+            if (hearts.added > 0 || shelf.changed) nextLibrary[type.name] = DeviceShelf(hearts.list, shelf.list)
         }
-        fun sum(all: List<Merged<*>>) = Merged<Any>(emptyList(), all.sumOf { it.added }, all.sumOf { it.same }, all.sumOf { it.grown }, all.sumOf { it.grownSongs })
+        fun sum(all: List<Merged<*>>) = Merged<Any>(emptyList(), all.sumOf { it.added }, all.sumOf { it.same }, all.sumOf { it.grown }, all.sumOf { it.grownSongs }, all.sumOf { it.cutSongs })
         if (dry || nextSongs == oldSongs && nextLibrary == oldLibrary) return Addition(sum(likes), sum(lists)) { true }
         replace(nextSongs, nextLibrary)
         Addition(sum(likes), sum(lists)) { synchronized(lock) { (map === nextSongs && shelves === nextLibrary).also { if (it) replace(oldSongs, oldLibrary) } } }
     }
 
-    private val merging = PlaylistMerge<DevicePlaylist>({ it.id }, { it.name.orEmpty() }, { p -> p.songs.orEmpty().map { it.id } }) { mine, theirs ->
-        mine.copy(songs = (mine.songs.orEmpty() + theirs.songs.orEmpty()).distinctBy { it.id })
+    private val merging = PlaylistMerge<DevicePlaylist>({ it.id }, { it.name.orEmpty() }, { it.songIds }, { it.edited }) { mine, theirs, ids, edited ->
+        val songs = (theirs.songs.orEmpty() + mine.songs.orEmpty()).associateBy { it.id }
+        mine.copy(songs = ids.mapNotNull(songs::get), edited = edited)
     }
 
     // both files or neither
