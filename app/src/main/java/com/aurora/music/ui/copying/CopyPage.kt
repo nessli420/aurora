@@ -192,7 +192,7 @@ internal fun CopyBar(progress: Float?) {
 @Composable
 internal fun CopyOutcome(result: CopyResult, done: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (result.addsNothing) Text(appString(R.string.copy_nothing_new), style = MaterialTheme.typography.titleSmall)
+        if (result.changesNothing) Text(appString(R.string.copy_nothing_new), style = MaterialTheme.typography.titleSmall)
         result.added.forEach { (part, added) ->
             val same = result.same[part] ?: 0
             if (added + same > 0) Column {

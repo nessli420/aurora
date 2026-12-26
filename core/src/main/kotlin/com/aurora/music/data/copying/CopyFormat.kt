@@ -16,6 +16,7 @@ import com.aurora.music.data.SavedTrack
 import com.aurora.music.data.ServerType
 import com.aurora.music.data.SmartPlaylist
 import com.aurora.music.data.SmartRule
+import com.aurora.music.data.SongEdits
 import com.aurora.music.data.toSavedTrack
 import com.aurora.music.model.Song
 import com.google.gson.Gson
@@ -54,8 +55,9 @@ class CopyFile(val file: File, val size: Long, val sha256: String)
 
 private class Head(val aurora: String? = null, val format: Int? = null, val from: String? = null, val parts: List<String>? = null, val presetsLeftOut: Int? = null)
 private class End(val rows: Int? = null)
-private class Ids(val of: String? = null, val ids: List<String>? = null)
-private class Tracks(val tracks: List<SavedTrack>? = null)
+// a version that doesn't know [edited] passes over it and only adds
+private class Ids(val of: String? = null, val ids: List<String>? = null, val edited: Map<String, Long?>? = null)
+private class Tracks(val tracks: List<SavedTrack>? = null, val edited: Map<String, Long?>? = null)
 private class Guest(val type: String? = null, val song: SavedTrack? = null, val liked: String? = null)
 private class GuestList(val type: String? = null, val playlist: DevicePlaylist? = null)
 private class Artist(val name: String? = null)
@@ -90,6 +92,7 @@ internal class CopyWriter(file: File, from: String, parts: Set<CopyPart>, preset
         row("playlist", LocalPlaylist(p.id, p.title, p.subtitle, null, null, p.origin))
         p.trackIds.orEmpty().chunked(CHUNK).forEach { row("tracks", Ids(ids = it)) }
         p.foreign.orEmpty().map(CopyClean::track).chunked(TRACKS).forEach { row("lent", Tracks(it)) }
+        chunks(p.edited) { row("tracks", Ids(edited = it)) }
     }
 
     fun smartPlaylist(p: SmartPlaylist) = row("smart", p)
@@ -101,7 +104,11 @@ internal class CopyWriter(file: File, from: String, parts: Set<CopyPart>, preset
     fun guestPlaylist(type: ServerType, p: DevicePlaylist) {
         row("guestlist", GuestList(type.name, DevicePlaylist(p.id, p.name, p.description, null)))
         p.songs.orEmpty().map { CopyClean.track(it.toSavedTrack()) }.chunked(TRACKS).forEach { row("guesttracks", Tracks(it)) }
+        chunks(p.edited) { row("guesttracks", Tracks(edited = it)) }
     }
+
+    private fun chunks(edited: Map<String, Long>?, write: (Map<String, Long>) -> Unit) =
+        edited.orEmpty().entries.chunked(CHUNK).forEach { part -> write(part.associate { it.key to it.value }) }
 
     fun follow(artist: FollowedArtist) = row("follow", artist.copy(imageUrl = CopyClean.cover(artist.imageUrl)))
     fun play(event: PlayEvent, own: Boolean) = row(if (own) "ownplay" else "play", CopyClean.play(event, own))
@@ -196,6 +203,9 @@ internal object CopyReader {
         private fun <T> ArrayList<T>.put(value: T, limit: Int = limits.collections) { if (size >= limit) throw CopyException(CopyException.TOO_LARGE); add(value) }
         private fun id(value: String?): String = value?.takeIf { it.isNotBlank() } ?: bad()
         private fun ids(value: Ids): List<String> = value.ids.orEmpty().map(::id).also { list(it.size) }
+        private fun edited(value: Map<String, Long?>?): Map<String, Long> = value.orEmpty().entries.associate { (id, at) -> id(id) to time(at) }.also { list(it.size) }
+        // far enough from the end that a later change still has a later time
+        private fun time(value: Long?): Long = value?.takeIf { it in 1..MAX_TIME } ?: bad()
         private fun type(name: String?): ServerType = ServerType.entries.firstOrNull { it.name == name && it.supportsGuest } ?: bad()
         private fun track(track: SavedTrack?): SavedTrack = CopyClean.track(track ?: bad()).also { id(it.id) }
 
@@ -238,12 +248,16 @@ internal object CopyReader {
                     if (!LOCAL_ID.matches((p.id as String?).orEmpty())) bad()
                     playlists.put(LocalPlaylist(p.id, p.title.orEmpty(), p.subtitle.orEmpty(), emptyList(), null, p.origin))
                 }
-                "tracks" -> ids(json(text)).let { more -> changeLast(playlists) { it.copy(trackIds = it.trackIds.orEmpty() + more) } }
+                "tracks" -> json<Ids>(text).let { row ->
+                    val more = ids(row)
+                    val edited = edited(row.edited)
+                    changeLast(playlists) { it.copy(trackIds = it.trackIds.orEmpty() + more, edited = SongEdits.later(it.edited, edited).ifEmpty { null }) }
+                }
                 "lent" -> json<Tracks>(text).tracks.orEmpty().map(::track).let { more ->
                     list(more.size)
                     changeLast(playlists) { it.copy(foreign = it.foreign.orEmpty() + more) }
                 }
-                "smart" -> { part(CopyPart.PLAYLISTS); smart.put(json<SmartPlaylist>(text).let { p -> id(p.id); p.copy(rules = p.rules.orEmpty().mapNotNull { it as SmartRule? }) }) }
+                "smart" -> { part(CopyPart.PLAYLISTS); smart.put(json<SmartPlaylist>(text).let { p -> id(p.id); p.copy(rules = p.rules.orEmpty().mapNotNull { it as SmartRule? }, changedAt = p.changedAt?.let(::time)) }) }
                 "likes" -> { part(CopyPart.LIKES); likes += ids(json(text)) }
                 "likedlists" -> { part(CopyPart.LIKES); likedPlaylists += ids(json(text)) }
                 "guestsong" -> {
@@ -262,9 +276,11 @@ internal object CopyReader {
                     guestType = type(row.type)
                     guestPlaylists.getOrPut(guestType!!) { ArrayList() }.put(DevicePlaylist(p.id, p.name.orEmpty(), p.description.orEmpty(), emptyList()))
                 }
-                "guesttracks" -> json<Tracks>(text).tracks.orEmpty().map { track(it).toSong().copy(playbackSource = null) }.let { more ->
+                "guesttracks" -> json<Tracks>(text).let { row ->
+                    val more = row.tracks.orEmpty().map { track(it).toSong().copy(playbackSource = null) }
                     list(more.size)
-                    changeLast(guestPlaylists[guestType] ?: bad()) { it.copy(songs = it.songs.orEmpty() + more) }
+                    val edited = edited(row.edited)
+                    changeLast(guestPlaylists[guestType] ?: bad()) { it.copy(songs = it.songs.orEmpty() + more, edited = SongEdits.later(it.edited, edited).ifEmpty { null }) }
                 }
                 "follow" -> { part(CopyPart.LIKES); json<FollowedArtist>(text).let { id(it.account); id(it.id); follows.put(it.copy(imageUrl = CopyClean.cover(it.imageUrl)), limits.listed) } }
                 "play", "ownplay" -> {
@@ -343,6 +359,7 @@ internal object CopyReader {
     }
 
     private const val POOLED = 200_000
+    private const val MAX_TIME = 1L shl 52
     private val LOCAL_ID = Regex(Regex.escape(LOCAL_PLAYLIST_PREFIX) + "[0-9A-Za-z-]{1,64}")
     private val DEVICE_ID = Regex(Regex.escape(GuestLikes.DEVICE_PLAYLIST) + "[0-9A-Za-z-]{1,64}")
     private val DETAIL_ID = Regex("[0-9A-Za-z-]{8,64}")

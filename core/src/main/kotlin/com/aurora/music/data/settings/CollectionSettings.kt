@@ -60,7 +60,13 @@ internal class CollectionSettingsStore(private val dataStore: DataStore<Preferen
 
     override suspend fun saveSmartPlaylist(sp: SmartPlaylist) = dataStore.edit { p ->
         val cur = parseSmart(p[Keys.SMART_PLAYLISTS])
-        val next = if (cur.any { it.id == sp.id }) cur.map { if (it.id == sp.id) sp else it } else cur + sp
+        val before = cur.firstOrNull { it.id == sp.id }
+        val saved = when {
+            before == null -> sp
+            sp.sameAs(before) -> before
+            else -> sp.copy(changedAt = maxOf(System.currentTimeMillis(), (before.changedAt ?: 0L) + 1))
+        }
+        val next = if (before != null) cur.map { if (it.id == sp.id) saved else it } else cur + saved
         p[Keys.SMART_PLAYLISTS] = gson.toJson(next)
     }
 

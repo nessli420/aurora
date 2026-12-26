@@ -5,6 +5,7 @@ import com.aurora.music.data.FollowedArtist
 import com.aurora.music.data.HiddenSong
 import com.aurora.music.data.IMPORTED_SONG_PREFIX
 import com.aurora.music.data.LocalFile
+import com.aurora.music.data.LocalPlaylist
 import com.aurora.music.data.MERGE_NAMESPACE_SEP
 import com.aurora.music.data.MatchChoice
 import com.aurora.music.data.Pin
@@ -14,6 +15,7 @@ import com.aurora.music.data.SavedTrack
 import com.aurora.music.data.ServerType
 import com.aurora.music.data.SmartPlaylist
 import com.aurora.music.data.SmartRule
+import com.aurora.music.data.SongEdits
 import com.aurora.music.model.Song
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -100,7 +102,7 @@ class CopyMergeTest {
         computer.take(phone)
         val once = computer.everything()
         val again = computer.take(phone)
-        assertTrue(again.toString(), again.addsNothing)
+        assertTrue(again.toString(), again.changesNothing)
         assertEquals(once, computer.everything())
     }
 
@@ -114,7 +116,7 @@ class CopyMergeTest {
         val details = phone.details.plays(0, Long.MAX_VALUE).map { it.id }.toSet()
         computer.take(phone)
         val back = phone.take(computer)
-        assertTrue(back.toString(), back.addsNothing)
+        assertTrue(back.toString(), back.changesNothing)
         assertEquals(lists, phone.local.playlists().map { it.id to it.trackIds })
         assertEquals(likes, phone.local.likedIds())
         assertEquals(plays, phone.history.snapshot().map { it.songId to it.timestamp })
@@ -155,6 +157,142 @@ class CopyMergeTest {
         assertEquals("local-bb", computer.local.playlist(id)!!.trackIds!!.last())
     }
 
+    private fun CopyDevice.songs(id: String) = local.playlist(id)!!.trackIds!!
+    private val lists = setOf(CopyPart.PLAYLISTS)
+
+    @Test fun whatEitherSideAddsOrRemovesReachesTheOther() = runBlocking {
+        val phone = device("phone", song("11", "One"), song("12", "Two"), song("13", "Three"), song("14", "Four"))
+        val computer = device("computer", song("local-1", "One"), song("local-2", "Two"), song("local-3", "Three"), song("local-4", "Four"))
+        val id = phone.local.createPlaylist("Road")
+        phone.local.addTracks(id, listOf("11", "12", "13"))
+        computer.take(phone)
+        assertEquals(listOf("local-1", "local-2", "local-3"), computer.songs(id))
+        // both change it before the next copy
+        phone.local.removeTracks(id, listOf("11"))
+        computer.local.removeTracks(id, listOf("local-2"))
+        computer.local.addTracks(id, listOf("local-4"))
+        val before = computer.everything()
+        val preview = computer.stores.preview(CopyReader.read(phone.file()))
+        assertEquals(before, computer.everything())
+        val there = computer.take(phone)
+        assertEquals(preview, there)
+        assertEquals(listOf(1, 0, 1), listOf(there.grownPlaylists, there.grownSongs, there.cutSongs))
+        assertFalse(there.changesNothing)
+        assertEquals(listOf("local-3", "local-4"), computer.songs(id))
+        val back = phone.take(computer)
+        assertEquals(listOf(1, 1, 1), listOf(back.grownPlaylists, back.grownSongs, back.cutSongs))
+        assertEquals(listOf("13", "14"), phone.songs(id))
+        assertTrue(computer.take(phone).changesNothing)
+        // put back on the one that got the removal
+        computer.local.addTracks(id, listOf("local-1"))
+        phone.take(computer)
+        assertEquals(listOf("13", "14", "11"), phone.songs(id))
+        assertEquals(0, phone.take(computer).unmatchedCount)
+    }
+
+    @Test fun aRemovedSongStaysAwayWhenTheOtherSideStillHasIt() = runBlocking {
+        val phone = phone()
+        val computer = computer()
+        computer.take(phone)
+        val id = phone.local.playlists().single().id
+        val lent = "s1${MERGE_NAMESPACE_SEP}9"
+        computer.local.removeTracks(id, listOf("local-aa", lent))
+        // the copy goes the other way first
+        assertTrue(computer.take(phone, lists).changesNothing)
+        assertEquals(1, computer.songs(id).size)
+        assertEquals(2, phone.take(computer, lists).cutSongs)
+        assertEquals(listOf("13"), phone.songs(id))
+        assertEquals(emptyList<SavedTrack>(), phone.local.playlist(id)!!.foreign.orEmpty())
+    }
+
+    @Test fun aRemovalIsKnownAfterTheFileIsGoneToo() = runBlocking {
+        val phone = phone()
+        val computer = computer()
+        computer.take(phone)
+        val id = phone.local.playlists().single().id
+        phone.local.removeTracks(id, listOf("11"))
+        phone.library = phone.library.filterNot { it.id == "11" }
+        val result = computer.take(phone, lists)
+        assertEquals(1, result.cutSongs)
+        assertFalse("local-aa" in computer.songs(id))
+        assertEquals(listOf(UnmatchedSong("Only here", "Band")), result.unmatched)
+    }
+
+    @Test fun aRemovalReachesTheOneThatHoldsItUnderAnotherId() = runBlocking {
+        val phone = phone()
+        val computer = computer()
+        computer.take(phone)
+        val id = phone.local.playlists().single().id
+        // its file never came here
+        phone.local.removeTracks(id, listOf("13"))
+        assertEquals(1, computer.take(phone, lists).cutSongs)
+        assertEquals(listOf("local-aa", "s1${MERGE_NAMESPACE_SEP}9"), computer.songs(id))
+        // the other files got new ids after a rebuilt index
+        phone.library = listOf(song("91", "One"), song("92", "Two"), song("93", "Only here"))
+        computer.local.removeTracks(id, listOf("local-aa"))
+        phone.take(computer, lists)
+        assertEquals(listOf("s1${MERGE_NAMESPACE_SEP}9"), phone.songs(id))
+        assertTrue(computer.take(phone, lists).changesNothing)
+    }
+
+    @Test fun aCopyWithoutTimesOnlyAdds() = runBlocking {
+        val phone = phone()
+        val computer = computer()
+        computer.take(phone)
+        val copy = CopyReader.read(phone.file())
+        val old = LocalPlaylist(copy.playlists.single().id, "Road", "", listOf("12"))
+        val result = computer.stores.merge(CopyPackage("Old", lists, copy.songs, listOf(old)))
+        assertEquals(listOf(1, 0), listOf(result.grownSongs, result.cutSongs))
+        assertEquals(4, computer.songs(old.id).size)
+    }
+
+    @Test fun guestPlaylistsFollowToo() = runBlocking {
+        val type = ServerType.SOUNDCLOUD
+        val phone = phone()
+        val computer = computer()
+        computer.take(phone)
+        val id = phone.guests.playlists(type).single().id
+        phone.guests.addToPlaylist(type, id, listOf(Song("sc2", "Rain", "C", "", "", 90)))
+        phone.guests.changePlaylist(type, id) { p -> p.copy(songs = p.songs!!.filterNot { it.id == "sc1" }) }
+        computer.guests.addToPlaylist(type, id, listOf(Song("sc3", "Sun", "C", "", "", 90)))
+        val result = computer.take(phone, lists)
+        assertEquals(listOf(1, 1), listOf(result.grownSongs, result.cutSongs))
+        assertEquals(listOf("sc3", "sc2"), computer.guests.playlist(type, id)!!.songIds)
+        phone.take(computer, lists)
+        assertEquals(listOf("sc2", "sc3"), phone.guests.playlist(type, id)!!.songIds)
+        assertTrue(computer.take(phone, lists).changesNothing)
+    }
+
+    @Test fun aSmartPlaylistFollowsTheLastChange() = runBlocking {
+        val phone = phone()
+        val computer = computer()
+        computer.take(phone)
+        suspend fun CopyDevice.smart() = settingsStore.copyLists().smart.single()
+        phone.settingsStore.saveSmartPlaylist(phone.smart())
+        assertTrue(computer.take(phone, lists).changesNothing)
+        phone.settingsStore.saveSmartPlaylist(phone.smart().copy(name = "Newer", rules = listOf(SmartRule("artist", "contains", "b"))))
+        val before = computer.everything()
+        assertEquals(1, computer.stores.preview(CopyReader.read(phone.file(lists))).renewedSmart)
+        assertEquals(before, computer.everything())
+        // an older version coming in changes nothing
+        assertTrue(phone.take(computer, lists).changesNothing)
+        assertEquals(1, computer.take(phone, lists).renewedSmart)
+        assertEquals(phone.smart(), computer.smart())
+        computer.settingsStore.saveSmartPlaylist(computer.smart().copy(limit = 25))
+        assertEquals(1, phone.take(computer, lists).renewedSmart)
+        assertEquals(25, phone.smart().limit)
+        assertEquals("Newer", phone.smart().name)
+    }
+
+    @Test fun removalsAreNotRememberedForever() {
+        val ids = (1..5_000).map { "$it" }
+        val times = SongEdits.noted(mapOf("0" to 5_000_000L), ids + "0", listOf("0"), now = 1_000)!!
+        assertEquals(2_001, times.size)
+        // later than what was known, whatever the clock says
+        assertEquals(5_000_001L, times.values.max())
+        assertEquals(5_000_000L, times["0"])
+    }
+
     @Test fun aSongWhoseFileComesLaterIsFound() = runBlocking {
         val phone = phone()
         val computer = computer()
@@ -186,7 +324,7 @@ class CopyMergeTest {
             assertEquals(store, before, computer.everything())
             assertEquals(0, computer.changes)
             computer.broken.clear()
-            assertFalse(computer.take(phone).addsNothing)
+            assertFalse(computer.take(phone).changesNothing)
         }
         assertEquals(names.size, refused)
     }

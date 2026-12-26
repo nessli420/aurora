@@ -18,7 +18,10 @@ data class SmartPlaylist(
     val sortBy: String? = "title",
     val descending: Boolean? = false,
     val limit: Int? = 0,                  // 0 = no limit
-)
+    val changedAt: Long? = null,          // for the copies on other devices, null as long as nobody changed it
+) {
+    fun sameAs(other: SmartPlaylist): Boolean = copy(changedAt = null) == other.copy(changedAt = null)
+}
 
 class SmartPlaylistEngine(
     private val playHistory: PlayHistoryStore,
