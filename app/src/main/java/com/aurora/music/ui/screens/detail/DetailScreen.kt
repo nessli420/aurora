@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.detail
 
+import com.aurora.music.ui.theme.isCoverLook
 import com.aurora.music.localization.localizedMediaType
 import com.aurora.music.ui.theme.paperClip
 
@@ -42,7 +43,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material3.TextField
+import com.aurora.music.ui.theme.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -251,6 +252,36 @@ fun DetailScreen(
             .collect { onVisibleSongs(com.aurora.music.data.likeWindow(shown, it)) }
     }
 
+    val likeable = canLikeItem && (itemKind == "album" || itemKind == "playlist" || (itemKind == "artist" && follow == null) || itemKind == com.aurora.music.foryou.MIX_KIND)
+    // sort, like and download, in the header of either look
+    val tools: @Composable () -> Unit = {
+                if (sortKey != null) com.aurora.music.ui.components.TrackSortButton(sortOrder, accent, enabled = tracks.size > 1,
+                    choices = if (podcastShow) com.aurora.music.ui.components.PODCAST_TRACK_SORTS else com.aurora.music.data.TrackSort.entries,
+                    label = { com.aurora.music.ui.components.trackSortLabel(it, podcastShow) }) { choice ->
+                    sortScope.launch { sortStore.setTrackSort(sortKey, sortOrder.pick(choice)) }
+                }
+                if (likeable) {
+                    val likeTint by animateColorAsState(if (isItemLiked) accent else MaterialTheme.colorScheme.onSurface, Motion.state(), label = "like")
+                    Icon(
+                        if (isItemLiked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                        if (isItemLiked) appString(R.string.text_unlike_e4fc40) else appString(R.string.text_like_c7e02c),
+                        tint = likeTint,
+                        modifier = Modifier.size(48.dp).paperClip(CircleShape).clickable { onToggleItemLike() }.padding(12.dp)
+                            .likePop(isItemLiked, collectionKey ?: info.title),
+                    )
+                }
+                if (canDownload) {
+                    val downloadTint by animateColorAsState(if (allDownloaded) accent else MaterialTheme.colorScheme.onSurfaceVariant, Motion.state(), label = "download")
+                    Icon(
+                        if (allDownloaded) Icons.Filled.DownloadDone else Icons.Filled.Download,
+                        if (allDownloaded) appString(R.string.text_remove_downloads_cbe8be) else appString(R.string.text_download_a479c9),
+                        tint = downloadTint,
+                        modifier = Modifier.size(48.dp).paperClip(CircleShape).clickable {
+                            if (allDownloaded) onRemoveDownloads() else onDownloadAll()
+                        }.padding(12.dp),
+                    )
+                }
+    }
     val actionsRow: @Composable (Modifier, Boolean) -> Unit = { rowModifier, wrap ->
             FlowRow(
                 rowModifier,
@@ -278,35 +309,9 @@ fun DetailScreen(
                     Spacer(Modifier.width(4.dp)); Text(appString(R.string.text_mix_fd7391), maxLines = 1)
                 }
                 }
-                val likeable = canLikeItem && (itemKind == "album" || itemKind == "playlist" || (itemKind == "artist" && follow == null) || itemKind == com.aurora.music.foryou.MIX_KIND)
                 if (follow != null) com.aurora.music.ui.components.FollowButton(follow, onToggleFollow, Modifier.padding(end = 4.dp))
                 Row(if (glass && (sortKey != null || likeable || canDownload)) Modifier.glassChip() else Modifier, verticalAlignment = Alignment.CenterVertically) {
-                if (sortKey != null) com.aurora.music.ui.components.TrackSortButton(sortOrder, accent, enabled = tracks.size > 1,
-                    choices = if (podcastShow) com.aurora.music.ui.components.PODCAST_TRACK_SORTS else com.aurora.music.data.TrackSort.entries,
-                    label = { com.aurora.music.ui.components.trackSortLabel(it, podcastShow) }) { choice ->
-                    sortScope.launch { sortStore.setTrackSort(sortKey, sortOrder.pick(choice)) }
-                }
-                if (likeable) {
-                    val likeTint by animateColorAsState(if (isItemLiked) accent else MaterialTheme.colorScheme.onSurface, Motion.state(), label = "like")
-                    Icon(
-                        if (isItemLiked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                        if (isItemLiked) appString(R.string.text_unlike_e4fc40) else appString(R.string.text_like_c7e02c),
-                        tint = likeTint,
-                        modifier = Modifier.size(48.dp).paperClip(CircleShape).clickable { onToggleItemLike() }.padding(12.dp)
-                            .likePop(isItemLiked, collectionKey ?: info.title),
-                    )
-                }
-                if (canDownload) {
-                    val downloadTint by animateColorAsState(if (allDownloaded) accent else MaterialTheme.colorScheme.onSurfaceVariant, Motion.state(), label = "download")
-                    Icon(
-                        if (allDownloaded) Icons.Filled.DownloadDone else Icons.Filled.Download,
-                        if (allDownloaded) appString(R.string.text_remove_downloads_cbe8be) else appString(R.string.text_download_a479c9),
-                        tint = downloadTint,
-                        modifier = Modifier.size(48.dp).paperClip(CircleShape).clickable {
-                            if (allDownloaded) onRemoveDownloads() else onDownloadAll()
-                        }.padding(12.dp),
-                    )
-                }
+                tools()
                 }
             }
     }
@@ -319,6 +324,10 @@ fun DetailScreen(
                     }
     }
     val tablet = com.aurora.music.ui.layout.LocalWindowLayout.current.useNavigationRail
+    val look = isCoverLook()
+    val artistId = remember(tracks, itemKind) { if (itemKind == "album") tracks.mapTo(HashSet()) { it.artistId }.singleOrNull().orEmpty() else "" }
+    // an album's rows count the tracks, its artwork is right above them
+    val numbered = itemKind == "album" && com.aurora.music.ui.theme.coverSongs() && tracks.none { it.spokenPart != null }
 
     MaterialTheme(colorScheme = albumScheme) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -332,7 +341,22 @@ fun DetailScreen(
         state = listState,
         contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 24.dp),
     ) {
-        if (compactHeader) item {
+        if (look) item {
+            val meta = listOf(info.typeLabel.localizedMediaType(), collectionMeta).filter { it.isNotBlank() }.joinToString(" · ")
+            DetailCoverHeader(
+                CoverDetail(info.title, info.subtitle, info.description, meta, info.isArtist, if (artistId.isBlank()) null else ({ onOpenDetail("artist", artistId) })),
+                wide = compactHeader || this@BoxWithConstraints.maxWidth >= 700.dp, topInset = topInset, onBack = onBack, artwork = headerArtwork,
+                menu = { menuButton(MaterialTheme.colorScheme.onSurface, ambient) },
+                title = { com.aurora.music.ui.screens.player.SourcesTitle(anchors, !info.isArtist, it) },
+            ) { centered ->
+                DetailCoverActions(playback, tracks.isNotEmpty(), centered, onMix, follow?.let { { com.aurora.music.ui.components.FollowButton(it, onToggleFollow) } }) {
+                    tools()
+                    if (!info.isArtist && (tracks.size > 5 || searchOpen)) com.aurora.music.ui.components.CoverIcon(if (searchOpen) Icons.Filled.Close else Icons.Filled.Search,
+                        appString(if (searchOpen) R.string.text_close_search_0906f9 else R.string.text_search_tracks_8bc43d), MaterialTheme.colorScheme.onSurfaceVariant, toggleSearch)
+                }
+            }
+        }
+        if (compactHeader && !look) item {
             Column(
                 Modifier.fillMaxWidth()
                     .background(Brush.verticalGradient(listOf(accent.copy(alpha = .22f), MaterialTheme.colorScheme.background)))
@@ -371,7 +395,7 @@ fun DetailScreen(
                 }
             }
         }
-        if (!compactHeader) item {
+        if (!compactHeader && !look) item {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val wideHeader = maxWidth >= 700.dp
                 val headerForeground = if (wideHeader) MaterialTheme.colorScheme.onSurface else Color.White
@@ -439,7 +463,7 @@ fun DetailScreen(
             }
         }
 
-        if (!compactHeader) item {
+        if (!compactHeader && !look) item {
             actionsRow(Modifier.fillMaxWidth().padding(start = 20.dp, end = if (glass) 20.dp else 8.dp, top = 8.dp, bottom = 8.dp), false)
         }
 
@@ -457,7 +481,7 @@ fun DetailScreen(
                 item {
                     SectionHeader(appString(R.string.text_albums_4c45e7), Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
                     Spacer(Modifier.height(6.dp))
-                    androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 8.dp)) {
+                    androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = if (look) gutter - 8.dp else 8.dp)) {
                         items(full.size) { i ->
                             com.aurora.music.ui.components.AlbumCard(full[i], onClick = { onOpenDetail("album", full[i].id) })
                         }
@@ -469,7 +493,7 @@ fun DetailScreen(
                 item {
                     SectionHeader(appString(R.string.text_eps_singles_f6feb2), Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
                     Spacer(Modifier.height(6.dp))
-                    androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 8.dp)) {
+                    androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = if (look) gutter - 8.dp else 8.dp)) {
                         items(short.size) { i ->
                             com.aurora.music.ui.components.AlbumCard(short[i], onClick = { onOpenDetail("album", short[i].id) })
                         }
@@ -479,7 +503,8 @@ fun DetailScreen(
             }
         }
 
-        item {
+        // cover searches from its header, and its songs need no heading
+        if (!look || info.isArtist) item {
             Row(
                 Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -510,8 +535,8 @@ fun DetailScreen(
                     TextField(
                         value = query,
                         onValueChange = { query = it },
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
-                            .then(if (glass) Modifier.glassCard(RoundedCornerShape(14.dp)) else Modifier).focusRequester(searchFocus),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = if (look) 20.dp else 16.dp, vertical = 4.dp)
+                            .then(if (glass && !look) Modifier.glassCard(RoundedCornerShape(14.dp)) else Modifier).focusRequester(searchFocus),
                         placeholder = { Text(appString(R.string.search_collection)) },
                         leadingIcon = { Icon(Icons.Filled.Search, null, tint = MaterialTheme.colorScheme.primary) },
                         trailingIcon = { if (query.isNotEmpty()) Icon(Icons.Filled.Close, appString(R.string.text_clear_719ea3), modifier = Modifier.size(40.dp).paperClip(CircleShape).clickable { query = "" }.padding(8.dp)) },
@@ -534,11 +559,15 @@ fun DetailScreen(
             item {
                 androidx.compose.foundation.lazy.LazyRow(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(if (look) 0.dp else 8.dp),
                 ) {
                     items(genres.size + 1) { i ->
                         val label = if (i == 0) appString(R.string.text_all_6a7208) else genres[i - 1]
                         val selected = if (i == 0) genreFilter == null else genreFilter.equals(label, true)
+                        if (look) {
+                            com.aurora.music.ui.components.CoverTab(label, selected) { genreChoice = if (i == 0) null else label }
+                            return@items
+                        }
                         val chipInk by animateColorAsState(if (selected) accent else MaterialTheme.colorScheme.onSurface, Motion.state(), label = "genreInk")
                         val chipFill by animateColorAsState(if (selected) accent.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceContainerHigh, Motion.state(), label = "genreFill")
                         val chipLine by animateColorAsState(accent.copy(alpha = if (selected) 0.6f else 0f), Motion.state(), label = "genreLine")
@@ -579,6 +608,9 @@ fun DetailScreen(
                 onEditTags = onEditTags?.let { cb -> { cb(s) } },
                 serverTagEditing = serverTagEditing,
                 showAlbum = itemKind != "album",
+                showArt = !numbered,
+                lead = if (numbered) ({ TrackNumber(if (s.trackNumber > 0) s.trackNumber else i + 1, s.id == currentSongId && isPlaying) }) else null,
+                pageArtist = info.subtitle.takeIf { itemKind == "album" },
                 hidden = com.aurora.music.data.stripMergeNamespace(s.id) in hiddenIds,
                 onToggleHidden = onToggleHidden?.let { cb -> { cb(s) } },
             )
@@ -603,6 +635,12 @@ fun DetailScreen(
     }
     }
     }
+}
+
+@Composable
+private fun TrackNumber(number: Int, playing: Boolean) = Box(Modifier.width(40.dp), contentAlignment = Alignment.CenterStart) {
+    if (playing) com.aurora.music.ui.playing.PlayingBars(MaterialTheme.colorScheme.primary, Modifier.size(18.dp), animated = true)
+    else Text(number.toString(), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
 }
 
 // tracks, total length and saves; the length is estimated from the loaded tracks until all of them are in
@@ -634,20 +672,21 @@ private fun longDuration(seconds: Long): String {
 @Composable
 private fun ArtistAbout(info: com.aurora.music.data.remote.ArtistInfo, accent: Color) {
     var expanded by remember { mutableStateOf(false) }
+    val look = isCoverLook()
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
-        SectionHeader(appString(R.string.text_about_6b21fb))
-        Spacer(Modifier.height(10.dp))
+        if (!look) SectionHeader(appString(R.string.text_about_6b21fb))
+        if (!look) Spacer(Modifier.height(10.dp))
         val meta = listOf(info.country, info.yearsActive).filter { it.isNotBlank() }.joinToString("  •  ")
         if (meta.isNotBlank()) {
-            Text(meta, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = accent)
-            Spacer(Modifier.height(8.dp))
+            Text(meta, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = if (look) MaterialTheme.colorScheme.onSurface else accent)
+            Spacer(Modifier.height(if (look) 4.dp else 8.dp))
         }
         if (info.bio.isNotBlank()) {
             Text(
                 info.bio,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = if (expanded) Int.MAX_VALUE else 5,
+                maxLines = if (expanded) Int.MAX_VALUE else if (isCoverLook()) 3 else 5,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 modifier = Modifier.animateContentSize(Motion.state(MotionTokens.STANDARD)).clickable { expanded = !expanded },
             )
@@ -658,7 +697,8 @@ private fun ArtistAbout(info: com.aurora.music.data.remote.ArtistInfo, accent: C
                 modifier = Modifier.paperClip(RoundedCornerShape(50)).clickable { expanded = !expanded }.padding(vertical = 4.dp),
             )
         }
-        if (info.tags.isNotEmpty()) {
+        if (info.tags.isNotEmpty() && look) Text(info.tags.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        else if (info.tags.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 info.tags.forEach { tag ->

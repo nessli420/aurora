@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.search
 
+import com.aurora.music.ui.theme.coverSongs
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -149,7 +150,7 @@ private fun Results(p: SearchParts, shown: SearchPane, tablet: Boolean) {
             if (hit != null) item(key = "top") { TopHitRow(hit, shown.pickOf(hit), Modifier.rise(clock, 0), onOpen = { p.openHit(hit) }, onPlay = { p.playHit(hit) }) }
             if ((all || filter == SearchFilter.SONGS) && found.songs.isNotEmpty()) {
                 if (all) item(key = "songs") { CoverHeading(SearchFilter.SONGS.label, Modifier.padding(top = 12.dp), onMore = { p.onFilter(SearchFilter.SONGS) }) }
-                items(if (all) minOf(found.songs.size, PREVIEW_SONGS) else found.songs.size) { i -> p.SongItem(found.songs, i, Modifier.padding(horizontal = CoverGutter - 8.dp)) }
+                items(if (all) minOf(found.songs.size, PREVIEW_SONGS) else found.songs.size) { i -> p.SongItem(found.songs, i, Modifier.padding(horizontal = CoverGutter - if (coverSongs()) 12.dp else 8.dp)) }
             }
             fun shelf(tab: SearchFilter, any: Boolean, content: LazyListScope.() -> Unit) {
                 if (all && any) item(key = tab.name) {
