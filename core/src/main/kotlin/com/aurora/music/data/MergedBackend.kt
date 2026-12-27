@@ -355,7 +355,11 @@ class MergedBackend(
 
     override suspend fun songFor(id: String): Song? = router.route(id) { src, i, oid -> src.songFor(oid)?.wrap(i) }
     override suspend fun internetRadioStations(): List<RadioStation> = router.fanOut { it.internetRadioStations() }.flatten()
-    override suspend fun radio(seedId: String): List<Song> = router.route(seedId) { src, i, oid -> src.radio(oid).map { it.wrap(i) } } ?: emptyList()
+    override suspend fun radio(seedId: String): List<Song> {
+        val ask: suspend (MediaBackend, Int, String) -> List<Song> = { src, i, oid -> src.radio(oid).map { it.wrap(i) } }
+        // one source on its own fails as loudly as it does without a merge
+        return (if (nested && sources.size == 1) router.routeOrThrow(seedId, ask) else router.route(seedId, ask)).orEmpty()
+    }
     override suspend fun autoplayAlternatives(seedIds: List<String>, accepts: (Song) -> Boolean): List<Song> {
         val tried = HashSet<Int>()
         for (seedId in seedIds) {

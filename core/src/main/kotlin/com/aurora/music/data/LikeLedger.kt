@@ -171,6 +171,12 @@ class LikeLedger(private val sources: suspend () -> List<MediaBackend>, private 
         return ok
     }
 
+    // its account has this like already
+    fun note(song: Song, liked: Boolean) {
+        val (key, id) = owner(song.id) ?: return
+        record(key, listOf(song.copy(id = id, playbackSource = null)), liked)
+    }
+
     private fun copyOf(song: Song) = song.playbackSource?.songId?.takeIf { MERGE_NAMESPACE_SEP in it }?.let(::owner)
 
     // the lookup copy link and play-from use; a miss isn't remembered, so the next try asks again

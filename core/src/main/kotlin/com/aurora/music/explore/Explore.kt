@@ -341,13 +341,6 @@ class Explore(
     private fun labelOf(source: EverySource.Source, all: List<EverySource.Source>): String =
         if (all.count { it.type == source.type } > 1 && source.isOwn) "${source.label} · ${source.session.username}" else source.label
 
-    // a server without recommendations of its own answers with whatever it has
-    private fun trust(type: ServerType) = when (type) {
-        ServerType.YOUTUBE_MUSIC, ServerType.SPOTIFY, ServerType.APPLE_MUSIC -> 1.0
-        ServerType.SOUNDCLOUD -> 0.6
-        else -> 0.25
-    }
-
     private suspend fun echo(anchor: Anchor, source: EverySource.Source, trust: Double, ask: Ask): Echo? {
         val own = anchor.songs.firstOrNull { !isImportedSongId(it.id) && sources.of(it.id)?.key == source.key }
         val seed = own ?: ask.of(source, ANSWER_MS) { b ->
@@ -480,6 +473,14 @@ class Explore(
 
     companion object {
         const val ARTIST_MARK = "artist:"
+
+        // a server without recommendations of its own answers with whatever it has
+        internal fun trust(type: ServerType) = when (type) {
+            ServerType.YOUTUBE_MUSIC, ServerType.SPOTIFY, ServerType.APPLE_MUSIC -> 1.0
+            ServerType.SOUNDCLOUD -> 0.6
+            else -> 0.25
+        }
+
         fun artistMark(artist: MapArtist) = ARTIST_MARK + artist.key
         fun songMark(song: Song) = ExploreEngine.SONG_MARK + ExploreEngine.trackKey(song)
         private const val AT_ONCE = 6
