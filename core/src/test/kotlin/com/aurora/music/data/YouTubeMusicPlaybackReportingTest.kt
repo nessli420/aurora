@@ -231,6 +231,31 @@ class YouTubeMusicPlaybackReportingTest {
         catch (_: MediaAccountExpiredException) {}
     }
 
+    private fun answer(request: Request, json: String, vararg cookies: String) = response(request, 200).newBuilder()
+        .apply { cookies.forEach { addHeader("Set-Cookie", it) } }.body(json.toResponseBody()).build()
+
+    private fun page(loggedIn: Int, button: Boolean = true) = """{"responseContext":{"serviceTrackingParams":[{"service":"GFEEDBACK","params":[{"key":"logged_in","value":"$loggedIn"}]}]}""" +
+        (if (button) ""","contents":[{"button":{"navigationEndpoint":{"signInEndpoint":{"hack":true}}}}]}""" else "}")
+
+    @Test fun aLibraryAnsweredForAGuestMeansTheLoginExpired() = runBlocking {
+        var body = page(0)
+        val http = OkHttpClient.Builder().addInterceptor { answer(it.request(), body) }.build()
+        val client = YouTubeMusicClient({ credentials() }, http)
+        suspend fun expired(id: String, client: YouTubeMusicClient, endpoint: String = "browse") =
+            try { client.request(endpoint, com.aurora.music.data.remote.json("browseId" to id)); false } catch (_: MediaAccountExpiredException) { true }
+        listOf("VLLM", "FEmusic_liked_playlists", "FEmusic_liked_albums", "FEmusic_liked_videos", "FEmusic_library_corpus_track_artists")
+            .forEach { assertTrue(it, expired(it, client)) }
+        // these answer a guest too, and still work without the account
+        assertFalse(expired("FEmusic_home", client))
+        assertFalse(expired("VLPLfixture", client))
+        assertFalse(expired("VLLM", client, "account/account_menu"))
+        assertFalse(expired("VLLM", YouTubeMusicClient(null, http)))
+        body = page(1)
+        assertFalse(expired("VLLM", client))
+        body = page(0, button = false)
+        assertFalse(expired("VLLM", client))
+    }
+
     @Test fun trackingRedirectsAreRejected() = runBlocking {
         var requests = 0
         val client = YouTubeMusicClient({ credentials() }, OkHttpClient.Builder().addInterceptor {
