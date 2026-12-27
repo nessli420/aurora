@@ -40,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -48,6 +49,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -144,7 +146,7 @@ fun StyledBars(
         }
     } else Column(
         Modifier.fillMaxWidth().chromeScrim().windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+            .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = if (style == BarStyle.COVER) 0.dp else 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         notices?.invoke()
@@ -154,8 +156,18 @@ fun StyledBars(
                 Spacer(Modifier.height(10.dp))
             }
         }
+        if (style == BarStyle.COVER) AnimatedVisibility(state.showsBar, enter = miniEnter, exit = ExitTransition.None) {
+            Column {
+                CoverMini(state, onExpand, onTogglePlay, onNext)
+                Spacer(Modifier.height(4.dp))
+            }
+        }
         Box {
-            if (style == BarStyle.SPOTLIGHT) SpotlightNav(items, onLongPress) else DriftCapsule(state, items, onExpand, onTogglePlay, onLongPress)
+            when (style) {
+                BarStyle.SPOTLIGHT -> SpotlightNav(items, onLongPress)
+                BarStyle.COVER -> CoverNav(items, onLongPress)
+                else -> DriftCapsule(state, items, onExpand, onTogglePlay, onLongPress)
+            }
             Box(Modifier.align(Alignment.TopStart).padding(start = 8.dp)) { navMenu() }
         }
     }
@@ -224,6 +236,53 @@ private fun SpotlightNav(tabs: List<BarTab>, onLongPress: (String) -> Unit) {
                             maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                 }
+            }
+        }
+    }
+}
+
+// a hint of the cover's colour, the cover player folded down to one row
+@Composable
+private fun CoverMini(state: PlayerUiState, onExpand: () -> Unit, onTogglePlay: () -> Unit, onNext: () -> Unit) {
+    val song = state.current
+    val colors = MaterialTheme.colorScheme
+    val cover = coverTint(state)
+    val tint = remember(cover, colors) { derivedStateOf { lerp(colors.surfaceContainerHigh, cover.value, 0.5f) } }
+    val aurora = LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA
+    val shape = if (aurora) RoundedCornerShape(16.dp) else MaterialTheme.shapes.large
+    Row(
+        Modifier.fillMaxWidth().then(if (aurora) Modifier.shadow(10.dp, shape, ambientColor = Color.Black.copy(alpha = 0.35f), spotColor = Color.Black.copy(alpha = 0.35f)) else Modifier)
+            .heightIn(min = miniSize(56.dp, 52.dp, 68.dp)).tinted(shape, tint)
+            .edgeProgress(state, top = false, inset = 16.dp, track = Color.Transparent, fill = colors.onSurface.copy(alpha = 0.7f))
+            .clickable(onClick = onExpand)
+            .padding(start = 8.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PlaybackArtworkMenu(song.id, onExpand) {
+            Artwork(song.artworkUrl, song.accent, Modifier.size(miniSize(40.dp, 36.dp, 52.dp)), corner = 8.dp)
+        }
+        Spacer(Modifier.width(12.dp))
+        TrackText(state, Modifier.weight(1f), artist = colors.onSurface.copy(alpha = 0.8f), weight = FontWeight.Medium)
+        PlayButton(state.isPlaying, filled = false, onClick = onTogglePlay)
+        if (!song.id.startsWith("aurora-mix:")) NextButton(onNext)
+    }
+}
+
+// no bar of its own: the page has already faded out behind it
+@Composable
+private fun CoverNav(tabs: List<BarTab>, onLongPress: (String) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().then(if (isGlassTheme()) Modifier.barSurface(RoundedCornerShape(28.dp), colors.surface, colors.outlineVariant) else Modifier).pointerInput(Unit) {}) {
+        tabs.forEach { tab ->
+            val tint by animateColorAsState(if (tab.selected) colors.primary else colors.onSurfaceVariant, Motion.state(), label = "barTab")
+            Column(
+                Modifier.weight(1f).navHold(tab, onLongPress).heightIn(min = 56.dp).paperClip(MaterialTheme.shapes.medium)
+                    .clickable(onClickLabel = tab.label, role = Role.Tab, onClick = tab.onClick),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+            ) {
+                Icon(tab.icon, null, tint = tint, modifier = Modifier.size(26.dp))
+                Text(tab.label, style = MaterialTheme.typography.labelSmall, color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -397,7 +456,7 @@ internal fun FormatChip(song: Song, modifier: Modifier = Modifier) {
 internal fun Modifier.dockSurface(style: Int, state: PlayerUiState): Modifier {
     val colors = MaterialTheme.colorScheme
     return when (style) {
-        BarStyle.SPOTLIGHT -> tinted(
+        BarStyle.SPOTLIGHT, BarStyle.COVER -> tinted(
             if (LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA) RoundedCornerShape(22.dp) else MaterialTheme.shapes.extraLarge, coverTint(state))
         // shortcut: the console dock keeps the floating dock's margins, attach it to the screen edges when the rail and page padding around the dock is reworked
         BarStyle.CONSOLE -> consoleSurface().edgeProgress(state, top = true, inset = 0.dp, track = colors.outlineVariant, fill = barAccent())
@@ -406,10 +465,10 @@ internal fun Modifier.dockSurface(style: Int, state: PlayerUiState): Modifier {
 }
 
 @Composable
-private fun TrackText(state: PlayerUiState, modifier: Modifier, artist: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
+private fun TrackText(state: PlayerUiState, modifier: Modifier, artist: Color = MaterialTheme.colorScheme.onSurfaceVariant, weight: FontWeight = FontWeight.Bold) {
     val title = if (LocalUiPrefs.current.miniStyle == MiniStyle.PROMINENT) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall
     TrackLabel(state.shown, modifier) { track ->
-        MarqueeText(track.title, title, MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, paused = state.expanded)
+        MarqueeText(track.title, title, MaterialTheme.colorScheme.onSurface, fontWeight = weight, paused = state.expanded)
         MarqueeText(track.artist, MaterialTheme.typography.bodySmall, artist, paused = state.expanded)
     }
 }
