@@ -1,8 +1,8 @@
 #!/bin/sh
 # builds, runs or packages the macOS desktop app without an android sdk
-# usage: mac/build.sh [run|dmg|test|app]
+# usage: desktop/packaging/mac/build.sh [run|dmg|test|app]
 set -e
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../../.."
 
 is21() { [ -x "$1/bin/java" ] && "$1/bin/java" -version 2>&1 | head -1 | grep -q '"21[."]'; }
 
@@ -25,7 +25,7 @@ case "${1:-run}" in
     run) task=":desktop:run" ;;
     app|dmg) task=":desktop:createDistributable" ;;
     test) task=":core:test :desktop:test" ;;
-    *) echo "usage: mac/build.sh [run|dmg|test|app]" >&2; exit 2 ;;
+    *) echo "usage: desktop/packaging/mac/build.sh [run|dmg|test|app]" >&2; exit 2 ;;
 esac
 
 # shellcheck disable=SC2086
@@ -52,8 +52,8 @@ trap 'rm -rf "$stage"' EXIT
 cp -R "$app" "$stage/"
 ln -s /Applications "$stage/Applications"
 # the window's size, icon places and background; finder finds the picture by the volume and file name, so keep both
-cp mac/packaging/dmg-background.tiff "$stage/.background.tiff"
-cp mac/packaging/dmg.DS_Store "$stage/.DS_Store"
+cp desktop/packaging/mac/dmg-background.tiff "$stage/.background.tiff"
+cp desktop/packaging/mac/dmg.DS_Store "$stage/.DS_Store"
 mkdir -p "$out/dmg"
 hdiutil create -volname Aurora -srcfolder "$stage" -ov -format UDZO "$out/dmg/Aurora-$version.dmg" >/dev/null
 [ -z "$identity" ] || codesign --force --sign "$identity" "$out/dmg/Aurora-$version.dmg"

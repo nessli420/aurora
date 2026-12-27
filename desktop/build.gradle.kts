@@ -97,8 +97,6 @@ dependencies {
 }
 
 val nativeSource = rootProject.layout.projectDirectory.dir("native")
-// the mac port's own code and packaging live in the top-level mac folder
-val macPort = rootProject.layout.projectDirectory.dir("mac")
 val nativeBuildDir = layout.buildDirectory.dir("native")
 val appResources = layout.buildDirectory.dir("appResources")
 
@@ -234,7 +232,7 @@ compose.desktop {
                 bundleID = "com.aurora.music"
                 dockName = "Aurora"
                 appCategory = "public.app-category.music"
-                iconFile.set(macPort.file("packaging/aurora.icns"))
+                iconFile.set(project.file("packaging/mac/aurora.icns"))
                 minimumSystemVersion = "12.0"
                 infoPlist {
                     extraKeysRawXml = """
@@ -470,7 +468,6 @@ val syncAndroidAssets by tasks.registering(Sync::class) {
 }
 
 sourceSets.named("main") {
-    java.srcDir(macPort.dir("src/main/java"))
     resources.srcDir(generateAndroidStrings.flatMap { it.resourceDir })
     resources.srcDir(syncAndroidAssets)
 }
@@ -503,7 +500,6 @@ kotlin.sourceSets.named("main") {
     kotlin.srcDir(rootProject.layout.projectDirectory.dir("app/src/main/java/com/aurora/music/ui/playing"))
     kotlin.srcDir(rootProject.layout.projectDirectory.dir("app/src/main/java/com/aurora/music/ui/playlist"))
     kotlin.srcDir(rootProject.layout.projectDirectory.dir("app/src/main/java/com/aurora/music/ui/searching"))
-    kotlin.srcDir(macPort.dir("src/main/kotlin"))
     kotlin.srcDir(generateAndroidStrings.flatMap { it.kotlinDir })
     kotlin.srcDir(generateBuildInfo)
 }
