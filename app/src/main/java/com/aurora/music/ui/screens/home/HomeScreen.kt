@@ -122,6 +122,8 @@ fun HomeScreen(
         com.aurora.music.data.PageLayout.CONSOLE -> return HomeConsole(contentPadding, state, username, avatarUrl, sourceLabel, onOpenDrawer, onOpenSettings,
             onOpenDetail, onPlayAlbum, onPlayAll, onLoadMore, onRetry, onSelectFeed, onOpenNotifications, onAddSource, mixes, onPlayCollection,
             onOpenSignalPath, onOpenStats)
+        com.aurora.music.data.PageLayout.COVER -> return HomeCover(contentPadding, state, username, avatarUrl, onOpenDrawer, onOpenSettings,
+            onOpenDetail, onPlayAlbum, onPlayAll, onLoadMore, onRetry, onSelectFeed, onOpenNotifications, onAddSource, mixes, onPlayCollection)
         com.aurora.music.data.PageLayout.DRIFT -> return HomeDrift(contentPadding, state, username, avatarUrl, sourceLabel, onOpenDrawer, onOpenSettings,
             onOpenDetail, onPlayAlbum, onPlayAll, onLoadMore, onRetry, onSelectFeed, onOpenNotifications, onAddSource, mixes, onPlayCollection)
     }

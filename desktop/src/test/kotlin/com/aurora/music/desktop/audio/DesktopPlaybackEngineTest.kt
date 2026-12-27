@@ -282,7 +282,8 @@ class DesktopPlaybackEngineTest {
                 // feeds count without the ads or with others, so there it stays with the guess
                 val engine = engine(FakeBackend())
                 engine.setQueue(listOf(streamed.copy(id = "podcast:1")), play = false)
-                assertTrue(engine.await { it.phase == EnginePhase.READY }.durationMs < 9_000)
+                // until the file's own length is there, the feed's shows for a moment
+                assertTrue(engine.await { it.phase == EnginePhase.READY && it.source != null }.durationMs < 9_000)
             }
         } finally { bare.delete() }
     }

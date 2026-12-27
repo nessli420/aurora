@@ -161,7 +161,7 @@ fun PlaybackDock(
                         Icon(Icons.Filled.SkipNext, appString(R.string.text_next_bc9819), tint = colors.onSurface)
                     }
                 }
-                DockSeek(state, onSeek, showTimes = roomy, tint = if (bars == BarStyle.SPOTLIGHT) colors.onSurface else Color.Unspecified)
+                DockSeek(state, onSeek, showTimes = roomy, tint = if (bars == BarStyle.SPOTLIGHT || bars == BarStyle.COVER) colors.onSurface else Color.Unspecified)
             }
             Spacer(Modifier.width(8.dp))
             Row(if (roomy) Modifier.weight(1f) else Modifier, horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {

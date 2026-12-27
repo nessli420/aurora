@@ -272,10 +272,10 @@ object AppTypeface {
 }
 
 // how home and library are arranged; classic is the original
-object PageLayout { const val CLASSIC = 0; const val SPOTLIGHT = 1; const val CONSOLE = 2; const val DRIFT = 3 }
+object PageLayout { const val CLASSIC = 0; const val SPOTLIGHT = 1; const val CONSOLE = 2; const val DRIFT = 3; const val COVER = 4 }
 
 // the mini player and navigation bar; numbered like the page layouts so they can follow one
-object BarStyle { const val CLASSIC = 0; const val SPOTLIGHT = 1; const val CONSOLE = 2; const val DRIFT = 3 }
+object BarStyle { const val CLASSIC = 0; const val SPOTLIGHT = 1; const val CONSOLE = 2; const val DRIFT = 3; const val COVER = 4 }
 
 // the full-screen player's arrangement
 object PlayerStyle { const val CLASSIC = 0; const val SPOTLIGHT = 1; const val CONSOLE = 2; const val DRIFT = 3; const val COVER = 4 }
