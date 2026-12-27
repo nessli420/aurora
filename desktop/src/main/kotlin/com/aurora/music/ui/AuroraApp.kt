@@ -699,6 +699,9 @@ private fun Shell(
         showShortcuts = false
         if (whatsNew != null && !whatsNewTrying) closeWhatsNew()
     }
+    // closing the player ends the full screen it asked for, never one from the window's own green button
+    var playerFullscreen by remember { mutableStateOf(false) }
+    var wasFullscreen by remember { mutableStateOf(false) }
     val onShortcut by rememberUpdatedState<(Shortcut) -> Unit> { shortcut ->
         val hasTrack = playerState.hasTrack
         val seekBy = { direction: Int ->
@@ -747,6 +750,7 @@ private fun Shell(
                 if (playerState.expanded) playerPaneRequest = PlayerPane.QUEUE else showPane(PlayerPane.QUEUE)
             }
             Shortcut.FULLSCREEN -> if (fullscreen) onFullscreenChange(false) else if (hasTrack) {
+                playerFullscreen = true
                 player.setExpanded(true)
                 onFullscreenChange(true)
             }
@@ -758,8 +762,11 @@ private fun Shell(
     if (showShortcuts) com.aurora.music.ui.components.ShortcutsDialog(onDismiss = { showShortcuts = false })
     var lyricsFullscreen by remember { mutableStateOf(false) }
     LaunchedEffect(playerState.expanded, fullscreen) {
-        if (fullscreen && !player.state.value.expanded) onFullscreenChange(false)
+        if (fullscreen && playerFullscreen && !player.state.value.expanded) onFullscreenChange(false)
         if (!fullscreen) lyricsFullscreen = false
+        // not on the way in, when the window has yet to follow
+        if (wasFullscreen && !fullscreen) playerFullscreen = false
+        wasFullscreen = fullscreen
     }
 
     val aiDjState = player.aiDj?.state?.collectAsStateWithLifecycle()?.value
@@ -1825,6 +1832,7 @@ private fun Shell(
                     openPane = if (shell.sidePanel) sidePane else null,
                     volume = volume,
                     onExpand = { if (live.hasTrack) player.setExpanded(true) else showOutput = true },
+                    onFullscreen = { if (live.hasTrack) onShortcut(Shortcut.FULLSCREEN) else showOutput = true },
                     onTogglePlay = { player.togglePlay() },
                     onPrevious = { player.previous() },
                     onNext = { player.next() },
@@ -1907,12 +1915,13 @@ private fun Shell(
                         paneActions = nowPlayingPaneActions,
                         onSplitChange = { split -> scope.launch { store.setTabletSetting(TabletSetting.PLAYER_SPLIT, split) } },
                         fullscreen = fullscreen,
-                        onFullscreenChange = onFullscreenChange,
+                        onFullscreenChange = { on -> if (on) playerFullscreen = true; onFullscreenChange(on) },
                         commentWriter = commentWriter,
                         // full-screen lyrics and music videos take the whole screen too, and hand it back only if they took it
                         onImmersiveLyrics = { on ->
                             if (on && !fullscreen) {
                                 lyricsFullscreen = true
+                                playerFullscreen = true
                                 onFullscreenChange(true)
                             } else if (!on && lyricsFullscreen) {
                                 lyricsFullscreen = false

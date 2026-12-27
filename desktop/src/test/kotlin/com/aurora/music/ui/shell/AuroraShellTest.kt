@@ -166,6 +166,13 @@ class AuroraShellTest {
             assertFalse(scene.player.state.value.expanded)
             assertFalse(scene.fullscreen)
 
+            // the window's own button, with the library open: aurora leaves that one alone
+            scene.fullscreen = true
+            scene.shot("window-fullscreen")
+            assertTrue(scene.fullscreen)
+            scene.press(Shortcut.FULLSCREEN)
+            assertFalse(scene.fullscreen)
+
             scene.navigate(Routes.LIBRARY)
             scene.click(700f, 500f, PointerButton.Back)
             scene.awaitRoute(Routes.HOME)

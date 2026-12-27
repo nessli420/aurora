@@ -87,6 +87,7 @@ fun StyledDock(
     onExpand: () -> Unit, onTogglePlay: () -> Unit, onPrevious: () -> Unit, onNext: () -> Unit, onSeek: (Float) -> Unit,
     onToggleLike: () -> Unit, onToggleShuffle: () -> Unit, onCycleRepeat: () -> Unit, onVolumeChange: (Float) -> Unit,
     onToggleMute: () -> Unit, onOpenOutput: () -> Unit, onPane: (PlayerPane) -> Unit, modifier: Modifier = Modifier, onOpenArtist: (() -> Unit)? = null,
+    onFullscreen: () -> Unit = onExpand,
 ) {
     val colors = MaterialTheme.colorScheme
     when (style) {
@@ -97,15 +98,15 @@ fun StyledDock(
                 PlaybackDock(djMode, state, openPane, volume, onExpand, onTogglePlay, onPrevious, onNext, onSeek, onToggleLike, onToggleShuffle, onCycleRepeat,
                     onVolumeChange, onToggleMute, onOpenOutput, onPane, modifier, onOpenArtist,
                     surface = Modifier.paperFrame(RectangleShape, { background(tint) }, fill = tint).padding(horizontal = 12.dp),
-                    play = colors.inverseSurface, onPlay = colors.inverseOnSurface, playShape = paperSquare(CircleShape))
+                    play = colors.inverseSurface, onPlay = colors.inverseOnSurface, playShape = paperSquare(CircleShape), onFullscreen = onFullscreen)
             }
         }
         BarStyle.CONSOLE -> ConsoleDock(djMode, state, openPane, volume, onExpand, onTogglePlay, onPrevious, onNext, onSeek, onToggleLike, onToggleShuffle,
-            onCycleRepeat, onVolumeChange, onToggleMute, onOpenOutput, onPane, modifier, onOpenArtist)
+            onCycleRepeat, onVolumeChange, onToggleMute, onOpenOutput, onPane, modifier, onOpenArtist, onFullscreen)
         BarStyle.DRIFT -> DriftDock(djMode, state, openPane, volume, onExpand, onTogglePlay, onPrevious, onNext, onSeek, onToggleLike, onToggleShuffle,
-            onCycleRepeat, onVolumeChange, onToggleMute, onOpenOutput, onPane, modifier, onOpenArtist)
+            onCycleRepeat, onVolumeChange, onToggleMute, onOpenOutput, onPane, modifier, onOpenArtist, onFullscreen)
         else -> PlaybackDock(djMode, state, openPane, volume, onExpand, onTogglePlay, onPrevious, onNext, onSeek, onToggleLike, onToggleShuffle, onCycleRepeat,
-            onVolumeChange, onToggleMute, onOpenOutput, onPane, modifier, onOpenArtist)
+            onVolumeChange, onToggleMute, onOpenOutput, onPane, modifier, onOpenArtist, onFullscreen = onFullscreen)
     }
 }
 
@@ -114,7 +115,7 @@ private fun ConsoleDock(
     djMode: Boolean, state: PlayerUiState, openPane: PlayerPane?, volume: Float,
     onExpand: () -> Unit, onTogglePlay: () -> Unit, onPrevious: () -> Unit, onNext: () -> Unit, onSeek: (Float) -> Unit,
     onToggleLike: () -> Unit, onToggleShuffle: () -> Unit, onCycleRepeat: () -> Unit, onVolumeChange: (Float) -> Unit,
-    onToggleMute: () -> Unit, onOpenOutput: () -> Unit, onPane: (PlayerPane) -> Unit, modifier: Modifier, onOpenArtist: (() -> Unit)?,
+    onToggleMute: () -> Unit, onOpenOutput: () -> Unit, onPane: (PlayerPane) -> Unit, modifier: Modifier, onOpenArtist: (() -> Unit)?, onFullscreen: () -> Unit,
 ) {
     val song = state.current
     val ui = LocalUiPrefs.current
@@ -161,7 +162,7 @@ private fun ConsoleDock(
                 if (!djMode) PaneToggle(PlayerPane.QUEUE, Icons.AutoMirrored.Filled.QueueMusic, openPane == PlayerPane.QUEUE) { onPane(PlayerPane.QUEUE) }
                 if (roomy) DockIcon(Icons.Filled.Speaker, appString(R.string.text_output_device_709178), onOpenOutput)
                 if (roomy) VolumeControl(volume, onVolumeChange, onToggleMute, volumeWidth)
-                if (showExpand) DockIcon(Icons.Filled.OpenInFull, appString(R.string.tablet_open_now_playing), onExpand)
+                if (showExpand) DockIcon(Icons.Filled.OpenInFull, appString(R.string.player_fullscreen), onFullscreen)
             }
         }
         if (progress && state.durationSec > 0) {
@@ -179,7 +180,7 @@ private fun DriftDock(
     djMode: Boolean, state: PlayerUiState, openPane: PlayerPane?, volume: Float,
     onExpand: () -> Unit, onTogglePlay: () -> Unit, onPrevious: () -> Unit, onNext: () -> Unit, onSeek: (Float) -> Unit,
     onToggleLike: () -> Unit, onToggleShuffle: () -> Unit, onCycleRepeat: () -> Unit, onVolumeChange: (Float) -> Unit,
-    onToggleMute: () -> Unit, onOpenOutput: () -> Unit, onPane: (PlayerPane) -> Unit, modifier: Modifier, onOpenArtist: (() -> Unit)?,
+    onToggleMute: () -> Unit, onOpenOutput: () -> Unit, onPane: (PlayerPane) -> Unit, modifier: Modifier, onOpenArtist: (() -> Unit)?, onFullscreen: () -> Unit,
 ) {
     val song = state.current
     val ui = LocalUiPrefs.current
@@ -226,7 +227,7 @@ private fun DriftDock(
                         if (modes || state.repeatLeftOn) DockRepeat(state, onCycleRepeat)
                         PaneToggle(PlayerPane.LYRICS, Icons.Filled.Lyrics, openPane == PlayerPane.LYRICS) { more = false; onPane(PlayerPane.LYRICS) }
                         DockIcon(Icons.Filled.Speaker, appString(R.string.text_output_device_709178)) { more = false; onOpenOutput() }
-                        DockIcon(Icons.Filled.OpenInFull, appString(R.string.tablet_open_now_playing)) { more = false; onExpand() }
+                        DockIcon(Icons.Filled.OpenInFull, appString(R.string.player_fullscreen)) { more = false; onFullscreen() }
                         if (!wide) VolumeControl(volume, onVolumeChange, onToggleMute, 104.dp)
                     }
                 }
