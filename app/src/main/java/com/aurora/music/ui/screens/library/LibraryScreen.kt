@@ -142,6 +142,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Constraints
 import com.aurora.music.ui.components.EmptyState
+import com.aurora.music.ui.components.coverHairline
 import com.aurora.music.ui.components.SectionHeader
 import com.aurora.music.ui.theme.Motion
 import com.aurora.music.ui.theme.PressScaleIndication
@@ -259,10 +260,10 @@ fun LibraryScreen(
     val hasDownloads = state.downloads.songs.isNotEmpty() || state.downloads.collections.isNotEmpty()
     val visibleTabs = tabPrefs.visible.filter { canDownload || hasDownloads || it != LibraryFilter.DOWNLOADED }.ifEmpty { listOf(LibraryFilter.ALL) }
     val pageLayout = com.aurora.music.ui.theme.LocalUiPrefs.current.pageLayout
-    val console = pageLayout == com.aurora.music.data.PageLayout.CONSOLE
-    // a hidden tab never stays on screen; console's hub is the all tab, so that one always can
-    val filter = state.filter.takeIf { it in visibleTabs || console && it == LibraryFilter.ALL ||
-        it == LibraryFilter.DOWNLOADED && (canDownload || hasDownloads) } ?: if (console) LibraryFilter.ALL else visibleTabs.first()
+    val hub = pageLayout == com.aurora.music.data.PageLayout.CONSOLE || pageLayout == com.aurora.music.data.PageLayout.COVER
+    // a hidden tab never stays on screen; the hub of console and cover is the all tab, so that one always can
+    val filter = state.filter.takeIf { it in visibleTabs || hub && it == LibraryFilter.ALL ||
+        it == LibraryFilter.DOWNLOADED && (canDownload || hasDownloads) } ?: if (hub) LibraryFilter.ALL else visibleTabs.first()
     val sort = state.sort
     val layout = state.layout
     val libColumns = com.aurora.music.ui.theme.LocalUiPrefs.current.libraryColumns.coerceIn(2, 4)
@@ -287,7 +288,7 @@ fun LibraryScreen(
     val folder = openFolder?.let { tree?.find(it) }
     var prompt by remember { mutableStateOf<FolderPrompt?>(null) }
     // registered before the folder handler, so back leaves an open folder first
-    androidx.activity.compose.BackHandler(enabled = console && filter != LibraryFilter.ALL && selectedItem == null) { onFilter(LibraryFilter.ALL) }
+    androidx.activity.compose.BackHandler(enabled = hub && filter != LibraryFilter.ALL && selectedItem == null) { onFilter(LibraryFilter.ALL) }
     androidx.activity.compose.BackHandler(enabled = folder != null && filter == LibraryFilter.PLAYLISTS) {
         openFolder = tree?.parentOf(folder?.id.orEmpty())?.id?.ifEmpty { null }
     }
@@ -318,6 +319,8 @@ fun LibraryScreen(
             onCreate = { showCreate = true }, onSelectView = onSelectView, onFilter = onFilter, onCustomizeTabs = { showTabs = true })
         com.aurora.music.data.PageLayout.CONSOLE -> LibraryConsoleHeader(state, username, playlistHome, filter, onOpenDrawer, onOpenSearch,
             onCreate = { showCreate = true }, onSelectView = onSelectView, onFilter = onFilter, onCustomizeTabs = { showTabs = true })
+        com.aurora.music.data.PageLayout.COVER -> LibraryCoverHeader(state, username, filter, onOpenDrawer, onOpenSearch,
+            onCreate = { showCreate = true }, onSelectView = onSelectView, onFilter = onFilter)
         com.aurora.music.data.PageLayout.DRIFT -> LibraryDriftHeader(state, username, playlistHome, stats, visibleTabs, filter, onOpenDrawer, onOpenSearch,
             onCreate = { showCreate = true }, onSelectView = onSelectView, onFilter = onFilter, onCustomizeTabs = { showTabs = true })
         else -> {
@@ -446,6 +449,11 @@ fun LibraryScreen(
                 )
                 com.aurora.music.data.PageLayout.CONSOLE -> LibraryConsoleAll(
                     state = state, pins = pins, bottom = bottom, tabs = visibleTabs, actions = actions, onFilter = onFilter, onOpenDetail = onOpenDetail,
+                    tiles = collectionTiles(state, canDownload, onFilter, onOpenFolders, onOpenRadio, onOpenPodcasts, onOpenYouTubeDownload, onAiDj, aiDjDetail, followed.size, openFollowed, onOpenAudiobooks),
+                    onOpenMix = onOpenMix, onCustomizeTabs = { showTabs = true }, onSignIn = onSignIn,
+                )
+                com.aurora.music.data.PageLayout.COVER -> LibraryCoverAll(
+                    state = state, pins = pins, bottom = bottom, columns = libColumns, tabs = visibleTabs, actions = actions, onFilter = onFilter, onOpenDetail = onOpenDetail,
                     tiles = collectionTiles(state, canDownload, onFilter, onOpenFolders, onOpenRadio, onOpenPodcasts, onOpenYouTubeDownload, onAiDj, aiDjDetail, followed.size, openFollowed, onOpenAudiobooks),
                     onOpenMix = onOpenMix, onCustomizeTabs = { showTabs = true }, onSignIn = onSignIn,
                 )
@@ -909,8 +917,9 @@ private fun SongsTab(
         return
     }
 
+    val cover = coverLayout()
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp),
+        Modifier.fillMaxWidth().padding(horizontal = if (cover) 20.dp else 16.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -922,7 +931,8 @@ private fun SongsTab(
             modifier = Modifier.weight(1f),
         )
         val accent = MaterialTheme.colorScheme.primary
-        val onAccent = MaterialTheme.colorScheme.onPrimary
+        val inverse = MaterialTheme.colorScheme.inverseSurface
+        val onAccent = if (cover && !com.aurora.music.ui.theme.isPaperTheme()) MaterialTheme.colorScheme.inverseOnSurface else MaterialTheme.colorScheme.onPrimary
         if (isGlassTheme()) {
             GlassAction(Icons.Filled.PlayArrow, appString(R.string.text_play_5d12bd), onClick = { onPlayAllSongs(false) }, enabled = songs.isNotEmpty())
             Spacer(Modifier.width(8.dp))
@@ -930,14 +940,14 @@ private fun SongsTab(
                 modifier = Modifier.size(44.dp), enabled = songs.isNotEmpty())
         } else {
         Row(
-            Modifier.paperFrame(RoundedCornerShape(50), { background(Brush.horizontalGradient(listOf(accent, MaterialTheme.colorScheme.tertiary))) }, fill = accent)
+            Modifier.paperFrame(RoundedCornerShape(50), { if (cover) background(inverse) else background(Brush.horizontalGradient(listOf(accent, MaterialTheme.colorScheme.tertiary))) }, fill = accent)
                 .clickable(enabled = songs.isNotEmpty()) { onPlayAllSongs(false) }
                 .padding(horizontal = 18.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(Icons.Filled.PlayArrow, appString(R.string.text_play_all_ebb2ff), tint = onAccent, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
-            Text(appString(R.string.text_play_5d12bd), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Black, color = onAccent)
+            Text(appString(R.string.text_play_5d12bd), style = MaterialTheme.typography.labelLarge, fontWeight = if (cover) FontWeight.Medium else FontWeight.Black, color = onAccent)
         }
         Spacer(Modifier.width(8.dp))
         Icon(
@@ -967,7 +977,7 @@ private fun SongsTab(
 
     com.aurora.music.ui.playlist.SongPicking(songs, fetchAll = onAllSongs.takeIf { state.canLoadMoreSongs }) {
     Box(Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 8.dp), state = listState, contentPadding = PaddingValues(bottom = bottom)) {
+        LazyColumn(Modifier.fillMaxSize().padding(horizontal = if (cover) 12.dp else 8.dp), state = listState, contentPadding = PaddingValues(bottom = bottom)) {
             items(songs.size, contentType = { "song" }) { i ->
                 val s = songs[i]
                 SongRow(
@@ -1039,9 +1049,9 @@ private fun RowsContent(
         LazyVerticalGrid(
             columns = if (com.aurora.music.ui.layout.LocalWindowLayout.current.useNavigationRail)
                 GridCells.Adaptive((360f / libColumns).coerceAtLeast(120f).dp) else GridCells.Fixed(libColumns),
-            modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
+            modifier = Modifier.fillMaxSize().padding(horizontal = if (coverLayout()) 14.dp else 12.dp),
             contentPadding = PaddingValues(bottom = bottom),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (coverLayout()) 0.dp else 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(rows, key = { "${it.kind}:${it.id}" }, contentType = { "row" }) { r -> LibGridItem(r, actions) { onOpen(r) } }
@@ -1175,26 +1185,32 @@ internal fun buildRows(state: LibraryUiState, filter: LibraryFilter, sort: Libra
     return (listOf(liked) + deduped).distinctBy { "${it.kind}:${it.id}" }
 }
 
+// the cover layout leaves rows and covers bare, without a panel or a badge
+@Composable
+private fun coverLayout() = com.aurora.music.ui.theme.LocalUiPrefs.current.pageLayout == com.aurora.music.data.PageLayout.COVER
+
 @Composable
 private fun LibListItem(row: LibRow, actions: LibActions, onClick: () -> Unit) {
     var menuOpen by remember { mutableStateOf(false) }
+    val cover = coverLayout()
+    val corner = if (cover) 8.dp else 14.dp
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 4.dp)
-            .then(if (isGlassTheme()) Modifier.glassCard(MaterialTheme.shapes.small)
+            .then(if (cover) Modifier else Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+            .then(if (cover) Modifier else if (isGlassTheme()) Modifier.glassCard(MaterialTheme.shapes.small)
                 else Modifier.paperClip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.45f)))
             .background(selectionTint("${row.kind}:${row.id}"))
             .rowClickable(row, actions, openMenu = { menuOpen = true }, onClick = onClick)
-            .padding(8.dp),
+            .then(if (cover) Modifier.padding(horizontal = 12.dp).coverHairline(70.dp).padding(vertical = 8.dp) else Modifier.padding(8.dp)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (row.kind == "liked") actions.likedPicker()
         Box {
-            if (row.kind == "liked") LikedSongsArtwork(Modifier.size(56.dp), corner = 14.dp)
+            if (row.kind == "liked") LikedSongsArtwork(Modifier.size(56.dp), corner = corner)
             else if (row.icon != null) IconTile(row.icon, Modifier.size(56.dp))
-            else Artwork(row.art, row.accent, Modifier.size(56.dp), corner = if (row.circle) 56.dp else 14.dp)
-            if (row.badge.isNotBlank()) {
+            else Artwork(row.art, row.accent, Modifier.size(56.dp), corner = if (row.circle) 56.dp else corner)
+            if (row.badge.isNotBlank() && !cover) {
                 Text(
                     row.badge,
                     fontSize = 8.sp,
@@ -1208,7 +1224,8 @@ private fun LibListItem(row: LibRow, actions: LibActions, onClick: () -> Unit) {
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(row.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(row.title, style = if (cover) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall, fontWeight = if (cover) FontWeight.Medium else FontWeight.Bold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(2.dp))
             Text(row.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -1228,14 +1245,15 @@ private fun LibListItem(row: LibRow, actions: LibActions, onClick: () -> Unit) {
 @Composable
 internal fun LibGridItem(row: LibRow, actions: LibActions, onClick: () -> Unit) {
     var menuOpen by remember { mutableStateOf(false) }
-    Column(Modifier.then(if (isGlassTheme()) Modifier.glassCard(MaterialTheme.shapes.small) else Modifier.paperClip(RoundedCornerShape(14.dp)))
+    val cover = coverLayout()
+    Column(Modifier.then(if (isGlassTheme() && !cover) Modifier.glassCard(MaterialTheme.shapes.small) else Modifier.paperClip(RoundedCornerShape(14.dp)))
         .background(selectionTint("${row.kind}:${row.id}")).rowClickable(row, actions, PressScaleIndication, { menuOpen = true }, onClick).padding(6.dp)) {
         if (row.kind == "liked") actions.likedPicker()
         Box {
             if (row.kind == "liked") LikedSongsArtwork(Modifier.fillMaxWidth().aspectRatio(1f), corner = 12.dp)
             else if (row.icon != null) IconTile(row.icon, Modifier.fillMaxWidth().aspectRatio(1f), big = true)
             else Artwork(row.art, row.accent, Modifier.fillMaxWidth().aspectRatio(1f), corner = if (row.circle) 200.dp else 12.dp)
-            if (row.badge.isNotBlank()) {
+            if (row.badge.isNotBlank() && !cover) {
                 Text(
                     row.badge,
                     fontSize = 9.sp,
@@ -1250,7 +1268,7 @@ internal fun LibGridItem(row: LibRow, actions: LibActions, onClick: () -> Unit) 
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(row.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(row.title, style = MaterialTheme.typography.titleSmall, fontWeight = if (cover) FontWeight.Medium else FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(row.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (row.menu) {

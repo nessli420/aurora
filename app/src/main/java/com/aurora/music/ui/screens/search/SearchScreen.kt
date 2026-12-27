@@ -451,6 +451,7 @@ fun SearchScreen(
         com.aurora.music.data.PageLayout.SPOTLIGHT -> return@SongPicking SearchSpotlight(parts)
         com.aurora.music.data.PageLayout.CONSOLE -> return@SongPicking SearchConsole(parts)
         com.aurora.music.data.PageLayout.DRIFT -> return@SongPicking SearchDrift(parts)
+        com.aurora.music.data.PageLayout.COVER -> return@SongPicking SearchCover(parts)
     }
 
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
