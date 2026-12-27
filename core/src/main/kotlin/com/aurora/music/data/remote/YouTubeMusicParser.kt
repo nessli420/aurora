@@ -111,7 +111,8 @@ object YouTubeMusicParser {
                     val artist = artistRuns.joinToString(", ") { it.string("text") }.ifBlank {
                         item.obj("longBylineText").label().ifBlank {
                             val labels = metadata.firstOrNull()?.label().orEmpty().split(" • ")
-                            labels.dropWhile { it in setOf("Song", "Video", "Album", "Single", "EP") }.firstOrNull().orEmpty()
+                            // "Song • 3:08" has no artist in it
+                            if (labels.size <= 2 && duration(labels.last()) != null) "" else labels.dropWhile { it in setOf("Song", "Video", "Album", "Single", "EP") }.firstOrNull().orEmpty()
                         }
                     }
                     if (title.isBlank()) return@forEach
@@ -134,7 +135,12 @@ object YouTubeMusicParser {
                         browseId.startsWith("UC") -> artists += Artist(browseId, title, art, 0)
                         browseId.startsWith("VL") -> playlists += Playlist(browseId.removePrefix("VL"), title, subtitle, art, 0, accentArgbFor(browseId))
                     }
-                    if (key == "musicCardShelfRenderer") visit(item.array("contents"))
+                    if (key == "musicCardShelfRenderer") {
+                        val before = songs.size
+                        visit(item.array("contents"))
+                        // songs under an artist's card are theirs without saying so
+                        if (browseId.startsWith("UC")) for (i in before until songs.size) if (songs[i].artist.isBlank()) songs[i] = songs[i].copy(artist = title, artistId = browseId)
+                    }
                 } else if (key !in setOf("menu", "overlay", "buttons", "trackingParams")) visit(value)
             }
         }

@@ -78,6 +78,16 @@ class YouTubeMusicBackendTest {
         assertTrue(result.songs.none { it.id.startsWith("MPRE") })
     }
 
+    @Test fun songsUnderAnArtistsCardAreTheirs() {
+        fun row(id: String, title: String, vararg about: String) = """{"musicResponsiveListItemRenderer": {"playlistItemData": {"videoId": "$id"}, "flexColumns": [${
+            (listOf(title) + about).joinToString { """{"musicResponsiveListItemFlexColumnRenderer": {"text": {"runs": [${it.split(" • ").joinToString(""", {"text": " • "}, """) { t -> """{"text": "$t"}""" }}]}}}""" }}]}}"""
+        fun card(title: String, browseId: String, rows: String) = """{"musicCardShelfRenderer": {"title": {"runs": [{"text": "$title", "navigationEndpoint": {"browseEndpoint": {"browseId": "$browseId"}}}]}, "contents": [$rows]}}"""
+        val songs = YouTubeMusicParser.results(parsed(card("Wren Holloway", "UCwren", row("aaaaaaaaaaa", "Slow Burn", "Song • 3:08", "1M plays") + "," + row("bbbbbbbbbbb", "Ember (Live)", "Harbour Radio • 4.3M views • 9:30")))).songs
+        assertEquals(listOf("Wren Holloway", "Harbour Radio"), songs.map { it.artist })
+        assertEquals("UCwren", songs.first().artistId)
+        assertEquals("", YouTubeMusicParser.results(parsed(card("Slow Burn", "MPREslow", row("aaaaaaaaaaa", "Slow Burn", "Lied • 3:08")))).songs.single().artist)
+    }
+
     @Test fun playlistContinuationPreservesRepeatedTracksAndIgnoresSuggestions() = runBlocking {
         val requests = mutableListOf<JsonObject>()
         val api = YouTubeMusicTransport { _, body ->
