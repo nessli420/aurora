@@ -63,11 +63,11 @@ internal class AppearanceSettingsStore(private val dataStore: DataStore<Preferen
         UiPrefs(
             themeMode = p[Keys.UI_THEME_MODE] ?: ThemeMode.DARK,
             themeStyle = (p[Keys.UI_THEME_STYLE] ?: ThemeStyle.AURORA).coerceIn(ThemeStyle.AURORA, ThemeStyle.PAPER),
-            pageLayout = (p[Keys.UI_PAGE_LAYOUT] ?: PageLayout.CLASSIC).coerceIn(PageLayout.CLASSIC, PageLayout.DRIFT),
-            barStyle = (p[Keys.UI_BAR_STYLE] ?: BarStyle.CLASSIC).coerceIn(BarStyle.CLASSIC, BarStyle.DRIFT),
+            pageLayout = (p[Keys.UI_PAGE_LAYOUT] ?: PageLayout.CLASSIC).coerceIn(PageLayout.CLASSIC, PageLayout.COVER),
+            barStyle = (p[Keys.UI_BAR_STYLE] ?: BarStyle.CLASSIC).coerceIn(BarStyle.CLASSIC, BarStyle.COVER),
             barsMatchLayout = p[Keys.UI_BARS_MATCH] ?: false,
             searchOwnLayout = p[Keys.UI_SEARCH_OWN] ?: false,
-            searchStyle = (p[Keys.UI_SEARCH_STYLE] ?: PageLayout.CLASSIC).coerceIn(PageLayout.CLASSIC, PageLayout.DRIFT),
+            searchStyle = (p[Keys.UI_SEARCH_STYLE] ?: PageLayout.CLASSIC).coerceIn(PageLayout.CLASSIC, PageLayout.COVER),
             playerStyle = (p[Keys.UI_PLAYER_STYLE] ?: PlayerStyle.CLASSIC).coerceIn(PlayerStyle.CLASSIC, PlayerStyle.COVER),
             accentMode = p[Keys.UI_ACCENT_MODE] ?: AccentMode.PRESET,
             accentPreset = p[Keys.UI_ACCENT_PRESET] ?: 0,
@@ -152,12 +152,12 @@ internal class AppearanceSettingsStore(private val dataStore: DataStore<Preferen
 
     override suspend fun setThemeMode(v: Int) = dataStore.edit { it[Keys.UI_THEME_MODE] = v }
     override suspend fun setThemeStyle(v: Int) = dataStore.edit { it[Keys.UI_THEME_STYLE] = v.coerceIn(ThemeStyle.AURORA, ThemeStyle.PAPER) }
-    override suspend fun setPageLayout(v: Int) = dataStore.edit { it[Keys.UI_PAGE_LAYOUT] = v.coerceIn(PageLayout.CLASSIC, PageLayout.DRIFT) }
+    override suspend fun setPageLayout(v: Int) = dataStore.edit { it[Keys.UI_PAGE_LAYOUT] = v.coerceIn(PageLayout.CLASSIC, PageLayout.COVER) }
     // choosing a style by hand stops the bars following the layout
-    override suspend fun setBarStyle(v: Int) = dataStore.edit { it[Keys.UI_BAR_STYLE] = v.coerceIn(BarStyle.CLASSIC, BarStyle.DRIFT); it[Keys.UI_BARS_MATCH] = false }
+    override suspend fun setBarStyle(v: Int) = dataStore.edit { it[Keys.UI_BAR_STYLE] = v.coerceIn(BarStyle.CLASSIC, BarStyle.COVER); it[Keys.UI_BARS_MATCH] = false }
     override suspend fun setBarsMatchLayout(v: Boolean) = dataStore.edit { it[Keys.UI_BARS_MATCH] = v }
     override suspend fun setSearchOwnLayout(v: Boolean) = dataStore.edit { it[Keys.UI_SEARCH_OWN] = v }
-    override suspend fun setSearchStyle(v: Int) = dataStore.edit { it[Keys.UI_SEARCH_STYLE] = v.coerceIn(PageLayout.CLASSIC, PageLayout.DRIFT) }
+    override suspend fun setSearchStyle(v: Int) = dataStore.edit { it[Keys.UI_SEARCH_STYLE] = v.coerceIn(PageLayout.CLASSIC, PageLayout.COVER) }
     override suspend fun setPlayerStyle(v: Int) = dataStore.edit { it[Keys.UI_PLAYER_STYLE] = v.coerceIn(PlayerStyle.CLASSIC, PlayerStyle.COVER) }
     override suspend fun setAccentMode(v: Int) = dataStore.edit { it[Keys.UI_ACCENT_MODE] = v }
     override suspend fun setAccentPreset(v: Int) = dataStore.edit { it[Keys.UI_ACCENT_PRESET] = v }
