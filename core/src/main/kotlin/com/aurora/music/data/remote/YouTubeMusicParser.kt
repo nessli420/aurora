@@ -74,7 +74,8 @@ object YouTubeMusicParser {
     fun relatedBrowseId(root: JsonElement): String? = root.objects("browseEndpoint")
         .map { it.string("browseId") }.firstOrNull { it.startsWith("MPTRt_") }
 
-    fun results(root: JsonElement): SearchResults {
+    // [played] hears how often everyone played a song, where the list says so
+    fun results(root: JsonElement, played: (String, Long) -> Unit = { _, _ -> }): SearchResults {
         val songs = mutableListOf<Song>()
         val albums = mutableListOf<Album>()
         val artists = mutableListOf<Artist>()
@@ -120,6 +121,7 @@ object YouTubeMusicParser {
                         !browseId.startsWith("MPRE") && !browseId.startsWith("UC") && !browseId.startsWith("VL") && videoId.matches(VIDEO_ID) -> {
                             if (item.string("musicItemRendererDisplayPolicy") == "MUSIC_ITEM_RENDERER_DISPLAY_POLICY_GREY_OUT" ||
                                 item.get("isPlayable")?.takeIf { it.isJsonPrimitive }?.asBoolean == false) return@forEach
+                            runs.firstNotNullOfOrNull { plays(it.string("text")) }?.let { played(videoId, it) }
                             val durations = item.objects("musicResponsiveListItemFixedColumnRenderer").map { it.obj("text").label() } +
                                 listOf(item.obj("lengthText").label()) + runs.map { it.string("text") }
                             songs += Song(videoId, title, artist, albumRun?.string("text").orEmpty(), art,
@@ -146,6 +148,26 @@ object YouTubeMusicParser {
         }
         visit(root)
         return SearchResults(songs, albums.distinctBy { it.id }, artists.distinctBy { it.id }, playlists.distinctBy { it.id })
+    }
+
+    // the songs of an album or a shelf with how often each was played, 0 for not said
+    fun counted(root: JsonElement): List<Pair<Song, Long>> {
+        val plays = HashMap<String, Long>()
+        return results(root) { id, count -> plays[id] = count }.songs.map { it to (plays[it.id] ?: 0) }
+    }
+
+    // the best known songs of an artist, and who their listeners play as well
+    fun artistPage(root: JsonElement): MusicIndex.Page = MusicIndex.Page(root.objects("musicShelfRenderer").firstOrNull()?.let(::counted).orEmpty(),
+        root.objects("musicTwoRowItemRenderer").mapNotNull { item ->
+            val id = item.obj("navigationEndpoint").obj("browseEndpoint").string("browseId").takeIf { it.startsWith("UC") } ?: return@mapNotNull null
+            MusicIndex.Related(id, item.obj("title").label(), plays(item.obj("subtitle").label()) ?: return@mapNotNull null)
+        }.distinctBy { it.id })
+
+    // "469M plays", "2.02K subscribers"
+    fun plays(label: String): Long? = PLAYS.matchEntire(label)?.let { found ->
+        val (number, unit) = found.destructured
+        val times = when (unit) { "K" -> 1e3; "M" -> 1e6; "B" -> 1e9; else -> 1.0 }
+        (number.replace(",", "").toDoubleOrNull() ?: return null).times(times).toLong()
     }
 
     private fun columns(item: JsonObject): List<JsonObject> = item.array("flexColumns").mapNotNull {
@@ -215,6 +237,7 @@ object YouTubeMusicParser {
 
     private val ITEM_RENDERERS = setOf("musicResponsiveListItemRenderer", "musicTwoRowItemRenderer", "playlistPanelVideoRenderer", "musicCardShelfRenderer")
     private val VIDEO_THUMBNAIL = Regex("""^https://i\.ytimg\.com/vi(?:_webp)?/([A-Za-z0-9_-]{11})/""")
+    private val PLAYS = Regex("""([\d.,]+)([KMB]?) (?:plays?|views?|monthly audience|subscribers?)""")
     private val VIDEO_ID = Regex("[A-Za-z0-9_-]{11}")
     private val DURATION = Regex("\\d{1,3}:[0-5]\\d(?::[0-5]\\d)?")
     private val WIDTH_HEIGHT = Regex("""=w\d+-h\d+""")

@@ -38,6 +38,18 @@ class YouTubeMusicBackendTest {
         assertEquals(listOf(downloaded), home.map { it.song.streamUrl })
     }
 
+    @Test fun aSongMetElsewhereNeedsNoRequestAndPlaysAreKeptFromTheLists() = runBlocking {
+        val requests = mutableListOf<String>()
+        val counted = """{"musicResponsiveListItemRenderer":{"playlistItemData":{"videoId":"bbbbbbbbbbb"},"flexColumns":[{"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"Kelp"}]}}},{"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"1.2K plays"}]}}}]}}"""
+        val backend = YouTubeMusicBackend(session, YouTubeMusicTransport { endpoint, _ -> requests += endpoint; parsed("""{"musicShelfRenderer":{"contents":[${track()},$counted]}}""") })
+        val met = com.aurora.music.model.Song("ccccccccccc", "Moraine", "Glacier", "Firn", "", 200)
+        backend.meet(met)
+        assertEquals(met, backend.songFor(met.id))
+        assertEquals(emptyList<String>(), requests)
+        backend.search("Kelp")
+        assertEquals(listOf(1_200L, null), listOf("bbbbbbbbbbb", "abcdefghijk").map(backend::plays))
+    }
+
     @Test fun removalUsesEveryPlaylistOccurrenceAcrossPagesAndIgnoresSuggestions() = runBlocking {
         fun entry(key: String) = track().replace("\"videoId\":", "\"playlistSetVideoId\":\"$key\",\"videoId\":")
         val mutations = mutableListOf<JsonObject>()
@@ -86,6 +98,14 @@ class YouTubeMusicBackendTest {
         assertEquals(listOf("Wren Holloway", "Harbour Radio"), songs.map { it.artist })
         assertEquals("UCwren", songs.first().artistId)
         assertEquals("", YouTubeMusicParser.results(parsed(card("Slow Burn", "MPREslow", row("aaaaaaaaaaa", "Slow Burn", "Lied • 3:08")))).songs.single().artist)
+        val (kelp, plays) = YouTubeMusicParser.counted(parsed(row("ccccccccccc", "Kelp", "Tidewrack • Shore Leave • 4:02", "1.2K plays"))).single()
+        assertEquals(listOf("Kelp", "Tidewrack", 242, 1_200L), listOf(kelp.title, kelp.artist, kelp.durationSec, plays))
+        assertEquals(listOf(14L, 469_000_000L, 1L, null), listOf("14 plays", "469M plays", "1 play", "Be the Cowboy").map(YouTubeMusicParser::plays))
+        fun near(id: String, name: String, about: String) = """{"musicTwoRowItemRenderer": {"title": {"runs": [{"text": "$name"}]}, "subtitle": {"runs": [{"text": "$about"}]}, "navigationEndpoint": {"browseEndpoint": {"browseId": "$id"}}}}"""
+        val page = YouTubeMusicParser.artistPage(parsed("""{"contents": [{"musicShelfRenderer": {"contents": [${row("ddddddddddd", "Moraine", "Glacier", "980 plays", "Firn")}]}},
+            {"musicCarouselShelfRenderer": {"contents": [${near("MPREx", "Firn", "2024")}, ${near("UCa", "Tam", "2.02K subscribers")}, ${near("UCb", "Aerial", "1.35M monthly audience")}]}}]}"""))
+        assertEquals(listOf("Moraine" to 980L), page.songs.map { it.first.title to it.second })
+        assertEquals(listOf("Tam" to 2_020L, "Aerial" to 1_350_000L), page.related.map { it.name to it.audience })
     }
 
     @Test fun playlistContinuationPreservesRepeatedTracksAndIgnoresSuggestions() = runBlocking {

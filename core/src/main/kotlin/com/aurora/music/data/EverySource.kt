@@ -1,5 +1,7 @@
 package com.aurora.music.data
 
+import com.aurora.music.model.Song
+
 /**
  * Every place this device can get music from, whatever the library is made of: the accounts and servers that are signed in,
  * the device's own files, and the catalogues that open without an account. A source outside the library speaks the ids a
@@ -12,12 +14,22 @@ class EverySource(
     private val build: (Session) -> MediaBackend?,
 ) {
     /** [backend] takes and gives ids as the rest of the app knows them. */
-    class Source(val key: String, val backend: MediaBackend, val session: Session, val inLibrary: Boolean) {
+    class Source(val key: String, val backend: MediaBackend, val session: Session, val inLibrary: Boolean, private val plain: MediaBackend = backend) {
         val type: ServerType get() = session.type
         val isCatalogue: Boolean get() = type.isCatalogue
         // what it has was put there by the listener
         val isOwn: Boolean get() = !session.isGuest
         val label: String get() = session.typeLabel
+        // whether it has hearts to give: an account's, or a signed-out catalogue's on this device
+        val likes: Boolean get() = if (isOwn) plain.signedIn else plain.likesOnDevice
+
+        // the same recording there, by the id [backend] knows it by
+        suspend fun twin(song: Song): Song? = findTwin(plain, song)?.let { it.copy(id = idOf(it.id)) }
+        // a song read past [backend], with the ids the rest of the app knows
+        fun known(song: Song) = song.also(plain::meet).copy(id = idOf(song.id), albumId = song.albumId.ifNotBlank(::idOf), artistId = song.artistId.ifNotBlank(::idOf))
+        private fun String.ifNotBlank(change: (String) -> String) = if (isBlank()) this else change(this)
+        fun idOf(plainId: String) = if (backend is MergedBackend) key + MERGE_NAMESPACE_SEP + plainId else plainId
+        fun plays(id: String): Long? = plain.plays(id.substringAfter(MERGE_NAMESPACE_SEP))
     }
 
     private class Built(val active: MediaBackend, val saved: List<Session>, val sources: List<Source>)
@@ -33,7 +45,7 @@ class EverySource(
         for (own in merged?.sources ?: listOf(library)) {
             if (!holdsMusic(own)) continue
             val key = mergeNamespace(own.session)
-            sources += Source(key, merged?.libraryView(key) ?: own, own.session, inLibrary = true)
+            sources += Source(key, merged?.libraryView(key) ?: own, own.session, inLibrary = true, plain = own)
         }
         val accounts = (merged?.sources ?: listOf(library)).mapTo(HashSet()) { it.session.accountKey() }
         // the spotify accounts share one web player
@@ -55,7 +67,7 @@ class EverySource(
 
     private fun alone(source: MediaBackend) = MergedBackend(listOf(source), source.session, nested = true)
 
-    private fun outside(source: MediaBackend) = Source(mergeNamespace(source.session), alone(source), source.session, inLibrary = false)
+    private fun outside(source: MediaBackend) = Source(mergeNamespace(source.session), alone(source), source.session, inLibrary = false, plain = source)
 
     /** The source [id] belongs to when the library can't open it itself. */
     @Synchronized fun outside(id: String): MediaBackend? {

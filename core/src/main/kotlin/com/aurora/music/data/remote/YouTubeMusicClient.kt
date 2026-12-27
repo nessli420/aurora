@@ -1,5 +1,6 @@
 package com.aurora.music.data.remote
 
+import com.aurora.music.model.Song
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
@@ -53,6 +54,23 @@ fun interface YouTubeMusicTransport {
 
     // the account's comment pages and comment actions, which live on youtube's own web api
     suspend fun youtube(endpoint: String, body: JsonObject): JsonObject = throw IOException("Sign in to YouTube Music to do this.")
+}
+
+// how well known songs and artists are, whatever source they came from
+interface MusicIndex {
+    class Related(val id: String, val name: String, val audience: Long)
+    class Page(val songs: List<Pair<Song, Long>>, val related: List<Related>)
+
+    // its songs with how often each was played
+    suspend fun album(id: String): List<Pair<Song, Long>>
+    suspend fun artist(id: String): Page
+}
+
+// reads pages only: a search for every song soon gets the listener's own searches refused
+class YouTubeMusicIndex(private val api: YouTubeMusicTransport) : MusicIndex {
+    override suspend fun album(id: String) = YouTubeMusicParser.counted(YouTubeMusicParser.trackShelf(page(id)))
+    override suspend fun artist(id: String) = YouTubeMusicParser.artistPage(page(id))
+    private suspend fun page(id: String) = api.request("browse", json("browseId" to id))
 }
 
 // a null session is a signed-out guest on the public web api

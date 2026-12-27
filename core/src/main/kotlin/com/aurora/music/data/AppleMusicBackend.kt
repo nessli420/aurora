@@ -49,7 +49,8 @@ class AppleMusicBackend(
 
     // apple keeps likes and playlists only with a subscription; a guest's, or an account's without one, stay on this device
     override val signedIn: Boolean get() = !session.isGuest
-    override fun likesLocally(id: String): Boolean = session.isGuest && guestLikes != null && id.matches(CATALOG_ID)
+    override val likesOnDevice: Boolean get() = session.isGuest && guestLikes != null
+    override fun likesLocally(id: String): Boolean = likesOnDevice && id.matches(CATALOG_ID)
     private suspend fun device(): GuestLikes? = guestLikes?.takeIf { !subscribed() }
     override suspend fun acceptsLikes(): Boolean = subscribed()
     override suspend fun ping(): Boolean = runCatching { catalog("charts?types=songs&limit=1"); true }.getOrDefault(false)
