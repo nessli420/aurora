@@ -122,4 +122,5 @@
     <string name="whats_new_select_body_desktop" formatted="false">"Klik Pilih di menu sebuah lagu, lalu klik yang lain. Tambahkan semuanya ke antrean atau playlist, unduh, atau salin tautannya sekaligus."</string>
     <string name="whats_new_folder_refresh" formatted="false">"Lagu yang kamu salin ke folder musik muncul saat kamu kembali ke jendela."</string>
     <string name="whats_new_drive_freeze" formatted="false">"Jendela tidak lagi macet saat drive folder musik tidak merespons."</string>
+    <string name="keyring_missing" formatted="false">"Aurora tidak dapat mengakses keyring sistem, jadi login ini akan dilupakan saat Aurora ditutup. Agar tetap masuk, pasang atau buka kunci GNOME Keyring atau KWallet."</string>
 </resources>

@@ -122,4 +122,5 @@
     <string name="whats_new_select_body_desktop" formatted="false">"\u2067اختر «تحديد» في قائمة أغنية، ثم انقر على الأغاني الأخرى. أضفها معًا إلى قائمة الانتظار أو إلى قائمة تشغيل، أو نزّلها، أو انسخ روابطها.\u2069"</string>
     <string name="whats_new_folder_refresh" formatted="false">"\u2067تظهر الأغاني التي تنسخها إلى مجلد موسيقى عند عودتك إلى النافذة.\u2069"</string>
     <string name="whats_new_drive_freeze" formatted="false">"\u2067لم تعد النافذة تتجمّد عندما لا يستجيب القرص الذي يحوي مجلد موسيقى.\u2069"</string>
+    <string name="keyring_missing" formatted="false">"\u2067لا يمكن لـ Aurora الوصول إلى سلسلة مفاتيح النظام، لذا سينسى تسجيل الدخول هذا عند إغلاقه. للبقاء مسجّلًا، ثبّت GNOME Keyring أو KWallet أو افتح قفله.\u2069"</string>
 </resources>

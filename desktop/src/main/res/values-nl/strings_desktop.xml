@@ -122,4 +122,5 @@
     <string name="whats_new_select_body_desktop" formatted="false">"Kies Selecteren in het menu van een nummer en klik daarna op de andere. Zet ze samen in de wachtrij of een playlist, download ze of kopieer hun links."</string>
     <string name="whats_new_folder_refresh" formatted="false">"Nummers die je naar een muziekmap kopieert, verschijnen zodra je terugkomt in het venster."</string>
     <string name="whats_new_drive_freeze" formatted="false">"Het venster loopt niet meer vast als de schijf van een muziekmap niet reageert."</string>
+    <string name="keyring_missing" formatted="false">"Aurora heeft geen toegang tot een sleutelbos van het systeem en vergeet deze aanmelding bij het sluiten. Installeer of ontgrendel GNOME Keyring of KWallet om aangemeld te blijven."</string>
 </resources>
