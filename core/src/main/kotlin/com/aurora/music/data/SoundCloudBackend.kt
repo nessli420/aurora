@@ -67,10 +67,15 @@ class SoundCloudBackend(
                 page
             }
         }
-    private suspend fun list(path: String) = api.get(path).asJsonObject.items("collection")
+    private suspend fun list(path: String) = api.get(path).asJsonObject.items("collection").onEach { track ->
+        if (track.has("playback_count")) runCatching { plays[track.string("id")] = track.get("playback_count").asLong }
+    }
 
     override val signedIn: Boolean get() = !session.isGuest
-    override fun likesLocally(id: String): Boolean = !signedIn && guestLikes != null && id.matches(TRACK_ID)
+    override val likesOnDevice: Boolean get() = !signedIn && guestLikes != null
+    override fun likesLocally(id: String): Boolean = likesOnDevice && id.matches(TRACK_ID)
+    private val plays = ConcurrentHashMap<String, Long>()
+    override fun plays(id: String): Long? = plays[id]
     private val guest: GuestLikes? get() = guestLikes?.takeIf { !signedIn }
 
     override suspend fun ping(): Boolean = if (signedIn) api.get("/me").asJsonObject.string("id").isNotBlank() else list("/mixed-selections?limit=1").isNotEmpty()

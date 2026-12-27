@@ -37,9 +37,12 @@ class YouTubeMusicBackend(
     private val listedLikes = AtomicReference<Set<String>>()
     private val albumLookups = ConcurrentHashMap.newKeySet<String>()
     private val playbackTracker = YouTubeMusicPlaybackTracker(api, signatureTimestamp)
+    private val plays = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    override fun plays(id: String): Long? = plays[id]
+    override fun meet(song: Song) { songs.putIfAbsent(song.id, song) }
     private fun remember(result: SearchResults): SearchResults = result.also { it.songs.forEach { song -> songs[song.id] = song } }
     // a downloaded or on-device copy plays instead of the stream, as it does for every other source
-    private fun parse(root: JsonElement): SearchResults = YouTubeMusicParser.results(root).let { it.copy(songs = it.songs.map(localize)) }
+    private fun parse(root: JsonElement): SearchResults = YouTubeMusicParser.results(root) { id, count -> plays[id] = count }.let { it.copy(songs = it.songs.map(localize)) }
     private fun shelves(root: JsonObject): HomeData = YouTubeMusicParser.home(root).let { home ->
         home.copy(sections = home.sections.map { section ->
             section.copy(items = section.items.map { if (it is HomeFeedItem.Track) HomeFeedItem.Track(localize(it.song)) else it })
@@ -48,7 +51,8 @@ class YouTubeMusicBackend(
     private suspend fun browse(id: String) = api.request("browse", json("browseId" to id))
 
     override val signedIn: Boolean get() = !session.isGuest
-    override fun likesLocally(id: String): Boolean = !signedIn && guestLikes != null && id.matches(VIDEO_ID)
+    override val likesOnDevice: Boolean get() = !signedIn && guestLikes != null
+    override fun likesLocally(id: String): Boolean = likesOnDevice && id.matches(VIDEO_ID)
     private val guest: GuestLikes? get() = guestLikes?.takeIf { !signedIn }
 
     override suspend fun ping(): Boolean = if (signedIn) account(api).first.isNotBlank() else browse("FEmusic_moods_and_genres").size() > 0

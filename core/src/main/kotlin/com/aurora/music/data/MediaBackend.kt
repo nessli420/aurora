@@ -29,6 +29,11 @@ interface MediaBackend {
     fun signedIn(id: String): Boolean = signedIn
     // a signed-out catalogue still likes songs, on this device until its account is added
     fun likesLocally(id: String): Boolean = false
+    val likesOnDevice: Boolean get() = false
+    // a song read from a page of this service by somebody else
+    fun meet(song: Song) = Unit
+    // how often everyone together played a song, when the source said so while listing it
+    fun plays(id: String): Long? = null
     // whether the account can take the likes a guest left on this device
     suspend fun acceptsLikes(): Boolean = signedIn
     val homeFeeds: List<HomeFeedChoice> get() = emptyList()
