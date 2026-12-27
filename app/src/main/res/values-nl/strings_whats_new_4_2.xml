@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_explore_title">"Ontdekken is vernieuwd"</string>
+    <string name="whats_new_explore_body">"Ontdekken begint nu bij de nummers die je afspeelt. Je ziet een kaart van de artiesten rond die van jou, nummers die je nog niet hebt afgespeeld en paden die je als playlist kunt opslaan."</string>
+    <string name="whats_new_cover_title">"De speler Hoes"</string>
+    <string name="whats_new_cover_body">"De hoes vult de bovenkant van de speler van rand tot rand, met een volumebalk eronder en de kwaliteit onder de voortgangsbalk. Kies Hoes voor de speler bij Indelingen."</string>
+    <string name="whats_new_best_streams_body">"Zet dit aan bij Afspelen &amp; kwaliteit om van elk nummer de beste versie te horen: van de eigen Audius-pagina van de artiest, SoundCloud Go+ of YouTube."</string>
+    <string name="whats_new_copy_body">"Kopieer playlists, likes, geschiedenis en statistieken naar een andere Aurora op je netwerk, of haal ze daar op. Je vindt het bij Op afstand in Instellingen."</string>
+    <string name="whats_new_select_title">"Meerdere nummers selecteren"</string>
+    <string name="whats_new_select_body">"Houd een nummer in een lijst ingedrukt om het te selecteren en tik daarna op de andere. Zet ze samen in de wachtrij of een playlist, download ze of kopieer hun links."</string>
+    <string name="whats_new_collection_menu">"Albums en playlists hebben overal hetzelfde menu, nu met Link kopiëren en Naar artiest."</string>
+    <string name="whats_new_suggestions">"Onder je eigen playlists staan aanbevolen nummers, elk met een kort voorproefje."</string>
+    <string name="whats_new_automix_beats">"Automatische mix houdt de beats de hele overgang gelijk."</string>
+    <string name="whats_new_cast_streams">"Nummers van YouTube en SoundCloud kunnen op een Chromecast of speaker spelen."</string>
+    <string name="whats_new_connection">"Nummers gaan verder waar ze waren nadat de verbinding is weggevallen."</string>
+    <string name="whats_new_right_version">"Remasters en nummers met gastartiesten vinden vaker de juiste YouTube-video."</string>
+    <string name="whats_new_alarm_heard">"De wekker klinkt ook als je muziek niet kan spelen, en daarna komt je wachtrij terug."</string>
+    <string name="whats_new_widget_closed">"De knoppen van de widget en de tegel in Snelle instellingen werken ook als Aurora gesloten is."</string>
+    <string name="whats_new_sd_rescan">"Mappen op een SD-kaart worden onthouden, en opnieuw scannen vindt nieuwe nummers."</string>
+    <string name="whats_new_offline_plays">"Nummers die je offline afspeelt, komen bij Last.fm en ListenBrainz zodra je weer online bent."</string>
+    <string name="whats_new_diagnostics">"Gaat er iets mis, neem het dan op bij Diagnose in Instellingen en bewaar het logboek."</string>
+</resources>

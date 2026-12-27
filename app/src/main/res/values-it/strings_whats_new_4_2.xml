@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_explore_title">"Esplora si rinnova"</string>
+    <string name="whats_new_explore_body">"Esplora ora parte dai brani che ascolti. Trovi una mappa degli artisti vicini ai tuoi, brani che non hai ancora ascoltato e sentieri da salvare come playlist."</string>
+    <string name="whats_new_cover_title">"Il lettore Copertina"</string>
+    <string name="whats_new_cover_body">"La copertina riempie la parte alta del lettore da bordo a bordo, con una barra del volume sotto e la qualità sotto la barra di avanzamento. Scegli Copertina per il lettore in Layout."</string>
+    <string name="whats_new_best_streams_body">"Attivalo in Riproduzione e qualità per ascoltare la versione migliore di ogni brano: quella caricata dall'artista su Audius, quella di SoundCloud Go+ o quella di YouTube."</string>
+    <string name="whats_new_copy_body">"Copia playlist, preferiti, cronologia e statistiche su un altro Aurora della tua rete, o prendili da lì. Lo trovi in Remoto, nelle Impostazioni."</string>
+    <string name="whats_new_select_title">"Seleziona più brani"</string>
+    <string name="whats_new_select_body">"Tieni premuto un brano in un elenco per selezionarlo, poi tocca gli altri. Aggiungili insieme alla coda o a una playlist, scaricali o copia i loro link."</string>
+    <string name="whats_new_collection_menu">"Album e playlist hanno lo stesso menu ovunque, ora con Copia link e Vai all'artista."</string>
+    <string name="whats_new_suggestions">"Le tue playlist consigliano brani in fondo, ognuno con una breve anteprima."</string>
+    <string name="whats_new_automix_beats">"Mix automatico tiene insieme i ritmi per tutta la transizione."</string>
+    <string name="whats_new_cast_streams">"I brani di YouTube e SoundCloud si possono riprodurre su un Chromecast o un altoparlante."</string>
+    <string name="whats_new_connection">"I brani riprendono da dove erano dopo un'interruzione della connessione."</string>
+    <string name="whats_new_right_version">"I remaster e i brani con artisti ospiti trovano più spesso il video giusto su YouTube."</string>
+    <string name="whats_new_alarm_heard">"La sveglia si sente anche se la tua musica non può essere riprodotta, e poi torna la tua coda."</string>
+    <string name="whats_new_widget_closed">"I pulsanti del widget e del riquadro nelle Impostazioni rapide funzionano con Aurora chiuso."</string>
+    <string name="whats_new_sd_rescan">"Le cartelle su una scheda SD vengono ricordate, e una nuova scansione trova i brani nuovi."</string>
+    <string name="whats_new_offline_plays">"I brani ascoltati offline arrivano a Last.fm e ListenBrainz quando torni online."</string>
+    <string name="whats_new_diagnostics">"Se qualcosa va storto, registralo in Diagnostica, nelle Impostazioni, e salva il registro."</string>
+</resources>

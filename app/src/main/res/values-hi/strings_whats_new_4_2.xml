@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_explore_title">"नया एक्सप्लोर"</string>
+    <string name="whats_new_explore_body">"एक्सप्लोर अब आपके सुने हुए गानों से शुरू होता है। इसमें आपके कलाकारों के आस-पास के कलाकारों का नक्शा, वे गाने जो आपने अभी नहीं चलाए, और राहें हैं जिन्हें आप प्लेलिस्ट के रूप में सहेज सकते हैं।"</string>
+    <string name="whats_new_cover_title">"कवर प्लेयर"</string>
+    <string name="whats_new_cover_body">"कवर प्लेयर के ऊपरी हिस्से को किनारे से किनारे तक भरता है, नीचे वॉल्यूम बार है और प्रोग्रेस बार के नीचे क्वालिटी दिखती है। लेआउट में प्लेयर के लिए कवर चुनें।"</string>
+    <string name="whats_new_best_streams_body">"हर गाने की सबसे अच्छी कॉपी सुनने के लिए इसे प्लेबैक और क्वालिटी में चालू करें: कलाकार के अपने Audius अपलोड, SoundCloud Go+ या YouTube से।"</string>
+    <string name="whats_new_copy_body">"प्लेलिस्ट, पसंद, इतिहास और आँकड़े अपने नेटवर्क के किसी दूसरे Aurora में कॉपी करें या उससे लें। यह सेटिंग में रिमोट के नीचे मिलेगा।"</string>
+    <string name="whats_new_select_title">"कई गाने एक साथ चुनें"</string>
+    <string name="whats_new_select_body">"सूची में किसी गाने को दबाए रखकर चुनें, फिर बाकी पर टैप करें। सबको एक साथ कतार या प्लेलिस्ट में जोड़ें, डाउनलोड करें या उनके लिंक कॉपी करें।"</string>
+    <string name="whats_new_collection_menu">"एल्बम और प्लेलिस्ट का मेन्यू अब हर जगह एक जैसा है, लिंक कॉपी करें और कलाकार पर जाएँ के साथ।"</string>
+    <string name="whats_new_suggestions">"आपकी अपनी प्लेलिस्ट के नीचे सुझाए गए गाने हैं, हर एक की छोटी झलक के साथ।"</string>
+    <string name="whats_new_automix_beats">"ऑटो मिक्स पूरे ट्रांज़िशन में बीट को साथ रखता है।"</string>
+    <string name="whats_new_cast_streams">"YouTube और SoundCloud के गाने Chromecast या स्पीकर पर चल सकते हैं।"</string>
+    <string name="whats_new_connection">"कनेक्शन टूटने के बाद गाने वहीं से आगे चलते हैं जहाँ वे थे।"</string>
+    <string name="whats_new_right_version">"रीमास्टर और मेहमान कलाकारों वाले गानों को सही YouTube वीडियो ज़्यादा बार मिलता है।"</string>
+    <string name="whats_new_alarm_heard">"आपका संगीत न चल पाए तब भी वेक-अप अलार्म सुनाई देता है, और बाद में आपकी कतार लौट आती है।"</string>
+    <string name="whats_new_widget_closed">"Aurora बंद होने पर भी विजेट और क्विक सेटिंग टाइल के बटन काम करते हैं।"</string>
+    <string name="whats_new_sd_rescan">"SD कार्ड के फ़ोल्डर याद रहते हैं, और दोबारा स्कैन करने पर नए गाने मिल जाते हैं।"</string>
+    <string name="whats_new_offline_plays">"ऑफ़लाइन सुने गाने आपके दोबारा ऑनलाइन होते ही Last.fm और ListenBrainz तक पहुँच जाते हैं।"</string>
+    <string name="whats_new_diagnostics">"कुछ गड़बड़ हो तो उसे सेटिंग में डायग्नोस्टिक्स के नीचे रिकॉर्ड करें और लॉग सहेजें।"</string>
+</resources>

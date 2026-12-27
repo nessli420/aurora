@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_explore_title">"\u2067استكشاف جديد\u2069"</string>
+    <string name="whats_new_explore_body">"\u2067ينطلق الاستكشاف الآن من الأغاني التي تستمع إليها. يعرض خريطة للفنانين القريبين من فنانيك، وأغاني لم تشغّلها بعد، ومسارات يمكنك حفظها كقائمة تشغيل.\u2069"</string>
+    <string name="whats_new_cover_title">"\u2067مشغّل الغلاف\u2069"</string>
+    <string name="whats_new_cover_body">"\u2067يملأ الغلاف أعلى المشغّل من الحافة إلى الحافة، وتحته شريط لمستوى الصوت، وتظهر الجودة تحت شريط التقدم. اختر «غلاف» للمشغّل في التخطيطات.\u2069"</string>
+    <string name="whats_new_best_streams_body">"\u2067فعّل هذا الخيار في «التشغيل والجودة» لتسمع أفضل نسخة من كل أغنية: من رفع الفنان نفسه على Audius أو من \u2066SoundCloud Go+\u2069 أو YouTube.\u2069"</string>
+    <string name="whats_new_copy_body">"\u2067انسخ قوائم التشغيل والإعجابات والسجل والإحصاءات إلى Aurora آخر على شبكتك، أو اجلبها منه. تجد ذلك ضمن «عن بُعد» في الإعدادات.\u2069"</string>
+    <string name="whats_new_select_title">"\u2067تحديد عدة أغانٍ\u2069"</string>
+    <string name="whats_new_select_body">"\u2067اضغط مطولًا على أغنية في قائمة لتحديدها، ثم اضغط على الأغاني الأخرى. أضفها معًا إلى قائمة الانتظار أو إلى قائمة تشغيل، أو نزّلها، أو انسخ روابطها.\u2069"</string>
+    <string name="whats_new_collection_menu">"\u2067للألبومات وقوائم التشغيل القائمة نفسها في كل مكان، وفيها الآن «نسخ الرابط» و«الانتقال إلى الفنان».\u2069"</string>
+    <string name="whats_new_suggestions">"\u2067تقترح قوائم التشغيل الخاصة بك أغاني في أسفلها، مع مقطع قصير لكل منها.\u2069"</string>
+    <string name="whats_new_automix_beats">"\u2067يحافظ المزج التلقائي على تطابق الإيقاعات طوال الانتقال.\u2069"</string>
+    <string name="whats_new_cast_streams">"\u2067يمكن تشغيل أغاني YouTube وSoundCloud على Chromecast أو مكبّر صوت.\u2069"</string>
+    <string name="whats_new_connection">"\u2067تكمل الأغاني من حيث توقفت بعد انقطاع الاتصال.\u2069"</string>
+    <string name="whats_new_right_version">"\u2067تجد النسخ المعاد إتقانها والأغاني التي فيها فنانون ضيوف فيديو YouTube الصحيح أكثر من قبل.\u2069"</string>
+    <string name="whats_new_alarm_heard">"\u2067يُسمع منبّه الاستيقاظ حتى إن تعذّر تشغيل موسيقاك، ثم تعود قائمة انتظارك.\u2069"</string>
+    <string name="whats_new_widget_closed">"\u2067تعمل أزرار الأداة ومربع الإعدادات السريعة عندما يكون Aurora مغلقًا.\u2069"</string>
+    <string name="whats_new_sd_rescan">"\u2067يتذكّر Aurora المجلدات على بطاقة SD، وتعثر إعادة الفحص على الأغاني الجديدة.\u2069"</string>
+    <string name="whats_new_offline_plays">"\u2067تصل الأغاني التي تشغّلها بلا إنترنت إلى Last.fm وListenBrainz عند عودة الاتصال.\u2069"</string>
+    <string name="whats_new_diagnostics">"\u2067إذا حدث خطأ ما، فسجّله ضمن «التشخيص» في الإعدادات واحفظ السجل.\u2069"</string>
+</resources>
