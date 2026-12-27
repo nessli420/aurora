@@ -11,6 +11,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import okhttp3.Call
 import okhttp3.Callback
+import okhttp3.Cookie
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
@@ -59,6 +60,8 @@ fun interface YouTubeMusicTransport {
 class YouTubeMusicClient(
     private val session: (() -> YouTubeMusicWebSession)?,
     http: OkHttpClient = AuroraHttp.base,
+    // the cookies an answer came with
+    private val onCookies: (List<Cookie>) -> Unit = {},
 ) : YouTubeMusicTransport {
     private val http = http.newBuilder().followRedirects(false).followSslRedirects(false)
         .callTimeout(30, TimeUnit.SECONDS).build()
@@ -146,7 +149,9 @@ class YouTubeMusicClient(
                             if (it.code == 401) throw IOException("Sign in to YouTube Music to do this.")
                             if (it.code == 403) throw IOException("YouTube Music did not allow this request. Please try again.")
                             if (!it.isSuccessful) throw IOException("YouTube Music request failed (${it.code}). Try again later.")
-                            read(it)
+                            read(it).also { _ ->
+                                if (session != null) Cookie.parseAll(it.request.url, it.headers).takeIf { found -> found.isNotEmpty() }?.let(onCookies)
+                            }
                         }
                         if (continuation.isActive) continuation.resume(result)
                     } catch (e: Exception) {

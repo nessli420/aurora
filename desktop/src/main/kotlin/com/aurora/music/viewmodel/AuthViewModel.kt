@@ -83,8 +83,8 @@ class AuthViewModel(private val container: DesktopContainer) : ViewModel() {
 
     fun connectYouTubeMusic(webSession: String, onDone: () -> Unit = {}) = connectWeb(container.youtubeMusicCredentials, onDone,
         failure = R.string.text_could_not_connect_youtube_music_please_try_again_e327a1) { save ->
-        val auth = YouTubeMusicWebSession.decode(webSession)
-        val client = YouTubeMusicClient(session = { auth }, http = container.http)
+        var auth = YouTubeMusicWebSession.decode(webSession)
+        val client = YouTubeMusicClient(session = { auth }, http = container.http, onCookies = { auth = auth.renewed(it) })
         val (name, handle, photo) = YouTubeMusicBackend.account(client, auth.dataSyncId)
         Session(YouTubeMusicClient.ORIGIN, name, "", save(auth.encode()), ServerType.YOUTUBE_MUSIC, userId = handle, imageUrl = photo)
     }
