@@ -51,7 +51,7 @@ class DigTest {
 
     private open inner class Source(override val session: Session, val songs: List<Song>) : MediaBackend {
         var down = false
-        val asked: MutableList<String> = Collections.synchronizedList(ArrayList())
+        val asked: MutableList<String> = java.util.concurrent.CopyOnWriteArrayList()
         val hearts: MutableSet<String> = Collections.synchronizedSet(LinkedHashSet())
         val lists = LinkedHashMap<String, MutableList<String>>()
         protected fun <T> say(what: String, value: T): T { asked += what; if (down) throw java.io.IOException("down"); return value }
@@ -94,9 +94,10 @@ class DigTest {
     }
 
     // listeners' uploads, each with a count of its own
-    private inner class Uploads(songs: Map<Song, Long>, val near: List<Song>) : Source(Session.guest(ServerType.SOUNDCLOUD, "Guest"), songs.keys.toList()) {
+    private inner class Uploads(songs: Map<Song, Long>, val near: List<Song>, val elsewhere: Int = 1) : Source(Session.guest(ServerType.SOUNDCLOUD, "Guest"), songs.keys.toList()) {
         private val counts = songs.mapKeys { it.key.id }
         override fun plays(id: String) = counts[id]
+        override fun reach(id: String) = counts[id]?.times(elsewhere)
         override suspend fun radio(seedId: String) = say("radio $seedId", if (seedId == "99") near else emptyList())
     }
 
@@ -265,8 +266,8 @@ class DigTest {
     }
 
     // the first cards of a dig that asks for little known songs
-    private fun World.cards(count: Int): List<DigCard> {
-        val shown = ArrayList(listOf(digging(DigDials(60, 8)).card!!))
+    private fun World.cards(count: Int, popularity: Int = 8): List<DigCard> {
+        val shown = ArrayList(listOf(digging(DigDials(60, popularity)).card!!))
         repeat(count - 1) { dig.answer(liked = it % 2 == 0); shown += wait { n -> n.card != null && n.answers.size == it + 1 }.card!! }
         return shown
     }
@@ -278,7 +279,7 @@ class DigTest {
         w.others = { id -> asked += id; if (id.last().digitToInt() % 2 == 0) listOf(song("lost-$id", "Stars", "Tune $id") to 0L, song("clip-$id", "Fans", "Stars - Tune $id (lyrics)") to 90_000_000L) else listOf(song("home-$id", "Fans", "Tune $id (cover)") to 300L) }
         val shown = w.cards(4)
         assertTrue(shown.joinToString { it.song.id }, shown.all { it.song.id.last().digitToInt() % 2 == 1 && it.traits.plays == 2_000L })
-        assertTrue("only what may be shown is looked up: ${asked.size}", asked.size <= 24)
+        assertEquals("nothing is looked up twice", asked.distinct(), asked.toList())
     }
 
     @Test fun theOriginalIsCountedOnAnAlbumThatSaysSo() {
@@ -311,6 +312,28 @@ class DigTest {
         w.open.quiet = { true }
         val shown = w.cards(4)
         assertTrue(shown.joinToString { it.song.artist + " " + it.song.title }, shown.all { it.song.artist.startsWith("Small") })
+    }
+
+    @Test fun whatSoundCloudSlipsInBetweenTheHitsIsNoFind() {
+        fun upload(id: String, by: String) = Song(id, "Song $id", by, "", "", 200)
+        val near = (1..8).map { upload("3$it", "Near $it") }
+        val slipped = upload("50", "Nobody")
+        val w = World(uploads = Uploads(near.associateWith { 150_000L } + (slipped to 90L) + (Song("99", "Start", "Seed", "", "", 200) to 900_000L), listOf(slipped) + near))
+        w.open.quiet = { true }
+        val shown = w.cards(5, popularity = 12)
+        assertTrue(shown.joinToString { it.song.artist }, shown.all { it.song.artist.startsWith("Near") })
+    }
+
+    @Test fun soundCloudIsNotAskedAboutWhatALabelLeftThere() {
+        fun asks(plays: Long, elsewhere: Int): Boolean {
+            val near = (1..8).map { Song("3$it", "Song $it", "Near $it", "", "", 200) }
+            val up = Uploads(near.associateWith { 2_000L } + (Song("99", "Start", "Seed", "", "", 200) to plays), near, elsewhere)
+            World(uploads = up).apply { digging(); settled() }
+            return "radio 99" in up.asked
+        }
+        assertFalse("hardly played there", asks(900, elsewhere = 30))
+        assertTrue("played there", asks(9_000, elsewhere = 30))
+        assertTrue("at home there", asks(900, elsewhere = 4))
     }
 
     @Test fun aServiceThatWontCompareIsLeftAlone() {

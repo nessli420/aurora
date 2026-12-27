@@ -84,6 +84,17 @@ class DigEngineTest {
         assertEquals("with nobody to ask it is as good as any", 2, engine.best(5).size)
     }
 
+    @Test fun whatAHitsRadioPlaysIsTakenForAHit() {
+        val engine = DigEngine(seed)
+        engine.dials = DigDials(similarity = 70, popularity = 10)
+        engine.origin.plays = 900_000_000
+        engine.play(seed, warm.take(6))
+        engine.count(warm[5], 60_000)
+        assertEquals("counted and not too far off", warm[5], engine.best().single().find.song)
+        assertEquals(warm[5], engine.plan().versions.single().song)
+        assertEquals("the way down", warm[5], engine.plan().let { it.radios.drop(it.must) }.first().song)
+    }
+
     @Test fun nothingIsOfferedTwiceNorTheSameArtistInARow() {
         val engine = DigEngine(seed)
         engine.dials = DigDials(popularity = null)

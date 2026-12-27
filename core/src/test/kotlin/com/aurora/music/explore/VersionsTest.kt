@@ -31,6 +31,8 @@ class VersionsTest {
     @Test fun anUploadOfSomebodyElsesSongIsACopy() {
         listOf("Radiohead - Creep" to "deathismercy", "Door - Mitski" to "unsavedinfo", "Suki Waterhouse || Good Looking" to "alicia c.", "Surf Curse ~ Freaks" to "———", "Pixies - Where is my mind?" to "skylineguy")
             .forEach { (title, by) -> assertTrue(title, Versions.isCopy(song(title, by))) }
+        listOf("alex g archive & Knalerwten", "alex_g_online", "Alex G Offline").forEach { assertTrue(it, Versions.isCopy(song("Hit", it, "Hit"))) }
+        assertFalse("a band of that name", Versions.isCopy(song("Again", "Archive", "You All Look the Same to Me")))
         listOf("Cavetown - Devil Town" to "Cavetown", "strangers - proderics" to "proderics, melodybloom", "David Bowie - Starman" to "DavidBowieOfficial", "Her - The American Dawn (official)" to "The American Dawn", "Spider-Man" to "Somebody")
             .forEach { (title, by) -> assertFalse(title, Versions.isCopy(song(title, by))) }
         assertFalse("an album has its own way with titles", Versions.isCopy(song("Love Theme - From the Film", "Somebody", "The Film")))
@@ -49,12 +51,14 @@ class VersionsTest {
 
     @Test fun aShortTitleNeedsMoreThanItself() {
         val strangers = song("Strangers", "The Kinks", seconds = 200)
-        assertFalse(Versions.isSure(song("Strangers", "Small Band", seconds = 135), strangers))
-        assertTrue("just as long", Versions.isSure(song("Strangers", "uploads", seconds = 201), strangers))
-        assertTrue("theirs", Versions.isSure(song("Strangers", "The Kinks", seconds = 90), strangers))
-        assertTrue("nobody else thinks of that", Versions.isSure(song("Where'd All the Time Go", "TTW"), song("Where'd All the Time Go", "Dr. Dog")))
-        assertTrue(Versions.isSure(song("Winter Wonderland", "Remi Wolf"), song("Winter Wonderland", "Laufey")))
-        assertFalse(Versions.isSure(song("Remember Me", "Contact High Music"), song("Remember Me", "Lucky Dube")))
+        assertFalse(Versions.isSure(song("Strangers", "Small Band", seconds = 135), strangers, byTitle = true))
+        assertTrue("just as long", Versions.isSure(song("Strangers", "uploads", seconds = 201), strangers, byTitle = false))
+        assertTrue("theirs", Versions.isSure(song("Strangers", "The Kinks", seconds = 90), strangers, byTitle = false))
+        assertTrue("nobody else thinks of that", Versions.isSure(song("Where'd All the Time Go", "TTW"), song("Where'd All the Time Go", "Dr. Dog"), byTitle = true))
+        assertFalse("many do of others", Versions.isSure(song("There Must Be a Way", "Bedroom"), song("There Must Be a Way", "Crooner"), byTitle = false))
+        assertTrue(Versions.isCopy(song("Under My Thumb", "The Rolling Stones - Topic")))
+        assertTrue(Versions.isSure(song("Winter Wonderland", "Remi Wolf"), song("Winter Wonderland", "Laufey"), byTitle = true))
+        assertFalse(Versions.isSure(song("Remember Me", "Contact High Music"), song("Remember Me", "Lucky Dube"), byTitle = true))
         assertEquals("nobody", Versions.tune("Nobody [Official Video]"))
     }
 }

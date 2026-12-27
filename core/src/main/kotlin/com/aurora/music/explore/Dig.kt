@@ -438,7 +438,7 @@ class Dig(
         val catalogue = catalogue()
         val there = catalogue?.let { onCatalogue(find, it, asking = false) }
         val uploads = uploads()
-        val asked = listOf(there?.let { background.async { performances(song, it, catalogue) } }, uploads?.let { background.async { namesakes(song, it) } })
+        val asked = listOf(there?.let { background.async { performances(song, it, catalogue) } }, uploads?.let { background.async { namesakes(song, it, byTitle = there == null && song.album.isNotBlank()) } })
         val (performed, uploaded) = asked.map { it?.await() }
         val found = performed.orEmpty() + uploaded.orEmpty()
         val best = found.firstOrNull { Versions.names(song, it.first) } ?: found.maxByOrNull { it.second }
@@ -456,13 +456,27 @@ class Dig(
         return listed
     }
 
-    // what soundcloud has under the same title
-    private suspend fun namesakes(song: Song, uploads: EverySource.Source): List<Pair<Song, Long>>? {
+    // what soundcloud has under the same title, which says enough for a release youtube music wasn't asked about
+    private suspend fun namesakes(song: Song, uploads: EverySource.Source, byTitle: Boolean): List<Pair<Song, Long>>? {
         val title = Versions.tune(song.title).ifEmpty { return emptyList() }
-        return quietly(ANSWER_MS) { uploads.named(title) }?.filter { !song.id.endsWith(it.first.id) && Versions.isSame(song, it.first) && Versions.isSure(song, it.first) }
+        return quietly(ANSWER_MS) { uploads.named(title) }?.filter { !song.id.endsWith(it.first.id) && Versions.isSame(song, it.first) && Versions.isSure(song, it.first, byTitle) }
     }
 
     private fun catalogue() = sources.all().firstOrNull { it.type == ServerType.YOUTUBE_MUSIC }
+
+    // soundcloud slips a song hardly anybody plays in between the hits, and it is rarely anything like them
+    private fun fitting(songs: List<Song>, to: Song, source: EverySource.Source): List<Song> {
+        if (source.type != ServerType.SOUNDCLOUD) return songs
+        fun known(song: Song) = source.reach(song.id)?.let(DigScale::popularity)
+        val usual = (songs + to).mapNotNull(::known).sorted().let { it.getOrNull(it.size / 2) } ?: return songs
+        return songs.filter { (known(it) ?: usual) >= usual - SLIPPED_IN }
+    }
+
+    // it calls anything related to what a label delivered and hardly anybody plays there
+    private fun speaksFor(song: Song, source: EverySource.Source): Boolean {
+        val plays = source.plays(song.id)?.takeIf { source.type == ServerType.SOUNDCLOUD } ?: return true
+        return plays >= PLAYED_THERE || (source.reach(song.id) ?: 0) < plays * DELIVERED
+    }
 
     private suspend fun onCatalogue(find: DigEngine.Find, catalogue: EverySource.Source, asking: Boolean): Song? =
         if (sources.of(find.song.id)?.key == catalogue.key) find.song else find.copies[catalogue.key] ?: if (asking) twin(find, catalogue) else null
@@ -544,8 +558,10 @@ class Dig(
                 radio(scope, find, source)
             }
             // the way to what few people play is through the artists, whose pages say how many listen
-            if ((engine.dials.popularity ?: 100) <= NICHE && refused < REFUSED) for (find in roots.take(1) + listOfNotNull(engine.shown) + roots.drop(1) + if (plan.enough) emptyList() else plan.radios) {
+            val catalogue = catalogue()
+            if ((engine.dials.popularity ?: 100) <= NICHE && refused < REFUSED && catalogue != null) for (find in roots.take(1) + listOfNotNull(engine.shown) + roots.drop(1) + if (plan.enough) emptyList() else plan.radios) {
                 if (dives >= DIVES || spent[3] >= DIVES_MOST) break
+                if (find !in roots && (if (sources.of(find.song.id)?.key == catalogue.key) find.song else find.copies[catalogue.key])?.artistId.isNullOrBlank()) continue
                 if (!engine.ask(find, "artist")) continue
                 dives++
                 spent[3]++
@@ -603,9 +619,9 @@ class Dig(
             var songs: List<Song>? = null
             var asked = false
             work(scope, {
-                val own = if (sources.of(find.song.id)?.key == source.key && !isImportedSongId(find.song.id)) find.song else find.copies[source.key] ?: twin(find, source)
+                val own = (if (sources.of(find.song.id)?.key == source.key && !isImportedSongId(find.song.id)) find.song else find.copies[source.key] ?: twin(find, source))?.takeIf { speaksFor(it, source) }
                 asked = own != null
-                songs = if (own == null) emptyList() else quietly(ANSWER_MS) { source.backend.radio(own.id).take(RADIO).map { repository.filed(it, source.backend) } }
+                songs = if (own == null) emptyList() else quietly(ANSWER_MS) { fitting(source.backend.radio(own.id).take(RADIO), own, source).map { repository.filed(it, source.backend) } }
             }) {
                 radios--
                 if (asked && songs != null) answered++
@@ -730,6 +746,11 @@ class Dig(
         const val VERSIONS_MOST = 12
         // so many times the plays make another version the one people know
         const val OUTSHONE = 3
+        // points less known than the middle of a radio, 100 times fewer plays
+        const val SLIPPED_IN = 28
+        const val PLAYED_THERE = 5_000
+        // an upload by a listener or the artist reaches less than this many times its plays, one by a label more
+        const val DELIVERED = 10
         const val SOUNDS_MOST = 12
         const val REFUSED = 4
         const val COUNTED = 8
