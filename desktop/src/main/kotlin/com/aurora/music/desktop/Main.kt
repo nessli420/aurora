@@ -7,6 +7,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
@@ -50,6 +51,7 @@ import com.aurora.music.desktop.ui.MacTitleBar
 import com.aurora.music.desktop.ui.TitleBar
 import com.aurora.music.desktop.ui.WindowChrome
 import com.aurora.music.desktop.ui.WindowResizeEdges
+import com.aurora.music.ui.screens.stats.storySong
 import com.aurora.music.ui.theme.GlassLook
 import com.aurora.music.localization.AppStrings
 import com.aurora.music.ui.AuroraApp
@@ -249,6 +251,15 @@ fun main() {
 
         // a window closed to the menu bar takes aurora out of the dock until it is shown again
         if (HostPlatform.isMac) LaunchedEffect(visible) { com.aurora.music.desktop.mac.MacDock.setVisible(visible) }
+        if (HostPlatform.isMac) {
+            val inDock by controlled.collectAsState()
+            val scope = rememberCoroutineScope()
+            com.aurora.music.desktop.mac.MacDockMenu(inDock, container.playHistory.history) { play ->
+                scope.launch {
+                    container.storySong(play)?.let(inDock::play) ?: AppLog.w(TAG, "A song from the dock menu can't be found any more")
+                }
+            }
+        }
 
         // unlike a minimised window, one that is hidden in the tray never tells its pages
         LaunchedEffect(visible) {

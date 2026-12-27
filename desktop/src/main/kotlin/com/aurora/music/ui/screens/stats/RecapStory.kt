@@ -270,7 +270,7 @@ internal class StorySoundtrack(
 }
 
 // its own id first, then the same recording on the active source
-private suspend fun DesktopContainer.storySong(play: PlayEvent): Song? = (if (isImportedSongId(play.songId)) null
+internal suspend fun DesktopContainer.storySong(play: PlayEvent): Song? = (if (isImportedSongId(play.songId)) null
     else runCatching { repository.songFor(play.songId) }.getOrNull())
     ?: repository.findOnActive(Song(play.songId, play.title, play.artist, play.album, play.artworkUrl, play.durationSec))
 
