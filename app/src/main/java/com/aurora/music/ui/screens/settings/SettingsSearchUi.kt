@@ -1,5 +1,7 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.theme.isCoverLook
+import com.aurora.music.ui.theme.pageSide
 import androidx.compose.foundation.background
 import com.aurora.music.ui.theme.paperClip
 import androidx.compose.foundation.clickable
@@ -57,8 +59,8 @@ internal fun SettingsSearchField(query: String, onQuery: (String) -> Unit, modif
     val colors = MaterialTheme.colorScheme
     val focus = LocalFocusManager.current
     Row(
-        modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)
-            .paperClip(RoundedCornerShape(50)).background(colors.surfaceContainerHigh)
+        modifier.fillMaxWidth().padding(horizontal = pageSide(12.dp), vertical = 6.dp)
+            .paperClip(RoundedCornerShape(if (isCoverLook()) 12.dp else 50.dp)).background(if (isCoverLook()) colors.onSurface.copy(alpha = 0.08f) else colors.surfaceContainerHigh)
             .padding(start = 14.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

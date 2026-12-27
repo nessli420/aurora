@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.theme.block
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.theme.paperClip
 
@@ -164,8 +165,7 @@ fun SettingsScreen(
             item {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
-                        .paperClip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                        .pressClickable(onClick = onOpenProfile).padding(16.dp),
+                        .block(RoundedCornerShape(18.dp), MaterialTheme.colorScheme.surfaceContainerHigh, edge = 8.dp, horizontal = 16.dp, vertical = 16.dp, press = Modifier.pressClickable(onClick = onOpenProfile)),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
@@ -183,11 +183,12 @@ fun SettingsScreen(
                     Column(Modifier.weight(1f)) {
                         Text(username.ifBlank { appString(R.string.text_listener_37ea46) }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(appString(R.string.text_view_profile_b98795), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary,
+                        Text(appString(R.string.text_view_profile_b98795), style = MaterialTheme.typography.bodySmall, color = if (com.aurora.music.ui.theme.isCoverLook()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Spacer(Modifier.width(8.dp))
-                    Box(Modifier.paperClip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.primary).padding(horizontal = 12.dp, vertical = 6.dp)) {
+                    if (com.aurora.music.ui.theme.isCoverLook()) Text(serverBadge, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    else Box(Modifier.paperClip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.primary).padding(horizontal = 12.dp, vertical = 6.dp)) {
                         Text(serverBadge, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onPrimary, maxLines = 1)
                     }
                 }
@@ -340,7 +341,7 @@ fun SettingsScreen(
                 Spacer(Modifier.height(20.dp))
                 Box(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp).paperClip(RoundedCornerShape(50))
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh).clickable(onClick = onLogout).padding(vertical = 14.dp),
+                        .background(if (com.aurora.music.ui.theme.isCoverLook()) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f) else MaterialTheme.colorScheme.surfaceContainerHigh).clickable(onClick = onLogout).padding(vertical = 14.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -378,5 +379,5 @@ internal fun SettingsReveal(visible: Boolean, content: @Composable androidx.comp
 internal fun SettingsToggle(checked: Boolean, enabled: Boolean = true, onCheckedChange: (Boolean) -> Unit) {
     if (com.aurora.music.ui.theme.isGlassTheme()) com.aurora.music.ui.components.glass.GlassToggle(checked, onCheckedChange, enabled = enabled)
     else if (com.aurora.music.ui.theme.isPaperTheme()) com.aurora.music.ui.theme.PaperSwitch(checked, onCheckedChange, enabled = enabled)
-    else androidx.compose.material3.Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
+    else com.aurora.music.ui.theme.Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
 }
