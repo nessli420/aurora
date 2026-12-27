@@ -5,4 +5,6 @@
     <string name="prefer_soundcloud_detail">"Lit la version SoundCloud d'un titre avant celle de YouTube quand SoundCloud a le même enregistrement en entier. Les extraits, les versions réservées à Go+ et les titres absents restent lus depuis YouTube."</string>
     <string name="stream_lookup_title">"Recherche de flux"</string>
     <string name="stream_lookup_detail">"Ce qui trouve un flux pour les titres qui n'en ont pas, comme ceux de Spotify, ainsi que les vidéos, commentaires et téléchargements. Tonearm est fait par Aurora et lance les titres plus vite. Choisissez NewPipe si les titres ne se lisent plus. SoundCloud fonctionne de la même façon avec les deux."</string>
+    <string name="best_streams_title">"Flux de meilleure qualité"</string>
+    <string name="best_streams_detail">"Lit toujours la meilleure version d'un titre que Tonearm trouve, quelle que soit sa source dans votre bibliothèque. Seules comptent les mises en ligne du même enregistrement par l'artiste. Passe avant « Préférer les flux SoundCloud »."</string>
 </resources>

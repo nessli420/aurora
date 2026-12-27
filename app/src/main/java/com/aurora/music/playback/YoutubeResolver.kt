@@ -1,5 +1,6 @@
 package com.aurora.music.playback
 
+import com.aurora.music.data.BestCopy
 import com.aurora.music.data.CommentPage
 import com.aurora.music.data.YouTubeLookupChoice
 import com.aurora.music.data.YouTubeSearchMatch
@@ -7,6 +8,7 @@ import com.aurora.music.data.remote.YouTubeLookup
 import com.aurora.music.data.remote.YouTubeLookup.Companion.VIDEO_ID
 import com.aurora.music.data.remote.YouTubeLookups
 import com.aurora.music.data.remote.YouTubeMusicWebSession
+import com.aurora.music.model.Song
 import com.aurora.music.util.AppLog
 import okhttp3.OkHttpClient
 import java.util.concurrent.ConcurrentHashMap
@@ -29,7 +31,7 @@ class YoutubeResolver(
     // stream key to the chosen audio stream's kbps, which webm and m4a containers rarely carry
     private val bitrates = ConcurrentHashMap<String, Int>()
     // a fresh link serves the same file when the format and size match
-    val failover = StreamFailover { a, b -> a == b || param(a, "itag") != null && param(a, "itag") == param(b, "itag") && param(a, "clen") == param(b, "clen") }
+    val failover = StreamFailover { a, b -> a == b || BestCopy.audiusFile(a).let { it != null && it == BestCopy.audiusFile(b) } || param(a, "itag") != null && param(a, "itag") == param(b, "itag") && param(a, "clen") == param(b, "clen") }
     // resolved songs outlive the app while their links do; a refused link is resolved again (StreamFailover)
     private class SavedStream(val key: String? = null, val videoId: String? = null, val maxHeight: Int? = null,
         val audio: List<String>? = null, val video: List<String>? = null, val bitrate: Int? = 0, val expiresAt: Long? = 0)
@@ -71,6 +73,11 @@ class YoutubeResolver(
 
     fun resolveVideo(videoId: String, maxHeight: Int? = null): String? {
         return resolvePlayback(videoId, maxHeight)?.url
+    }
+
+    /** YouTube's copy of this very recording with its kbps, for a song from another source. */
+    fun resolveRecording(song: Song): Pair<PlaybackStream, Int>? = lookups.recordings(song).take(2).firstNotNullOfOrNull { id ->
+        resolvePlayback(id)?.let { it to (bitrates["video:$id"] ?: 0) }
     }
 
     fun findMusicVideo(artist: String, title: String, durationSec: Int): MusicVideo? = try {

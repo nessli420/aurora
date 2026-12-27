@@ -5,4 +5,6 @@
     <string name="prefer_soundcloud_detail">"SoundCloud에 같은 녹음의 전체 버전이 있으면 YouTube보다 SoundCloud 버전을 먼저 재생합니다. 미리 듣기, Go+ 전용 버전, 찾을 수 없는 곡은 계속 YouTube에서 재생됩니다."</string>
     <string name="stream_lookup_title">"스트림 조회 방식"</string>
     <string name="stream_lookup_detail">"Spotify 곡처럼 자체 스트림이 없는 곡의 스트림과 동영상, 댓글, 다운로드를 찾는 방식입니다. Tonearm은 Aurora가 직접 만든 것으로 곡이 더 빨리 시작됩니다. 곡이 더 이상 재생되지 않으면 NewPipe를 선택하세요. SoundCloud는 어느 쪽이든 똑같이 작동합니다."</string>
+    <string name="best_streams_title">"최고 음질 스트림"</string>
+    <string name="best_streams_detail">"라이브러리의 곡이 어느 소스에서 왔든 Tonearm이 찾을 수 있는 가장 좋은 음질의 버전을 항상 재생합니다. 아티스트가 직접 올린 같은 녹음만 해당됩니다. 'SoundCloud 스트림 우선'보다 우선합니다."</string>
 </resources>

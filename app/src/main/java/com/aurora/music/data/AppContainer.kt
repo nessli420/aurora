@@ -78,6 +78,8 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     }.stateIn(scope, SharingStarted.Eagerly, false)
     private val mirrorSpotify = settingsStore.playbackPrefs.map { it.mirrorSpotify }.stateIn(scope, SharingStarted.Eagerly, false)
     private val youTubeLookup = settingsStore.playbackPrefs.map { it.youTubeLookup }.stateIn(scope, SharingStarted.Eagerly, YouTubeLookupChoice.TONEARM)
+    // tonearm looks at the other sources, so it is what this needs
+    private val bestStreams = settingsStore.playbackPrefs.map { it.bestStreams && it.youTubeLookup == YouTubeLookupChoice.TONEARM }.stateIn(scope, SharingStarted.Eagerly, false)
     private val preferSoundCloud = settingsStore.playbackPrefs.map { it.preferSoundCloud }.stateIn(scope, SharingStarted.Eagerly, false)
     val playbackReports = PlaybackReportDispatcher(scope, allowed = { playbackReportingAllowed.value }) {
         _sourceErrors.tryEmit(com.aurora.music.localization.appString(com.aurora.music.R.string.playback_history_sync_failed))
@@ -270,7 +272,15 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     val genius by lazy { GeniusMeanings(geniusClient, GeniusStore(java.io.File(appContext.cacheDir, GENIUS_CACHE))) }
 
     // soundcloud previews and drm-only tracks play from a youtube match instead
-    suspend fun resolveSoundCloud(item: androidx.media3.common.MediaItem): com.aurora.music.playback.YoutubeResolver.PlaybackStream? {
+    suspend fun resolveSoundCloud(item: androidx.media3.common.MediaItem): com.aurora.music.playback.YoutubeResolver.PlaybackStream? =
+        if (picked(item)) soundCloudOrMatch(item) else best(item, { soundCloudOrMatch(item) }) {
+            runInterruptible(Dispatchers.IO) { youtubeResolver.resolveRecording(playedSong(item)) }?.let { (stream, kbps) ->
+                playedKbps(item, kbps)
+                com.aurora.music.playback.YoutubeResolver.PlaybackStream(stream.url)
+            }
+        }
+
+    private suspend fun soundCloudOrMatch(item: androidx.media3.common.MediaItem): com.aurora.music.playback.YoutubeResolver.PlaybackStream? {
         val id = item.localConfiguration?.uri?.lastPathSegment?.takeIf { it.matches(Regex("[0-9]+")) } ?: return null
         soundcloudSource()?.playbackUrl(id)?.let { return com.aurora.music.playback.YoutubeResolver.PlaybackStream(it) }
         val meta = item.mediaMetadata
@@ -307,15 +317,43 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
 
     private suspend fun soundcloudSource() = backend as? SoundCloudBackend ?: backends.catalogue(ServerType.SOUNDCLOUD) as? SoundCloudBackend
     private val soundcloudStandIn by lazy {
-        SoundCloudStandIn(::soundcloudSource, relaxed = { catalogueMatch.value.relaxed }, preferred = { preferSoundCloud.value })
+        SoundCloudStandIn(::soundcloudSource, relaxed = { catalogueMatch.value.relaxed }, preferred = { preferSoundCloud.value && !bestStreams.value })
     }
 
     suspend fun playOrStandIn(item: androidx.media3.common.MediaItem, youtube: suspend () -> com.aurora.music.playback.YoutubeResolver.PlaybackStream?): com.aurora.music.playback.YoutubeResolver.PlaybackStream? {
-        val meta = item.mediaMetadata
-        val song = Song(item.mediaId, meta.title?.toString().orEmpty(), meta.artist?.toString().orEmpty(), "", "", meta.extras?.getInt("aurora.durationSec") ?: 0)
-        val chosen = TrackChoices.matchKey(item.localConfiguration?.uri?.toString().orEmpty())?.let { trackChoices.matchFor(it)?.soundcloudTrack }
-        return soundcloudStandIn.play(song, youtube, chosen) { com.aurora.music.playback.YoutubeResolver.PlaybackStream(it) }
+        val song = playedSong(item)
+        val chosen = TrackChoices.matchKey(item.localConfiguration?.uri?.toString().orEmpty())?.let { trackChoices.matchFor(it) }
+        suspend fun own() = soundcloudStandIn.play(song, youtube, chosen?.soundcloudTrack) { com.aurora.music.playback.YoutubeResolver.PlaybackStream(it) }
+        // a video whose picture quality was picked is being watched, not only heard
+        if (chosen != null || picked(item) || item.localConfiguration?.uri?.getQueryParameter("quality") != null) return own()
+        return best(item, ::own)
     }
+
+    private fun playedSong(item: androidx.media3.common.MediaItem): Song = item.mediaMetadata.let { meta ->
+        Song(item.mediaId, meta.title?.toString().orEmpty(), meta.artist?.toString().orEmpty(), "", "", meta.extras?.getInt("aurora.durationSec") ?: 0)
+    }
+
+    private fun picked(item: androidx.media3.common.MediaItem) = item.mediaMetadata.extras?.getBoolean(com.aurora.music.playback.PreferredPlayback.PINNED) == true
+
+    private val bestCopy by lazy { BestCopy(http, ::soundcloudSource, { bestStreams.value }, { streamLimit.value }) }
+    // what a song plays at when that isn't its own stream, which the file itself doesn't always tell
+    private val kbpsOfOthers = java.util.concurrent.ConcurrentHashMap<String, Int>()
+
+    private suspend fun best(item: androidx.media3.common.MediaItem, own: suspend () -> com.aurora.music.playback.YoutubeResolver.PlaybackStream?,
+        youtube: (suspend () -> com.aurora.music.playback.YoutubeResolver.PlaybackStream?)? = null): com.aurora.music.playback.YoutubeResolver.PlaybackStream? {
+        kbpsOfOthers.remove(item.localConfiguration?.uri.toString())
+        return bestCopy.play(playedSong(item), own, youtube) { copy ->
+            playedKbps(item, copy.kbps)
+            com.aurora.music.playback.YoutubeResolver.PlaybackStream(youtubeResolver.failover.offer(copy.urls, copy.renew))
+        }
+    }
+
+    private fun playedKbps(item: androidx.media3.common.MediaItem, kbps: Int) {
+        if (kbpsOfOthers.size >= 256) kbpsOfOthers.clear()
+        if (kbps > 0) kbpsOfOthers[item.localConfiguration?.uri.toString()] = kbps
+    }
+
+    fun streamBitrateKbps(uri: android.net.Uri): Int? = kbpsOfOthers[uri.toString()] ?: youtubeResolver.streamBitrateKbps(uri)
 
     fun report(message: String) { _sourceErrors.tryEmit(message) }
 

@@ -52,6 +52,7 @@ class AudioCache(
     http: OkHttpClient,
     private val settings: SettingsStore?,
     private val offline: () -> Boolean = { false },
+    private val best: () -> Boolean = { false },
     private val abandonedAfterMs: Long = 10_000,
     private val limitOf: (AudioCachePrefs) -> Long = { it.limitBytes },
 ) : AutoCloseable {
@@ -101,7 +102,7 @@ class AudioCache(
             return complete(key)?.let { ResolvedStream(desktopFileUri(it.path)) } ?: throw IOException("Cached audio is unavailable")
         }
         val key = keyFor(song) ?: return checked(song, upstream())
-        complete(key, song)?.takeIf { offline() || record(key)?.goodEnoughFor(song) == true }?.let { file ->
+        complete(key, song)?.takeIf { offline() || record(key)?.goodEnoughFor(song, best()) == true }?.let { file ->
             touch(key)
             return ResolvedStream(desktopFileUri(file.path))
         }
@@ -113,7 +114,7 @@ class AudioCache(
         if (!prefs.enabled || song.durationSec <= 0 || song.isRadio() || !progressive(stream.url)) return checked(song, stream)
         if (root.usableSpace < FREE_SPACE_RESERVE) return checked(song, stream)
         // what is still loading under this key may be the song that plays, so it can't be replaced yet
-        if (downloads[key]?.let { it.finished || it.cancelled || it.record.isFor(song) && it.record.goodEnoughFor(song) } == false) return checked(song, stream)
+        if (downloads[key]?.let { it.finished || it.cancelled || it.record.isFor(song) && it.record.goodEnoughFor(song, best()) } == false) return checked(song, stream)
         val download = downloads.compute(key) { _, existing -> existing?.takeIf { !it.finished && !it.cancelled } ?: Download(key, stream, song, existing) }!!
         byToken[download.token] = download
         download.start()
@@ -346,7 +347,7 @@ class AudioCache(
 
     private inner class Download(val key: String, val stream: ResolvedStream, private val song: Song, private var previous: Download?) {
         val token: String = UUID.randomUUID().toString()
-        val record = Record.of(song)
+        val record = Record.of(song, best())
         val file = File(root, "$key.$AUDIO")
         val songId: String? get() = record.id
         private val lock = Object()
@@ -509,13 +510,15 @@ class AudioCache(
         val albumId: String? = null, val artistId: String? = null, val artwork: String? = null, val duration: Int? = null,
         val suffix: String? = null, val provider: String? = null, val providerLabel: String? = null, val sourceAlbum: String? = null,
         val trackGain: Float? = null, val albumGain: Float? = null, val length: Long = 0,
-        val spokenPart: SpokenPart? = null, val limitKbps: Int? = null,
+        val spokenPart: SpokenPart? = null, val limitKbps: Int? = null, val best: Boolean? = null,
     ) {
         // two shows may number their episodes alike
         fun isFor(song: Song): Boolean = !song.isPodcast() || album.orEmpty() == song.album
 
         // a copy made while a lower quality was chosen gives way once more is asked for
-        fun goodEnoughFor(song: Song): Boolean = limitKbps == null || limitKbps >= (limitIn(song.streamUrl) ?: Int.MAX_VALUE)
+        fun goodEnoughFor(song: Song, best: Boolean): Boolean = (limitKbps == null || limitKbps >= (limitIn(song.streamUrl) ?: Int.MAX_VALUE)) &&
+            // and so does one of a song without a file of its own, kept before the best copy was asked for
+            (!best || this.best == true || LOOKED_UP.none(song.streamUrl::startsWith))
 
         fun toSong(key: String): Song? {
             if (id.isNullOrBlank() || title.isNullOrBlank() || (duration ?: 0) <= 0) return null
@@ -526,15 +529,16 @@ class AudioCache(
         }
 
         companion object {
-            fun of(song: Song) = Record(song.id, song.title, song.artist, song.album, song.albumId, song.artistId, song.artworkUrl,
+            fun of(song: Song, best: Boolean) = Record(song.id, song.title, song.artist, song.album, song.albumId, song.artistId, song.artworkUrl,
                 song.durationSec, song.suffix, song.playbackSource?.providerId, song.playbackSource?.providerLabel,
                 song.playbackSource?.albumId, song.replayGainTrack, song.replayGainAlbum, spokenPart = song.spokenPart,
-                limitKbps = limitIn(song.streamUrl))
+                limitKbps = limitIn(song.streamUrl), best = best.takeIf { it })
         }
     }
 
     companion object {
         const val SCHEME = "aurora-cache"
+        private val LOOKED_UP = listOf("aurora-yt:", "aurora-sc:")
         private const val TAG = "AudioCache"
         private const val AUDIO = "audio"
         private const val RECORD = "json"

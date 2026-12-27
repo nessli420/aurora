@@ -5,4 +5,6 @@
     <string name="prefer_soundcloud_detail">"SoundCloud に同じ録音の完全版がある場合、YouTube より先に SoundCloud の音源を再生します。プレビューのみ、Go+ 限定、または見つからない曲は引き続き YouTube から再生します。"</string>
     <string name="stream_lookup_title">"ストリームの検索方法"</string>
     <string name="stream_lookup_detail">"Spotify の曲など、独自のストリームがない曲のストリームと、動画、コメント、ダウンロードを見つける方法です。Tonearm は Aurora 独自のもので、曲が早く始まります。曲が再生できなくなったら NewPipe を選んでください。SoundCloud はどちらでも同じように動作します。"</string>
+    <string name="best_streams_title">"最高音質のストリーム"</string>
+    <string name="best_streams_detail">"ライブラリの曲がどのソースのものでも、Tonearm が見つけた中で最も音質の良い音源を常に再生します。対象になるのは、アーティスト本人がアップロードした同じ録音だけです。「SoundCloud のストリームを優先」より優先されます。"</string>
 </resources>

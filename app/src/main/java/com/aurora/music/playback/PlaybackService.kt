@@ -170,7 +170,7 @@ class PlaybackService : MediaLibraryService() {
         processing.outputRatePolicy = initialPrefs.outputRatePolicy
         output = PlaybackAudioOutput(this, initialPrefs, scope, processing, fades, { player }, musicHaptics, container.visualizer,
             container.settingsStore.processingRoutes, container.signalPath, container.streamFormat, container.preferredAudioDeviceId,
-            { container.youtubeResolver.streamBitrateKbps(it) },
+            { container.streamBitrateKbps(it) },
             stopsAfterSong = { container.sleepAtEndOfTrack.compareAndSet(expect = true, update = false) }, ::updateSignalPath)
 
         val audioAttributes = AudioAttributes.Builder()

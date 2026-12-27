@@ -5,4 +5,6 @@
     <string name="prefer_soundcloud_detail">"\u2067يشغّل نسخة SoundCloud من الأغنية قبل نسخة YouTube عندما يملك SoundCloud التسجيل نفسه كاملًا. المقاطع التجريبية والنسخ المقتصرة على Go+ والأغاني غير الموجودة تُشغَّل من YouTube.\u2069"</string>
     <string name="stream_lookup_title">"\u2067البحث عن البث\u2069"</string>
     <string name="stream_lookup_detail">"\u2067ما يعثر على بث للأغاني التي ليس لها بث خاص بها، مثل أغاني Spotify، وعلى مقاطع الفيديو والتعليقات والتنزيلات. Tonearm من تطوير Aurora ويبدأ الأغاني أسرع. اختر NewPipe إذا توقفت الأغاني عن العمل. يعمل SoundCloud بالطريقة نفسها مع كليهما.\u2069"</string>
+    <string name="best_streams_title">"\u2067بث بأفضل جودة\u2069"</string>
+    <string name="best_streams_detail">"\u2067يشغّل دائمًا أفضل نسخة من الأغنية يجدها Tonearm، أيًا كان مصدرها في مكتبتك. لا تُحتسب إلا نسخ التسجيل نفسه التي رفعها الفنان بنفسه. له الأولوية على «تفضيل بث SoundCloud».\u2069"</string>
 </resources>

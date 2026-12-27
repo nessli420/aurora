@@ -5,4 +5,6 @@
     <string name="prefer_soundcloud_detail">"当 SoundCloud 上有同一录音的完整版本时，先播放 SoundCloud 版本，再考虑 YouTube。仅有试听片段、仅限 Go+ 或找不到的歌曲仍从 YouTube 播放。"</string>
     <string name="stream_lookup_title">"音源查询方式"</string>
     <string name="stream_lookup_detail">"为没有自带音源的歌曲（例如 Spotify 的歌曲）查找音源，并查找视频、评论和下载内容。Tonearm 由 Aurora 自行开发，歌曲开始得更快。如果歌曲无法再播放，请选择 NewPipe。SoundCloud 使用哪一个都一样。"</string>
+    <string name="best_streams_title">"最佳音质音源"</string>
+    <string name="best_streams_detail">"无论歌曲在音乐库中来自哪个来源，始终播放 Tonearm 能找到的最佳版本。只有艺人本人上传的同一录音才算。优先于“优先使用 SoundCloud 音源”。"</string>
 </resources>

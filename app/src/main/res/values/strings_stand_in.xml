@@ -5,4 +5,6 @@
     <string name="prefer_soundcloud_detail">"Plays SoundCloud's copy of a song before YouTube's when SoundCloud has the same recording in full. Previews, Go+ only copies and songs it doesn't have still play from YouTube."</string>
     <string name="stream_lookup_title">"Stream Lookup"</string>
     <string name="stream_lookup_detail">"What finds a stream for songs without one of their own, such as Spotify's, plus videos, comments and downloads. Tonearm is Aurora's own and starts songs sooner. Pick NewPipe if songs stop playing. SoundCloud works the same with either."</string>
+    <string name="best_streams_title">"Best Quality Streams"</string>
+    <string name="best_streams_detail">"Always plays the best copy of a song that Tonearm can find, whichever source your library has it from. Only uploads of the same recording by the artist count. Overrides Prefer SoundCloud Streams."</string>
 </resources>

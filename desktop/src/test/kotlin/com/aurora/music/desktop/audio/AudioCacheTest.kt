@@ -390,6 +390,30 @@ class AudioCacheTest {
         cache.close()
     }
 
+    @Test fun aCopyKeptBeforeTheBestWasAskedForGivesWayUnlessItIsAServersOwnFile() {
+        files["/youtube"] = ByteArray(4_000) { 1 }
+        files["/best"] = ByteArray(9_000) { 2 }
+        var best = false
+        val cache = AudioCache(temp.newFolder(), http, null, offline = { offline }, best = { best })
+        runBlocking { cache.configure(AudioCachePrefs(enabled = true)) }
+        val found = song("yt", "/youtube").copy(streamUrl = "aurora-yt://video/yt")
+        val own = song("server", "/youtube")
+        fun file(path: String) = { ResolvedStream(server.url(path).toString()) }
+        for (song in listOf(found, own)) {
+            fetch(cache.resolve(song, file("/youtube")).url)
+            eventually(10_000) { cache.resolve(song, file("/youtube")).url.startsWith("file:") }
+        }
+        best = true
+        assertTrue(cache.resolve(own) { error("a server's file is already the best") }.url.startsWith("file:"))
+        offline = true
+        assertTrue(cache.resolve(found) { error("offline") }.url.startsWith("file:"))
+        offline = false
+        assertArrayEquals(files["/best"], fetch(cache.resolve(found, file("/best")).url))
+        eventually(10_000) { cache.local(found)?.let { content(it).contentEquals(files["/best"]) } == true }
+        assertTrue(cache.resolve(found) { error("already the best") }.url.startsWith("file:"))
+        cache.close()
+    }
+
     @Test fun theOlderCopyStaysWhenTheBetterOneCanNotBeHad() {
         val low = ByteArray(4_000) { 1 }
         val full = ByteArray(9_000) { 2 }
