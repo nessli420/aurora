@@ -34,6 +34,8 @@ interface MediaBackend {
     fun meet(song: Song) = Unit
     // how often everyone together played a song, when the source said so while listing it
     fun plays(id: String): Long? = null
+    // the plays everywhere, guessed from those here where this service is a small part of them
+    fun reach(id: String): Long? = plays(id)
     // whether the account can take the likes a guest left on this device
     suspend fun acceptsLikes(): Boolean = signedIn
     val homeFeeds: List<HomeFeedChoice> get() = emptyList()

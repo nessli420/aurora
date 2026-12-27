@@ -58,6 +58,15 @@ class SoundCloudBackendTest {
             "/search/tracks?q=deep+%26+live+DJ+set&limit=30", "/search/tracks?q=deep+%26+live+podcast&limit=30"), asked.toSet())
     }
 
+    @Test fun aLabelsSongReachesFurtherThanItsPlaysHereSay() = runBlocking {
+        fun track(id: Int, more: String) = """{"id":$id,"kind":"track","title":"T$id","duration":200000,"full_duration":200000,"playback_count":100,"streamable":true,"policy":"MONETIZE","user":{"id":1,"username":"U"}$more}"""
+        val tracks = listOf(track(1, ""), track(2, ""","publisher_metadata":{"artist":"A","upc_or_ean":"0123"}"""), track(3, ""","monetization_model":"SUB_HIGH_TIER","publisher_metadata":{"artist":"A","upc_or_ean":"0123"}"""))
+        val backend = SoundCloudBackend(session, SoundCloudTransport { JsonParser.parseString("""{"collection":$tracks,"next_href":null}""") })
+        backend.importStages().first().search("t")
+        assertEquals(listOf<Long?>(400, 3_000, 40_000), listOf("1", "2", "3").map(backend::reach))
+        assertEquals(100L, backend.plays("3"))
+    }
+
     @Test fun mapsTracksWithPublisherArtistFullLengthAndLargeArt() {
         val song = SoundCloudBackend.song(JsonParser.parseString(track(5)).asJsonObject)!!
         assertEquals("Real Artist", song.artist)

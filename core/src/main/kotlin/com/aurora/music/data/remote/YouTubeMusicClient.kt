@@ -64,12 +64,15 @@ interface MusicIndex {
     // its songs with how often each was played
     suspend fun album(id: String): List<Pair<Song, Long>>
     suspend fun artist(id: String): Page
+    // other versions of a song, the original first; only videos say how often they were played
+    suspend fun versions(id: String): List<Pair<Song, Long>>
 }
 
 // reads pages only: a search for every song soon gets the listener's own searches refused
 class YouTubeMusicIndex(private val api: YouTubeMusicTransport) : MusicIndex {
     override suspend fun album(id: String) = YouTubeMusicParser.counted(YouTubeMusicParser.trackShelf(page(id)))
     override suspend fun artist(id: String) = YouTubeMusicParser.artistPage(page(id))
+    override suspend fun versions(id: String) = YouTubeMusicParser.relatedBrowseId(api.request("next", json("videoId" to id)))?.let { YouTubeMusicParser.versions(page(it)) }.orEmpty()
     private suspend fun page(id: String) = api.request("browse", json("browseId" to id))
 }
 

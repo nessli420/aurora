@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DigEngineTest {
-    private fun song(artist: String, title: String = "Song", genre: String = "") = Song("$artist/$title", title, artist, "", "", 200, genre = genre)
+    private fun song(artist: String, title: String = "Song of $artist", genre: String = "") = Song("$artist/$title", title, artist, "", "", 200, genre = genre)
     private val seed = song("Seed")
     // two crowds around the seed that never play each other
     private val warm = (1..12).map { song("Warm $it") }
@@ -70,6 +70,18 @@ class DigEngineTest {
         assertEquals(setOf(warm[4], warm[5]), engine.best(2).map { it.find.song }.toSet())
         engine.dials = DigDials(similarity = 70, popularity = 95)
         assertEquals(warm[0], engine.best().single().find.song)
+    }
+
+    @Test fun aSongNobodyCountsIsNoUnknownSong() {
+        val engine = DigEngine(seed)
+        engine.dials = DigDials(similarity = 70, popularity = 10)
+        engine.play(seed, warm.take(2))
+        engine.count(warm[0], null)
+        engine.count(warm[1], 90_000)
+        assertEquals(listOf(warm[1]), engine.best(5).map { it.find.song })
+        assertFalse("not until it was compared", engine.ready(engine.find(warm[1])))
+        engine.countless = true
+        assertEquals("with nobody to ask it is as good as any", 2, engine.best(5).size)
     }
 
     @Test fun nothingIsOfferedTwiceNorTheSameArtistInARow() {

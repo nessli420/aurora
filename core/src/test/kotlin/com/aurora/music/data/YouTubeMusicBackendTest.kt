@@ -102,6 +102,10 @@ class YouTubeMusicBackendTest {
         assertEquals(listOf("Kelp", "Tidewrack", 242, 1_200L), listOf(kelp.title, kelp.artist, kelp.durationSec, plays))
         assertEquals(listOf(14L, 469_000_000L, 1L, null), listOf("14 plays", "469M plays", "1 play", "Be the Cowboy").map(YouTubeMusicParser::plays))
         fun near(id: String, name: String, about: String) = """{"musicTwoRowItemRenderer": {"title": {"runs": [{"text": "$name"}]}, "subtitle": {"runs": [{"text": "$about"}]}, "navigationEndpoint": {"browseEndpoint": {"browseId": "$id"}}}}"""
+        val shelf = { name: String, rows: String -> """{"musicCarouselShelfRenderer": {"header": {"musicCarouselShelfBasicHeaderRenderer": {"title": {"runs": [{"text": "$name"}]}}}, "contents": [$rows]}}""" }
+        val versions = YouTubeMusicParser.versions(parsed("""{"contents": [${shelf("You might also like", row("eeeeeeeeeee", "Another", "Else", "3M plays", "Elsewhere"))},
+            ${shelf("Other performances", row("ddddddddddd", "Moraine", "Glacier", "980 plays", "Firn"))}]}"""))
+        assertEquals(listOf("ddddddddddd" to 980L), versions.map { it.first.id to it.second })
         val page = YouTubeMusicParser.artistPage(parsed("""{"contents": [{"musicShelfRenderer": {"contents": [${row("ddddddddddd", "Moraine", "Glacier", "980 plays", "Firn")}]}},
             {"musicCarouselShelfRenderer": {"contents": [${near("MPREx", "Firn", "2024")}, ${near("UCa", "Tam", "2.02K subscribers")}, ${near("UCb", "Aerial", "1.35M monthly audience")}]}}]}"""))
         assertEquals(listOf("Moraine" to 980L), page.songs.map { it.first.title to it.second })

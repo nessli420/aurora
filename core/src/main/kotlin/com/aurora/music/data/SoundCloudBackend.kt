@@ -68,7 +68,7 @@ class SoundCloudBackend(
             }
         }
     private suspend fun list(path: String) = api.get(path).asJsonObject.items("collection").onEach { track ->
-        if (track.has("playback_count")) runCatching { plays[track.string("id")] = track.get("playback_count").asLong }
+        if (track.has("playback_count")) runCatching { track.get("playback_count").asLong.let { plays[track.string("id")] = it; reach[track.string("id")] = it * playsElsewhere(track) } }
     }
 
     override val signedIn: Boolean get() = !session.isGuest
@@ -76,6 +76,14 @@ class SoundCloudBackend(
     override fun likesLocally(id: String): Boolean = likesOnDevice && id.matches(TRACK_ID)
     private val plays = ConcurrentHashMap<String, Long>()
     override fun plays(id: String): Long? = plays[id]
+    private val reach = ConcurrentHashMap<String, Long>()
+    override fun reach(id: String): Long? = reach[id]
+    // measured against youtube music: what a label only previews here, or has delivered here, is mostly played elsewhere
+    private fun playsElsewhere(track: JsonObject) = when {
+        track.string("monetization_model") == "SUB_HIGH_TIER" -> 400
+        track.obj("publisher_metadata").string("upc_or_ean").isNotBlank() -> 30
+        else -> 4
+    }
     private val guest: GuestLikes? get() = guestLikes?.takeIf { !signedIn }
 
     override suspend fun ping(): Boolean = if (signedIn) api.get("/me").asJsonObject.string("id").isNotBlank() else list("/mixed-selections?limit=1").isNotEmpty()
