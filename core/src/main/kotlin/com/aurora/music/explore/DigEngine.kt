@@ -205,6 +205,9 @@ class DigEngine(
         return exp(-off * off / 2)
     }
 
+    // a radio plays songs about as well known as the one it starts from
+    private fun expected(find: Find): Int? = find.places.keys.mapNotNull { finds[it]?.popularity }.takeIf { it.isNotEmpty() }?.average()?.roundToInt()
+
     // the fit with the dials alone
     private fun fit(find: Find): Double {
         val d = dials
@@ -212,7 +215,8 @@ class DigEngine(
             // twice or half as fast can be the same beat, counted another way
             d.tempo?.let { dial -> maxOf(wanted(DigScale.tempo(bpm), dial, 11.0, 0.0), 0.7 * wanted(DigScale.tempo(bpm * 2), dial, 11.0, 0.0, 0, 101), 0.7 * wanted(DigScale.tempo(bpm / 2), dial, 11.0, 0.0, 0, 101)) }
         }
-        return wanted(find.popularity, d.popularity, 14.0, if (find.counted) 0.3 else 0.5, low = 40, high = MANY) *
+        val unknown = if (find.counted) 0.3 else 0.1 + 0.4 * wanted(expected(find), d.popularity, 30.0, 1.0)
+        return wanted(find.popularity, d.popularity, 14.0, unknown, low = 40, high = MANY) *
             wanted(find.sound?.energy, d.energy, 16.0, if (find.heard) 0.35 else 0.6) *
             // no lyrics anywhere is mostly a song without a voice
             wanted(find.sound?.vocals, d.vocals, 24.0, if (find.sound == null) 0.5 else if ((d.vocals ?: 0) <= 40) 0.85 else 0.3) *
@@ -267,20 +271,22 @@ class DigEngine(
     fun plan(): Plan {
         val chart = chart()
         // both answers get their turn, or everything goes to the one that promises more
-        val sides = if (shown == null) listOf(best(PLANNED)) else listOf(after(true, PLANNED), after(false, PLANNED))
+        val all = if (shown == null) listOf(best(LOOKED_AT)) else listOf(after(true, LOOKED_AT), after(false, LOOKED_AT))
+        val sides = all.map { it.take(PLANNED) }
         val ranked = (0 until PLANNED).flatMap { i -> sides.mapNotNull { it.getOrNull(i) } }.distinctBy { it.find }
+        val uncompared = if (!asksFew) emptyList() else all.map { side -> side.filter { it.score >= FAIR && it.find.counted && !it.find.compared }.take(PLANNED) }
         val enough = shown != null && sides.all { side -> side.count { it.score >= FAIR && it.score >= side.first().score / 2 && ready(it.find) } >= STOCK }
         val first = listOf(origin) + verdicts.filter { it.liked }.map { it.find }.reversed() + listOfNotNull(shown)
         val must = first.filter { it.key !in radios }
         val frontier = finds.values.asSequence().filter { it.key !in radios && it !in must && it.key in chart && it.artist != origin.artist && !refused(it) }
             .map { find ->
                 val near = likeness(closeness(find, chart, verdicts), verdicts)
-                // a radio plays songs about as well known as the one it starts from, so the way down goes through the lesser known
-                val down = dials.popularity?.let { dial -> find.popularity?.let { exp(-(it - dial).coerceAtLeast(0) / 14.0) } ?: 0.25 } ?: 0.6
+                // so the way down goes through the lesser known
+                val down = dials.popularity?.let { dial -> (find.popularity ?: expected(find))?.let { exp(-(it - dial).coerceAtLeast(0) / 14.0) } ?: 0.25 } ?: 0.6
                 find to near * down * exp(heading(find, verdicts)) * find.luck
             }.sortedByDescending { it.second }.take(8).map { it.first }.toList()
         return Plan(must + frontier, must.size, ranked.map { it.find }.filter { !it.counted },
-            if (asksFew) ranked.filter { it.score >= FAIR && it.find.counted && !it.find.compared }.map { it.find } else emptyList(), ranked.map { it.find }.filter { !it.heard }, enough)
+            (0 until PLANNED).flatMap { i -> uncompared.mapNotNull { it.getOrNull(i)?.find } }.distinct(), ranked.map { it.find }.filter { !it.heard }, enough)
     }
 
     private fun refused(find: Find) = verdicts.any { !it.liked && (it.find === find || kin(find, it.find) >= SAME_KIND) }

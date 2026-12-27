@@ -16,7 +16,7 @@ internal object Versions {
         "loop(?:ed)?|1 hour|reverb|8d|in the style of|made famous|originally performed|en vivo|ao vivo|en directo|dal vivo|ac[uú]stic[oa]|akustik|${PLAIN}version|(?<!radio )(?<!single )edit"
     private val MARK = Regex("(?:[(\\[|]|\\s[-–—~]+\\s)[^()\\[\\]]*\\b(?:$TAKES)\\b", RegexOption.IGNORE_CASE)
     // said without brackets just as often
-    private val ANYWHERE = Regex("\\b(?:slowed|sped[ -]?up|speed up|nightcore|karaoke|bass boosted|\\d{3} ?hz|8d audio|remix(?:ed)?|mashup|cover(?:ed)? (?:by|of|version))\\b|\\scover$|" +
+    private val ANYWHERE = Regex("\\b(?:slowed|sped[ -]?up|speed up|nightcore|karaoke|bass boosted|\\d{3} ?hz|8d audio|remix(?:ed)?|mashup|re-?upload(?:ed)?|cover(?:ed)? (?:by|of|version))\\b|\\scover$|" +
         "歌ってみた|弾き語り|カバー|ライブ|커버|라이브|翻唱|现场|現場", RegexOption.IGNORE_CASE)
     private val ALBUM = Regex("\\blive (?:at|from|in|on|@)\\b|[(\\[]live\\b|\\blive!?$|\\bunplugged\\b|\\bkaraoke\\b|\\btribute\\b|\\bcovers\\b|\\blullaby (?:versions|renditions)|in the style of|made famous", RegexOption.IGNORE_CASE)
     private val ARTIST = Regex("\\b(?:karaoke|tribute|covers?|nightcore|instrumentals?|rockabye baby|twinkle twinkle|vitamin string quartet)\\b", RegexOption.IGNORE_CASE)
@@ -24,7 +24,9 @@ internal object Versions {
     private val PARTS = Regex("\\s+[-–—|~]+\\s+|\\s*(?:\\|\\||//)\\s*")
     private val APOSTROPHES = Regex("['’‘`´]")
     private val CHANNEL = Regex("official|music|band|vevo|topic")
-    private const val SAME_LENGTH = 3
+    // youtube's own name for a channel, and fans who keep somebody else's songs
+    private val REPOST = Regex("\\s[-–—]\\s*topic$|\\w[ _](?:archives?|offline|online|unreleased|leaks|re-?uploads?)\\b", RegexOption.IGNORE_CASE)
+    private const val SAME_LENGTH = 1
     private const val TELLING = 12
 
     // fancy letters and hard spaces become plain ones
@@ -40,6 +42,7 @@ internal object Versions {
 
     // "Somebody - Song" from someone who is neither: a listener's upload, which has no album
     fun isCopy(song: Song): Boolean {
+        if (REPOST.containsMatchIn(song.artist)) return true
         if (song.album.isNotBlank()) return false
         val parts = PARTS.split(plain(song.title)).filter { it.isNotBlank() }
         return parts.size > 1 && parts.none { isBy(song.artist, it) }
@@ -68,6 +71,6 @@ internal object Versions {
     private fun isTelling(tune: String) = tune.split(' ').size.let { it >= 3 || it == 2 && tune.length > TELLING }
 
     // many songs share a short title, so where only the names speak for [other] something else has to agree
-    fun isSure(song: Song, other: Song): Boolean = artistsMatch(song.artist, other.artist) || names(song, other) || isTelling(tune(song.title)) ||
+    fun isSure(song: Song, other: Song, byTitle: Boolean): Boolean = artistsMatch(song.artist, other.artist) || names(song, other) || byTitle && isTelling(tune(song.title)) ||
         song.durationSec > 0 && other.durationSec > 0 && abs(song.durationSec - other.durationSec) <= SAME_LENGTH
 }
