@@ -628,6 +628,8 @@ private fun Shell(
             },
             openGenre = { navController.navigate(Routes.exploreCategory("", it)) },
             openCategory = { navController.navigate(Routes.exploreCategory(it.params, it.title)) },
+            dig = container.dig,
+            openDig = { navController.navigate(Routes.DIG) { launchSingleTop = true } },
             hintIndent = { if (com.aurora.music.ui.theme.isPaperTheme()) 20.dp else 14.dp },
             shelf = { section ->
                 val margin = LocalPageGutter.current
@@ -718,7 +720,8 @@ private fun Shell(
             }
         }
         when (shortcut) {
-            Shortcut.PLAY_PAUSE -> container.mixControls.togglePlay(player)
+            // among cards the space bar is for the preview, and the player waits
+            Shortcut.PLAY_PAUSE -> container.dig.state.value.card?.takeIf { previews.staying }?.let { previews.toggle(it.song) } ?: container.mixControls.togglePlay(player)
             Shortcut.PREVIOUS -> if (hasTrack) player.previous()
             Shortcut.NEXT -> if (hasTrack) player.next()
             Shortcut.SEEK_BACK -> seekBy(-1)
@@ -1143,6 +1146,7 @@ private fun Shell(
         com.aurora.music.ui.playlist.LocalSongSelecting provides selection.selecting,
         com.aurora.music.ui.playlist.LocalSelectionController provides selection,
         com.aurora.music.ui.components.LocalStartRadio provides startRadio,
+        com.aurora.music.ui.explore.LocalDig provides remember(container, navController) { { song: com.aurora.music.model.Song -> container.dig.start(song); navController.navigate(Routes.DIG) { launchSingleTop = true } } },
         com.aurora.music.ui.components.LocalCanLike provides container.repository::canLikeSong,
         com.aurora.music.ui.components.LocalHiddenSongs provides hiddenIndex,
         com.aurora.music.ui.components.LocalHideSong provides hideSong,
@@ -1393,6 +1397,9 @@ private fun Shell(
                             }
                             composable(Routes.EXPLORE) {
                                 com.aurora.music.ui.screens.explore.ExploreScreen(container.explore, exploreHost, online = !offlineMode, contentPadding = inner)
+                            }
+                            composable(Routes.DIG) {
+                                com.aurora.music.ui.screens.explore.DigScreen(container.dig, exploreHost, online = !offlineMode, contentPadding = inner, onBack = { navController.popBackStack() })
                             }
                             composable(Routes.TAG_EDIT, arguments = listOf(navArgument("songId") { defaultValue = "" })) { entry ->
                                 val songId = entry.arg("songId")

@@ -435,7 +435,7 @@ fun AuroraApp() {
         // the pattern of the page, which says nothing about what is on it
         currentRoute?.let { com.aurora.music.diagnostics.Diagnostics.action { "page $it" } }
     }
-    val navRoute = if (currentRoute == Routes.EXPLORE_CATEGORY) Routes.EXPLORE else currentRoute
+    val navRoute = if (currentRoute == Routes.EXPLORE_CATEGORY || currentRoute == Routes.DIG) Routes.EXPLORE else currentRoute
     androidx.compose.runtime.LaunchedEffect(savedSessions, onboarding.phase, onboarding.connectingSource) {
         val source = onboarding.connectingSource
         if (onboarding.phase == SetupPhase.AUTH && source != null && savedSessions.any { it.type == source.type }) {
@@ -640,6 +640,8 @@ fun AuroraApp() {
             },
             openGenre = { navController.navigate(Routes.exploreCategory("", it)) },
             openCategory = { navController.navigate(Routes.exploreCategory(it.params, it.title)) },
+            dig = container.dig,
+            openDig = { navController.navigate(Routes.DIG) { launchSingleTop = true } },
             shelf = { section -> com.aurora.music.ui.components.FeedSection(section, ::openDetail, { songs, index -> playerVM.playAll(songs, index) }) },
         )
     }
@@ -1202,6 +1204,7 @@ fun AuroraApp() {
         com.aurora.music.ui.playlist.LocalSongSelecting provides selection.selecting,
         com.aurora.music.ui.screens.player.LocalPlayerPanes provides playerPanes,
         com.aurora.music.ui.components.LocalStartRadio provides remember(playerVM) { { song: com.aurora.music.model.Song -> playerVM.startSonicRadio(song) { confirm(it) } } },
+        com.aurora.music.ui.explore.LocalDig provides remember(container, navController) { { song: com.aurora.music.model.Song -> container.dig.start(song); navController.navigate(Routes.DIG) { launchSingleTop = true } } },
         com.aurora.music.ui.components.LocalCanLike provides container.repository::canLikeSong,
         com.aurora.music.ui.components.LocalHiddenSongs provides hiddenIndex,
         com.aurora.music.ui.components.LocalHideSong provides hideSong,
@@ -1885,6 +1888,9 @@ fun AuroraApp() {
                     composable(Routes.EXPLORE) {
                         com.aurora.music.ui.screens.explore.ExploreScreen(container.explore, exploreHost, online = !offlineMode, contentPadding = inner,
                             onBack = { navController.popBackStack() })
+                    }
+                    composable(Routes.DIG) {
+                        com.aurora.music.ui.screens.explore.DigScreen(container.dig, exploreHost, online = !offlineMode, contentPadding = inner, onBack = { navController.popBackStack() })
                     }
                     composable(
                         Routes.EXPLORE_CATEGORY,
