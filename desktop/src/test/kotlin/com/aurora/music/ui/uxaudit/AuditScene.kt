@@ -212,7 +212,7 @@ internal class AuditScene(
         settle(500)
     }
 
-    fun drag(x: Float, y: Float, dx: Float, steps: Int = 12) {
+    fun drag(x: Float, y: Float, dx: Float, steps: Int = 12, release: Boolean = true) {
         val pressed = PointerButtons(isPrimaryPressed = true)
         ui.input {
             sendPointerEvent(PointerEventType.Move, Offset(x, y), timeMillis = ui.millis)
@@ -226,7 +226,7 @@ internal class AuditScene(
             }
         }
         ui.millis += 16
-        ui.input { sendPointerEvent(PointerEventType.Release, Offset(x + dx, y), timeMillis = ui.millis, buttons = PointerButtons(), button = PointerButton.Primary) }
+        if (release) ui.input { sendPointerEvent(PointerEventType.Release, Offset(x + dx, y), timeMillis = ui.millis, buttons = PointerButtons(), button = PointerButton.Primary) }
         settle(500)
     }
 
