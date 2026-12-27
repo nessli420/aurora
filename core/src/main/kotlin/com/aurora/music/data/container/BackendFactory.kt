@@ -31,7 +31,7 @@ import com.aurora.music.data.remote.SoundCloudWebSession
 import com.aurora.music.data.remote.SpotifyGraphql
 import com.aurora.music.data.remote.SubsonicClient
 import com.aurora.music.data.remote.YouTubeMusicClient
-import com.aurora.music.data.remote.YouTubeMusicWebSession
+import com.aurora.music.data.remote.YouTubeMusicLogin
 import com.aurora.music.data.settings.AccountSettings
 import com.aurora.music.model.Song
 import kotlinx.coroutines.flow.first
@@ -50,6 +50,7 @@ class BackendFactory(
     private val http: () -> OkHttpClient,
     private val maxBitrate: () -> Int,
     private val youtubeMusicLogin: (String) -> String,
+    private val saveYoutubeMusicLogin: (token: String, login: String) -> Unit,
     private val signatureTimestamp: () -> (String) -> Int?,
     private val spotifyWeb: (cookie: () -> String) -> SpotifyGraphql,
     private val spotifyLogin: (String) -> String,
@@ -77,6 +78,16 @@ class BackendFactory(
         soundcloudPendingLikes.forgetLogin(token)
     }
 
+    // one per login too, so every backend sends the cookies youtube renewed last
+    private val youtubeLogins = ConcurrentHashMap<String, YouTubeMusicLogin>()
+    private fun youtubeClient(session: Session): YouTubeMusicClient {
+        if (session.isGuest) return YouTubeMusicClient(null, http())
+        val login = youtubeLogins.getOrPut(session.token) {
+            YouTubeMusicLogin({ youtubeMusicLogin(session.token) }, { saveYoutubeMusicLogin(session.token, it) })
+        }
+        return YouTubeMusicClient(login::session, http(), login::renew)
+    }
+
     // youtube music and soundcloud as you added them, signed out when you have not
     suspend fun catalogue(type: ServerType): MediaBackend? =
         build(accounts.savedSessions.first().firstOrNull { it.type == type && !it.isGuest } ?: Session.guest(type, "Guest"))
@@ -94,9 +105,7 @@ class BackendFactory(
             ServerType.SPOTIFY -> if (session.salt == SpotifyWebBackend.WEB_PLAYER)
                 SpotifyWebBackend(session, spotifyWeb { spotifyLogin(session.token) }, mirrorSpotify, localize) else platformBackend(session, localize)
             ServerType.YOUTUBE_MUSIC -> ReportingMediaBackend(YouTubeMusicBackend(session,
-                YouTubeMusicClient(
-                    session = { YouTubeMusicWebSession.decode(youtubeMusicLogin(session.token)) }.takeUnless { session.isGuest }, http = http()),
-                signatureTimestamp(), localize, guestLikes, youtubeComments())) { reportError(session, it) }
+                youtubeClient(session), signatureTimestamp(), localize, guestLikes, youtubeComments())) { reportError(session, it) }
             ServerType.SOUNDCLOUD -> SoundCloudBackend(session, soundcloudClient(session), localize, soundcloudPendingLikes, guestLikes) { reportError(session, it) }
             ServerType.APPLE_MUSIC -> AppleMusicBackend(session, AppleMusicClient(
                 session = { AppleMusicWebSession.decode(appleMusicLogin(session.token)) }.takeUnless { session.isGuest }, http = http(),

@@ -110,8 +110,8 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             var reference: String? = null
             try {
-                val auth = com.aurora.music.data.remote.YouTubeMusicWebSession.decode(webSession)
-                val client = com.aurora.music.data.remote.YouTubeMusicClient(session = { auth })
+                var auth = com.aurora.music.data.remote.YouTubeMusicWebSession.decode(webSession)
+                val client = com.aurora.music.data.remote.YouTubeMusicClient(session = { auth }, onCookies = { auth = auth.renewed(it) })
                 val (name, handle, photo) = com.aurora.music.data.YouTubeMusicBackend.account(client, auth.dataSyncId)
                 reference = withContext(Dispatchers.IO) { container.youtubeMusicCredentials.save(auth.encode()) }
                 val session = Session(com.aurora.music.data.remote.YouTubeMusicClient.ORIGIN, name, "", reference,
