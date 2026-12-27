@@ -93,12 +93,19 @@ class DigTest {
         })
     }
 
-    private inner class World(owned: List<Song> = listOf(song("mine-w1", "Warm 1", "Tune w1"), song("mine-x", "Mine", "Mine")), library: (Source) -> MediaBackend = { it }) {
+    // listeners' uploads, each with a count of its own
+    private inner class Uploads(songs: Map<Song, Long>, val near: List<Song>) : Source(Session.guest(ServerType.SOUNDCLOUD, "Guest"), songs.keys.toList()) {
+        private val counts = songs.mapKeys { it.key.id }
+        override fun plays(id: String) = counts[id]
+        override suspend fun radio(seedId: String) = say("radio $seedId", if (seedId == "99") near else emptyList())
+    }
+
+    private inner class World(owned: List<Song> = listOf(song("mine-w1", "Warm 1", "Tune w1"), song("mine-x", "Mine", "Mine")), uploads: Uploads? = null, library: (Source) -> MediaBackend = { it }) {
         val dir: File = temp.newFolder()
         val own = Source(server, owned).also { it.lists["pl-1"] = ArrayList() }
         val open = Catalogue()
         val active = library(own)
-        val sources = EverySource({ active }, { listOf(server) }, { null }) { if (it.type == ServerType.YOUTUBE_MUSIC) open else null }
+        val sources = EverySource({ active }, { listOf(server) }, { null }) { if (it.type == ServerType.YOUTUBE_MUSIC) open else uploads?.takeIf { up -> up.session.type == it.type } }
         val history = PlayHistoryStore(dir)
         val store = LocalStore(dir)
         val repository = MusicRepository({ active }, DownloadManager(dir, { "file://$it" }, { null }), ownPlaylists = store, outside = { sources.outside(it) })
@@ -109,9 +116,12 @@ class DigTest {
             override fun open(asked: Boolean) = ear.open(asked)
             override suspend fun hear(song: Song) = ear.hear(song)
         }, object : MusicIndex {
-            override suspend fun album(id: String) = (warm + cold + seed).filter { it.albumId == id }.map { it.copy(artist = "", albumId = "", artistId = "") to plays(it.id) }
+            override suspend fun album(id: String) = (warm + cold + seed + elsewhere).filter { it.albumId == id }.map { it.copy(artist = "", albumId = "", artistId = "") to plays(it.id) }
             override suspend fun artist(id: String) = pages(id)
+            override suspend fun versions(id: String) = others(id)
         }, { state }, now = { time })
+        var elsewhere = emptyList<Song>()
+        var others: (String) -> List<Pair<Song, Long>> = { emptyList() }
         var pages: (String) -> MusicIndex.Page = { MusicIndex.Page(emptyList(), emptyList()) }
         val dig = service()
         val start = there(seed)
@@ -129,6 +139,17 @@ class DigTest {
         }
 
         fun wait(until: (DigState) -> Boolean): DigState = runBlocking { withTimeout(20_000) { dig.state.first(until) } }
+        // once nothing changes on the table any more
+        fun settled(): DigState = runBlocking { withTimeout(20_000) {
+            var last = dig.state.value
+            while (true) {
+                kotlinx.coroutines.delay(300)
+                val now = dig.state.value
+                if (now === last) break
+                last = now
+            }
+            last
+        } }
         fun place(kind: DigPlace.Kind, source: ServerType) = dig.state.value.places!!.first { p -> p.kind == kind && sources.all().first { it.key == p.source }.type == source }
     }
 
@@ -141,7 +162,8 @@ class DigTest {
 
     @Test fun aNoGoesTheOtherWayAndAYesGoesOn() {
         val w = World()
-        val first = w.digging()
+        w.digging()
+        val first = w.settled()
         assertFalse("something else is ready for a no", first.ifLiked!!.key == first.ifDisliked!!.key)
         assertNotEquals(crowd(first.card), crowd(first.ifDisliked))
         w.dig.answer(liked = false)
@@ -240,6 +262,63 @@ class DigTest {
         val shown = ArrayList(listOf(s.card!!))
         repeat(3) { w.dig.answer(liked = it % 2 == 0); shown += w.wait { n -> n.card != null && n.answers.size == it + 1 }.card!! }
         assertTrue(shown.joinToString { "${it.song.id} ${it.traits.plays}" }, shown.all { it.traits.plays == 900L })
+    }
+
+    // the first cards of a dig that asks for little known songs
+    private fun World.cards(count: Int): List<DigCard> {
+        val shown = ArrayList(listOf(digging(DigDials(60, 8)).card!!))
+        repeat(count - 1) { dig.answer(liked = it % 2 == 0); shown += wait { n -> n.card != null && n.answers.size == it + 1 }.card!! }
+        return shown
+    }
+
+    @Test fun aCoverIsNoFind() {
+        val w = World()
+        val asked = Collections.synchronizedList(ArrayList<String>())
+        // half of what the radios play are covers of one hit after another
+        w.others = { id -> asked += id; if (id.last().digitToInt() % 2 == 0) listOf(song("lost-$id", "Stars", "Tune $id") to 0L, song("clip-$id", "Fans", "Stars - Tune $id (lyrics)") to 90_000_000L) else listOf(song("home-$id", "Fans", "Tune $id (cover)") to 300L) }
+        val shown = w.cards(4)
+        assertTrue(shown.joinToString { it.song.id }, shown.all { it.song.id.last().digitToInt() % 2 == 1 && it.traits.plays == 2_000L })
+        assertTrue("only what may be shown is looked up: ${asked.size}", asked.size <= 24)
+    }
+
+    @Test fun theOriginalIsCountedOnAnAlbumThatSaysSo() {
+        val w = World()
+        w.elsewhere = (warm + cold).flatMap { listOf(song("lost-${it.id}", "Stars", it.title), song("hit-${it.id}", "Stars", it.title)) }
+        w.plays = { id -> if (id.startsWith("hit")) 90_000_000 else if (id.startsWith("lost")) 0 else 2_000 }
+        w.others = { id -> if (id.last().digitToInt() % 2 == 0) w.elsewhere.filter { it.id.endsWith("-$id") }.map { it to 0L } else emptyList() }
+        assertTrue(w.cards(4).all { it.song.id.last().digitToInt() % 2 == 1 })
+    }
+
+    @Test fun aSongWithoutACountIsNotPassedOffAsUnknown() {
+        val w = World()
+        w.plays = { id -> if (id.last().digitToInt() % 2 == 0) 0 else 2_000 }
+        assertTrue(w.cards(4).all { it.song.id.last().digitToInt() % 2 == 1 })
+    }
+
+    @Test fun aSongIsAsKnownAsItsBestKnownRecording() {
+        val w = World()
+        w.others = { id -> if (id.last().digitToInt() % 2 == 0) listOf(song("first-$id", (warm + cold).first { it.id == id }.artist, "Tune $id") to 200_000_000L) else emptyList() }
+        assertTrue(w.cards(4).all { it.song.id.last().digitToInt() % 2 == 1 })
+    }
+
+    @Test fun aReuploadIsNoFind() {
+        fun upload(id: String, by: String, title: String) = Song(id, title, by, "", "", 200)
+        val copies = (1..6).map { upload("1$it", "listener$it", "Tune u$it") } + (7..9).map { upload("1$it", "listener$it", "Stars - Tune u$it") } + upload("20", "listener", "Tune u3 (live)")
+        val finds = (1..6).map { upload("3$it", "Small $it", "Own $it") }
+        val hits = (1..6).map { upload("4$it", "Stars", "Tune u$it") }
+        val up = Uploads((copies + finds).associateWith { 50L } + hits.associateWith { 70_000_000L } + (upload("99", "Seed", "Start") to 900L), copies + finds)
+        val w = World(uploads = up)
+        w.open.quiet = { true }
+        val shown = w.cards(4)
+        assertTrue(shown.joinToString { it.song.artist + " " + it.song.title }, shown.all { it.song.artist.startsWith("Small") })
+    }
+
+    @Test fun aServiceThatWontCompareIsLeftAlone() {
+        val w = World()
+        val tries = java.util.concurrent.atomic.AtomicInteger()
+        w.others = { tries.incrementAndGet(); throw java.io.IOException("refused") }
+        assertEquals(4, w.cards(4).size)
+        assertTrue("${tries.get()}", tries.get() <= 12)
     }
 
     @Test fun theWayToTheUnknownIsThroughTheArtists() {

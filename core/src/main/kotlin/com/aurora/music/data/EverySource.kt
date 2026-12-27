@@ -30,6 +30,9 @@ class EverySource(
         private fun String.ifNotBlank(change: (String) -> String) = if (isBlank()) this else change(this)
         fun idOf(plainId: String) = if (backend is MergedBackend) key + MERGE_NAMESPACE_SEP + plainId else plainId
         fun plays(id: String): Long? = plain.plays(id.substringAfter(MERGE_NAMESPACE_SEP))
+        fun reach(id: String): Long? = plain.reach(id.substringAfter(MERGE_NAMESPACE_SEP))
+        // what it finds under a name, by its own ids, with the reach of each
+        suspend fun named(query: String): List<Pair<Song, Long>> = plain.importStages().first().search(query).map { it to (plain.reach(it.id) ?: 0) }
     }
 
     private class Built(val active: MediaBackend, val saved: List<Session>, val sources: List<Source>)

@@ -28,11 +28,17 @@ class DigEngine(
         // where it stood in each radio that played it, from 0 at the top to 1
         internal val places = LinkedHashMap<String, Double>()
         var plays: Long? = null
+        // the plays are worked out from those of a small service
+        var guessed = false
         // where the song itself doesn't say
         var seconds = song.durationSec
         var sound: SoundTraits? = null
         var counted = false
         var heard = false
+        // looked for a better known version, and whether that one is somebody else's
+        var compared = false
+        var borrowed = false
+        val tune: String by lazy { Versions.tune(song.title) }
         // a draw of its own, so equals don't come in the order of the alphabet
         internal val luck = 0.94 + (key.hashCode().toLong() and 0xFFFF) / 65535.0 * 0.12
         val popularity: Int? get() = plays?.let(DigScale::popularity)
@@ -46,6 +52,8 @@ class DigEngine(
     var dials = DigDials()
     // sound can't be measured now, so nothing waits for it
     var deaf = false
+    // nobody says how often songs are played now, so one without a count is no worse
+    var countless = false
     val finds = LinkedHashMap<String, Find>()
     private val radios = HashMap<String, List<Step>>()
     private val asked = HashSet<String>()
@@ -55,6 +63,14 @@ class DigEngine(
         private set
     val origin = Find(ExploreEngine.trackKey(seed), seed, ExploreEngine.artistKey(seed.artist))
     val judged: List<Verdict> get() = verdicts
+    // from a live take one may lead to another
+    private val anyTake = Versions.isMarked(seed)
+    // a dial this low is easily fooled by a cover few people played
+    val asksFew: Boolean get() = (dials.popularity ?: 100) < MANY
+    // a song without a count is mostly a hit of a source that gives none
+    private fun isUnknown(find: Find) = asksFew && !countless && find.plays == null
+    // for a low dial it has to be counted and compared, however long that takes
+    fun isSure(find: Find) = !asksFew || find.counted && find.compared
 
     init { finds[origin.key] = origin }
 
@@ -62,7 +78,7 @@ class DigEngine(
     fun hear(from: Find, songs: List<Song>, source: String, trust: Double, top: Int = 0): Boolean {
         val before = finds.size
         val steps = ArrayList<Step>()
-        val played = songs.filter { ExploreEngine.introduces(it) }.distinctBy(ExploreEngine::trackKey)
+        val played = songs.filter { ExploreEngine.introduces(it) && !Versions.isCopy(it) && (anyTake || !Versions.isMarked(it)) }.distinctBy(ExploreEngine::trackKey)
         played.forEachIndexed { rank, song ->
             val key = ExploreEngine.trackKey(song)
             if (key == from.key) return@forEachIndexed
@@ -124,7 +140,7 @@ class DigEngine(
 
     fun similarity(find: Find): Int = ((closeness(find, chart(), verdicts) - FARTHEST) / (CLOSEST - FARTHEST) * 99 + 1).roundToInt().coerceIn(1, 100)
 
-    fun traits(find: Find) = DigTraits(if (find === origin) 100 else similarity(find), find.popularity, find.sound?.energy, find.sound?.vocals, find.bpm, find.plays)
+    fun traits(find: Find) = DigTraits(if (find === origin) 100 else similarity(find), find.popularity, find.sound?.energy, find.sound?.vocals, find.bpm, find.plays.takeIf { !find.guessed })
 
     // how much two finds are the same kind of thing, from 0 to 1
     internal fun kin(a: Find, b: Find): Double {
@@ -165,7 +181,9 @@ class DigEngine(
     }
 
     private fun isOut(find: Find, verdicts: List<Verdict>): Boolean {
-        if (find === origin || find === shown || find.key in past.songs || find.artist == origin.artist || leaveOut(find)) return true
+        if (find === origin || find === shown || find.borrowed || find.counted && isUnknown(find) || find.key in past.songs || find.artist == origin.artist || leaveOut(find)) return true
+        // the same song again, by whoever
+        if (find.tune.isNotEmpty() && (find.tune == origin.tune || find.tune == shown?.tune || verdicts.any { it.find.tune == find.tune })) return true
         val recent = verdicts.takeLast(APART) + listOfNotNull(shown?.let { Verdict(it, true) })
         if (recent.any { it.find.artist == find.artist }) return true
         var times = 0
@@ -194,7 +212,7 @@ class DigEngine(
             // twice or half as fast can be the same beat, counted another way
             d.tempo?.let { dial -> maxOf(wanted(DigScale.tempo(bpm), dial, 11.0, 0.0), 0.7 * wanted(DigScale.tempo(bpm * 2), dial, 11.0, 0.0, 0, 101), 0.7 * wanted(DigScale.tempo(bpm / 2), dial, 11.0, 0.0, 0, 101)) }
         }
-        return wanted(find.popularity, d.popularity, 14.0, if (find.counted) 0.3 else 0.5, low = 40, high = 70) *
+        return wanted(find.popularity, d.popularity, 14.0, if (find.counted) 0.3 else 0.5, low = 40, high = MANY) *
             wanted(find.sound?.energy, d.energy, 16.0, if (find.heard) 0.35 else 0.6) *
             // no lyrics anywhere is mostly a song without a voice
             wanted(find.sound?.vocals, d.vocals, 24.0, if (find.sound == null) 0.5 else if ((d.vocals ?: 0) <= 40) 0.85 else 0.3) *
@@ -244,7 +262,7 @@ class DigEngine(
     }
 
     // [radios] in the order they are worth asking, with [must] of them wanted even when there is [enough] to go on with
-    class Plan(val radios: List<Find>, val must: Int, val counts: List<Find>, val sounds: List<Find>, val enough: Boolean)
+    class Plan(val radios: List<Find>, val must: Int, val counts: List<Find>, val versions: List<Find>, val sounds: List<Find>, val enough: Boolean)
 
     fun plan(): Plan {
         val chart = chart()
@@ -261,17 +279,19 @@ class DigEngine(
                 val down = dials.popularity?.let { dial -> find.popularity?.let { exp(-(it - dial).coerceAtLeast(0) / 14.0) } ?: 0.25 } ?: 0.6
                 find to near * down * exp(heading(find, verdicts)) * find.luck
             }.sortedByDescending { it.second }.take(8).map { it.first }.toList()
-        return Plan(must + frontier, must.size, ranked.map { it.find }.filter { !it.counted }, ranked.map { it.find }.filter { !it.heard }, enough)
+        return Plan(must + frontier, must.size, ranked.map { it.find }.filter { !it.counted },
+            if (asksFew) ranked.filter { it.score >= FAIR && it.find.counted && !it.find.compared }.map { it.find } else emptyList(), ranked.map { it.find }.filter { !it.heard }, enough)
     }
 
     private fun refused(find: Find) = verdicts.any { !it.liked && (it.find === find || kin(find, it.find) >= SAME_KIND) }
 
     // measured as far as the dials ask for it
-    fun ready(find: Find) = (dials.popularity == null || find.counted) && (!dials.asksSound || find.heard || deaf)
+    fun ready(find: Find) = (dials.popularity == null || find.counted) && isSure(find) && (!dials.asksSound || find.heard || deaf)
 
     companion object {
         const val GOOD = 0.3
         const val FAIR = 0.02
+        const val MANY = 70
         private const val RADIO = 40.0
         private const val NEXT = 0.93
         private const val DOWN = 0.3

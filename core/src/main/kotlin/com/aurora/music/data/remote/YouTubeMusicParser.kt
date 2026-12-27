@@ -163,6 +163,10 @@ object YouTubeMusicParser {
             MusicIndex.Related(id, item.obj("title").label(), plays(item.obj("subtitle").label()) ?: return@mapNotNull null)
         }.distinctBy { it.id })
 
+    // the shelf of a related page with the covers and other takes of its song
+    fun versions(root: JsonElement): List<Pair<Song, Long>> = root.objects("musicCarouselShelfRenderer")
+        .firstOrNull { it.obj("header").objects("title").firstOrNull()?.label() == "Other performances" }?.let(::counted).orEmpty()
+
     // "469M plays", "2.02K subscribers"
     fun plays(label: String): Long? = PLAYS.matchEntire(label)?.let { found ->
         val (number, unit) = found.destructured

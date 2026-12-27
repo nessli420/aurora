@@ -5,6 +5,7 @@ import com.aurora.music.data.MERGE_NAMESPACE_SEP
 import com.aurora.music.data.MusicRepository
 import com.aurora.music.data.PlayHistoryStore
 import com.aurora.music.data.ServerType
+import com.aurora.music.data.artistsMatch
 import com.aurora.music.data.isImportedSongId
 import com.aurora.music.data.persistBackupFileAtomically
 import com.aurora.music.data.recordingTitlesMatch
@@ -195,7 +196,7 @@ class Dig(
             list(song)
             val seed = DigEngine.Find(ExploreEngine.trackKey(song), song, ExploreEngine.artistKey(song.artist))
             coroutineScope {
-                val counting = launch { count(seed, asking = true).on(seed); _state.update { s -> if (s.seed === song) s.copy(seedTraits = s.seedTraits.copy(popularity = seed.popularity, plays = seed.plays)) else s } }
+                val counting = launch { count(seed, asking = true).on(seed); _state.update { s -> if (s.seed === song) s.copy(seedTraits = s.seedTraits.copy(popularity = seed.popularity, plays = seed.plays.takeIf { !seed.guessed })) else s } }
                 // the count can bring the length, and with it the part to listen to
                 if (seed.seconds <= 0) counting.join()
                 launch { seed.sound = listen(seed); seed.heard = true; _state.update { s -> if (s.seed === song) s.copy(seedTraits = s.seedTraits.copy(energy = seed.sound?.energy, vocals = seed.sound?.vocals, bpm = seed.bpm)) else s } }
@@ -250,7 +251,7 @@ class Dig(
         stop()
         val engine = DigEngine(seed, { artist -> tasteNow?.knows(artist) == true }, learned(), ::isKnown)
         engine.dials = _state.value.dials
-        measured?.takeIf { it.key == engine.origin.key }?.let { engine.origin.copies.putAll(it.copies); engine.origin.plays = it.plays; engine.origin.sound = it.sound; engine.origin.counted = it.counted; engine.origin.heard = it.heard }
+        measured?.takeIf { it.key == engine.origin.key }?.let { engine.origin.copies.putAll(it.copies); engine.origin.plays = it.plays; engine.origin.guessed = it.guessed; engine.origin.sound = it.sound; engine.origin.counted = it.counted; engine.origin.heard = it.heard }
         val h = Hunt(engine)
         hunt = h
         _state.update { it.copy(stage = DigStage.DECK, card = null, ifLiked = null, ifDisliked = null, answers = emptyList(), seen = 0, end = null, deaf = false) }
@@ -368,34 +369,97 @@ class Dig(
         }
     }
 
-    // every count that came by, by song; one page brings those of its neighbours too
+    // the highest count that came by for each song; one page brings those of its neighbours too
     private val countsSeen = ConcurrentHashMap<String, Pair<Song, Long>>()
+    private fun seenAs(song: Song) = ExploreEngine.artistKey(song.artist) + "|" + Versions.tune(song.title)
 
-    private class Counted(val plays: Long?, val seconds: Int, val answered: Boolean) {
+    private class Counted(val plays: Long?, val seconds: Int, val answered: Boolean, val guessed: Boolean = false) {
         fun on(find: DigEngine.Find) {
             find.plays = plays
+            find.guessed = guessed
             if (find.seconds <= 0) find.seconds = seconds
             find.counted = true
         }
     }
 
+    // what is known without asking anybody
+    private fun countOf(song: Song): Counted? {
+        val source = sources.of(song.id)
+        val seen = countsSeen[seenAs(song)]
+        source?.reach(song.id)?.let { if (it > (seen?.second ?: 0)) return Counted(it, 0, true, guessed = it != source.plays(song.id)) }
+        return seen?.let { (found, plays) -> Counted(plays, found.durationSec, true) }
+    }
+
     // [asking] may look the song up on youtube music, which only the first song is worth
     private suspend fun count(find: DigEngine.Find, asking: Boolean = false): Counted {
         val song = find.song
-        val source = sources.of(song.id)
-        source?.plays(song.id)?.let { return Counted(if (source.type == ServerType.SOUNDCLOUD) it * SOUNDCLOUD_SHARE else it, 0, true) }
-        countsSeen[find.key]?.let { (found, plays) -> return Counted(plays, found.durationSec, true) }
-        val catalogue = catalogue() ?: return Counted(null, 0, true)
-        val there = onCatalogue(find, catalogue, asking) ?: return Counted(null, 0, true)
-        catalogue.plays(there.id)?.let { return Counted(it, there.durationSec, true) }
+        countOf(song)?.let { return it }
+        val catalogue = catalogue()
+        val there = catalogue?.let { onCatalogue(find, it, asking) } ?: return countUploads(song)
+        val (found, plays) = playsOf(there, catalogue) ?: return Counted(null, there.durationSec, false)
+        return Counted(maxOf(plays, countsSeen[seenAs(song)]?.second ?: 0).takeIf { it > 0 }, found.durationSec, true)
+    }
+
+    // for a song of a source that gives no counts
+    private suspend fun countUploads(song: Song): Counted {
+        val uploads = uploads() ?: return Counted(null, 0, true)
+        val found = quietly(ANSWER_MS) { uploads.named("${ExploreEngine.leadOf(song.artist)} ${Versions.tune(song.title)}") } ?: return Counted(null, 0, false)
+        return Counted(found.filter { (each, _) -> Versions.isSame(song, each) && (artistsMatch(song.artist, each.artist) || Versions.names(each, song)) }.maxOfOrNull { it.second }?.takeIf { it > 0 }, 0, true, guessed = true)
+    }
+
+    private fun uploads() = sources.all().firstOrNull { it.type == ServerType.SOUNDCLOUD }
+
+    // the catalogue's own song with its count, 0 where it doesn't say; null without an answer
+    private suspend fun playsOf(there: Song, catalogue: EverySource.Source): Pair<Song, Long>? {
+        catalogue.plays(there.id)?.let { return there to it }
         val album = there.albumId.substringAfter(MERGE_NAMESPACE_SEP)
         val artist = there.artistId.substringAfter(MERGE_NAMESPACE_SEP)
-        if (album.isEmpty() && artist.isEmpty()) return Counted(null, there.durationSec, true)
-        val songs = quietly(COUNT_MS) { if (album.isNotEmpty()) index.album(album) else index.artist(artist).songs } ?: return Counted(null, there.durationSec, false)
+        if (album.isEmpty() && artist.isEmpty()) return there to 0
+        val songs = quietly(COUNT_MS) { if (album.isNotEmpty()) index.album(album) else index.artist(artist).songs } ?: return null
         // an album doesn't repeat its artist on every row
         val named = songs.map { (each, plays) -> (if (each.artist.isBlank()) each.copy(artist = there.artist) else each) to plays }.onEach(::remember)
-        val found = named.firstOrNull { there.id.endsWith(it.first.id) } ?: named.firstOrNull { recordingTitlesMatch(there, it.first) }
-        return Counted(found?.second?.takeIf { it > 0 }, found?.first?.durationSec ?: there.durationSec, true)
+        return named.firstOrNull { there.id.endsWith(it.first.id) } ?: named.firstOrNull { recordingTitlesMatch(there, it.first) } ?: (there to 0)
+    }
+
+    private class Compared(val best: Pair<Song, Long>?, val guessed: Boolean, val answered: Boolean) {
+        // the artist's own better known version tells how known the song is, and somebody else's that this is a cover or a copy
+        fun on(find: DigEngine.Find) {
+            find.compared = true
+            val (song, plays) = best ?: return
+            if (Versions.names(find.song, song)) find.borrowed = true
+            if (plays <= (find.plays ?: 0) * OUTSHONE) return
+            if (artistsMatch(find.song.artist, song.artist)) { find.plays = plays; find.guessed = guessed } else find.borrowed = true
+        }
+    }
+
+    // looks for the version of a song that everybody knows
+    private suspend fun compare(find: DigEngine.Find): Compared {
+        val song = find.song
+        val catalogue = catalogue()
+        val there = catalogue?.let { onCatalogue(find, it, asking = false) }
+        val uploads = uploads()
+        val asked = listOf(there?.let { background.async { performances(song, it, catalogue) } }, uploads?.let { background.async { namesakes(song, it) } })
+        val (performed, uploaded) = asked.map { it?.await() }
+        val found = performed.orEmpty() + uploaded.orEmpty()
+        val best = found.firstOrNull { Versions.names(song, it.first) } ?: found.maxByOrNull { it.second }
+        return Compared(best, guessed = best != null && best !in performed.orEmpty(), answered = there == null && uploads == null || performed != null || uploaded != null)
+    }
+
+    // youtube music lists other versions of its songs, but only those on video with their count
+    private suspend fun performances(song: Song, there: Song, catalogue: EverySource.Source): List<Pair<Song, Long>>? {
+        val listed = (quietly(ANSWER_MS) { index.versions(there.id.substringAfter(MERGE_NAMESPACE_SEP)) } ?: return null).filter { Versions.isSame(song, it.first) }
+        // the original comes first, though not always on an album that says how often it was played
+        for ((original, _) in listed.filter { it.second <= 0 && !Versions.isMarked(it.first) }.take(ORIGINALS)) {
+            val counted = playsOf(original, catalogue) ?: break
+            if (counted.second > 0) return listed + counted
+        }
+        return listed
+    }
+
+    // what soundcloud has under the same title
+    private suspend fun namesakes(song: Song, uploads: EverySource.Source): List<Pair<Song, Long>>? {
+        val title = Versions.tune(song.title).ifEmpty { return emptyList() }
+        return quietly(ANSWER_MS) { uploads.named(title) }?.filter { !song.id.endsWith(it.first.id) && Versions.isSame(song, it.first) && Versions.isSure(song, it.first) }
     }
 
     private fun catalogue() = sources.all().firstOrNull { it.type == ServerType.YOUTUBE_MUSIC }
@@ -407,10 +471,11 @@ class Dig(
         quietly(ANSWER_MS) { source.twin(find.song) }?.also { find.copies.putIfAbsent(source.key, it) }
 
     private fun remember(found: Pair<Song, Long>) {
-        if (found.second <= 0) return
+        // a take of its own says nothing about the song
+        if (found.second <= 0 || Versions.isMarked(found.first)) return
         if (countsSeen.size > COUNTS_KEPT) countsSeen.clear()
         // of two copies the one everybody plays says how known a song is
-        countsSeen.merge(ExploreEngine.trackKey(found.first), found) { a, b -> if (a.second >= b.second) a else b }
+        countsSeen.merge(seenAs(found.first), found) { a, b -> if (a.second >= b.second) a else b }
     }
 
     private suspend fun listen(find: DigEngine.Find): SoundTraits? = if (!ear.open(_state.value.dials.asksSound)) null else
@@ -421,14 +486,18 @@ class Dig(
         var job: Job? = null
         private var since = now()
         // asked for the song to show, and then for the one after it, so dials that fit nothing don't go on asking for ever
-        private val spent = IntArray(4)
+        private val spent = IntArray(5)
+        // times the asking went on because it had brought nothing to show
+        private var legs = 0
         // artists whose page was read
         private val dived = HashSet<String>()
         // songs in a row whose count nobody gave
         private var refused = 0
+        private var uncompared = 0
         private var radios = 0
         private var dives = 0
         private var counts = 0
+        private var compares = 0
         private var sounds = 0
         private var answered = 0
         private val busy = HashSet<String>()
@@ -437,6 +506,7 @@ class Dig(
 
         fun goOn() {
             since = now()
+            legs = 0
             spent.fill(0)
             kick.trySend(Unit)
         }
@@ -456,6 +526,7 @@ class Dig(
         private fun deal(scope: CoroutineScope, asked: List<EverySource.Source>): Boolean {
             val sounding = ear.open(engine.dials.asksSound)
             engine.deaf = !sounding
+            engine.countless = refused >= REFUSED || catalogue() == null && uploads() == null
             val plan = engine.plan()
             val roots = listOf(engine.origin) + engine.judged.filter { it.liked }.map { it.find }.reversed()
             for (root in roots) for (source in asked) {
@@ -494,6 +565,18 @@ class Dig(
                     counted?.let { it.on(find); refused = if (it.answered) 0 else refused + 1 }
                 }
             }
+            for (find in plan.versions.take(if (plan.enough) 1 else SHOWN * 2)) {
+                if (uncompared >= REFUSED) { find.compared = true; continue }
+                if (compares >= VERSIONS || spent[4] >= VERSIONS_MOST) break
+                if (!busy.add("v" + find.key)) continue
+                compares++
+                spent[4]++
+                var compared: Compared? = null
+                work(scope, { compared = compare(find) }) {
+                    compares--
+                    compared?.let { it.on(find); uncompared = if (it.answered) 0 else uncompared + 1 }
+                }
+            }
             if (sounding) for (find in plan.sounds.filter { it === engine.shown || engine.dials.popularity == null || it.counted }.take(if (engine.dials.asksSound) HEARD else SHOWN)) {
                 if (sounds >= SOUNDS || spent[2] >= SOUNDS_MOST) break
                 if (!busy.add("s" + find.key)) continue
@@ -506,7 +589,7 @@ class Dig(
                     find.heard = true
                 }
             }
-            return radios + dives + counts + sounds == 0
+            return radios + dives + counts + compares + sounds == 0
         }
 
         // one that keeps refusing isn't pressed any further
@@ -528,6 +611,7 @@ class Dig(
                 if (asked && songs != null) answered++
                 if (asked) silent[source.key] = if (songs != null) 0 else (silent[source.key] ?: 0) + 1
                 engine.hear(find, songs.orEmpty(), source.key, Explore.trust(source.type))
+                engine.finds.values.forEach { if (!it.counted) countOf(it.song)?.on(it) }
             }
         }
 
@@ -581,16 +665,20 @@ class Dig(
                 val late = idle || waited > PATIENCE_MS || waited > SETTLED_MS && all.all { engine.ready(it.find) }
                 // one that was measured goes before one that only might fit
                 card = (all.firstOrNull { engine.ready(it.find) && it.score >= DigEngine.GOOD && it.score >= top * 0.8 } ?:
-                    if (late) all.firstOrNull { engine.ready(it.find) && it.score >= DigEngine.FAIR && it.score >= top / 3 } ?: all.firstOrNull()?.takeIf { it.score >= DigEngine.FAIR } else null)?.find
+                    (if (late) all.firstOrNull { engine.ready(it.find) && it.score >= DigEngine.FAIR && it.score >= top / 3 } else null) ?:
+                    if (idle && legs >= LEGS || waited > PATIENCE_MS * 2) engine.best(ALL).firstOrNull { it.score >= DigEngine.FAIR && engine.isSure(it.find) } else null)?.find
                 engine.show(card)
-                if (card != null) { spent.fill(0); kick.trySend(Unit) }
+                if (card != null) { legs = 0; spent.fill(0); kick.trySend(Unit) }
             }
             fun next(liked: Boolean) = if (card == null) null else engine.after(liked, NEXT).let { all ->
                 all.firstOrNull { engine.ready(it.find) && it.score >= DigEngine.FAIR && it.score >= all.first().score / 2 }?.find
             }
             val yes = next(true)
             val no = next(false)
-            val end = if (card != null || !idle) null else if (answered == 0) DigEnd.NO_ANSWER else DigEnd.NOTHING_LEFT
+            // goes on for as long as it takes to have something, but only a little for what comes after it
+            val further = idle && (yes == null || no == null) && legs < if (card == null) LEGS else 1
+            if (further) { legs++; spent.fill(0); kick.trySend(Unit) }
+            val end = if (card != null || !idle || further) null else if (answered == 0) DigEnd.NO_ANSWER else DigEnd.NOTHING_LEFT
             _state.update { s ->
                 if (hunt !== this || s.answers.size != before.answers.size || s.card?.key != before.card?.key) s.also { if (before.card == null) engine.show(null) }
                 else s.copy(card = card?.let(::of), ifLiked = yes?.let(::of), ifDisliked = no?.let(::of), seen = engine.finds.size - 1, end = end, deaf = engine.deaf && engine.dials.asksSound)
@@ -636,16 +724,21 @@ class Dig(
         const val RADIOS_MOST = 6
         const val COUNTS_MOST = 12
         const val COUNTS_KEPT = 5_000
+        const val LEGS = 4
+        const val ORIGINALS = 3
+        const val VERSIONS = 3
+        const val VERSIONS_MOST = 12
+        // so many times the plays make another version the one people know
+        const val OUTSHONE = 3
         const val SOUNDS_MOST = 12
         const val REFUSED = 4
         const val COUNTED = 8
         const val HEARD = 6
         const val SHOWN = 3
         const val NEXT = 6
+        const val ALL = 160
         const val FOUND = 12
         const val SUGGESTED = 24
         const val REMEMBERED = 2_000
-        // a play there stands for a few elsewhere
-        const val SOUNDCLOUD_SHARE = 4
     }
 }
