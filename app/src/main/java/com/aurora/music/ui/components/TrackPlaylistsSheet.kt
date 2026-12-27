@@ -1,5 +1,6 @@
 package com.aurora.music.ui.components
 
+import com.aurora.music.ui.theme.block
 import androidx.compose.animation.Crossfade
 import com.aurora.music.ui.theme.paperClip
 import androidx.compose.animation.animateColorAsState
@@ -89,10 +90,7 @@ internal fun TrackPlaylistsSheet(song: Song, onDismiss: () -> Unit) {
             Text(stringResource(R.string.track_playlists_hint), style = MaterialTheme.typography.bodyMedium,
                 color = colors.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, bottom = 18.dp))
             Row(
-                Modifier.fillMaxWidth().paperClip(RoundedCornerShape(20.dp))
-                    .background(Brush.horizontalGradient(listOf(colors.primary.copy(alpha = .13f), colors.surfaceContainerHigh)))
-                    .border(1.dp, colors.primary.copy(alpha = .12f), com.aurora.music.ui.theme.paperSquare(RoundedCornerShape(20.dp)))
-                    .padding(14.dp),
+                Modifier.fillMaxWidth().block(RoundedCornerShape(20.dp), Brush.horizontalGradient(listOf(colors.primary.copy(alpha = .13f), colors.surfaceContainerHigh)), edge = 0.dp, horizontal = 14.dp, vertical = 14.dp, press = Modifier.border(1.dp, colors.primary.copy(alpha = .12f), com.aurora.music.ui.theme.paperSquare(RoundedCornerShape(20.dp)))),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Artwork(song.artworkUrl, song.accent,

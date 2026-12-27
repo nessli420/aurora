@@ -54,6 +54,7 @@ fun Switch(
 ) {
     if (isPaperTheme()) PaperSwitch(checked, onCheckedChange, modifier, enabled)
     else if (isGlassTheme() && onCheckedChange != null) com.aurora.music.ui.components.glass.GlassToggle(checked, onCheckedChange, modifier, enabled)
+    else if (isCoverLook()) CoverSwitch(checked, onCheckedChange, modifier, enabled)
     else androidx.compose.material3.Switch(checked = checked, onCheckedChange = onCheckedChange, modifier = modifier, enabled = enabled,
         colors = colors ?: androidx.compose.material3.SwitchDefaults.colors())
 }

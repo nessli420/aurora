@@ -18,6 +18,13 @@ import androidx.compose.ui.unit.dp
 
 private val inkRule get() = BorderStroke(1.dp, PaperTokens.ink)
 
+// cover's quiet buttons are a soft fill without a line; paper and glass keep their own
+@Composable
+private fun plainCover(): Boolean = isCoverLook() && !isPaperTheme() && !isGlassTheme()
+
+@Composable
+private fun quietFill() = MaterialTheme.colorScheme.onSurface.let { ButtonDefaults.filledTonalButtonColors(containerColor = it.copy(alpha = 0.1f), contentColor = it) }
+
 // glass buttons only get the rim: they also sit in dialogs, which no backdrop reaches
 @Composable
 private fun glassRim(): BorderStroke? = if (isGlassTheme()) BorderStroke(1.dp, GlassColors.rim(glassIsDark())) else null
@@ -66,7 +73,7 @@ fun FilledTonalButton(
         onClick, modifier, enabled, paperSquare(shape),
         colors ?: if (paper) ButtonDefaults.filledTonalButtonColors(containerColor = PaperTokens.plate, contentColor = PaperTokens.ink)
             else if (isGlassTheme()) ButtonDefaults.filledTonalButtonColors(containerColor = GlassColors.selection(glassIsDark()), contentColor = MaterialTheme.colorScheme.onSurface)
-            else ButtonDefaults.filledTonalButtonColors(),
+            else if (plainCover()) quietFill() else ButtonDefaults.filledTonalButtonColors(),
         if (paper) null else elevation,
         border ?: if (paper) inkRule else glassRim(),
         contentPadding, interactionSource, content,
@@ -89,9 +96,9 @@ fun OutlinedButton(
     val paper = isPaperTheme()
     androidx.compose.material3.OutlinedButton(
         onClick, modifier, enabled, paperSquare(shape),
-        colors ?: if (paper) ButtonDefaults.outlinedButtonColors(contentColor = PaperTokens.ink) else ButtonDefaults.outlinedButtonColors(),
+        colors ?: if (paper) ButtonDefaults.outlinedButtonColors(contentColor = PaperTokens.ink) else if (plainCover()) quietFill() else ButtonDefaults.outlinedButtonColors(),
         elevation,
-        border ?: if (paper) inkRule else glassRim() ?: ButtonDefaults.outlinedButtonBorder(enabled),
+        border ?: if (paper) inkRule else glassRim() ?: if (plainCover()) null else ButtonDefaults.outlinedButtonBorder(enabled),
         contentPadding, interactionSource, content,
     )
 }

@@ -191,7 +191,17 @@ private fun androidx.navigation.NavGraphBuilder.composable(
     content: @Composable androidx.compose.animation.AnimatedContentScope.(androidx.navigation.NavBackStackEntry) -> Unit,
 ) = navComposable(route, arguments) { entry ->
     val shown = LocalShownEntry.current
-    Box(Modifier.graphicsLayer { alpha = if (shown == null || shown.value == entry.id) 1f else 0f }, propagateMinConstraints = true) { content(entry) }
+    Box(Modifier.graphicsLayer { alpha = if (shown == null || shown.value == entry.id) 1f else 0f }, propagateMinConstraints = true) {
+        com.aurora.music.ui.theme.PartLook(partOf(route)) { content(entry) }
+    }
+}
+
+private fun partOf(route: String): com.aurora.music.ui.theme.AppPart = when {
+    route == Routes.HOME || route == Routes.LIBRARY -> com.aurora.music.ui.theme.AppPart.MAIN
+    route == Routes.SEARCH -> com.aurora.music.ui.theme.AppPart.SEARCH
+    route == Routes.DETAIL || route == Routes.PODCAST_DETAIL -> com.aurora.music.ui.theme.AppPart.DETAIL
+    route.startsWith("settings") || route == Routes.SIGNAL_PATH || route == Routes.DISCORD_LOGIN -> com.aurora.music.ui.theme.AppPart.SETTINGS
+    else -> com.aurora.music.ui.theme.AppPart.OTHER
 }
 
 @Composable
@@ -829,7 +839,7 @@ fun AuroraApp() {
             androidx.compose.runtime.LaunchedEffect(detailState.data?.tracks?.size) {
                 detailState.data?.tracks?.let { ts -> playerVM.checkLikedList(ts) }
             }
-            DetailScreen(
+            com.aurora.music.ui.theme.PartLook(com.aurora.music.ui.theme.AppPart.DETAIL) { DetailScreen(
                 contentPadding = padding,
                 state = detailState,
                 collectionKey = "$kind:$id",
@@ -895,7 +905,7 @@ fun AuroraApp() {
                 onEditTags = { song -> navController.navigate(Routes.tagEdit(song.id)) },
                 serverTagEditing = serverTagEditing,
                 artistInfo = detailState.artistInfo,
-            )
+            ) }
         }
 
     val settingsGraph: androidx.navigation.NavGraphBuilder.(androidx.navigation.NavHostController, androidx.compose.foundation.layout.PaddingValues) -> Unit =
@@ -1287,6 +1297,7 @@ fun AuroraApp() {
                             .padding(bottom = dockHeight + 12.dp) else Modifier
                     ),
                 ) {
+                com.aurora.music.ui.theme.PartLook(com.aurora.music.ui.theme.AppPart.BARS) {
                 if (shell.expandedSidebar) {
                     TabletSidebar(
                         currentRoute = navRoute,
@@ -1304,6 +1315,7 @@ fun AuroraApp() {
                     }
                 }
                 }
+                }
             }
             Scaffold(
                 modifier = hiddenBehindPlayer.padding(start = if (rail) shell.navWidth + navGap else 0.dp).then(
@@ -1314,6 +1326,7 @@ fun AuroraApp() {
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 snackbarHost = { SnackbarHost(snackbarHostState) },
                 bottomBar = {
+                    com.aurora.music.ui.theme.PartLook(com.aurora.music.ui.theme.AppPart.BARS) {
                     val barStyle = if (rail) com.aurora.music.data.BarStyle.CLASSIC else com.aurora.music.ui.components.activeBarStyle()
                     val chromeNotices: @Composable () -> Unit = {
                         if (showDownloads) {
@@ -1402,6 +1415,7 @@ fun AuroraApp() {
                             }
                         }
                         }
+                    }
                     }
                     }
                 },
@@ -1963,7 +1977,7 @@ fun AuroraApp() {
                 }
                 }
             }
-            if (dockVisible) {
+            if (dockVisible) com.aurora.music.ui.theme.PartLook(com.aurora.music.ui.theme.AppPart.BARS) {
                 PlaybackDock(
                     state = playerState,
                     openPane = if (shell.sidePanel) sidePane else null,
@@ -1982,7 +1996,7 @@ fun AuroraApp() {
                 )
             }
 
-            MaterialTheme(colorScheme = playerColors) {
+            MaterialTheme(colorScheme = playerColors) { com.aurora.music.ui.theme.PartLook(com.aurora.music.ui.theme.AppPart.PLAYER) {
             playerTransition.AnimatedVisibility(
                 visible = { it },
                 enter = slideInVertically(tween(MotionTokens.SLOW, easing = Motion.Emphasized)) { it } + fadeIn(Motion.enter()),
@@ -2067,7 +2081,7 @@ fun AuroraApp() {
                 enter = slideInVertically(tween(MotionTokens.SLOW, easing = Motion.Emphasized)) { it } + fadeIn(Motion.enter()),
                 exit = slideOutVertically(Motion.exit(MotionTokens.STANDARD)) { it } + fadeOut(Motion.exit(MotionTokens.STANDARD)),
             ) {
-                com.aurora.music.ui.screens.player.QueueScreen(
+                com.aurora.music.ui.theme.PartLook(com.aurora.music.ui.theme.AppPart.PLAYER, retype = true) { com.aurora.music.ui.screens.player.QueueScreen(
                     onUndo = undoReplacement,
                     queue = playerState.queue,
                     currentIndex = playerState.currentIndex,
@@ -2084,9 +2098,9 @@ fun AuroraApp() {
                     autoplayFrom = playerState.autoplayFrom,
                     smartPicks = playerState.smartPicks,
                     heard = playerState.shown,
-                )
+                ) }
             }
-            }
+            } }
             // the scaffold's snackbar sits under the expanded player, so player messages need their own host above it
             if (playerState.expanded || showQueue) SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter)
                 .windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = 24.dp))

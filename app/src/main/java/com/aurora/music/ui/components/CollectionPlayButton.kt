@@ -1,5 +1,6 @@
 package com.aurora.music.ui.components
 
+import com.aurora.music.ui.theme.isCoverLook
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -78,13 +79,13 @@ fun CollectionPlayButton(
             modifier
                 .paperClip(RoundedCornerShape(50))
                 .pressClickable(enabled, onClickLabel = pause, role = Role.Button, onClick = click)
-                .background(Brush.horizontalGradient(listOf(accent, accent.copy(alpha = 0.78f))))
+                .background(Brush.horizontalGradient(listOf(accent, if (isCoverLook()) accent else accent.copy(alpha = 0.78f))))
                 .padding(horizontal = 24.dp, vertical = 13.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (nowPlaying) PlayingBars(ink, Modifier.size(20.dp), animated = true) else PlayPauseIcon(playing, ink, Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
-            Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Black, color = ink)
+            Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = if (isCoverLook()) FontWeight.Bold else FontWeight.Black, color = ink)
         }
     }
 }

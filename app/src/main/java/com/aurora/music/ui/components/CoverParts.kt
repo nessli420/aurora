@@ -1,5 +1,14 @@
 package com.aurora.music.ui.components
 
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -142,13 +151,14 @@ internal fun Album.coverLine(): String {
 }
 
 @Composable
-internal fun Modifier.coverHairline(start: Dp): Modifier {
+internal fun Modifier.coverHairline(start: Dp, end: Dp = 0.dp): Modifier {
     val line = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     return drawBehind {
         val inset = start.toPx()
+        val tail = end.toPx()
         val height = 1.dp.toPx()
-        drawRect(line, Offset(if (rtl) 0f else inset, size.height - height), Size(size.width - inset, height))
+        drawRect(line, Offset(if (rtl) tail else inset, size.height - height), Size(size.width - inset - tail, height))
     }
 }
 
@@ -208,6 +218,23 @@ internal fun CoverChoice(
     }
 }
 
+// back and the page's actions over a large title, so a long title has the whole width
+@Composable
+internal fun CoverTopBar(title: String, onBack: (() -> Unit)?, modifier: Modifier = Modifier, subtitle: String? = null, actions: (@Composable RowScope.() -> Unit)? = null) {
+    val inset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    Column(modifier.fillMaxWidth().padding(top = inset + 4.dp, bottom = 8.dp)) {
+        if (onBack != null || actions != null) Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (onBack != null) CoverIcon(Icons.AutoMirrored.Rounded.ArrowBack, appString(R.string.text_back_b52b36), onClick = onBack)
+            Spacer(Modifier.weight(1f))
+            actions?.invoke(this)
+        }
+        Text(title, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = CoverGutter, end = CoverGutter, top = 4.dp).semantics { heading() })
+        if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = CoverGutter))
+    }
+}
+
 @Composable
 internal fun CoverTabs(modifier: Modifier = Modifier, tabs: @Composable RowScope.() -> Unit) =
     Row(modifier.horizontalScroll(rememberScrollState()).padding(horizontal = CoverGutter), content = tabs)
@@ -221,4 +248,10 @@ internal fun CoverTab(label: String, selected: Boolean, onClick: () -> Unit) {
         Text(label, style = MaterialTheme.typography.titleSmall, color = ink, maxLines = 1,
             modifier = Modifier.paperClip(CircleShape).background(fill).padding(horizontal = 14.dp, vertical = 6.dp))
     }
+}
+
+// artwork that fades away into the page under it
+internal fun Modifier.melt(): Modifier = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+    drawContent()
+    drawRect(Brush.verticalGradient(0.55f to Color.Black, 0.78f to Color.Black.copy(alpha = 0.5f), 0.97f to Color.Transparent), blendMode = BlendMode.DstIn)
 }
