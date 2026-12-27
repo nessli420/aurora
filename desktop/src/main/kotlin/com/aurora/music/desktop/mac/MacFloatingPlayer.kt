@@ -1,7 +1,7 @@
 package com.aurora.music.desktop.mac
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,9 +13,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
@@ -28,7 +28,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -45,18 +44,18 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.lerp
 import androidx.compose.ui.window.Window
 import com.aurora.music.R
@@ -78,7 +77,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import java.awt.Dimension
+import java.awt.MouseInfo
 import java.awt.GraphicsEnvironment
 import java.awt.Rectangle
 import java.awt.Toolkit
@@ -97,7 +96,11 @@ internal data class TopEdge(val screen: Rectangle, val height: Int, val notch: I
         return Rectangle(screen.x + (screen.width - width) / 2, screen.y, width, if (open) openTop + OPEN_HEIGHT else height)
     }
 
+    // the window keeps this size, with room for the spring to swing past the open player
+    val window: Rectangle get() = bounds(true).let { Rectangle(it.x - SWING, it.y, it.width + 2 * SWING, it.height + SWING) }
+
     companion object {
+        const val SWING = 16
         const val EAR = 40
         const val CLOSED_WIDTH = 230
         const val OPEN_WIDTH = 380
@@ -142,18 +145,23 @@ fun MacFloatingPlayer(player: PlayerController, onShow: () -> Unit, theme: @Comp
     // screens come, go and change their scale while aurora runs
     val edge by produceState<TopEdge?>(null) { while (true) { value = TopEdge.read(); delay(SCREEN_CHECK_MS) } }
     val top = edge ?: return
-    var hovered by remember { mutableStateOf(false) }
     var open by remember { mutableStateOf(false) }
-    // the window is large only while the player is open, so it never lies over anything unseen
-    var large by remember { mutableStateOf(false) }
-    LaunchedEffect(hovered) {
-        delay(if (hovered) OPEN_AFTER_MS else CLOSE_AFTER_MS)
-        if (hovered) large = true
-        open = hovered
-        // a window that changes its size drops a frame, so that waits until nothing moves
-        if (!hovered) { delay(MOVE_MS + SETTLE_MS); large = false }
+    // a drag of the seek bar may leave the player before it ends
+    var held by remember { mutableStateOf(false) }
+    val covered by ActiveSpace.fullScreen.collectAsState()
+    val target by rememberUpdatedState(top.window)
+    // a closed player lets every click through to what lies behind its window, so it hears of no mouse and has to look for it
+    LaunchedEffect(top, open, covered) {
+        var since = System.nanoTime()
+        while (true) {
+            val at = MouseInfo.getPointerInfo()?.location
+            val over = !covered && (held || at != null && top.bounds(open).contains(at))
+            val now = System.nanoTime()
+            if (over == open) since = now
+            else if (now - since >= (if (over) OPEN_AFTER_MS else CLOSE_AFTER_MS) * 1_000_000) open = over
+            delay(POINTER_CHECK_MS)
+        }
     }
-    val target by rememberUpdatedState(top.bounds(large))
     Window(
         visible = true,
         create = {
@@ -165,7 +173,7 @@ fun MacFloatingPlayer(player: PlayerController, onShow: () -> Unit, theme: @Comp
                 isUndecorated = true
                 isTransparent = true
                 isResizable = false
-                bounds = top.bounds(false)
+                bounds = top.window
             }
         },
         dispose = ComposeWindow::dispose,
@@ -190,76 +198,86 @@ fun MacFloatingPlayer(player: PlayerController, onShow: () -> Unit, theme: @Comp
             }
         }
         // being on every space, the window would also lie over the apps in full screen
-        val covered by ActiveSpace.fullScreen.collectAsState()
-        LaunchedEffect(window, covered) {
+        LaunchedEffect(window, covered, open) {
             while (!window.isDisplayable || window.windowHandle == 0L) delay(16)
             val handle = Pointer(window.windowHandle)
             ObjC.onMain {
                 ObjC.msgVoid(handle, "setAlphaValue:", if (covered) 0.0 else 1.0)
-                ObjC.msgVoid(handle, "setIgnoresMouseEvents:", covered)
+                ObjC.msgVoid(handle, "setIgnoresMouseEvents:", covered || !open)
             }
         }
-        theme { Island(player, top, open, onHover = { hovered = it }, onShow) }
+        theme { Island(player, top, open, onHold = { held = it }, onShow) }
     }
 }
 
 @Composable
-internal fun Island(player: PlayerController, top: TopEdge, open: Boolean, onHover: (Boolean) -> Unit, onShow: () -> Unit) {
+internal fun Island(player: PlayerController, top: TopEdge, open: Boolean, onHold: (Boolean) -> Unit, onShow: () -> Unit) {
     val state by remember(player) { player.settledState }.collectAsState(player.state.value.settled())
     val song = state.shown
+    val small = (top.height - 8).coerceAtMost(24)
     val closed = top.bounds(false)
     val opened = top.bounds(true)
-    // the player is laid out once, at both sizes, and only its outline and fades move: a new layout for every frame stutters
-    val moved = animateFloatAsState(if (open) 1f else 0f, tween(MOVE_MS), label = "island")
-    val outline = remember(closed.size, opened.size) { IslandShape(closed.size, opened.size) { moved.value } }
-    val showClosed by remember { derivedStateOf { moved.value < 1f } }
-    val showOpen by remember { derivedStateOf { moved.value > 0f } }
+    // one value drives everything, and is only read while drawing: laying out again for every frame stutters
+    val moved = animateFloatAsState(if (open) 1f else 0f, if (open) spring(0.8f, 380f) else spring(1f, 480f), label = "island")
+    fun width() = lerp(closed.width.toFloat(), opened.width.toFloat(), moved.value)
     val colors = MaterialTheme.colorScheme
     // always black like the notch, whatever the theme, so its text and a dark accent have to be light
     val accent = if (colors.primary.luminance() < 0.2f) Color.White else colors.primary
     MaterialTheme(colors.copy(primary = accent, onPrimary = if (accent.luminance() > 0.4f) Color.Black else Color.White,
         onSurface = Color.White, onSurfaceVariant = Color.White.copy(alpha = 0.7f)), MaterialTheme.shapes, MaterialTheme.typography) {
         Box(Modifier.fillMaxSize(), Alignment.TopCenter) {
-            // wider than the window while that is still small
             Box(
-                Modifier.wrapContentSize(Alignment.TopCenter, unbounded = true).size(opened.width.dp, opened.height.dp)
-                    .graphicsLayer { shape = outline; clip = true }.background(Color.Black)
-                    .pointerInput(outline) {
-                        awaitPointerEventScope {
-                            while (true) {
-                                val event = awaitPointerEvent(PointerEventPass.Initial)
-                                val inside = outline.bounds(size.toSize(), this).contains(event.changes.first().position)
-                                // a drag of the seek bar may leave the player before it ends
-                                onHover(event.buttons.isPrimaryPressed || inside && event.type != PointerEventType.Exit)
-                            }
-                        }
+                Modifier.requiredSize(opened.width.dp + (2 * TopEdge.SWING).dp, opened.height.dp + TopEdge.SWING.dp)
+                    .graphicsLayer { shape = IslandShape(width(), lerp(closed.height.toFloat(), opened.height.toFloat(), moved.value), lerp(10f, 24f, moved.value)); clip = true }
+                    .background(Color.Black)
+                    .pointerInput(Unit) {
+                        awaitPointerEventScope { while (true) onHold(awaitPointerEvent(PointerEventPass.Initial).buttons.isPrimaryPressed) }
                     },
                 Alignment.TopCenter,
             ) {
-                if (showOpen) Box(Modifier.graphicsLayer { alpha = ((moved.value - 0.35f) / 0.65f).coerceIn(0f, 1f) }) { Controls(player, top.openTop, onShow) }
-                if (showClosed) Row(Modifier.width(closed.width.dp).height(top.height.dp).graphicsLayer { alpha = (1f - moved.value / 0.35f).coerceIn(0f, 1f) }.padding(horizontal = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Artwork(song.artworkUrl, song.accent, Modifier.size((top.height - 8).coerceAtMost(24).dp), corner = 5.dp)
+                // both sets of controls grow and shrink with the player, so its edges never cut through them,
+                // and both are always there: building one while the player moves holds it up
+                Box(Modifier.width(opened.width.dp).graphicsLayer {
+                    alpha = ((moved.value - OPEN_FROM) / 0.55f).coerceIn(0f, 1f)
+                    growTo(width() / opened.width)
+                }) { Controls(player, top.openTop, onShow) }
+                Row(Modifier.width(closed.width.dp).height(top.height.dp).graphicsLayer {
+                    alpha = (1f - moved.value / CLOSED_GONE).coerceIn(0f, 1f)
+                    growTo(width() / closed.width)
+                }.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Spacer(Modifier.width(small.dp))
                     Box(Modifier.weight(1f).padding(horizontal = 8.dp), Alignment.Center) {
                         if (top.notch == 0) MarqueeText(song.title, MaterialTheme.typography.labelMedium, Color.White, fontWeight = FontWeight.SemiBold)
                     }
                     Icon(if (state.isPlaying) Icons.Filled.PlayArrow else Icons.Filled.Pause, null, Modifier.size(16.dp), tint = accent)
+                }
+                // one cover for both, which travels from its small place to its large one
+                Box(Modifier.width(opened.width.dp)) {
+                    Artwork(song.artworkUrl, song.accent, Modifier.size(COVER.dp).graphicsLayer {
+                        transformOrigin = TransformOrigin(0f, 0f)
+                        translationX = lerp((opened.width - closed.width) / 2f + 10, SIDE.toFloat(), moved.value).dp.toPx()
+                        translationY = lerp((top.height - small) / 2f, top.openTop.toFloat(), moved.value).dp.toPx()
+                        scaleX = lerp(small / COVER.toFloat(), 1f, moved.value)
+                        scaleY = scaleX
+                    }, corner = 10.dp)
                 }
             }
         }
     }
 }
 
-/** The part of the open player that shows, from [closed] at 0 to [opened] at 1, held at the middle of the top edge. */
-private class IslandShape(private val closed: Dimension, private val opened: Dimension, private val at: () -> Float) : Shape {
-    fun bounds(size: Size, density: Density): Rect = with(density) {
-        val width = lerp(closed.width.toFloat(), opened.width.toFloat(), at()).dp.toPx()
-        Rect((size.width - width) / 2, 0f, (size.width + width) / 2, lerp(closed.height.toFloat(), opened.height.toFloat(), at()).dp.toPx())
-    }
+private fun GraphicsLayerScope.growTo(scale: Float) {
+    transformOrigin = TransformOrigin(0.5f, 0f)
+    scaleX = scale
+    scaleY = scale
+}
 
-    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
-        val corner = CornerRadius(with(density) { lerp(10f, 24f, at()).dp.toPx() })
-        return Outline.Rounded(RoundRect(bounds(size, density), bottomLeft = corner, bottomRight = corner))
+/** The player's outline, in dp, hanging from the middle of the top edge. */
+private data class IslandShape(private val width: Float, private val height: Float, private val corner: Float) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline = with(density) {
+        val half = width.dp.toPx() / 2
+        val round = CornerRadius(corner.dp.toPx())
+        Outline.Rounded(RoundRect(Rect(size.width / 2 - half, 0f, size.width / 2 + half, height.dp.toPx()), bottomLeft = round, bottomRight = round))
     }
 }
 
@@ -305,11 +323,12 @@ private object ActiveSpace {
 private fun Controls(player: PlayerController, top: Int, onShow: () -> Unit) {
     val state by player.state.collectAsState()
     val song = state.shown
-    Column(Modifier.fillMaxWidth().padding(start = 18.dp, top = top.dp, end = 18.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.fillMaxWidth().padding(start = SIDE.dp, top = top.dp, end = SIDE.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).clickable(onClickLabel = appString(R.string.text_show_d97d1e), onClick = onShow),
                 verticalAlignment = Alignment.CenterVertically) {
-                Artwork(song.artworkUrl, song.accent, Modifier.size(56.dp), corner = 10.dp)
+                // the island draws the cover here
+                Spacer(Modifier.size(COVER.dp))
                 Spacer(Modifier.width(12.dp))
                 Column {
                     MarqueeText(song.title, MaterialTheme.typography.titleSmall, Color.White, fontWeight = FontWeight.Bold)
@@ -326,8 +345,12 @@ private fun Controls(player: PlayerController, top: Int, onShow: () -> Unit) {
     }
 }
 
-private const val MOVE_MS = 260
-private const val SETTLE_MS = 120L
+private const val COVER = 56
+private const val SIDE = 18
+// how far the player has opened when the closed one's title is gone, and when the controls begin to show
+private const val CLOSED_GONE = 0.25f
+private const val OPEN_FROM = 0.25f
+private const val POINTER_CHECK_MS = 50L
 private const val OPEN_AFTER_MS = 80L
 private const val CLOSE_AFTER_MS = 250L
 private const val PLACE_CHECK_MS = 500L
