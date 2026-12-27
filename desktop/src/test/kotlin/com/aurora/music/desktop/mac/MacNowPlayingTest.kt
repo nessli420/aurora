@@ -24,6 +24,24 @@ class MacNowPlayingTest {
 
     private fun text(obj: com.sun.jna.Pointer?): String? = obj?.let { ObjC.msg(it, "UTF8String")?.getString(0) }
 
+    // macos sends a button's settings to the menu bar as they are, and can't read any byte but 1 back as a yes
+    @Test fun everyButtonIsOnWithAPlainYes() {
+        assumeTrue(HostPlatform.isMac)
+        java.awt.Toolkit.getDefaultToolkit()
+        val session = MacNowPlaying.create(object : MediaSession.Callbacks {})
+        try {
+            session.buttons()
+            val on = onMain {
+                val commands = ObjC.msg(ObjC.cls("MPRemoteCommandCenter"), "sharedCommandCenter")
+                listOf("nextTrackCommand", "previousTrackCommand", "changePlaybackPositionCommand")
+                    .map { ObjC.msgLong(ObjC.msg(commands, it)!!, "isEnabled") and 0xff }
+            }
+            assertEquals(listOf(1L, 1L, 1L), on)
+        } finally {
+            session.close()
+        }
+    }
+
     @Test fun publishesTheTrackToNowPlaying() {
         assumeTrue(HostPlatform.isMac)
         java.awt.Toolkit.getDefaultToolkit() // starts appkit, which runs the main queue

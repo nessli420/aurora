@@ -32,15 +32,40 @@ esac
 sh ./gradlew -Paurora.desktopOnly=true $task
 case "$1" in app|dmg) ;; *) exit 0 ;; esac
 
-# one certificate for every build keeps the keychain and privacy permissions; without it the app stays ad-hoc signed
 out=desktop/build/compose/binaries/main
 app=$out/app/Aurora.app
+# java keeps the classes a start needs in an archive, which takes about a quarter off every start. only a real start
+# shows which ones, so aurora opens for a few seconds with an empty profile. without the archive it still works
+trial=$(mktemp -d)
+classes=$PWD/$app/Contents/app/aurora.jsa
+rm -f "$classes"
+JAVA_TOOL_OPTIONS="-Duser.home=$trial -XX:ArchiveClassesAtExit=$classes" "$app/Contents/MacOS/Aurora" >/dev/null 2>&1 &
+pid=$!
+for _ in $(seq 60); do
+    grep -rqs "First frame" "$trial/Library" && break
+    kill -0 $pid 2>/dev/null || break
+    sleep 1
+done
+sleep 3
+kill $pid 2>/dev/null || true
+wait $pid 2>/dev/null || true
+rm -rf "$trial"
+if [ -f "$classes" ]; then
+    chmod 644 "$classes"
+    config=$app/Contents/app/Aurora.cfg
+    grep -q SharedArchiveFile "$config" || printf '\njava-options=-XX:SharedArchiveFile=$APPDIR/aurora.jsa\n' >> "$config"
+else
+    echo "No class archive was made, so Aurora starts a little slower" >&2
+fi
+
+# one certificate for every build keeps the keychain and privacy permissions; without it the app is ad-hoc signed
 identity=${SIGN_IDENTITY:-Aurora Release}
 if security find-identity -p codesigning | grep -qF "\"$identity\""; then
     codesign --force --deep --sign "$identity" "$app"
     codesign --verify --deep --strict "$app"
     echo "Signed with: $identity"
 else
+    codesign --force --deep --sign - "$app"
     echo "No \"$identity\" certificate in the keychain, so the app is ad-hoc signed" >&2
     identity=
 fi
@@ -49,7 +74,8 @@ fi
 version=$(sed -n 's/^versionName=//p' version.properties)
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
-cp -R "$app" "$stage/"
+# java only takes the archive while the jars keep their dates
+cp -Rp "$app" "$stage/"
 ln -s /Applications "$stage/Applications"
 # the window's size, icon places and background; finder finds the picture by the volume and file name, so keep both
 cp desktop/packaging/mac/dmg-background.tiff "$stage/.background.tiff"

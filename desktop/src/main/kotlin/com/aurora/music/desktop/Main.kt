@@ -100,6 +100,8 @@ fun main() {
             WindowBackdrop.supported
         }
     }
+    // macos takes most of a second to start its window system, which the settings and the library need not wait for
+    if (HostPlatform.isMac) thread(isDaemon = true, name = "appkit-warmup") { runCatching { java.awt.Toolkit.getDefaultToolkit() } }
     AppLog.d(TAG, "Starting Aurora ${BuildInfo.VERSION_NAME} on Java ${Runtime.version()}${since()}")
     val shown = CompletableDeferred<Unit>()
     com.aurora.music.desktop.web.Chromium.holdUntil(shown)
@@ -216,7 +218,7 @@ fun main() {
             quitting = true
             AppLog.d(TAG, "Quitting")
             instance.stopListening()
-            placement()?.let { runCatching { runBlocking { settings.setWindow(it) } } }
+            val last = placement()
             // the window goes at once and the rest closes off the ui thread; connect's mdns goodbye alone takes seconds
             composeWindow?.isVisible = false
             visible = false
@@ -224,6 +226,8 @@ fun main() {
                 val started = System.nanoTime()
                 fun step(name: String, close: () -> Unit) = runCatching(close).onFailure { AppLog.e(TAG, "Closing $name failed", it) }
                 val work = thread(name = "aurora-shutdown") {
+                    // never on the ui thread: a setting being saved from there would wait for it, and this for that setting
+                    step("window") { last?.let { runBlocking { settings.setWindow(it) } } }
                     step("player", player::close)
                     step("container", container::close)
                     step("chromium", com.aurora.music.desktop.web.Chromium::shutdown)
@@ -413,10 +417,12 @@ private fun defaultWindowSize(): DpSize {
     return DpSize(width.coerceAtLeast(960).dp, height.coerceAtLeast(600).dp)
 }
 
-// Java2D reads these once, when AWT starts, so this has to run before the first window or image.
+// Java2D reads these once, when it looks at the screens, so this has to run before the first window or image.
 private fun applyMacRenderer(metal: Boolean) {
     System.setProperty("sun.java2d.metal", metal.toString())
     System.setProperty("sun.java2d.opengl", (!metal).toString())
-    val config = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().defaultScreenDevice.defaultConfiguration
-    AppLog.d(TAG, "Java2D renderer: ${config.javaClass.simpleName}")
+    thread(isDaemon = true, name = "java2d-warmup") {
+        val config = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().defaultScreenDevice.defaultConfiguration
+        AppLog.d(TAG, "Java2D renderer: ${config.javaClass.simpleName}")
+    }
 }

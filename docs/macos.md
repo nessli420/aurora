@@ -35,6 +35,8 @@ No Android SDK, Xcode or C++ toolchain is needed. The script finds JDK 21 by its
 
 The app is built for the kind of Mac you build on: build on Apple silicon for Apple silicon, on Intel for Intel. Java is bundled inside the app, so the person you give it to doesn't need to install anything.
 
+`app` and `dmg` also open Aurora for a few seconds with an empty profile, to save the classes a start needs. That makes the finished app start faster.
+
 `app` and `dmg` sign with an "Aurora Release" code-signing certificate from your keychain (not in this repo), or with the one named in `SIGN_IDENTITY`. Using the same certificate for every build lets macOS keep Aurora's keychain and privacy permissions after an update. Without the certificate the app is ad-hoc signed.
 
 The certificate is self-signed and the app is **not notarized**, so other Macs still warn about it. The first time you open them, right-click Aurora and choose **Open**, or clear the quarantine flag:
