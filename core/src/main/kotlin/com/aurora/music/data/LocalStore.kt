@@ -17,6 +17,8 @@ data class LocalPlaylist(
     val foreign: List<SavedTrack>? = null,
     // what made it, for the ones the listener didn't build by hand
     val origin: String? = null,
+    // the library it was made in, whose list shows it with songs of any source
+    val home: String? = null,
     // see SongEdits
     val edited: Map<String, Long>? = null,
 )
@@ -123,8 +125,8 @@ class LocalStore(filesDir: File, persist: (File, ByteArray) -> Unit = ::persistB
         persist()
     }
 
-    fun setOrigin(id: String, origin: String) = synchronized(lock) {
-        state = state.copy(playlists = state.playlists.orEmpty().map { if (it.id == id) it.copy(origin = origin) else it })
+    fun setOrigin(id: String, origin: String, home: String? = null) = synchronized(lock) {
+        state = state.copy(playlists = state.playlists.orEmpty().map { if (it.id == id) it.copy(origin = origin, home = home) else it })
         persist()
     }
 

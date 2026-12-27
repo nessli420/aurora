@@ -56,6 +56,7 @@ class Likes(
 
     init {
         scope.launch { ledger.revision.collect { recount() } }
+        scope.launch { repository.likesElsewhere.collect { (song, liked) -> note(song, liked) } }
         appItems?.let { s ->
             scope.launch {
                 combine(s.radioFavorites, s.podcastSubs, ::Pair).collect { (stations, subs) ->
@@ -197,6 +198,15 @@ class Likes(
                 publish()
             }
         }
+    }
+
+    // liked somewhere else in the app, and already told to its source
+    private suspend fun note(song: Song, liked: Boolean) {
+        serverLikedIds = if (liked) serverLikedIds + song.id else serverLikedIds - song.id
+        edits++
+        ledger.note(song, liked)
+        publish()
+        attempt(Unit) { repository.markDownloadsLiked(listOf(song.id), liked) }
     }
 
     // what a connected device reports for the song it plays

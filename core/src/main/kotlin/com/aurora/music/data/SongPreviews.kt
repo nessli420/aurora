@@ -47,7 +47,16 @@ class SongPreviews(
     private var holding = false
     private var resumeAfter = false
 
+    // between one preview and the next the player keeps waiting, until this is false again
+    var staying = false
+        set(value) {
+            field = value
+            if (!value && job == null) giveBack(resume = true)
+        }
+
     fun toggle(song: Song) { if (_state.value.song?.id == song.id) stop() else start(song) }
+
+    fun play(song: Song) { if (_state.value.song?.id != song.id) start(song) }
 
     fun stop() = end(resume = true)
 
@@ -57,8 +66,10 @@ class SongPreviews(
         _state.value = PreviewState(song)
         job = scope.launch {
             before?.join()
-            if (!holding) {
-                resumeAfter = player.playing.first()
+            // it can have been started by hand since the last preview
+            val busy = player.playing.first()
+            if (!holding || busy) {
+                resumeAfter = busy
                 holding = true
                 player.hold()
             }
@@ -85,7 +96,7 @@ class SongPreviews(
             }
             job = null
             _state.value = PreviewState()
-            giveBack(resume = true)
+            if (!staying) giveBack(resume = true)
         }
     }
 
@@ -97,7 +108,7 @@ class SongPreviews(
         scope.launch {
             before.join()
             // another preview that started meanwhile keeps the player waiting
-            if (job == null) giveBack(resume)
+            if (job == null && !(staying && resume)) giveBack(resume)
         }
     }
 
