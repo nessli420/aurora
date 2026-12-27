@@ -123,6 +123,15 @@ class ProtectedPreferencesTest {
         scope.coroutineContext.job.cancelAndJoin()
     }
 
+    @Test fun aReadOfTheOldFileDuringASaveKeepsTheNewSignIn() = runBlocking {
+        val theme = stringPreferencesKey("ui_theme")
+        val serializer = ProtectedPreferencesSerializer(protect = null, vault = null)
+        val before = Buffer().also { serializer.writeTo(preferencesOf(theme to "dark"), it) }
+        val after = Buffer().also { serializer.writeTo(preferencesOf(theme to "light", token to "secret-token-42"), it) }
+        assertNull(serializer.readFrom(before)[token])
+        assertEquals("secret-token-42", serializer.readFrom(after)[token])
+    }
+
     @Test fun theLocalLibrarySessionIsKeptWithoutASecureStore() {
         val type = stringPreferencesKey("server_type")
         val saved = stringPreferencesKey("saved_sessions")
