@@ -11,6 +11,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -62,7 +63,9 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -134,6 +137,7 @@ import com.aurora.music.util.MotionTokens
 import com.aurora.music.viewmodel.PlayerUiState
 import com.aurora.music.viewmodel.RepeatMode
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
@@ -432,20 +436,31 @@ private fun VolumeRow(p: PlayerParts) {
 private fun VolumeSlider(level: Float, onLevel: (Float) -> Unit) {
     // the phone has few steps, so the bar follows the finger until it is let go
     var dragged by remember { mutableStateOf<Float?>(null) }
+    val shown by animateFloatAsState(dragged ?: level, if (dragged != null) snap() else Motion.enter(), label = "volume")
+    // 1 while it gets louder, -1 while it gets quieter, 0 at rest
+    var turn by remember { mutableIntStateOf(0) }
+    var last by remember { mutableFloatStateOf(level) }
+    LaunchedEffect(level) {
+        turn = level.compareTo(last)
+        last = level
+        if (turn != 0) { delay(600); turn = 0 }
+    }
+    val quieter by animateFloatAsState(if (turn < 0) 1.25f else 1f, Motion.Pop, label = "quieter")
+    val louder by animateFloatAsState(if (turn > 0) 1.25f else 1f, Motion.Pop, label = "louder")
     val label = appString(R.string.player_volume)
     val ink = Color.White.copy(alpha = 0.7f)
     Row(Modifier.fillMaxWidth().padding(horizontal = Gutter), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
         // the glyph is mostly air, so its slot is only as wide as what it draws
-        Box(Modifier.width(9.dp), Alignment.Center) { Icon(Icons.AutoMirrored.Rounded.VolumeMute, null, Modifier.requiredSize(18.dp), ink) }
+        Box(Modifier.width(9.dp), Alignment.Center) { Icon(Icons.AutoMirrored.Rounded.VolumeMute, null, Modifier.requiredSize(18.dp).graphicsLayer { scaleX = quieter; scaleY = quieter }, ink) }
         Slider(
             value = dragged ?: level,
             onValueChange = { dragged = it; onLevel(it) },
             modifier = Modifier.weight(1f).height(44.dp).semantics { contentDescription = label },
             onValueChangeFinished = { dragged = null },
             thumb = {},
-            track = { Bar(it.value, dragged != null) },
+            track = { Bar(dragged ?: shown, dragged != null || turn != 0) },
         )
-        Icon(Icons.AutoMirrored.Rounded.VolumeUp, null, Modifier.size(18.dp), ink)
+        Icon(Icons.AutoMirrored.Rounded.VolumeUp, null, Modifier.size(18.dp).graphicsLayer { scaleX = louder; scaleY = louder }, ink)
     }
 }
 
