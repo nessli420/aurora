@@ -180,7 +180,7 @@ fun AppearanceScreen(contentPadding: PaddingValues, onBack: () -> Unit, page: St
                 }
                 Routes.SETTINGS_APPEARANCE_LAYOUTS -> {
                     item {
-                        SegmentedRow(appString(R.string.appearance_home_library), listOf(appString(R.string.layout_classic), appString(R.string.layout_spotlight), appString(R.string.layout_console), appString(R.string.layout_drift)), prefs.pageLayout) { i ->
+                        SegmentedRow(appString(R.string.appearance_home_library), listOf(appString(R.string.layout_classic), appString(R.string.layout_spotlight), appString(R.string.layout_console), appString(R.string.layout_drift), appString(R.string.widget_layout_cover)), prefs.pageLayout) { i ->
                             scope.launch { store.setPageLayout(i) }
                         }
                     }
@@ -189,7 +189,7 @@ fun AppearanceScreen(contentPadding: PaddingValues, onBack: () -> Unit, page: St
                     }
                     item {
                         Box(Modifier.alpha(if (prefs.barsMatchLayout) 0.55f else 1f)) {
-                            SegmentedRow(appString(R.string.bars_title), listOf(appString(R.string.layout_classic), appString(R.string.layout_spotlight), appString(R.string.layout_console), appString(R.string.layout_drift)), prefs.bars) { i ->
+                            SegmentedRow(appString(R.string.bars_title), listOf(appString(R.string.layout_classic), appString(R.string.layout_spotlight), appString(R.string.layout_console), appString(R.string.layout_drift), appString(R.string.widget_layout_cover)), prefs.bars) { i ->
                                 scope.launch { store.setBarStyle(i) }
                             }
                         }
@@ -214,7 +214,7 @@ fun AppearanceScreen(contentPadding: PaddingValues, onBack: () -> Unit, page: St
                     }
                     item {
                         SettingsReveal(prefs.searchOwnLayout) {
-                            SegmentedRow(appString(R.string.text_search_bce064), listOf(appString(R.string.layout_classic), appString(R.string.layout_spotlight), appString(R.string.layout_console), appString(R.string.layout_drift)), prefs.searchStyle) { i ->
+                            SegmentedRow(appString(R.string.text_search_bce064), listOf(appString(R.string.layout_classic), appString(R.string.layout_spotlight), appString(R.string.layout_console), appString(R.string.layout_drift), appString(R.string.widget_layout_cover)), prefs.searchStyle) { i ->
                                 scope.launch { store.setSearchStyle(i) }
                             }
                         }
