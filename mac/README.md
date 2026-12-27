@@ -33,7 +33,9 @@ No Android SDK, Xcode or C++ toolchain is needed. The script finds JDK 21 by its
 
 The app is built for the kind of Mac you build on: build on Apple silicon for Apple silicon, on Intel for Intel. Java is bundled inside the app, so the person you give it to doesn't need to install anything.
 
-The app and DMG are **not signed or notarized**. The first time you open them, right-click Aurora and choose **Open**, or clear the quarantine flag:
+`app` and `dmg` sign with an "Aurora Release" code-signing certificate from your keychain (not in this repo), or with the one named in `SIGN_IDENTITY`. Using the same certificate for every build lets macOS keep Aurora's keychain and privacy permissions after an update. Without the certificate the app is ad-hoc signed.
+
+The certificate is self-signed and the app is **not notarized**, so other Macs still warn about it. The first time you open them, right-click Aurora and choose **Open**, or clear the quarantine flag:
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/Aurora.app
@@ -68,6 +70,8 @@ xattr -dr com.apple.quarantine /Applications/Aurora.app
 - **Media keys and Now Playing.** The play/pause, next and previous keys, AirPods and headphone buttons, and the Now Playing widget in Control Center and the menu bar control Aurora. The widget shows the title, artist and cover, and you can scrub, shuffle and repeat from it.
 - **Close to the menu bar.** The red close button keeps Aurora playing in the menu bar and takes it out of the Dock. Click the menu bar icon for play/pause, next, previous, **Show** and **Close**; showing the window brings Aurora back to the Dock. ⌘Q still quits. Turn it off under **Settings → Close to menu bar** to make the close button quit instead.
 - **Stays awake while playing.** Aurora stops the Mac from idle-sleeping while music plays (the display can still turn off), and lets go when playback stops.
+- **Translucent window.** The desktop shows through the window, blurred. Choose **Clear** or **Frosted**, or turn it off, under **Settings → Appearance → Themes**.
+- **Graphics renderer.** OpenGL is the default because Java's Metal renderer can crash when a display is added or removed. Switch under **Settings → Appearance → Themes** and restart Aurora.
 - **Accent colour.** With the system accent theme, Aurora follows the accent colour in **System Settings → Appearance**.
 - **AI DJ voice.** Without the downloaded voice, the AI DJ speaks with the built-in macOS voice.
 - **Your data.** Settings, library, downloads and cache live in `~/Library/Application Support/Aurora`.
@@ -84,13 +88,14 @@ The Mac port reuses the desktop module in [`desktop/`](../desktop). The Mac-only
 
 | Path | Purpose |
 | --- | --- |
-| [`build.sh`](build.sh) | Finds JDK 21 and runs the desktop-only Gradle build |
+| [`build.sh`](build.sh) | Finds JDK 21 and runs the desktop-only Gradle build, then signs the app |
 | [`packaging/aurora.icns`](packaging/aurora.icns) | The app icon |
 | [`KeychainStore.kt`](src/main/kotlin/com/aurora/music/desktop/mac/KeychainStore.kt) | Stores the settings encryption key in the login Keychain (Security framework through JNA) |
 | [`MacSleepInhibitor.kt`](src/main/kotlin/com/aurora/music/desktop/mac/MacSleepInhibitor.kt) | Keeps the Mac awake during playback with `caffeinate` |
 | [`MacAccent.kt`](src/main/kotlin/com/aurora/music/desktop/mac/MacAccent.kt) | Reads the system accent colour |
 | [`MacNowPlaying.kt`](src/main/kotlin/com/aurora/music/desktop/mac/MacNowPlaying.kt) | Media keys and the Now Playing widget, through MPNowPlayingInfoCenter and MPRemoteCommandCenter |
 | [`MacDock.kt`](src/main/kotlin/com/aurora/music/desktop/mac/MacDock.kt) | Takes Aurora out of the Dock while it lives in the menu bar |
+| [`MacBackdrop.kt`](src/main/kotlin/com/aurora/music/desktop/mac/MacBackdrop.kt) | Puts the blur behind the translucent window |
 | [`ObjC.kt`](src/main/kotlin/com/aurora/music/desktop/mac/ObjC.kt) | A small bridge to the Objective-C runtime (messages, classes, main-thread calls) used by the above |
 | [`CefBrowserSwing.java`](src/main/java/org/cef/browser/CefBrowserSwing.java) | Draws the sign-in browser's pages with Java2D (see below) |
 

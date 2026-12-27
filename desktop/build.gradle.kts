@@ -238,6 +238,10 @@ compose.desktop {
                 minimumSystemVersion = "12.0"
                 infoPlist {
                     extraKeysRawXml = """
+                        <key>NSLocalNetworkUsageDescription</key>
+                        <string>Aurora connects to music servers and other copies of Aurora on your network.</string>
+                        <key>NSBonjourServices</key>
+                        <array><string>_aurora-music._tcp</string></array>
                         <key>NSMicrophoneUsageDescription</key>
                         <string>Aurora listens to the microphone only while you talk to the AI DJ.</string>
                         <key>NSBluetoothAlwaysUsageDescription</key>

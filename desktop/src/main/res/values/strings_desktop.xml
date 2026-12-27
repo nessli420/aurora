@@ -121,4 +121,9 @@
     <string name="volume_shortcuts_everywhere_summary" formatted="false">"Change Aurora's volume with Ctrl + Alt + ↑ and ↓ from any app, even when Aurora is in the tray"</string>
     <string name="volume_shortcuts_taken" formatted="false">"Another app already uses Ctrl + Alt + ↑ or ↓. To use these keys here, close that app or change its shortcuts."</string>
     <string name="whats_new_volume_shortcuts" formatted="false">"Ctrl + Alt + ↑ and ↓ can change the volume from any app, even when Aurora is in the tray. Turn this on in Settings."</string>
+    <string name="text_translucent_window_detail_mac" formatted="false">"Let your desktop show through the window, blurred."</string>
+    <string name="text_clear_mac" formatted="false">"Clear"</string>
+    <string name="text_frosted_mac" formatted="false">"Frosted"</string>
+    <string name="window_mac_renderer" formatted="false">"Graphics renderer"</string>
+    <string name="window_mac_renderer_summary" formatted="false">"OpenGL keeps Aurora steady when displays are added or removed, such as a tablet used as a second screen. Metal is Apple\'s newer renderer. Applies after restarting Aurora."</string>
 </resources>

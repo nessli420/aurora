@@ -18,6 +18,10 @@ class FilePickersTest {
         assertEquals("a dot inside the name is no ending", "Room 21.12.wav", saved("Room 21.12", "Room.wav"))
     }
 
+    @Test fun filesAreOfferedByTheirEndingInAnyCase() {
+        assertEquals(listOf("a.zip", "b.ZIP"), listOf("a.zip", "b.ZIP", "c.txt", "zip").filter { FilePickers.matches(it, listOf("zip", "json")) })
+    }
+
     @Test fun anEndingTypedOnPurposeStays() {
         assertEquals("december.ZIP", saved("december.ZIP", "aurora-backup.zip"))
         assertEquals("list.m3u", saved("list.m3u", "Liked songs.m3u8"))

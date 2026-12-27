@@ -32,7 +32,8 @@ internal object SettingsSearchIndex {
         e(R.string.tablet_nav_gap, null, Routes.SETTINGS_APPEARANCE_LAYOUTS),
         e(R.string.tablet_page_margins, null, Routes.SETTINGS_APPEARANCE_LAYOUTS),
         e(R.string.text_brightness_e1a2b6, null, Routes.SETTINGS_APPEARANCE_THEMES),
-        e(R.string.text_translucent_window_d865c7, R.string.text_let_your_desktop_show_through_the_window_blurred_windows_11_only_08f192, Routes.SETTINGS_APPEARANCE_THEMES),
+        e(R.string.text_translucent_window_d865c7, if (HostPlatform.isMac) R.string.text_translucent_window_detail_mac
+            else R.string.text_let_your_desktop_show_through_the_window_blurred_windows_11_only_08f192, Routes.SETTINGS_APPEARANCE_THEMES),
         e(R.string.text_saturation_20a32b, null, Routes.SETTINGS_APPEARANCE_THEMES),
         e(R.string.appearance_themes, R.string.appearance_themes_summary, Routes.SETTINGS_APPEARANCE),
         e(R.string.appearance_layouts, R.string.appearance_layouts_summary, Routes.SETTINGS_APPEARANCE),
