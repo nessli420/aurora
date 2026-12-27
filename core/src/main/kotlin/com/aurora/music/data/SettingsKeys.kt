@@ -84,6 +84,7 @@ internal object SettingsKeys {
     val MIRROR_SPOTIFY = booleanPreferencesKey("mirror_spotify_plays")
     val PREFER_SOUNDCLOUD = booleanPreferencesKey("prefer_soundcloud_streams")
     val YOUTUBE_LOOKUP = stringPreferencesKey("youtube_lookup")
+    val BEST_STREAMS = booleanPreferencesKey("best_streams")
     val RESUME_PODCASTS = booleanPreferencesKey("resume_podcasts")
     val RESUME_LONG_TRACKS = booleanPreferencesKey("resume_long_tracks")
     val LONG_FORM_SKIP_BUTTONS = booleanPreferencesKey("long_form_skip_buttons")

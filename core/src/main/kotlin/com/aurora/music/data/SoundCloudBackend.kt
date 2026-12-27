@@ -393,6 +393,10 @@ class SoundCloudBackend(
     suspend fun fullTracks(query: String): List<Song> = if (query.isBlank()) emptyList() else
         list("/search/tracks?q=${URLEncoder.encode(query.trim(), "UTF-8")}&limit=20").filter { transcoding(it) != null }.mapNotNull(::song)
 
+    // the uploads a go+ account gets at 256 kbps
+    suspend fun highQualityTracks(query: String): List<Song> = if (query.isBlank()) emptyList() else
+        list("/search/tracks?q=${URLEncoder.encode(query.trim(), "UTF-8")}&limit=20").filter { transcoding(it)?.string("quality") == "hq" }.mapNotNull(::song)
+
     suspend fun resolvePlaylist(url: String): DetailData? {
         val item = api.get("/resolve?url=${URLEncoder.encode(url, "UTF-8")}").asJsonObject
         return if (item.string("kind") == "playlist") detail("playlist", item.string("id")) else null

@@ -122,6 +122,7 @@ internal fun readPlaybackPrefs(p: Preferences): PlaybackPrefs =
         autoplayRadio = p[Keys.AUTOPLAY_RADIO] ?: true,
         mirrorSpotify = p[Keys.MIRROR_SPOTIFY] ?: false,
         preferSoundCloud = p[Keys.PREFER_SOUNDCLOUD] ?: false,
+        bestStreams = p[Keys.BEST_STREAMS] ?: false,
         youTubeLookup = p[Keys.YOUTUBE_LOOKUP]?.let { value -> YouTubeLookupChoice.entries.firstOrNull { it.name == value } } ?: YouTubeLookupChoice.TONEARM,
         resumePodcasts = p[Keys.RESUME_PODCASTS] ?: true,
         resumeLongTracks = p[Keys.RESUME_LONG_TRACKS] ?: true,
