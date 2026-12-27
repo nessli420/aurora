@@ -1,5 +1,7 @@
 package com.aurora.music.ui.playing
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults
@@ -60,6 +62,7 @@ internal fun rememberSeekThumb(track: Any?, progress: Float): SeekThumb {
 }
 
 /** Seeks once, when the thumb is let go, instead of at every step on the way. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SeekSlider(
     thumb: SeekThumb,
@@ -70,12 +73,15 @@ internal fun SeekSlider(
     label: String = appString(R.string.tablet_seek),
     colors: SliderColors = SliderDefaults.colors(),
     onDragging: (Boolean) -> Unit = {},
+    // drawn instead of the thumb and track, given how far along it is
+    bar: (@Composable (Float) -> Unit)? = null,
 ) {
     // the next song has a thumb of its own, which neither follows a drag that began before it nor seeks when that ends
     var grabbed by remember { mutableStateOf<SeekThumb?>(null) }
     val report by rememberUpdatedState(onDragging)
     LaunchedEffect(thumb, thumb.dragging) { report(thumb.dragging) }
     DisposableEffect(thumb) { onDispose { thumb.cancel(); report(false) } }
+    val touch = remember { MutableInteractionSource() }
     Slider(
         value = (thumb.held ?: progress).coerceIn(0f, 1f),
         onValueChange = { to -> (grabbed ?: thumb.also { grabbed = it }).drag(to) },
@@ -83,5 +89,8 @@ internal fun SeekSlider(
         enabled = enabled,
         onValueChangeFinished = { if (grabbed === thumb) thumb.drop(progress)?.let(onSeek); grabbed = null },
         colors = colors,
+        interactionSource = touch,
+        thumb = { if (bar == null) SliderDefaults.Thumb(touch, colors = colors, enabled = enabled) },
+        track = { if (bar == null) SliderDefaults.Track(it, colors = colors, enabled = enabled) else bar(it.value) },
     )
 }

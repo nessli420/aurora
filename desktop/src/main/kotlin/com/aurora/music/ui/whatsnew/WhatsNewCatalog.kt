@@ -5,13 +5,17 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.AllInclusive
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FilterAlt
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Forum
+import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Link
@@ -47,14 +51,24 @@ object WhatsNewCatalog {
         WhatsNewRelease(
             "4.2.0",
             features = listOf(
+                WhatsNewFeature(Icons.Filled.Explore, R.string.whats_new_explore_title, R.string.whats_new_explore_body, Routes.EXPLORE),
                 WhatsNewFeature(Icons.Filled.Tune, R.string.whats_new_find_songs_title, R.string.whats_new_find_songs_body, Routes.SEARCH),
+                WhatsNewFeature(Icons.Filled.HighQuality, R.string.best_streams_title, R.string.whats_new_best_streams_body,
+                    Routes.SETTINGS_PLAYBACK),
                 WhatsNewFeature(Icons.Filled.Radio, R.string.whats_new_radio_title, R.string.whats_new_radio_body_desktop, Routes.RADIO),
                 WhatsNewFeature(Icons.AutoMirrored.Filled.MenuBook, R.string.whats_new_audiobookshelf_title, R.string.whats_new_audiobookshelf_body,
                     Routes.SETTINGS_ACCOUNTS),
+                WhatsNewFeature(Icons.Filled.Devices, R.string.copy_title, R.string.whats_new_copy_body, Routes.SETTINGS_COPY),
+                WhatsNewFeature(Icons.Filled.Checklist, R.string.whats_new_select_title, R.string.whats_new_select_body_desktop),
                 // picked from the playing song's menu, so there is no screen to open
                 WhatsNewFeature(Icons.Filled.Search, R.string.whats_new_match_soundcloud_title, R.string.whats_new_match_soundcloud_body),
             ),
-            fixes = listOfNotNull(R.string.whats_new_volume_shortcuts.takeIf { VolumeKeys.supported }),
+            fixes = listOfNotNull(
+                R.string.whats_new_volume_shortcuts.takeIf { VolumeKeys.supported },
+                R.string.whats_new_collection_menu, R.string.whats_new_suggestions, R.string.whats_new_automix_beats,
+                R.string.whats_new_folder_refresh, R.string.whats_new_connection, R.string.whats_new_right_version,
+                R.string.whats_new_drive_freeze, R.string.whats_new_offline_plays, R.string.whats_new_diagnostics,
+            ),
         ),
         WhatsNewRelease(
             "4.1.0",

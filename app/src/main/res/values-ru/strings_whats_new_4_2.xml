@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_explore_title">"Новый Обзор"</string>
+    <string name="whats_new_explore_body">"Обзор теперь начинается с треков, которые вы слушаете. Здесь есть карта исполнителей рядом с вашими, треки, которые вы ещё не включали, и тропы, которые можно сохранить как плейлист."</string>
+    <string name="whats_new_cover_title">"Плеер «Обложка»"</string>
+    <string name="whats_new_cover_body">"Обложка занимает верх плеера от края до края, ниже находится полоса громкости, а качество видно под полосой воспроизведения. Выберите «Обложка» для плеера в разделе «Макеты»."</string>
+    <string name="whats_new_best_streams_body">"Включите в разделе «Воспроизведение и качество», чтобы слышать лучшую версию каждого трека: загруженную самим исполнителем на Audius, из SoundCloud Go+ или с YouTube."</string>
+    <string name="whats_new_copy_body">"Скопируйте плейлисты, лайки, историю и статистику в другую Aurora в вашей сети или заберите их оттуда. Это в разделе «Удалённо» в настройках."</string>
+    <string name="whats_new_select_title">"Выбор нескольких треков"</string>
+    <string name="whats_new_select_body">"Удерживайте трек в списке, чтобы выбрать его, затем коснитесь остальных. Добавьте их вместе в очередь или плейлист, скачайте или скопируйте ссылки."</string>
+    <string name="whats_new_collection_menu">"У альбомов и плейлистов теперь везде одно меню, с пунктами «Копировать ссылку» и «Перейти к исполнителю»."</string>
+    <string name="whats_new_suggestions">"Под вашими плейлистами есть рекомендованные треки, каждый с коротким отрывком."</string>
+    <string name="whats_new_automix_beats">"Автосведение держит ритмы вместе на протяжении всего перехода."</string>
+    <string name="whats_new_cast_streams">"Треки с YouTube и SoundCloud можно включать на Chromecast или колонке."</string>
+    <string name="whats_new_connection">"После обрыва связи треки продолжаются с того же места."</string>
+    <string name="whats_new_right_version">"Для ремастеров и треков с приглашёнными исполнителями чаще находится правильное видео на YouTube."</string>
+    <string name="whats_new_alarm_heard">"Будильник слышно, даже если музыка не может играть, а потом возвращается ваша очередь."</string>
+    <string name="whats_new_widget_closed">"Кнопки виджета и плитки быстрых настроек работают, когда Aurora закрыта."</string>
+    <string name="whats_new_sd_rescan">"Папки на SD-карте запоминаются, а повторное сканирование находит новые треки."</string>
+    <string name="whats_new_offline_plays">"Треки, прослушанные офлайн, попадают в Last.fm и ListenBrainz, когда вы снова в сети."</string>
+    <string name="whats_new_diagnostics">"Если что-то идёт не так, запишите это в разделе «Диагностика» в настройках и сохраните журнал."</string>
+</resources>

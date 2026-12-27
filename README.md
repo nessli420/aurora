@@ -10,7 +10,7 @@
 
 [![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3ddc84?style=flat-square&logo=android&logoColor=white)](https://github.com/nessli420/aurora/releases/latest) [![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4?style=flat-square&logo=windows&logoColor=white)](https://github.com/nessli420/aurora/releases/latest) [![Linux beta](https://img.shields.io/badge/Linux-beta-f7b733?style=flat-square&logo=linux&logoColor=black)](https://github.com/nessli420/aurora/releases/latest) [![macOS experimental](https://img.shields.io/badge/macOS-experimental-8e8e93?style=flat-square&logo=apple&logoColor=white)](docs/macos.md) [![Kotlin](https://img.shields.io/badge/Kotlin-Compose-7f52ff?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org) [![Discord](https://img.shields.io/badge/Discord-join-5865f2?style=flat-square&logo=discord&logoColor=white)](https://discord.gg/zrxXejkywP) [![Website](https://img.shields.io/badge/auroraplayer.lol-website-ff2e7e?style=flat-square)](https://auroraplayer.lol)
 
-[**Download**](https://github.com/nessli420/aurora/releases/latest) · [Website](https://auroraplayer.lol) · [All features](https://auroraplayer.lol/features/) · [Screenshots](#screenshots) · [Next release](#in-the-next-release) · [Build from source](#build-from-source) · [Report a bug](https://github.com/nessli420/aurora/issues/new/choose) · [Discord](https://discord.gg/zrxXejkywP)
+[**Download**](https://github.com/nessli420/aurora/releases/latest) · [Website](https://auroraplayer.lol) · [All features](https://auroraplayer.lol/features/) · [Screenshots](#screenshots) · [Build from source](#build-from-source) · [Report a bug](https://github.com/nessli420/aurora/issues/new/choose) · [Discord](https://discord.gg/zrxXejkywP)
 
 <img src="docs/readme/hero.png" alt="Aurora on a phone, a tablet and a Windows desktop" width="100%">
 
@@ -29,7 +29,8 @@ There's no Aurora account, no ads and no tracking.
 - One library for your files, servers and streaming services
 - Lyrics that light up word by word
 - An AI DJ and AI playlists that run on your own device
-- Downloads, offline mode, podcasts and internet radio
+- An Explore page made from what you listen to
+- Downloads, offline mode, podcasts, audiobooks and internet radio
 - Graphic and parametric EQ, plus a 16-stage effects rack
 - Corrections for 5,057 headphones and 1,083 speakers, based on measurements
 - Bit-perfect output to USB DACs at up to 384 kHz, and native DSD
@@ -112,7 +113,7 @@ For exclusive output, pick the sound card itself under Output device, not the Pi
 | --- | --- | --- |
 | Music on this device | Just the files | Yes |
 | Navidrome, Subsonic, OpenSubsonic | Server address, username and password | Yes |
-| Audiobookshelf ([next release](#in-the-next-release)) | Server address and account API key | Yes |
+| Audiobookshelf | Server address and account API key | Yes |
 | Jellyfin | Server address, then a username and password or Quick Connect | Yes |
 | Plex | Server address and an [X-Plex-Token](https://support.plex.tv/articles/204059436-finding-an-authentication-token-x-plex-token/) | Yes |
 | YouTube Music | No account to browse and play, a Google account for likes and playlists | As its own view |
@@ -131,9 +132,11 @@ You can also hide a song or block an artist across every source. They're grayed 
 
 ### About the streaming services
 
-The YouTube Music, SoundCloud, Apple Music and Green Music App integrations are unofficial. If a service changes something on its side, it can stop working in Aurora until there's an update. The streams are lossy.
+The YouTube Music, SoundCloud, Apple Music and Green Music App integrations are unofficial. If a service changes something on its side, it can stop working in Aurora until there's an update.
 
-Aurora never gets audio from Apple Music or Green Music App. Songs you play there come from your own copy or from a matching recording on YouTube.
+Aurora never gets audio from Apple Music or Green Music App. Songs you play there come from your own copy or from a matching recording, usually on YouTube.
+
+The streams are lossy. To hear the best copy of a song, turn on **Best Quality Streams** in Settings, under Playback & Quality. Aurora then looks for the artist's own upload on Audius, or on SoundCloud if you have Go+, before it goes to YouTube.
 
 ## Features
 
@@ -143,7 +146,19 @@ This is a selection. You can search the full list on [auroraplayer.lol/features]
 
 Browse by album, artist, folder or playlist, or let smart playlists fill themselves. Playback is gapless, with crossfade if you want it, and each account keeps its own queue. When the queue runs out, Autoplay carries on with similar songs. You can also switch a song to another source's copy without losing your place.
 
-Aurora can import playlists from other services or from files, find duplicates, fix tags and split single-file albums that come with a `.cue` sheet. Podcasts and audiobooks resume where you left off.
+Aurora can import playlists from other services or from files, find duplicates, fix tags and split single-file albums that come with a `.cue` sheet.
+
+### Explore and search
+
+Explore is a map of the artists you play and the ones next to them. It also has songs you've never played, new albums, and trails that lead from one artist to the next. It's made from your own listening and asks all your sources, merged or not. YouTube Music, SoundCloud and Apple Music are asked even when you aren't signed in, and you can switch each source off.
+
+You can search by genre, year, length or a line from the lyrics. Results from your library appear as you type, even if you make a typo.
+
+### Audiobooks, podcasts and radio
+
+Listen to the audiobooks and podcasts on your own Audiobookshelf server. Both get a shelf on Home. You'll find chapters under **⋮ → Chapters**, and you can mark a book or episode as finished. Podcasts and audiobooks resume where you left off.
+
+Stations you set up in Navidrome or OpenSubsonic are under **Radio → Server Stations**. If a station sends titles, you see the song and artist.
 
 ### Lyrics
 
@@ -173,30 +188,23 @@ DSF and DFF files can play as native DSD or DoP. The FiiO KA13 has been tested u
 
 You can also play on other devices with Chromecast, DLNA or Aurora Connect.
 
+On Windows, Ctrl + Alt + ↑ and ↓ can change Aurora's volume from any app. You can turn this on in Settings.
+
 ### Listening history
 
 See recaps from a single day to all time, a heatmap of the hours you listen, badges and images you can share. All of it stays on your device. If you want, Aurora can scrobble to Last.fm or ListenBrainz and show what's playing on Discord.
 
+### Copying to another device
+
+Under Remote in Settings you can send playlists, likes, history and statistics to another Aurora on the same network, or get them from it, without duplicates. If a song's file isn't on the other device, it plays a match from another source.
+
 ### Themes and layouts
 
-Choose between five interface styles (Aurora, Paper, Retro hi-fi, Aero and Liquid Glass) in light, dark or black, with your own accent color or Material You. There are 31 visualizers, tablet layouts with side panels, and 17 languages, including Arabic and Urdu.
+Choose between five interface styles (Aurora, Paper, Retro hi-fi, Aero and Liquid Glass) in light, dark or black, with your own accent color or Material You. On an Android phone you can also pick the Cover player, which shows the artwork from edge to edge. There are 31 visualizers, tablet layouts with side panels, and 17 languages, including Arabic and Urdu.
 
 ### Only on Android
 
-Chromecast and DLNA, Direct USB output, Follow vocals, lyric translation, widgets, Music Haptics, Android Auto, alarms and extensions aren't in the desktop app.
-
-## In the next release
-
-These are finished but came after 4.1.0. If you don't want to wait, you can [build Aurora from source](#build-from-source).
-
-- **Audiobookshelf:** listen to the audiobooks and podcasts on your own server. Both get a shelf on Home. You'll find chapters under **⋮ → Chapters**, and you can mark a book or episode as finished.
-- **Radio from your server:** play the stations you set up in Navidrome or OpenSubsonic, under **Radio → Server Stations**. If a station sends titles, you see the song and artist.
-- **A new Explore page:** a map of the artists you play and the ones next to them, songs you've never played, new albums, and trails that lead from one artist to the next. It's made from your own listening and asks all your sources, merged or not. YouTube Music, SoundCloud and Apple Music are asked even when you aren't signed in, and you can switch each source off.
-- **Better search:** find songs by genre, year, length or a line from the lyrics. Results from your library appear as you type, even if you make a typo.
-- **Copy between devices:** send playlists, likes, history and statistics to another Aurora on the same network, or get them from it, without duplicates. If a song's file isn't on the other device, it plays a match from another source.
-- **Volume shortcuts on Windows:** change Aurora's volume from any app with Ctrl + Alt + ↑ and ↓. You can turn this on in Settings.
-- **Diagnostics:** record what Aurora does while something goes wrong, then save or share the log. It leaves out logins, server addresses and file names.
-- **Hundreds of fixes** for playback, search, downloads, USB DACs, Android Auto and Aurora Connect.
+Chromecast and DLNA, Direct USB output, Follow vocals, lyric translation, widgets, Music Haptics, Android Auto, alarms, extensions and the Cover player aren't in the desktop app.
 
 ## FAQ
 
@@ -223,7 +231,7 @@ Last.fm, ListenBrainz and AcoustID are optional and use your own keys.
 <details>
 <summary>Does it work with Spotify?</summary>
 
-Yes. Aurora calls its Spotify source Green Music App. Sign in to see your library, playlists and synced lyrics. You don't need Premium or an API key. The audio comes from your own copy or a matching recording on YouTube.
+Yes. Aurora calls its Spotify source Green Music App. Sign in to see your library, playlists and synced lyrics. You don't need Premium or an API key. The audio comes from your own copy or a matching recording, usually on YouTube.
 </details>
 
 <details>
@@ -272,7 +280,7 @@ The Android app is in `app/`, the desktop app in `desktop/`, the code they share
 
 ## Contributing
 
-Bug reports, fixes, translations and ideas are welcome. You can open an [issue](https://github.com/nessli420/aurora/issues/new/choose) or talk to us on [Discord](https://discord.gg/zrxXejkywP). If you want to change the code, read [CONTRIBUTING.md](CONTRIBUTING.md) first. When you report an audio problem, include your device, your DAC and the Signal Path report.
+Bug reports, fixes, translations and ideas are welcome. You can open an [issue](https://github.com/nessli420/aurora/issues/new/choose) or talk to us on [Discord](https://discord.gg/zrxXejkywP). If you want to change the code, read [CONTRIBUTING.md](CONTRIBUTING.md) first. When you report an audio problem, include your device, your DAC and the Signal Path report. For other problems, record what happens under Diagnostics in Settings and attach the log. It leaves out logins, server addresses and file names.
 
 ## Credits and license
 

@@ -125,4 +125,7 @@
     <string name="whats_new_volume_shortcuts" formatted="false">"使用其他应用时，或 Aurora 在托盘中时，也能用 Ctrl + Alt + ↑ 和 ↓ 调节音量。请在设置中开启。"</string>
     <string name="discord_get_button" formatted="false">"“Get Aurora”按钮"</string>
     <string name="discord_get_button_summary" formatted="false">"在你的 Discord 状态中添加 Aurora 网站链接"</string>
+    <string name="whats_new_select_body_desktop" formatted="false">"点击歌曲菜单中的“选择”，再点击其他歌曲。可一次性加入队列或播放列表、下载或复制链接。"</string>
+    <string name="whats_new_folder_refresh" formatted="false">"复制到音乐文件夹的歌曲会在你返回窗口时显示。"</string>
+    <string name="whats_new_drive_freeze" formatted="false">"音乐文件夹所在的驱动器没有响应时，窗口不再卡住。"</string>
 </resources>

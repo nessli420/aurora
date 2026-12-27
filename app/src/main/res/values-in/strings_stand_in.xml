@@ -5,4 +5,6 @@
     <string name="prefer_soundcloud_detail">"Memutar salinan SoundCloud dari sebuah lagu sebelum YouTube jika SoundCloud punya rekaman yang sama secara utuh. Pratinjau, salinan khusus Go+, dan lagu yang tidak ada tetap diputar dari YouTube."</string>
     <string name="stream_lookup_title">"Pencarian Stream"</string>
     <string name="stream_lookup_detail">"Yang mencari stream untuk lagu yang tidak punya stream sendiri, seperti dari Spotify, serta video, komentar, dan unduhan. Tonearm adalah buatan Aurora sendiri dan memulai lagu lebih cepat. Pilih NewPipe jika lagu tidak bisa diputar lagi. SoundCloud bekerja sama saja dengan keduanya."</string>
+    <string name="best_streams_title">"Stream Kualitas Terbaik"</string>
+    <string name="best_streams_detail">"Selalu memutar salinan terbaik dari sebuah lagu yang bisa ditemukan Tonearm, dari sumber mana pun lagu itu ada di pustakamu. Hanya unggahan rekaman yang sama oleh artisnya sendiri yang dihitung. Didahulukan dari \"Utamakan streaming SoundCloud\"."</string>
 </resources>

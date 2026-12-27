@@ -125,4 +125,7 @@
     <string name="whats_new_volume_shortcuts" formatted="false">"Ctrl + Alt + ↑ और ↓ दबाकर किसी भी ऐप से वॉल्यूम बदला जा सकता है, तब भी जब Aurora ट्रे में हो। इसे सेटिंग में चालू करें।"</string>
     <string name="discord_get_button" formatted="false">"Get Aurora बटन"</string>
     <string name="discord_get_button_summary" formatted="false">"आपके Discord स्टेटस में Aurora की वेबसाइट का लिंक जोड़ता है"</string>
+    <string name="whats_new_select_body_desktop" formatted="false">"किसी गाने के मेन्यू में “चुनें” पर क्लिक करें, फिर बाकी गानों पर। सबको एक साथ कतार या प्लेलिस्ट में जोड़ें, डाउनलोड करें या उनके लिंक कॉपी करें।"</string>
+    <string name="whats_new_folder_refresh" formatted="false">"संगीत फ़ोल्डर में कॉपी किए गए गाने विंडो पर लौटते ही दिख जाते हैं।"</string>
+    <string name="whats_new_drive_freeze" formatted="false">"संगीत फ़ोल्डर की ड्राइव जवाब न दे तो विंडो अब अटकती नहीं।"</string>
 </resources>

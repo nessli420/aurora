@@ -7,6 +7,7 @@ import com.aurora.music.data.remote.YouTubeLookup
 import com.aurora.music.data.remote.YouTubeLookup.Companion.VIDEO_ID
 import com.aurora.music.data.remote.YouTubeLookups
 import com.aurora.music.data.remote.YouTubeServers
+import com.aurora.music.model.Song
 import com.aurora.music.util.AppLog
 import okhttp3.OkHttpClient
 import java.io.IOException
@@ -71,6 +72,9 @@ class YoutubeResolver(http: OkHttpClient, choice: () -> YouTubeLookupChoice = { 
         val url = audio ?: (if (found.live) null else YouTubeServers.firstOpen(http, found.withSound.take(6), USER_AGENT, whole = true)) ?: found.playlist?.url
         return url?.also { if (!found.live) remember(key, it) }
     }
+
+    /** YouTube's copy of this very recording, for a song from another source. */
+    fun resolveRecording(song: Song): String? = lookups.recordings(song).take(2).firstNotNullOfOrNull(::resolveVideo)
 
     fun searchSongs(query: String): List<YouTubeLookup.Found> = lookups.songs(query)
 

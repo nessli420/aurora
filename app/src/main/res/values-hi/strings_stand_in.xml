@@ -5,4 +5,6 @@
     <string name="prefer_soundcloud_detail">"जब SoundCloud पर वही रिकॉर्डिंग पूरी हो, तो गाने का SoundCloud वाला संस्करण YouTube से पहले चलाता है। प्रीव्यू, सिर्फ़ Go+ वाले संस्करण और न मिलने वाले गाने YouTube से ही चलते हैं।"</string>
     <string name="stream_lookup_title">"स्ट्रीम खोज"</string>
     <string name="stream_lookup_detail">"जिन गानों की अपनी स्ट्रीम नहीं होती, जैसे Spotify के, उनके लिए स्ट्रीम और साथ में वीडियो, टिप्पणियाँ और डाउनलोड किससे खोजे जाएँ। Tonearm Aurora का अपना है और गाने जल्दी शुरू करता है। अगर गाने चलना बंद हो जाएँ, तो NewPipe चुनें। SoundCloud दोनों के साथ एक जैसा चलता है।"</string>
+    <string name="best_streams_title">"सबसे अच्छी क्वालिटी की स्ट्रीम"</string>
+    <string name="best_streams_detail">"गाना आपकी लाइब्रेरी में किसी भी स्रोत से हो, हमेशा उसकी वह सबसे अच्छी कॉपी चलाता है जो Tonearm को मिलती है। सिर्फ़ कलाकार की अपनी अपलोड की हुई वही रिकॉर्डिंग गिनी जाती है। यह \"SoundCloud स्ट्रीम को प्राथमिकता दें\" से ऊपर रहता है।"</string>
 </resources>

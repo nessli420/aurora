@@ -45,6 +45,7 @@ import com.aurora.music.ui.theme.LocalUiPrefs
 import com.aurora.music.ui.theme.Motion
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.viewmodel.PlayerUiState
+import com.aurora.music.viewmodel.RemoteVolume
 import kotlinx.coroutines.launch
 
 internal enum class StyledView { NOW, LYRICS, QUEUE }
@@ -60,6 +61,15 @@ internal class PlayerParts(
     val onCollapse: () -> Unit,
     val onToggleLike: () -> Unit,
     val onSeek: (Float) -> Unit,
+    val onTogglePlay: () -> Unit,
+    val onNext: () -> Unit,
+    val onPrevious: () -> Unit,
+    val onSkip: (Int) -> Unit,
+    val onToggleShuffle: () -> Unit,
+    val onCycleRepeat: () -> Unit,
+    val onOpenSignalPath: () -> Unit,
+    val remoteVolume: RemoteVolume?,
+    val onRemoteVolume: (Float) -> Unit,
     val onOpenSpeedPitch: () -> Unit,
     val onOpenSleep: () -> Unit,
     val onOpenVisualizer: () -> Unit,
@@ -70,6 +80,7 @@ internal class PlayerParts(
     val moreMenu: @Composable () -> Unit,
     val artwork: @Composable (Modifier) -> Unit,
     val chips: @Composable () -> Unit,
+    val comments: @Composable () -> Unit,
     val seek: @Composable (compact: Boolean, accent: Color) -> Unit,
     val transport: @Composable (play: Modifier, fill: Color, ink: Color, framed: Boolean) -> Unit,
     val utilities: @Composable () -> Unit,

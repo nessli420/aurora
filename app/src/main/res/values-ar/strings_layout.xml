@@ -12,4 +12,5 @@
     <string name="search_top_result">"\u2067أفضل نتيجة\u2069"</string>
     <string name="search_own_title">"\u2067تخطيط منفصل للبحث\u2069"</string>
     <string name="search_own_hint">"\u2067يحصل البحث على تخطيط خاص به بدلاً من اتباع الرئيسية والمكتبة.\u2069"</string>
+    <string name="player_volume">"\u2067مستوى الصوت\u2069"</string>
 </resources>

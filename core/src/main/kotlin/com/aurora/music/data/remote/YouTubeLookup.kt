@@ -1,10 +1,13 @@
 package com.aurora.music.data.remote
 
+import com.aurora.music.data.BestCopy
 import com.aurora.music.data.CommentPage
 import com.aurora.music.data.YouTubeAudioOption
 import com.aurora.music.data.YouTubeLookupChoice
 import com.aurora.music.data.YouTubeSearchMatch
 import com.aurora.music.data.YouTubeTrackTags
+import com.aurora.music.data.recordingTitle
+import com.aurora.music.model.Song
 import okhttp3.OkHttpClient
 import java.io.IOException
 import java.util.Locale
@@ -61,6 +64,10 @@ class YouTubeLookups(val tonearm: YouTubeLookup, val newPipe: NewPipeLookup, pri
         lookup.search(query, YouTubeSearchMatch.Source.SONGS).ifEmpty { lookup.search(query, YouTubeSearchMatch.Source.VIDEOS) }
             .filter { it.durationSec > 0 }.distinctBy { it.videoId }
     }
+
+    /** The videos of this very recording, by its own artist. */
+    fun recordings(song: Song): List<String> = chosen.search("${recordingTitle(song.title)} ${song.artist}", YouTubeSearchMatch.Source.SONGS)
+        .filter { BestCopy.isRecording(song, Song(it.videoId, it.title, it.artist, "", "", it.durationSec)) }.map { it.videoId }
 
     fun candidates(query: String, source: YouTubeSearchMatch.Source): List<YouTubeSearchMatch.Candidate> =
         chosen.search(query, source).map { YouTubeSearchMatch.Candidate(it.videoId, it.title, it.artist, it.durationSec) }

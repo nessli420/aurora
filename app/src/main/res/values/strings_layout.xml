@@ -12,4 +12,5 @@
     <string name="search_top_result">"Top Result"</string>
     <string name="search_own_title">"Separate Search Layout"</string>
     <string name="search_own_hint">"Search gets a layout of its own instead of following Home &amp; Library."</string>
+    <string name="player_volume">"Volume"</string>
 </resources>

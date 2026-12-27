@@ -130,4 +130,7 @@
     <string name="whats_new_volume_shortcuts" formatted="false">"Сочетания Ctrl + Alt + ↑ и ↓ могут менять громкость из любого приложения, в том числе когда Aurora в трее. Включите их в настройках."</string>
     <string name="discord_get_button" formatted="false">"Кнопка Get Aurora"</string>
     <string name="discord_get_button_summary" formatted="false">"Добавляет в ваш статус Discord ссылку на сайт Aurora"</string>
+    <string name="whats_new_select_body_desktop" formatted="false">"Нажмите «Выбрать» в меню трека, затем щёлкните остальные. Добавьте их вместе в очередь или плейлист, скачайте или скопируйте ссылки."</string>
+    <string name="whats_new_folder_refresh" formatted="false">"Треки, скопированные в папку с музыкой, появляются, когда вы возвращаетесь в окно."</string>
+    <string name="whats_new_drive_freeze" formatted="false">"Окно больше не зависает, когда диск с папкой музыки не отвечает."</string>
 </resources>

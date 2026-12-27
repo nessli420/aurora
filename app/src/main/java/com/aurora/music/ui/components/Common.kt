@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -211,7 +212,7 @@ fun formatTime(totalSec: Float): String = formatTime(totalSec.toInt())
 
 // play and pause swap with a short scale and fade instead of a hard cut
 @Composable
-fun PlayPauseIcon(playing: Boolean, tint: Color, modifier: Modifier = Modifier) {
+fun PlayPauseIcon(playing: Boolean, tint: Color, modifier: Modifier = Modifier, play: ImageVector = Icons.Filled.PlayArrow, pause: ImageVector = Icons.Filled.Pause) {
     AnimatedContent(
         targetState = playing,
         modifier = modifier,
@@ -222,7 +223,7 @@ fun PlayPauseIcon(playing: Boolean, tint: Color, modifier: Modifier = Modifier) 
         contentAlignment = Alignment.Center,
         label = "playPause",
     ) { on ->
-        Icon(if (on) Icons.Filled.Pause else Icons.Filled.PlayArrow, null, tint = tint, modifier = Modifier.fillMaxSize())
+        Icon(if (on) pause else play, null, tint = tint, modifier = Modifier.fillMaxSize())
     }
 }
 

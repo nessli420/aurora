@@ -12,4 +12,5 @@
     <string name="search_top_result">"トップの結果"</string>
     <string name="search_own_title">"検索のレイアウトを別にする"</string>
     <string name="search_own_hint">"検索はホームとライブラリに合わせず、独自のレイアウトを使います。"</string>
+    <string name="player_volume">"音量"</string>
 </resources>

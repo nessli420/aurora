@@ -110,6 +110,7 @@ internal object SettingsSearchIndex {
         e(R.string.autoplay_title, R.string.text_keep_playing_similar_tracks_when_the_queue_ends_172967, Routes.SETTINGS_PLAYBACK),
         e(R.string.prefer_soundcloud_title, R.string.prefer_soundcloud_detail, Routes.SETTINGS_PLAYBACK),
         e(R.string.stream_lookup_title, R.string.stream_lookup_detail, Routes.SETTINGS_PLAYBACK),
+        e(R.string.best_streams_title, R.string.best_streams_detail, Routes.SETTINGS_PLAYBACK),
         e(R.string.text_keep_current_sound_6e3bdc, null, Routes.SETTINGS_PRESET_RULES),
         e(R.string.text_apply_preset_rules_16028a, null, Routes.SETTINGS_PRESET_RULES),
         e(R.string.text_apply_output_presets_a03e14, null, Routes.SETTINGS_PROCESSING_PRESETS),

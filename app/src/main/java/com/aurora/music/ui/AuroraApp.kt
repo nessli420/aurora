@@ -1999,8 +1999,11 @@ fun AuroraApp() {
                         navigateTopLevel(Routes.SEARCH)
                     },
                 ) {
+                val remoteVolume by playerVM.remoteVolume.collectAsStateWithLifecycle()
                 PlayerScreen(
                     state = playerState,
+                    remoteVolume = remoteVolume,
+                    onRemoteVolume = playerVM::setRemoteVolume,
                     surfaceOffset = playerSurfaceOffset,
                     videoPlayer = playerVM.videoPlayer,
                     onVideoQualityChange = playerVM::setVideoQuality,

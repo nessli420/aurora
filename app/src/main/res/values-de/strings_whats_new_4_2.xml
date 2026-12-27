@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_explore_title">"Entdecken ist neu"</string>
+    <string name="whats_new_explore_body">"Entdecken geht jetzt von den Songs aus, die du hörst. Du siehst eine Karte der Künstler rund um deine, Songs, die du noch nicht gehört hast, und Pfade, die du als Playlist speichern kannst."</string>
+    <string name="whats_new_cover_title">"Der Player Cover"</string>
+    <string name="whats_new_cover_body">"Das Cover füllt den oberen Teil des Players von Rand zu Rand, darunter liegen ein Lautstärkeregler und die Qualität unter dem Fortschrittsbalken. Wähle Cover für den Player unter Layouts."</string>
+    <string name="whats_new_best_streams_body">"Schalte das unter Wiedergabe &amp; Qualität ein, um von jedem Song die beste Version zu hören: vom eigenen Audius-Upload des Künstlers, von SoundCloud Go+ oder YouTube."</string>
+    <string name="whats_new_copy_body">"Kopiere Playlists, Likes, Verlauf und Statistiken zu einem anderen Aurora in deinem Netzwerk oder hole sie von dort. Du findest es unter Fernzugriff in den Einstellungen."</string>
+    <string name="whats_new_select_title">"Mehrere Songs auswählen"</string>
+    <string name="whats_new_select_body">"Halte einen Song in einer Liste gedrückt, um ihn auszuwählen, und tippe dann auf die anderen. Füge sie zusammen zur Warteschlange oder einer Playlist hinzu, lade sie herunter oder kopiere ihre Links."</string>
+    <string name="whats_new_collection_menu">"Alben und Playlists haben überall dasselbe Menü, jetzt mit „Link kopieren“ und „Zum Künstler“."</string>
+    <string name="whats_new_suggestions">"Unter deinen eigenen Playlists stehen empfohlene Songs, jeder mit einer kurzen Vorschau."</string>
+    <string name="whats_new_automix_beats">"Auto-Mix hält die Beats während des ganzen Übergangs zusammen."</string>
+    <string name="whats_new_cast_streams">"Songs von YouTube und SoundCloud lassen sich auf einem Chromecast oder Lautsprecher abspielen."</string>
+    <string name="whats_new_connection">"Songs laufen dort weiter, wo sie waren, nachdem die Verbindung abgebrochen ist."</string>
+    <string name="whats_new_right_version">"Remasters und Songs mit Gastkünstlern finden öfter das richtige YouTube-Video."</string>
+    <string name="whats_new_alarm_heard">"Der Wecker ist auch zu hören, wenn deine Musik nicht läuft, und danach kommt deine Warteschlange zurück."</string>
+    <string name="whats_new_widget_closed">"Die Tasten des Widgets und der Kachel in den Schnelleinstellungen funktionieren auch, wenn Aurora geschlossen ist."</string>
+    <string name="whats_new_sd_rescan">"Ordner auf einer SD-Karte bleiben gespeichert, und ein neuer Scan findet neue Songs."</string>
+    <string name="whats_new_offline_plays">"Songs, die du offline hörst, kommen bei Last.fm und ListenBrainz an, sobald du wieder online bist."</string>
+    <string name="whats_new_diagnostics">"Wenn etwas schiefgeht, zeichne es unter Diagnose in den Einstellungen auf und speichere das Protokoll."</string>
+</resources>

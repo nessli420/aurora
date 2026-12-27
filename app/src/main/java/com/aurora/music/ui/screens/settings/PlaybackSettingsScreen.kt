@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Forward10
+import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.Podcasts
 import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material.icons.filled.DataSaverOn
@@ -122,6 +123,11 @@ fun PlaybackSettingsScreen(
                     SettingsRowDivider()
                     SettingsDropdownRow(Icons.Filled.TravelExplore, appString(R.string.stream_lookup_title), appString(R.string.stream_lookup_detail),
                         YouTubeLookupChoice.entries.map { it.label }, prefs.youTubeLookup.ordinal) { i -> scope.launch { store.setYouTubeLookup(YouTubeLookupChoice.entries[i]) } }
+                    if (prefs.youTubeLookup == YouTubeLookupChoice.TONEARM) {
+                        SettingsRowDivider()
+                        SettingsSwitchRow(Icons.Filled.HighQuality, appString(R.string.best_streams_title), appString(R.string.best_streams_detail),
+                            prefs.bestStreams) { v -> scope.launch { store.setBestStreams(v) } }
+                    }
                     if (canMirror) {
                         SettingsRowDivider()
                         SettingsSwitchRow(Icons.Filled.History, appString(R.string.mirror_spotify_title), appString(R.string.mirror_spotify_detail),

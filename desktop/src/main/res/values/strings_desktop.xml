@@ -130,4 +130,7 @@
     <string name="window_mac_renderer_summary" formatted="false">"OpenGL keeps Aurora steady when displays are added or removed, such as a tablet used as a second screen. Metal is Apple\'s newer renderer. Applies after restarting Aurora."</string>
     <string name="discord_get_button" formatted="false">"Get Aurora button"</string>
     <string name="discord_get_button_summary" formatted="false">"Adds a link to the Aurora website to your Discord status"</string>
+    <string name="whats_new_select_body_desktop" formatted="false">"Choose Select in a song's menu, then click the others. Add them to the queue or a playlist, download them or copy their links in one go."</string>
+    <string name="whats_new_folder_refresh" formatted="false">"Songs you copy into a music folder show up when you come back to the window."</string>
+    <string name="whats_new_drive_freeze" formatted="false">"The window no longer freezes when a music folder's drive doesn't answer."</string>
 </resources>

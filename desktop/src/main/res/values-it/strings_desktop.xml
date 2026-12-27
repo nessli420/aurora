@@ -125,4 +125,7 @@
     <string name="whats_new_volume_shortcuts" formatted="false">"Le scorciatoie Ctrl + Alt + ↑ e ↓ possono cambiare il volume da qualsiasi app, anche quando Aurora è nell'area di notifica. Attivale nelle Impostazioni."</string>
     <string name="discord_get_button" formatted="false">"Pulsante Get Aurora"</string>
     <string name="discord_get_button_summary" formatted="false">"Aggiunge al tuo stato Discord un link al sito di Aurora"</string>
+    <string name="whats_new_select_body_desktop" formatted="false">"Scegli Seleziona nel menu di un brano, poi fai clic sugli altri. Aggiungili insieme alla coda o a una playlist, scaricali o copia i loro link."</string>
+    <string name="whats_new_folder_refresh" formatted="false">"I brani che copi in una cartella musicale compaiono quando torni alla finestra."</string>
+    <string name="whats_new_drive_freeze" formatted="false">"La finestra non si blocca più quando l'unità di una cartella musicale non risponde."</string>
 </resources>

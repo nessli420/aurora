@@ -125,4 +125,7 @@
     <string name="whats_new_volume_shortcuts" formatted="false">"Skróty Ctrl + Alt + ↑ i ↓ mogą zmieniać głośność z każdej aplikacji, także gdy Aurora jest w zasobniku. Włącz je w Ustawieniach."</string>
     <string name="discord_get_button" formatted="false">"Przycisk Get Aurora"</string>
     <string name="discord_get_button_summary" formatted="false">"Dodaje do statusu na Discordzie link do strony Aurora"</string>
+    <string name="whats_new_select_body_desktop" formatted="false">"Wybierz Zaznacz w menu utworu, a potem kliknij pozostałe. Dodaj je razem do kolejki lub playlisty, pobierz albo skopiuj ich linki."</string>
+    <string name="whats_new_folder_refresh" formatted="false">"Utwory skopiowane do folderu z muzyką pojawiają się, gdy wrócisz do okna."</string>
+    <string name="whats_new_drive_freeze" formatted="false">"Okno nie zawiesza się już, gdy dysk z folderem muzyki nie odpowiada."</string>
 </resources>

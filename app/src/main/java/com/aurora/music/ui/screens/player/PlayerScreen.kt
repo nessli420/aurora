@@ -72,7 +72,9 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Speaker
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Lyrics
+import androidx.compose.material.icons.filled.Animation
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -217,6 +219,8 @@ fun PlayerScreen(
     onAutoDj: () -> Unit,
     djControl: (@Composable () -> Unit)? = null,
     djStage: (@Composable (Modifier) -> Unit)? = null,
+    remoteVolume: com.aurora.music.viewmodel.RemoteVolume? = null,
+    onRemoteVolume: (Float) -> Unit = {},
     onOpenMix: () -> Unit = {},
     commentWriter: CommentWriter,
     onPostComment: () -> Unit = {},
@@ -250,13 +254,15 @@ fun PlayerScreen(
     val classic = ui.themeStyle == ThemeStyle.AURORA
     val glassStyle = ui.themeStyle == ThemeStyle.GLASS
     val playerBackdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
-    val glassBackdrop = playerBackdrop.takeIf { glassStyle && com.aurora.music.ui.theme.liveGlassSupported }
     val windowLayout = com.aurora.music.ui.layout.LocalWindowLayout.current
     val tablet = windowLayout.useNavigationRail && paneContent != null
     // tablets keep the classic player under every layout
     val style = if (tablet) PlayerStyle.CLASSIC else ui.playerStyle
     val styled = style != PlayerStyle.CLASSIC
     val drift = style == PlayerStyle.DRIFT
+    // this layout lies on the cover, so it is dark in every theme and has no header
+    val onCover = style == PlayerStyle.COVER
+    val glassBackdrop = playerBackdrop.takeIf { glassStyle && !onCover && com.aurora.music.ui.theme.liveGlassSupported }
     val artScale = if (style == PlayerStyle.CLASSIC || style == PlayerStyle.SPOTLIGHT) ui.playerArtSize.coerceIn(0.5f, 1f) else 1f
     val artCorner = if (drift) 1000.dp else null
     var styledView by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(StyledView.NOW) }
@@ -369,7 +375,8 @@ fun PlayerScreen(
         Modifier
             .fillMaxSize()
             .then(
-                if (classic) Modifier.background(playerBg).drawWithCache {
+                if (onCover) Modifier.background(Color.Black)
+                else if (classic) Modifier.background(playerBg).drawWithCache {
                     val wash = Brush.verticalGradient(listOf(fade.copy(alpha = (0.65f * g).coerceIn(0f, 1f)),
                         fade.copy(alpha = (0.22f * g).coerceIn(0f, 1f)), playerBg, playerBg))
                     onDrawBehind { drawRect(wash) }
@@ -394,18 +401,66 @@ fun PlayerScreen(
                 }
             }
         }
-        CanvasTint(canvasShown) {
+        CanvasTint(canvasShown || onCover, if (onCover) com.aurora.music.ui.theme.rememberCoverColorScheme() else null) {
+        val showVideoModeControl = (state.hasTrack && !state.isMix && !song.isRadio() && !song.isPodcast() &&
+            (state.supportsMusicVideo || state.supportsCanvas)) || state.hasVideo
+        val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+        val openCanvas: () -> Unit = {
+            fullscreenVideo = false
+            showVideo = false
+            showLyrics = false
+            requestedVideo = true
+            onRequestVideo(true)
+        }
+        val toggleVideo: () -> Unit = {
+            if (showVideo) {
+                fullscreenVideo = false
+                showVideo = false
+            } else if (state.hasVideo && videoPlayer != null && !state.videoIsCanvas && state.supportsMusicVideo) {
+                showLyrics = false
+                showVideo = true
+                inlineVideoControlsVisible = false
+            } else if (!state.videoLoading && (state.supportsMusicVideo || state.supportsCanvas)) {
+                // with music videos switched off the tap brings the canvas instead
+                requestedVideo = true
+                onRequestVideo(!state.supportsMusicVideo)
+            }
+        }
         val moreMenu: @Composable () -> Unit = {
             var showMenu by remember { mutableStateOf(false) }
             var page by remember { mutableStateOf<SongMenuPage?>(null) }
             Box {
                 Icon(
-                    Icons.Filled.MoreVert, appString(R.string.text_more_4bab2d),
-                    modifier = Modifier.size(40.dp).paperClip(CircleShape).clickable { showMenu = true }.padding(8.dp),
+                    if (onCover) Icons.Filled.MoreHoriz else Icons.Filled.MoreVert, appString(R.string.text_more_4bab2d),
+                    modifier = Modifier.size(if (onCover) 48.dp else 40.dp).paperClip(CircleShape).clickable { showMenu = true }.padding(if (onCover) 11.dp else 8.dp),
                 )
                 if (showMenu) page?.let { SongPageMenu(song, it) { page = null; showMenu = false } }
                 com.aurora.music.ui.components.SongMenu(expanded = showMenu && page == null, onDismissRequest = { showMenu = false }) {
                     com.aurora.music.ui.components.SongMenuSection(0) {
+                        if (onCover) {
+                            // this layout keeps its face clean, so these have no buttons of their own
+                            DropdownMenuItem(
+                                text = { Text(appString(R.string.text_speed_x_72da98, speedText(state.speed))) },
+                                onClick = { showMenu = false; onOpenSpeedPitch() },
+                                leadingIcon = { Icon(Icons.Filled.Speed, null) },
+                            )
+                            if (showVideoModeControl) DropdownMenuItem(
+                                text = { Text(appString(if (showVideo) R.string.text_audio_acdac2 else R.string.text_video_bc17c1)) },
+                                onClick = { showMenu = false; toggleVideo() },
+                                leadingIcon = { Icon(if (showVideo) Icons.Filled.MusicNote else Icons.Filled.VideoLibrary, null) },
+                            )
+                            if (state.supportsCanvas && state.supportsMusicVideo) DropdownMenuItem(
+                                text = { Text(appString(R.string.canvas_open)) },
+                                enabled = !state.videoLoading,
+                                onClick = { showMenu = false; openCanvas() },
+                                leadingIcon = { Icon(Icons.Filled.Animation, null) },
+                            )
+                            if (!ui.playerShowUtilities) DropdownMenuItem(
+                                text = { Text(appString(R.string.text_output_device_709178)) },
+                                onClick = { showMenu = false; onOpenOutput() },
+                                leadingIcon = { Icon(Icons.Filled.Speaker, null) },
+                            )
+                        }
                         if (state.origin != null || PlayerPane.QUEUE !in panes) {
                             com.aurora.music.ui.playing.FindPlayingSongMenuItem { showMenu = false }
                         }
@@ -487,9 +542,6 @@ fun PlayerScreen(
                 }
             }
         }
-        val showVideoModeControl = (state.hasTrack && !state.isMix && !song.isRadio() && !song.isPodcast() &&
-            (state.supportsMusicVideo || state.supportsCanvas)) || state.hasVideo
-        val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
         val videoToggle: @Composable () -> Unit = {
             val headerTint = LocalContentColor.current
             // tap is the youtube music video, long press the service's canvas
@@ -501,27 +553,10 @@ fun PlayerScreen(
                     onLongClick = if (!state.supportsCanvas) null else ({
                         if (!state.videoLoading) {
                             haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
-                            fullscreenVideo = false
-                            showVideo = false
-                            showLyrics = false
-                            requestedVideo = true
-                            onRequestVideo(true)
+                            openCanvas()
                         }
                     }),
-                    onClick = {
-                        if (showVideo) {
-                            fullscreenVideo = false
-                            showVideo = false
-                        } else if (state.hasVideo && videoPlayer != null && !state.videoIsCanvas && state.supportsMusicVideo) {
-                            showLyrics = false
-                            showVideo = true
-                            inlineVideoControlsVisible = false
-                        } else if (!state.videoLoading && (state.supportsMusicVideo || state.supportsCanvas)) {
-                            // with music videos switched off the tap brings the canvas instead
-                            requestedVideo = true
-                            onRequestVideo(!state.supportsMusicVideo)
-                        }
-                    },
+                    onClick = toggleVideo,
                 ).semantics {
                     contentDescription = appString(
                         if (showVideo) R.string.text_audio_acdac2 else R.string.text_video_bc17c1,
@@ -607,7 +642,7 @@ fun PlayerScreen(
                         detectTapGestures(
                             onDoubleTap = if (gestures.doubleTapPause && !drift) ({ onTogglePlay() }) else null,
                             onLongPress = if (drift) ({ if (!showVideo) showCover = true }) else null,
-                            onTap = { if (drift) onTogglePlay() else if (!showVideo) showCover = true },
+                            onTap = { if (drift) onTogglePlay() else if (!showVideo && !onCover) showCover = true },
                         )
                     },
                 contentAlignment = Alignment.Center,
@@ -620,7 +655,8 @@ fun PlayerScreen(
                     label = "artVsVideo",
                 ) { video ->
                     if (video && state.hasVideo && videoPlayer != null && state.videoIsCanvas) {
-                        if (styled) PlaybackVideo(videoPlayer, song.artworkUrl, coverColor, Modifier.size(artSide), cornerRadius = artCorner ?: 20.dp, fill = true)
+                        if (onCover) PlaybackVideo(videoPlayer, song.artworkUrl, coverColor, Modifier.fillMaxSize(), cornerRadius = 0.dp, fill = true)
+                        else if (styled) PlaybackVideo(videoPlayer, song.artworkUrl, coverColor, Modifier.size(artSide), cornerRadius = artCorner ?: 20.dp, fill = true)
                         // the canvas fills the whole player behind this slot
                         else Spacer(Modifier.size(artSide))
                     } else if (video && state.hasVideo && videoPlayer != null) {
@@ -664,7 +700,9 @@ fun PlayerScreen(
                             androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = androidx.compose.animation.core.Spring.StiffnessLow), label = "artRest")
                         val artModifier = Modifier.size(artSide).graphicsLayer { scaleX = artRest; scaleY = artRest }
                         val cover = CoverKey(song.album, song.artist, song.path)
-                        if (classic || artCorner != null) {
+                        if (onCover) {
+                            Artwork(song.artworkUrl, song.accent, Modifier.fillMaxSize(), corner = 0.dp, animated = cover)
+                        } else if (classic || artCorner != null) {
                             Artwork(song.artworkUrl, song.accent, artModifier, corner = artCorner ?: 20.dp, animated = cover)
                         } else if (glassStyle) {
                             Artwork(song.artworkUrl, song.accent, artModifier.shadow(30.dp, RoundedCornerShape(16.dp),
@@ -985,10 +1023,15 @@ fun PlayerScreen(
                 state = state, view = view, onView = { styledView = it }, hasQueue = PlayerPane.QUEUE in panes,
                 wideArt = djStage != null || (showVideo && state.hasVideo && videoPlayer != null && !state.videoIsCanvas),
                 openAlbum = openAlbum, openArtist = openArtist, onCollapse = onCollapse, onToggleLike = onToggleLike, onSeek = onSeek,
+                onTogglePlay = onTogglePlay, onNext = onNext, onPrevious = onPrevious, onSkip = skipBy, onToggleShuffle = onToggleShuffle,
+                onCycleRepeat = onCycleRepeat, onOpenSignalPath = onOpenSignalPath, remoteVolume = remoteVolume, onRemoteVolume = onRemoteVolume,
                 onOpenSpeedPitch = onOpenSpeedPitch, onOpenSleep = onOpenSleep, onOpenVisualizer = onOpenVisualizer, onOpenOutput = onOpenOutput,
                 header = header, videoToggle = videoToggle.takeIf { showVideoModeControl }, djControl = djControl, moreMenu = moreMenu,
                 artwork = artwork,
                 chips = { if (!song.isDjSpeech()) chips() },
+                comments = {
+                    CommentTrack(state.comments, state.durationSec, playbackPosition.value, LocalContentColor.current) { focusComment = it; showComments = true }
+                },
                 seek = { compact, accent -> if (!song.isDjSpeech()) seek(compact, accent) },
                 transport = transport,
                 utilities = { utilities(true) },
@@ -1000,6 +1043,7 @@ fun PlayerScreen(
             when (style) {
                 PlayerStyle.SPOTLIGHT -> SpotlightPlayer(parts, stage)
                 PlayerStyle.CONSOLE -> ConsolePlayer(parts, stage)
+                PlayerStyle.COVER -> CoverPlayer(parts, stage)
                 else -> DriftPlayer(parts, stage)
             }
         } else {
@@ -1033,9 +1077,9 @@ fun PlayerScreen(
 
 // over a canvas the player reads white like spotify's, whatever the app theme
 @Composable
-private fun CanvasTint(active: Boolean, content: @Composable () -> Unit) {
-    val base = MaterialTheme.colorScheme
-    val scheme = if (!active) base else base.overPicture().copy(onSurface = Color.White, onBackground = Color.White,
+private fun CanvasTint(active: Boolean, own: androidx.compose.material3.ColorScheme? = null, content: @Composable () -> Unit) {
+    val base = own ?: MaterialTheme.colorScheme
+    val scheme = if (!active || own != null) base else base.overPicture().copy(onSurface = Color.White, onBackground = Color.White,
         onSurfaceVariant = Color.White.copy(alpha = .78f))
     MaterialTheme(colorScheme = scheme) {
         CompositionLocalProvider(LocalContentColor provides if (active) Color.White else LocalContentColor.current,
@@ -1601,7 +1645,7 @@ private fun codecLabel(codec: String): String = when (codec) {
     else -> codec
 }
 
-private tailrec fun Context.findActivity(): Activity? = when (this) {
+internal tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()
     else -> null

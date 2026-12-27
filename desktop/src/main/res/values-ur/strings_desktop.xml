@@ -125,4 +125,7 @@
     <string name="window_mac_renderer_summary" formatted="false">"ڈسپلے جوڑنے یا ہٹانے پر، جیسے ٹیبلیٹ کو دوسری اسکرین بنانے پر، OpenGL Aurora کو مستحکم رکھتا ہے۔ Metal ایپل کا نیا رینڈرر ہے۔ Aurora دوبارہ شروع کرنے کے بعد لاگو ہوتا ہے۔"</string>
     <string name="discord_get_button" formatted="false">"Get Aurora بٹن"</string>
     <string name="discord_get_button_summary" formatted="false">"آپ کے Discord اسٹیٹس میں Aurora کی ویب سائٹ کا لنک شامل کرتا ہے"</string>
+    <string name="whats_new_select_body_desktop" formatted="false">"\u2067کسی گانے کے مینو میں «منتخب کریں» پر کلک کریں، پھر باقی گانوں پر۔ سب کو ایک ساتھ قطار یا پلے لسٹ میں شامل کریں، ڈاؤن لوڈ کریں یا ان کے لنک کاپی کریں۔\u2069"</string>
+    <string name="whats_new_folder_refresh" formatted="false">"\u2067موسیقی کے فولڈر میں کاپی کیے گئے گانے ونڈو پر واپس آتے ہی نظر آتے ہیں۔\u2069"</string>
+    <string name="whats_new_drive_freeze" formatted="false">"\u2067موسیقی کے فولڈر کی ڈرائیو جواب نہ دے تو ونڈو اب نہیں رکتی۔\u2069"</string>
 </resources>

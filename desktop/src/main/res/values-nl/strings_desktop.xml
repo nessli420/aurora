@@ -125,4 +125,7 @@
     <string name="whats_new_volume_shortcuts" formatted="false">"Met Ctrl + Alt + ↑ en ↓ kun je het volume vanuit elke app wijzigen, ook als Aurora in het systeemvak staat. Zet dit aan in Instellingen."</string>
     <string name="discord_get_button" formatted="false">"Get Aurora-knop"</string>
     <string name="discord_get_button_summary" formatted="false">"Voegt een link naar de Aurora-website toe aan je Discord-status"</string>
+    <string name="whats_new_select_body_desktop" formatted="false">"Kies Selecteren in het menu van een nummer en klik daarna op de andere. Zet ze samen in de wachtrij of een playlist, download ze of kopieer hun links."</string>
+    <string name="whats_new_folder_refresh" formatted="false">"Nummers die je naar een muziekmap kopieert, verschijnen zodra je terugkomt in het venster."</string>
+    <string name="whats_new_drive_freeze" formatted="false">"Het venster loopt niet meer vast als de schijf van een muziekmap niet reageert."</string>
 </resources>

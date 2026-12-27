@@ -203,12 +203,19 @@ class DesktopContainer(
     val playlistImporter by lazy { com.aurora.music.data.PlaylistImporter(repository, com.aurora.music.data.PlaylistLinks(http), backends::catalogue) }
 
     // soundcloud previews and drm-only tracks play from a youtube match instead
-    fun resolveSoundCloud(song: Song): String? {
+    private fun soundCloudOrMatch(song: Song): com.aurora.music.desktop.audio.ResolvedStream? {
         val id = song.streamUrl.substringAfterLast('/').substringBefore('?').takeIf { it.matches(Regex("[0-9]+")) } ?: return null
-        runCatching { runBlocking { soundcloudSource()?.playbackUrl(id) } }.getOrNull()?.let { return it }
+        runCatching { runBlocking { soundcloudSource()?.playbackUrl(id) } }.getOrNull()?.let { return com.aurora.music.desktop.audio.ResolvedStream(it) }
         val query = java.net.URLEncoder.encode("${song.title} ${song.artist}".trim(), "UTF-8")
-        return youtubeResolver.resolveSentinel("aurora-yt://sc$id?q=$query&dur=${song.durationSec}")
+        return youtubeResolver.resolveSentinel("aurora-yt://sc$id?q=$query&dur=${song.durationSec}")?.let(::fromYouTube)
     }
+
+    private fun fromYouTube(url: String) = com.aurora.music.desktop.audio.ResolvedStream(url, userAgent = com.aurora.music.desktop.youtube.YoutubeResolver.USER_AGENT)
+
+    // tonearm looks at the other sources, so it is what this needs
+    private val bestStreams = settingsStore.playbackPrefs.map { it.bestStreams && it.youTubeLookup == com.aurora.music.data.YouTubeLookupChoice.TONEARM }
+        .stateIn(scope, SharingStarted.Eagerly, false)
+    private val bestCopy by lazy { com.aurora.music.data.BestCopy(http, ::soundcloudSource, { bestStreams.value }, { maxBitrate }) }
 
     // full soundcloud copies a matched track can play instead of its youtube video; null without a soundcloud source
     suspend fun soundcloudMatches(query: String): List<Song>? = soundcloudSource()?.fullTracks(query)
@@ -217,10 +224,10 @@ class DesktopContainer(
         ?: backends.catalogue(ServerType.SOUNDCLOUD) as? com.aurora.music.data.SoundCloudBackend
     private val preferSoundCloud = settingsStore.playbackPrefs.map { it.preferSoundCloud }.stateIn(scope, SharingStarted.Eagerly, false)
     private val soundcloudStandIn by lazy {
-        com.aurora.music.data.SoundCloudStandIn(::soundcloudSource, relaxed = { catalogueMatch.value.relaxed }, preferred = { preferSoundCloud.value })
+        com.aurora.music.data.SoundCloudStandIn(::soundcloudSource, relaxed = { catalogueMatch.value.relaxed }, preferred = { preferSoundCloud.value && !bestStreams.value })
     }
 
-    private val audioCacheDelegate = lazy { com.aurora.music.desktop.audio.AudioCache(java.io.File(paths.cache, "audio-streams"), http, settingsStore, offline = { offlineFlag || sessions.serversLeftOut }) }
+    private val audioCacheDelegate = lazy { com.aurora.music.desktop.audio.AudioCache(java.io.File(paths.cache, "audio-streams"), http, settingsStore, offline = { offlineFlag || sessions.serversLeftOut }, best = { bestStreams.value }) }
     val audioCache by audioCacheDelegate
 
     val pinnedPlayback: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
@@ -251,12 +258,19 @@ class DesktopContainer(
             AudiobookshelfMediaAccess.marked(url) -> audioCache.authenticatedStream(url)
             song.isRadio() -> com.aurora.music.desktop.audio.StreamResolver.Default.resolve(song.copy(streamUrl = http.radioStream(url)))
             url.startsWith("aurora-yt:") -> runBlocking {
-                soundcloudStandIn.play(song, { youtubeResolver.resolveSentinel(url)
-                    ?.let { com.aurora.music.desktop.audio.ResolvedStream(it, userAgent = com.aurora.music.desktop.youtube.YoutubeResolver.USER_AGENT) } },
-                    com.aurora.music.data.TrackChoices.matchKey(url)?.let { trackChoices.matchFor(it)?.soundcloudTrack },
-                ) { com.aurora.music.desktop.audio.ResolvedStream(it) }
+                val chosen = com.aurora.music.data.TrackChoices.matchKey(url)?.let(trackChoices::matchFor)
+                suspend fun own() = soundcloudStandIn.play(song, { youtubeResolver.resolveSentinel(url)?.let(::fromYouTube) }, chosen?.soundcloudTrack) {
+                    com.aurora.music.desktop.audio.ResolvedStream(it)
+                }
+                if (chosen != null || song.id in pinnedPlayback) own()
+                else bestCopy.play(song, ::own) { com.aurora.music.desktop.audio.ResolvedStream(it.urls.first()) }
             } ?: throw unplayable("www.youtube.com", appString(R.string.stand_in_skipped, song.title))
-            url.startsWith("aurora-sc:") -> resolveSoundCloud(song)?.let { com.aurora.music.desktop.audio.ResolvedStream(it) }
+            url.startsWith("aurora-sc:") -> runBlocking {
+                if (song.id in pinnedPlayback) soundCloudOrMatch(song)
+                else bestCopy.play(song, { soundCloudOrMatch(song) }, { youtubeResolver.resolveRecording(song)?.let(::fromYouTube) }) {
+                    com.aurora.music.desktop.audio.ResolvedStream(it.urls.first())
+                }
+            }
                 ?: throw unplayable("api-v2.soundcloud.com", "SoundCloud could not play ${song.title}")
             // ffmpeg opens it itself
             else -> com.aurora.music.desktop.audio.StreamResolver.Default.resolve(song.copy(streamUrl = serverMedia.signed(url)))

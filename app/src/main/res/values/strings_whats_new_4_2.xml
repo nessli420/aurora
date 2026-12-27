@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_explore_title">"A New Explore"</string>
+    <string name="whats_new_explore_body">"Explore now starts from the songs you play. It maps the artists around yours, picks songs you haven't played yet, and builds trails you can save as a playlist."</string>
+    <string name="whats_new_cover_title">"The Cover Player"</string>
+    <string name="whats_new_cover_body">"The artwork fills the top of the player from edge to edge, with a volume bar below and the quality under the progress bar. Choose Cover for the player in Layouts."</string>
+    <string name="whats_new_best_streams_body">"Turn this on in Playback &amp; Quality to hear the best copy of each song, from the artist's own Audius upload, SoundCloud Go+ or YouTube."</string>
+    <string name="whats_new_copy_body">"Copy playlists, likes, history and statistics to another Aurora on your network, or get them from it. You'll find it under Remote in Settings."</string>
+    <string name="whats_new_select_title">"Select Several Songs"</string>
+    <string name="whats_new_select_body">"Hold a song in a list to select it, then tap the others. Add them to the queue or a playlist, download them or copy their links in one go."</string>
+    <string name="whats_new_collection_menu">"Albums and playlists have the same menu everywhere, now with Copy Link and Go To Artist."</string>
+    <string name="whats_new_suggestions">"Your own playlists recommend songs at the bottom, each with a short preview."</string>
+    <string name="whats_new_automix_beats">"Auto Mix keeps the beats together through the whole transition."</string>
+    <string name="whats_new_cast_streams">"YouTube and SoundCloud songs can play on a Chromecast or speaker."</string>
+    <string name="whats_new_connection">"Songs pick up where they were after the connection drops."</string>
+    <string name="whats_new_right_version">"Remasters and songs with guest artists find the right YouTube video more often."</string>
+    <string name="whats_new_alarm_heard">"The wake-up alarm is heard even when your music can't play, and your queue comes back afterwards."</string>
+    <string name="whats_new_widget_closed">"The buttons of the widget and Quick Settings tile work with Aurora closed."</string>
+    <string name="whats_new_sd_rescan">"Folders on an SD card are remembered, and a rescan finds new songs."</string>
+    <string name="whats_new_offline_plays">"Songs you play offline reach Last.fm and ListenBrainz once you're back online."</string>
+    <string name="whats_new_diagnostics">"When something goes wrong, record it under Diagnostics in Settings and save the log."</string>
+</resources>

@@ -5,4 +5,6 @@
     <string name="prefer_soundcloud_detail">"Воспроизводит версию трека из SoundCloud раньше версии из YouTube, если в SoundCloud есть та же запись целиком. Превью, версии только для Go+ и отсутствующие треки по-прежнему играют из YouTube."</string>
     <string name="stream_lookup_title">"Поиск потоков"</string>
     <string name="stream_lookup_detail">"Чем находить поток для треков, у которых нет своего, например из Spotify, а также видео, комментарии и загрузки. Tonearm — собственная разработка Aurora, с ним треки начинаются быстрее. Выберите NewPipe, если треки перестанут играть. SoundCloud работает одинаково с обоими."</string>
+    <string name="best_streams_title">"Потоки лучшего качества"</string>
+    <string name="best_streams_detail">"Всегда воспроизводит лучшую версию трека, которую находит Tonearm, из какого бы источника он ни был в медиатеке. Учитываются только загрузки той же записи самим исполнителем. Важнее настройки «Предпочитать потоки SoundCloud»."</string>
 </resources>

@@ -50,6 +50,7 @@ interface PlaybackSettings {
     suspend fun setMirrorSpotify(v: Boolean): Preferences
     suspend fun setPreferSoundCloud(v: Boolean): Preferences
     suspend fun setYouTubeLookup(v: YouTubeLookupChoice): Preferences
+    suspend fun setBestStreams(v: Boolean): Preferences
     suspend fun setResumePodcasts(v: Boolean): Preferences
     suspend fun setResumeLongTracks(v: Boolean): Preferences
     suspend fun setLongFormSkipButtons(v: Boolean): Preferences
@@ -124,6 +125,7 @@ internal class PlaybackSettingsStore(private val dataStore: DataStore<Preference
     override suspend fun setMirrorSpotify(v: Boolean) = dataStore.edit { it[Keys.MIRROR_SPOTIFY] = v }
     override suspend fun setPreferSoundCloud(v: Boolean) = dataStore.edit { it[Keys.PREFER_SOUNDCLOUD] = v }
     override suspend fun setYouTubeLookup(v: YouTubeLookupChoice) = dataStore.edit { it[Keys.YOUTUBE_LOOKUP] = v.name }
+    override suspend fun setBestStreams(v: Boolean) = dataStore.edit { it[Keys.BEST_STREAMS] = v }
     override suspend fun setResumePodcasts(v: Boolean) = dataStore.edit { it[Keys.RESUME_PODCASTS] = v }
     override suspend fun setResumeLongTracks(v: Boolean) = dataStore.edit { it[Keys.RESUME_LONG_TRACKS] = v }
     override suspend fun setLongFormSkipButtons(v: Boolean) = dataStore.edit { it[Keys.LONG_FORM_SKIP_BUTTONS] = v }

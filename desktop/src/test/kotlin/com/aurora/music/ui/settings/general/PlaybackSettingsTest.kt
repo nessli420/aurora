@@ -42,8 +42,16 @@ class PlaybackSettingsTest {
                 onAllNodes(hasText(choice.label)).onLast().performClick()
                 waitUntil(timeoutMillis = 10_000) { lookup() == choice }
             }
+            val best = hasText(appString(R.string.best_streams_title))
+            onNode(best).performScrollTo().performClick()
+            waitUntil(timeoutMillis = 10_000) { runBlocking { store.playbackPrefs.first().bestStreams } }
+            waitForIdle()
+            Image.makeFromBitmap(captureToImage().asSkiaBitmap()).saveTo(shotsDir, "best-streams")
+            // only tonearm looks further than youtube, so with newpipe there is nothing to choose
             pick(YouTubeLookupChoice.NEWPIPE)
+            waitUntil(timeoutMillis = 10_000) { onAllNodes(best).fetchSemanticsNodes().isEmpty() }
             pick(YouTubeLookupChoice.TONEARM)
+            waitUntil(timeoutMillis = 10_000) { onAllNodes(best).fetchSemanticsNodes().isNotEmpty() }
         }
     }
 }

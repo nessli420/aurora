@@ -125,4 +125,7 @@
     <string name="whats_new_volume_shortcuts" formatted="false">"Ctrl + Alt + ↑ ve ↓, Aurora tepsideyken bile her uygulamadan ses düzeyini değiştirebilir. Bunu Ayarlar'da aç."</string>
     <string name="discord_get_button" formatted="false">"Get Aurora düğmesi"</string>
     <string name="discord_get_button_summary" formatted="false">"Discord durumunuza Aurora web sitesinin bağlantısını ekler"</string>
+    <string name="whats_new_select_body_desktop" formatted="false">"Bir şarkının menüsünde Seç'e, sonra diğer şarkılara tıkla. Hepsini birden kuyruğa veya bir çalma listesine ekle, indir ya da bağlantılarını kopyala."</string>
+    <string name="whats_new_folder_refresh" formatted="false">"Müzik klasörüne kopyaladığın şarkılar pencereye döndüğünde görünür."</string>
+    <string name="whats_new_drive_freeze" formatted="false">"Bir müzik klasörünün sürücüsü yanıt vermediğinde pencere artık donmuyor."</string>
 </resources>
