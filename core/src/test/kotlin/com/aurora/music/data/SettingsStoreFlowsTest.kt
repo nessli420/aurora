@@ -102,7 +102,7 @@ class SettingsStoreFlowsTest {
         store.setPlayerStyle(PlayerStyle.CONSOLE)
         assertEquals(PlayerStyle.CONSOLE, store.uiPrefs.first().playerStyle)
         store.setPlayerStyle(99)
-        assertEquals(PlayerStyle.DRIFT, store.uiPrefs.first().playerStyle)
+        assertEquals(PlayerStyle.COVER, store.uiPrefs.first().playerStyle)
     }
 
     @Test fun savedSessionsKeepTheValidityFilter() = runBlocking {

@@ -26,6 +26,7 @@ import com.aurora.music.data.AccentMode
 import com.aurora.music.data.ThemeMode
 import com.aurora.music.data.ThemeStyle
 import com.aurora.music.data.UiPrefs
+import com.aurora.music.ui.playing.cover
 import com.aurora.music.ui.playing.playerAccent
 import com.aurora.music.util.rememberDominantTarget
 
@@ -134,6 +135,16 @@ fun rememberPlayerColorScheme(artworkUrl: String, fallback: Color): ColorScheme 
     }
     // a fresh ColorScheme has no equals so rebuilding it every pass defeats skipping under the player
     return remember(accent, dark, prefs.themeMode) { playerColorScheme(accent, dark, prefs.themeMode == ThemeMode.AMOLED) }
+}
+
+// for a player that lies on the cover: white on dark in every theme, menus and sheets included
+@Composable
+internal fun rememberCoverColorScheme(): ColorScheme {
+    val cover = MaterialTheme.colorScheme.cover
+    return remember(cover) {
+        playerColorScheme(cover, dark = true, amoled = false)
+            .copy(onSurface = Color.White, onBackground = Color.White, onSurfaceVariant = Color.White.copy(alpha = .76f))
+    }
 }
 
 private fun playerColorScheme(accent: Color, dark: Boolean, amoled: Boolean): ColorScheme {

@@ -12,4 +12,5 @@
     <string name="search_top_result">"शीर्ष परिणाम"</string>
     <string name="search_own_title">"खोज के लिए अलग लेआउट"</string>
     <string name="search_own_hint">"खोज होम और लाइब्रेरी का अनुसरण करने के बजाय अपना लेआउट पाती है."</string>
+    <string name="player_volume">"वॉल्यूम"</string>
 </resources>

@@ -278,7 +278,7 @@ object PageLayout { const val CLASSIC = 0; const val SPOTLIGHT = 1; const val CO
 object BarStyle { const val CLASSIC = 0; const val SPOTLIGHT = 1; const val CONSOLE = 2; const val DRIFT = 3 }
 
 // the full-screen player's arrangement
-object PlayerStyle { const val CLASSIC = 0; const val SPOTLIGHT = 1; const val CONSOLE = 2; const val DRIFT = 3 }
+object PlayerStyle { const val CLASSIC = 0; const val SPOTLIGHT = 1; const val CONSOLE = 2; const val DRIFT = 3; const val COVER = 4 }
 
 object AccentMode { const val PRESET = 0; const val CUSTOM = 1; const val MATERIAL_YOU = 2 }
 

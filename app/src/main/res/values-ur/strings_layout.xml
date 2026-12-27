@@ -12,4 +12,5 @@
     <string name="search_top_result">"\u2067بہترین نتیجہ\u2069"</string>
     <string name="search_own_title">"\u2067تلاش کے لیے الگ لے آؤٹ\u2069"</string>
     <string name="search_own_hint">"\u2067تلاش ہوم اور لائبریری کی پیروی کے بجائے اپنا لے آؤٹ استعمال کرتی ہے۔\u2069"</string>
+    <string name="player_volume">"\u2067والیوم\u2069"</string>
 </resources>
