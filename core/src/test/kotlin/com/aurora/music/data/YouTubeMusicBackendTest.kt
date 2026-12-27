@@ -101,6 +101,8 @@ class YouTubeMusicBackendTest {
         val (kelp, plays) = YouTubeMusicParser.counted(parsed(row("ccccccccccc", "Kelp", "Tidewrack • Shore Leave • 4:02", "1.2K plays"))).single()
         assertEquals(listOf("Kelp", "Tidewrack", 242, 1_200L), listOf(kelp.title, kelp.artist, kelp.durationSec, plays))
         assertEquals(listOf(14L, 469_000_000L, 1L, null), listOf("14 plays", "469M plays", "1 play", "Be the Cowboy").map(YouTubeMusicParser::plays))
+        val nobody = YouTubeMusicParser.results(parsed("""{"playlistPanelVideoRenderer": {"videoId": "fffffffffff", "title": {"simpleText": "Silt"}, "longBylineText": {"runs": [{"text": "Fen"}, {"text": " • "}, {"text": "Peat"}, {"text": " • "}, {"text": "2026"}]}}}"""))
+        assertEquals("Fen", nobody.songs.single().artist)
         fun near(id: String, name: String, about: String) = """{"musicTwoRowItemRenderer": {"title": {"runs": [{"text": "$name"}]}, "subtitle": {"runs": [{"text": "$about"}]}, "navigationEndpoint": {"browseEndpoint": {"browseId": "$id"}}}}"""
         val shelf = { name: String, rows: String -> """{"musicCarouselShelfRenderer": {"header": {"musicCarouselShelfBasicHeaderRenderer": {"title": {"runs": [{"text": "$name"}]}}}, "contents": [$rows]}}""" }
         val versions = YouTubeMusicParser.versions(parsed("""{"contents": [${shelf("You might also like", row("eeeeeeeeeee", "Another", "Else", "3M plays", "Elsewhere"))},
