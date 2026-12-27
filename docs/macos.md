@@ -72,6 +72,7 @@ xattr -dr com.apple.quarantine /Applications/Aurora.app
 - **Media keys and Now Playing.** The play/pause, next and previous keys, AirPods and headphone buttons, and the Now Playing widget in Control Center and the menu bar control Aurora. The widget shows the title, artist and cover, and you can scrub, shuffle and repeat from it.
 - **Close to the menu bar.** The red close button keeps Aurora playing in the menu bar and takes it out of the Dock. Click the menu bar icon for play/pause, next, previous, **Show** and **Close**; showing the window brings Aurora back to the Dock. ⌘Q still quits. Turn it off under **Settings → Close to menu bar** to make the close button quit instead.
 - **Dock menu.** Right-click the Dock icon for play/pause, next, previous, like and shuffle, and to play one of the last five songs again.
+- **Floating player.** Turn it on under **Settings → Appearance → Themes** to see the song in the middle of the menu bar, or around the notch on Macs that have one. Point at it for the cover, seek bar and controls. It stays out of full-screen apps.
 - **Stays awake while playing.** Aurora stops the Mac from idle-sleeping while music plays (the display can still turn off), and lets go when playback stops.
 - **Translucent window.** The desktop shows through the window. **Clear** blurs it lightly, **Frosted** leaves only its colours; choose one, or turn it off, under **Settings → Appearance → Themes**.
 - **Graphics renderer.** OpenGL is the default because Java's Metal renderer can crash when a display is added or removed. Switch under **Settings → Appearance → Themes** and restart Aurora.
@@ -99,6 +100,7 @@ The Mac version is part of the desktop module in [`desktop/`](../desktop), like 
 | [`MacNowPlaying.kt`](../desktop/src/main/kotlin/com/aurora/music/desktop/mac/MacNowPlaying.kt) | Media keys and the Now Playing widget, through MPNowPlayingInfoCenter and MPRemoteCommandCenter |
 | [`MacDock.kt`](../desktop/src/main/kotlin/com/aurora/music/desktop/mac/MacDock.kt) | Takes Aurora out of the Dock while it lives in the menu bar |
 | [`MacDockMenu.kt`](../desktop/src/main/kotlin/com/aurora/music/desktop/mac/MacDockMenu.kt) | The player's buttons and recent songs in the Dock icon's menu |
+| [`MacFloatingPlayer.kt`](../desktop/src/main/kotlin/com/aurora/music/desktop/mac/MacFloatingPlayer.kt) | The floating player in the menu bar |
 | [`MacBackdrop.kt`](../desktop/src/main/kotlin/com/aurora/music/desktop/mac/MacBackdrop.kt) | Puts the blur behind the translucent window |
 | [`ObjC.kt`](../desktop/src/main/kotlin/com/aurora/music/desktop/mac/ObjC.kt) | A small bridge to the Objective-C runtime (messages, classes, main-thread calls) used by the above |
 | [`CefBrowserSwing.java`](../desktop/src/main/java/org/cef/browser/CefBrowserSwing.java) | Draws the sign-in browser's pages with Java2D (see below) |

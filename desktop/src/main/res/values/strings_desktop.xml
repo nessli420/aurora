@@ -124,6 +124,8 @@
     <string name="text_translucent_window_detail_mac" formatted="false">"Let your desktop show through the window, blurred."</string>
     <string name="text_clear_mac" formatted="false">"Clear"</string>
     <string name="text_frosted_mac" formatted="false">"Frosted"</string>
+    <string name="window_mac_floating_player" formatted="false">"Floating player"</string>
+    <string name="window_mac_floating_player_summary" formatted="false">"Shows the song in the middle of the menu bar, or around the notch. Point at it for the controls."</string>
     <string name="window_mac_renderer" formatted="false">"Graphics renderer"</string>
     <string name="window_mac_renderer_summary" formatted="false">"OpenGL keeps Aurora steady when displays are added or removed, such as a tablet used as a second screen. Metal is Apple\'s newer renderer. Applies after restarting Aurora."</string>
 </resources>

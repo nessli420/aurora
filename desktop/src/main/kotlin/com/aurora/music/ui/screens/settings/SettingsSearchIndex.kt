@@ -42,6 +42,7 @@ internal object SettingsSearchIndex {
         e(R.string.appearance_home_library, R.string.appearance_home_library_summary, Routes.SETTINGS_APPEARANCE),
         e(R.string.nav_menu_title, R.string.nav_menu_summary, Routes.SETTINGS_APPEARANCE),
         e(R.string.text_hue_7e58a6, null, Routes.SETTINGS_APPEARANCE_THEMES),
+        e(R.string.window_mac_floating_player, R.string.window_mac_floating_player_summary, Routes.SETTINGS_APPEARANCE_THEMES),
         e(R.string.window_system_title_bar, R.string.window_system_title_bar_summary, Routes.SETTINGS_APPEARANCE_THEMES),
         e(R.string.text_follow_the_playing_cover_5d2e91, R.string.text_tint_the_whole_app_with_the_playing_song_s_cover_a83c17, Routes.SETTINGS_APPEARANCE_THEMES),
         e(R.string.text_font_size_83ca9e, null, Routes.SETTINGS_APPEARANCE_TEXT),
@@ -194,6 +195,7 @@ internal object SettingsSearchIndex {
             row.title == R.string.onboarding_replay_title -> row.takeIf { replay }
             row.title == R.string.text_close_to_tray_f91cc6 ->
                 (if (mac) e(R.string.text_close_to_menu_bar_mac, R.string.text_close_to_menu_bar_detail_mac, null) else row).takeIf { tray }
+            row.title == R.string.window_mac_floating_player -> row.takeIf { mac }
             row.title == R.string.volume_shortcuts_everywhere -> row.takeIf { volumeKeys }
             else -> row
         }

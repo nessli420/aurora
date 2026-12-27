@@ -106,6 +106,7 @@ fun AppearanceScreen(contentPadding: PaddingValues, onBack: () -> Unit, page: St
     val backdropAvailable = LocalBackdropAvailable.current
     val micaBackdrop by desktopSettings.micaBackdrop.collectAsStateWithLifecycle(initialValue = false)
     val systemTitleBar by desktopSettings.systemTitleBar.collectAsStateWithLifecycle(initialValue = false)
+    val macFloating by desktopSettings.macFloatingPlayer.collectAsStateWithLifecycle(initialValue = false)
     val macMetal by desktopSettings.macMetalRenderer.collectAsStateWithLifecycle(initialValue = false)
     val glassLook by desktopSettings.glassLook.collectAsStateWithLifecycle(initialValue = GlassLook())
     val scope = rememberCoroutineScope()
@@ -226,6 +227,13 @@ fun AppearanceScreen(contentPadding: PaddingValues, onBack: () -> Unit, page: St
                         }
                     }
 
+                    if (HostPlatform.isMac) item {
+                        SettingsSwitchRow(
+                            title = appString(R.string.window_mac_floating_player),
+                            subtitle = appString(R.string.window_mac_floating_player_summary),
+                            checked = macFloating,
+                        ) { v -> scope.launch { desktopSettings.setMacFloatingPlayer(v) } }
+                    }
                     if (HostPlatform.isMac) item {
                         SegmentedRow(
                             appString(R.string.window_mac_renderer), listOf("OpenGL", "Metal"), if (macMetal) 1 else 0,

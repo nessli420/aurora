@@ -111,6 +111,8 @@
     <string name="window_restore" formatted="false">"Restaurar"</string>
     <string name="window_system_title_bar" formatted="false">"Barra de título del sistema"</string>
     <string name="window_system_title_bar_summary" formatted="false">"Usa el marco de ventana de tu escritorio en lugar del de Aurora. Se aplica al reiniciar Aurora."</string>
+    <string name="window_mac_floating_player" formatted="false">"Reproductor flotante"</string>
+    <string name="window_mac_floating_player_summary" formatted="false">"Muestra la canción en el centro de la barra de menús o alrededor del notch. Pasa el puntero por encima para ver los controles."</string>
     <string name="window_mac_renderer" formatted="false">"Motor de renderizado"</string>
     <string name="window_mac_renderer_summary" formatted="false">"OpenGL mantiene Aurora estable cuando se conectan o desconectan pantallas, como una tableta usada de segunda pantalla. Metal es el motor más reciente de Apple. Se aplica al reiniciar Aurora."</string>
     <string name="discord_not_running_desktop" formatted="false">"Discord no se está ejecutando"</string>

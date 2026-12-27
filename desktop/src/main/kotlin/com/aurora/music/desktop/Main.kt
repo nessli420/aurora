@@ -61,6 +61,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.map
@@ -258,6 +259,15 @@ fun main() {
                 scope.launch {
                     container.storySong(play)?.let(inDock::play) ?: AppLog.w(TAG, "A song from the dock menu can't be found any more")
                 }
+            }
+        }
+
+        if (HostPlatform.isMac && !quitting) {
+            val floating by settings.macFloatingPlayer.collectAsState(false)
+            val onTop by controlled.collectAsState()
+            val playing by remember(onTop) { onTop.state.map { it.hasTrack }.distinctUntilChanged() }.collectAsState(false)
+            if (floating && playing) com.aurora.music.desktop.mac.MacFloatingPlayer(onTop, ::show) { content ->
+                AuroraRoot(container, onTop, initialPrefs, systemAccent, content = content)
             }
         }
 
