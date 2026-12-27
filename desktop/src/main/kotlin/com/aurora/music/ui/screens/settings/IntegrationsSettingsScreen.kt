@@ -416,6 +416,8 @@ fun DiscordIntegrationScreen(contentPadding: PaddingValues, onBack: () -> Unit, 
                 SettingsSwitchRow(Icons.Filled.Forum, appString(R.string.text_discord_presence_81fe83), discordStatus(acct, localUser), acct.enabled) { scope.launch { container.settingsStore.setDiscordEnabled(it) } }
                 SettingsRowDivider()
                 SettingsSwitchRow(Icons.Filled.Album, appString(R.string.text_show_album_b04b79), appString(R.string.text_include_the_album_and_artwork_caption_1d812f), acct.showAlbum) { scope.launch { container.settingsStore.setDiscordShowAlbum(it) } }
+                SettingsRowDivider()
+                SettingsSwitchRow(Icons.Filled.Link, appString(R.string.discord_get_button), appString(R.string.discord_get_button_summary), acct.getButton) { scope.launch { container.settingsStore.setDiscordGetButton(it) } }
                 SegmentedRow(appString(R.string.text_activity_name_09adc3), listOf(appString(R.string.text_aurora_eeee9b), appString(R.string.text_artist_6c3f3d), appString(R.string.text_song_bd1189)), listOf("aurora", "artist", "song").indexOf(acct.activityName).coerceAtLeast(0)) { scope.launch { container.settingsStore.setDiscordActivityName(listOf("aurora", "artist", "song")[it]) } }
             }
         }
@@ -462,6 +464,11 @@ private fun DiscordPreview(acct: DiscordAccount) {
                     Spacer(Modifier.height(8.dp))
                     LinearProgressIndicator(progress = { .43f }, modifier = Modifier.fillMaxWidth().height(3.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text("1:42", style = MaterialTheme.typography.labelSmall); Text("3:58", style = MaterialTheme.typography.labelSmall) }
+                }
+            }
+            SettingsReveal(acct.getButton) {
+                Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainerHighest, shape = com.aurora.music.ui.theme.paperSquare(RoundedCornerShape(8.dp))) {
+                    Text(com.aurora.music.data.GET_AURORA, Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 }
             }
             if (acct.token.isNotBlank() && acct.appId.isBlank()) Text(appString(R.string.text_add_an_application_id_to_show_real_cover_artwork_faca69), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

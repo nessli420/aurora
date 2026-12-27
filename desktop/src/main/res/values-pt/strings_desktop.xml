@@ -123,4 +123,6 @@
     <string name="volume_shortcuts_everywhere_summary" formatted="false">"Altera o volume do Aurora com Ctrl + Alt + ↑ e ↓ em qualquer app, também quando o Aurora está na bandeja"</string>
     <string name="volume_shortcuts_taken" formatted="false">"Outro app já usa Ctrl + Alt + ↑ ou ↓. Para usar essas teclas aqui, feche esse app ou mude os atalhos dele."</string>
     <string name="whats_new_volume_shortcuts" formatted="false">"Ctrl + Alt + ↑ e ↓ podem mudar o volume do Aurora em qualquer app, também quando o Aurora está na bandeja. Ative em Ajustes."</string>
+    <string name="discord_get_button" formatted="false">"Botão Get Aurora"</string>
+    <string name="discord_get_button_summary" formatted="false">"Adiciona ao seu status do Discord um link para o site do Aurora"</string>
 </resources>

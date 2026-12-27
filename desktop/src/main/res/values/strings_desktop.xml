@@ -128,4 +128,6 @@
     <string name="window_mac_floating_player_summary" formatted="false">"Shows the song in the middle of the menu bar, or around the notch. Point at it for the controls."</string>
     <string name="window_mac_renderer" formatted="false">"Graphics renderer"</string>
     <string name="window_mac_renderer_summary" formatted="false">"OpenGL keeps Aurora steady when displays are added or removed, such as a tablet used as a second screen. Metal is Apple\'s newer renderer. Applies after restarting Aurora."</string>
+    <string name="discord_get_button" formatted="false">"Get Aurora button"</string>
+    <string name="discord_get_button_summary" formatted="false">"Adds a link to the Aurora website to your Discord status"</string>
 </resources>

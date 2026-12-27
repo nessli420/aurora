@@ -123,4 +123,6 @@
     <string name="window_mac_floating_player_summary" formatted="false">"يعرض الأغنية في منتصف شريط القوائم أو حول النتوء. أشِر إليه لإظهار عناصر التحكم."</string>
     <string name="window_mac_renderer" formatted="false">"محرّك عرض الرسومات"</string>
     <string name="window_mac_renderer_summary" formatted="false">"يحافظ OpenGL على استقرار Aurora عند إضافة شاشات أو إزالتها، مثل استخدام جهاز لوحي كشاشة ثانية. Metal هو محرّك العرض الأحدث من Apple. يُطبَّق بعد إعادة تشغيل Aurora."</string>
+    <string name="discord_get_button" formatted="false">"زر الحصول على Aurora"</string>
+    <string name="discord_get_button_summary" formatted="false">"يضيف رابطًا إلى موقع Aurora في حالتك على Discord"</string>
 </resources>

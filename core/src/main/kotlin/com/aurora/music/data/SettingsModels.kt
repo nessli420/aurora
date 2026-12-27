@@ -372,6 +372,7 @@ data class DiscordAccount(
     val imgurClientId: String = "",
     val appId: String = "",
     val showAlbum: Boolean = true,
+    val getButton: Boolean = true,
     val activityName: String = "aurora",
 )
 

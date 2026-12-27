@@ -276,6 +276,7 @@ internal object SettingsKeys {
     val DISCORD_ENABLED = booleanPreferencesKey("discord_enabled")
     val DISCORD_IMGUR = stringPreferencesKey("discord_imgur")
     val DISCORD_SHOW_ALBUM = booleanPreferencesKey("discord_show_album")
+    val DISCORD_GET_BUTTON = booleanPreferencesKey("discord_get_button")
     val DISCORD_ACTIVITY_NAME = stringPreferencesKey("discord_activity_name")
     val DISCORD_APP_ID = stringPreferencesKey("discord_app_id")
 }

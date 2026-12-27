@@ -36,6 +36,7 @@ interface IntegrationSettings {
     suspend fun setDiscordEnabled(v: Boolean): Preferences
     suspend fun setDiscordImgur(v: String): Preferences
     suspend fun setDiscordShowAlbum(v: Boolean): Preferences
+    suspend fun setDiscordGetButton(v: Boolean): Preferences
     suspend fun setDiscordActivityName(v: String): Preferences
     suspend fun setDiscordAppId(v: String): Preferences
 }
@@ -49,6 +50,7 @@ internal class IntegrationSettingsStore(private val dataStore: DataStore<Prefere
             imgurClientId = p[Keys.DISCORD_IMGUR].orEmpty(),
             appId = p[Keys.DISCORD_APP_ID].orEmpty(),
             showAlbum = p[Keys.DISCORD_SHOW_ALBUM] ?: true,
+            getButton = p[Keys.DISCORD_GET_BUTTON] ?: true,
             activityName = p[Keys.DISCORD_ACTIVITY_NAME] ?: "aurora",
         )
     }.distinctUntilChanged()
@@ -140,6 +142,7 @@ internal class IntegrationSettingsStore(private val dataStore: DataStore<Prefere
     override suspend fun setDiscordEnabled(v: Boolean) = dataStore.edit { it[Keys.DISCORD_ENABLED] = v }
     override suspend fun setDiscordImgur(v: String) = dataStore.edit { it[Keys.DISCORD_IMGUR] = v.trim() }
     override suspend fun setDiscordShowAlbum(v: Boolean) = dataStore.edit { it[Keys.DISCORD_SHOW_ALBUM] = v }
+    override suspend fun setDiscordGetButton(v: Boolean) = dataStore.edit { it[Keys.DISCORD_GET_BUTTON] = v }
     override suspend fun setDiscordActivityName(v: String) = dataStore.edit { it[Keys.DISCORD_ACTIVITY_NAME] = v }
     override suspend fun setDiscordAppId(v: String) = dataStore.edit { it[Keys.DISCORD_APP_ID] = v.trim() }
 }

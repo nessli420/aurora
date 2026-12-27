@@ -123,4 +123,6 @@
     <string name="window_mac_floating_player_summary" formatted="false">"گانا مینو بار کے بیچ میں یا نوچ کے گرد دکھاتا ہے۔ کنٹرولز کے لیے پوائنٹر اس پر لے جائیں۔"</string>
     <string name="window_mac_renderer" formatted="false">"گرافکس رینڈرر"</string>
     <string name="window_mac_renderer_summary" formatted="false">"ڈسپلے جوڑنے یا ہٹانے پر، جیسے ٹیبلیٹ کو دوسری اسکرین بنانے پر، OpenGL Aurora کو مستحکم رکھتا ہے۔ Metal ایپل کا نیا رینڈرر ہے۔ Aurora دوبارہ شروع کرنے کے بعد لاگو ہوتا ہے۔"</string>
+    <string name="discord_get_button" formatted="false">"Get Aurora بٹن"</string>
+    <string name="discord_get_button_summary" formatted="false">"آپ کے Discord اسٹیٹس میں Aurora کی ویب سائٹ کا لنک شامل کرتا ہے"</string>
 </resources>
