@@ -204,9 +204,13 @@ class RendererClient private constructor(
 
     private fun transportError(error: Exception): RendererException = when (error) {
         is RendererException -> error
-        is javax.net.ssl.SSLException -> RendererException("certificate_mismatch", "Check the renderer's pairing address and pair again.", 502)
-        else -> RendererException("renderer_unreachable", "Can't reach that device. Make sure Aurora is open there with remote control on.", 503)
+        else -> if (wrongCertificate(error)) RendererException("certificate_mismatch", "Check the renderer's pairing address and pair again.", 502)
+        else RendererException("renderer_unreachable", "Can't reach that device. Make sure Aurora is open there with remote control on.", 503)
     }
+
+    // a connection that breaks off during the handshake is an ssl error too, but says nothing about the pairing
+    private fun wrongCertificate(error: Exception) = generateSequence<Throwable>(error) { it.cause }.take(8)
+        .any { it is java.security.cert.CertificateException || it is javax.net.ssl.SSLPeerUnverifiedException }
 
     private fun parseStatus(value: JsonObject): RendererStatus {
         val queue = value.getAsJsonArray("queue") ?: throw RendererException("invalid_response", "Invalid renderer queue.")
