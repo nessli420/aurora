@@ -99,6 +99,8 @@ class YouTubeMusicClient(
             val result = runCatching { JsonParser.parseReader(response.body?.charStream()).asJsonObject }
                 .getOrElse { throw IOException("YouTube Music returned an unreadable response.") }
             if (result.has("error")) throw IOException("YouTube Music could not complete this request.")
+            if (auth != null && endpoint == "browse" && isLibrary(body.string("browseId")) && isSignedOut(result))
+                throw com.aurora.music.data.MediaAccountExpiredException()
             result
         }
     }
@@ -160,6 +162,15 @@ class YouTubeMusicClient(
         private const val YOUTUBE = "https://www.youtube.com"
         private val YOUTUBE_ENDPOINTS = setOf("next", "comment/create_comment", "comment/perform_comment_action")
         const val USER_AGENT = "Aurora/1.0 (Android)"
+
+        private fun isLibrary(browseId: String) =
+            browseId == "VLLM" || browseId.startsWith("FEmusic_liked_") || browseId.startsWith("FEmusic_library_")
+
+        // an expired login gets a normal answer meant for a guest, with a sign-in button where the library would be
+        private fun isSignedOut(result: JsonObject): Boolean =
+            result.obj("responseContext").array("serviceTrackingParams").filterIsInstance<JsonObject>().flatMap { it.array("params") }
+                .filterIsInstance<JsonObject>().any { it.string("key") == "logged_in" && it.string("value") == "0" } &&
+                result.objects("signInEndpoint").isNotEmpty()
 
         fun validatedTrackingUrl(value: String): okhttp3.HttpUrl {
             val target = value.toHttpUrlOrNull()
