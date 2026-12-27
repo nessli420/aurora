@@ -68,6 +68,8 @@ object Chromium {
     @Volatile private var root: File? = null
     private val lock = Mutex()
     @Volatile private var client: CefClient? = null
+    // cef starts once per run, so later tries give the same answer
+    @Volatile private var failure: Exception? = null
     private val pages = ConcurrentHashMap<CefBrowser, WebPage>()
     private val sweeping = Mutex()
     private val cleanup = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -96,7 +98,10 @@ object Chromium {
         client?.let { return it }
         val dir = checkNotNull(root) { "Chromium is not configured" }
         reporting(mutableStatus) {
+            failure?.let { throw it }
             mutableStatus.value = Status.Preparing(downloading = !installed, fraction = -1f)
+            // only where an open file can be deleted, since a running browser may write addresses into it
+            val log = if (HostPlatform.isWindows) null else File(dir, "start.log").also { it.delete() }
             val app = withContext(Dispatchers.IO) {
                 CefAppBuilder().apply {
                     setInstallDir(File(dir, "runtime"))
@@ -115,11 +120,19 @@ object Chromium {
                     cefSettings.persist_session_cookies = true
                     cefSettings.root_cache_path = File(dir, "profile").absolutePath
                     cefSettings.cache_path = File(dir, "profile/default").absolutePath
-                    cefSettings.log_severity = CefSettings.LogSeverity.LOGSEVERITY_DISABLE
+                    if (log == null) cefSettings.log_severity = CefSettings.LogSeverity.LOGSEVERITY_DISABLE
+                    else {
+                        cefSettings.log_severity = CefSettings.LogSeverity.LOGSEVERITY_ERROR
+                        cefSettings.log_file = log.absolutePath
+                    }
                 }.build()
             }
             withContext(Dispatchers.Swing) {
                 val created = if (HostPlatform.isLinux) org.cef.FocusSafeClient.create(app) else app.createClient()
+                // a client comes back even when cef didn't start, and then nothing on it works
+                val failed = startFailure(CefApp.getState(), log)
+                log?.delete()
+                if (failed != null) throw failed.also { failure = it }
                 install(created)
                 // kept right here, because cef starts only once and a window closed meanwhile never sees the result
                 client = created
@@ -138,6 +151,13 @@ object Chromium {
         AppLog.w(TAG, "Chromium could not start", e)
         status.value = Status.Failed(e.message ?: e.javaClass.simpleName)
         throw if (e is Exception) e else IllegalStateException(e.message, e)
+    }
+
+    internal fun startFailure(state: CefApp.CefAppState, log: File?): Exception? {
+        if (state != CefApp.CefAppState.INITIALIZATION_FAILED) return null
+        val errors = runCatching { log?.takeIf(File::isFile)?.readLines() }.getOrNull().orEmpty().mapNotNull { LOG_ERROR.find(it)?.groupValues?.get(1) }
+        errors.takeLast(20).forEach { AppLog.w(TAG, "Chromium: $it") }
+        return IllegalStateException(errors.lastOrNull() ?: "Chromium stopped while starting and gave no reason")
     }
 
     private fun install(client: CefClient) {
@@ -225,11 +245,16 @@ object Chromium {
         pages.remove(browser)
     }
 
-    suspend fun cookies(url: String): List<CefCookie> {
+    private suspend fun cookieManager(): CefCookieManager {
         client()
+        return checkNotNull(CefCookieManager.getGlobalManager()) { "Chromium is not running" }
+    }
+
+    suspend fun cookies(url: String): List<CefCookie> {
+        val manager = cookieManager()
         val found = mutableListOf<CefCookie>()
         val done = CompletableDeferred<Unit>()
-        val started = CefCookieManager.getGlobalManager().visitUrlCookies(url, true) { cookie, count, total, _ ->
+        val started = manager.visitUrlCookies(url, true) { cookie, count, total, _ ->
             synchronized(found) { found += cookie }
             if (count >= total - 1) done.complete(Unit)
             true
@@ -243,8 +268,7 @@ object Chromium {
 
     suspend fun clearCookies(sites: Collection<String>, keep: Set<String> = emptySet()) {
         sweeping.withLock {
-            client()
-            val manager = CefCookieManager.getGlobalManager()
+            val manager = cookieManager()
             val sweep = CookieSweep(sites, keep)
             if (manager.visitAllCookies(sweep)) withTimeoutOrNull(COOKIE_WAIT_MS) { sweep.done.await() }
             // answers when the deletions before it are on disk, so neither the next page nor the next start finds the old login
@@ -268,8 +292,7 @@ object Chromium {
     }
 
     suspend fun setCookie(url: String, cookie: CefCookie) {
-        client()
-        CefCookieManager.getGlobalManager().setCookie(url, cookie)
+        cookieManager().setCookie(url, cookie)
     }
 
     fun shutdown() {
@@ -279,6 +302,7 @@ object Chromium {
     }
 
     private const val TAG = "Chromium"
+    private val LOG_ERROR = Regex("""^\[[^]]*:(?:ERROR|FATAL):[^]]*]\s*(.+)$""")
     private const val COOKIE_WAIT_MS = 1_500L
     private const val CLEANUP_MS = 4_000L
     private val wheelPixels = if (HostPlatform.isWindows) 100.0 else 53.0
