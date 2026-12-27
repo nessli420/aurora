@@ -221,7 +221,9 @@ class ExploreTest {
         w.explore.setSource(page.sources.first { !it.type.isCatalogue }.key, false)
         w.explore.setSource(page.sources.first { it.type.isCatalogue }.key, false)
         val choices = File(w.dir, "explore-choices.json")
-        runBlocking { withTimeout(10_000) { while (!choices.exists() || "FAR" !in choices.readText() || gone.key !in choices.readText() || "off\":[\"s" !in choices.readText()) kotlinx.coroutines.delay(20) } }
+        // the file is replaced while this looks at it
+        fun saved() = runCatching { choices.readText() }.getOrDefault("").let { "FAR" in it && gone.key in it && "off\":[\"s" in it }
+        runBlocking { withTimeout(10_000) { while (!saved()) kotlinx.coroutines.delay(20) } }
         val next = w.service()
         next.refresh()
         val rebuilt = runBlocking { withTimeout(20_000) { next.state.first { it.page?.round == 1 && !it.building }.page!! } }
