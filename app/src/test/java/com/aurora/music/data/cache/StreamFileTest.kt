@@ -16,6 +16,7 @@ class StreamFileTest {
     @Test fun everyLookupOfASongNamesTheSameFile() {
         assertEquals(StreamFile.of(youtube(1, 251, 3_000_000)), StreamFile.of(youtube(2, 251, 3_000_000)))
         assertEquals("a video with sound comes without a length", StreamFile.of(youtube(1, 18, null)), StreamFile.of(youtube(2, 18, null)))
+        assertEquals("audius serves a file from many hosts", StreamFile.of("https://one.example/tracks/cidstream/Qm1?signature=a"), StreamFile.of("https://two.example/tracks/cidstream/Qm1?signature=b"))
         assertEquals(StreamFile.of("https://music.example/rest/stream.view?id=1&s=a"), StreamFile.of("https://music.example/rest/stream.view?id=1&s=b"))
     }
 

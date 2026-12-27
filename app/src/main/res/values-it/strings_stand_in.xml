@@ -5,4 +5,6 @@
     <string name="prefer_soundcloud_detail">"Riproduce la versione SoundCloud di un brano prima di quella di YouTube, quando SoundCloud ha la stessa registrazione completa. Anteprime, versioni solo Go+ e brani mancanti continuano a suonare da YouTube."</string>
     <string name="stream_lookup_title">"Ricerca degli stream"</string>
     <string name="stream_lookup_detail">"Cosa trova uno stream per i brani che non ne hanno uno proprio, come quelli di Spotify, oltre a video, commenti e download. Tonearm è di Aurora e fa partire prima i brani. Scegli NewPipe se i brani non si riproducono più. SoundCloud funziona allo stesso modo con entrambi."</string>
+    <string name="best_streams_title">"Stream di qualità migliore"</string>
+    <string name="best_streams_detail">"Riproduce sempre la versione migliore di un brano che Tonearm riesce a trovare, da qualunque fonte provenga nella tua libreria. Contano solo i caricamenti della stessa registrazione fatti dall'artista. Ha la precedenza su \"Preferisci gli stream di SoundCloud\"."</string>
 </resources>

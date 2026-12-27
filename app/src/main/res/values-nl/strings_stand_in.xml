@@ -5,4 +5,6 @@
     <string name="prefer_soundcloud_detail">"Speelt de SoundCloud-versie van een nummer vóór die van YouTube als SoundCloud dezelfde opname volledig heeft. Previews, versies alleen voor Go+ en ontbrekende nummers spelen nog steeds via YouTube."</string>
     <string name="stream_lookup_title">"Streams opzoeken"</string>
     <string name="stream_lookup_detail">"Wat een stream vindt voor nummers zonder eigen stream, zoals die van Spotify, plus video's, reacties en downloads. Tonearm is van Aurora zelf en start nummers sneller. Kies NewPipe als nummers niet meer afspelen. SoundCloud werkt met beide hetzelfde."</string>
+    <string name="best_streams_title">"Streams in de beste kwaliteit"</string>
+    <string name="best_streams_detail">"Speelt altijd de beste versie van een nummer die Tonearm kan vinden, uit welke bron het ook in je bibliotheek staat. Alleen uploads van dezelfde opname door de artiest zelf tellen mee. Gaat vóór 'SoundCloud-streams voorrang geven'."</string>
 </resources>

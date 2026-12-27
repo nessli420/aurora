@@ -407,7 +407,7 @@ internal class PlaybackAudioOutput(
 
     // youtube's webm and m4a streams rarely state a bitrate, so take the one the resolver picked
     private fun resolvedBitrate(item: MediaItem): Int? = item.localConfiguration?.uri
-        ?.takeIf { it.scheme == "aurora-yt" }?.let { streamBitrateKbps(it) }?.times(1000)
+        ?.takeIf { it.scheme in YoutubeMediaSourceFactory.SCHEMES }?.let { streamBitrateKbps(it) }?.times(1000)
 
     private fun requestedOutputDevice(): android.media.AudioDeviceInfo? {
         val am = context.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager ?: return null

@@ -7,7 +7,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 internal object StreamFile {
     fun of(url: String): String? {
         val link = url.toHttpUrlOrNull() ?: return null
-        if (!YouTubeServers.isMedia(link.host)) return link.host + link.encodedPath
+        if (!YouTubeServers.isMedia(link.host)) return com.aurora.music.data.BestCopy.audiusFile(url)?.let { "audius/$it" } ?: (link.host + link.encodedPath)
         val format = link.queryParameter("itag") ?: return null
         // the length in bytes, or else the time of the encoding, tells the videos apart
         return (link.queryParameter("clen") ?: link.queryParameter("lmt"))?.let { "youtube/$format/$it" }

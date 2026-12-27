@@ -5,4 +5,6 @@
     <string name="prefer_soundcloud_detail">"SoundCloud'da aynı kaydın tamamı varsa şarkının SoundCloud sürümünü YouTube'dan önce çalar. Önizlemeler, yalnızca Go+ sürümler ve bulunamayan şarkılar YouTube'dan çalmaya devam eder."</string>
     <string name="stream_lookup_title">"Akış arama"</string>
     <string name="stream_lookup_detail">"Spotify'dakiler gibi kendi akışı olmayan şarkılar için akışı, ayrıca videoları, yorumları ve indirmeleri neyin bulacağı. Tonearm, Aurora'nın kendi aracıdır ve şarkıları daha çabuk başlatır. Şarkılar çalmaz olursa NewPipe'ı seç. SoundCloud ikisiyle de aynı çalışır."</string>
+    <string name="best_streams_title">"En iyi kalitede akışlar"</string>
+    <string name="best_streams_detail">"Şarkı kitaplığında hangi kaynaktan olursa olsun, her zaman Tonearm'ın bulabildiği en iyi sürümü çalar. Yalnızca aynı kaydın sanatçının kendisi tarafından yüklenen sürümleri sayılır. \"SoundCloud akışlarını tercih et\" ayarından önce gelir."</string>
 </resources>

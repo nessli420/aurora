@@ -5,4 +5,6 @@
     <string name="prefer_soundcloud_detail">"Odtwarza wersję utworu z SoundCloud przed wersją z YouTube, gdy SoundCloud ma to samo nagranie w całości. Podglądy, wersje tylko dla Go+ i brakujące utwory nadal grają z YouTube."</string>
     <string name="stream_lookup_title">"Wyszukiwanie strumieni"</string>
     <string name="stream_lookup_detail">"Co znajduje strumień dla utworów bez własnego, na przykład ze Spotify, a także filmy, komentarze i pliki do pobrania. Tonearm to własne rozwiązanie Aurory i szybciej uruchamia utwory. Wybierz NewPipe, jeśli utwory przestaną się odtwarzać. SoundCloud działa tak samo z oboma."</string>
+    <string name="best_streams_title">"Strumienie najlepszej jakości"</string>
+    <string name="best_streams_detail">"Zawsze odtwarza najlepszą wersję utworu, jaką znajdzie Tonearm, bez względu na to, z jakiego źródła jest w bibliotece. Liczą się tylko nagrania przesłane przez samego artystę. Ma pierwszeństwo przed opcją „Preferuj strumienie SoundCloud”."</string>
 </resources>
