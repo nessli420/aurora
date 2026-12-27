@@ -1,5 +1,12 @@
 package com.aurora.music.ui.screens.player
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.graphics.Color
+import com.aurora.music.ui.theme.isCoverLook
+import com.aurora.music.ui.theme.block
+import com.aurora.music.ui.theme.FilterChip
+import com.aurora.music.ui.theme.OutlinedTextField
+import com.aurora.music.ui.theme.Slider
 import com.aurora.music.localization.appPlural
 import com.aurora.music.ui.theme.paperClip
 
@@ -107,7 +114,7 @@ fun MixScreen(vm: MixViewModel, queue: List<Song>, onClose: () -> Unit) {
                 }
             },
             bottomBar = {
-                Surface(tonalElevation = 3.dp) {
+                Surface(color = if (isCoverLook()) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.surface, tonalElevation = if (isCoverLook()) 0.dp else 3.dp) {
                     Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
                         val length = project.durationSec.coerceAtLeast(1f)
                         val playhead = rememberSeekThumb(project.id to active, position / length)
@@ -131,7 +138,7 @@ fun MixScreen(vm: MixViewModel, queue: List<Song>, onClose: () -> Unit) {
         ) { padding ->
             LazyColumn(Modifier.fillMaxSize().padding(padding), state = listState, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 if (state.building) item {
-                    ElevatedCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp)) {
+                    MixBlock { Column(Modifier.padding(16.dp)) {
                         Text(appString(R.string.text_creating_transitions_12f0bd), style = MaterialTheme.typography.titleMedium)
                         Text("${state.buildDone} / ${state.buildTotal} · ${state.buildLabel}", maxLines = 2, overflow = TextOverflow.Ellipsis)
                         LinearProgressIndicator(progress = { if (state.buildTotal > 0) (state.buildDone + state.analysisProgress) / state.buildTotal else 0f }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
@@ -178,7 +185,7 @@ fun MixScreen(vm: MixViewModel, queue: List<Song>, onClose: () -> Unit) {
                 }
                 if (selected != null) item(key = selected.id) {
                     if (selected.transitionNote.isNotBlank()) Text(selected.transitionNote, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-                    ElevatedCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(14.dp)) {
+                    MixBlock { Column(Modifier.padding(14.dp)) {
                         Text(appString(R.string.text_vocals_backing_d8ce42), style = MaterialTheme.typography.titleSmall)
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             StemMode.entries.forEach { mode -> FilterChip(selected.stem == mode,
@@ -309,7 +316,7 @@ private fun MixTimeline(project: MixProject, analyses: Map<String, MixAnalysis>,
     val primary = MaterialTheme.colorScheme.primary
     val secondary = MaterialTheme.colorScheme.tertiary
     val foreground = MaterialTheme.colorScheme.onSurface
-    Column(Modifier.fillMaxWidth().paperClip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainer).padding(12.dp)) {
+    Column(Modifier.fillMaxWidth().block(RoundedCornerShape(16.dp), MaterialTheme.colorScheme.surfaceContainer, edge = 4.dp, horizontal = 12.dp, vertical = 12.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(time(start), style = MaterialTheme.typography.labelSmall)
             Text(time(start + duration / 2), style = MaterialTheme.typography.labelSmall)
@@ -359,12 +366,16 @@ private fun MixTimeline(project: MixProject, analyses: Map<String, MixAnalysis>,
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+private fun MixBlock(content: @Composable () -> Unit) =
+    if (isCoverLook()) Box(Modifier.fillMaxWidth()) { content() } else ElevatedCard(Modifier.fillMaxWidth()) { content() }
+
+@Composable
 private fun ClipEditor(clip: MixClip, project: MixProject, analyses: Map<String, MixAnalysis>, analysis: MixAnalysis?, analyzing: Boolean, progress: Float,
     onChange: (MixClip) -> Unit, onAnalyze: () -> Unit, onCancelAnalysis: () -> Unit, onRemove: () -> Unit,
     onPreview: () -> Unit, onTempoMatch: () -> Unit, onBars: (Int) -> Unit) {
     var tab by remember(clip.id) { mutableIntStateOf(0) }
-    Surface(shape = com.aurora.music.ui.theme.paperSquare(RoundedCornerShape(20.dp)), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Surface(shape = com.aurora.music.ui.theme.paperSquare(RoundedCornerShape(20.dp)), color = if (isCoverLook()) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerLow, contentColor = MaterialTheme.colorScheme.onSurface) {
+        Column(Modifier.padding(if (isCoverLook()) 4.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Artwork(clip.song.artworkUrl, MaterialTheme.colorScheme.primary, Modifier.size(56.dp), corner = 10.dp)
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {

@@ -1,5 +1,8 @@
 package com.aurora.music.ui.screens.explore
 
+import com.aurora.music.ui.theme.pageSide
+import com.aurora.music.ui.components.CoverTopBar
+import com.aurora.music.ui.theme.isCoverLook
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -39,14 +42,14 @@ import com.aurora.music.ui.theme.paperClip
 fun ExploreScreen(model: ExploreModel, host: ExploreHost, online: Boolean, contentPadding: PaddingValues, onBack: () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
     Page(appString(R.string.discovery_explore), exploreSubtitle(state), onBack, action = { if (online) ExploreRefresh(model) }) {
-        ExploreList(model, host, online, Margin, SectionGap, belowPage(contentPadding))
+        ExploreList(model, host, online, pageSide(Margin), SectionGap, belowPage(contentPadding))
     }
 }
 
 /** A genre on every source, or with [params] a mood of the source that has them. */
 @Composable
 fun ExploreShelvesScreen(model: ExploreModel, host: ExploreHost, name: String, params: String, contentPadding: PaddingValues, onBack: () -> Unit) {
-    Page(name, null, onBack) { ExploreShelves(model, host, name, params, Margin, SectionGap, belowPage(contentPadding)) }
+    Page(name, null, onBack) { ExploreShelves(model, host, name, params, pageSide(Margin), SectionGap, belowPage(contentPadding)) }
 }
 
 private val Margin = 16.dp
@@ -56,8 +59,11 @@ private fun belowPage(contentPadding: PaddingValues) = PaddingValues(top = 8.dp,
 
 @Composable
 private fun Page(title: String, subtitle: String?, onBack: () -> Unit, action: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding())) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.fillMaxSize().padding(top = if (isCoverLook()) 0.dp else WindowInsets.statusBars.asPaddingValues().calculateTopPadding())) {
+        if (isCoverLook()) CoverTopBar(title, onBack, subtitle = subtitle) {
+            action()
+        }
+        else Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, appString(R.string.text_back_b52b36), Modifier.size(48.dp).paperClip(CircleShape).clickable(onClick = onBack).padding(12.dp))
             Column(Modifier.weight(1f).padding(start = 4.dp)) {
                 Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)

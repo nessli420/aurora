@@ -1,5 +1,10 @@
 package com.aurora.music.ui.screens.stats
 
+import com.aurora.music.ui.components.CoverTopBar
+import com.aurora.music.ui.theme.pageSide
+import com.aurora.music.ui.theme.isCoverLook
+import com.aurora.music.ui.theme.blockInk
+import com.aurora.music.ui.theme.block
 import com.aurora.music.localization.appPlural
 import com.aurora.music.ui.theme.paperClip
 
@@ -41,7 +46,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableStateOf
 import com.aurora.music.ui.theme.TextButton
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.OutlinedTextField
+import com.aurora.music.ui.theme.OutlinedTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import kotlinx.coroutines.launch
@@ -96,13 +101,14 @@ fun ListeningStatsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onPl
     }
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(top = topInset + 6.dp, start = 8.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (isCoverLook()) CoverTopBar(appString(R.string.text_your_listening_recap_2d4efe), onBack)
+        else Row(Modifier.fillMaxWidth().padding(top = topInset + 6.dp, start = 8.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, appString(R.string.text_back_b52b36), modifier = Modifier.size(40.dp).paperClip(CircleShape).clickable(onClick = onBack).padding(8.dp))
             Text(appString(R.string.text_your_listening_recap_2d4efe), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         LazyColumn(contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 24.dp)) {
             item {
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = pageSide(12.dp), vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     RecapPeriod.entries.forEach { period ->
                         StatChip(window.period == period, period.label) { window = RecapWindow.containing(period, if (window.period == RecapPeriod.ALL) java.time.LocalDate.now().minusDays(1) else window.start) }
                     }
@@ -133,21 +139,18 @@ fun ListeningStatsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onPl
                     TextButton({ editingEarlier = true }) { Text(appString(if (earlierMs > 0) R.string.text_edit_530164 else R.string.earlier_listening_add)) }
                 }
                 if (RecapStories.isOpen(window) && (recap.plays > 0 || recap.millis > 0)) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).paperClip(RoundedCornerShape(18.dp))
-                        .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.tertiaryContainer)))
-                        .pressClickable { playingStory = true }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.PlayArrow, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).block(RoundedCornerShape(18.dp), Brush.linearGradient(listOf(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.tertiaryContainer)), edge = 4.dp, horizontal = 16.dp, vertical = 16.dp, press = Modifier.pressClickable { playingStory = true }), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.PlayArrow, null, tint = if (isCoverLook()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimaryContainer)
                         Text(appString(R.string.story_play, window.label), Modifier.weight(1f).padding(start = 12.dp), style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onPrimaryContainer, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            fontWeight = FontWeight.SemiBold, color = blockInk(MaterialTheme.colorScheme.onPrimaryContainer), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 if (onOpenInsights != null && insights.enabled) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).paperClip(RoundedCornerShape(18.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer).pressClickable { onOpenInsights(window) }.padding(16.dp),
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).block(RoundedCornerShape(18.dp), MaterialTheme.colorScheme.primaryContainer, edge = 4.dp, horizontal = 16.dp, vertical = 16.dp, press = Modifier.pressClickable { onOpenInsights(window) }),
                         verticalAlignment = Alignment.CenterVertically) {
                         Text(appString(R.string.insights_open_period), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                        Text("›", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                            fontWeight = FontWeight.SemiBold, color = blockInk(MaterialTheme.colorScheme.onPrimaryContainer))
+                        Text("›", style = MaterialTheme.typography.titleLarge, color = blockInk(MaterialTheme.colorScheme.onPrimaryContainer))
                     }
                 }
             }
@@ -230,7 +233,7 @@ private fun EarlierListeningDialog(earlierMs: Long, onDismiss: () -> Unit, onSav
 private fun StreakCard(current: Int, longest: Int) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
-            .paperClip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(16.dp),
+            .block(RoundedCornerShape(18.dp), MaterialTheme.colorScheme.surfaceContainerHigh, edge = 4.dp, horizontal = 16.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Filled.LocalFireDepartment, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
@@ -247,7 +250,7 @@ private fun ListeningClock(byHour: IntArray) {
     val max = (byHour.maxOrNull() ?: 0).coerceAtLeast(1)
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
-            .paperClip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(16.dp),
+            .block(RoundedCornerShape(18.dp), MaterialTheme.colorScheme.surfaceContainerHigh, edge = 4.dp, horizontal = 16.dp, vertical = 16.dp),
     ) {
         Text(appString(R.string.text_listening_clock_ec2eb4), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
@@ -271,15 +274,15 @@ private fun ListeningClock(byHour: IntArray) {
 
 @Composable
 private fun StatCard(value: String, label: String, modifier: Modifier) {
-    Column(modifier.paperClip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(vertical = 16.dp, horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Column(modifier.block(RoundedCornerShape(18.dp), MaterialTheme.colorScheme.surfaceContainerHigh, edge = 4.dp, horizontal = 8.dp, vertical = 16.dp), horizontalAlignment = if (isCoverLook()) Alignment.Start else Alignment.CenterHorizontally) {
+        Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, color = blockInk(MaterialTheme.colorScheme.primary), maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
 @Composable
 private fun RankRow(rank: Int, item: RankedItem, circle: Boolean, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().paperClip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().paperClip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(horizontal = pageSide(16.dp), vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("$rank", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(28.dp))
         Artwork(item.artworkUrl, accentFor(item.id.ifBlank { item.name }), Modifier.size(48.dp), corner = if (circle) 48.dp else 10.dp)
         Spacer(Modifier.width(12.dp))

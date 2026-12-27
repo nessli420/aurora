@@ -1,5 +1,7 @@
 package com.aurora.music.ui.screens.aidj
 
+import com.aurora.music.ui.theme.isCoverLook
+import com.aurora.music.ui.theme.block
 import androidx.compose.animation.core.RepeatMode
 import com.aurora.music.ui.theme.paperClip
 import androidx.compose.animation.core.animateFloat
@@ -36,7 +38,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
+import com.aurora.music.ui.theme.OutlinedTextField
 import com.aurora.music.ui.theme.Switch
 import androidx.compose.material3.Text
 import com.aurora.music.ui.theme.TextButton
@@ -107,8 +109,8 @@ fun AiDjQueueBanner(state: DjMode.State, onSteer: (String) -> Unit, onSwitch: ()
     if (autoFocus) LaunchedEffect(Unit) { focus.requestFocus() }
     val send = { if (steer.isNotBlank() && !state.busy) { onSteer(steer); steer = "" } }
     Card(Modifier.fillMaxWidth().padding(vertical = 6.dp), shape = com.aurora.music.ui.theme.paperSquare(RoundedCornerShape(16.dp)),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
-        Column(Modifier.animateContentSize(Motion.state()).padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        colors = CardDefaults.cardColors(containerColor = if (isCoverLook()) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh, contentColor = MaterialTheme.colorScheme.onSurface)) {
+        Column(Modifier.animateContentSize(Motion.state()).padding(horizontal = if (isCoverLook()) 0.dp else 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.AutoAwesome, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(10.dp))
@@ -218,7 +220,7 @@ fun AiDjStage(state: DjMode.State, modifier: Modifier = Modifier) {
 
 @Composable
 private fun AiDjStat(value: String, label: String, modifier: Modifier) {
-    Column(modifier.paperClip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.7f)).padding(horizontal = 12.dp, vertical = 10.dp)) {
+    Column(modifier.block(RoundedCornerShape(16.dp), MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.7f), edge = 0.dp, horizontal = 12.dp, vertical = 10.dp)) {
         Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
