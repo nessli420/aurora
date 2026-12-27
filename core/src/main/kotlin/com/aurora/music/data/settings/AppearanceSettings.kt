@@ -68,7 +68,7 @@ internal class AppearanceSettingsStore(private val dataStore: DataStore<Preferen
             barsMatchLayout = p[Keys.UI_BARS_MATCH] ?: false,
             searchOwnLayout = p[Keys.UI_SEARCH_OWN] ?: false,
             searchStyle = (p[Keys.UI_SEARCH_STYLE] ?: PageLayout.CLASSIC).coerceIn(PageLayout.CLASSIC, PageLayout.DRIFT),
-            playerStyle = (p[Keys.UI_PLAYER_STYLE] ?: PlayerStyle.CLASSIC).coerceIn(PlayerStyle.CLASSIC, PlayerStyle.DRIFT),
+            playerStyle = (p[Keys.UI_PLAYER_STYLE] ?: PlayerStyle.CLASSIC).coerceIn(PlayerStyle.CLASSIC, PlayerStyle.COVER),
             accentMode = p[Keys.UI_ACCENT_MODE] ?: AccentMode.PRESET,
             accentPreset = p[Keys.UI_ACCENT_PRESET] ?: 0,
             accentColor = p[Keys.UI_ACCENT_COLOR] ?: 0xFFFF2E7EL,
@@ -158,7 +158,7 @@ internal class AppearanceSettingsStore(private val dataStore: DataStore<Preferen
     override suspend fun setBarsMatchLayout(v: Boolean) = dataStore.edit { it[Keys.UI_BARS_MATCH] = v }
     override suspend fun setSearchOwnLayout(v: Boolean) = dataStore.edit { it[Keys.UI_SEARCH_OWN] = v }
     override suspend fun setSearchStyle(v: Int) = dataStore.edit { it[Keys.UI_SEARCH_STYLE] = v.coerceIn(PageLayout.CLASSIC, PageLayout.DRIFT) }
-    override suspend fun setPlayerStyle(v: Int) = dataStore.edit { it[Keys.UI_PLAYER_STYLE] = v.coerceIn(PlayerStyle.CLASSIC, PlayerStyle.DRIFT) }
+    override suspend fun setPlayerStyle(v: Int) = dataStore.edit { it[Keys.UI_PLAYER_STYLE] = v.coerceIn(PlayerStyle.CLASSIC, PlayerStyle.COVER) }
     override suspend fun setAccentMode(v: Int) = dataStore.edit { it[Keys.UI_ACCENT_MODE] = v }
     override suspend fun setAccentPreset(v: Int) = dataStore.edit { it[Keys.UI_ACCENT_PRESET] = v }
     override suspend fun setAccentColor(v: Long) = dataStore.edit { it[Keys.UI_ACCENT_COLOR] = v }

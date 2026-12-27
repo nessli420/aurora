@@ -198,7 +198,7 @@ fun AppearanceScreen(contentPadding: PaddingValues, onBack: () -> Unit, page: St
                         Text(appString(R.string.bars_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp))
                     }
                     item {
-                        SegmentedRow(appString(R.string.text_player_e53407), listOf(appString(R.string.layout_classic), appString(R.string.layout_spotlight), appString(R.string.layout_console), appString(R.string.layout_drift)), prefs.playerStyle) { i ->
+                        SegmentedRow(appString(R.string.text_player_e53407), listOf(appString(R.string.layout_classic), appString(R.string.layout_spotlight), appString(R.string.layout_console), appString(R.string.layout_drift), appString(R.string.widget_layout_cover)), prefs.playerStyle) { i ->
                             scope.launch { store.setPlayerStyle(i) }
                         }
                     }

@@ -58,6 +58,7 @@ import com.aurora.music.data.AccentMode
 import com.aurora.music.data.AppTypeface
 import com.aurora.music.data.CornerStyle
 import com.aurora.music.data.HomeSection
+import com.aurora.music.data.PlayerStyle
 import com.aurora.music.data.SeekStyle
 import com.aurora.music.data.ThemeMode
 import com.aurora.music.data.TabletSetting
@@ -243,7 +244,8 @@ fun AppearanceScreen(contentPadding: PaddingValues, onBack: () -> Unit, page: St
                         Text(appString(R.string.bars_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp))
                     }
                     item {
-                        SegmentedRow(appString(R.string.text_player_e53407), listOf(appString(R.string.layout_classic), appString(R.string.layout_spotlight), appString(R.string.layout_console), appString(R.string.layout_drift)), prefs.playerStyle) { i ->
+                        // the cover layout is only on android, so here it falls back to classic
+                        SegmentedRow(appString(R.string.text_player_e53407), listOf(appString(R.string.layout_classic), appString(R.string.layout_spotlight), appString(R.string.layout_console), appString(R.string.layout_drift)), prefs.playerStyle.takeIf { it <= PlayerStyle.DRIFT } ?: PlayerStyle.CLASSIC) { i ->
                             scope.launch { store.setPlayerStyle(i) }
                         }
                     }
