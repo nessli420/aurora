@@ -143,6 +143,7 @@ data class PlaybackPrefs(
     val mirrorSpotify: Boolean = false,
     val preferSoundCloud: Boolean = false,
     val youTubeLookup: YouTubeLookupChoice = YouTubeLookupChoice.TONEARM,
+    val bestStreams: Boolean = false,
     val resumePodcasts: Boolean = true,
     val resumeLongTracks: Boolean = true,
     val longFormSkipButtons: Boolean = true,
