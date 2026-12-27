@@ -605,7 +605,13 @@ class DesktopContainer(
         }
     }
 
-    suspend fun applySession(session: Session) = sessions.applySession(session)
+    suspend fun applySession(session: Session) {
+        sessions.applySession(session)
+        // the login was just sealed, or not
+        if (keyringNotice.isDue(session)) report(appString(R.string.keyring_missing))
+    }
+
+    private val keyringNotice = com.aurora.music.desktop.platform.KeyringNotice()
 
     suspend fun switchSession(session: Session) = applySession(session)
 

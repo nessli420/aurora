@@ -16,7 +16,10 @@ interface SecretStore {
 
 class CredentialVault(private val store: SecretStore, private val random: SecureRandom = SecureRandom()) {
     private var key: SecretKey? = null
-    private var failed = false
+    @Volatile private var failed = false
+
+    // nothing can be sealed until the next start
+    val unavailable: Boolean get() = failed
 
     @Synchronized
     fun seal(plain: ByteArray): ByteArray? {
