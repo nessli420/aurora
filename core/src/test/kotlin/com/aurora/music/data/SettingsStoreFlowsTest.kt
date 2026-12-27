@@ -63,7 +63,7 @@ class SettingsStoreFlowsTest {
         store.setPageLayout(PageLayout.SPOTLIGHT)
         assertEquals(PageLayout.SPOTLIGHT, store.uiPrefs.first().pageLayout)
         store.setPageLayout(99)
-        assertEquals(PageLayout.DRIFT, store.uiPrefs.first().pageLayout)
+        assertEquals(PageLayout.COVER, store.uiPrefs.first().pageLayout)
     }
 
     @Test fun playlistAutoDownloadsPersistPerAccountAndCanBeDisabledIndependently() = runBlocking {
