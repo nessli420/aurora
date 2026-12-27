@@ -97,6 +97,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 import kotlin.math.pow
+import kotlin.math.roundToInt
 
 enum class RepeatMode { OFF, ALL, ONE }
 
@@ -170,6 +171,9 @@ data class PlayerUiState(
     val showsBar: Boolean get() = hasTrack || remote
 }
 
+// the volume of another device the music plays on; no steps when it can't be set from here
+data class RemoteVolume(val level: Float, val steps: Int)
+
 @OptIn(UnstableApi::class)
 class PlayerViewModel(app: Application) : AndroidViewModel(app) {
 
@@ -181,6 +185,9 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     // position ticks live apart from the main state so they don't recompose the whole app shell
     private val _position = MutableStateFlow(0f)
     val position: StateFlow<Float> = _position.asStateFlow()
+    // null while the phone itself plays
+    private val _remoteVolume = MutableStateFlow<RemoteVolume?>(null)
+    val remoteVolume: StateFlow<RemoteVolume?> = _remoteVolume.asStateFlow()
     private val activelyPlaying = MutableStateFlow(false)
     private val restoreRush = MutableStateFlow(false)
 
@@ -298,6 +305,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                 controller?.pause()
             }
             syncFromController()
+            _remoteVolume.value = remoteVolume(player)
             if (events.contains(Player.EVENT_POSITION_DISCONTINUITY)) companionVideo.sync(forceSeek = true)
             // the next page of the list came in after its last song had ended
             if (events.contains(Player.EVENT_TIMELINE_CHANGED) && player.playbackState == Player.STATE_ENDED && remoteSession == null && !asleep &&
@@ -308,6 +316,17 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             // reset position so the bar doesn't show the previous track during the gap usb sink lags across a skip
             _position.value = 0f
         }
+    }
+
+    private fun remoteVolume(player: Player): RemoteVolume? {
+        if (player.deviceInfo.playbackType != DeviceInfo.PLAYBACK_TYPE_REMOTE) return null
+        val steps = if (player.isCommandAvailable(Player.COMMAND_SET_DEVICE_VOLUME_WITH_FLAGS)) player.deviceInfo.maxVolume else 0
+        return RemoteVolume(if (steps > 0) (player.deviceVolume.toFloat() / steps).coerceIn(0f, 1f) else 0f, steps)
+    }
+
+    fun setRemoteVolume(level: Float) {
+        val steps = _remoteVolume.value?.steps?.takeIf { it > 0 } ?: return
+        controller?.setDeviceVolume((level * steps).roundToInt(), 0)
     }
 
     // where the songs autoplay queued start in what's still to come, or -1
@@ -514,6 +533,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             // the playback service leaves the queue and autoplay to this from here on
             container.queuedSong = { songById[it] }
             syncFromController()
+            _remoteVolume.value = remoteVolume(c)
             startTicker()
         }, ContextCompat.getMainExecutor(app))
 
