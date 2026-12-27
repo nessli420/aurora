@@ -19,16 +19,6 @@ class MacBackdropTest {
         return result!!.getOrThrow()
     }
 
-    private fun backdropClasses(handle: Long): List<String> = onMain {
-        val nsWindow = com.sun.jna.Pointer(handle)
-        val frame = ObjC.msg(ObjC.msg(nsWindow, "contentView"), "superview")!!
-        val views = ObjC.msg(frame, "subviews")!!
-        (0 until ObjC.msgLong(views, "count")).map { i ->
-            val view = ObjC.msg(views, "objectAtIndex:", i)!!
-            ObjC.msg(ObjC.msg(view, "className"), "UTF8String")!!.getString(0)
-        }
-    }
-
     private fun opaque(handle: Long) = onMain { ObjC.msgLong(com.sun.jna.Pointer(handle), "isOpaque") and 0xff }
 
     @Test fun putsGlassBehindTheWindowAndTakesItAway() {
@@ -49,17 +39,14 @@ class MacBackdropTest {
             Thread.sleep(300)
             assertTrue(applied)
             assertEquals(0L, opaque(handle))
-            assertTrue("NSVisualEffectView" in backdropClasses(handle))
 
             EventQueue.invokeAndWait { MacBackdrop.apply(window, enabled = true, frosted = true) }
             Thread.sleep(300)
-            val frosted = backdropClasses(handle)
-            assertEquals(1, frosted.count { it == "NSVisualEffectView" })
+            assertEquals(0L, opaque(handle))
 
             EventQueue.invokeAndWait { MacBackdrop.apply(window, enabled = false, frosted = false) }
             Thread.sleep(300)
             assertEquals(1L, opaque(handle))
-            assertTrue(backdropClasses(handle).none { it == "NSVisualEffectView" })
         } finally {
             EventQueue.invokeAndWait { window.dispose() }
         }

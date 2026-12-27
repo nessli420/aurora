@@ -2,6 +2,8 @@ package com.aurora.music.desktop.mac
 
 import androidx.compose.ui.awt.ComposeWindow
 import com.aurora.music.util.AppLog
+import com.sun.jna.Library
+import com.sun.jna.Native
 import com.sun.jna.Pointer
 import org.jetbrains.skiko.SkiaLayer
 import java.awt.Color
@@ -10,20 +12,23 @@ import java.awt.Container
 import javax.swing.JComponent
 
 /**
- * The translucent window on macOS: a behind-window blur sits under the window's content and compose draws over it
- * with a transparent surface. Liquid Glass views only refract content inside their own window, so they can't do this.
+ * The translucent window on macOS: the window server blurs whatever is behind the window and compose draws over it with
+ * a transparent surface. The public NSVisualEffectView only comes with one heavy blur and its own grey, so clear and
+ * frosted looked the same and hid most of what was behind; this is the call terminals use for the same reason.
  */
 object MacBackdrop {
     private const val TAG = "MacBackdrop"
-    private const val BEHIND_WINDOW = 0L
-    // measured over a blue window: hud lets the most colour through, popover is milkier; under-window-background is solid grey
-    private const val HUD_WINDOW = 13L
-    private const val POPOVER = 6L
-    private const val ACTIVE = 1L
-    private const val BELOW = -1L
-    private const val SIZE_WITH_WINDOW = 2L or 16L
+    // clear keeps shapes readable, frosted leaves only their colour
+    private const val CLEAR_RADIUS = 6
+    private const val FROSTED_RADIUS = 60
 
-    private val effects = java.util.WeakHashMap<ComposeWindow, Pointer>()
+    @Suppress("FunctionName")
+    private interface WindowServer : Library {
+        fun CGSMainConnectionID(): Int
+        fun CGSSetWindowBackgroundBlurRadius(connection: Int, window: Int, radius: Int): Int
+    }
+
+    private val server: WindowServer by lazy { Native.load("CoreGraphics", WindowServer::class.java) }
     private val originals = java.util.WeakHashMap<Component, Pair<Boolean?, Color?>>()
     private val clear = Color(0, 0, 0, 0)
 
@@ -45,36 +50,18 @@ object MacBackdrop {
             // the peer also paints the frame's own background, which a decorated frame won't let go clear the public way
             peer?.javaClass?.getMethod("setBackground", Color::class.java)?.invoke(peer, if (enabled) clear else window.background)
             peer?.javaClass?.getMethod("setOpaque", Boolean::class.javaPrimitiveType)?.invoke(peer, !enabled)
-            val width = window.width.toDouble()
-            val height = (window.height - window.insets.top).toDouble()
+            val radius = if (!enabled) 0 else if (frosted) FROSTED_RADIUS else CLEAR_RADIUS
+            val connection = server.CGSMainConnectionID()
             ObjC.onMain {
-                place(Pointer(handle), window, enabled, frosted, width, height)
+                val nsWindow = Pointer(handle)
+                val result = server.CGSSetWindowBackgroundBlurRadius(connection, ObjC.msgLong(nsWindow, "windowNumber").toInt(), radius)
                 AppLog.d(TAG, "backdrop ${if (!enabled) "off" else if (frosted) "frosted" else "clear"}, " +
-                    "window opaque=${ObjC.msgLong(Pointer(handle), "isOpaque") and 0xff}")
+                    "blur $radius (result $result), window opaque=${ObjC.msgLong(nsWindow, "isOpaque") and 0xff}")
             }
             layer.needRedraw()
             window.repaint()
             enabled
         }.onFailure { AppLog.w(TAG, "The translucent window could not be set up", it) }.getOrDefault(false)
-    }
-
-    private fun place(nsWindow: Pointer, window: ComposeWindow, enabled: Boolean, frosted: Boolean, width: Double, height: Double) {
-        synchronized(effects) {
-            effects.remove(window)?.let { old ->
-                ObjC.msgVoid(old, "removeFromSuperview")
-                ObjC.release(old)
-            }
-        }
-        if (!enabled) return
-        val content = ObjC.msg(nsWindow, "contentView") ?: return
-        val frame = ObjC.msg(content, "superview") ?: return
-        val effect = ObjC.msg(ObjC.msg(ObjC.cls("NSVisualEffectView"), "alloc"), "initWithFrame:", ObjC.NSRect.ByValue(0.0, 0.0, width, height)) ?: return
-        ObjC.msgVoid(effect, "setAutoresizingMask:", SIZE_WITH_WINDOW)
-        ObjC.msgVoid(effect, "setBlendingMode:", BEHIND_WINDOW)
-        ObjC.msgVoid(effect, "setMaterial:", if (frosted) POPOVER else HUD_WINDOW)
-        ObjC.msgVoid(effect, "setState:", ACTIVE)
-        ObjC.msgVoid(frame, "addSubview:positioned:relativeTo:", effect, BELOW, content)
-        synchronized(effects) { effects[window] = effect }
     }
 
     // awt paints every part's background, compose's canvas included, behind compose's surface

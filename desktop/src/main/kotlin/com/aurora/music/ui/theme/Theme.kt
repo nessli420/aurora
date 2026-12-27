@@ -246,8 +246,8 @@ fun AuroraTheme(
             else -> styleColorScheme(uiPrefs.themeStyle, useDark)
         }
         if (amoled) scheme = scheme.toAmoled()
-        // the macos blur is already dark and dense, so only the user's own tint goes over it there
-        val floor = if (com.aurora.music.desktop.platform.HostPlatform.isMac) 0f else 0.35f + if (amoled) 0.15f else 0f
+        // the macos blur has no grey of its own, so a dark theme needs less over it to keep the window see-through
+        val floor = if (com.aurora.music.desktop.platform.HostPlatform.isMac && useDark) 0.25f else 0.35f + if (amoled) 0.15f else 0f
         val tint = scheme.background.copy(alpha = (floor + glassLook.tint * 0.65f).coerceIn(0f, 1f))
         Triple(if (translucent) scheme.glassScheme(useDark, glassLook) else scheme, scheme, tint)
     }

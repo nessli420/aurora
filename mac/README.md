@@ -70,7 +70,7 @@ xattr -dr com.apple.quarantine /Applications/Aurora.app
 - **Media keys and Now Playing.** The play/pause, next and previous keys, AirPods and headphone buttons, and the Now Playing widget in Control Center and the menu bar control Aurora. The widget shows the title, artist and cover, and you can scrub, shuffle and repeat from it.
 - **Close to the menu bar.** The red close button keeps Aurora playing in the menu bar and takes it out of the Dock. Click the menu bar icon for play/pause, next, previous, **Show** and **Close**; showing the window brings Aurora back to the Dock. ⌘Q still quits. Turn it off under **Settings → Close to menu bar** to make the close button quit instead.
 - **Stays awake while playing.** Aurora stops the Mac from idle-sleeping while music plays (the display can still turn off), and lets go when playback stops.
-- **Translucent window.** The desktop shows through the window, blurred. Choose **Clear** or **Frosted**, or turn it off, under **Settings → Appearance → Themes**.
+- **Translucent window.** The desktop shows through the window. **Clear** blurs it lightly, **Frosted** leaves only its colours; choose one, or turn it off, under **Settings → Appearance → Themes**.
 - **Graphics renderer.** OpenGL is the default because Java's Metal renderer can crash when a display is added or removed. Switch under **Settings → Appearance → Themes** and restart Aurora.
 - **Accent colour.** With the system accent theme, Aurora follows the accent colour in **System Settings → Appearance**.
 - **AI DJ voice.** Without the downloaded voice, the AI DJ speaks with the built-in macOS voice.
