@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_explore_title">"全新的探索"</string>
+    <string name="whats_new_explore_body">"探索现在从你播放的歌曲出发，展示与你喜欢的艺人相近的艺人地图、你还没播放过的歌曲，以及可以存为播放列表的小径。"</string>
+    <string name="whats_new_cover_title">"封面播放器"</string>
+    <string name="whats_new_cover_body">"封面图铺满播放器上方，下面是音量条，进度条下方显示音质。在“布局”中为播放器选择“封面”。"</string>
+    <string name="whats_new_best_streams_body">"在“播放与音质”中开启后，每首歌都会播放最好的版本：艺人本人上传到 Audius 的、SoundCloud Go+ 的或 YouTube 的。"</string>
+    <string name="whats_new_copy_body">"把播放列表、喜欢、历史和统计复制到同一网络中的另一个 Aurora，或从那里取回。可在设置的“远程”中找到。"</string>
+    <string name="whats_new_select_title">"选择多首歌曲"</string>
+    <string name="whats_new_select_body">"在列表中长按一首歌即可选中，然后点按其他歌曲。可一次性加入队列或播放列表、下载或复制链接。"</string>
+    <string name="whats_new_collection_menu">"专辑和播放列表在各处使用同一个菜单，并新增“复制链接”和“前往艺人”。"</string>
+    <string name="whats_new_suggestions">"你自己的播放列表底部会推荐歌曲，每首都有简短试听。"</string>
+    <string name="whats_new_automix_beats">"自动混音让节拍在整个过渡中保持一致。"</string>
+    <string name="whats_new_cast_streams">"YouTube 和 SoundCloud 的歌曲可以在 Chromecast 或音箱上播放。"</string>
+    <string name="whats_new_connection">"连接中断后，歌曲会从原来的位置继续播放。"</string>
+    <string name="whats_new_right_version">"重制版和有客座艺人的歌曲更容易找到正确的 YouTube 视频。"</string>
+    <string name="whats_new_alarm_heard">"即使音乐无法播放，唤醒闹钟也会响起，之后你的队列会恢复。"</string>
+    <string name="whats_new_widget_closed">"Aurora 关闭时，小组件和快捷设置磁贴的按钮也能使用。"</string>
+    <string name="whats_new_sd_rescan">"SD 卡上的文件夹会被记住，重新扫描可找到新歌曲。"</string>
+    <string name="whats_new_offline_plays">"离线播放的歌曲会在你重新联网后发送到 Last.fm 和 ListenBrainz。"</string>
+    <string name="whats_new_diagnostics">"出现问题时，可在设置的“诊断”中记录，并保存日志。"</string>
+</resources>

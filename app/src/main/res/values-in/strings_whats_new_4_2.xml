@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_explore_title">"Jelajahi yang Baru"</string>
+    <string name="whats_new_explore_body">"Jelajahi kini berawal dari lagu yang kamu putar. Ada peta artis di sekitar artismu, lagu yang belum pernah kamu putar, dan jejak yang bisa disimpan sebagai playlist."</string>
+    <string name="whats_new_cover_title">"Pemutar Sampul"</string>
+    <string name="whats_new_cover_body">"Sampul memenuhi bagian atas pemutar dari tepi ke tepi, dengan bilah volume di bawahnya dan kualitas di bawah bilah kemajuan. Pilih Sampul untuk pemutar di Tata letak."</string>
+    <string name="whats_new_best_streams_body">"Aktifkan di Pemutaran &amp; Kualitas untuk mendengar salinan terbaik setiap lagu, dari unggahan Audius milik artisnya, SoundCloud Go+, atau YouTube."</string>
+    <string name="whats_new_copy_body">"Salin playlist, suka, riwayat, dan statistik ke Aurora lain di jaringanmu, atau ambil dari sana. Ada di bagian Jarak Jauh di Setelan."</string>
+    <string name="whats_new_select_title">"Pilih Beberapa Lagu"</string>
+    <string name="whats_new_select_body">"Tahan sebuah lagu di daftar untuk memilihnya, lalu ketuk yang lain. Tambahkan semuanya ke antrean atau playlist, unduh, atau salin tautannya sekaligus."</string>
+    <string name="whats_new_collection_menu">"Album dan playlist punya menu yang sama di mana pun, kini dengan Salin tautan dan Buka artis."</string>
+    <string name="whats_new_suggestions">"Playlist buatanmu merekomendasikan lagu di bagian bawah, masing-masing dengan cuplikan singkat."</string>
+    <string name="whats_new_automix_beats">"Mix otomatis menjaga ketukan tetap selaras sepanjang transisi."</string>
+    <string name="whats_new_cast_streams">"Lagu YouTube dan SoundCloud bisa diputar di Chromecast atau speaker."</string>
+    <string name="whats_new_connection">"Lagu berlanjut dari tempat terakhir setelah koneksi terputus."</string>
+    <string name="whats_new_right_version">"Remaster dan lagu dengan artis tamu lebih sering menemukan video YouTube yang tepat."</string>
+    <string name="whats_new_alarm_heard">"Alarm bangun tetap terdengar meski musikmu tidak bisa diputar, lalu antreanmu kembali."</string>
+    <string name="whats_new_widget_closed">"Tombol widget dan kartu Setelan Cepat berfungsi saat Aurora ditutup."</string>
+    <string name="whats_new_sd_rescan">"Folder di kartu SD diingat, dan pemindaian ulang menemukan lagu baru."</string>
+    <string name="whats_new_offline_plays">"Lagu yang diputar offline sampai ke Last.fm dan ListenBrainz setelah kamu kembali online."</string>
+    <string name="whats_new_diagnostics">"Kalau ada yang salah, rekam di Diagnostik di Setelan lalu simpan lognya."</string>
+</resources>

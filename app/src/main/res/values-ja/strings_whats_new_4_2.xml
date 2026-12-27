@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_explore_title">"新しくなった「探索」"</string>
+    <string name="whats_new_explore_body">"「探索」は、よく聴く曲をもとに表示されるようになりました。好きなアーティストの周りにいるアーティストの地図、まだ再生していない曲、プレイリストとして保存できる「道のり」が見られます。"</string>
+    <string name="whats_new_cover_title">"カバープレーヤー"</string>
+    <string name="whats_new_cover_body">"アートワークがプレーヤーの上部いっぱいに広がり、下に音量バー、進行バーの下に音質が表示されます。「レイアウト」でプレーヤーに「カバー」を選んでください。"</string>
+    <string name="whats_new_best_streams_body">"「再生と音質」でオンにすると、アーティスト本人の Audius の音源、SoundCloud Go+、YouTube の中から、曲ごとに最も良いものを再生します。"</string>
+    <string name="whats_new_copy_body">"プレイリスト、いいね、履歴、統計を、同じネットワークにある別の Aurora にコピーしたり、そこから取り込んだりできます。設定の「リモート」にあります。"</string>
+    <string name="whats_new_select_title">"複数の曲を選択"</string>
+    <string name="whats_new_select_body">"リストの曲を長押しして選択し、ほかの曲をタップします。まとめてキューやプレイリストに追加したり、ダウンロードしたり、リンクをコピーしたりできます。"</string>
+    <string name="whats_new_collection_menu">"アルバムとプレイリストのメニューがどこでも同じになり、「リンクをコピー」と「アーティストへ移動」が加わりました。"</string>
+    <string name="whats_new_suggestions">"自分のプレイリストの下に、短い試聴付きでおすすめの曲が表示されます。"</string>
+    <string name="whats_new_automix_beats">"オートミックスで、曲のつなぎの最初から最後まで拍がそろいます。"</string>
+    <string name="whats_new_cast_streams">"YouTube と SoundCloud の曲を Chromecast やスピーカーで再生できます。"</string>
+    <string name="whats_new_connection">"接続が切れても、曲は続きから再生されます。"</string>
+    <string name="whats_new_right_version">"リマスター版やゲスト参加の曲で、正しい YouTube 動画が見つかりやすくなりました。"</string>
+    <string name="whats_new_alarm_heard">"音楽を再生できないときも目覚ましが鳴り、その後に元のキューが戻ります。"</string>
+    <string name="whats_new_widget_closed">"Aurora を閉じていても、ウィジェットとクイック設定タイルのボタンが使えます。"</string>
+    <string name="whats_new_sd_rescan">"SD カードのフォルダが記憶され、再スキャンで新しい曲が見つかります。"</string>
+    <string name="whats_new_offline_plays">"オフラインで聴いた曲は、オンラインに戻ると Last.fm と ListenBrainz に送られます。"</string>
+    <string name="whats_new_diagnostics">"問題が起きたら、設定の「診断」で記録してログを保存できます。"</string>
+</resources>

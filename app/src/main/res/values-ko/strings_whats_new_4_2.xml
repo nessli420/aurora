@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_explore_title">"새로워진 둘러보기"</string>
+    <string name="whats_new_explore_body">"둘러보기가 이제 내가 듣는 곡에서 시작합니다. 내 아티스트 주변의 아티스트 지도, 아직 재생하지 않은 곡, 플레이리스트로 저장할 수 있는 길을 보여줍니다."</string>
+    <string name="whats_new_cover_title">"커버 플레이어"</string>
+    <string name="whats_new_cover_body">"아트워크가 플레이어 위쪽을 끝에서 끝까지 채우고, 아래에는 음량 막대가, 진행 막대 아래에는 음질이 표시됩니다. 레이아웃에서 플레이어를 커버로 선택하세요."</string>
+    <string name="whats_new_best_streams_body">"재생 및 음질에서 켜면 아티스트가 직접 올린 Audius 음원, SoundCloud Go+, YouTube 중에서 곡마다 가장 좋은 음원을 재생합니다."</string>
+    <string name="whats_new_copy_body">"플레이리스트, 좋아요, 기록, 통계를 같은 네트워크의 다른 Aurora로 복사하거나 그곳에서 가져오세요. 설정의 원격에 있습니다."</string>
+    <string name="whats_new_select_title">"여러 곡 선택"</string>
+    <string name="whats_new_select_body">"목록에서 곡을 길게 눌러 선택한 다음 다른 곡을 탭하세요. 한꺼번에 대기열이나 플레이리스트에 추가하고, 다운로드하거나 링크를 복사할 수 있습니다."</string>
+    <string name="whats_new_collection_menu">"앨범과 플레이리스트의 메뉴가 어디서나 같아졌고, 링크 복사와 아티스트로 이동이 추가되었습니다."</string>
+    <string name="whats_new_suggestions">"내 플레이리스트 아래에 짧은 미리듣기와 함께 추천 곡이 표시됩니다."</string>
+    <string name="whats_new_automix_beats">"자동 믹스가 전환이 끝날 때까지 박자를 맞춥니다."</string>
+    <string name="whats_new_cast_streams">"YouTube와 SoundCloud 곡을 Chromecast나 스피커에서 재생할 수 있습니다."</string>
+    <string name="whats_new_connection">"연결이 끊겼다 돌아와도 곡이 멈춘 곳부터 이어집니다."</string>
+    <string name="whats_new_right_version">"리마스터와 게스트 아티스트가 있는 곡의 올바른 YouTube 동영상을 더 자주 찾습니다."</string>
+    <string name="whats_new_alarm_heard">"음악을 재생할 수 없어도 기상 알람이 울리고, 이후 내 대기열이 돌아옵니다."</string>
+    <string name="whats_new_widget_closed">"Aurora가 닫혀 있어도 위젯과 빠른 설정 타일의 버튼이 작동합니다."</string>
+    <string name="whats_new_sd_rescan">"SD 카드의 폴더를 기억하고, 다시 스캔하면 새 곡을 찾습니다."</string>
+    <string name="whats_new_offline_plays">"오프라인에서 들은 곡은 다시 온라인이 되면 Last.fm과 ListenBrainz로 전송됩니다."</string>
+    <string name="whats_new_diagnostics">"문제가 생기면 설정의 진단에서 기록하고 로그를 저장하세요."</string>
+</resources>

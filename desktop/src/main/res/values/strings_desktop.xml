@@ -121,4 +121,7 @@
     <string name="volume_shortcuts_everywhere_summary" formatted="false">"Change Aurora's volume with Ctrl + Alt + ↑ and ↓ from any app, even when Aurora is in the tray"</string>
     <string name="volume_shortcuts_taken" formatted="false">"Another app already uses Ctrl + Alt + ↑ or ↓. To use these keys here, close that app or change its shortcuts."</string>
     <string name="whats_new_volume_shortcuts" formatted="false">"Ctrl + Alt + ↑ and ↓ can change the volume from any app, even when Aurora is in the tray. Turn this on in Settings."</string>
+    <string name="whats_new_select_body_desktop" formatted="false">"Choose Select in a song's menu, then click the others. Add them to the queue or a playlist, download them or copy their links in one go."</string>
+    <string name="whats_new_folder_refresh" formatted="false">"Songs you copy into a music folder show up when you come back to the window."</string>
+    <string name="whats_new_drive_freeze" formatted="false">"The window no longer freezes when a music folder's drive doesn't answer."</string>
 </resources>

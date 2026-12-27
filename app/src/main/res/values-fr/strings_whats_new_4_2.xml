@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_explore_title">"Explorer fait peau neuve"</string>
+    <string name="whats_new_explore_body">"Explorer part maintenant des titres que vous écoutez. Vous y trouvez une carte des artistes proches des vôtres, des titres que vous n'avez pas encore écoutés et des sentiers à enregistrer comme playlist."</string>
+    <string name="whats_new_cover_title">"Le lecteur Pochette"</string>
+    <string name="whats_new_cover_body">"La pochette remplit le haut du lecteur d'un bord à l'autre, avec une barre de volume en dessous et la qualité sous la barre de progression. Choisissez Pochette pour le lecteur dans Dispositions."</string>
+    <string name="whats_new_best_streams_body">"Activez-le dans Lecture et qualité pour entendre la meilleure version de chaque titre : celle que l'artiste a mise sur Audius, celle de SoundCloud Go+ ou celle de YouTube."</string>
+    <string name="whats_new_copy_body">"Copiez playlists, favoris, historique et statistiques vers un autre Aurora de votre réseau, ou récupérez-les depuis celui-ci. C'est sous À distance dans les réglages."</string>
+    <string name="whats_new_select_title">"Sélectionner plusieurs titres"</string>
+    <string name="whats_new_select_body">"Maintenez un titre d'une liste pour le sélectionner, puis touchez les autres. Ajoutez-les ensemble à la file d'attente ou à une playlist, téléchargez-les ou copiez leurs liens."</string>
+    <string name="whats_new_collection_menu">"Les albums et les playlists ont partout le même menu, avec maintenant Copier le lien et Aller à l'artiste."</string>
+    <string name="whats_new_suggestions">"Vos propres playlists recommandent des titres en bas de page, chacun avec un court extrait."</string>
+    <string name="whats_new_automix_beats">"Mix automatique garde les rythmes ensemble pendant toute la transition."</string>
+    <string name="whats_new_cast_streams">"Les titres de YouTube et SoundCloud peuvent être lus sur un Chromecast ou une enceinte."</string>
+    <string name="whats_new_connection">"Les titres reprennent là où ils en étaient après une coupure de connexion."</string>
+    <string name="whats_new_right_version">"Les remasters et les titres avec des artistes invités trouvent plus souvent la bonne vidéo YouTube."</string>
+    <string name="whats_new_alarm_heard">"Le réveil se fait entendre même si votre musique ne peut pas être lue, et votre file d'attente revient ensuite."</string>
+    <string name="whats_new_widget_closed">"Les boutons du widget et de la tuile des réglages rapides fonctionnent quand Aurora est fermé."</string>
+    <string name="whats_new_sd_rescan">"Les dossiers d'une carte SD restent en mémoire, et une nouvelle analyse trouve les nouveaux titres."</string>
+    <string name="whats_new_offline_plays">"Les titres écoutés hors ligne arrivent sur Last.fm et ListenBrainz dès que vous êtes de nouveau en ligne."</string>
+    <string name="whats_new_diagnostics">"En cas de problème, enregistrez-le sous Diagnostic dans les réglages et gardez le journal."</string>
+</resources>

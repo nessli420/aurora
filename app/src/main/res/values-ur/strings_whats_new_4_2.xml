@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_explore_title">"\u2067نیا دریافت کریں\u2069"</string>
+    <string name="whats_new_explore_body">"\u2067دریافت کریں اب آپ کے سنے ہوئے گانوں سے شروع ہوتا ہے۔ اس میں آپ کے فنکاروں کے آس پاس کے فنکاروں کا نقشہ، وہ گانے جو آپ نے ابھی نہیں چلائے، اور راستے ہیں جنہیں آپ پلے لسٹ کے طور پر محفوظ کر سکتے ہیں۔\u2069"</string>
+    <string name="whats_new_cover_title">"\u2067کور پلیئر\u2069"</string>
+    <string name="whats_new_cover_body">"\u2067کور پلیئر کے اوپری حصے کو کنارے سے کنارے تک بھر دیتا ہے، نیچے والیوم بار ہے اور کوالٹی پروگریس بار کے نیچے نظر آتی ہے۔ لے آؤٹس میں پلیئر کے لیے کور منتخب کریں۔\u2069"</string>
+    <string name="whats_new_best_streams_body">"\u2067ہر گانے کی بہترین کاپی سننے کے لیے اسے پلے بیک اور کوالٹی میں آن کریں: فنکار کے اپنے Audius اپ لوڈ، \u2066SoundCloud Go+\u2069 یا YouTube سے۔\u2069"</string>
+    <string name="whats_new_copy_body">"\u2067پلے لسٹس، پسند، سرگزشت اور اعداد و شمار اپنے نیٹ ورک پر کسی دوسرے Aurora میں کاپی کریں یا اس سے لے لیں۔ یہ ترتیبات میں ریموٹ کے تحت ملے گا۔\u2069"</string>
+    <string name="whats_new_select_title">"\u2067کئی گانے ایک ساتھ منتخب کریں\u2069"</string>
+    <string name="whats_new_select_body">"\u2067فہرست میں کسی گانے کو دبائے رکھ کر منتخب کریں، پھر باقی پر ٹیپ کریں۔ سب کو ایک ساتھ قطار یا پلے لسٹ میں شامل کریں، ڈاؤن لوڈ کریں یا ان کے لنک کاپی کریں۔\u2069"</string>
+    <string name="whats_new_collection_menu">"\u2067البمز اور پلے لسٹس کا مینو اب ہر جگہ ایک جیسا ہے، لنک کاپی کریں اور فنکار پر جائیں کے ساتھ۔\u2069"</string>
+    <string name="whats_new_suggestions">"\u2067آپ کی اپنی پلے لسٹس کے نیچے تجویز کردہ گانے ہیں، ہر ایک کی مختصر جھلک کے ساتھ۔\u2069"</string>
+    <string name="whats_new_automix_beats">"\u2067آٹو مکس پوری منتقلی کے دوران بیٹس کو ساتھ رکھتا ہے۔\u2069"</string>
+    <string name="whats_new_cast_streams">"\u2067YouTube اور SoundCloud کے گانے Chromecast یا اسپیکر پر چل سکتے ہیں۔\u2069"</string>
+    <string name="whats_new_connection">"\u2067کنکشن ٹوٹنے کے بعد گانے وہیں سے آگے چلتے ہیں جہاں وہ تھے۔\u2069"</string>
+    <string name="whats_new_right_version">"\u2067ری ماسٹر اور مہمان فنکاروں والے گانوں کو درست YouTube ویڈیو زیادہ بار ملتی ہے۔\u2069"</string>
+    <string name="whats_new_alarm_heard">"\u2067آپ کی موسیقی نہ چل سکے تب بھی جگانے والا الارم سنائی دیتا ہے، اور بعد میں آپ کی قطار واپس آ جاتی ہے۔\u2069"</string>
+    <string name="whats_new_widget_closed">"\u2067Aurora بند ہو تب بھی ویجیٹ اور فوری ترتیبات کی ٹائل کے بٹن کام کرتے ہیں۔\u2069"</string>
+    <string name="whats_new_sd_rescan">"\u2067SD کارڈ کے فولڈر یاد رہتے ہیں، اور دوبارہ اسکین کرنے سے نئے گانے مل جاتے ہیں۔\u2069"</string>
+    <string name="whats_new_offline_plays">"\u2067آف لائن سنے گئے گانے آپ کے دوبارہ آن لائن ہوتے ہی Last.fm اور ListenBrainz تک پہنچ جاتے ہیں۔\u2069"</string>
+    <string name="whats_new_diagnostics">"\u2067کچھ غلط ہو تو اسے ترتیبات میں تشخیص کے تحت ریکارڈ کریں اور لاگ محفوظ کریں۔\u2069"</string>
+</resources>

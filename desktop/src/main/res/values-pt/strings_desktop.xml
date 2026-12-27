@@ -119,4 +119,7 @@
     <string name="volume_shortcuts_everywhere_summary" formatted="false">"Altera o volume do Aurora com Ctrl + Alt + ↑ e ↓ em qualquer app, também quando o Aurora está na bandeja"</string>
     <string name="volume_shortcuts_taken" formatted="false">"Outro app já usa Ctrl + Alt + ↑ ou ↓. Para usar essas teclas aqui, feche esse app ou mude os atalhos dele."</string>
     <string name="whats_new_volume_shortcuts" formatted="false">"Ctrl + Alt + ↑ e ↓ podem mudar o volume do Aurora em qualquer app, também quando o Aurora está na bandeja. Ative em Ajustes."</string>
+    <string name="whats_new_select_body_desktop" formatted="false">"Escolha Selecionar no menu de uma música e depois clique nas outras. Adicione todas à fila ou a uma playlist, baixe-as ou copie os links de uma vez."</string>
+    <string name="whats_new_folder_refresh" formatted="false">"As músicas que você copia para uma pasta de música aparecem quando você volta à janela."</string>
+    <string name="whats_new_drive_freeze" formatted="false">"A janela não trava mais quando a unidade de uma pasta de música não responde."</string>
 </resources>

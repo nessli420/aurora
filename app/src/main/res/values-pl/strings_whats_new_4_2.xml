@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_explore_title">"Nowe Odkrywaj"</string>
+    <string name="whats_new_explore_body">"Odkrywaj zaczyna teraz od utworów, których słuchasz. Znajdziesz tam mapę wykonawców bliskich twoim, utwory, których jeszcze nie słuchałeś, i szlaki, które zapiszesz jako playlistę."</string>
+    <string name="whats_new_cover_title">"Odtwarzacz Okładka"</string>
+    <string name="whats_new_cover_body">"Okładka wypełnia górę odtwarzacza od krawędzi do krawędzi, pod nią jest pasek głośności, a jakość widać pod paskiem postępu. Wybierz Okładkę dla odtwarzacza w Układach."</string>
+    <string name="whats_new_best_streams_body">"Włącz to w sekcji Odtwarzanie i jakość, aby słyszeć najlepszą wersję każdego utworu: przesłaną przez wykonawcę na Audius, z SoundCloud Go+ albo z YouTube."</string>
+    <string name="whats_new_copy_body">"Skopiuj playlisty, polubienia, historię i statystyki do innej Aurory w swojej sieci albo pobierz je z niej. Znajdziesz to w Ustawieniach, w sekcji Zdalnie."</string>
+    <string name="whats_new_select_title">"Zaznacz kilka utworów"</string>
+    <string name="whats_new_select_body">"Przytrzymaj utwór na liście, aby go zaznaczyć, a potem dotknij pozostałych. Dodaj je razem do kolejki lub playlisty, pobierz albo skopiuj ich linki."</string>
+    <string name="whats_new_collection_menu">"Albumy i playlisty mają wszędzie to samo menu, teraz z opcjami Kopiuj link i Przejdź do wykonawcy."</string>
+    <string name="whats_new_suggestions">"Pod twoimi playlistami są polecane utwory, każdy z krótkim podglądem."</string>
+    <string name="whats_new_automix_beats">"Automatyczny miks utrzymuje rytmy razem przez całe przejście."</string>
+    <string name="whats_new_cast_streams">"Utwory z YouTube i SoundCloud można odtwarzać na Chromecaście lub głośniku."</string>
+    <string name="whats_new_connection">"Po zerwaniu połączenia utwory grają dalej od tego samego miejsca."</string>
+    <string name="whats_new_right_version">"Remastery i utwory z gośćmi częściej trafiają na właściwy film w YouTube."</string>
+    <string name="whats_new_alarm_heard">"Budzik słychać nawet wtedy, gdy muzyki nie da się odtworzyć, a potem wraca twoja kolejka."</string>
+    <string name="whats_new_widget_closed">"Przyciski widżetu i kafelka Szybkich ustawień działają przy zamkniętej Aurorze."</string>
+    <string name="whats_new_sd_rescan">"Foldery na karcie SD są zapamiętywane, a ponowne skanowanie znajduje nowe utwory."</string>
+    <string name="whats_new_offline_plays">"Utwory słuchane offline trafiają do Last.fm i ListenBrainz, gdy wrócisz do sieci."</string>
+    <string name="whats_new_diagnostics">"Gdy coś pójdzie nie tak, nagraj to w sekcji Diagnostyka w Ustawieniach i zapisz dziennik."</string>
+</resources>

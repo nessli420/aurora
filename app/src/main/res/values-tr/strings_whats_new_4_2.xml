@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_explore_title">"Yenilenen Keşfet"</string>
+    <string name="whats_new_explore_body">"Keşfet artık dinlediğin şarkılardan yola çıkıyor. Sanatçılarına yakın sanatçıların haritasını, henüz çalmadığın şarkıları ve çalma listesi olarak kaydedebileceğin patikaları gösteriyor."</string>
+    <string name="whats_new_cover_title">"Kapak oynatıcısı"</string>
+    <string name="whats_new_cover_body">"Kapak resmi oynatıcının üst kısmını kenardan kenara doldurur; altında ses çubuğu, ilerleme çubuğunun altında da kalite bulunur. Düzenler bölümünde oynatıcı için Kapak'ı seç."</string>
+    <string name="whats_new_best_streams_body">"Her şarkının en iyi kopyasını dinlemek için Oynatma ve kalite bölümünden aç: sanatçının kendi Audius yüklemesi, SoundCloud Go+ veya YouTube."</string>
+    <string name="whats_new_copy_body">"Çalma listelerini, beğenileri, geçmişi ve istatistikleri ağındaki başka bir Aurora'ya kopyala ya da oradan al. Ayarlar'da Uzaktan bölümünde bulabilirsin."</string>
+    <string name="whats_new_select_title">"Birden çok şarkı seç"</string>
+    <string name="whats_new_select_body">"Listedeki bir şarkıyı basılı tutarak seç, sonra diğerlerine dokun. Hepsini birden kuyruğa veya bir çalma listesine ekle, indir ya da bağlantılarını kopyala."</string>
+    <string name="whats_new_collection_menu">"Albümler ve çalma listeleri artık her yerde aynı menüye sahip; Bağlantıyı kopyala ve Sanatçıya git de eklendi."</string>
+    <string name="whats_new_suggestions">"Kendi çalma listelerinin altında, her biri kısa bir önizlemeyle önerilen şarkılar var."</string>
+    <string name="whats_new_automix_beats">"Otomatik miks, geçiş boyunca ritimleri bir arada tutar."</string>
+    <string name="whats_new_cast_streams">"YouTube ve SoundCloud şarkıları bir Chromecast'te veya hoparlörde çalabilir."</string>
+    <string name="whats_new_connection">"Bağlantı kesildikten sonra şarkılar kaldığı yerden devam eder."</string>
+    <string name="whats_new_right_version">"Remaster'lar ve konuk sanatçılı şarkılar doğru YouTube videosunu daha sık bulur."</string>
+    <string name="whats_new_alarm_heard">"Uyandırma alarmı müziğin çalamasa bile duyulur, ardından kuyruğun geri gelir."</string>
+    <string name="whats_new_widget_closed">"Widget'ın ve Hızlı Ayarlar kutucuğunun düğmeleri Aurora kapalıyken de çalışır."</string>
+    <string name="whats_new_sd_rescan">"SD karttaki klasörler hatırlanır, yeniden tarama yeni şarkıları bulur."</string>
+    <string name="whats_new_offline_plays">"Çevrimdışı dinlediğin şarkılar, yeniden bağlandığında Last.fm ve ListenBrainz'e ulaşır."</string>
+    <string name="whats_new_diagnostics">"Bir şey ters giderse Ayarlar'daki Tanılama bölümünde kaydet ve günlüğü sakla."</string>
+</resources>

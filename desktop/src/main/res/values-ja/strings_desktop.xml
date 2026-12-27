@@ -119,4 +119,7 @@
     <string name="volume_shortcuts_everywhere_summary" formatted="false">"他のアプリの使用中や Aurora がトレイにあるときも、Ctrl + Alt + ↑ と ↓ で Aurora の音量を変更します"</string>
     <string name="volume_shortcuts_taken" formatted="false">"Ctrl + Alt + ↑ または ↓ は他のアプリが使用しています。ここで使うには、そのアプリを閉じるか、そのアプリのショートカットを変更してください。"</string>
     <string name="whats_new_volume_shortcuts" formatted="false">"他のアプリの使用中や Aurora がトレイにあるときも、Ctrl + Alt + ↑ と ↓ で音量を変更できます。設定でオンにしてください。"</string>
+    <string name="whats_new_select_body_desktop" formatted="false">"曲のメニューで「選択」を選び、ほかの曲をクリックします。まとめてキューやプレイリストに追加したり、ダウンロードしたり、リンクをコピーしたりできます。"</string>
+    <string name="whats_new_folder_refresh" formatted="false">"音楽フォルダにコピーした曲は、ウィンドウに戻ると表示されます。"</string>
+    <string name="whats_new_drive_freeze" formatted="false">"音楽フォルダのドライブが応答しなくても、ウィンドウが固まらなくなりました。"</string>
 </resources>
