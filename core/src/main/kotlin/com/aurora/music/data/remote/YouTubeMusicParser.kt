@@ -110,7 +110,8 @@ object YouTubeMusicParser {
                     val albumRun = runs.firstOrNull { it.obj("navigationEndpoint").obj("browseEndpoint").string("browseId").startsWith("MPRE") }
                     val subtitle = metadata.map { it.label() }.filter { it.isNotBlank() }.joinToString(" · ")
                     val artist = artistRuns.joinToString(", ") { it.string("text") }.ifBlank {
-                        item.obj("longBylineText").label().ifBlank {
+                        // one without a page of their own stands before the album and the year
+                        item.obj("longBylineText").label().substringBefore(" • ").ifBlank {
                             val labels = metadata.firstOrNull()?.label().orEmpty().split(" • ")
                             // "Song • 3:08" has no artist in it
                             if (labels.size <= 2 && duration(labels.last()) != null) "" else labels.dropWhile { it in setOf("Song", "Video", "Album", "Single", "EP") }.firstOrNull().orEmpty()
