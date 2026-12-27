@@ -13,4 +13,9 @@
     <string name="search_own_title">"検索のレイアウトを別にする"</string>
     <string name="search_own_hint">"検索はホームとライブラリに合わせず、独自のレイアウトを使います。"</string>
     <string name="player_volume">"音量"</string>
+    <string name="layout_detail_title">"アルバム、アーティスト、プレイリスト"</string>
+    <string name="layout_songs_title">"曲のリスト"</string>
+    <string name="layout_songs_hint">"アプリ内のすべての曲リスト。"</string>
+    <string name="layout_other_title">"その他のページ"</string>
+    <string name="layout_other_hint">"見つける、ラジオ、ポッドキャスト、統計、メニュー、ポップアップ。"</string>
 </resources>

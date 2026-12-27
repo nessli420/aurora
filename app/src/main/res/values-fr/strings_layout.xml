@@ -13,4 +13,9 @@
     <string name="search_own_title">"Disposition propre à la recherche"</string>
     <string name="search_own_hint">"La recherche a sa propre disposition au lieu de suivre l\'accueil et la bibliothèque."</string>
     <string name="player_volume">"Volume"</string>
+    <string name="layout_detail_title">"Albums, artistes et playlists"</string>
+    <string name="layout_songs_title">"Listes de titres"</string>
+    <string name="layout_songs_hint">"Toutes les listes de titres de l\'application."</string>
+    <string name="layout_other_title">"Autres pages"</string>
+    <string name="layout_other_hint">"Explorer, radio, podcasts, statistiques, menus et fenêtres."</string>
 </resources>

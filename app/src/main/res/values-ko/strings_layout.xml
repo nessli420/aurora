@@ -13,4 +13,9 @@
     <string name="search_own_title">"검색 레이아웃 따로 설정"</string>
     <string name="search_own_hint">"검색이 홈과 보관함을 따르지 않고 자체 레이아웃을 사용합니다."</string>
     <string name="player_volume">"볼륨"</string>
+    <string name="layout_detail_title">"앨범, 아티스트, 플레이리스트"</string>
+    <string name="layout_songs_title">"노래 목록"</string>
+    <string name="layout_songs_hint">"앱의 모든 노래 목록입니다."</string>
+    <string name="layout_other_title">"기타 페이지"</string>
+    <string name="layout_other_hint">"탐색, 라디오, 팟캐스트, 통계, 메뉴, 팝업입니다."</string>
 </resources>

@@ -97,6 +97,16 @@ class SettingsStoreFlowsTest {
         assertEquals(PageLayout.CONSOLE, store.uiPrefs.first().searchLayout)
     }
 
+    @Test fun everyPartKeepsItsOwnStyleAndFallsBackToClassic() = runBlocking {
+        store.setPageLayout(PageLayout.COVER)
+        store.setDetailStyle(PageLayout.COVER)
+        store.setSettingsStyle(PageLayout.COVER)
+        store.setOtherStyle(PageLayout.DRIFT)
+        val prefs = store.uiPrefs.first()
+        assertEquals(listOf(PageLayout.COVER, PageLayout.CLASSIC, PageLayout.COVER, PageLayout.CLASSIC),
+            listOf(prefs.detailStyle, prefs.songListStyle, prefs.settingsStyle, prefs.otherStyle))
+    }
+
     @Test fun playerStyleDefaultsToClassicAndClampsUnknownValues() = runBlocking {
         assertEquals(PlayerStyle.CLASSIC, store.uiPrefs.first().playerStyle)
         store.setPlayerStyle(PlayerStyle.CONSOLE)

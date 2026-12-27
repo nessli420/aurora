@@ -13,4 +13,9 @@
     <string name="search_own_title">"Osobny układ wyszukiwania"</string>
     <string name="search_own_hint">"Wyszukiwanie ma własny układ zamiast podążać za stroną główną i biblioteką."</string>
     <string name="player_volume">"Głośność"</string>
+    <string name="layout_detail_title">"Albumy, wykonawcy i playlisty"</string>
+    <string name="layout_songs_title">"Listy utworów"</string>
+    <string name="layout_songs_hint">"Każda lista utworów w aplikacji."</string>
+    <string name="layout_other_title">"Inne strony"</string>
+    <string name="layout_other_hint">"Odkrywanie, radio, podcasty, statystyki, menu i okienka."</string>
 </resources>

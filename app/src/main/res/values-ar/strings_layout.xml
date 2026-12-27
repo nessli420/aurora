@@ -13,4 +13,9 @@
     <string name="search_own_title">"\u2067تخطيط منفصل للبحث\u2069"</string>
     <string name="search_own_hint">"\u2067يحصل البحث على تخطيط خاص به بدلاً من اتباع الرئيسية والمكتبة.\u2069"</string>
     <string name="player_volume">"\u2067مستوى الصوت\u2069"</string>
+    <string name="layout_detail_title">"\u2067الألبومات والفنانون وقوائم التشغيل\u2069"</string>
+    <string name="layout_songs_title">"\u2067قوائم الأغاني\u2069"</string>
+    <string name="layout_songs_hint">"\u2067كل قائمة أغانٍ في التطبيق.\u2069"</string>
+    <string name="layout_other_title">"\u2067صفحات أخرى\u2069"</string>
+    <string name="layout_other_hint">"\u2067الاستكشاف والراديو والبودكاست والإحصاءات والقوائم والنوافذ المنبثقة.\u2069"</string>
 </resources>

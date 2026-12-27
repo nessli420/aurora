@@ -63,6 +63,7 @@ import com.aurora.music.data.MiniStyle
 import com.aurora.music.data.SeekStyle
 import com.aurora.music.data.ThemeMode
 import com.aurora.music.data.TabletSetting
+import com.aurora.music.data.PageLayout
 import com.aurora.music.data.ThemeStyle
 import com.aurora.music.data.UiPrefs
 import androidx.compose.material.icons.filled.Menu
@@ -218,6 +219,16 @@ fun AppearanceScreen(contentPadding: PaddingValues, onBack: () -> Unit, page: St
                                 scope.launch { store.setSearchStyle(i) }
                             }
                         }
+                    }
+                    item { PartStyleRow(appString(R.string.layout_detail_title), prefs.detailStyle) { i -> scope.launch { store.setDetailStyle(i) } } }
+                    item { PartStyleRow(appString(R.string.layout_songs_title), prefs.songListStyle) { i -> scope.launch { store.setSongListStyle(i) } } }
+                    item {
+                        Text(appString(R.string.layout_songs_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp))
+                    }
+                    item { PartStyleRow(appString(R.string.text_settings_c7f73b), prefs.settingsStyle) { i -> scope.launch { store.setSettingsStyle(i) } } }
+                    item { PartStyleRow(appString(R.string.layout_other_title), prefs.otherStyle) { i -> scope.launch { store.setOtherStyle(i) } } }
+                    item {
+                        Text(appString(R.string.layout_other_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp))
                     }
                     if (largeDisplay) {
                         item { SettingsSectionTitle(appString(R.string.tablet_layout_title)) }
@@ -546,3 +557,10 @@ private fun CustomColorPicker(initialArgb: Int, onChange: (Int) -> Unit) {
 }
 
 private fun Color.luminanceApprox(): Float = 0.299f * red + 0.587f * green + 0.114f * blue
+
+// the parts that only come in classic and cover
+@Composable
+private fun PartStyleRow(title: String, style: Int, onSelect: (Int) -> Unit) =
+    SegmentedRow(title, listOf(appString(R.string.layout_classic), appString(R.string.widget_layout_cover)), if (style == PageLayout.COVER) 1 else 0) {
+        onSelect(if (it == 1) PageLayout.COVER else PageLayout.CLASSIC)
+    }
