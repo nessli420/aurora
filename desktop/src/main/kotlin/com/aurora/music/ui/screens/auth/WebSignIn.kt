@@ -116,7 +116,11 @@ private fun BrowserWindow(
         val status = androidx.compose.ui.awt.ComposePanel()
         status.setContent(themed {
             Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { ChromiumStatus(Chromium.status.collectAsState().value) }
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    val failure by pageFailure.collectAsState()
+                    val status by Chromium.status.collectAsState()
+                    ChromiumStatus(failure?.let { Chromium.Status.Failed(it) } ?: status)
+                }
             }
         })
         center.add(status, java.awt.BorderLayout.CENTER)
@@ -172,7 +176,8 @@ private class BrowserChrome(
         header()
         // the bar keeps its slot so the browser below never resizes
         Box(Modifier.fillMaxWidth().padding(top = 6.dp).height(4.dp)) {
-            androidx.compose.animation.AnimatedVisibility(loading || page == null, enter = fadeIn(Motion.enter()), exit = fadeOut(Motion.exit())) {
+            val failure by pageFailure.collectAsState()
+            androidx.compose.animation.AnimatedVisibility(if (page == null) failure == null else loading, enter = fadeIn(Motion.enter()), exit = fadeOut(Motion.exit())) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
             }
         }
@@ -201,6 +206,9 @@ private fun ChromiumStatus(status: Chromium.Status) {
     }
 }
 
+// why the window opened last has no page to show
+private val pageFailure = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+
 // opens a page once chromium is ready and closes it with the window; a shown browser only exists natively
 // once its window does, so it starts on its first address instead of being sent there before it's shown.
 // signIn: the sites whose old login has to go first, or the window would take that one again; null when nobody signs in
@@ -208,11 +216,18 @@ private fun ChromiumStatus(status: Chromium.Status) {
 private fun rememberPage(origins: Set<String>, signIn: List<String>?, start: String, onOpened: (WebPage) -> Unit = {}): WebPage? {
     var page by remember { mutableStateOf<WebPage?>(null) }
     LaunchedEffect(Unit) {
-        val opened = runCatching {
+        pageFailure.value = null
+        val opened = try {
             Chromium.client()
             if (signIn != null) Chromium.clearCookies(signIn + FINISHED_LOGINS, keep = setOf(BOT_CHECK_COOKIE))
             Chromium.open(start, hidden = false, origins = origins)
-        }.onFailure { com.aurora.music.util.AppLog.w("WebSignIn", "sign-in page could not open", it) }.getOrNull() ?: return@LaunchedEffect
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            com.aurora.music.util.AppLog.w("WebSignIn", "sign-in page could not open", e)
+            pageFailure.value = e.message ?: e.javaClass.simpleName
+            return@LaunchedEffect
+        }
         onOpened(opened)
         page = opened
     }
