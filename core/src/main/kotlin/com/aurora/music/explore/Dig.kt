@@ -342,9 +342,10 @@ class Dig(
         save()
     }
 
-    override fun choose(places: List<DigPlace>) {
+    // never while [settle] is at it, which would put its own guess over the choice
+    @Synchronized override fun choose(places: List<DigPlace>) {
         placesPicked = true
-        if (_state.value.list == null) usualPlaces = places
+        if (_state.value.list == null) { usualPlaces = places; placesLookedAt = true }
         _state.update { it.copy(chosen = places) }
         places.forEach(::read)
         save()
