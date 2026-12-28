@@ -1,5 +1,8 @@
 package com.aurora.music.ui.screens.profile
 
+import com.aurora.music.ui.theme.pageSide
+import com.aurora.music.ui.components.melt
+import com.aurora.music.ui.theme.isCoverLook
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.R
@@ -63,6 +66,7 @@ fun ProfileScreen(
 ) {
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val initials = username.take(2).uppercase().ifBlank { appString(R.string.text_me_b4d362) }
+    val cover = isCoverLook()
     LazyColumn(
         Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 24.dp),
@@ -71,12 +75,12 @@ fun ProfileScreen(
         item {
             Box(Modifier.fillMaxWidth().height(280.dp)) {
                 Box(
-                    Modifier.fillMaxWidth().height(220.dp)
+                    if (cover) Modifier else Modifier.fillMaxWidth().height(220.dp)
                         .background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.secondary, MaterialTheme.colorScheme.background))),
                 )
                 if (bannerUrl.isNotBlank()) {
-                    Artwork(bannerUrl, MaterialTheme.colorScheme.secondary, Modifier.fillMaxWidth().height(220.dp), corner = 0.dp)
-                    Box(Modifier.fillMaxWidth().height(220.dp).background(Brush.verticalGradient(listOf(
+                    Artwork(bannerUrl, MaterialTheme.colorScheme.secondary, Modifier.fillMaxWidth().height(220.dp).then(if (cover) Modifier.melt() else Modifier), corner = 0.dp)
+                    if (!cover) Box(Modifier.fillMaxWidth().height(220.dp).background(Brush.verticalGradient(listOf(
                         androidx.compose.ui.graphics.Color.Black.copy(alpha = .3f),
                         MaterialTheme.colorScheme.background.copy(alpha = .15f), MaterialTheme.colorScheme.background))))
                 }
@@ -105,16 +109,16 @@ fun ProfileScreen(
                     }
                     Spacer(Modifier.height(10.dp))
                     Text(username.ifBlank { appString(R.string.text_listener_37ea46) }, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black,
-                        maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 16.dp))
+                        maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = pageSide(16.dp)))
                     Text(serverLabel.ifBlank { server.removePrefix("http://").removePrefix("https://") }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 16.dp))
+                        maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = pageSide(16.dp)))
                 }
             }
         }
 
         item {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                Modifier.fillMaxWidth().padding(horizontal = pageSide(24.dp)),
                 horizontalArrangement = Arrangement.SpaceEvenly,
             ) {
                 Stat("${playlists.size}", appString(R.string.text_playlists_77b69f), Modifier.weight(1f))
@@ -124,7 +128,7 @@ fun ProfileScreen(
         }
 
         item {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = pageSide(24.dp))) {
                 Box(
                     Modifier.fillMaxWidth().paperClip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.primary).pressClickable(onClick = onEditProfile ?: onOpenSettings).padding(vertical = 12.dp),
                     contentAlignment = Alignment.Center,
@@ -140,9 +144,9 @@ fun ProfileScreen(
 
         if (artists.isNotEmpty()) {
             item {
-                SectionHeader(appString(R.string.text_top_artists_4920f8), Modifier.padding(horizontal = 16.dp))
+                SectionHeader(appString(R.string.text_top_artists_4920f8), Modifier.padding(horizontal = pageSide(16.dp)))
                 Spacer(Modifier.height(10.dp))
-                LazyRow(contentPadding = PaddingValues(horizontal = 8.dp)) {
+                LazyRow(contentPadding = PaddingValues(horizontal = pageSide(16.dp) - 8.dp)) {
                     items(artists.size) { i -> ArtistCircle(artists[i], onClick = { onOpenDetail("artist", artists[i].id) }) }
                 }
             }
@@ -150,9 +154,9 @@ fun ProfileScreen(
 
         if (playlists.isNotEmpty()) {
             item {
-                SectionHeader(appString(R.string.text_your_playlists_df03eb), Modifier.padding(horizontal = 16.dp))
+                SectionHeader(appString(R.string.text_your_playlists_df03eb), Modifier.padding(horizontal = pageSide(16.dp)))
                 Spacer(Modifier.height(10.dp))
-                LazyRow(contentPadding = PaddingValues(horizontal = 8.dp)) {
+                LazyRow(contentPadding = PaddingValues(horizontal = pageSide(16.dp) - 8.dp)) {
                     items(playlists.size) { i -> PlaylistCard(playlists[i], onClick = { onOpenDetail("playlist", playlists[i].id) }) }
                 }
             }

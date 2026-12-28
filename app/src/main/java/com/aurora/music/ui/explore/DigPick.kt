@@ -55,7 +55,8 @@ import com.aurora.music.model.accent
 import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.components.EmptyState
 import com.aurora.music.ui.theme.Button
-import com.aurora.music.ui.theme.auroraPanel
+import com.aurora.music.ui.theme.isCoverLook
+import com.aurora.music.ui.theme.panel
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.ui.theme.paperSquare
 import kotlinx.coroutines.delay
@@ -129,7 +130,7 @@ internal fun DigEntry(model: DigModel, onOpen: () -> Unit, wide: Boolean, modifi
     val under = state.stage != DigStage.PICK
     val colors = MaterialTheme.colorScheme
     val go: @Composable (Modifier) -> Unit = { each -> Button(onClick = onOpen, modifier = each) { Text(appString(if (under) R.string.dig_carry_on else R.string.dig_pick_song)) } }
-    Column(modifier.fillMaxWidth().auroraPanel(paperSquare(RoundedCornerShape(20.dp))).padding(16.dp)) {
+    Column(modifier.fillMaxWidth().panel(paperSquare(RoundedCornerShape(20.dp))).padding(horizontal = if (isCoverLook()) 0.dp else 16.dp, vertical = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (under) DigArt(state, Modifier.size(56.dp), 10.dp)
             else Icon(Icons.Filled.Explore, null, tint = colors.primary, modifier = Modifier.size(32.dp))

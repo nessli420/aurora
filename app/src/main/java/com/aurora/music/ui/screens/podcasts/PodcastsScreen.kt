@@ -1,5 +1,9 @@
 package com.aurora.music.ui.screens.podcasts
 
+import com.aurora.music.ui.components.CoverIcon
+import com.aurora.music.ui.components.CoverTopBar
+import com.aurora.music.ui.theme.isCoverLook
+import com.aurora.music.ui.theme.pageSide
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.R
@@ -34,7 +38,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
+import com.aurora.music.ui.theme.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -80,8 +84,15 @@ fun PodcastsScreen(
     var searchOpen by remember { mutableStateOf(state.query.isNotBlank()) }
     var query by remember { mutableStateOf(state.query) }
 
-    Column(Modifier.fillMaxSize().padding(top = topInset)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.fillMaxSize().padding(top = if (isCoverLook()) 0.dp else topInset)) {
+        if (isCoverLook()) CoverTopBar(appString(R.string.text_podcasts_fd52b4), onBack) {
+            CoverIcon(if (searchOpen) Icons.Filled.Close else Icons.Filled.Search,
+                if (searchOpen) appString(R.string.text_close_search_0906f9) else appString(R.string.text_search_podcasts_758c3a)) {
+                searchOpen = !searchOpen
+                if (!searchOpen) { query = ""; vm.clearSearch() }
+            }
+        }
+        else Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 Icons.AutoMirrored.Filled.ArrowBack, appString(R.string.text_back_b52b36),
                 modifier = Modifier.size(40.dp).paperClip(CircleShape).clickable(onClick = onBack).padding(8.dp),
@@ -103,7 +114,7 @@ fun PodcastsScreen(
             TextField(
                 value = query,
                 onValueChange = { query = it; vm.search(it) },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = pageSide(12.dp), vertical = 4.dp),
                 placeholder = { Text(appString(R.string.text_search_shows_topics_da6b61)) },
                 leadingIcon = { Icon(Icons.Filled.Search, null, tint = MaterialTheme.colorScheme.primary) },
                 singleLine = true,
@@ -121,7 +132,7 @@ fun PodcastsScreen(
         LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = bottom)) {
             item {
                 LazyRow(
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    contentPadding = PaddingValues(horizontal = pageSide(12.dp), vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     items(SEED_TERMS.size) { i ->
@@ -200,7 +211,7 @@ internal fun com.aurora.music.model.Album.asPodcast() = Podcast(feedUrl = id, ti
 internal fun PodcastRow(podcast: Podcast, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)
-            .paperClip(RoundedCornerShape(16.dp)).clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 8.dp),
+            .paperClip(RoundedCornerShape(16.dp)).clickable(onClick = onClick).padding(horizontal = pageSide(16.dp) - 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {

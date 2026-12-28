@@ -16,7 +16,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import com.aurora.music.ui.theme.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import com.aurora.music.ui.theme.OutlinedTextField
 import androidx.compose.material3.Text
 import com.aurora.music.ui.theme.TextButton
 import androidx.compose.runtime.Composable

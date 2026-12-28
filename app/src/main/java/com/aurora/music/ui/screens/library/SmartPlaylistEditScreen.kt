@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.library
 
+import com.aurora.music.ui.theme.block
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.R
@@ -33,7 +34,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import com.aurora.music.ui.theme.OutlinedTextField
 import androidx.compose.material3.Text
 import com.aurora.music.ui.theme.TextButton
 import androidx.compose.runtime.Composable
@@ -189,9 +190,7 @@ private fun RuleRow(rule: SmartRule, onChange: (SmartRule) -> Unit, onRemove: ()
     val ops = opsFor(spec.type)
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
-            .paperClip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.45f))
-            .padding(horizontal = 12.dp, vertical = 7.dp),
+            .block(RoundedCornerShape(16.dp), MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.45f), edge = 8.dp, horizontal = 12.dp, vertical = 7.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Dropdown(

@@ -1,5 +1,7 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.theme.isCoverLook
+import com.aurora.music.ui.theme.panel
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -165,9 +167,9 @@ private fun TabBarPreview(layout: NavLayout) {
 private fun EditRowFrame(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable RowScope.() -> Unit) {
     Box(modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
         Row(
-            Modifier.widthIn(max = 720.dp).fillMaxWidth().auroraPanel(MaterialTheme.shapes.medium)
+            Modifier.widthIn(max = 720.dp).fillMaxWidth().panel(MaterialTheme.shapes.medium)
                 .then(if (onClick != null) Modifier.clip(MaterialTheme.shapes.medium).clickable(onClick = onClick) else Modifier)
-                .heightIn(min = 60.dp).padding(start = 16.dp, end = 4.dp),
+                .heightIn(min = 60.dp).padding(start = if (isCoverLook()) 8.dp else 16.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) { content() }
     }

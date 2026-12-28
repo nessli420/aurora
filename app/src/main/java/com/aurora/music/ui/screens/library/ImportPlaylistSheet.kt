@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.library
 
+import com.aurora.music.ui.theme.block
 import android.net.Uri
 import com.aurora.music.ui.theme.paperClip
 import android.provider.OpenableColumns
@@ -35,7 +36,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import com.aurora.music.ui.theme.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import com.aurora.music.ui.theme.OutlinedTextField
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -222,7 +223,7 @@ private fun SourceRow(icon: ImageVector, label: String, count: Int) {
 @Composable
 private fun Note(text: String) {
     Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = 14.dp).paperClip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(12.dp))
+        modifier = Modifier.padding(top = 14.dp).block(RoundedCornerShape(12.dp), MaterialTheme.colorScheme.surfaceContainerHigh, edge = 0.dp, horizontal = 12.dp, vertical = 12.dp))
 }
 
 private fun sourceIcon(source: ImportSource): ImageVector = when (source) {

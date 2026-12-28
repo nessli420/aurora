@@ -1,5 +1,9 @@
 package com.aurora.music.ui.screens.stats
 
+import com.aurora.music.ui.components.CoverTopBar
+import com.aurora.music.ui.theme.isCoverLook
+import com.aurora.music.ui.theme.blockInk
+import com.aurora.music.ui.theme.pageSide
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.R
@@ -70,7 +74,8 @@ fun ListeningHistoryScreen(contentPadding: PaddingValues, onBack: () -> Unit, on
     }
 
     Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(top = topInset + 6.dp, start = 8.dp, end = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (isCoverLook()) CoverTopBar(appString(R.string.text_listening_history_bd9991), onBack)
+        else Row(Modifier.fillMaxWidth().padding(top = topInset + 6.dp, start = 8.dp, end = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, appString(R.string.text_back_b52b36), modifier = Modifier.size(40.dp).paperClip(CircleShape).clickable(onClick = onBack).padding(8.dp))
             Spacer(Modifier.width(8.dp))
             Text(appString(R.string.text_listening_history_bd9991), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -87,12 +92,12 @@ fun ListeningHistoryScreen(contentPadding: PaddingValues, onBack: () -> Unit, on
             days.orEmpty().forEach { day ->
                 val events = day.plays
                 item {
-                    Text(dayLabel(day.date, today), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 6.dp))
+                    Text(dayLabel(day.date, today), style = if (isCoverLook()) MaterialTheme.typography.titleLarge else MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Black, color = blockInk(MaterialTheme.colorScheme.primary), modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 6.dp))
                 }
                 items(events.size) { i ->
                     val e = events[i]
                     Row(
-                        Modifier.fillMaxWidth().paperClip(RoundedCornerShape(12.dp)).clickable(enabled = !com.aurora.music.data.isImportedSongId(e.songId)) { onPlay(e.songId) }.padding(horizontal = 16.dp, vertical = 8.dp),
+                        Modifier.fillMaxWidth().paperClip(RoundedCornerShape(12.dp)).clickable(enabled = !com.aurora.music.data.isImportedSongId(e.songId)) { onPlay(e.songId) }.padding(horizontal = pageSide(16.dp), vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Artwork(e.artworkUrl, accentFor(e.songId), Modifier.size(48.dp), corner = 10.dp)

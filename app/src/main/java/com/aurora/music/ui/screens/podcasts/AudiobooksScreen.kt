@@ -1,5 +1,7 @@
 package com.aurora.music.ui.screens.podcasts
 
+import com.aurora.music.ui.components.CoverTopBar
+import com.aurora.music.ui.theme.isCoverLook
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -45,8 +47,9 @@ fun AudiobooksScreen(
     onOpenBook: (Album) -> Unit,
 ) {
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    Column(Modifier.fillMaxSize().padding(top = topInset)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.fillMaxSize().padding(top = if (isCoverLook()) 0.dp else topInset)) {
+        if (isCoverLook()) CoverTopBar(appString(R.string.spoken_audiobooks), onBack)
+        else Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 Icons.AutoMirrored.Filled.ArrowBack, appString(R.string.text_back_b52b36),
                 modifier = Modifier.size(40.dp).paperClip(CircleShape).clickable(onClick = onBack).padding(8.dp),

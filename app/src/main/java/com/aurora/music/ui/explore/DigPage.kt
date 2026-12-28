@@ -68,7 +68,8 @@ import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.components.PlaylistPickerFrame
 import com.aurora.music.ui.theme.FilledTonalButton
 import com.aurora.music.ui.theme.TextButton
-import com.aurora.music.ui.theme.auroraPanel
+import com.aurora.music.ui.theme.isCoverLook
+import com.aurora.music.ui.theme.panel
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.ui.theme.paperSquare
 
@@ -108,9 +109,9 @@ fun DigPage(model: DigModel, host: ExploreHost, margin: Dp, contentPadding: Padd
                     DigDeck(state, model, host, Modifier.weight(1f).fillMaxWidth())
                 }
                 if (wide) Column(Modifier.width(SideWidth).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Column(Modifier.fillMaxWidth().auroraPanel(paperSquare(RoundedCornerShape(20.dp))).padding(16.dp)) { Dials(state, model) }
+                    Column(Modifier.fillMaxWidth().panel(paperSquare(RoundedCornerShape(20.dp))).padding(horizontal = if (isCoverLook()) 0.dp else 16.dp, vertical = 16.dp)) { Dials(state, model) }
                     PlacesRow(state, { open = Open.PLACES })
-                    Column(Modifier.fillMaxWidth().auroraPanel(paperSquare(RoundedCornerShape(20.dp))).padding(16.dp)) { Kept(state, host) }
+                    Column(Modifier.fillMaxWidth().panel(paperSquare(RoundedCornerShape(20.dp))).padding(horizontal = if (isCoverLook()) 0.dp else 16.dp, vertical = 16.dp)) { Kept(state, host) }
                 }
             }
         }

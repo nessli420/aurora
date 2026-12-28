@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.detail
 
+import com.aurora.music.ui.theme.block
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.R
@@ -35,7 +36,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import com.aurora.music.ui.theme.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import com.aurora.music.ui.theme.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -205,10 +206,7 @@ private fun TagField(label: String, value: String, onChange: (String) -> Unit) {
 private fun MatchRow(m: MetadataMatch, onApply: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(vertical = 4.dp)
-            .paperClip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.5f))
-            .pressClickable(onClick = onApply)
-            .padding(10.dp),
+            .block(RoundedCornerShape(12.dp), MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.5f), edge = 0.dp, horizontal = 10.dp, vertical = 10.dp, press = Modifier.pressClickable(onClick = onApply)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (m.coverUrl.isNotBlank()) {

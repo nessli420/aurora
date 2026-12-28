@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.library
 
+import com.aurora.music.ui.theme.block
 import com.aurora.music.localization.appPlural
 import com.aurora.music.ui.theme.paperClip
 
@@ -93,9 +94,7 @@ private fun GroupCard(group: DuplicateGroup, currentSongId: String, onPlay: (Son
         Modifier
             .fillMaxWidth()
             .padding(vertical = 5.dp)
-            .paperClip(RoundedCornerShape(18.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.45f))
-            .padding(12.dp),
+            .block(RoundedCornerShape(18.dp), MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.45f), edge = 8.dp, horizontal = 12.dp, vertical = 12.dp),
     ) {
         Text(group.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(
@@ -108,7 +107,7 @@ private fun GroupCard(group: DuplicateGroup, currentSongId: String, onPlay: (Son
         Spacer(Modifier.height(8.dp))
         group.songs.forEach { s ->
             Row(
-                Modifier.fillMaxWidth().paperClip(RoundedCornerShape(12.dp)).clickable { onPlay(s) }.padding(6.dp),
+                Modifier.fillMaxWidth().paperClip(RoundedCornerShape(12.dp)).clickable { onPlay(s) }.padding(horizontal = if (com.aurora.music.ui.theme.isCoverLook()) 0.dp else 6.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Artwork(s.artworkUrl, s.accent, Modifier.size(40.dp), corner = 10.dp)

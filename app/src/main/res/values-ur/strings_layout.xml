@@ -13,4 +13,9 @@
     <string name="search_own_title">"\u2067تلاش کے لیے الگ لے آؤٹ\u2069"</string>
     <string name="search_own_hint">"\u2067تلاش ہوم اور لائبریری کی پیروی کے بجائے اپنا لے آؤٹ استعمال کرتی ہے۔\u2069"</string>
     <string name="player_volume">"\u2067والیوم\u2069"</string>
+    <string name="layout_detail_title">"\u2067البمز، فنکار اور پلے لسٹس\u2069"</string>
+    <string name="layout_songs_title">"\u2067گانوں کی فہرستیں\u2069"</string>
+    <string name="layout_songs_hint">"\u2067ایپ میں گانوں کی ہر فہرست۔\u2069"</string>
+    <string name="layout_other_title">"\u2067دیگر صفحات\u2069"</string>
+    <string name="layout_other_hint">"\u2067دریافت، ریڈیو، پوڈکاسٹس، اعداد و شمار، مینو اور پاپ اپ۔\u2069"</string>
 </resources>

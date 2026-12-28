@@ -1,5 +1,10 @@
 package com.aurora.music.ui.screens.stats
 
+import com.aurora.music.ui.theme.pageSide
+import com.aurora.music.ui.components.CoverTopBar
+import com.aurora.music.ui.theme.isCoverLook
+import com.aurora.music.ui.theme.blockInk
+import com.aurora.music.ui.theme.block
 import androidx.compose.foundation.Canvas
 import com.aurora.music.ui.theme.paperClip
 import androidx.compose.foundation.background
@@ -33,7 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.aurora.music.ui.components.EmptyState
 import com.aurora.music.ui.components.LoadingState
 import com.aurora.music.ui.theme.Motion
-import androidx.compose.material3.FilterChip
+import com.aurora.music.ui.theme.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -107,7 +112,8 @@ fun InsightsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onSetup: (
     }
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(top = topInset + 6.dp, start = 8.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (isCoverLook()) CoverTopBar(appString(R.string.insights_screen_title), onBack)
+        else Row(Modifier.fillMaxWidth().padding(top = topInset + 6.dp, start = 8.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, appString(R.string.text_back_b52b36),
                 modifier = Modifier.size(40.dp).paperClip(CircleShape).clickable(onClick = onBack).padding(8.dp))
             Text(appString(R.string.insights_screen_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
@@ -198,7 +204,7 @@ fun InsightsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onSetup: (
 
 @Composable
 internal fun PeriodPicker(window: RecapWindow, onChange: (RecapWindow) -> Unit) {
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = pageSide(12.dp), vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         RecapPeriod.entries.forEach { period ->
             StatChip(window.period == period, period.label) { onChange(RecapWindow.containing(period, if (window.period == RecapPeriod.ALL) LocalDate.now() else window.start)) }
         }
@@ -245,9 +251,9 @@ private fun Badges(badges: List<Badge>) {
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         badges.forEach { badge ->
             val (title, fact) = badgeText(badge)
-            Column(Modifier.width(200.dp).paperClip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.primaryContainer).padding(14.dp)) {
-                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                Text(fact, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            Column(Modifier.width(200.dp).block(RoundedCornerShape(18.dp), MaterialTheme.colorScheme.primaryContainer, edge = 0.dp, horizontal = 14.dp, vertical = 14.dp)) {
+                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = blockInk(MaterialTheme.colorScheme.onPrimaryContainer))
+                Text(fact, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodySmall, color = blockInk(MaterialTheme.colorScheme.onPrimaryContainer))
             }
         }
     }
@@ -295,8 +301,7 @@ private fun Heatmap(heat: List<List<Long>>, selection: HeatSelection?, onSelect:
 
 @Composable
 private fun Section(title: String, content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).paperClip(RoundedCornerShape(18.dp))
-        .background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(16.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).block(RoundedCornerShape(18.dp), MaterialTheme.colorScheme.surfaceContainerHigh, edge = 4.dp, horizontal = 16.dp, vertical = 16.dp)) {
         Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
         content()
@@ -305,7 +310,7 @@ private fun Section(title: String, content: @Composable () -> Unit) {
 
 @Composable
 private fun Stat(value: String, label: String, modifier: Modifier) {
-    Column(modifier.paperClip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(14.dp)) {
+    Column(modifier.block(RoundedCornerShape(18.dp), MaterialTheme.colorScheme.surfaceContainerHigh, edge = 4.dp, horizontal = 14.dp, vertical = 14.dp)) {
         Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }

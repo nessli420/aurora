@@ -44,6 +44,7 @@ import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.components.EmptyState
 import com.aurora.music.ui.components.PlaylistPickerFrame
 import com.aurora.music.ui.theme.FilledTonalButton
+import com.aurora.music.ui.theme.isCoverLook
 import com.aurora.music.ui.theme.TextButton
 
 // shows what goes with a song; null where no source can tell
@@ -83,7 +84,7 @@ fun RelatedPane(model: RelatedModel, host: ExploreHost, song: Song, modifier: Mo
 
 private fun LazyListScope.songs(model: RelatedModel, host: ExploreHost, all: List<Song>, from: Int, until: Int, gutter: Dp) =
     itemsIndexed(all.subList(from.coerceAtMost(all.size), until.coerceAtMost(all.size)), key = { _, song -> "song:" + song.id }) { i, song ->
-        DiscoveryRow(host, song, listOf(song.artist, model.sourceOf(song)).filter { it.isNotBlank() }.joinToString(" · "), onPlay = { host.previews.stop(); host.play(all, from + i) }, modifier = Modifier.padding(horizontal = gutter))
+        DiscoveryRow(host, song, listOf(song.artist, model.sourceOf(song)).filter { it.isNotBlank() }.joinToString(" · "), onPlay = { host.previews.stop(); host.play(all, from + i) }, modifier = Modifier.padding(start = if (isCoverLook()) gutter + 8.dp else gutter, end = gutter))
     }
 
 @Composable

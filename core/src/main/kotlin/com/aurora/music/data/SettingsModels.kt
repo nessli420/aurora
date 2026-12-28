@@ -309,6 +309,11 @@ data class UiPrefs(
     val barsMatchLayout: Boolean = false,
     val searchOwnLayout: Boolean = false,
     val searchStyle: Int = PageLayout.CLASSIC,
+    // these parts come in classic and cover only
+    val detailStyle: Int = PageLayout.CLASSIC,
+    val songListStyle: Int = PageLayout.CLASSIC,
+    val settingsStyle: Int = PageLayout.CLASSIC,
+    val otherStyle: Int = PageLayout.CLASSIC,
     val playerStyle: Int = PlayerStyle.CLASSIC,
     val accentMode: Int = AccentMode.PRESET,
     val accentPreset: Int = 0,

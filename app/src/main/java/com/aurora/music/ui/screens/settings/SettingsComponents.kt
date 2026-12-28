@@ -1,5 +1,14 @@
 package com.aurora.music.ui.screens.settings
 
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.foundation.layout.heightIn
+import com.aurora.music.ui.components.CoverTopBar
+import com.aurora.music.ui.theme.Switch
+import com.aurora.music.ui.theme.Slider
+import com.aurora.music.ui.theme.isCoverLook
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.R
@@ -36,9 +45,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -90,6 +97,7 @@ fun SettingsTopBar(title: String, onBack: () -> Unit) {
 
 @Composable
 fun SettingsTopBar(title: String, onBack: () -> Unit, showBack: Boolean) {
+    if (isCoverLook()) return CoverTopBar(title, onBack.takeIf { showBack })
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     if (isGlassTheme()) {
         Row(
@@ -123,6 +131,7 @@ fun SettingsTopBar(title: String, onBack: () -> Unit, showBack: Boolean) {
 
 @Composable
 fun SettingsSectionTitle(title: String) {
+    if (isCoverLook()) return Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 28.dp, bottom = 4.dp).semantics { heading() })
     Text(
         title,
         style = MaterialTheme.typography.labelMedium,
@@ -134,6 +143,7 @@ fun SettingsSectionTitle(title: String) {
 
 @Composable
 fun SettingsGroup(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    if (isCoverLook()) return Column(Modifier.fillMaxWidth(), content = content)
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 12.dp)
             .then(
@@ -148,6 +158,7 @@ fun SettingsGroup(content: @Composable androidx.compose.foundation.layout.Column
 
 @Composable
 fun SettingsRowDivider() {
+    if (isCoverLook()) return Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp).height(1.dp).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)))
     Box(
         Modifier.fillMaxWidth().padding(start = 72.dp).height(0.7.dp)
             .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
@@ -163,6 +174,7 @@ internal fun RowScaffold(
     selected: Boolean = false,
     trailing: @Composable () -> Unit,
 ) {
+    if (isCoverLook()) return CoverSettingRow(icon, title, subtitle, onClick, selected, trailing)
     Row(
         Modifier
             .fillMaxWidth()
@@ -199,6 +211,28 @@ internal fun RowScaffold(
 }
 
 @Composable
+private fun CoverSettingRow(icon: ImageVector?, title: String, subtitle: String?, onClick: (() -> Unit)?, selected: Boolean, trailing: @Composable () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp).paperClip(MaterialTheme.shapes.small)
+            .background(if (selected) colors.onSurface.copy(alpha = 0.1f) else Color.Transparent)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .heightIn(min = 56.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) {
+            Icon(icon, null, tint = colors.onSurface, modifier = Modifier.size(24.dp))
+            Spacer(Modifier.width(16.dp))
+        }
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        }
+        trailing()
+    }
+}
+
+@Composable
 fun SettingsNavRow(icon: ImageVector, title: String, subtitle: String? = null, value: String? = null, selected: Boolean = false, onClick: () -> Unit) {
     RowScaffold(icon, title, subtitle, onClick, selected) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -218,6 +252,7 @@ fun SettingsSwitchRow(icon: ImageVector? = null, title: String, subtitle: String
         else Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
+            modifier = if (isCoverLook()) Modifier.padding(start = 12.dp) else Modifier,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
                 checkedTrackColor = MaterialTheme.colorScheme.primary,
@@ -294,7 +329,7 @@ internal fun DirectSliderRow(title: String, valueLabel: String, value: Float, ra
     onValueChangeFinished: () -> Unit = {}, onValueChange: (Float) -> Unit) {
     Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+            Text(title, style = if (isCoverLook()) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleSmall, fontWeight = if (isCoverLook()) null else FontWeight.Medium, modifier = Modifier.weight(1f))
             Text(valueLabel, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Slider(
@@ -307,9 +342,26 @@ internal fun DirectSliderRow(title: String, valueLabel: String, value: Float, ra
 @Composable
 fun SegmentedRow(title: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     Column(Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) {
-        Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
+        Text(title, style = if (isCoverLook()) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleSmall, fontWeight = if (isCoverLook()) null else FontWeight.Medium)
         Spacer(Modifier.size(10.dp))
         SegmentedChoice(options, selected, onSelect = onSelect)
+    }
+}
+
+// a soft track with the choice raised on it
+@Composable
+private fun CoverSegments(options: List<String>, selected: Int, modifier: Modifier, onSelect: (Int) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val raised = if (colors.surface.luminance() > 0.5f) Color.White else lerp(colors.surface, colors.onSurface, 0.26f)
+    Row(modifier.fillMaxWidth().paperClip(MaterialTheme.shapes.small).background(colors.onSurface.copy(alpha = 0.08f)).padding(3.dp)) {
+        options.forEachIndexed { i, opt ->
+            val active = i == selected
+            val fill by animateColorAsState(if (active) raised else raised.copy(alpha = 0f), Motion.state(), label = "coverSegment")
+            Box(Modifier.weight(1f).paperClip(RoundedCornerShape(9.dp)).background(fill).selectable(active, role = Role.Tab) { onSelect(i) }.heightIn(min = 42.dp).padding(horizontal = 4.dp),
+                contentAlignment = Alignment.Center) {
+                Text(opt, style = MaterialTheme.typography.labelLarge, color = if (active) colors.onSurface else colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
     }
 }
 
@@ -319,6 +371,7 @@ fun SegmentedChoice(options: List<String>, selected: Int, modifier: Modifier = M
         Box(modifier) { GlassSegmented(options, selected, onSelect) }
         return
     }
+    if (isCoverLook()) return CoverSegments(options, selected, modifier, onSelect)
     val shape = if (LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA) RoundedCornerShape(50) else MaterialTheme.shapes.small
     Row(
         modifier.fillMaxWidth().then(

@@ -1,5 +1,6 @@
 package com.aurora.music.ui.explore
 
+import com.aurora.music.ui.theme.isCoverLook
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -171,7 +172,7 @@ internal fun DiscoveryRow(host: ExploreHost, song: Song, second: String, onPlay:
     val mine = preview.takeIf { it.song?.id == song.id }
     val colors = MaterialTheme.colorScheme
     Row(modifier.fillMaxWidth().paperClip(RoundedCornerShape(12.dp)).clickable(onClickLabel = appString(R.string.text_play_5d12bd), role = Role.Button, onClick = onPlay)
-        .pointerHoverIcon(PointerIcon.Hand).heightIn(min = 64.dp).padding(start = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        .pointerHoverIcon(PointerIcon.Hand).heightIn(min = 64.dp).padding(start = if (isCoverLook()) 0.dp else 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Artwork(song.artworkUrl, song.accent, Modifier.size(ArtSize), corner = 8.dp)
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(song.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = if (bigText()) 2 else 1, overflow = TextOverflow.Ellipsis,

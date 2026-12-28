@@ -1,5 +1,6 @@
 package com.aurora.music.ui.explore
 
+import com.aurora.music.ui.theme.isCoverLook
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -90,7 +91,7 @@ import com.aurora.music.ui.components.EmptyState
 import com.aurora.music.ui.components.LocalStartRadio
 import com.aurora.music.ui.theme.FilledTonalButton
 import com.aurora.music.ui.theme.TextButton
-import com.aurora.music.ui.theme.auroraPanel
+import com.aurora.music.ui.theme.panel
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.ui.theme.paperSquare
 import com.aurora.music.ui.theme.pressClickable
@@ -255,7 +256,7 @@ private fun Sources(sources: List<ExploreSource>, model: ExploreModel, margin: D
 @Composable
 private fun Waiting(wide: Boolean, modifier: Modifier) = Row(modifier, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
     MapPlaceholder(Modifier.weight(1f).height(mapHeight(wide)))
-    if (wide) Column(Modifier.width(PanelWidth).auroraPanel(paperSquare(RoundedCornerShape(20.dp))).padding(horizontal = 8.dp, vertical = 16.dp)) { repeat(4) { PlaceholderRow() } }
+    if (wide) Column(Modifier.width(PanelWidth).panel(paperSquare(RoundedCornerShape(20.dp))).padding(horizontal = 8.dp, vertical = 16.dp)) { repeat(4) { PlaceholderRow() } }
 }
 
 /** The map with who is picked on it: beside it on a wide page, under it on a narrow one. [under] of the page is behind the app's own bars. */
@@ -298,10 +299,11 @@ private fun Around(page: ExplorePage, all: List<MapArtist>, reach: Reach, model:
 
 @Composable
 private fun ArtistPanel(artist: MapArtist?, gone: MapArtist?, page: ExplorePage, host: ExploreHost, onGone: (MapArtist) -> Unit, onBack: () -> Unit, modifier: Modifier) {
-    Column(modifier.auroraPanel(paperSquare(RoundedCornerShape(20.dp))).padding(vertical = 16.dp)) {
-        if (gone != null) GoneRow(gone.name, onBack, Modifier.padding(horizontal = 8.dp))
+    val inset = if (isCoverLook()) 0.dp else 16.dp
+    Column(modifier.panel(paperSquare(RoundedCornerShape(20.dp))).padding(vertical = 16.dp)) {
+        if (gone != null) GoneRow(gone.name, onBack, Modifier.padding(horizontal = inset / 2))
         if (artist == null) return@Column
-        Row(Modifier.padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(start = inset, end = inset / 2), verticalAlignment = Alignment.CenterVertically) {
             Portrait(artist, Modifier.size(64.dp))
             Column(Modifier.padding(start = 12.dp).weight(1f)) {
                 Text(artist.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -313,14 +315,14 @@ private fun ArtistPanel(artist: MapArtist?, gone: MapArtist?, page: ExplorePage,
         }
         if (artist.songs.isNotEmpty()) {
             Text(appString(R.string.explore_unheard), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp))
+                modifier = Modifier.padding(start = inset, end = inset, top = 16.dp, bottom = 4.dp))
             artist.songs.take(4).forEachIndexed { i, song ->
                 DiscoveryRow(host, song, listOfNotNull(page.sourceOf(song.id)?.label, song.album.takeIf { it.isNotBlank() && it != song.title }).joinToString(" · ").ifBlank { song.artist },
-                    onPlay = { host.previews.stop(); host.play(artist.songs, i) }, modifier = Modifier.padding(horizontal = 8.dp))
+                    onPlay = { host.previews.stop(); host.play(artist.songs, i) }, modifier = Modifier.padding(horizontal = inset / 2))
             }
         }
         val radio = LocalStartRadio.current
-        ChipFlow(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
+        ChipFlow(Modifier.padding(start = inset, end = inset, top = 12.dp)) {
             val seed = artist.songs.firstOrNull()
             if (radio != null && seed != null) FilledTonalButton(onClick = { host.previews.stop(); radio(seed) }) { Text(appString(R.string.discovery_start_radio)) }
             if (artist.artistId.isNotBlank()) TextButton(onClick = { host.open("artist", artist.artistId) }) { Text(appString(R.string.text_go_to_artist_d8f70c)) }
@@ -341,8 +343,9 @@ private fun TrailCard(trail: Trail, host: ExploreHost, wide: Boolean, modifier: 
     val color = MaterialTheme.colorScheme.primary
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val save: @Composable () -> Unit = { TextButton(onClick = { host.savePlaylist(name, trail.songs) }) { Text(appString(R.string.explore_trail_save)) } }
-    Column(modifier.auroraPanel(paperSquare(RoundedCornerShape(20.dp))).padding(vertical = 16.dp)) {
-        Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+    val inset = if (isCoverLook()) 0.dp else 16.dp
+    Column(modifier.panel(paperSquare(RoundedCornerShape(20.dp))).padding(vertical = 16.dp)) {
+        Row(Modifier.padding(horizontal = inset), verticalAlignment = Alignment.CenterVertically) {
             Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(end = 8.dp))
             if (wide) save()
             Spacer(Modifier.width(4.dp))
@@ -367,10 +370,10 @@ private fun TrailCard(trail: Trail, host: ExploreHost, wide: Boolean, modifier: 
                 }
             }
         }
-        if (wide) Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) { steps(Modifier.weight(1f)) }
+        if (wide) Row(Modifier.fillMaxWidth().padding(horizontal = inset / 2)) { steps(Modifier.weight(1f)) }
         else {
-            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp)) { steps(Modifier.width(104.dp)) }
-            Box(Modifier.padding(start = 4.dp, top = 8.dp)) { save() }
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = inset / 4)) { steps(Modifier.width(104.dp)) }
+            Box(Modifier.padding(start = inset / 4, top = 8.dp)) { save() }
         }
     }
 }
@@ -385,7 +388,7 @@ private fun PlayCircle(label: String, onClick: () -> Unit) = Box(Modifier.size(4
 private fun StartedRow(started: StartedAlbum, host: ExploreHost) {
     val colors = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().paperClip(RoundedCornerShape(12.dp)).pressClickable(role = Role.Button) { host.open("album", started.album.id) }.pointerHoverIcon(PointerIcon.Hand)
-        .padding(start = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        .padding(start = if (isCoverLook()) 0.dp else 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Artwork(started.album.artworkUrl, Color(accentArgbFor(started.album.id).toInt()), Modifier.size(72.dp), corner = 10.dp)
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(started.album.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)

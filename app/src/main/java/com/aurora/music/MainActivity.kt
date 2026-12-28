@@ -67,7 +67,9 @@ class AuroraActivity : AppCompatActivity() {
                         LocalWindowLayout provides WindowLayout(maxWidth.value.toInt(), maxHeight.value.toInt()),
                         com.aurora.music.ui.components.LocalPlaybackPosition provides playerViewModel.position.collectAsStateWithLifecycle(),
                     ) {
-                        com.aurora.music.ui.theme.GlassHost { AuroraApp() }
+                        com.aurora.music.ui.theme.GlassHost {
+                            com.aurora.music.ui.theme.PartLook(com.aurora.music.ui.theme.AppPart.OTHER) { AuroraApp() }
+                        }
                     }
                 }
             }

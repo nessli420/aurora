@@ -13,4 +13,9 @@
     <string name="search_own_title">"Eigen indeling voor zoeken"</string>
     <string name="search_own_hint">"Zoeken krijgt een eigen indeling in plaats van Start en Bibliotheek te volgen."</string>
     <string name="player_volume">"Volume"</string>
+    <string name="layout_detail_title">"Albums, artiesten en playlists"</string>
+    <string name="layout_songs_title">"Nummerlijsten"</string>
+    <string name="layout_songs_hint">"Elke lijst met nummers in de app."</string>
+    <string name="layout_other_title">"Andere pagina\'s"</string>
+    <string name="layout_other_hint">"Ontdekken, radio, podcasts, statistieken, menu\'s en pop-ups."</string>
 </resources>

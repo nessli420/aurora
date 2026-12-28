@@ -13,4 +13,9 @@
     <string name="search_own_title">"Separate Search Layout"</string>
     <string name="search_own_hint">"Search gets a layout of its own instead of following Home &amp; Library."</string>
     <string name="player_volume">"Volume"</string>
+    <string name="layout_detail_title">"Albums, Artists &amp; Playlists"</string>
+    <string name="layout_songs_title">"Song Lists"</string>
+    <string name="layout_songs_hint">"Every list of songs in the app."</string>
+    <string name="layout_other_title">"Other Pages"</string>
+    <string name="layout_other_hint">"Explore, radio, podcasts, stats, menus and pop-ups."</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.aurora.music.ui.components
 
+import com.aurora.music.ui.theme.isCoverLook
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,12 +42,13 @@ fun EmptyState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Box(
+        if (isCoverLook()) Icon(icon, null, tint = colors.onSurfaceVariant, modifier = Modifier.size(40.dp))
+        else Box(
             Modifier.size(64.dp).paperFrame(CircleShape, { background(colors.primary.copy(alpha = 0.12f)) }, PaperTokens.plate),
             contentAlignment = Alignment.Center,
         ) { Icon(icon, null, tint = colors.primary, modifier = Modifier.size(28.dp)) }
         Spacer(Modifier.height(Space.l))
-        Text(title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface, textAlign = TextAlign.Center)
+        Text(title, style = if (isCoverLook()) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium, color = colors.onSurface, textAlign = TextAlign.Center)
         if (subtitle != null) {
             Spacer(Modifier.height(Space.xs))
             Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, textAlign = TextAlign.Center,

@@ -1,5 +1,9 @@
 package com.aurora.music.ui.screens.radio
 
+import com.aurora.music.ui.components.CoverIcon
+import com.aurora.music.ui.components.CoverTopBar
+import com.aurora.music.ui.theme.isCoverLook
+import com.aurora.music.ui.theme.pageSide
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.R
@@ -38,10 +42,10 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import com.aurora.music.ui.theme.OutlinedTextField
 import androidx.compose.material3.Text
 import com.aurora.music.ui.theme.TextButton
-import androidx.compose.material3.TextField
+import com.aurora.music.ui.theme.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -91,8 +95,16 @@ fun RadioScreen(
     val listed = if (state.browsing) state.popular else state.results
     val matchingStations = if (state.activeTag.isBlank()) serverStations.filter { it.displayName.contains(state.query, ignoreCase = true) } else emptyList()
 
-    Column(Modifier.fillMaxSize().padding(top = topInset)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.fillMaxSize().padding(top = if (isCoverLook()) 0.dp else topInset)) {
+        if (isCoverLook()) CoverTopBar(appString(R.string.text_radio_b11bf1), onBack) {
+            CoverIcon(Icons.Filled.Add, appString(R.string.text_add_custom_stream_638147)) { showAdd = true }
+            CoverIcon(if (searchOpen) Icons.Filled.Close else Icons.Filled.Search,
+                if (searchOpen) appString(R.string.text_close_search_0906f9) else appString(R.string.text_search_stations_3b38bf)) {
+                searchOpen = !searchOpen
+                if (!searchOpen) { query = ""; vm.clearSearch() }
+            }
+        }
+        else Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 Icons.AutoMirrored.Filled.ArrowBack, appString(R.string.text_back_b52b36),
                 modifier = Modifier.size(40.dp).paperClip(CircleShape).clickable(onClick = onBack).padding(8.dp),
@@ -118,7 +130,7 @@ fun RadioScreen(
             TextField(
                 value = query,
                 onValueChange = { query = it; vm.search(it) },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = pageSide(12.dp), vertical = 4.dp),
                 placeholder = { Text(appString(R.string.text_search_radio_stations_be278b)) },
                 leadingIcon = { Icon(Icons.Filled.Search, null, tint = MaterialTheme.colorScheme.primary) },
                 singleLine = true,
@@ -136,7 +148,7 @@ fun RadioScreen(
         LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = bottom)) {
             item {
                 LazyRow(
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    contentPadding = PaddingValues(horizontal = pageSide(12.dp), vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     items(radioGenreLabels.size) { i ->
@@ -228,7 +240,7 @@ private fun StationRow(
 ) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)
-            .paperClip(RoundedCornerShape(16.dp)).clickable(onClick = onPlay).padding(horizontal = 8.dp, vertical = 8.dp),
+            .paperClip(RoundedCornerShape(16.dp)).clickable(onClick = onPlay).padding(horizontal = pageSide(16.dp) - 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {

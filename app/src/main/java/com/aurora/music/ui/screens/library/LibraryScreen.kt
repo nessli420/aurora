@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.library
 
+import com.aurora.music.ui.theme.coverSongs
 import androidx.compose.foundation.combinedClickable
 import com.aurora.music.data.playsOf
 import com.aurora.music.ui.theme.paperClip
@@ -78,7 +79,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import com.aurora.music.ui.theme.OutlinedTextField
 import androidx.compose.material3.Text
 import com.aurora.music.ui.theme.TextButton
 import androidx.compose.runtime.Composable
@@ -500,8 +501,8 @@ fun LibraryScreen(
                 val shownFolder = folder.takeIf { filter == LibraryFilter.PLAYLISTS }
                 val followedOnly = followed.takeIf { filter == LibraryFilter.ARTISTS && followingOnly }
                 if (filter == LibraryFilter.ARTISTS) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    androidx.compose.material3.FilterChip(!followingOnly, { followingOnly = false }, label = { Text(appString(R.string.text_all_6a7208)) })
-                    androidx.compose.material3.FilterChip(followingOnly, { followingOnly = true }, label = { Text(appString(R.string.followed_artists)) },
+                    com.aurora.music.ui.theme.FilterChip(!followingOnly, { followingOnly = false }, label = { Text(appString(R.string.text_all_6a7208)) })
+                    com.aurora.music.ui.theme.FilterChip(followingOnly, { followingOnly = true }, label = { Text(appString(R.string.followed_artists)) },
                         leadingIcon = { Icon(Icons.Filled.Group, null, Modifier.size(18.dp)) })
                 }
                 if (shownFolder != null) FolderHeader(shownFolder, actions) { openFolder = tree?.parentOf(shownFolder.id)?.id?.ifEmpty { null } }
@@ -977,7 +978,7 @@ private fun SongsTab(
 
     com.aurora.music.ui.playlist.SongPicking(songs, fetchAll = onAllSongs.takeIf { state.canLoadMoreSongs }) {
     Box(Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.fillMaxSize().padding(horizontal = if (cover) 12.dp else 8.dp), state = listState, contentPadding = PaddingValues(bottom = bottom)) {
+        LazyColumn(Modifier.fillMaxSize().padding(horizontal = if (cover && !coverSongs()) 12.dp else 8.dp), state = listState, contentPadding = PaddingValues(bottom = bottom)) {
             items(songs.size, contentType = { "song" }) { i ->
                 val s = songs[i]
                 SongRow(

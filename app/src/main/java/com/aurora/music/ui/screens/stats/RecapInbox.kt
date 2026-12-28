@@ -1,5 +1,9 @@
 package com.aurora.music.ui.screens.stats
 
+import com.aurora.music.ui.components.CoverTopBar
+import com.aurora.music.ui.theme.isCoverLook
+import com.aurora.music.ui.theme.blockInk
+import com.aurora.music.ui.theme.block
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.R
@@ -105,7 +109,10 @@ fun RecapInboxScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOpen: 
     fun play(window: RecapWindow): (() -> Unit)? = if (!RecapStories.isOpen(window)) null else ({ inbox.markRead(setOf(window.key)); story = window })
     story?.let { window -> RecapStoryDialog(window, { story = null }) { story = null; onOpen(window) } }
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (isCoverLook()) CoverTopBar(appString(R.string.text_notifications_753a22), onBack) {
+            if (inbox.unread > 0) TextButton(onClick = { inbox.markRead(inbox.windows.map { it.key }.toSet()) }) { Text(appString(R.string.text_mark_all_read_8958e2), maxLines = 1) }
+        }
+        else Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, appString(R.string.text_back_b52b36)) }
             Text(appString(R.string.text_notifications_753a22), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
             AnimatedVisibility(inbox.unread > 0, enter = fadeIn(Motion.enter()), exit = fadeOut(Motion.exit())) {
@@ -155,8 +162,8 @@ private fun RecapNotification(window: RecapWindow, history: List<PlayEvent>, unr
     val top = recap?.artists?.maxByOrNull { it.millis }
     val palette = MaterialTheme.colorScheme
     val brush = if (featured) Brush.linearGradient(listOf(palette.primaryContainer, palette.tertiaryContainer)) else Brush.linearGradient(listOf(palette.surfaceContainerHigh, palette.surfaceContainerHigh))
-    val textColor = if (featured) palette.onPrimaryContainer else palette.onSurface
-    Column(Modifier.fillMaxWidth().paperClip(RoundedCornerShape(if (featured) 28.dp else 20.dp)).background(brush).pressClickable(onClick = onOpen).padding(if (featured) 22.dp else 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    val textColor = if (featured) blockInk(palette.onPrimaryContainer) else palette.onSurface
+    Column(Modifier.fillMaxWidth().block(RoundedCornerShape(if (featured) 28.dp else 20.dp), brush, edge = 0.dp, horizontal = if (featured) 22.dp else 18.dp, vertical = if (featured) 22.dp else 18.dp, press = Modifier.pressClickable(onClick = onOpen)), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(if (featured) appString(R.string.recap_latest_title, window.period.label) else appString(R.string.recap_title, window.period.label), style = MaterialTheme.typography.labelLarge, color = textColor, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (unread) Box(Modifier.paperClip(CircleShape).background(palette.primary).padding(horizontal = 10.dp, vertical = 4.dp)) { Text(appString(R.string.text_new_6403f2), style = MaterialTheme.typography.labelSmall, color = palette.onPrimary) }

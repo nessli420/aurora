@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.auth
 
+import com.aurora.music.ui.theme.block
 import com.aurora.music.localization.localizedMediaType
 import com.aurora.music.ui.theme.paperClip
 
@@ -78,7 +79,7 @@ import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import com.aurora.music.ui.theme.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -309,9 +310,8 @@ private fun SourceLabel(label: String) {
 
 @Composable
 private fun ServerTile(title: String, subtitle: String, icon: ImageVector, modifier: Modifier, enabled: Boolean, onClick: () -> Unit) {
-    Column(modifier.paperClip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surface)
-        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, com.aurora.music.ui.theme.paperSquare(RoundedCornerShape(20.dp)))
-        .pressClickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(modifier.block(RoundedCornerShape(20.dp), MaterialTheme.colorScheme.surface, edge = 0.dp, horizontal = 16.dp, vertical = 16.dp, press = Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, com.aurora.music.ui.theme.paperSquare(RoundedCornerShape(20.dp)))
+        .pressClickable(enabled = enabled, role = Role.Button, onClick = onClick)), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Icon(icon, null, tint = AuroraRose, modifier = Modifier.size(24.dp))
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -381,10 +381,8 @@ private fun SpotifyStep(state: AuthUiState, onConnect: (String) -> Unit) {
 
 @Composable
 private fun ServerTypeCard(icon: ImageVector, title: String, subtitle: String, enabled: Boolean = true, featured: Boolean = false, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().paperClip(RoundedCornerShape(20.dp))
-        .background(if (featured) AuroraRose.copy(alpha = .10f) else MaterialTheme.colorScheme.surface)
-        .border(1.dp, if (featured) AuroraRose.copy(alpha = .3f) else MaterialTheme.colorScheme.outlineVariant, com.aurora.music.ui.theme.paperSquare(RoundedCornerShape(20.dp)))
-        .pressClickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().block(RoundedCornerShape(20.dp), if (featured) AuroraRose.copy(alpha = .10f) else MaterialTheme.colorScheme.surface, edge = 0.dp, horizontal = 16.dp, vertical = 16.dp, press = Modifier.border(1.dp, if (featured) AuroraRose.copy(alpha = .3f) else MaterialTheme.colorScheme.outlineVariant, com.aurora.music.ui.theme.paperSquare(RoundedCornerShape(20.dp)))
+        .pressClickable(enabled = enabled, role = Role.Button, onClick = onClick)), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(42.dp).paperClip(RoundedCornerShape(13.dp)).background(AuroraRose.copy(alpha = .10f)), contentAlignment = Alignment.Center) {
             Icon(icon, null, tint = AuroraRose, modifier = Modifier.size(23.dp))
         }

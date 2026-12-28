@@ -1,5 +1,7 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.theme.isCoverLook
+import com.aurora.music.ui.theme.pageSide
 import com.aurora.music.localization.appPlural
 import com.aurora.music.ui.theme.paperClip
 
@@ -55,12 +57,12 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
+import com.aurora.music.ui.theme.Slider
 import androidx.compose.material3.SliderDefaults
 import com.aurora.music.ui.theme.Switch
 import androidx.compose.material3.Text
 import com.aurora.music.ui.theme.TextButton
-import androidx.compose.material3.TextField
+import com.aurora.music.ui.theme.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -218,9 +220,10 @@ private fun CollapsibleSection(
     title: String, icon: ImageVector, summary: String?, open: Boolean, onToggle: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Box(Modifier.padding(vertical = 5.dp)) { SettingsGroup {
-        Row(Modifier.fillMaxWidth().clickable(onClick = onToggle).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
+    Box(Modifier.padding(vertical = if (isCoverLook()) 0.dp else 5.dp)) { SettingsGroup {
+        Row(Modifier.fillMaxWidth().clickable(onClick = onToggle).padding(horizontal = pageSide(16.dp), vertical = if (isCoverLook()) 10.dp else 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (isCoverLook()) Icon(icon, null, modifier = Modifier.size(24.dp))
+            else Box(
                 Modifier.size(38.dp).paperClip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest),
                 contentAlignment = Alignment.Center,
             ) { Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp)) }
@@ -687,7 +690,7 @@ private fun TextLink(text: String, onClick: () -> Unit) {
 private fun EngineDropdown(selected: Int, onSelect: (Int) -> Unit) {
     val labels = listOf(appString(R.string.text_system_effects_d5a44a), appString(R.string.text_custom_dsp_df083c), appString(R.string.text_off_e3de5a))
     var expanded by remember { mutableStateOf(false) }
-    Column(Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) {
+    Column(Modifier.padding(horizontal = if (isCoverLook()) 8.dp else 20.dp, vertical = 10.dp)) {
         Text(appString(R.string.text_engine_c1f65d), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
         Spacer(Modifier.height(10.dp))
         Box {

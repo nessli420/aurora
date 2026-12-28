@@ -1,5 +1,9 @@
 package com.aurora.music.ui.screens.library
 
+import com.aurora.music.ui.components.CoverIcon
+import com.aurora.music.ui.components.CoverTopBar
+import com.aurora.music.ui.theme.isCoverLook
+import com.aurora.music.ui.theme.block
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.R
@@ -82,8 +86,15 @@ fun FolderScreen(
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val header = title.ifBlank { content?.title ?: appString(R.string.text_folders_19adc4) }
 
-    Column(Modifier.fillMaxSize().padding(top = topInset)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.fillMaxSize().padding(top = if (isCoverLook()) 0.dp else topInset)) {
+        if (isCoverLook()) CoverTopBar(header, onBack) {
+            val songs = content?.songs.orEmpty()
+            if (songs.isNotEmpty()) {
+                CoverIcon(Icons.Filled.Shuffle, appString(R.string.text_shuffle_folder_681a21)) { onShufflePlay(songs) }
+                com.aurora.music.ui.components.CollectionPlayButton(origin, { onPlayAll(songs, 0) }, label = appString(R.string.text_play_folder_3f9fd7), iconOnly = true)
+            }
+        }
+        else Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 Icons.AutoMirrored.Filled.ArrowBack, appString(R.string.text_back_b52b36),
                 modifier = Modifier.size(40.dp).paperClip(CircleShape).clickable(onClick = onBack).padding(8.dp),
@@ -164,10 +175,7 @@ private fun FolderRow(name: String, onClick: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp, vertical = 4.dp)
-            .paperClip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.45f))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 14.dp),
+            .block(RoundedCornerShape(16.dp), MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.45f), edge = 4.dp, horizontal = 12.dp, vertical = 14.dp, press = Modifier.clickable(onClick = onClick)),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {

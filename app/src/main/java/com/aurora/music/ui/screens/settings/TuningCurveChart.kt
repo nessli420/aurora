@@ -1,5 +1,7 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.theme.FilterChip
+import com.aurora.music.ui.theme.Slider
 import com.aurora.music.localization.appString
 import com.aurora.music.R
 

@@ -1,5 +1,10 @@
 package com.aurora.music.ui.components
 
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.foundation.layout.heightIn
+import com.aurora.music.ui.theme.isCoverLook
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -104,6 +109,7 @@ fun SectionHeader(
     action: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
+    if (isCoverLook()) return CoverSectionHeader(title, modifier, action, onAction)
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -153,15 +159,28 @@ fun SectionHeader(
 }
 
 @Composable
+private fun CoverSectionHeader(title: String, modifier: Modifier, action: String?, onAction: (() -> Unit)?) {
+    Row(
+        modifier.fillMaxWidth().then(if (onAction != null) Modifier.paperClip(MaterialTheme.shapes.small)
+            .clickable(onClickLabel = action, role = androidx.compose.ui.semantics.Role.Button, onClick = onAction) else Modifier).heightIn(min = if (onAction != null) 48.dp else 40.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f, fill = false).semantics { heading() })
+        if (onAction != null) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
+    }
+}
+
+@Composable
 fun Eyebrow(text: String, color: Color, modifier: Modifier = Modifier, maxLines: Int = Int.MAX_VALUE) {
     // paper's eyebrows are the site's mono labels: regular weight, no extra tracking
     val paper = com.aurora.music.ui.theme.isPaperTheme()
+    val cover = isCoverLook()
     Text(
         text = text,
-        style = MaterialTheme.typography.labelSmall,
-        fontWeight = if (paper) FontWeight.Normal else FontWeight.Black,
+        style = if (cover) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelSmall,
+        fontWeight = if (paper) FontWeight.Normal else if (cover) FontWeight.Medium else FontWeight.Black,
         color = color,
-        letterSpacing = if (paper) MaterialTheme.typography.labelSmall.letterSpacing else 1.5.sp,
+        letterSpacing = if (paper || cover) MaterialTheme.typography.labelSmall.letterSpacing else 1.5.sp,
         maxLines = maxLines,
         overflow = if (maxLines == Int.MAX_VALUE) androidx.compose.ui.text.style.TextOverflow.Clip else androidx.compose.ui.text.style.TextOverflow.Ellipsis,
         modifier = modifier,

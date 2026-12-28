@@ -13,4 +13,9 @@
     <string name="search_own_title">"Arama için ayrı düzen"</string>
     <string name="search_own_hint">"Arama, ana sayfa ve kitaplığı izlemek yerine kendi düzenini kullanır."</string>
     <string name="player_volume">"Ses düzeyi"</string>
+    <string name="layout_detail_title">"Albümler, sanatçılar ve çalma listeleri"</string>
+    <string name="layout_songs_title">"Şarkı listeleri"</string>
+    <string name="layout_songs_hint">"Uygulamadaki tüm şarkı listeleri."</string>
+    <string name="layout_other_title">"Diğer sayfalar"</string>
+    <string name="layout_other_hint">"Keşfet, radyo, podcast\'ler, istatistikler, menüler ve pencereler."</string>
 </resources>
