@@ -33,6 +33,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -60,6 +61,7 @@ import com.aurora.music.explore.DigPlace
 import com.aurora.music.explore.DigSaved
 import com.aurora.music.explore.DigStage
 import com.aurora.music.explore.DigState
+import com.aurora.music.explore.ExploreEngine
 import com.aurora.music.foryou.MIX_KIND
 import com.aurora.music.localization.appString
 import com.aurora.music.model.Song
@@ -76,12 +78,22 @@ import com.aurora.music.ui.theme.paperSquare
 // starts digging from a song; null where there is nothing to dig in
 val LocalDig = compositionLocalOf<((Song) -> Unit)?> { null }
 
-// and from a playlist
+// and from a playlist, an album or an artist
 val LocalDigList = compositionLocalOf<((DigList) -> Unit)?> { null }
 
 @Composable
-internal fun digList(kind: String, id: String, title: String, art: String): DigList? =
-    if (kind in setOf("playlist", "liked", "smart", MIX_KIND)) DigList(kind, id, title, art, appString(R.string.dig_playlist_name, title)) else null
+internal fun digList(kind: String, id: String, title: String, art: String, tracks: List<Song> = emptyList()): DigList? {
+    // podcasts and books are albums too, but have no song to start from
+    val spoken = remember(kind, tracks) { kind == "album" && tracks.isNotEmpty() && tracks.none(ExploreEngine::isSong) }
+    return if (!spoken && kind in setOf("playlist", "liked", "smart", MIX_KIND, "album", "artist")) DigList(kind, id, title, art, appString(R.string.dig_playlist_name, title)) else null
+}
+
+@Composable
+internal fun digLabel(list: DigList): String = appString(when (list.kind) {
+    "album" -> R.string.dig_from_album
+    "artist" -> R.string.dig_from_artist
+    else -> R.string.dig_from_playlist
+})
 
 private val SideFrom = 760.dp
 private val SideWidth = 340.dp

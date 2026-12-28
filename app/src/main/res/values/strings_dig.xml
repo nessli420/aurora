@@ -7,6 +7,8 @@
     <string name="dig_from">"From %1$s"</string>
     <string name="dig_from_song">"Dig From This Song"</string>
     <string name="dig_from_playlist">"Dig From This Playlist"</string>
+    <string name="dig_from_album">"Dig From This Album"</string>
+    <string name="dig_from_artist">"Dig From This Artist"</string>
     <string name="dig_pick_hint">"Pick a song you like. You get others like it, one at a time."</string>
     <string name="dig_search">"Search all your sources"</string>
     <string name="dig_yours">"Or One Of Yours"</string>
@@ -16,8 +18,11 @@
     <string name="dig_measuring_list">"Listening to a few of its songs to set the marks…"</string>
     <string name="dig_marks">"The mark on each line is where this song sits."</string>
     <string name="dig_marks_list">"The mark on each line is the middle of this playlist."</string>
+    <string name="dig_marks_songs">"The mark on each line is the middle of these songs."</string>
     <string name="dig_reading">"Reading the playlist…"</string>
+    <string name="dig_reading_songs">"Reading the songs…"</string>
     <string name="dig_unread">"Couldn\'t read this playlist"</string>
+    <string name="dig_unread_songs">"Couldn\'t read these songs"</string>
     <string name="dig_preset_gems">"Hidden Gems"</string>
     <string name="dig_preset_same">"Same Sound"</string>
     <string name="dig_preset_far">"Far Off"</string>

@@ -74,6 +74,7 @@ import com.aurora.music.ui.collection.CollectionItem
 import com.aurora.music.ui.collection.CollectionMenu
 import com.aurora.music.ui.collection.CollectionPage
 import com.aurora.music.ui.explore.LocalDigList
+import com.aurora.music.ui.explore.digLabel
 import com.aurora.music.ui.explore.digList
 import com.aurora.music.ui.playing.rememberDetailPlayback
 import com.aurora.music.ui.artwork.LikedSongsArtwork
@@ -259,8 +260,8 @@ fun DetailScreen(
     // sort, like and download, in the header of either look
     val digButton: @Composable () -> Unit = {
         LocalDigList.current?.let { dig ->
-            digList(itemKind, collectionKey?.substringAfter(':').orEmpty(), info.title, effectiveArt)?.let { list ->
-                Icon(Icons.Filled.Explore, appString(R.string.dig_from_playlist), tint = MaterialTheme.colorScheme.onSurface,
+            digList(itemKind, collectionKey?.substringAfter(':').orEmpty(), info.title, effectiveArt, tracks)?.let { list ->
+                Icon(Icons.Filled.Explore, digLabel(list), tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(48.dp).paperClip(CircleShape).clickable(enabled = tracks.isNotEmpty()) { dig(list) }.padding(12.dp))
             }
         }
@@ -319,10 +320,12 @@ fun DetailScreen(
                     Icon(Icons.Filled.GraphicEq, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp)); Text(appString(R.string.text_mix_fd7391), maxLines = 1)
                 }
-                digButton()
+                if (follow == null) digButton()
                 }
                 if (follow != null) com.aurora.music.ui.components.FollowButton(follow, onToggleFollow, Modifier.padding(end = 4.dp))
                 Row(if (glass && (sortKey != null || likeable || canDownload)) Modifier.glassChip() else Modifier, verticalAlignment = Alignment.CenterVertically) {
+                // next to the follow button it would leave the download alone on a line
+                if (follow != null) digButton()
                 tools()
                 }
             }

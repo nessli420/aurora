@@ -7,6 +7,8 @@
     <string name="dig_from">"Dari %1$s"</string>
     <string name="dig_from_song">"Gali dari lagu ini"</string>
     <string name="dig_from_playlist">"Gali dari playlist ini"</string>
+    <string name="dig_from_album">"Gali dari album ini"</string>
+    <string name="dig_from_artist">"Gali dari artis ini"</string>
     <string name="dig_pick_hint">"Pilih lagu yang Anda suka. Anda akan mendapat lagu serupa, satu per satu."</string>
     <string name="dig_search">"Cari di semua sumber Anda"</string>
     <string name="dig_yours">"Atau salah satu milik Anda"</string>
@@ -16,8 +18,11 @@
     <string name="dig_measuring_list">"Mendengarkan beberapa lagunya untuk memasang tanda…"</string>
     <string name="dig_marks">"Tanda di setiap garis menunjukkan posisi lagu ini."</string>
     <string name="dig_marks_list">"Tanda di setiap garis adalah titik tengah playlist ini."</string>
+    <string name="dig_marks_songs">"Tanda di setiap garis adalah titik tengah lagu-lagu ini."</string>
     <string name="dig_reading">"Membaca playlist…"</string>
+    <string name="dig_reading_songs">"Membaca lagu…"</string>
     <string name="dig_unread">"Playlist ini tidak bisa dibaca"</string>
+    <string name="dig_unread_songs">"Lagu-lagu ini tidak bisa dibaca"</string>
     <string name="dig_preset_gems">"Permata tersembunyi"</string>
     <string name="dig_preset_same">"Suara yang sama"</string>
     <string name="dig_preset_far">"Jauh sekali"</string>

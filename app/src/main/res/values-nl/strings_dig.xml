@@ -7,6 +7,8 @@
     <string name="dig_from">"Vanaf %1$s"</string>
     <string name="dig_from_song">"Graaf vanaf dit nummer"</string>
     <string name="dig_from_playlist">"Graaf vanaf deze afspeellijst"</string>
+    <string name="dig_from_album">"Graaf vanaf dit album"</string>
+    <string name="dig_from_artist">"Graaf vanaf deze artiest"</string>
     <string name="dig_pick_hint">"Kies een nummer dat je leuk vindt. Je krijgt er andere bij die erop lijken, één voor één."</string>
     <string name="dig_search">"Zoek in al je bronnen"</string>
     <string name="dig_yours">"Of een van jou"</string>
@@ -16,8 +18,11 @@
     <string name="dig_measuring_list">"Een paar nummers worden beluisterd om de streepjes te zetten…"</string>
     <string name="dig_marks">"Het streepje op elke lijn is waar dit nummer zit."</string>
     <string name="dig_marks_list">"Het streepje op elke lijn is het midden van deze afspeellijst."</string>
+    <string name="dig_marks_songs">"Het streepje op elke lijn is het midden van deze nummers."</string>
     <string name="dig_reading">"Afspeellijst wordt gelezen…"</string>
+    <string name="dig_reading_songs">"Nummers worden gelezen…"</string>
     <string name="dig_unread">"Kan deze afspeellijst niet lezen"</string>
+    <string name="dig_unread_songs">"Kan deze nummers niet lezen"</string>
     <string name="dig_preset_gems">"Verborgen parels"</string>
     <string name="dig_preset_same">"Zelfde klank"</string>
     <string name="dig_preset_far">"Ver weg"</string>
