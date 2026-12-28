@@ -29,9 +29,11 @@ import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.withKeyDown
 import com.aurora.music.explore.DigEnd
+import com.aurora.music.explore.DigList
 import com.aurora.music.explore.DigPlace
 import com.aurora.music.explore.DigStage
 import com.aurora.music.explore.DigState
+import com.aurora.music.explore.DigTraits
 import com.aurora.music.explore.ExploreState
 import com.aurora.music.ui.auth.AccountEnvironment
 import com.aurora.music.ui.screens.explore.DigScreen
@@ -77,6 +79,24 @@ class DigScreenTest {
         assertEquals(0, left)
         onNodeWithContentDescription("Back").performClick()
         assertEquals(1, left)
+    }
+
+    @Test fun aPlaylistIsReadBeforeItsDigStartsAndBackLeavesIt() {
+        val list = sample.dials.copy(seed = null, seedTraits = DigTraits(), list = DigList("playlist", "p1", "Late Night Drive"), fromElsewhere = true, ready = false)
+        page(list) { _ ->
+            onNodeWithText("Late Night Drive").assertExists()
+            onNodeWithText("Start Digging").assertIsNotEnabled()
+        }
+        page(list.copy(ready = true, listSize = 24)) { model ->
+            onNodeWithText("Start Digging").performClick()
+            waitForIdle()
+            assertEquals("dig", model.asked.last())
+            onNodeWithContentDescription("Back").performClick()
+            waitForIdle()
+            assertEquals(0, left)
+            onNodeWithContentDescription("Back").performClick()
+            assertEquals(1, left)
+        }
     }
 
     @Test fun anySongCanBeLookedFor() = page(sample.pick) { model ->

@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Animation
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.filled.ChatBubble
+import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.SpeakerNotes
@@ -353,6 +354,13 @@ fun PlayerScreen(
                         onClick = { showMenu = false; onAutoDj() },
                         leadingIcon = { Icon(Icons.Filled.AutoAwesome, null) },
                     )
+                    com.aurora.music.ui.explore.LocalDig.current?.takeIf { com.aurora.music.explore.ExploreEngine.isSong(song) }?.let { dig ->
+                        DropdownMenuItem(
+                            text = { Text(appString(R.string.dig_from_song)) },
+                            onClick = { showMenu = false; dig(song) },
+                            leadingIcon = { Icon(Icons.Filled.Explore, null) },
+                        )
+                    }
                     DropdownMenuItem(
                         text = { Text(appString(R.string.text_visualizer_7177c7)) },
                         onClick = { showMenu = false; onOpenVisualizer() },

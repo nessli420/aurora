@@ -565,8 +565,6 @@ class MusicRepository(
         if (offline) withContext(mapping) { deviceIn(feed)?.let { own -> own.starredSongs().map { tag(it, own) } }.orEmpty() + offlineSongs(feed) }
         else sourceSongs(feed) { it.starredSongs() }
 
-    val supportsExplore: Boolean get() = !offline && backend?.supportsExplore == true
-
     /** Explore reads every source there is, so all it needs is a library to start from and a connection. */
     val canExplore: Boolean get() = !offline && backend != null && !spokenOnly
 

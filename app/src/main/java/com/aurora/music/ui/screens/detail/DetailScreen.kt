@@ -41,6 +41,7 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -71,6 +72,8 @@ import com.aurora.music.data.PlaylistWrite
 import com.aurora.music.ui.collection.CollectionItem
 import com.aurora.music.ui.collection.CollectionMenu
 import com.aurora.music.ui.collection.CollectionPage
+import com.aurora.music.ui.explore.LocalDigList
+import com.aurora.music.ui.explore.digList
 import com.aurora.music.ui.playing.rememberDetailPlayback
 import com.aurora.music.ui.artwork.LikedSongsArtwork
 import com.aurora.music.ui.components.Artwork
@@ -276,6 +279,12 @@ fun DetailScreen(
                 com.aurora.music.ui.theme.TextButton(onClick = onMix, enabled = tracks.isNotEmpty()) {
                     Icon(Icons.Filled.GraphicEq, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp)); Text(appString(R.string.text_mix_fd7391), maxLines = 1)
+                }
+                LocalDigList.current?.let { dig ->
+                    digList(itemKind, collectionKey?.substringAfter(':').orEmpty(), info.title, effectiveArt)?.let { list ->
+                        Icon(Icons.Filled.Explore, appString(R.string.dig_from_playlist), tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(48.dp).paperClip(CircleShape).clickable(enabled = tracks.isNotEmpty()) { dig(list) }.padding(12.dp))
+                    }
                 }
                 }
                 val likeable = canLikeItem && (itemKind == "album" || itemKind == "playlist" || (itemKind == "artist" && follow == null) || itemKind == com.aurora.music.foryou.MIX_KIND)

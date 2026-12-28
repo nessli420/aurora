@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.detail
 
+import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.GraphicEq
 import com.aurora.music.ui.theme.paperClip
 import androidx.compose.animation.AnimatedVisibility
@@ -104,6 +105,8 @@ import com.aurora.music.data.PlaylistWrite
 import com.aurora.music.ui.collection.CollectionItem
 import com.aurora.music.ui.collection.CollectionMenu
 import com.aurora.music.ui.collection.CollectionPage
+import com.aurora.music.ui.explore.LocalDigList
+import com.aurora.music.ui.explore.digList
 import com.aurora.music.ui.playing.rememberDetailPlayback
 import com.aurora.music.model.accent
 import com.aurora.music.ui.components.AdaptiveShelf
@@ -312,6 +315,14 @@ fun DetailScreen(
             }
             onMix?.let { mix ->
                 HeaderIcon(Icons.Filled.GraphicEq, appString(R.string.text_mix_fd7391), MaterialTheme.colorScheme.onSurface, motion, enabled = tracks.size >= 2) { mix() }
+            }
+            LocalDigList.current?.let { dig ->
+                digList(itemKind, collectionKey?.substringAfter(':').orEmpty(), info.title, info.artUrl)?.let { list ->
+                    val label = appString(R.string.dig_from_playlist)
+                    TooltipArea(tooltip = { HoverTooltip(label) }, modifier = motion, delayMillis = 400) {
+                        HeaderIcon(Icons.Filled.Explore, label, MaterialTheme.colorScheme.onSurface, enabled = tracks.isNotEmpty()) { dig(list) }
+                    }
+                }
             }
             if (!wrap) Spacer(Modifier.weight(1f))
             if (follow != null) com.aurora.music.ui.components.FollowButton(follow, onToggleFollow, motion.padding(end = 4.dp))

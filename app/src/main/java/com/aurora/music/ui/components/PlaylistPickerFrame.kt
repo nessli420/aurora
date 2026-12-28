@@ -17,13 +17,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.aurora.music.ui.theme.paperSquare
 
 /** The sheet a playlist is picked in; it stays while a write is on its way. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun PlaylistPickerFrame(busy: Boolean, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+internal fun PlaylistPickerFrame(busy: Boolean, onDismiss: () -> Unit, sides: Dp = 20.dp, content: @Composable ColumnScope.() -> Unit) {
     val writing by rememberUpdatedState(busy)
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = { !writing || it != SheetValue.Hidden })
     val maxHeight = (LocalConfiguration.current.screenHeightDp * .86f).dp
@@ -32,6 +33,6 @@ internal fun PlaylistPickerFrame(busy: Boolean, onDismiss: () -> Unit, content: 
         containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp,
         shape = paperSquare(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)),
     ) {
-        Column(Modifier.fillMaxWidth().imePadding().heightIn(max = maxHeight).padding(horizontal = 20.dp), content = content)
+        Column(Modifier.fillMaxWidth().imePadding().heightIn(max = maxHeight).padding(horizontal = sides), content = content)
     }
 }

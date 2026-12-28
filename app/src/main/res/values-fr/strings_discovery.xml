@@ -3,6 +3,9 @@
     <string name="discovery_explore">"Explorer"</string>
     <string name="discovery_explore_failed">"Impossible de charger Explorer. Vérifie ta connexion et réessaie."</string>
     <string name="discovery_related">"Similaires"</string>
-    <string name="discovery_related_empty">"YouTube Music n\'a rien de similaire à ce morceau."</string>
+    <string name="discovery_related_empty">"Aucune de vos sources n\'a rien de similaire à ce morceau."</string>
+    <string name="related_artists">"Artistes similaires"</string>
+    <string name="related_albums">"Plus de %1$s"</string>
+    <string name="related_more">"Plus de morceaux"</string>
     <string name="discovery_start_radio" formatted="false">"Lancer la radio"</string>
 </resources>

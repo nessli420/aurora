@@ -74,6 +74,8 @@ internal class PlayerParts(
     val onOpenSleep: () -> Unit,
     val onOpenVisualizer: () -> Unit,
     val onOpenOutput: () -> Unit,
+    // null where nothing can be related to what plays
+    val onOpenRelated: (() -> Unit)?,
     val header: @Composable () -> Unit,
     val videoToggle: (@Composable () -> Unit)?,
     val djControl: (@Composable () -> Unit)?,

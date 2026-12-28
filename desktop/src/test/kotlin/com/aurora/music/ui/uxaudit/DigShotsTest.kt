@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -19,12 +20,18 @@ import com.aurora.music.data.ThemeStyle
 import com.aurora.music.desktop.DesktopContainer
 import com.aurora.music.desktop.platform.desktopFileUri
 import com.aurora.music.explore.DigEnd
+import com.aurora.music.explore.DigList
 import com.aurora.music.explore.DigState
+import com.aurora.music.explore.DigTraits
 import com.aurora.music.explore.ExploreState
+import com.aurora.music.ui.components.FeedSection
 import com.aurora.music.ui.explore.DigSample
 import com.aurora.music.ui.explore.ExploreSample
+import com.aurora.music.ui.explore.LocalDig
+import com.aurora.music.ui.explore.RelatedPane
 import com.aurora.music.ui.explore.StillDig
 import com.aurora.music.ui.explore.StillExplore
+import com.aurora.music.ui.explore.StillRelated
 import com.aurora.music.ui.explore.stillHost
 import com.aurora.music.ui.layout.LocalPageGutter
 import com.aurora.music.ui.screens.explore.DigScreen
@@ -101,6 +108,24 @@ class DigShotsTest {
             scene.drag(195f, 300f, dx, release = false)
             scene.shot(name)
         }
+    }
+
+    @Test fun fromAPlaylist() = listOf("reading" to false, "ready" to true).forEach { (name, ready) ->
+        val state = sample.dials.copy(seed = null, seedTraits = if (ready) sample.traits else DigTraits(), list = DigList("playlist", "p1", "Late Night Drive", covers[3]), listSize = if (ready) 84 else 0, fromElsewhere = true, ready = ready)
+        page("list-$name-phone", 390, 900, state)
+        page("list-$name-wide", 1208, 900, state)
+    }
+
+    @Test fun related() = listOf(390 to 1f, 1208 to 1f, 390 to 2f).forEach { (width, font) ->
+        AuditScene("related-$width-$font", width, 1100, signedIn = false) {
+            CompositionLocalProvider(LocalDig provides {}, LocalDensity provides Density(LocalDensity.current.density, font)) {
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                    val scope = rememberCoroutineScope()
+                    val host = remember { stillHost(scope).over({ it() }) { section, open -> Box(Modifier.padding(horizontal = 8.dp)) { FeedSection(section, 8.dp, open) { _, _ -> } } } }
+                    RelatedPane(StillRelated(sample, covers), host, sample.seed)
+                }
+            }
+        }.use { it.shot("top", 2_500) }
     }
 
     @Test fun entry() = listOf(1208, 390).forEach { width ->

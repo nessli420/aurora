@@ -649,6 +649,8 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
 
     val explore by lazy { com.aurora.music.explore.Explore(repository, everySource, playHistory, java.io.File(appContext.filesDir, "explore.json"), ::detailedSkips) }
 
+    val related by lazy { com.aurora.music.explore.Related(repository, everySource, { explore.state.value }) }
+
     val dig by lazy {
         com.aurora.music.explore.Dig(repository, everySource, playHistory, java.io.File(appContext.filesDir, "dig.json"),
             AndroidSongEar(appContext, { asked -> !offlineFlag && networkUp && !dataSaver && (asked || onWifi) }, ::readableAudio) { lyricsRepository.lyricsFor(it) },

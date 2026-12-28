@@ -3,6 +3,9 @@
     <string name="discovery_explore">"\u2067استكشاف\u2069"</string>
     <string name="discovery_explore_failed">"\u2067تعذر تحميل الاستكشاف. تحقق من اتصالك وحاول مرة أخرى.\u2069"</string>
     <string name="discovery_related">"\u2067ذات صلة\u2069"</string>
-    <string name="discovery_related_empty">"\u2067لا يوجد في YouTube Music شيء ذو صلة بهذه الأغنية.\u2069"</string>
+    <string name="discovery_related_empty">"\u2067لا يوجد في أي من مصادرك شيء يشبه هذه الأغنية.\u2069"</string>
+    <string name="related_artists">"\u2067فنانون مشابهون\u2069"</string>
+    <string name="related_albums">"\u2067المزيد من %1$s\u2069"</string>
+    <string name="related_more">"\u2067أغانٍ أخرى\u2069"</string>
     <string name="discovery_start_radio" formatted="false">"\u2067بدء راديو\u2069"</string>
 </resources>

@@ -1,10 +1,12 @@
 package com.aurora.music.ui.components
 
 import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Hub
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.testTag
 import com.aurora.music.explore.ExploreEngine
 import com.aurora.music.ui.explore.LocalDig
+import com.aurora.music.ui.explore.LocalRelated
 import com.aurora.music.ui.playing.PlayingBars
 import com.aurora.music.ui.playlist.LocalSelectableSongs
 import com.aurora.music.ui.playlist.PickMark
@@ -337,6 +339,13 @@ fun SongRow(
                                 text = { Text(appString(R.string.discovery_start_radio)) },
                                 onClick = { menuOpen = false; startRadio(song) },
                                 leadingIcon = { Icon(Icons.Filled.Radio, null) },
+                            )
+                        }
+                        LocalRelated.current?.takeIf { ExploreEngine.isSong(song) }?.let { related ->
+                            DropdownMenuItem(
+                                text = { Text(appString(R.string.discovery_related)) },
+                                onClick = { menuOpen = false; related(song) },
+                                leadingIcon = { Icon(Icons.Filled.Hub, null) },
                             )
                         }
                         LocalDig.current?.takeIf { ExploreEngine.isSong(song) }?.let { dig ->

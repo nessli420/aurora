@@ -27,6 +27,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Speaker
 import androidx.compose.material3.MaterialTheme
@@ -87,6 +88,7 @@ internal fun SpotlightPlayer(p: PlayerParts, modifier: Modifier = Modifier) {
                         p.videoToggle?.invoke()
                         p.djControl?.invoke()
                         PlayingFrom(song, Modifier.weight(1f).padding(horizontal = 8.dp))
+                        p.onOpenRelated?.let { PlayerKey(Icons.Filled.Hub, appString(R.string.discovery_related), onClick = it) }
                         PlayerCastButton(Modifier.size(40.dp))
                         PlayerKey(Icons.Filled.Speaker, appString(R.string.text_output_device_709178), onClick = p.onOpenOutput)
                     }
