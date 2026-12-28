@@ -4,7 +4,9 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.layout.heightIn
+import com.aurora.music.data.PageLayout
 import com.aurora.music.ui.theme.isCoverLook
+import com.aurora.music.ui.theme.look
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -109,7 +111,7 @@ fun SectionHeader(
     action: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
-    if (isCoverLook()) return CoverSectionHeader(title, modifier, action, onAction)
+    if (look().let { it == PageLayout.CONSOLE || it == PageLayout.DRIFT || it == PageLayout.COVER }) return LookSectionHeader(title, modifier, action, onAction)
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -131,7 +133,7 @@ fun SectionHeader(
         Text(
             text = title,
             style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).semantics { heading() },
         )
         if (action != null && onAction != null) {
             Row(
@@ -155,18 +157,6 @@ fun SectionHeader(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun CoverSectionHeader(title: String, modifier: Modifier, action: String?, onAction: (() -> Unit)?) {
-    Row(
-        modifier.fillMaxWidth().then(if (onAction != null) Modifier.paperClip(MaterialTheme.shapes.small)
-            .clickable(onClickLabel = action, role = androidx.compose.ui.semantics.Role.Button, onClick = onAction) else Modifier).heightIn(min = if (onAction != null) 48.dp else 40.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f, fill = false).semantics { heading() })
-        if (onAction != null) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
     }
 }
 

@@ -1,8 +1,8 @@
 package com.aurora.music.ui.screens.stats
 
 import com.aurora.music.ui.components.CoverIcon
-import com.aurora.music.ui.components.CoverTopBar
-import com.aurora.music.ui.theme.isCoverLook
+import com.aurora.music.ui.components.LookTopBar
+import com.aurora.music.ui.theme.isClassicLook
 import android.graphics.drawable.GradientDrawable
 import com.aurora.music.ui.theme.paperClip
 import androidx.compose.foundation.background
@@ -120,7 +120,7 @@ fun ListeningMapScreen(contentPadding: PaddingValues, onBack: () -> Unit, songId
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
 
     Column(Modifier.fillMaxSize()) {
-        if (isCoverLook()) CoverTopBar(highlighted?.track?.title ?: appString(R.string.map_title), onBack, subtitle = if (songId != null) appString(R.string.map_song_subtitle, plays.orEmpty().size) else null) {
+        if (!isClassicLook()) LookTopBar(highlighted?.track?.title ?: appString(R.string.map_title), onBack, subtitle = if (songId != null) appString(R.string.map_song_subtitle, plays.orEmpty().size) else null) {
             CoverIcon(Icons.Filled.DeleteForever, appString(R.string.insights_delete_locations), tint = MaterialTheme.colorScheme.error) { confirmDelete = true }
         }
         else Row(Modifier.fillMaxWidth().padding(top = topInset + 6.dp, start = 8.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {

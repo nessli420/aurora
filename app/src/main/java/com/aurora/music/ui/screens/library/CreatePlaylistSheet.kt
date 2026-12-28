@@ -1,6 +1,6 @@
 package com.aurora.music.ui.screens.library
 
-import com.aurora.music.ui.theme.isCoverLook
+import com.aurora.music.ui.theme.isBareLook
 import androidx.compose.animation.animateColorAsState
 import com.aurora.music.ui.theme.paperClip
 import androidx.compose.foundation.background
@@ -203,8 +203,8 @@ private fun TargetRow(target: PlaylistTarget, trailing: ImageVector, enabled: Bo
     val colors = MaterialTheme.colorScheme
     val shape = com.aurora.music.ui.theme.paperSquare(RoundedCornerShape(16.dp))
     Row(
-        Modifier.fillMaxWidth().clip(shape).background(if (isCoverLook()) colors.onSurface.copy(alpha = .08f) else colors.surfaceContainerHigh.copy(alpha = .6f))
-            .then(if (isCoverLook()) Modifier else Modifier.border(1.dp, colors.outlineVariant.copy(alpha = .4f), shape)).clickable(enabled = enabled, onClick = onClick)
+        Modifier.fillMaxWidth().clip(shape).background(if (isBareLook()) colors.onSurface.copy(alpha = .08f) else colors.surfaceContainerHigh.copy(alpha = .6f))
+            .then(if (isBareLook()) Modifier else Modifier.border(1.dp, colors.outlineVariant.copy(alpha = .4f), shape)).clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -225,8 +225,8 @@ private fun ShortcutCard(icon: ImageVector, title: String, hint: String, enabled
     val colors = MaterialTheme.colorScheme
     val shape = com.aurora.music.ui.theme.paperSquare(RoundedCornerShape(18.dp))
     Column(
-        modifier.clip(shape).then(if (isCoverLook()) Modifier else Modifier.background(colors.surfaceContainerLow).border(1.dp, colors.outlineVariant.copy(alpha = .3f), shape))
-            .pressClickable(enabled = enabled, onClick = onClick).padding(horizontal = if (isCoverLook()) 0.dp else 14.dp, vertical = 14.dp),
+        modifier.clip(shape).then(if (isBareLook()) Modifier else Modifier.background(colors.surfaceContainerLow).border(1.dp, colors.outlineVariant.copy(alpha = .3f), shape))
+            .pressClickable(enabled = enabled, onClick = onClick).padding(horizontal = if (isBareLook()) 0.dp else 14.dp, vertical = 14.dp),
     ) {
         Icon(icon, null, tint = colors.primary, modifier = Modifier.size(22.dp))
         Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp))

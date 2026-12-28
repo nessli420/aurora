@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import com.aurora.music.localization.appString
 import com.aurora.music.R
 
@@ -76,7 +77,7 @@ fun BackupScreen(contentPadding: PaddingValues, onBack: () -> Unit, confirm: (St
             Text(
                 if (busy) appString(R.string.text_preparing_and_validating_backup_d53752) else appString(R.string.text_backups_include_saved_measurement_tuning_projects_and_impulse_res_96c97e),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+                modifier = Modifier.padding(horizontal = settingsSide(), vertical = 10.dp),
             )
         }
     }

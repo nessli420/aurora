@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.R
@@ -114,7 +115,7 @@ fun PermissionsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
                 Text(
                     appString(R.string.text_grant_what_you_use_aurora_works_without_any_of_these_but_each_unl_7a03fb),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 4.dp),
+                    modifier = Modifier.padding(start = settingsSide(), end = settingsSide(), top = 8.dp, bottom = 4.dp),
                 )
             }
             item {
@@ -163,7 +164,7 @@ fun PermissionsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
                     appString(R.string.text_android_can_t_grant_a_usb_device_permanently_without_a_per_plug_p_706fd2) +
                         appString(R.string.text_may_re_ask_on_reconnect_aurora_re_requests_automatically_when_bit_23facf),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+                    modifier = Modifier.padding(horizontal = settingsSide(), vertical = 10.dp),
                 )
             }
         }

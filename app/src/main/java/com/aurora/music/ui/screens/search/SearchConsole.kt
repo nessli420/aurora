@@ -377,7 +377,7 @@ private fun TopModule(hit: Hero, pick: RowPick?, modifier: Modifier, onOpen: () 
 @Composable
 private fun SongLine(p: SearchParts, songs: List<Song>, index: Int) {
     val song = songs[index]
-    p.SongItem(songs, index, Modifier.rule(),
+    p.SongItem(songs, index, if (com.aurora.music.ui.theme.songLook() == com.aurora.music.data.PageLayout.CLASSIC) Modifier.rule() else Modifier,
         lead = {
             Text((index + 1).toString().padStart(2, '0'), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, modifier = Modifier.width(28.dp))

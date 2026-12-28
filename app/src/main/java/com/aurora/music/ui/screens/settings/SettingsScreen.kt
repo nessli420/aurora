@@ -1,6 +1,12 @@
 package com.aurora.music.ui.screens.settings
 
 import com.aurora.music.ui.theme.block
+import com.aurora.music.ui.theme.paperFrame
+import com.aurora.music.ui.theme.pageSide
+import com.aurora.music.ui.theme.look
+import com.aurora.music.ui.theme.leadTint
+import com.aurora.music.ui.theme.isCoverLook
+import com.aurora.music.ui.theme.isClassicLook
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.theme.paperClip
 
@@ -138,12 +144,19 @@ fun SettingsScreen(
         else -> session?.typeLabel ?: "Navidrome"
     }
 
+    androidx.compose.runtime.CompositionLocalProvider(com.aurora.music.ui.components.LocalSettingsIndex provides true) {
     Column(Modifier.fillMaxWidth()) {
-        SettingsTopBar(
-            appString(R.string.text_settings_c7f73b), onBack,
-            showBack = !com.aurora.music.ui.layout.LocalWindowLayout.current.useNavigationRail,
-        )
-        SettingsSearchField(query, onQuery = { query = it })
+        // spotlight opens on one tinted slab that holds the title and the search
+        val slab = look() == com.aurora.music.data.PageLayout.SPOTLIGHT
+        val slabTint = leadTint()
+        val slabShape = if (com.aurora.music.ui.theme.isPaperTheme()) MaterialTheme.shapes.large else RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp)
+        Column(if (slab) Modifier.paperFrame(slabShape, { background(slabTint) }, slabTint).padding(bottom = 14.dp) else Modifier) {
+            SettingsTopBar(
+                appString(R.string.text_settings_c7f73b), onBack,
+                showBack = !com.aurora.music.ui.layout.LocalWindowLayout.current.useNavigationRail,
+            )
+            SettingsSearchField(query, onQuery = { query = it })
+        }
         LazyColumn(
             Modifier.fillMaxWidth(),
             state = listState,
@@ -164,7 +177,7 @@ fun SettingsScreen(
             }
             item {
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
+                    Modifier.fillMaxWidth().padding(horizontal = if (isClassicLook() || isCoverLook()) 12.dp else if (look() == com.aurora.music.data.PageLayout.DRIFT) 16.dp else pageSide(12.dp), vertical = 8.dp)
                         .block(RoundedCornerShape(18.dp), MaterialTheme.colorScheme.surfaceContainerHigh, edge = 8.dp, horizontal = 16.dp, vertical = 16.dp, press = Modifier.pressClickable(onClick = onOpenProfile)),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -183,11 +196,11 @@ fun SettingsScreen(
                     Column(Modifier.weight(1f)) {
                         Text(username.ifBlank { appString(R.string.text_listener_37ea46) }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(appString(R.string.text_view_profile_b98795), style = MaterialTheme.typography.bodySmall, color = if (com.aurora.music.ui.theme.isCoverLook()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+                        Text(appString(R.string.text_view_profile_b98795), style = MaterialTheme.typography.bodySmall, color = if (!isClassicLook()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Spacer(Modifier.width(8.dp))
-                    if (com.aurora.music.ui.theme.isCoverLook()) Text(serverBadge, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    if (!isClassicLook()) Text(serverBadge, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                     else Box(Modifier.paperClip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.primary).padding(horizontal = 12.dp, vertical = 6.dp)) {
                         Text(serverBadge, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onPrimary, maxLines = 1)
                     }
@@ -220,19 +233,22 @@ fun SettingsScreen(
                     SettingsDestinationRow(Icons.Filled.Devices, SettingsDestinations.network, onClick = onOpenNetwork)
                     SettingsRowDivider()
                     SettingsDestinationRow(Icons.Filled.Tune, SettingsDestinations.equalizer, onClick = onOpenEq)
-                    AnimatedVisibility(
+                    val advanced: @Composable () -> Unit = {
+                        SettingsRowDivider()
+                        SettingsDestinationRow(Icons.Filled.VolumeUp, SettingsDestinations.loudness, onClick = onOpenLoudness)
+                        SettingsRowDivider()
+                        SettingsDestinationRow(Icons.Filled.Tune, SettingsDestinations.advancedAudio, onClick = onOpenAdvancedAudio)
+                        SettingsRowDivider()
+                        SettingsDestinationRow(Icons.Filled.Route, SettingsDestinations.signalPath, signalSummary, onClick = onOpenSignalPath)
+                    }
+                    // console's grid needs each row on its own
+                    if (look() == com.aurora.music.data.PageLayout.CONSOLE) { if (!simpleMode) advanced() }
+                    else AnimatedVisibility(
                         visible = !simpleMode,
                         enter = expandVertically(animationSpec = Motion.enter()) + fadeIn(animationSpec = Motion.enter()),
                         exit = shrinkVertically(animationSpec = Motion.exit()) + fadeOut(animationSpec = Motion.exit()),
                     ) {
-                        Column {
-                            SettingsRowDivider()
-                            SettingsDestinationRow(Icons.Filled.VolumeUp, SettingsDestinations.loudness, onClick = onOpenLoudness)
-                            SettingsRowDivider()
-                            SettingsDestinationRow(Icons.Filled.Tune, SettingsDestinations.advancedAudio, onClick = onOpenAdvancedAudio)
-                            SettingsRowDivider()
-                            SettingsDestinationRow(Icons.Filled.Route, SettingsDestinations.signalPath, signalSummary, onClick = onOpenSignalPath)
-                        }
+                        Column { advanced() }
                     }
                 }
             }
@@ -340,8 +356,8 @@ fun SettingsScreen(
             item {
                 Spacer(Modifier.height(20.dp))
                 Box(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp).paperClip(RoundedCornerShape(50))
-                        .background(if (com.aurora.music.ui.theme.isCoverLook()) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f) else MaterialTheme.colorScheme.surfaceContainerHigh).clickable(onClick = onLogout).padding(vertical = 14.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = pageSide(16.dp)).paperClip(if (look() == com.aurora.music.data.PageLayout.CONSOLE) MaterialTheme.shapes.small else RoundedCornerShape(50))
+                        .background(if (!isClassicLook()) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f) else MaterialTheme.colorScheme.surfaceContainerHigh).clickable(onClick = onLogout).padding(vertical = 14.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -352,6 +368,7 @@ fun SettingsScreen(
                 }
             }
         }
+    }
     }
 }
 

@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import com.aurora.music.localization.appString
 import com.aurora.music.R
 
@@ -37,14 +38,14 @@ fun HiddenSongsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
             }
             if (blocked.isNotEmpty()) item { SettingsSectionTitle(appString(R.string.blocked_artists_title)) }
             items(blocked.asReversed()) { name ->
-                Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(start = settingsSide(), end = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     TextButton(onClick = { scope.launch { store.setArtistBlocked(name, false) } }) { Text(appString(R.string.unblock_artist)) }
                 }
             }
             if (blocked.isNotEmpty() && hidden.isNotEmpty()) item { SettingsSectionTitle(appString(R.string.hidden_songs_title)) }
             items(hidden.asReversed()) { song ->
-                Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(start = settingsSide(), end = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(song.title.orEmpty(), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(listOf(song.artist, song.album).filterNot { it.isNullOrBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall,

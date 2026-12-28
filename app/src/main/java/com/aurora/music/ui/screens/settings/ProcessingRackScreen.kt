@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import com.aurora.music.ui.theme.OutlinedTextField
 import com.aurora.music.localization.appString
 import com.aurora.music.R
@@ -204,7 +205,7 @@ fun ProcessingRackScreen(contentPadding: PaddingValues, onBack: () -> Unit,
                             }
                         }
                         item {
-                            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.fillMaxWidth().padding(start = settingsSide(), end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text(current.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
                                         maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -229,7 +230,7 @@ fun ProcessingRackScreen(contentPadding: PaddingValues, onBack: () -> Unit,
                                 onRemove = { removeTarget = node })
                         }
                         item {
-                            Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+                            Box(Modifier.fillMaxWidth().padding(horizontal = settingsSide())) {
                                 Button(onClick = { addMenu = true }, enabled = current.nodes.size < 16, modifier = Modifier.fillMaxWidth()) {
                                     Icon(Icons.Filled.Add, null)
                                     Text(appString(R.string.text_add_stage_931c98), Modifier.padding(start = 8.dp))
@@ -355,7 +356,7 @@ private fun RackNodeCard(node: ProcessingRackNode, index: Int, count: Int, onEdi
     canDuplicate: Boolean, onDuplicate: () -> Unit, onRemove: () -> Unit) {
     var menu by remember(node.id) { mutableStateOf(false) }
     SettingsGroup {
-        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 6.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(start = settingsSide(), end = 6.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).clickable(onClick = onEdit).padding(vertical = 8.dp)) {
                 Text("${index + 1}. ${node.name}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -504,7 +505,7 @@ private fun RackNodeEditor(node: ProcessingRackNode, totalBands: Int, rackEnable
                 SettingsGroup {
                     SettingsNavRow(Icons.Filled.FolderOpen, appString(R.string.text_impulse_library_ff955d), globalAudio.dspConvIrName.ifBlank { appString(R.string.text_select_a_wav_779ee2) }, onClick = onPickImpulse)
                     RackImpulsePicker(node, impulseLibrary, onEdit)
-                    Text(appString(R.string.text_measured_headphone_spatial_filters_use_true_stereo_wav_impulses_f68789), Modifier.padding(horizontal = 20.dp, vertical = 8.dp), style = MaterialTheme.typography.bodySmall)
+                    Text(appString(R.string.text_measured_headphone_spatial_filters_use_true_stereo_wav_impulses_f68789), Modifier.padding(horizontal = settingsSide(), vertical = 8.dp), style = MaterialTheme.typography.bodySmall)
                     RackDbSlider(appString(R.string.text_makeup_gain_bced0d), audio.dspConvMakeupDb, -12f..12f) { value -> changeAudio { it.copy(dspConvMakeupDb = value) } }
                 }
             }
@@ -596,7 +597,7 @@ private fun RackNameDialog(initial: String, title: String, onDismiss: () -> Unit
 internal fun AudioDialogTitle(text: String) = Text(text, maxLines = 2, overflow = TextOverflow.Ellipsis)
 
 @Composable
-private fun RackDescription(text: String) = Text(text, Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+private fun RackDescription(text: String) = Text(text, Modifier.padding(horizontal = settingsSide(), vertical = 10.dp),
     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 @Composable

@@ -1,6 +1,9 @@
 package com.aurora.music.ui.screens.settings
 
-import com.aurora.music.ui.theme.isCoverLook
+import com.aurora.music.ui.components.lookSide
+import com.aurora.music.ui.theme.isClassicLook
+import com.aurora.music.ui.components.settingsSide
+import com.aurora.music.ui.theme.isBareLook
 import com.aurora.music.ui.theme.panel
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -109,7 +112,7 @@ fun NavigationMenuScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
                 }
             }
             item(key = "bar-reset") {
-                TextButton(onClick = { save(layout.resetTabBar()) }, modifier = Modifier.padding(horizontal = 12.dp)) {
+                TextButton(onClick = { save(layout.resetTabBar()) }, modifier = Modifier.padding(horizontal = if (isClassicLook()) 12.dp else lookSide() - 12.dp)) {
                     Text(appString(R.string.nav_tabbar_reset))
                 }
             }
@@ -119,7 +122,7 @@ fun NavigationMenuScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
             section(appString(R.string.nav_section_more), NavPlacement.MORE, layout.more, layout, simpleMode, ::save)
             section(appString(R.string.nav_section_hidden), NavPlacement.HIDDEN, layout.hidden, layout, simpleMode, ::save)
             item(key = "side-reset") {
-                TextButton(onClick = { save(layout.resetSideMenu()) }, modifier = Modifier.padding(horizontal = 12.dp)) {
+                TextButton(onClick = { save(layout.resetSideMenu()) }, modifier = Modifier.padding(horizontal = if (isClassicLook()) 12.dp else lookSide() - 12.dp)) {
                     Text(appString(R.string.nav_reset))
                 }
             }
@@ -129,7 +132,7 @@ fun NavigationMenuScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
 
 @Composable
 private fun PartHeader(title: String, hint: String, note: String? = null) {
-    Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 2.dp)) {
+    Column(Modifier.fillMaxWidth().padding(start = settingsSide(), end = settingsSide(), top = 20.dp, bottom = 2.dp)) {
         Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Spacer(Modifier.size(4.dp))
         Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -146,7 +149,7 @@ private fun TabBarPreview(layout: NavLayout) {
     val colors = MaterialTheme.colorScheme
     val tabs = layout.bar.map { it.shortLabel to it.selectedIcon } +
         if (layout.barMore) listOf(appString(R.string.text_more_4bab2d) to Icons.Filled.MoreHoriz) else emptyList()
-    Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
+    Box(Modifier.fillMaxWidth().padding(horizontal = if (isClassicLook()) 12.dp else lookSide(), vertical = 4.dp)) {
         Row(
             Modifier.widthIn(max = 480.dp).fillMaxWidth().auroraPanel(MaterialTheme.shapes.extraLarge, emphasized = true)
                 .padding(horizontal = 6.dp, vertical = 10.dp),
@@ -165,11 +168,11 @@ private fun TabBarPreview(layout: NavLayout) {
 
 @Composable
 private fun EditRowFrame(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable RowScope.() -> Unit) {
-    Box(modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+    Box(modifier.fillMaxWidth().padding(horizontal = barSide())) {
         Row(
             Modifier.widthIn(max = 720.dp).fillMaxWidth().panel(MaterialTheme.shapes.medium)
                 .then(if (onClick != null) Modifier.clip(MaterialTheme.shapes.medium).clickable(onClick = onClick) else Modifier)
-                .heightIn(min = 60.dp).padding(start = if (isCoverLook()) 8.dp else 16.dp, end = 4.dp),
+                .heightIn(min = 60.dp).padding(start = if (isBareLook()) 12.dp else 16.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) { content() }
     }
@@ -249,7 +252,7 @@ private fun LazyListScope.section(
     item(key = "title-$placement") { SettingsSectionTitle(title) }
     if (items.isEmpty()) item(key = "empty-$placement") {
         Text(appString(R.string.nav_empty_section), style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = settingsSide(), vertical = 8.dp))
     }
     items.forEachIndexed { index, item ->
         item(key = item.id) {
@@ -332,3 +335,7 @@ private fun NavEditRow(
         }
     }
 }
+
+// a bare row still has room inside for its press
+@Composable
+private fun barSide() = if (isClassicLook()) 12.dp else if (isBareLook()) lookSide() - 12.dp else lookSide()

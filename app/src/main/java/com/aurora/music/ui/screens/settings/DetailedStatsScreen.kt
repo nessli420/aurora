@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -136,10 +137,10 @@ fun DetailedStatsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOpe
                                 failed = true
                             } finally { busy = false }
                         }
-                    }, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+                    }, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(horizontal = settingsSide(), vertical = 8.dp)) {
                         Text(appString(if (busy && importExisting) R.string.history_import_saving else R.string.insights_enable))
                     }
-                    if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 20.dp))
+                    if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = settingsSide()))
                     if (failed) Note(appString(R.string.text_save_failed_0a4444))
                 }
             } else {
@@ -158,7 +159,7 @@ fun DetailedStatsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOpe
                     }
                 }
                 item {
-                    Button(onClick = onOpenInsights, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp)) {
+                    Button(onClick = onOpenInsights, modifier = Modifier.fillMaxWidth().padding(horizontal = settingsSide(), vertical = 4.dp)) {
                         Text(appString(R.string.insights_open))
                     }
                 }
@@ -346,7 +347,7 @@ private val RADII = listOf(100, 250, 500)
 
 @Composable
 private fun GuideStep(number: Int, title: String, body: String) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.Top) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = settingsSide(), vertical = 12.dp), verticalAlignment = Alignment.Top) {
         Box(Modifier.size(28.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
             Text("$number", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
         }
@@ -358,5 +359,5 @@ private fun GuideStep(number: Int, title: String, body: String) {
 }
 
 @Composable
-private fun Note(text: String) = Text(text, Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+private fun Note(text: String) = Text(text, Modifier.padding(horizontal = settingsSide(), vertical = 4.dp),
     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

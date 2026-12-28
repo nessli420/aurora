@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.sp
 import com.aurora.music.data.AppTypeface
 import com.aurora.music.data.ThemeStyle
 import com.aurora.music.desktop.resources.Archivo
+import com.aurora.music.desktop.resources.CalmFamilies
 import com.aurora.music.desktop.resources.ChivoMono
 import com.aurora.music.desktop.resources.DmSans
 import com.aurora.music.desktop.resources.Manrope
@@ -24,6 +25,8 @@ fun auroraFontFamily(typeface: Int = AppTypeface.THEME_DEFAULT, style: Int = The
         else -> DmSans
     }
 }
+
+internal fun calmFamily(family: FontFamily?): FontFamily? = CalmFamilies[family] ?: family
 
 fun auroraTypography(scale: Float = 1f, style: Int = ThemeStyle.AURORA, typeface: Int = AppTypeface.THEME_DEFAULT): Typography {
     val s = scale.coerceIn(0.8f, 1.4f)

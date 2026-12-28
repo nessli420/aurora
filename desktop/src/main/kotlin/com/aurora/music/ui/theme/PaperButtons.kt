@@ -32,11 +32,11 @@ fun Button(
 ) {
     val paper = isPaperTheme()
     androidx.compose.material3.Button(
-        onClick, modifier, enabled, paperSquare(shape),
+        onClick, modifier, enabled, paperSquare(lookButtonShape(shape)),
         colors ?: if (paper) ButtonDefaults.buttonColors(
             containerColor = PaperTokens.rose, contentColor = PaperTokens.ink,
             disabledContainerColor = PaperTokens.plate2, disabledContentColor = PaperTokens.ink3,
-        ) else ButtonDefaults.buttonColors(),
+        ) else lookPrimaryColors() ?: ButtonDefaults.buttonColors(),
         if (paper) null else elevation,
         border ?: if (paper && enabled) inkRule else null,
         contentPadding, interactionSource, content,
@@ -58,9 +58,9 @@ fun FilledTonalButton(
 ) {
     val paper = isPaperTheme()
     androidx.compose.material3.FilledTonalButton(
-        onClick, modifier, enabled, paperSquare(shape),
+        onClick, modifier, enabled, paperSquare(lookButtonShape(shape)),
         colors ?: if (paper) ButtonDefaults.filledTonalButtonColors(containerColor = PaperTokens.plate, contentColor = PaperTokens.ink)
-            else ButtonDefaults.filledTonalButtonColors(),
+            else lookQuietColors() ?: ButtonDefaults.filledTonalButtonColors(),
         if (paper) null else elevation,
         border ?: if (paper) inkRule else null,
         contentPadding, interactionSource, content,
@@ -82,10 +82,10 @@ fun OutlinedButton(
 ) {
     val paper = isPaperTheme()
     androidx.compose.material3.OutlinedButton(
-        onClick, modifier, enabled, paperSquare(shape),
-        colors ?: if (paper) ButtonDefaults.outlinedButtonColors(contentColor = PaperTokens.ink) else ButtonDefaults.outlinedButtonColors(),
+        onClick, modifier, enabled, paperSquare(lookButtonShape(shape)),
+        colors ?: if (paper) ButtonDefaults.outlinedButtonColors(contentColor = PaperTokens.ink) else lookOutlineColors() ?: ButtonDefaults.outlinedButtonColors(),
         elevation,
-        border ?: if (paper) inkRule else ButtonDefaults.outlinedButtonBorder(enabled),
+        border ?: if (paper) inkRule else if (lookOutlineColors() != null) null else ButtonDefaults.outlinedButtonBorder(enabled),
         contentPadding, interactionSource, content,
     )
 }
@@ -105,7 +105,7 @@ fun TextButton(
 ) {
     // the site sets text links in its deeper rose so they read on paper
     androidx.compose.material3.TextButton(
-        onClick, modifier, enabled, paperSquare(shape),
+        onClick, modifier, enabled, paperSquare(lookButtonShape(shape)),
         colors ?: if (isPaperTheme()) ButtonDefaults.textButtonColors(contentColor = PaperTokens.roseInk) else ButtonDefaults.textButtonColors(),
         elevation, border, contentPadding, interactionSource, content,
     )

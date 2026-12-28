@@ -1,14 +1,17 @@
 package com.aurora.music.ui.screens.settings
 
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.heading
-import androidx.compose.foundation.layout.heightIn
-import com.aurora.music.ui.components.CoverTopBar
+import com.aurora.music.ui.components.LookCell
+import com.aurora.music.ui.components.LookDivider
+import com.aurora.music.ui.components.LookGroup
+import com.aurora.music.ui.components.LookSectionTitle
+import com.aurora.music.ui.components.LookSegments
+import com.aurora.music.ui.components.LookSettingRow
+import com.aurora.music.ui.components.LookTopBar
+import com.aurora.music.ui.components.lookLabelStyle
+import androidx.compose.ui.unit.Dp
 import com.aurora.music.ui.theme.Switch
 import com.aurora.music.ui.theme.Slider
-import com.aurora.music.ui.theme.isCoverLook
+import com.aurora.music.ui.theme.isClassicLook
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.R
@@ -97,7 +100,7 @@ fun SettingsTopBar(title: String, onBack: () -> Unit) {
 
 @Composable
 fun SettingsTopBar(title: String, onBack: () -> Unit, showBack: Boolean) {
-    if (isCoverLook()) return CoverTopBar(title, onBack.takeIf { showBack })
+    if (!isClassicLook()) return LookTopBar(title, onBack.takeIf { showBack })
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     if (isGlassTheme()) {
         Row(
@@ -131,7 +134,7 @@ fun SettingsTopBar(title: String, onBack: () -> Unit, showBack: Boolean) {
 
 @Composable
 fun SettingsSectionTitle(title: String) {
-    if (isCoverLook()) return Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 28.dp, bottom = 4.dp).semantics { heading() })
+    if (!isClassicLook()) return LookSectionTitle(title)
     Text(
         title,
         style = MaterialTheme.typography.labelMedium,
@@ -143,7 +146,7 @@ fun SettingsSectionTitle(title: String) {
 
 @Composable
 fun SettingsGroup(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    if (isCoverLook()) return Column(Modifier.fillMaxWidth(), content = content)
+    if (!isClassicLook()) return LookGroup(content)
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 12.dp)
             .then(
@@ -158,7 +161,7 @@ fun SettingsGroup(content: @Composable androidx.compose.foundation.layout.Column
 
 @Composable
 fun SettingsRowDivider() {
-    if (isCoverLook()) return Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp).height(1.dp).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)))
+    if (!isClassicLook()) return LookDivider()
     Box(
         Modifier.fillMaxWidth().padding(start = 72.dp).height(0.7.dp)
             .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
@@ -174,7 +177,7 @@ internal fun RowScaffold(
     selected: Boolean = false,
     trailing: @Composable () -> Unit,
 ) {
-    if (isCoverLook()) return CoverSettingRow(icon, title, subtitle, onClick, selected, trailing)
+    if (!isClassicLook()) return LookSettingRow(icon, title, subtitle, onClick, selected, trailing = trailing)
     Row(
         Modifier
             .fillMaxWidth()
@@ -211,28 +214,6 @@ internal fun RowScaffold(
 }
 
 @Composable
-private fun CoverSettingRow(icon: ImageVector?, title: String, subtitle: String?, onClick: (() -> Unit)?, selected: Boolean, trailing: @Composable () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 8.dp).paperClip(MaterialTheme.shapes.small)
-            .background(if (selected) colors.onSurface.copy(alpha = 0.1f) else Color.Transparent)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .heightIn(min = 56.dp).padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (icon != null) {
-            Icon(icon, null, tint = colors.onSurface, modifier = Modifier.size(24.dp))
-            Spacer(Modifier.width(16.dp))
-        }
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-        }
-        trailing()
-    }
-}
-
-@Composable
 fun SettingsNavRow(icon: ImageVector, title: String, subtitle: String? = null, value: String? = null, selected: Boolean = false, onClick: () -> Unit) {
     RowScaffold(icon, title, subtitle, onClick, selected) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -252,7 +233,7 @@ fun SettingsSwitchRow(icon: ImageVector? = null, title: String, subtitle: String
         else Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
-            modifier = if (isCoverLook()) Modifier.padding(start = 12.dp) else Modifier,
+            modifier = if (isClassicLook()) Modifier else Modifier.padding(start = 12.dp),
             colors = SwitchDefaults.colors(
                 checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
                 checkedTrackColor = MaterialTheme.colorScheme.primary,
@@ -323,13 +304,17 @@ fun SettingsSliderRow(title: String, valueLabel: String, value: Float, range: Cl
         onValueChangeFinished = { live.pending.value?.let { live.pending.value = null; onValueChange(it) } }, onValueChange = live::set)
 }
 
+@Composable
+internal fun SettingsCell(vertical: Dp, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) =
+    if (isClassicLook()) Column(Modifier.padding(horizontal = 20.dp, vertical = vertical), content = content) else LookCell(vertical = vertical, content = content)
+
 // unthrottled, for callers that preview every move themselves
 @Composable
 internal fun DirectSliderRow(title: String, valueLabel: String, value: Float, range: ClosedFloatingPointRange<Float>, steps: Int = 0,
     onValueChangeFinished: () -> Unit = {}, onValueChange: (Float) -> Unit) {
-    Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+    SettingsCell(8.dp) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, style = if (isCoverLook()) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleSmall, fontWeight = if (isCoverLook()) null else FontWeight.Medium, modifier = Modifier.weight(1f))
+            Text(title, style = if (isClassicLook()) MaterialTheme.typography.titleSmall else lookLabelStyle(), fontWeight = if (isClassicLook()) FontWeight.Medium else null, modifier = Modifier.weight(1f))
             Text(valueLabel, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Slider(
@@ -341,27 +326,10 @@ internal fun DirectSliderRow(title: String, valueLabel: String, value: Float, ra
 
 @Composable
 fun SegmentedRow(title: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    Column(Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) {
-        Text(title, style = if (isCoverLook()) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleSmall, fontWeight = if (isCoverLook()) null else FontWeight.Medium)
+    SettingsCell(10.dp) {
+        Text(title, style = if (isClassicLook()) MaterialTheme.typography.titleSmall else lookLabelStyle(), fontWeight = if (isClassicLook()) FontWeight.Medium else null)
         Spacer(Modifier.size(10.dp))
         SegmentedChoice(options, selected, onSelect = onSelect)
-    }
-}
-
-// a soft track with the choice raised on it
-@Composable
-private fun CoverSegments(options: List<String>, selected: Int, modifier: Modifier, onSelect: (Int) -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val raised = if (colors.surface.luminance() > 0.5f) Color.White else lerp(colors.surface, colors.onSurface, 0.26f)
-    Row(modifier.fillMaxWidth().paperClip(MaterialTheme.shapes.small).background(colors.onSurface.copy(alpha = 0.08f)).padding(3.dp)) {
-        options.forEachIndexed { i, opt ->
-            val active = i == selected
-            val fill by animateColorAsState(if (active) raised else raised.copy(alpha = 0f), Motion.state(), label = "coverSegment")
-            Box(Modifier.weight(1f).paperClip(RoundedCornerShape(9.dp)).background(fill).selectable(active, role = Role.Tab) { onSelect(i) }.heightIn(min = 42.dp).padding(horizontal = 4.dp),
-                contentAlignment = Alignment.Center) {
-                Text(opt, style = MaterialTheme.typography.labelLarge, color = if (active) colors.onSurface else colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
     }
 }
 
@@ -371,7 +339,7 @@ fun SegmentedChoice(options: List<String>, selected: Int, modifier: Modifier = M
         Box(modifier) { GlassSegmented(options, selected, onSelect) }
         return
     }
-    if (isCoverLook()) return CoverSegments(options, selected, modifier, onSelect)
+    if (!isClassicLook()) return LookSegments(options, selected, modifier, onSelect)
     val shape = if (LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA) RoundedCornerShape(50) else MaterialTheme.shapes.small
     Row(
         modifier.fillMaxWidth().then(

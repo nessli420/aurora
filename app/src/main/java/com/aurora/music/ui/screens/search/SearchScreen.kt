@@ -443,7 +443,7 @@ fun SearchScreen(
         onPlayCollection = { k, id -> commitAnd { onPlayCollection(k, id) } },
         onAddToQueue = onAddToQueue, onPlayNext = onPlayNext, onToggleLike = onToggleLike, onDownload = onDownload, onRemoveDownload = onRemoveDownload,
     )
-    val layout = com.aurora.music.ui.theme.LocalUiPrefs.current.searchLayout
+    val layout = com.aurora.music.ui.theme.LocalUiPrefs.current.searchStyle
     val preview = if (layout == com.aurora.music.data.PageLayout.CLASSIC) results.songs.size else PREVIEW_SONGS
     // picks outlive the query, so songs from several searches go together; selecting all takes what the open tab lists
     com.aurora.music.ui.playlist.SongPicking(if (kind == Pane.RESULTS) parts.listed(results, preview) else emptyList()) {

@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import com.aurora.music.ui.theme.OutlinedTextField
 import com.aurora.music.localization.appString
 import com.aurora.music.R
@@ -52,7 +53,7 @@ fun ExtensionsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onRack: 
         SettingsTopBar(appString(R.string.text_extensions_656bcf), onBack)
         LazyColumn(contentPadding = PaddingValues(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
-                Column(Modifier.padding(horizontal = 20.dp)) {
+                Column(Modifier.padding(horizontal = settingsSide())) {
                     Text(appString(R.string.text_install_a_compatible_extension_app_then_enable_it_here_c7fadc), style = MaterialTheme.typography.bodyMedium)
                     TextButton(onClick = { run { manager.refresh() } }, enabled = !busy) { Text(appString(R.string.text_refresh_56e3ba)) }
                     message?.let { Text(it, color = MaterialTheme.colorScheme.primary) }

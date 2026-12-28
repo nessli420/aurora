@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import com.aurora.music.localization.appString
 import com.aurora.music.R
 
@@ -66,7 +67,7 @@ internal fun RackEqResponseCard(node: ProcessingRackNode, decoderRate: Int?, rac
         catch (failure: Exception) { error = failure.message ?: appString(R.string.text_could_not_calculate_this_eq_response_223c17) }
     }
     SettingsGroup {
-        Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.padding(horizontal = settingsSide(), vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(appString(R.string.text_calculated_stage_response_afc25a), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text(if (decoderRate != null) appString(R.string.text_current_decoder_sample_rate_6f675e, (eqFrequency(sampleRate.toDouble()))) else
                 appString(R.string.text_48_khz_preview_decoder_sample_rate_unavailable_7020e9), style = MaterialTheme.typography.bodySmall,
@@ -84,7 +85,7 @@ internal fun RackEqResponseCard(node: ProcessingRackNode, decoderRate: Int?, rac
         when {
             error != null -> Text(requireNotNull(error), Modifier.padding(20.dp), color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall)
-            data == null -> LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp))
+            data == null -> LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = settingsSide(), vertical = 12.dp))
             else -> {
                 val values = when (view) { 1 -> data.phaseDegrees; 2 -> data.groupDelayMs; else -> data.magnitudeDb }
                 val unit = when (view) { 1 -> "°"; 2 -> "ms"; else -> appString(R.string.text_db_e44622) }
@@ -93,9 +94,9 @@ internal fun RackEqResponseCard(node: ProcessingRackNode, decoderRate: Int?, rac
                 val valueLabel = if (values[point].isFinite()) "${responseNumber(values[point], view)} $unit" else appString(R.string.text_undefined_at_response_null_7b5427)
                 val frequencyLabel = eqFrequency(data.frequenciesHz[point])
                 Text(when (view) { 1 -> appString(R.string.text_unwrapped_phase_degrees_7f6535); 2 -> appString(R.string.text_group_delay_milliseconds_8fe73b); else -> appString(R.string.text_magnitude_db_573817) },
-                    Modifier.padding(horizontal = 20.dp, vertical = 4.dp), style = MaterialTheme.typography.labelLarge)
+                    Modifier.padding(horizontal = settingsSide(), vertical = 4.dp), style = MaterialTheme.typography.labelLarge)
                 ResponsePlot(data, values, point, bounds, view, "$frequencyLabel: $valueLabel") { selectedPoint = it }
-                Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(Modifier.padding(horizontal = settingsSide(), vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(frequencyLabel, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                     Text(valueLabel, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                     Slider(value = point.toFloat(), onValueChange = { selectedPoint = it.roundToInt() },
@@ -122,7 +123,7 @@ private fun ResponsePlot(response: EqResponse, values: DoubleArray, selected: In
     val markerColor = MaterialTheme.colorScheme.tertiary
     val bottom = bounds.first
     val top = bounds.second
-    Column(Modifier.padding(start = 12.dp, end = 20.dp)) {
+    Column(Modifier.padding(start = 12.dp, end = settingsSide())) {
         Row(Modifier.fillMaxWidth().height(200.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.width(70.dp).fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
                 Text(responseNumber(top, view), style = MaterialTheme.typography.labelSmall)

@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import com.aurora.music.localization.appString
 import com.aurora.music.R
 
@@ -149,7 +150,7 @@ internal fun RackAdvancedControls(node: ProcessingRackNode, onEdit: ((Processing
 
 @Composable
 private fun DynamicGainMeter(change: Double?, title: String) {
-    Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+    Column(Modifier.padding(horizontal = settingsSide(), vertical = 8.dp)) {
         Text(if (change == null) appString(R.string.text_no_active_audio_3c1032, (title)) else appString(R.string.text_1f_db_22efd4, (title)).format(change), style = MaterialTheme.typography.labelMedium)
         if (change != null) LinearProgressIndicator(progress = { (kotlin.math.abs(change) / 24).toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
     }
@@ -164,7 +165,7 @@ private fun DynamicResponse(node: ProcessingRackNode, gain: Double, rate: Int) {
     }
     val color = MaterialTheme.colorScheme.primary
     val grid = MaterialTheme.colorScheme.outlineVariant
-    Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+    Column(Modifier.padding(horizontal = settingsSide(), vertical = 8.dp)) {
         Canvas(Modifier.fillMaxWidth().height(100.dp)) {
             val center = size.height * .5f
             drawLine(grid, Offset(0f, center), Offset(size.width, center))
@@ -192,7 +193,7 @@ private fun DynamicsControls(d: RackDynamics, detectorSolo: Boolean, gate: Boole
     AdvancedSlider(appString(R.string.text_makeup_21c25b), d.makeupDb, -24.0..12.0, appString(R.string.text_db_e44622)) { onChange(d.copy(makeupDb = it)) }
     SettingsSwitchRow(title = if (detectorSolo) appString(R.string.text_listen_to_detector_ea443f) else appString(R.string.text_solo_band_3fb8b7), checked = d.solo, onCheckedChange = { onChange(d.copy(solo = it)) })
     SettingsSwitchRow(title = appString(R.string.text_mute_0f0973), checked = d.mute, onCheckedChange = { onChange(d.copy(mute = it)) })
-    Text(appString(R.string.text_stereo_linked_6e3759), Modifier.padding(horizontal = 20.dp, vertical = 8.dp), style = MaterialTheme.typography.labelSmall)
+    Text(appString(R.string.text_stereo_linked_6e3759), Modifier.padding(horizontal = settingsSide(), vertical = 8.dp), style = MaterialTheme.typography.labelSmall)
 }
 
 @Composable

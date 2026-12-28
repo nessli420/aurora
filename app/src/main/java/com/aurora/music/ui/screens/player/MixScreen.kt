@@ -2,7 +2,7 @@ package com.aurora.music.ui.screens.player
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.graphics.Color
-import com.aurora.music.ui.theme.isCoverLook
+import com.aurora.music.ui.theme.isBareLook
 import com.aurora.music.ui.theme.block
 import com.aurora.music.ui.theme.FilterChip
 import com.aurora.music.ui.theme.OutlinedTextField
@@ -114,7 +114,7 @@ fun MixScreen(vm: MixViewModel, queue: List<Song>, onClose: () -> Unit) {
                 }
             },
             bottomBar = {
-                Surface(color = if (isCoverLook()) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.surface, tonalElevation = if (isCoverLook()) 0.dp else 3.dp) {
+                Surface(color = if (isBareLook()) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.surface, tonalElevation = if (isBareLook()) 0.dp else 3.dp) {
                     Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
                         val length = project.durationSec.coerceAtLeast(1f)
                         val playhead = rememberSeekThumb(project.id to active, position / length)
@@ -367,15 +367,15 @@ private fun MixTimeline(project: MixProject, analyses: Map<String, MixAnalysis>,
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MixBlock(content: @Composable () -> Unit) =
-    if (isCoverLook()) Box(Modifier.fillMaxWidth()) { content() } else ElevatedCard(Modifier.fillMaxWidth()) { content() }
+    if (isBareLook()) Box(Modifier.fillMaxWidth()) { content() } else ElevatedCard(Modifier.fillMaxWidth()) { content() }
 
 @Composable
 private fun ClipEditor(clip: MixClip, project: MixProject, analyses: Map<String, MixAnalysis>, analysis: MixAnalysis?, analyzing: Boolean, progress: Float,
     onChange: (MixClip) -> Unit, onAnalyze: () -> Unit, onCancelAnalysis: () -> Unit, onRemove: () -> Unit,
     onPreview: () -> Unit, onTempoMatch: () -> Unit, onBars: (Int) -> Unit) {
     var tab by remember(clip.id) { mutableIntStateOf(0) }
-    Surface(shape = com.aurora.music.ui.theme.paperSquare(RoundedCornerShape(20.dp)), color = if (isCoverLook()) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerLow, contentColor = MaterialTheme.colorScheme.onSurface) {
-        Column(Modifier.padding(if (isCoverLook()) 4.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Surface(shape = com.aurora.music.ui.theme.paperSquare(RoundedCornerShape(20.dp)), color = if (isBareLook()) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerLow, contentColor = MaterialTheme.colorScheme.onSurface) {
+        Column(Modifier.padding(if (isBareLook()) 4.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Artwork(clip.song.artworkUrl, MaterialTheme.colorScheme.primary, Modifier.size(56.dp), corner = 10.dp)
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {

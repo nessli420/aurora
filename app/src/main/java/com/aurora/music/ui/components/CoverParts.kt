@@ -5,10 +5,6 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -215,23 +211,6 @@ internal fun CoverChoice(
                 )
             }
         }
-    }
-}
-
-// back and the page's actions over a large title, so a long title has the whole width
-@Composable
-internal fun CoverTopBar(title: String, onBack: (() -> Unit)?, modifier: Modifier = Modifier, subtitle: String? = null, actions: (@Composable RowScope.() -> Unit)? = null) {
-    val inset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    Column(modifier.fillMaxWidth().padding(top = inset + 4.dp, bottom = 8.dp)) {
-        if (onBack != null || actions != null) Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (onBack != null) CoverIcon(Icons.AutoMirrored.Rounded.ArrowBack, appString(R.string.text_back_b52b36), onClick = onBack)
-            Spacer(Modifier.weight(1f))
-            actions?.invoke(this)
-        }
-        Text(title, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(start = CoverGutter, end = CoverGutter, top = 4.dp).semantics { heading() })
-        if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = CoverGutter))
     }
 }
 

@@ -1,8 +1,9 @@
 package com.aurora.music.ui.screens.radio
 
+import com.aurora.music.ui.theme.FilterChip
 import com.aurora.music.ui.components.CoverIcon
-import com.aurora.music.ui.components.CoverTopBar
-import com.aurora.music.ui.theme.isCoverLook
+import com.aurora.music.ui.components.LookTopBar
+import com.aurora.music.ui.theme.isClassicLook
 import com.aurora.music.ui.theme.pageSide
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.theme.paperClip
@@ -95,8 +96,8 @@ fun RadioScreen(
     val listed = if (state.browsing) state.popular else state.results
     val matchingStations = if (state.activeTag.isBlank()) serverStations.filter { it.displayName.contains(state.query, ignoreCase = true) } else emptyList()
 
-    Column(Modifier.fillMaxSize().padding(top = if (isCoverLook()) 0.dp else topInset)) {
-        if (isCoverLook()) CoverTopBar(appString(R.string.text_radio_b11bf1), onBack) {
+    Column(Modifier.fillMaxSize().padding(top = if (isClassicLook()) topInset else 0.dp)) {
+        if (!isClassicLook()) LookTopBar(appString(R.string.text_radio_b11bf1), onBack) {
             CoverIcon(Icons.Filled.Add, appString(R.string.text_add_custom_stream_638147)) { showAdd = true }
             CoverIcon(if (searchOpen) Icons.Filled.Close else Icons.Filled.Search,
                 if (searchOpen) appString(R.string.text_close_search_0906f9) else appString(R.string.text_search_stations_3b38bf)) {
@@ -156,7 +157,8 @@ fun RadioScreen(
                         val selected = state.activeTag == tag
                         val chipInk by animateColorAsState(if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, Motion.state(), label = "tagInk")
                         val chipFill by animateColorAsState(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh, Motion.state(), label = "tagFill")
-                        Text(
+                        if (!isClassicLook()) FilterChip(selected, { if (selected) vm.clearSearch() else vm.byTag(tag) }, { Text(tag) })
+                        else Text(
                             tag,
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold,
@@ -227,7 +229,7 @@ private fun SectionLabel(text: String) {
         text,
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Bold,
-        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 6.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = pageSide(20.dp), end = 12.dp, top = 12.dp, bottom = 6.dp),
     )
 }
 

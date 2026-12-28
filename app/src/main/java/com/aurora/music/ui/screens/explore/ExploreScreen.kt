@@ -1,8 +1,8 @@
 package com.aurora.music.ui.screens.explore
 
 import com.aurora.music.ui.theme.pageSide
-import com.aurora.music.ui.components.CoverTopBar
-import com.aurora.music.ui.theme.isCoverLook
+import com.aurora.music.ui.components.LookTopBar
+import com.aurora.music.ui.theme.isClassicLook
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -59,8 +59,8 @@ private fun belowPage(contentPadding: PaddingValues) = PaddingValues(top = 8.dp,
 
 @Composable
 internal fun Page(title: String, subtitle: String?, onBack: () -> Unit, action: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(top = if (isCoverLook()) 0.dp else WindowInsets.statusBars.asPaddingValues().calculateTopPadding())) {
-        if (isCoverLook()) CoverTopBar(title, onBack, subtitle = subtitle) {
+    Column(Modifier.fillMaxSize().padding(top = if (isClassicLook()) WindowInsets.statusBars.asPaddingValues().calculateTopPadding() else 0.dp)) {
+        if (!isClassicLook()) LookTopBar(title, onBack, subtitle = subtitle) {
             action()
         }
         else Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -40,7 +41,7 @@ internal fun AudioCacheSettings(container: AppContainer) {
             scope.launch { container.settingsStore.setAudioCacheEnabled(it) }
         }
         SettingsRowDivider()
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
+        Column(Modifier.fillMaxWidth().padding(horizontal = settingsSide(), vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(when {
                 status.failed -> stringResource(R.string.cache_unavailable)

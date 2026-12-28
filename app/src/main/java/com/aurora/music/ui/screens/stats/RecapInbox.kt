@@ -1,7 +1,7 @@
 package com.aurora.music.ui.screens.stats
 
-import com.aurora.music.ui.components.CoverTopBar
-import com.aurora.music.ui.theme.isCoverLook
+import com.aurora.music.ui.components.LookTopBar
+import com.aurora.music.ui.theme.isClassicLook
 import com.aurora.music.ui.theme.blockInk
 import com.aurora.music.ui.theme.block
 import com.aurora.music.localization.appString
@@ -109,7 +109,7 @@ fun RecapInboxScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOpen: 
     fun play(window: RecapWindow): (() -> Unit)? = if (!RecapStories.isOpen(window)) null else ({ inbox.markRead(setOf(window.key)); story = window })
     story?.let { window -> RecapStoryDialog(window, { story = null }) { story = null; onOpen(window) } }
     Column(Modifier.fillMaxSize()) {
-        if (isCoverLook()) CoverTopBar(appString(R.string.text_notifications_753a22), onBack) {
+        if (!isClassicLook()) LookTopBar(appString(R.string.text_notifications_753a22), onBack) {
             if (inbox.unread > 0) TextButton(onClick = { inbox.markRead(inbox.windows.map { it.key }.toSet()) }) { Text(appString(R.string.text_mark_all_read_8958e2), maxLines = 1) }
         }
         else Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {

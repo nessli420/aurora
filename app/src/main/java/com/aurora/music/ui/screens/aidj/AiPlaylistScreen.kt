@@ -2,7 +2,7 @@ package com.aurora.music.ui.screens.aidj
 
 import androidx.compose.ui.graphics.Color
 import com.aurora.music.ui.theme.pageSide
-import com.aurora.music.ui.theme.isCoverLook
+import com.aurora.music.ui.theme.isBareLook
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -213,8 +213,8 @@ private fun TrackRow(song: Song, playing: Boolean, onClick: () -> Unit) {
 private fun AiDjModelCard(vm: AiPlaylistViewModel) {
     val model by vm.model.collectAsStateWithLifecycle()
     val unsupported = vm.unsupported
-    Card(Modifier.fillMaxWidth(), shape = com.aurora.music.ui.theme.paperSquare(RoundedCornerShape(16.dp)), colors = CardDefaults.cardColors(containerColor = if (isCoverLook()) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh, contentColor = MaterialTheme.colorScheme.onSurface)) {
-        Column(Modifier.animateContentSize(Motion.state()).padding(if (isCoverLook()) 0.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Card(Modifier.fillMaxWidth(), shape = com.aurora.music.ui.theme.paperSquare(RoundedCornerShape(16.dp)), colors = CardDefaults.cardColors(containerColor = if (isBareLook()) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh, contentColor = MaterialTheme.colorScheme.onSurface)) {
+        Column(Modifier.animateContentSize(Motion.state()).padding(if (isBareLook()) 0.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(appString(R.string.ai_dj_model), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             val muted = MaterialTheme.colorScheme.onSurfaceVariant
             when {

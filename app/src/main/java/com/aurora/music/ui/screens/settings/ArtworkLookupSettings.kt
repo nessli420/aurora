@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Image
@@ -28,7 +29,7 @@ internal fun ArtworkLookupSettings(onOpenStorage: () -> Unit) {
         }
         SettingsRowDivider()
         Text(stringResource(R.string.artwork_provider), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = settingsSide(), vertical = 12.dp))
         SettingsRowDivider()
         SettingsNavRow(Icons.Outlined.Storage, stringResource(R.string.storage_cover_cache_moved),
             subtitle = stringResource(R.string.storage_cover_cache_moved_detail), value = storageSize(bytes), onClick = onOpenStorage)

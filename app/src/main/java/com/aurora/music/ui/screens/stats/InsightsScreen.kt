@@ -1,8 +1,9 @@
 package com.aurora.music.ui.screens.stats
 
+import com.aurora.music.ui.theme.blockSide
 import com.aurora.music.ui.theme.pageSide
-import com.aurora.music.ui.components.CoverTopBar
-import com.aurora.music.ui.theme.isCoverLook
+import com.aurora.music.ui.components.LookTopBar
+import com.aurora.music.ui.theme.isClassicLook
 import com.aurora.music.ui.theme.blockInk
 import com.aurora.music.ui.theme.block
 import androidx.compose.foundation.Canvas
@@ -112,7 +113,7 @@ fun InsightsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onSetup: (
     }
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     Column(Modifier.fillMaxWidth()) {
-        if (isCoverLook()) CoverTopBar(appString(R.string.insights_screen_title), onBack)
+        if (!isClassicLook()) LookTopBar(appString(R.string.insights_screen_title), onBack)
         else Row(Modifier.fillMaxWidth().padding(top = topInset + 6.dp, start = 8.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, appString(R.string.text_back_b52b36),
                 modifier = Modifier.size(40.dp).paperClip(CircleShape).clickable(onClick = onBack).padding(8.dp))
@@ -135,7 +136,7 @@ fun InsightsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onSetup: (
                     item { Overview(report) }
                     if (report.badges.isNotEmpty()) item { Badges(report.badges) }
                     if (onOpenMap != null && prefs?.locationHistory == true) item {
-                        com.aurora.music.ui.theme.OutlinedButton(onClick = onOpenMap, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+                        com.aurora.music.ui.theme.OutlinedButton(onClick = onOpenMap, modifier = Modifier.fillMaxWidth().padding(horizontal = pageSide(16.dp), vertical = 6.dp)) {
                             Text(appString(R.string.insights_open_map))
                         }
                     }
@@ -231,24 +232,24 @@ internal fun StatChip(selected: Boolean, label: String, onClick: () -> Unit) {
 
 @Composable
 private fun Overview(report: InsightsReport) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = blockSide(16.dp), vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Stat(duration(report.minutes), appString(R.string.insights_listening_time), Modifier.weight(1f))
         Stat("${report.plays}", appString(R.string.insights_plays), Modifier.weight(1f))
         Stat("${report.artists}", appString(R.string.insights_artists), Modifier.weight(1f))
     }
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = blockSide(16.dp), vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Stat("${report.newArtists}", appString(R.string.insights_new_artists), Modifier.weight(1f))
         Stat("${report.sessions}", appString(R.string.insights_sessions), Modifier.weight(1f))
         Stat(duration(report.averageSessionMinutes.toLong()), appString(R.string.insights_average_session), Modifier.weight(1f))
     }
     Text(listOfNotNull(appString(R.string.insights_longest_session, duration(report.longestSessionMinutes.toLong())),
         report.peakHour?.let { appString(R.string.insights_peak_hour, hour(it)) }).joinToString(" · "),
-        Modifier.padding(horizontal = 16.dp, vertical = 4.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Modifier.padding(horizontal = pageSide(16.dp), vertical = 4.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable
 private fun Badges(badges: List<Badge>) {
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = pageSide(16.dp), vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         badges.forEach { badge ->
             val (title, fact) = badgeText(badge)
             Column(Modifier.width(200.dp).block(RoundedCornerShape(18.dp), MaterialTheme.colorScheme.primaryContainer, edge = 0.dp, horizontal = 14.dp, vertical = 14.dp)) {
@@ -301,7 +302,7 @@ private fun Heatmap(heat: List<List<Long>>, selection: HeatSelection?, onSelect:
 
 @Composable
 private fun Section(title: String, content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).block(RoundedCornerShape(18.dp), MaterialTheme.colorScheme.surfaceContainerHigh, edge = 4.dp, horizontal = 16.dp, vertical = 16.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = blockSide(16.dp), vertical = 6.dp).block(RoundedCornerShape(18.dp), MaterialTheme.colorScheme.surfaceContainerHigh, edge = 4.dp, horizontal = 16.dp, vertical = 16.dp)) {
         Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
         content()

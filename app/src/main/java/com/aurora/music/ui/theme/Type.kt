@@ -39,13 +39,14 @@ private val DmSans = variableFontFamily(R.font.dm_sans, R.font.dm_sans_italic, 1
 private val PlusJakartaSans = variableFontFamily(R.font.plus_jakarta_sans, R.font.plus_jakarta_sans_italic, 200..800)
 private val Manrope = variableFontFamily(R.font.manrope, weightRange = 200..800)
 // cover stops at bold: without the heavier fonts, text that asks for black gets bold
-private val coverFamilies by lazy {
+private val calmFamilies: Map<FontFamily?, FontFamily> by lazy {
     mapOf(
         DmSans to variableFontFamily(R.font.dm_sans, R.font.dm_sans_italic, 100..1000, opticalSize = 14f, heaviest = 700),
         PlusJakartaSans to variableFontFamily(R.font.plus_jakarta_sans, R.font.plus_jakarta_sans_italic, 200..800, heaviest = 700),
         Manrope to variableFontFamily(R.font.manrope, weightRange = 200..800, heaviest = 700),
     )
 }
+internal fun calmFamily(family: FontFamily?): FontFamily? = calmFamilies[family] ?: family
 
 // the website's own in-between weights (560, 640, 720) get exact instances of the variable fonts
 @OptIn(ExperimentalTextApi::class)
@@ -69,9 +70,9 @@ fun auroraFontFamily(typeface: Int = AppTypeface.THEME_DEFAULT, style: Int = The
     }
 }
 
-fun auroraTypography(scale: Float = 1f, style: Int = ThemeStyle.AURORA, typeface: Int = AppTypeface.THEME_DEFAULT, cover: Boolean = false): Typography {
+fun auroraTypography(scale: Float = 1f, style: Int = ThemeStyle.AURORA, typeface: Int = AppTypeface.THEME_DEFAULT): Typography {
     val s = scale.coerceIn(0.8f, 1.4f)
-    val family = auroraFontFamily(typeface, style).let { if (cover) coverFamilies[it] ?: it else it }
+    val family = auroraFontFamily(typeface, style)
     // paper sets its small labels in chivo mono, the way the website labels its data sheets
     val paper = style == ThemeStyle.PAPER
     val paperMono = paper && AppTypeface.normalize(typeface) == AppTypeface.THEME_DEFAULT
@@ -103,13 +104,13 @@ fun auroraTypography(scale: Float = 1f, style: Int = ThemeStyle.AURORA, typeface
         displaySmall = t(FontWeight.Bold, 28f, 34f),
         headlineLarge = t(FontWeight.Bold, 26f, 32f, -0.3f),
         headlineMedium = t(FontWeight.Bold, 22f, 28f),
-        headlineSmall = if (cover) t(FontWeight.Bold, 20f, 26f) else t(FontWeight.Bold, 19f, 24f),
-        titleLarge = if (cover) t(FontWeight.Bold, 20f, 26f) else t(FontWeight.Bold, 18f, 24f),
+        headlineSmall = t(FontWeight.Bold, 19f, 24f),
+        titleLarge = t(FontWeight.Bold, 18f, 24f),
         titleMedium = t(FontWeight.Medium, 16f, 22f),
         titleSmall = t(FontWeight.Medium, 14f, 20f),
         bodyLarge = t(FontWeight.Normal, 16f, 24f),
         bodyMedium = t(FontWeight.Normal, 14f, 20f),
-        bodySmall = if (cover) t(FontWeight.Normal, 13f, 18f) else t(FontWeight.Normal, 12f, 16f),
+        bodySmall = t(FontWeight.Normal, 12f, 16f),
         labelLarge = t(FontWeight.Medium, 14f, 18f),
         labelMedium = t(FontWeight.Medium, 12f, 16f, mono = true),
         labelSmall = t(FontWeight.Medium, 11f, 14f, 0.5f, mono = true),

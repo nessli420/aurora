@@ -210,7 +210,7 @@ private fun Results(p: SearchParts, shown: SearchPane, tablet: Boolean, clock: A
             if ((all || filter == SearchFilter.SONGS) && found.songs.isNotEmpty()) {
                 items(if (all) minOf(found.songs.size, PREVIEW_SONGS) else found.songs.size) { i ->
                     p.SongItem(found.songs, i, side, showArt = false, titleStyle = type.titleMedium.copy(fontWeight = FontWeight.Bold), lead = {
-                        Text((i + 1).toString().padStart(2, '0'), style = driftType(type.headlineLarge), color = colors.onSurfaceVariant.copy(alpha = 0.5f), maxLines = 1,
+                        Text((i + 1).toString().padStart(2, '0'), style = driftType(type.headlineLarge), color = colors.onSurfaceVariant.copy(alpha = 0.8f), maxLines = 1,
                             modifier = Modifier.width(50.dp))
                     })
                 }

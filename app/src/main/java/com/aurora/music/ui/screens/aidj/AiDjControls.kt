@@ -1,6 +1,6 @@
 package com.aurora.music.ui.screens.aidj
 
-import com.aurora.music.ui.theme.isCoverLook
+import com.aurora.music.ui.theme.isBareLook
 import com.aurora.music.ui.theme.block
 import androidx.compose.animation.core.RepeatMode
 import com.aurora.music.ui.theme.paperClip
@@ -109,8 +109,8 @@ fun AiDjQueueBanner(state: DjMode.State, onSteer: (String) -> Unit, onSwitch: ()
     if (autoFocus) LaunchedEffect(Unit) { focus.requestFocus() }
     val send = { if (steer.isNotBlank() && !state.busy) { onSteer(steer); steer = "" } }
     Card(Modifier.fillMaxWidth().padding(vertical = 6.dp), shape = com.aurora.music.ui.theme.paperSquare(RoundedCornerShape(16.dp)),
-        colors = CardDefaults.cardColors(containerColor = if (isCoverLook()) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh, contentColor = MaterialTheme.colorScheme.onSurface)) {
-        Column(Modifier.animateContentSize(Motion.state()).padding(horizontal = if (isCoverLook()) 0.dp else 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        colors = CardDefaults.cardColors(containerColor = if (isBareLook()) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh, contentColor = MaterialTheme.colorScheme.onSurface)) {
+        Column(Modifier.animateContentSize(Motion.state()).padding(horizontal = if (isBareLook()) 0.dp else 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.AutoAwesome, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(10.dp))

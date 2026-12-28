@@ -1,6 +1,10 @@
 package com.aurora.music.ui.screens.settings
 
-import com.aurora.music.ui.theme.isCoverLook
+import com.aurora.music.ui.theme.look
+import com.aurora.music.ui.screens.home.spotSurface
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import com.aurora.music.ui.theme.pageSide
 import androidx.compose.foundation.background
 import com.aurora.music.ui.theme.paperClip
@@ -58,10 +62,17 @@ internal data class SettingsSearchHit(val title: String, val subtitle: String, v
 internal fun SettingsSearchField(query: String, onQuery: (String) -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val focus = LocalFocusManager.current
+    val rule = if (query.isEmpty()) colors.outline else colors.primary
     Row(
         modifier.fillMaxWidth().padding(horizontal = pageSide(12.dp), vertical = 6.dp)
-            .paperClip(RoundedCornerShape(if (isCoverLook()) 12.dp else 50.dp)).background(if (isCoverLook()) colors.onSurface.copy(alpha = 0.08f) else colors.surfaceContainerHigh)
-            .padding(start = 14.dp, end = 6.dp),
+            .then(when (look()) {
+                com.aurora.music.data.PageLayout.CLASSIC -> Modifier.paperClip(RoundedCornerShape(50)).background(colors.surfaceContainerHigh)
+                com.aurora.music.data.PageLayout.CONSOLE -> Modifier.spotSurface(MaterialTheme.shapes.small, outlined = true)
+                com.aurora.music.data.PageLayout.DRIFT -> Modifier.drawBehind { drawRect(rule, Offset(0f, size.height - 2.dp.toPx()), Size(size.width, 2.dp.toPx())) }
+                com.aurora.music.data.PageLayout.SPOTLIGHT -> Modifier.paperClip(RoundedCornerShape(50)).background(colors.background.copy(alpha = 0.55f))
+                else -> Modifier.paperClip(RoundedCornerShape(12.dp)).background(colors.onSurface.copy(alpha = 0.08f))
+            })
+            .padding(start = if (look() == com.aurora.music.data.PageLayout.DRIFT) 0.dp else 14.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Filled.Search, null, tint = colors.onSurfaceVariant, modifier = Modifier.size(20.dp))

@@ -103,7 +103,7 @@ import com.aurora.music.viewmodel.PlayerUiState
 import com.aurora.music.viewmodel.shown
 
 @Composable
-fun activeBarStyle(): Int = LocalUiPrefs.current.bars
+fun activeBarStyle(): Int = LocalUiPrefs.current.barStyle
 
 private class BarTab(val label: String, val icon: ImageVector, val selected: Boolean, val route: String?, val onClick: () -> Unit)
 

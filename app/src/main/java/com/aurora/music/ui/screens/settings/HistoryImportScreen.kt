@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.widget.Toast
@@ -292,7 +293,7 @@ private fun PreviewBlock(preview: HistoryImportPreview, insightsOn: Boolean, onC
 private fun ServiceGuide(service: HistoryService) {
     val uri = LocalUriHandler.current
     SettingsGroup {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = settingsSide(), vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(appString(when (service) {
                 HistoryService.SPOTIFY -> R.string.history_import_spotify_steps
                 HistoryService.APPLE_MUSIC -> R.string.history_import_apple_steps
@@ -308,5 +309,5 @@ private fun ServiceGuide(service: HistoryService) {
 }
 
 @Composable
-private fun ImportNote(text: String) = Text(text, Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+private fun ImportNote(text: String) = Text(text, Modifier.padding(horizontal = settingsSide(), vertical = 8.dp),
     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

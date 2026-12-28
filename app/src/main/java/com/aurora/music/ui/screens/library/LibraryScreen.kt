@@ -1,6 +1,10 @@
 package com.aurora.music.ui.screens.library
 
-import com.aurora.music.ui.theme.coverSongs
+import androidx.compose.material.icons.rounded.MoreHoriz
+import com.aurora.music.ui.screens.home.spotSurface
+import com.aurora.music.ui.components.songRowLook
+import com.aurora.music.data.PageLayout
+import com.aurora.music.ui.components.songEdge
 import androidx.compose.foundation.combinedClickable
 import com.aurora.music.data.playsOf
 import com.aurora.music.ui.theme.paperClip
@@ -918,9 +922,11 @@ private fun SongsTab(
         return
     }
 
-    val cover = coverLayout()
+    val layout = com.aurora.music.ui.theme.LocalUiPrefs.current.pageLayout
+    val styled = layout != PageLayout.CLASSIC
+    val keyShape = if (layout == PageLayout.CONSOLE) RoundedCornerShape(com.aurora.music.ui.theme.themedCorner(12.dp)) else RoundedCornerShape(50)
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = if (cover) 20.dp else 16.dp, vertical = 3.dp),
+        Modifier.fillMaxWidth().padding(horizontal = layoutSide(layout), vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -933,7 +939,7 @@ private fun SongsTab(
         )
         val accent = MaterialTheme.colorScheme.primary
         val inverse = MaterialTheme.colorScheme.inverseSurface
-        val onAccent = if (cover && !com.aurora.music.ui.theme.isPaperTheme()) MaterialTheme.colorScheme.inverseOnSurface else MaterialTheme.colorScheme.onPrimary
+        val onAccent = if (styled && !com.aurora.music.ui.theme.isPaperTheme()) MaterialTheme.colorScheme.inverseOnSurface else MaterialTheme.colorScheme.onPrimary
         if (isGlassTheme()) {
             GlassAction(Icons.Filled.PlayArrow, appString(R.string.text_play_5d12bd), onClick = { onPlayAllSongs(false) }, enabled = songs.isNotEmpty())
             Spacer(Modifier.width(8.dp))
@@ -941,20 +947,20 @@ private fun SongsTab(
                 modifier = Modifier.size(44.dp), enabled = songs.isNotEmpty())
         } else {
         Row(
-            Modifier.paperFrame(RoundedCornerShape(50), { if (cover) background(inverse) else background(Brush.horizontalGradient(listOf(accent, MaterialTheme.colorScheme.tertiary))) }, fill = accent)
+            Modifier.paperFrame(keyShape, { if (styled) background(inverse) else background(Brush.horizontalGradient(listOf(accent, MaterialTheme.colorScheme.tertiary))) }, fill = accent)
                 .clickable(enabled = songs.isNotEmpty()) { onPlayAllSongs(false) }
                 .padding(horizontal = 18.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(Icons.Filled.PlayArrow, appString(R.string.text_play_all_ebb2ff), tint = onAccent, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
-            Text(appString(R.string.text_play_5d12bd), style = MaterialTheme.typography.labelLarge, fontWeight = if (cover) FontWeight.Medium else FontWeight.Black, color = onAccent)
+            Text(appString(R.string.text_play_5d12bd), style = MaterialTheme.typography.labelLarge, fontWeight = if (layout == PageLayout.COVER) FontWeight.Medium else if (styled) FontWeight.Bold else FontWeight.Black, color = onAccent)
         }
         Spacer(Modifier.width(8.dp))
         Icon(
             Icons.Filled.Shuffle, appString(R.string.text_shuffle_all_7e388b),
             tint = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(40.dp).paperFrame(CircleShape, { background(MaterialTheme.colorScheme.surfaceContainerHigh) })
+            modifier = Modifier.size(40.dp).paperFrame(if (layout == PageLayout.CONSOLE) keyShape else CircleShape, { background(MaterialTheme.colorScheme.surfaceContainerHigh) })
                 .clickable(enabled = songs.isNotEmpty()) { onPlayAllSongs(true) }
                 .padding(10.dp),
         )
@@ -978,7 +984,7 @@ private fun SongsTab(
 
     com.aurora.music.ui.playlist.SongPicking(songs, fetchAll = onAllSongs.takeIf { state.canLoadMoreSongs }) {
     Box(Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.fillMaxSize().padding(horizontal = if (cover && !coverSongs()) 12.dp else 8.dp), state = listState, contentPadding = PaddingValues(bottom = bottom)) {
+        LazyColumn(Modifier.fillMaxSize().padding(horizontal = if (com.aurora.music.ui.theme.isClassicLook()) 8.dp else songEdge()), state = listState, contentPadding = PaddingValues(bottom = bottom)) {
             items(songs.size, contentType = { "song" }) { i ->
                 val s = songs[i]
                 SongRow(
@@ -1030,6 +1036,7 @@ private fun RowsContent(
     actions: LibActions,
     onOpen: (LibRow) -> Unit,
 ) {
+    val style = com.aurora.music.ui.theme.LocalUiPrefs.current.pageLayout
     if (layout == LibraryLayout.LIST) {
         val listState = rememberLazyListState()
         val scope = rememberCoroutineScope()
@@ -1050,10 +1057,11 @@ private fun RowsContent(
         LazyVerticalGrid(
             columns = if (com.aurora.music.ui.layout.LocalWindowLayout.current.useNavigationRail)
                 GridCells.Adaptive((360f / libColumns).coerceAtLeast(120f).dp) else GridCells.Fixed(libColumns),
-            modifier = Modifier.fillMaxSize().padding(horizontal = if (coverLayout()) 14.dp else 12.dp),
+            // the covers themselves start on the page's margin
+            modifier = Modifier.fillMaxSize().padding(horizontal = when (style) { PageLayout.CLASSIC -> 12.dp; PageLayout.CONSOLE -> layoutSide(style); else -> layoutSide(style) - 6.dp }),
             contentPadding = PaddingValues(bottom = bottom),
-            horizontalArrangement = Arrangement.spacedBy(if (coverLayout()) 0.dp else 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(when (style) { PageLayout.CLASSIC -> 12.dp; PageLayout.CONSOLE -> 8.dp; else -> 0.dp }),
+            verticalArrangement = Arrangement.spacedBy(if (style == PageLayout.CONSOLE) 8.dp else 12.dp),
         ) {
             items(rows, key = { "${it.kind}:${it.id}" }, contentType = { "row" }) { r -> LibGridItem(r, actions) { onOpen(r) } }
         }
@@ -1186,32 +1194,35 @@ internal fun buildRows(state: LibraryUiState, filter: LibraryFilter, sort: Libra
     return (listOf(liked) + deduped).distinctBy { "${it.kind}:${it.id}" }
 }
 
-// the cover layout leaves rows and covers bare, without a panel or a badge
-@Composable
-private fun coverLayout() = com.aurora.music.ui.theme.LocalUiPrefs.current.pageLayout == com.aurora.music.data.PageLayout.COVER
+private fun layoutSide(layout: Int) = when (layout) { PageLayout.SPOTLIGHT, PageLayout.COVER -> 20.dp; PageLayout.DRIFT -> 24.dp; else -> 16.dp }
 
 @Composable
 private fun LibListItem(row: LibRow, actions: LibActions, onClick: () -> Unit) {
     var menuOpen by remember { mutableStateOf(false) }
-    val cover = coverLayout()
-    val corner = if (cover) 8.dp else 14.dp
+    val layout = com.aurora.music.ui.theme.LocalUiPrefs.current.pageLayout
+    val classic = layout == PageLayout.CLASSIC
+    // the measures of a song's row, so the lists of the library line up with each other
+    val look = songRowLook(layout)
+    val corner = if (classic) 14.dp else look.corner
+    val art = if (layout == PageLayout.DRIFT) 64.dp else 56.dp
     Row(
         Modifier
             .fillMaxWidth()
-            .then(if (cover) Modifier else Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
-            .then(if (cover) Modifier else if (isGlassTheme()) Modifier.glassCard(MaterialTheme.shapes.small)
-                else Modifier.paperClip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.45f)))
+            .then(if (!classic) Modifier.clip(look.shape) else Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                .then(if (isGlassTheme()) Modifier.glassCard(MaterialTheme.shapes.small)
+                    else Modifier.paperClip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.45f))))
             .background(selectionTint("${row.kind}:${row.id}"))
             .rowClickable(row, actions, openMenu = { menuOpen = true }, onClick = onClick)
-            .then(if (cover) Modifier.padding(horizontal = 12.dp).coverHairline(70.dp).padding(vertical = 8.dp) else Modifier.padding(8.dp)),
+            .then(if (classic) Modifier.padding(8.dp) else (if (look.line) Modifier.coverHairline(look.inset + art + 14.dp, look.inset) else Modifier)
+                .padding(start = look.inset, end = 4.dp, top = 8.dp, bottom = 8.dp)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (row.kind == "liked") actions.likedPicker()
         Box {
-            if (row.kind == "liked") LikedSongsArtwork(Modifier.size(56.dp), corner = corner)
-            else if (row.icon != null) IconTile(row.icon, Modifier.size(56.dp))
-            else Artwork(row.art, row.accent, Modifier.size(56.dp), corner = if (row.circle) 56.dp else corner)
-            if (row.badge.isNotBlank() && !cover) {
+            if (row.kind == "liked") LikedSongsArtwork(Modifier.size(art), corner = corner)
+            else if (row.icon != null) IconTile(row.icon, Modifier.size(art), corner)
+            else Artwork(row.art, row.accent, Modifier.size(art), corner = if (row.circle) art else corner)
+            if (row.badge.isNotBlank() && classic) {
                 Text(
                     row.badge,
                     fontSize = 8.sp,
@@ -1225,17 +1236,20 @@ private fun LibListItem(row: LibRow, actions: LibActions, onClick: () -> Unit) {
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(row.title, style = if (cover) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall, fontWeight = if (cover) FontWeight.Medium else FontWeight.Bold,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(row.title, style = when (layout) {
+                PageLayout.CLASSIC -> MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                PageLayout.COVER -> MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium)
+                else -> look.title
+            }, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(2.dp))
             Text(row.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (row.menu) {
             Box {
                 Icon(
-                    Icons.Filled.MoreVert, appString(R.string.text_more_4bab2d),
+                    if (layout == PageLayout.DRIFT || layout == PageLayout.COVER) Icons.Rounded.MoreHoriz else Icons.Filled.MoreVert, appString(R.string.text_more_4bab2d),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(40.dp).paperClip(CircleShape).clickable { menuOpen = true }.padding(9.dp),
+                    modifier = Modifier.size(if (classic) 40.dp else 48.dp).paperClip(CircleShape).clickable { menuOpen = true }.padding(if (classic) 9.dp else 12.dp),
                 )
                 RowMenu(row, actions, menuOpen) { menuOpen = false }
             }
@@ -1246,15 +1260,20 @@ private fun LibListItem(row: LibRow, actions: LibActions, onClick: () -> Unit) {
 @Composable
 internal fun LibGridItem(row: LibRow, actions: LibActions, onClick: () -> Unit) {
     var menuOpen by remember { mutableStateOf(false) }
-    val cover = coverLayout()
-    Column(Modifier.then(if (isGlassTheme() && !cover) Modifier.glassCard(MaterialTheme.shapes.small) else Modifier.paperClip(RoundedCornerShape(14.dp)))
-        .background(selectionTint("${row.kind}:${row.id}")).rowClickable(row, actions, PressScaleIndication, { menuOpen = true }, onClick).padding(6.dp)) {
+    val layout = com.aurora.music.ui.theme.LocalUiPrefs.current.pageLayout
+    val classic = layout == PageLayout.CLASSIC
+    val corner = when (layout) { PageLayout.SPOTLIGHT, PageLayout.DRIFT -> 20.dp; else -> 12.dp }
+    Column(Modifier.then(when {
+        classic && isGlassTheme() -> Modifier.glassCard(MaterialTheme.shapes.small)
+        layout == PageLayout.CONSOLE -> Modifier.spotSurface(if (com.aurora.music.ui.theme.LocalUiPrefs.current.themeStyle == com.aurora.music.data.ThemeStyle.AURORA) RoundedCornerShape(com.aurora.music.ui.theme.themedCorner(18.dp)) else MaterialTheme.shapes.medium, outlined = true)
+        else -> Modifier.paperClip(RoundedCornerShape(if (classic) 14.dp else corner + 4.dp))
+    }).background(selectionTint("${row.kind}:${row.id}")).rowClickable(row, actions, PressScaleIndication, { menuOpen = true }, onClick).padding(if (layout == PageLayout.CONSOLE) 8.dp else 6.dp)) {
         if (row.kind == "liked") actions.likedPicker()
         Box {
-            if (row.kind == "liked") LikedSongsArtwork(Modifier.fillMaxWidth().aspectRatio(1f), corner = 12.dp)
-            else if (row.icon != null) IconTile(row.icon, Modifier.fillMaxWidth().aspectRatio(1f), big = true)
-            else Artwork(row.art, row.accent, Modifier.fillMaxWidth().aspectRatio(1f), corner = if (row.circle) 200.dp else 12.dp)
-            if (row.badge.isNotBlank() && !cover) {
+            if (row.kind == "liked") LikedSongsArtwork(Modifier.fillMaxWidth().aspectRatio(1f), corner = corner)
+            else if (row.icon != null) IconTile(row.icon, Modifier.fillMaxWidth().aspectRatio(1f), corner)
+            else Artwork(row.art, row.accent, Modifier.fillMaxWidth().aspectRatio(1f), corner = if (row.circle) 200.dp else corner)
+            if (row.badge.isNotBlank() && classic) {
                 Text(
                     row.badge,
                     fontSize = 9.sp,
@@ -1269,15 +1288,15 @@ internal fun LibGridItem(row: LibRow, actions: LibActions, onClick: () -> Unit) 
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(row.title, style = MaterialTheme.typography.titleSmall, fontWeight = if (cover) FontWeight.Medium else FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(row.title, style = MaterialTheme.typography.titleSmall, fontWeight = if (layout == PageLayout.COVER) FontWeight.Medium else FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(row.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (row.menu) {
                 Box {
                     Icon(
-                        Icons.Filled.MoreVert, appString(R.string.text_more_4bab2d),
+                        if (layout == PageLayout.DRIFT || layout == PageLayout.COVER) Icons.Rounded.MoreHoriz else Icons.Filled.MoreVert, appString(R.string.text_more_4bab2d),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(28.dp).paperClip(CircleShape).clickable { menuOpen = true }.padding(4.dp),
+                        modifier = Modifier.size(if (classic) 28.dp else 40.dp).paperClip(CircleShape).clickable { menuOpen = true }.padding(if (classic) 4.dp else 10.dp),
                     )
                     RowMenu(row, actions, menuOpen) { menuOpen = false }
                 }
@@ -1303,8 +1322,8 @@ internal fun RowMenu(row: LibRow, actions: LibActions, expanded: Boolean, onDism
     else CollectionMenu(row.asCollection(), expanded, onOpen = actions.onOpenDetail, onDismiss = onDismiss)
 
 @Composable
-private fun IconTile(icon: ImageVector, modifier: Modifier, big: Boolean = false) {
-    Box(modifier.paperClip(RoundedCornerShape(if (big) 12.dp else 14.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
+private fun IconTile(icon: ImageVector, modifier: Modifier, corner: androidx.compose.ui.unit.Dp) {
+    Box(modifier.paperClip(RoundedCornerShape(corner)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
         contentAlignment = Alignment.Center) {
         Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.fillMaxSize(0.42f))
     }

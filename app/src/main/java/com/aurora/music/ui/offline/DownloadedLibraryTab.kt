@@ -65,8 +65,8 @@ internal fun DownloadedLibraryTab(
     } else {
         val songs = remember(downloads.songs, order) { order.apply(downloads.songs) }
         SongPicking(songs) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = (start - 8.dp).coerceAtLeast(0.dp),
-            end = (end - 8.dp).coerceAtLeast(0.dp), bottom = bottom)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = com.aurora.music.ui.components.songEdge(start),
+            end = com.aurora.music.ui.components.songEdge(end), bottom = bottom)) {
             itemsIndexed(songs, key = { _, song -> song.id }, contentType = { _, _ -> "song" }) { index, song ->
                 SongRow(song, isPlaying = isPlaying && song.id == currentSongId, isLiked = song.liked || song.id in likedIds,
                     onClick = { onPlay(songs, index) }, onToggleLike = { onToggleLike(song.id) },

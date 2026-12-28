@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import com.aurora.music.ui.theme.OutlinedTextField
 import com.aurora.music.localization.appString
 import com.aurora.music.R
@@ -104,8 +105,8 @@ fun OutputPresetBindingsScreen(contentPadding: PaddingValues, onBack: () -> Unit
                     }
                     item {
                         Button(onClick = { bindingObservation = observation }, enabled = ready && library?.error == null && library?.presets?.isNotEmpty() == true,
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)) { Text(appString(R.string.text_bind_saved_preset_ee9b6b)) }
-                        if (library?.presets?.isEmpty() == true) Text(appString(R.string.text_save_a_processing_preset_first_6dd1cf), Modifier.padding(horizontal = 20.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = settingsSide())) { Text(appString(R.string.text_bind_saved_preset_ee9b6b)) }
+                        if (library?.presets?.isEmpty() == true) Text(appString(R.string.text_save_a_processing_preset_first_6dd1cf), Modifier.padding(horizontal = settingsSide()),
                             style = MaterialTheme.typography.bodySmall)
                     }
                 }
