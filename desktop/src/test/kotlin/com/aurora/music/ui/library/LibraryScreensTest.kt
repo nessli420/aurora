@@ -233,7 +233,7 @@ class LibraryScreensTest {
                 Box(Modifier.width(width)) { Library(sample, selected = "album:a0") }
             }
         }.use { h ->
-            for (layout in listOf(PageLayout.CLASSIC, PageLayout.SPOTLIGHT, PageLayout.CONSOLE, PageLayout.DRIFT)) {
+            for (layout in listOf(PageLayout.CLASSIC, PageLayout.SPOTLIGHT, PageLayout.CONSOLE, PageLayout.DRIFT, PageLayout.COVER)) {
                 page = layout
                 for (w in listOf(960, 690, 540, 721, 960)) {
                     width = w.dp

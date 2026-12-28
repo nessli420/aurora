@@ -108,7 +108,7 @@ class LibraryRowsTest {
             runOnIdle { state = before.copy(layouts = mapOf(LibraryFilter.PLAYLISTS to layout)) }
             assertEquals("$layout", listOf("p2"), likeFromMenuAfter("Late Night Drive") { state = state.copy(playlists = state.playlists.drop(1)) })
         }
-        for (shape in PageLayout.CLASSIC..PageLayout.DRIFT) {
+        for (shape in PageLayout.CLASSIC..PageLayout.COVER) {
             runOnIdle { page = shape; state = before.copy(filter = LibraryFilter.ALL) }
             val heard = likeFromMenuAfter("Late Night Drive") { state = state.copy(playlists = state.playlists.drop(1)) }
             assertEquals("$shape liked $heard", emptyList<String>(), heard - "p2")
@@ -268,7 +268,7 @@ class LibraryRowsTest {
                 onAllNodesWithText(title).assertCountEquals(1)
             }
         }
-        for (shape in PageLayout.CLASSIC..PageLayout.DRIFT) {
+        for (shape in PageLayout.CLASSIC..PageLayout.COVER) {
             runOnIdle { page = shape; state = twice.copy(filter = LibraryFilter.ALL) }
             waitForIdle()
         }

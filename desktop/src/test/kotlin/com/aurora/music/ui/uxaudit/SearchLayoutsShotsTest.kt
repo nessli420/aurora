@@ -89,7 +89,7 @@ class SearchLayoutsShotsTest {
 
     private fun page(name: String, w: Int, h: Int, layout: Int, state: SearchUiState, recents: List<String> = emptyList(), jump: Boolean = false,
                      style: Int = ThemeStyle.AURORA) {
-        BrowseScene("ux-audit/${w}x$h-search-$name", w, h, UiPrefs(pageLayout = layout, themeStyle = style)) {
+        BrowseScene("ux-audit/${w}x$h-search-$name", w, h, UiPrefs(pageLayout = layout, searchStyle = layout, songListStyle = layout, themeStyle = style)) {
             SearchScreen(
                 contentPadding = PaddingValues(), state = state, likedIds = setOf("s1", "s3"), currentSongId = "s2", isPlaying = true,
                 onQuery = {}, onPlayAll = { _, _ -> }, onAddToQueue = {}, onPlayNext = {}, onToggleLike = {}, onOpenDetail = { _, _ -> },

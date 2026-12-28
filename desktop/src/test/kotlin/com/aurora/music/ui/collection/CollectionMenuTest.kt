@@ -61,13 +61,13 @@ internal fun WithMenus(done: MutableList<String> = mutableListOf(), content: @Co
 }
 
 class CollectionMenuTest {
-    private val layouts = listOf(PageLayout.CLASSIC, PageLayout.CONSOLE, PageLayout.DRIFT, PageLayout.SPOTLIGHT)
+    private val layouts = listOf(PageLayout.CLASSIC, PageLayout.CONSOLE, PageLayout.DRIFT, PageLayout.SPOTLIGHT, PageLayout.COVER)
 
     // right-clicks all over the page and gathers whose menus came up
     private fun found(name: String, layout: Int, height: Int = 3000, content: @Composable () -> Unit): Set<Pair<String, String>> {
         lateinit var menus: CollectionMenus
         val found = mutableSetOf<Pair<String, String>>()
-        BrowseScene(name, 1208, height, UiPrefs(pageLayout = layout)) {
+        BrowseScene(name, 1208, height, UiPrefs(pageLayout = layout, searchStyle = layout, detailStyle = layout, songListStyle = layout, otherStyle = layout)) {
             val container = LocalDesktopContainer.current
             menus = remember { testMenus(container) }
             CompositionLocalProvider(LocalPlayer provides AuditPlayer(), LocalCollectionMenus provides menus, content = content)
