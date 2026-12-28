@@ -121,6 +121,15 @@
     <string name="volume_shortcuts_everywhere_summary" formatted="false">"Change Aurora's volume with Ctrl + Alt + ↑ and ↓ from any app, even when Aurora is in the tray"</string>
     <string name="volume_shortcuts_taken" formatted="false">"Another app already uses Ctrl + Alt + ↑ or ↓. To use these keys here, close that app or change its shortcuts."</string>
     <string name="whats_new_volume_shortcuts" formatted="false">"Ctrl + Alt + ↑ and ↓ can change the volume from any app, even when Aurora is in the tray. Turn this on in Settings."</string>
+    <string name="text_translucent_window_detail_mac" formatted="false">"Let your desktop show through the window, blurred."</string>
+    <string name="text_clear_mac" formatted="false">"Clear"</string>
+    <string name="text_frosted_mac" formatted="false">"Frosted"</string>
+    <string name="window_mac_floating_player" formatted="false">"Floating player"</string>
+    <string name="window_mac_floating_player_summary" formatted="false">"Shows the song in the middle of the menu bar, or around the notch. Point at it for the controls."</string>
+    <string name="window_mac_renderer" formatted="false">"Graphics renderer"</string>
+    <string name="window_mac_renderer_summary" formatted="false">"OpenGL keeps Aurora steady when displays are added or removed, such as a tablet used as a second screen. Metal is Apple\'s newer renderer. Applies after restarting Aurora."</string>
+    <string name="discord_get_button" formatted="false">"Get Aurora button"</string>
+    <string name="discord_get_button_summary" formatted="false">"Adds a link to the Aurora website to your Discord status"</string>
     <string name="whats_new_select_body_desktop" formatted="false">"Choose Select in a song's menu, then click the others. Add them to the queue or a playlist, download them or copy their links in one go."</string>
     <string name="whats_new_folder_refresh" formatted="false">"Songs you copy into a music folder show up when you come back to the window."</string>
     <string name="whats_new_drive_freeze" formatted="false">"The window no longer freezes when a music folder's drive doesn't answer."</string>

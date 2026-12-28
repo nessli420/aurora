@@ -58,6 +58,7 @@ class PlaybackDockTest {
                     onPane = { rec.events += "pane:$it" },
                     modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp),
                     onOpenArtist = { rec.events += "artist" },
+                    onFullscreen = { rec.events += "fullscreen" },
                 )
             } }
         }
@@ -67,7 +68,7 @@ class PlaybackDockTest {
         dock("dock-console", 1440, PlayerFixtures.playing, rec, style = BarStyle.CONSOLE).use { scene ->
             assertTrue(scene.shot().distinctColors(6) > 20)
             listOf(630f, 683f, 735f, 960f, 1008f, 1056f, 1104f, 1152f, 1200f, 1388f, 50f).forEach { scene.click(it, 66f) }
-            assertEquals(listOf("previous", "play", "next", "shuffle", "repeat", "pane:LYRICS", "pane:QUEUE", "output", "mute", "expand", "expand"), rec.events)
+            assertEquals(listOf("previous", "play", "next", "shuffle", "repeat", "pane:LYRICS", "pane:QUEUE", "output", "mute", "fullscreen", "expand"), rec.events)
             rec.events.clear()
             // the seek bar rides the dock's top edge, half of it above the dock
             scene.click(720f, 28f)
@@ -92,7 +93,7 @@ class PlaybackDockTest {
                 if (i == 0 || i > 2) scene.click(1144f, 166f)
                 scene.click(x, 110f)
             }
-            assertEquals(listOf("shuffle", "repeat", "pane:LYRICS", "output", "expand"), rec.events)
+            assertEquals(listOf("shuffle", "repeat", "pane:LYRICS", "output", "fullscreen"), rec.events)
         }
     }
 
@@ -113,7 +114,7 @@ class PlaybackDockTest {
             listOf(720f to 46f, 612f to 46f, 668f to 46f, 772f to 46f, 828f to 46f, 225f to 58f, 1160f to 58f,
                 1064f to 58f, 1112f to 58f, 1396f to 58f, 50f to 58f, 110f to 68f).forEach { (x, y) -> scene.click(x, y) }
             assertEquals(listOf("play", "shuffle", "previous", "next", "repeat", "like", "output",
-                "pane:LYRICS", "pane:QUEUE", "expand", "expand", "artist"), rec.events)
+                "pane:LYRICS", "pane:QUEUE", "fullscreen", "expand", "artist"), rec.events)
             rec.events.clear()
             scene.click(717f, 81f)
             val seek = rec.events.single().removePrefix("seek:").toFloat()

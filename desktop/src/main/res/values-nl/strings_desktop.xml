@@ -111,6 +111,10 @@
     <string name="window_restore" formatted="false">"Vorige grootte"</string>
     <string name="window_system_title_bar" formatted="false">"Systeemtitelbalk"</string>
     <string name="window_system_title_bar_summary" formatted="false">"Gebruik het vensterkader van je bureaublad in plaats van dat van Aurora. Wordt toegepast na het herstarten van Aurora."</string>
+    <string name="window_mac_floating_player" formatted="false">"Zwevende speler"</string>
+    <string name="window_mac_floating_player_summary" formatted="false">"Toont het nummer in het midden van de menubalk, of rond de notch. Wijs ernaar voor de bediening."</string>
+    <string name="window_mac_renderer" formatted="false">"Grafische renderer"</string>
+    <string name="window_mac_renderer_summary" formatted="false">"OpenGL houdt Aurora stabiel als er schermen worden toegevoegd of verwijderd, zoals een tablet als tweede scherm. Metal is de nieuwere renderer van Apple. Wordt toegepast na het herstarten van Aurora."</string>
     <string name="discord_not_running_desktop" formatted="false">"Discord is niet actief"</string>
     <string name="discord_without_app_desktop" formatted="false">"Zonder de Discord-app"</string>
     <string name="discord_without_app_summary_desktop" formatted="false">"Alleen nodig als de Discord-app niet op deze computer draait"</string>
@@ -119,6 +123,8 @@
     <string name="volume_shortcuts_everywhere_summary" formatted="false">"Wijzig het volume van Aurora met Ctrl + Alt + ↑ en ↓ vanuit elke app, ook als Aurora in het systeemvak staat"</string>
     <string name="volume_shortcuts_taken" formatted="false">"Een andere app gebruikt Ctrl + Alt + ↑ of ↓ al. Sluit die app of wijzig de sneltoetsen ervan als je deze toetsen hier wilt gebruiken."</string>
     <string name="whats_new_volume_shortcuts" formatted="false">"Met Ctrl + Alt + ↑ en ↓ kun je het volume vanuit elke app wijzigen, ook als Aurora in het systeemvak staat. Zet dit aan in Instellingen."</string>
+    <string name="discord_get_button" formatted="false">"Get Aurora-knop"</string>
+    <string name="discord_get_button_summary" formatted="false">"Voegt een link naar de Aurora-website toe aan je Discord-status"</string>
     <string name="whats_new_select_body_desktop" formatted="false">"Kies Selecteren in het menu van een nummer en klik daarna op de andere. Zet ze samen in de wachtrij of een playlist, download ze of kopieer hun links."</string>
     <string name="whats_new_folder_refresh" formatted="false">"Nummers die je naar een muziekmap kopieert, verschijnen zodra je terugkomt in het venster."</string>
     <string name="whats_new_drive_freeze" formatted="false">"Het venster loopt niet meer vast als de schijf van een muziekmap niet reageert."</string>

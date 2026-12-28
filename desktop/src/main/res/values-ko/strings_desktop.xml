@@ -111,6 +111,10 @@
     <string name="window_restore" formatted="false">"이전 크기로 복원"</string>
     <string name="window_system_title_bar" formatted="false">"시스템 제목 표시줄"</string>
     <string name="window_system_title_bar_summary" formatted="false">"Aurora 대신 데스크톱 기본 창 테두리를 사용합니다. Aurora를 다시 시작하면 적용됩니다."</string>
+    <string name="window_mac_floating_player" formatted="false">"플로팅 플레이어"</string>
+    <string name="window_mac_floating_player_summary" formatted="false">"메뉴 막대 가운데나 노치 주위에 노래를 표시합니다. 포인터를 올리면 컨트롤이 열립니다."</string>
+    <string name="window_mac_renderer" formatted="false">"그래픽 렌더러"</string>
+    <string name="window_mac_renderer_summary" formatted="false">"OpenGL은 태블릿을 보조 화면으로 쓰는 등 디스플레이를 추가하거나 제거할 때 Aurora를 안정적으로 유지합니다. Metal은 Apple의 최신 렌더러입니다. Aurora를 다시 시작하면 적용됩니다."</string>
     <string name="discord_not_running_desktop" formatted="false">"Discord가 실행 중이 아닙니다"</string>
     <string name="discord_without_app_desktop" formatted="false">"Discord 앱 없이"</string>
     <string name="discord_without_app_summary_desktop" formatted="false">"이 컴퓨터에서 Discord 앱이 실행 중이 아닐 때만 필요합니다"</string>
@@ -119,6 +123,8 @@
     <string name="volume_shortcuts_everywhere_summary" formatted="false">"다른 앱을 사용 중이거나 Aurora가 트레이에 있을 때도 Ctrl + Alt + ↑ 및 ↓로 Aurora의 볼륨을 조절합니다"</string>
     <string name="volume_shortcuts_taken" formatted="false">"다른 앱이 이미 Ctrl + Alt + ↑ 또는 ↓를 사용하고 있습니다. 여기서 사용하려면 그 앱을 닫거나 그 앱의 단축키를 바꾸세요."</string>
     <string name="whats_new_volume_shortcuts" formatted="false">"다른 앱을 사용 중이거나 Aurora가 트레이에 있을 때도 Ctrl + Alt + ↑ 및 ↓로 볼륨을 조절할 수 있습니다. 설정에서 켜세요."</string>
+    <string name="discord_get_button" formatted="false">"Get Aurora 버튼"</string>
+    <string name="discord_get_button_summary" formatted="false">"Discord 상태에 Aurora 웹사이트 링크를 추가합니다"</string>
     <string name="whats_new_select_body_desktop" formatted="false">"곡 메뉴에서 선택을 고른 다음 다른 곡을 클릭하세요. 한꺼번에 대기열이나 플레이리스트에 추가하고, 다운로드하거나 링크를 복사할 수 있습니다."</string>
     <string name="whats_new_folder_refresh" formatted="false">"음악 폴더에 복사한 곡은 창으로 돌아오면 표시됩니다."</string>
     <string name="whats_new_drive_freeze" formatted="false">"음악 폴더의 드라이브가 응답하지 않아도 창이 더 이상 멈추지 않습니다."</string>

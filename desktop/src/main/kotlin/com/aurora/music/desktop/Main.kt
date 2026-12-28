@@ -7,6 +7,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
@@ -50,6 +51,7 @@ import com.aurora.music.desktop.ui.MacTitleBar
 import com.aurora.music.desktop.ui.TitleBar
 import com.aurora.music.desktop.ui.WindowChrome
 import com.aurora.music.desktop.ui.WindowResizeEdges
+import com.aurora.music.ui.screens.stats.storySong
 import com.aurora.music.ui.theme.GlassLook
 import com.aurora.music.localization.AppStrings
 import com.aurora.music.ui.AuroraApp
@@ -59,6 +61,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.map
@@ -97,6 +100,8 @@ fun main() {
             WindowBackdrop.supported
         }
     }
+    // macos takes most of a second to start its window system, which the settings and the library need not wait for
+    if (HostPlatform.isMac) thread(isDaemon = true, name = "appkit-warmup") { runCatching { java.awt.Toolkit.getDefaultToolkit() } }
     AppLog.d(TAG, "Starting Aurora ${BuildInfo.VERSION_NAME} on Java ${Runtime.version()}${since()}")
     val shown = CompletableDeferred<Unit>()
     com.aurora.music.desktop.web.Chromium.holdUntil(shown)
@@ -105,6 +110,7 @@ fun main() {
     AppLog.d(TAG, "Container built${since()}")
     SingletonImageLoader.setSafe { container.imageLoader }
     val settings = container.desktopSettings
+    if (HostPlatform.isMac) applyMacRenderer(runBlocking { settings.macMetalRenderer.first() })
     val (language, savedWindow, initialPrefs) = runBlocking {
         Triple(settings.languageTag.first(), settings.window.first(), container.settingsStore.uiPrefs.first())
     }
@@ -212,7 +218,7 @@ fun main() {
             quitting = true
             AppLog.d(TAG, "Quitting")
             instance.stopListening()
-            placement()?.let { runCatching { runBlocking { settings.setWindow(it) } } }
+            val last = placement()
             // the window goes at once and the rest closes off the ui thread; connect's mdns goodbye alone takes seconds
             composeWindow?.isVisible = false
             visible = false
@@ -220,6 +226,8 @@ fun main() {
                 val started = System.nanoTime()
                 fun step(name: String, close: () -> Unit) = runCatching(close).onFailure { AppLog.e(TAG, "Closing $name failed", it) }
                 val work = thread(name = "aurora-shutdown") {
+                    // never on the ui thread: a setting being saved from there would wait for it, and this for that setting
+                    step("window") { last?.let { runBlocking { settings.setWindow(it) } } }
                     step("player", player::close)
                     step("container", container::close)
                     step("chromium", com.aurora.music.desktop.web.Chromium::shutdown)
@@ -248,6 +256,24 @@ fun main() {
 
         // a window closed to the menu bar takes aurora out of the dock until it is shown again
         if (HostPlatform.isMac) LaunchedEffect(visible) { com.aurora.music.desktop.mac.MacDock.setVisible(visible) }
+        if (HostPlatform.isMac) {
+            val inDock by controlled.collectAsState()
+            val scope = rememberCoroutineScope()
+            com.aurora.music.desktop.mac.MacDockMenu(inDock, container.playHistory.history) { play ->
+                scope.launch {
+                    container.storySong(play)?.let(inDock::play) ?: AppLog.w(TAG, "A song from the dock menu can't be found any more")
+                }
+            }
+        }
+
+        if (HostPlatform.isMac && !quitting) {
+            val floating by settings.macFloatingPlayer.collectAsState(false)
+            val onTop by controlled.collectAsState()
+            val playing by remember(onTop) { onTop.state.map { it.hasTrack }.distinctUntilChanged() }.collectAsState(false)
+            if (floating && playing) com.aurora.music.desktop.mac.MacFloatingPlayer(onTop, ::show) { content ->
+                AuroraRoot(container, onTop, initialPrefs, systemAccent, content = content)
+            }
+        }
 
         // unlike a minimised window, one that is hidden in the tray never tells its pages
         LaunchedEffect(visible) {
@@ -364,6 +390,8 @@ fun main() {
             }
         }
     }
+    // chromium leaves threads behind on macos that keep the jvm alive once the window loop ends
+    if (HostPlatform.isMac) kotlin.system.exitProcess(0)
 }
 
 private fun onScreen(window: SavedWindow): Boolean = runCatching {
@@ -387,4 +415,14 @@ private fun defaultWindowSize(): DpSize {
     val width = screen?.let { minOf(1440, it.width - 48) } ?: 1440
     val height = screen?.let { minOf(900, it.height - 48) } ?: 900
     return DpSize(width.coerceAtLeast(960).dp, height.coerceAtLeast(600).dp)
+}
+
+// Java2D reads these once, when it looks at the screens, so this has to run before the first window or image.
+private fun applyMacRenderer(metal: Boolean) {
+    System.setProperty("sun.java2d.metal", metal.toString())
+    System.setProperty("sun.java2d.opengl", (!metal).toString())
+    thread(isDaemon = true, name = "java2d-warmup") {
+        val config = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().defaultScreenDevice.defaultConfiguration
+        AppLog.d(TAG, "Java2D renderer: ${config.javaClass.simpleName}")
+    }
 }

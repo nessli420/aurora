@@ -218,10 +218,13 @@ object Chromium {
         val client = client()
         return withContext(Dispatchers.Swing) {
             // jcef's off-screen browser draws through jogl, which takes the app down on current macos
-            val browser = if (HostPlatform.isMac) org.cef.browser.CefBrowserSwing(client, url) else client.createBrowser(url, true, false)
+            // a shown page on macos waits on a blank one until its document script is in place
+            val blankFirst = HostPlatform.isMac && !hidden && url != BLANK
+            val browser = if (HostPlatform.isMac) org.cef.browser.CefBrowserSwing(client, if (blankFirst) BLANK else url) else client.createBrowser(url, true, false)
             correctWheel(browser.uiComponent)
             WebPage(browser, origins, hidden).also { page ->
                 pages[browser] = page
+                if (blankFirst) page.load(url)
                 if (hidden) browser.createImmediately()
             }
         }
@@ -317,6 +320,9 @@ internal class BrowserQuit(private val quit: () -> Unit) : MavenCefAppHandlerAda
     }
 }
 
+private const val BLANK = "about:blank"
+private const val NO_PASSKEYS = "Object.defineProperty(window, 'PublicKeyCredential', { value: undefined });"
+
 class WebPage internal constructor(val browser: CefBrowser, private val origins: Set<String>, internal val hidden: Boolean = false) {
     private val mutableUrl = MutableStateFlow("")
     val url: StateFlow<String> = mutableUrl.asStateFlow()
@@ -365,16 +371,17 @@ class WebPage internal constructor(val browser: CefBrowser, private val origins:
 
     internal fun created() {
         if (hidden) browser.setWindowlessFrameRate(1)
-        val script = opener?.script
+        // macos keeps passkeys for browsers apple approved, so a page that offers one here always fails
+        val script = listOfNotNull(opener?.script, NO_PASSKEYS.takeIf { HostPlatform.isMac && !hidden }).joinToString("\n").ifEmpty { null }
         val registered = script?.let {
             runCatching {
                 val tools = browser.devToolsClient
                 tools.executeDevToolsMethod("Page.enable").thenCompose {
                     tools.executeDevToolsMethod("Page.addScriptToEvaluateOnNewDocument", gson.toJson(mapOf("source" to script)))
                 }
-            }.onFailure { AppLog.w("Chromium", "popup opener could not be added", it) }.getOrNull()
+            }.onFailure { AppLog.w("Chromium", "document script could not be added", it) }.getOrNull()
         }
-        if (registered == null) ready() else registered.whenComplete { _, _ -> ready() }
+        if (registered == null) ready() else registered.orTimeout(5, java.util.concurrent.TimeUnit.SECONDS).whenComplete { _, _ -> ready() }
     }
 
     private fun ready() {
@@ -556,7 +563,6 @@ class WebPage internal constructor(val browser: CefBrowser, private val origins:
         const val BRIDGE = "__auroraBridge"
         const val POPUP = "__auroraPopup"
         const val OPENER = "__auroraOpener"
-        const val BLANK = "about:blank"
         val IDENTIFIER = Regex("[A-Za-z_$][A-Za-z0-9_$]*")
 
         val gson = Gson()

@@ -1,5 +1,6 @@
 package com.aurora.music.desktop.web
 
+import com.aurora.music.desktop.platform.HostPlatform
 import com.aurora.music.desktop.platform.TestScreen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -32,7 +33,7 @@ class BrowserSmokeTest {
             frame.isVisible = true
         }
         try {
-            withTimeout(30_000) { while (page.loading.value || page.url.value.isEmpty()) delay(100) }
+            withTimeout(30_000) { while (page.loading.value || page.origin != "https://example.com") delay(100) }
             val image = withTimeout(20_000) {
                 var shot: java.awt.image.BufferedImage? = null
                 while (shot == null) {
@@ -44,6 +45,7 @@ class BrowserSmokeTest {
             val colours = (0 until image.height step 8).flatMap { y -> (0 until image.width step 8).map { x -> image.getRGB(x, y) } }.toSet()
             assertTrue("the page painted ${colours.size} colours", colours.size > 2)
 
+            if (HostPlatform.isMac) assertEquals("\"undefined\"", page.eval("typeof window.PublicKeyCredential"))
             assertEquals("true", page.eval("""(function(){document.body.innerHTML='<input id=q>';document.getElementById('q').focus();return true;})()"""))
             val view = page.browser.uiComponent
             EventQueue.invokeAndWait { view.requestFocusInWindow() }

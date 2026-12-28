@@ -111,6 +111,10 @@
     <string name="window_restore" formatted="false">"Pulihkan"</string>
     <string name="window_system_title_bar" formatted="false">"Bilah judul sistem"</string>
     <string name="window_system_title_bar_summary" formatted="false">"Gunakan bingkai jendela desktop Anda, bukan milik Aurora. Berlaku setelah Aurora dimulai ulang."</string>
+    <string name="window_mac_floating_player" formatted="false">"Pemutar mengambang"</string>
+    <string name="window_mac_floating_player_summary" formatted="false">"Menampilkan lagu di tengah bilah menu, atau di sekitar notch. Arahkan pointer ke sana untuk melihat kontrol."</string>
+    <string name="window_mac_renderer" formatted="false">"Perender grafis"</string>
+    <string name="window_mac_renderer_summary" formatted="false">"OpenGL menjaga Aurora tetap stabil saat layar ditambahkan atau dilepas, misalnya tablet sebagai layar kedua. Metal adalah perender Apple yang lebih baru. Berlaku setelah Aurora dimulai ulang."</string>
     <string name="discord_not_running_desktop" formatted="false">"Discord tidak berjalan"</string>
     <string name="discord_without_app_desktop" formatted="false">"Tanpa aplikasi Discord"</string>
     <string name="discord_without_app_summary_desktop" formatted="false">"Hanya diperlukan jika aplikasi Discord tidak berjalan di komputer ini"</string>
@@ -119,6 +123,8 @@
     <string name="volume_shortcuts_everywhere_summary" formatted="false">"Ubah volume Aurora dengan Ctrl + Alt + ↑ dan ↓ dari aplikasi mana pun, juga saat Aurora ada di baki"</string>
     <string name="volume_shortcuts_taken" formatted="false">"Aplikasi lain sudah memakai Ctrl + Alt + ↑ atau ↓. Untuk memakai tombol ini di sini, tutup aplikasi itu atau ubah pintasannya."</string>
     <string name="whats_new_volume_shortcuts" formatted="false">"Ctrl + Alt + ↑ dan ↓ bisa mengubah volume dari aplikasi mana pun, juga saat Aurora ada di baki. Aktifkan di Setelan."</string>
+    <string name="discord_get_button" formatted="false">"Tombol Get Aurora"</string>
+    <string name="discord_get_button_summary" formatted="false">"Menambahkan tautan ke situs web Aurora di status Discord Anda"</string>
     <string name="whats_new_select_body_desktop" formatted="false">"Klik Pilih di menu sebuah lagu, lalu klik yang lain. Tambahkan semuanya ke antrean atau playlist, unduh, atau salin tautannya sekaligus."</string>
     <string name="whats_new_folder_refresh" formatted="false">"Lagu yang kamu salin ke folder musik muncul saat kamu kembali ke jendela."</string>
     <string name="whats_new_drive_freeze" formatted="false">"Jendela tidak lagi macet saat drive folder musik tidak merespons."</string>

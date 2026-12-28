@@ -35,7 +35,7 @@ class DesktopSettingsTest {
         assertEquals(1f, it.volume.first())
         assertEquals("", it.languageTag.first())
         assertEquals(emptyList<String>(), it.musicFolders.first())
-        assertFalse(it.closeToTray.first())
+        assertEquals(HostPlatform.isMac, it.closeToTray.first())
         assertFalse(it.volumeKeysEverywhere.first())
         assertNull(it.window.first())
     }

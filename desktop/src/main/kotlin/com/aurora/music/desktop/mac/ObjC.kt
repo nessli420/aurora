@@ -30,14 +30,19 @@ internal object ObjC {
     private val runtime: Runtime = Native.load("objc", Runtime::class.java)
 
     fun cls(name: String): Pointer = checkNotNull(runtime.objc_getClass(name)) { "No Objective-C class $name" }
+    fun clsOrNull(name: String): Pointer? = runtime.objc_getClass(name)
     fun sel(name: String): Pointer = runtime.sel_registerName(name)
 
-    fun msg(receiver: Pointer?, selector: String, vararg args: Any?): Pointer? =
-        receiver?.let { send.invokePointer(arrayOf(it, sel(selector), *args)) }
+    // jna sends true as -1, whose low byte 255 is no objective-c yes: macos then can't read a media button's settings back
+    private fun call(receiver: Pointer, selector: String, args: Array<out Any?>): Array<Any?> =
+        arrayOf(receiver, sel(selector), *Array(args.size) { i -> args[i].let { if (it is Boolean) (if (it) 1 else 0) else it } })
 
-    fun msgLong(receiver: Pointer, selector: String, vararg args: Any?): Long = send.invokeLong(arrayOf(receiver, sel(selector), *args))
-    fun msgDouble(receiver: Pointer, selector: String, vararg args: Any?): Double = send.invokeDouble(arrayOf(receiver, sel(selector), *args))
-    fun msgVoid(receiver: Pointer, selector: String, vararg args: Any?) { send.invoke(arrayOf(receiver, sel(selector), *args)) }
+    fun msg(receiver: Pointer?, selector: String, vararg args: Any?): Pointer? =
+        receiver?.let { send.invokePointer(call(it, selector, args)) }
+
+    fun msgLong(receiver: Pointer, selector: String, vararg args: Any?): Long = send.invokeLong(call(receiver, selector, args))
+    fun msgDouble(receiver: Pointer, selector: String, vararg args: Any?): Double = send.invokeDouble(call(receiver, selector, args))
+    fun msgVoid(receiver: Pointer, selector: String, vararg args: Any?) { send.invoke(call(receiver, selector, args)) }
 
     fun string(value: String): Pointer = checkNotNull(msg(cls("NSString"), "stringWithUTF8String:", value))
     fun number(value: Double): Pointer = checkNotNull(msg(cls("NSNumber"), "numberWithDouble:", value))

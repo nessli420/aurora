@@ -111,6 +111,10 @@
     <string name="window_restore" formatted="false">"元に戻す"</string>
     <string name="window_system_title_bar" formatted="false">"システムのタイトルバー"</string>
     <string name="window_system_title_bar_summary" formatted="false">"Aurora の代わりにデスクトップ標準のウィンドウ枠を使います。Aurora の再起動後に適用されます。"</string>
+    <string name="window_mac_floating_player" formatted="false">"フローティングプレーヤー"</string>
+    <string name="window_mac_floating_player_summary" formatted="false">"メニューバーの中央、またはノッチの周りに曲を表示します。ポインタを合わせると操作ボタンが開きます。"</string>
+    <string name="window_mac_renderer" formatted="false">"グラフィックレンダラー"</string>
+    <string name="window_mac_renderer_summary" formatted="false">"OpenGL は、タブレットをサブディスプレイにするなど画面の追加や取り外しがあっても Aurora を安定させます。Metal は Apple の新しいレンダラーです。Aurora の再起動後に適用されます。"</string>
     <string name="discord_not_running_desktop" formatted="false">"Discord が起動していません"</string>
     <string name="discord_without_app_desktop" formatted="false">"Discord アプリを使わない場合"</string>
     <string name="discord_without_app_summary_desktop" formatted="false">"このコンピューターで Discord アプリが起動していない場合にのみ必要です"</string>
@@ -119,6 +123,8 @@
     <string name="volume_shortcuts_everywhere_summary" formatted="false">"他のアプリの使用中や Aurora がトレイにあるときも、Ctrl + Alt + ↑ と ↓ で Aurora の音量を変更します"</string>
     <string name="volume_shortcuts_taken" formatted="false">"Ctrl + Alt + ↑ または ↓ は他のアプリが使用しています。ここで使うには、そのアプリを閉じるか、そのアプリのショートカットを変更してください。"</string>
     <string name="whats_new_volume_shortcuts" formatted="false">"他のアプリの使用中や Aurora がトレイにあるときも、Ctrl + Alt + ↑ と ↓ で音量を変更できます。設定でオンにしてください。"</string>
+    <string name="discord_get_button" formatted="false">"「Get Aurora」ボタン"</string>
+    <string name="discord_get_button_summary" formatted="false">"Discord のステータスに Aurora のウェブサイトへのリンクを追加します"</string>
     <string name="whats_new_select_body_desktop" formatted="false">"曲のメニューで「選択」を選び、ほかの曲をクリックします。まとめてキューやプレイリストに追加したり、ダウンロードしたり、リンクをコピーしたりできます。"</string>
     <string name="whats_new_folder_refresh" formatted="false">"音楽フォルダにコピーした曲は、ウィンドウに戻ると表示されます。"</string>
     <string name="whats_new_drive_freeze" formatted="false">"音楽フォルダのドライブが応答しなくても、ウィンドウが固まらなくなりました。"</string>

@@ -111,6 +111,10 @@
     <string name="window_restore" formatted="false">"还原"</string>
     <string name="window_system_title_bar" formatted="false">"系统标题栏"</string>
     <string name="window_system_title_bar_summary" formatted="false">"使用桌面自带的窗口边框，而不是 Aurora 的。重启 Aurora 后生效。"</string>
+    <string name="window_mac_floating_player" formatted="false">"悬浮播放器"</string>
+    <string name="window_mac_floating_player_summary" formatted="false">"在菜单栏中间或刘海周围显示歌曲。将指针移到上面即可打开控件。"</string>
+    <string name="window_mac_renderer" formatted="false">"图形渲染器"</string>
+    <string name="window_mac_renderer_summary" formatted="false">"添加或移除显示器时（例如把平板用作第二屏幕），OpenGL 能让 Aurora 保持稳定。Metal 是 Apple 较新的渲染器。重启 Aurora 后生效。"</string>
     <string name="discord_not_running_desktop" formatted="false">"Discord 未运行"</string>
     <string name="discord_without_app_desktop" formatted="false">"不使用 Discord 应用"</string>
     <string name="discord_without_app_summary_desktop" formatted="false">"仅在此电脑上未运行 Discord 应用时需要"</string>
@@ -119,6 +123,8 @@
     <string name="volume_shortcuts_everywhere_summary" formatted="false">"使用其他应用时，或 Aurora 在托盘中时，也能用 Ctrl + Alt + ↑ 和 ↓ 调节 Aurora 的音量"</string>
     <string name="volume_shortcuts_taken" formatted="false">"Ctrl + Alt + ↑ 或 ↓ 已被其他应用占用。请关闭该应用或更改它的快捷键，然后即可在这里使用。"</string>
     <string name="whats_new_volume_shortcuts" formatted="false">"使用其他应用时，或 Aurora 在托盘中时，也能用 Ctrl + Alt + ↑ 和 ↓ 调节音量。请在设置中开启。"</string>
+    <string name="discord_get_button" formatted="false">"“Get Aurora”按钮"</string>
+    <string name="discord_get_button_summary" formatted="false">"在你的 Discord 状态中添加 Aurora 网站链接"</string>
     <string name="whats_new_select_body_desktop" formatted="false">"点击歌曲菜单中的“选择”，再点击其他歌曲。可一次性加入队列或播放列表、下载或复制链接。"</string>
     <string name="whats_new_folder_refresh" formatted="false">"复制到音乐文件夹的歌曲会在你返回窗口时显示。"</string>
     <string name="whats_new_drive_freeze" formatted="false">"音乐文件夹所在的驱动器没有响应时，窗口不再卡住。"</string>

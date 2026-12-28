@@ -124,7 +124,6 @@ internal class ShellScene(
     val container = DesktopContainer(DesktopPaths(File(root, "Roaming"), File(root, "Local")))
     val shortcuts = MutableSharedFlow<Shortcut>(extraBufferCapacity = 8)
     var fullscreen by mutableStateOf(false)
-        private set
     lateinit var nav: NavHostController
         private set
     private val lifecycle = object : LifecycleOwner {

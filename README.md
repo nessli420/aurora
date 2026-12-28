@@ -8,7 +8,7 @@
 
 [![Latest release](https://img.shields.io/github/v/release/nessli420/aurora?style=for-the-badge&color=ff2e7e&labelColor=1b1418&label=release)](https://github.com/nessli420/aurora/releases/latest) [![Downloads](https://img.shields.io/github/downloads/nessli420/aurora/total?style=for-the-badge&color=1b1418&labelColor=1b1418&label=downloads)](https://github.com/nessli420/aurora/releases) [![Stars](https://img.shields.io/github/stars/nessli420/aurora?style=for-the-badge&color=1b1418&labelColor=1b1418)](https://github.com/nessli420/aurora/stargazers) [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-1b1418?style=for-the-badge&labelColor=1b1418)](LICENSE)
 
-[![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3ddc84?style=flat-square&logo=android&logoColor=white)](https://github.com/nessli420/aurora/releases/latest) [![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4?style=flat-square&logo=windows&logoColor=white)](https://github.com/nessli420/aurora/releases/latest) [![Linux beta](https://img.shields.io/badge/Linux-beta-f7b733?style=flat-square&logo=linux&logoColor=black)](https://github.com/nessli420/aurora/releases/latest) [![macOS experimental](https://img.shields.io/badge/macOS-experimental-8e8e93?style=flat-square&logo=apple&logoColor=white)](mac/README.md) [![Kotlin](https://img.shields.io/badge/Kotlin-Compose-7f52ff?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org) [![Discord](https://img.shields.io/badge/Discord-join-5865f2?style=flat-square&logo=discord&logoColor=white)](https://discord.gg/zrxXejkywP) [![Website](https://img.shields.io/badge/auroraplayer.lol-website-ff2e7e?style=flat-square)](https://auroraplayer.lol)
+[![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3ddc84?style=flat-square&logo=android&logoColor=white)](https://github.com/nessli420/aurora/releases/latest) [![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4?style=flat-square&logo=windows&logoColor=white)](https://github.com/nessli420/aurora/releases/latest) [![Linux beta](https://img.shields.io/badge/Linux-beta-f7b733?style=flat-square&logo=linux&logoColor=black)](https://github.com/nessli420/aurora/releases/latest) [![macOS experimental](https://img.shields.io/badge/macOS-experimental-8e8e93?style=flat-square&logo=apple&logoColor=white)](docs/macos.md) [![Kotlin](https://img.shields.io/badge/Kotlin-Compose-7f52ff?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org) [![Discord](https://img.shields.io/badge/Discord-join-5865f2?style=flat-square&logo=discord&logoColor=white)](https://discord.gg/zrxXejkywP) [![Website](https://img.shields.io/badge/auroraplayer.lol-website-ff2e7e?style=flat-square)](https://auroraplayer.lol)
 
 [**Download**](https://github.com/nessli420/aurora/releases/latest) · [Website](https://auroraplayer.lol) · [All features](https://auroraplayer.lol/features/) · [Screenshots](#screenshots) · [Build from source](#build-from-source) · [Report a bug](https://github.com/nessli420/aurora/issues/new/choose) · [Discord](https://discord.gg/zrxXejkywP)
 
@@ -82,7 +82,7 @@ There's no Aurora account, no ads and no tracking.
 | Android phone or tablet | `Aurora-<version>.apk` | Android 8.0 or newer, 64-bit |
 | Windows | `.exe` or `.msi` installer | Windows 10 or 11, x64. Java is included. |
 | Linux (beta) | `.deb`, `.rpm` or AppImage, each in a zip | x86_64, glibc 2.35 or newer. Java is included. |
-| macOS (experimental) | Build it yourself, see [mac/README.md](mac/README.md) | macOS 12 or newer, Apple silicon or Intel |
+| macOS (experimental) | Build it yourself, see [docs/macos.md](docs/macos.md) | macOS 12 or newer, Apple silicon or Intel |
 
 You can get the Android, Windows and Linux files from the [latest release](https://github.com/nessli420/aurora/releases/latest).
 
@@ -260,7 +260,7 @@ cd aurora
 ./gradlew :desktop:run              # run the desktop app
 ./gradlew :desktop:packageDistributionForCurrentOS   # MSI and EXE on Windows
 ./gradlew :desktop:packageDeb :desktop:packageRpm :desktop:packageAppImage   # Linux
-mac/build.sh run                    # macOS, see mac/README.md
+desktop/packaging/mac/build.sh run   # macOS, see docs/macos.md
 ```
 
 If Android Studio hasn't done it for you, set `sdk.dir` in `local.properties`. To build only the desktop app, without the Android SDK, add `-Paurora.desktopOnly=true`.

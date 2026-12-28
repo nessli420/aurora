@@ -29,6 +29,7 @@ import java.io.IOException
 import java.nio.file.FileSystemException
 import java.nio.file.NoSuchFileException
 import java.util.Base64
+import java.util.concurrent.atomic.AtomicReference
 
 class ProtectedPreferencesSerializer(
     private val protect: ((ByteArray) -> ByteArray?)? = if (HostPlatform.isWindows) { { SystemNative.protect(it, null) } } else null,
@@ -39,9 +40,8 @@ class ProtectedPreferencesSerializer(
     // what a save left in the file, and what it stands for while nothing can seal the sign-ins
     private class Unsealed(val written: Preferences, val meant: Preferences, val unopened: String?)
 
-    // the save before the last one too, because the last may have failed before it reached the file
-    @Volatile
-    private var unsealed = emptyList<Unsealed>()
+    // the save last read from the file comes first; the one before the last stays too, because the last may have failed before it reached the file
+    private val unsealed = AtomicReference(emptyList<Unsealed>())
 
     // sign-ins a locked keyring kept shut, written back until new ones are sealed
     @Volatile
@@ -59,8 +59,9 @@ class ProtectedPreferencesSerializer(
         if (!isProtected(bytes)) {
             unreadable = null
             val stored = parse(bytes)
-            unsealed.lastOrNull { it.written == stored }?.let { saved ->
-                unsealed = listOf(saved)
+            unsealed.get().lastOrNull { it.written == stored }?.let { saved ->
+                // a newer save may still be on its way to the file
+                unsealed.updateAndGet { saves -> saves.dropWhile { it !== saved }.ifEmpty { saves } }
                 unopened = saved.unopened
                 return saved.meant
             }
@@ -86,7 +87,8 @@ class ProtectedPreferencesSerializer(
             sink.write(sealed)
         } else {
             val written = vaulted(t)
-            unsealed = unsealed.takeLast(1) + Unsealed(written, t, unopened)
+            val save = Unsealed(written, t, unopened)
+            unsealed.updateAndGet { (it.take(1) + it.takeLast(1)).distinct() + save }
             sink.write(serialize(written))
         }
         // datastore syncs the file before it empties this buffer

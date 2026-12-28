@@ -59,6 +59,13 @@ class DiscordRpcTest {
         assertEquals("Midnight Drive", byArtist["details"].asString)
     }
 
+    // discord refuses the whole activity over a label longer than 32 bytes
+    @Test fun theButtonFitsDiscord() {
+        val button = getAuroraButton().single().asJsonObject
+        assertTrue(button["label"].asString.toByteArray().size in 1..32)
+        assertEquals("https://auroraplayer.lol", button["url"].asString)
+    }
+
     @Test fun theTimelineFollowsThePlaybackSpeed() {
         val book = Song("s", "Chapter 1", "Author", "Book", "", 3_600)
         fun timeline(positionSec: Float, now: Long, speed: Float) = discordActivity(book, true, "aurora", positionSec, now, speed)["timestamps"]

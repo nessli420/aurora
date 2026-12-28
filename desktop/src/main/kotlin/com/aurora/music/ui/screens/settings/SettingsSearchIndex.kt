@@ -32,7 +32,8 @@ internal object SettingsSearchIndex {
         e(R.string.tablet_nav_gap, null, Routes.SETTINGS_APPEARANCE_LAYOUTS),
         e(R.string.tablet_page_margins, null, Routes.SETTINGS_APPEARANCE_LAYOUTS),
         e(R.string.text_brightness_e1a2b6, null, Routes.SETTINGS_APPEARANCE_THEMES),
-        e(R.string.text_translucent_window_d865c7, R.string.text_let_your_desktop_show_through_the_window_blurred_windows_11_only_08f192, Routes.SETTINGS_APPEARANCE_THEMES),
+        e(R.string.text_translucent_window_d865c7, if (HostPlatform.isMac) R.string.text_translucent_window_detail_mac
+            else R.string.text_let_your_desktop_show_through_the_window_blurred_windows_11_only_08f192, Routes.SETTINGS_APPEARANCE_THEMES),
         e(R.string.text_saturation_20a32b, null, Routes.SETTINGS_APPEARANCE_THEMES),
         e(R.string.appearance_themes, R.string.appearance_themes_summary, Routes.SETTINGS_APPEARANCE),
         e(R.string.appearance_layouts, R.string.appearance_layouts_summary, Routes.SETTINGS_APPEARANCE),
@@ -41,6 +42,7 @@ internal object SettingsSearchIndex {
         e(R.string.appearance_home_library, R.string.appearance_home_library_summary, Routes.SETTINGS_APPEARANCE),
         e(R.string.nav_menu_title, R.string.nav_menu_summary, Routes.SETTINGS_APPEARANCE),
         e(R.string.text_hue_7e58a6, null, Routes.SETTINGS_APPEARANCE_THEMES),
+        e(R.string.window_mac_floating_player, R.string.window_mac_floating_player_summary, Routes.SETTINGS_APPEARANCE_THEMES),
         e(R.string.window_system_title_bar, R.string.window_system_title_bar_summary, Routes.SETTINGS_APPEARANCE_THEMES),
         e(R.string.text_follow_the_playing_cover_5d2e91, R.string.text_tint_the_whole_app_with_the_playing_song_s_cover_a83c17, Routes.SETTINGS_APPEARANCE_THEMES),
         e(R.string.text_font_size_83ca9e, null, Routes.SETTINGS_APPEARANCE_TEXT),
@@ -82,6 +84,7 @@ internal object SettingsSearchIndex {
         e(R.string.text_disconnect_discord_0939de, R.string.text_remove_e96390, Routes.SETTINGS_INTEGRATIONS),
         e(R.string.text_discord_presence_81fe83, null, Routes.SETTINGS_INTEGRATIONS),
         e(R.string.text_show_album_b04b79, R.string.text_include_the_album_and_artwork_caption_1d812f, Routes.SETTINGS_INTEGRATIONS),
+        e(R.string.discord_get_button, R.string.discord_get_button_summary, Routes.SETTINGS_INTEGRATIONS),
         e(R.string.text_use_lrclib_1d1cb5, R.string.text_fetch_lyrics_from_the_public_lrclib_service_36057a, Routes.SETTINGS_INTEGRATIONS),
         e(R.string.text_artist_information_d5c3fc, R.string.text_look_up_biographies_and_images_9931d4, Routes.SETTINGS_INTEGRATIONS),
         e(R.string.genius_meanings, R.string.genius_meanings_desc, Routes.SETTINGS_INTEGRATIONS),
@@ -194,6 +197,7 @@ internal object SettingsSearchIndex {
             row.title == R.string.onboarding_replay_title -> row.takeIf { replay }
             row.title == R.string.text_close_to_tray_f91cc6 ->
                 (if (mac) e(R.string.text_close_to_menu_bar_mac, R.string.text_close_to_menu_bar_detail_mac, null) else row).takeIf { tray }
+            row.title == R.string.window_mac_floating_player -> row.takeIf { mac }
             row.title == R.string.volume_shortcuts_everywhere -> row.takeIf { volumeKeys }
             else -> row
         }

@@ -72,7 +72,8 @@ class FfmpegHttpTest {
 
     @Test fun aLinkThatRunsOutOnTheWayIsNotTheEndOfTheSong() {
         val mp3 = PiecePlaylist(1).answer("/0.mp3")
-        for ((name, body) in mapOf("wav" to markedWav(6_000), "mp3" to ByteArray(mp3.size * 10) { mp3[it % mp3.size] })) {
+        // long enough that ffmpeg asks for the tag at the end instead of reading on to it, which it does within a mac's large buffer
+        for ((name, body) in mapOf("wav" to markedWav(6_000), "mp3" to ByteArray(mp3.size * 50) { mp3[it % mp3.size] })) {
             RawServer { request, out ->
                 val from = Regex("bytes=(\\d+)-").find(request)?.groupValues?.get(1)?.toInt() ?: 0
                 when {

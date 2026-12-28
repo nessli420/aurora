@@ -111,6 +111,10 @@
     <string name="window_restore" formatted="false">"Restaurar"</string>
     <string name="window_system_title_bar" formatted="false">"Barra de título do sistema"</string>
     <string name="window_system_title_bar_summary" formatted="false">"Usa a moldura de janela do seu desktop em vez da do Aurora. Aplica-se após reiniciar o Aurora."</string>
+    <string name="window_mac_floating_player" formatted="false">"Player flutuante"</string>
+    <string name="window_mac_floating_player_summary" formatted="false">"Mostra a música no meio da barra de menus ou ao redor do notch. Aponte para ele para ver os controles."</string>
+    <string name="window_mac_renderer" formatted="false">"Renderizador gráfico"</string>
+    <string name="window_mac_renderer_summary" formatted="false">"O OpenGL mantém o Aurora estável quando telas são adicionadas ou removidas, como um tablet usado como segunda tela. Metal é o renderizador mais recente da Apple. Aplica-se após reiniciar o Aurora."</string>
     <string name="discord_not_running_desktop" formatted="false">"O Discord não está em execução"</string>
     <string name="discord_without_app_desktop" formatted="false">"Sem o app do Discord"</string>
     <string name="discord_without_app_summary_desktop" formatted="false">"Só é necessário quando o app do Discord não está em execução neste computador"</string>
@@ -119,6 +123,8 @@
     <string name="volume_shortcuts_everywhere_summary" formatted="false">"Altera o volume do Aurora com Ctrl + Alt + ↑ e ↓ em qualquer app, também quando o Aurora está na bandeja"</string>
     <string name="volume_shortcuts_taken" formatted="false">"Outro app já usa Ctrl + Alt + ↑ ou ↓. Para usar essas teclas aqui, feche esse app ou mude os atalhos dele."</string>
     <string name="whats_new_volume_shortcuts" formatted="false">"Ctrl + Alt + ↑ e ↓ podem mudar o volume do Aurora em qualquer app, também quando o Aurora está na bandeja. Ative em Ajustes."</string>
+    <string name="discord_get_button" formatted="false">"Botão Get Aurora"</string>
+    <string name="discord_get_button_summary" formatted="false">"Adiciona ao seu status do Discord um link para o site do Aurora"</string>
     <string name="whats_new_select_body_desktop" formatted="false">"Escolha Selecionar no menu de uma música e depois clique nas outras. Adicione todas à fila ou a uma playlist, baixe-as ou copie os links de uma vez."</string>
     <string name="whats_new_folder_refresh" formatted="false">"As músicas que você copia para uma pasta de música aparecem quando você volta à janela."</string>
     <string name="whats_new_drive_freeze" formatted="false">"A janela não trava mais quando a unidade de uma pasta de música não responde."</string>

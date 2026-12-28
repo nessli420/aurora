@@ -111,6 +111,10 @@
     <string name="window_restore" formatted="false">"Restaurer"</string>
     <string name="window_system_title_bar" formatted="false">"Barre de titre du système"</string>
     <string name="window_system_title_bar_summary" formatted="false">"Utilise le cadre de fenêtre de votre bureau au lieu de celui d'Aurora. S'applique après le redémarrage d'Aurora."</string>
+    <string name="window_mac_floating_player" formatted="false">"Lecteur flottant"</string>
+    <string name="window_mac_floating_player_summary" formatted="false">"Affiche le morceau au milieu de la barre des menus, ou autour de l\'encoche. Survolez-le pour afficher les commandes."</string>
+    <string name="window_mac_renderer" formatted="false">"Moteur de rendu graphique"</string>
+    <string name="window_mac_renderer_summary" formatted="false">"OpenGL garde Aurora stable quand des écrans sont ajoutés ou retirés, comme une tablette utilisée en second écran. Metal est le moteur plus récent d\'Apple. S\'applique après le redémarrage d\'Aurora."</string>
     <string name="discord_not_running_desktop" formatted="false">"Discord n'est pas lancé"</string>
     <string name="discord_without_app_desktop" formatted="false">"Sans l'application Discord"</string>
     <string name="discord_without_app_summary_desktop" formatted="false">"Nécessaire uniquement si l'application Discord n'est pas lancée sur cet ordinateur"</string>
@@ -119,6 +123,8 @@
     <string name="volume_shortcuts_everywhere_summary" formatted="false">"Change le volume d'Aurora avec Ctrl + Alt + ↑ et ↓ depuis n'importe quelle application, même quand Aurora est dans la zone de notification"</string>
     <string name="volume_shortcuts_taken" formatted="false">"Une autre application utilise déjà Ctrl + Alt + ↑ ou ↓. Pour utiliser ces touches ici, fermez l'autre application ou changez ses raccourcis."</string>
     <string name="whats_new_volume_shortcuts" formatted="false">"Ctrl + Alt + ↑ et ↓ peuvent changer le volume depuis n'importe quelle application, même quand Aurora est dans la zone de notification. À activer dans les Réglages."</string>
+    <string name="discord_get_button" formatted="false">"Bouton « Get Aurora »"</string>
+    <string name="discord_get_button_summary" formatted="false">"Ajoute à votre statut Discord un lien vers le site d'Aurora"</string>
     <string name="whats_new_select_body_desktop" formatted="false">"Choisissez Sélectionner dans le menu d'un titre, puis cliquez sur les autres. Ajoutez-les ensemble à la file d'attente ou à une playlist, téléchargez-les ou copiez leurs liens."</string>
     <string name="whats_new_folder_refresh" formatted="false">"Les titres copiés dans un dossier de musique apparaissent quand vous revenez à la fenêtre."</string>
     <string name="whats_new_drive_freeze" formatted="false">"La fenêtre ne se fige plus quand le disque d'un dossier de musique ne répond pas."</string>

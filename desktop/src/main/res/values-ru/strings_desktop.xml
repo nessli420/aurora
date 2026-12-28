@@ -58,6 +58,9 @@
     <string name="text_choose_where_your_music_lives_on_this_pc_876bd8" formatted="false">"Укажите, где на этом компьютере хранится ваша музыка"</string>
     <string name="text_clear_image_cache_ff7b31" formatted="false">"Очистить кэш изображений"</string>
     <string name="text_close_to_tray_f91cc6" formatted="false">"Сворачивать в трей"</string>
+    <string name="text_translucent_window_detail_mac" formatted="false">"Рабочий стол просвечивает сквозь окно с размытием."</string>
+    <string name="text_clear_mac" formatted="false">"Прозрачное"</string>
+    <string name="text_frosted_mac" formatted="false">"Матовое"</string>
     <string name="text_close_to_menu_bar_mac" formatted="false">"Сворачивать в строку меню"</string>
     <string name="text_close_to_menu_bar_detail_mac" formatted="false">"После закрытия окна Aurora продолжает играть из строки меню и исчезает из Dock, пока вы снова её не откроете."</string>
     <string name="text_date_added_56ab7a" formatted="false">"Дата добавления"</string>
@@ -113,6 +116,10 @@
     <string name="window_restore" formatted="false">"Восстановить"</string>
     <string name="window_system_title_bar" formatted="false">"Системный заголовок окна"</string>
     <string name="window_system_title_bar_summary" formatted="false">"Использовать рамку окна вашего рабочего стола вместо рамки Aurora. Применяется после перезапуска Aurora."</string>
+    <string name="window_mac_floating_player" formatted="false">"Плавающий плеер"</string>
+    <string name="window_mac_floating_player_summary" formatted="false">"Показывает песню в середине строки меню или вокруг выреза. Наведите указатель, чтобы открыть управление."</string>
+    <string name="window_mac_renderer" formatted="false">"Графический рендерер"</string>
+    <string name="window_mac_renderer_summary" formatted="false">"OpenGL сохраняет стабильность Aurora при подключении и отключении экранов, например планшета в роли второго монитора. Metal — более новый рендерер Apple. Применяется после перезапуска Aurora."</string>
     <string name="discord_not_running_desktop" formatted="false">"Discord не запущен"</string>
     <string name="discord_without_app_desktop" formatted="false">"Без приложения Discord"</string>
     <string name="discord_without_app_summary_desktop" formatted="false">"Нужно, только если приложение Discord не запущено на этом компьютере"</string>
@@ -121,6 +128,8 @@
     <string name="volume_shortcuts_everywhere_summary" formatted="false">"Менять громкость Aurora клавишами Ctrl + Alt + ↑ и ↓ из любого приложения, в том числе когда Aurora в трее"</string>
     <string name="volume_shortcuts_taken" formatted="false">"Сочетание Ctrl + Alt + ↑ или ↓ уже занято другим приложением. Чтобы использовать эти клавиши здесь, закройте это приложение или измените его сочетания клавиш."</string>
     <string name="whats_new_volume_shortcuts" formatted="false">"Сочетания Ctrl + Alt + ↑ и ↓ могут менять громкость из любого приложения, в том числе когда Aurora в трее. Включите их в настройках."</string>
+    <string name="discord_get_button" formatted="false">"Кнопка Get Aurora"</string>
+    <string name="discord_get_button_summary" formatted="false">"Добавляет в ваш статус Discord ссылку на сайт Aurora"</string>
     <string name="whats_new_select_body_desktop" formatted="false">"Нажмите «Выбрать» в меню трека, затем щёлкните остальные. Добавьте их вместе в очередь или плейлист, скачайте или скопируйте ссылки."</string>
     <string name="whats_new_folder_refresh" formatted="false">"Треки, скопированные в папку с музыкой, появляются, когда вы возвращаетесь в окно."</string>
     <string name="whats_new_drive_freeze" formatted="false">"Окно больше не зависает, когда диск с папкой музыки не отвечает."</string>

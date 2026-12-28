@@ -4,7 +4,9 @@ import com.aurora.music.util.AppLog
 import com.aurora.music.data.remote.DiscordGateway
 import com.aurora.music.data.remote.ImgurUploader
 import com.aurora.music.data.remote.playedOn
+import com.aurora.music.data.updates.GitHubRelease
 import com.aurora.music.model.Song
+import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -42,6 +44,7 @@ class DiscordRpc(
     @Volatile private var appId = ""
     @Volatile private var connectedToken: String? = null
     @Volatile private var showAlbum = true
+    @Volatile private var getButton = true
     @Volatile private var activityName = "aurora"
     private val inFlight = ConcurrentHashMap.newKeySet<String>()
     private val failedImages = ConcurrentHashMap<String, Long>()
@@ -69,6 +72,7 @@ class DiscordRpc(
                     imgurClientId = acct.imgurClientId
                     appId = acct.appId
                     showAlbum = acct.showAlbum
+                    getButton = acct.getButton
                     activityName = acct.activityName
                     if (enabled) ipc.start(appId.ifBlank { DEFAULT_APP_ID }) else ipc.stop()
                     ipc.update(lastSong?.takeIf { lastPlaying }?.let { ipcActivity(it, currentPosition()) })
@@ -144,6 +148,7 @@ class DiscordRpc(
             addProperty("large_image", image)
             if (showAlbum) discordCoverText(song.album)?.let { addProperty("large_text", it) }
         })
+        if (getButton) a.add("buttons", getAuroraButton())
         return a
     }
 
@@ -248,6 +253,13 @@ internal fun isPublicArt(url: String): Boolean {
 
 // the discord app refuses the whole activity when one of its texts has a single character
 private fun discordText(text: String): String = text.trim().take(128).padEnd(2, '\u200B')
+
+internal const val GET_AURORA = "Get Aurora"
+
+// the local client takes a button as it is; the token gateway wants another form and an application of its own
+internal fun getAuroraButton() = JsonArray().apply {
+    add(JsonObject().apply { addProperty("label", GET_AURORA); addProperty("url", GitHubRelease.WEBSITE_URL) })
+}
 
 internal fun discordCoverText(album: String): String? = album.trim().take(128).takeIf { it.length > 1 }
 

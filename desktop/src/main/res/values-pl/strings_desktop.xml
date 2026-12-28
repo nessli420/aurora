@@ -111,6 +111,10 @@
     <string name="window_restore" formatted="false">"Przywróć"</string>
     <string name="window_system_title_bar" formatted="false">"Systemowy pasek tytułu"</string>
     <string name="window_system_title_bar_summary" formatted="false">"Używaj ramki okna pulpitu zamiast ramki Aurory. Zmiana zadziała po ponownym uruchomieniu Aurory."</string>
+    <string name="window_mac_floating_player" formatted="false">"Pływający odtwarzacz"</string>
+    <string name="window_mac_floating_player_summary" formatted="false">"Pokazuje utwór na środku paska menu lub wokół notcha. Najedź na niego, aby zobaczyć sterowanie."</string>
+    <string name="window_mac_renderer" formatted="false">"Renderer grafiki"</string>
+    <string name="window_mac_renderer_summary" formatted="false">"OpenGL zapewnia stabilność Aurory przy podłączaniu i odłączaniu ekranów, np. tabletu jako drugiego ekranu. Metal to nowszy renderer Apple. Zmiana zadziała po ponownym uruchomieniu Aurory."</string>
     <string name="discord_not_running_desktop" formatted="false">"Discord nie jest uruchomiony"</string>
     <string name="discord_without_app_desktop" formatted="false">"Bez aplikacji Discord"</string>
     <string name="discord_without_app_summary_desktop" formatted="false">"Potrzebne tylko, gdy aplikacja Discord nie działa na tym komputerze"</string>
@@ -119,6 +123,8 @@
     <string name="volume_shortcuts_everywhere_summary" formatted="false">"Zmieniaj głośność Aurory skrótami Ctrl + Alt + ↑ i ↓ z każdej aplikacji, także gdy Aurora jest w zasobniku"</string>
     <string name="volume_shortcuts_taken" formatted="false">"Inna aplikacja używa już Ctrl + Alt + ↑ lub ↓. Aby używać tych klawiszy tutaj, zamknij ją albo zmień jej skróty."</string>
     <string name="whats_new_volume_shortcuts" formatted="false">"Skróty Ctrl + Alt + ↑ i ↓ mogą zmieniać głośność z każdej aplikacji, także gdy Aurora jest w zasobniku. Włącz je w Ustawieniach."</string>
+    <string name="discord_get_button" formatted="false">"Przycisk Get Aurora"</string>
+    <string name="discord_get_button_summary" formatted="false">"Dodaje do statusu na Discordzie link do strony Aurora"</string>
     <string name="whats_new_select_body_desktop" formatted="false">"Wybierz Zaznacz w menu utworu, a potem kliknij pozostałe. Dodaj je razem do kolejki lub playlisty, pobierz albo skopiuj ich linki."</string>
     <string name="whats_new_folder_refresh" formatted="false">"Utwory skopiowane do folderu z muzyką pojawiają się, gdy wrócisz do okna."</string>
     <string name="whats_new_drive_freeze" formatted="false">"Okno nie zawiesza się już, gdy dysk z folderem muzyki nie odpowiada."</string>

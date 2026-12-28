@@ -139,6 +139,7 @@ fun PlaybackDock(
     play: Color = MaterialTheme.colorScheme.primary,
     onPlay: Color = MaterialTheme.colorScheme.onPrimary,
     playShape: Shape = IconButtonDefaults.filledShape,
+    onFullscreen: () -> Unit = onExpand,
 ) {
     val song = state.current
     val ui = LocalUiPrefs.current
@@ -193,8 +194,8 @@ fun PlaybackDock(
                     Icon(Icons.Filled.Speaker, appString(R.string.text_output_device_709178), tint = colors.onSurfaceVariant)
                 }
                 if (roomy) VolumeControl(volume, onVolumeChange, onToggleMute, volumeWidth)
-                if (showExpand) IconButton(onClick = onExpand) {
-                    Icon(Icons.Filled.OpenInFull, appString(R.string.tablet_open_now_playing), tint = colors.onSurfaceVariant)
+                if (showExpand) IconButton(onClick = onFullscreen) {
+                    Icon(Icons.Filled.OpenInFull, appString(R.string.player_fullscreen), tint = colors.onSurfaceVariant)
                 }
             }
         }

@@ -119,6 +119,12 @@
     <string name="volume_shortcuts_everywhere_summary" formatted="false">"\u2067تغيير مستوى صوت Aurora من أي تطبيق باستخدام \u2066Ctrl + Alt + ↑\u2069 و↓، حتى عندما يكون Aurora في علبة النظام\u2069"</string>
     <string name="volume_shortcuts_taken" formatted="false">"\u2067يستخدم تطبيق آخر \u2066Ctrl + Alt + ↑\u2069 أو ↓ بالفعل. لاستخدام هذه المفاتيح هنا، أغلق ذلك التطبيق أو غيّر اختصاراته.\u2069"</string>
     <string name="whats_new_volume_shortcuts" formatted="false">"\u2067يمكن للاختصارين \u2066Ctrl + Alt + ↑\u2069 و↓ تغيير مستوى الصوت من أي تطبيق، حتى عندما يكون Aurora في علبة النظام. فعّلهما من الإعدادات.\u2069"</string>
+    <string name="window_mac_floating_player" formatted="false">"مشغّل عائم"</string>
+    <string name="window_mac_floating_player_summary" formatted="false">"يعرض الأغنية في منتصف شريط القوائم أو حول النتوء. أشِر إليه لإظهار عناصر التحكم."</string>
+    <string name="window_mac_renderer" formatted="false">"محرّك عرض الرسومات"</string>
+    <string name="window_mac_renderer_summary" formatted="false">"يحافظ OpenGL على استقرار Aurora عند إضافة شاشات أو إزالتها، مثل استخدام جهاز لوحي كشاشة ثانية. Metal هو محرّك العرض الأحدث من Apple. يُطبَّق بعد إعادة تشغيل Aurora."</string>
+    <string name="discord_get_button" formatted="false">"زر الحصول على Aurora"</string>
+    <string name="discord_get_button_summary" formatted="false">"يضيف رابطًا إلى موقع Aurora في حالتك على Discord"</string>
     <string name="whats_new_select_body_desktop" formatted="false">"\u2067اختر «تحديد» في قائمة أغنية، ثم انقر على الأغاني الأخرى. أضفها معًا إلى قائمة الانتظار أو إلى قائمة تشغيل، أو نزّلها، أو انسخ روابطها.\u2069"</string>
     <string name="whats_new_folder_refresh" formatted="false">"\u2067تظهر الأغاني التي تنسخها إلى مجلد موسيقى عند عودتك إلى النافذة.\u2069"</string>
     <string name="whats_new_drive_freeze" formatted="false">"\u2067لم تعد النافذة تتجمّد عندما لا يستجيب القرص الذي يحوي مجلد موسيقى.\u2069"</string>
