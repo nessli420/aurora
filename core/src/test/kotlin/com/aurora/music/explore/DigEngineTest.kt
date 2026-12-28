@@ -57,6 +57,15 @@ class DigEngineTest {
         assertTrue(engine.plan().radios.any { it.song == had[4] })
     }
 
+    @Test fun anAlbumLeadsAwayFromWhoeverItIsBy() {
+        val had = (1..4).map { song("Had", "Track $it") }
+        val engine = DigEngine(had, lead = ExploreEngine.artistKey("Had")).apply { dials = DigDials(similarity = 60, popularity = null) }
+        engine.hear(engine.origins[0], warm.take(4) + song("Had", "Another"), "yt", 1.0)
+        val best = engine.best(20).map { it.find.song }
+        assertTrue(warm.take(4).all(best::contains))
+        assertTrue(best.none { it.artist == "Had" })
+    }
+
     @Test fun takingAnAnswerBackLeavesNoTrace() {
         val engine = mixed()
         val before = engine.best(10).map { it.find.key }

@@ -492,6 +492,23 @@ class DigTest {
         assertEquals(DigStage.PICK, w.dig.state.value.stage)
     }
 
+    @Test fun anAlbumAndAnArtistPutTheirFindsWhereASongDoes() {
+        val w = World()
+        w.own.lists["page"] = ArrayList(listOf("mine-w1"))
+        w.digging(places = emptyList())
+        val hearts = w.place(DigPlace.Kind.LIKED, ServerType.YOUTUBE_MUSIC)
+        w.dig.choose(listOf(hearts))
+        for (kind in listOf("album", "artist")) {
+            val s = w.digging(DigList(kind, "page", "Warm 1", around = "Around Warm 1"))
+            assertEquals(kind, listOf(hearts.key), s.chosen.map { it.key })
+            assertEquals(kind, "Tune w1", s.card!!.near!!.title)
+            assertNotEquals(kind, "Warm 1", s.card!!.song.artist)
+        }
+        w.dig.choose(emptyList())
+        w.dig.start(w.start)
+        assertEquals("a choice made there is kept", emptyList<DigPlace>(), w.dig.state.value.chosen)
+    }
+
     @Test fun aPlaylistThatCantBeReadSaysSo() {
         val w = World()
         val list = DigList("playlist", "gone", "Gone")
