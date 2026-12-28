@@ -64,7 +64,7 @@ object ExploreEngine {
     }
 
     // an upload that only changed the speed of somebody's song introduces nobody, nor does one that credits the wrong artist
-    private fun introduces(song: Song, hidden: (Song) -> Boolean) = isSong(song) && !REWORKED.containsMatchIn(song.title) && !isMisfiled(song) && !hidden(song)
+    internal fun introduces(song: Song, hidden: (Song) -> Boolean = { false }) = isSong(song) && !REWORKED.containsMatchIn(song.title) && !isMisfiled(song) && !hidden(song)
 
     // the page of a song they share with others can be that of any of them
     private fun pageOf(name: String, songs: Collection<Song>) =

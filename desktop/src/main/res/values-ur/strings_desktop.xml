@@ -122,4 +122,5 @@
     <string name="whats_new_select_body_desktop" formatted="false">"\u2067کسی گانے کے مینو میں «منتخب کریں» پر کلک کریں، پھر باقی گانوں پر۔ سب کو ایک ساتھ قطار یا پلے لسٹ میں شامل کریں، ڈاؤن لوڈ کریں یا ان کے لنک کاپی کریں۔\u2069"</string>
     <string name="whats_new_folder_refresh" formatted="false">"\u2067موسیقی کے فولڈر میں کاپی کیے گئے گانے ونڈو پر واپس آتے ہی نظر آتے ہیں۔\u2069"</string>
     <string name="whats_new_drive_freeze" formatted="false">"\u2067موسیقی کے فولڈر کی ڈرائیو جواب نہ دے تو ونڈو اب نہیں رکتی۔\u2069"</string>
+    <string name="keyring_missing" formatted="false">"\u2067Aurora سسٹم کی رنگ تک نہیں پہنچ سکتا، اس لیے بند ہونے پر یہ سائن ان بھول جائے گا۔ سائن ان رہنے کے لیے GNOME Keyring یا KWallet انسٹال یا ان لاک کریں۔\u2069"</string>
 </resources>

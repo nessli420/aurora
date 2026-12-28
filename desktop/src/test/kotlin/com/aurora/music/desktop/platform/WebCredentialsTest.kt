@@ -1,5 +1,7 @@
 package com.aurora.music.desktop.platform
 
+import com.aurora.music.data.ServerType
+import com.aurora.music.data.Session
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -48,6 +50,20 @@ class WebCredentialsTest {
         assertEquals("", WebCredentials(root, "spotify-web", CredentialVault(Keyring(available = false))).read(id))
         credentials.remove(id)
         assertEquals("", credentials.read(id))
+    }
+
+    @Test fun aLoginThatWontLastIsSaidOnce() {
+        val vault = CredentialVault(Keyring(available = false))
+        val notice = KeyringNotice { vault.unavailable }
+        val account = Session("https://music.youtube.com", "Listener", "", "token", ServerType.YOUTUBE_MUSIC)
+        assertFalse(notice.isDue(account))
+        WebCredentials(root, "youtube-music", vault).save(session)
+        assertFalse(notice.isDue(Session.guest(ServerType.YOUTUBE_MUSIC, "Guest")))
+        assertTrue(notice.isDue(account))
+        assertFalse(notice.isDue(account))
+        val working = CredentialVault(Keyring())
+        WebCredentials(root, "youtube-music", working).save(session)
+        assertFalse(KeyringNotice { working.unavailable }.isDue(account))
     }
 
     @Test fun aLockedKeyringLeavesTheSavedLoginOnDisk() {

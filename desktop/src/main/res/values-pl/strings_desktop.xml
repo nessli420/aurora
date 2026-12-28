@@ -122,4 +122,5 @@
     <string name="whats_new_select_body_desktop" formatted="false">"Wybierz Zaznacz w menu utworu, a potem kliknij pozostałe. Dodaj je razem do kolejki lub playlisty, pobierz albo skopiuj ich linki."</string>
     <string name="whats_new_folder_refresh" formatted="false">"Utwory skopiowane do folderu z muzyką pojawiają się, gdy wrócisz do okna."</string>
     <string name="whats_new_drive_freeze" formatted="false">"Okno nie zawiesza się już, gdy dysk z folderem muzyki nie odpowiada."</string>
+    <string name="keyring_missing" formatted="false">"Aurora nie ma dostępu do systemowego pęku kluczy, więc zapomni to logowanie po zamknięciu. Aby pozostać zalogowanym, zainstaluj lub odblokuj GNOME Keyring albo KWallet."</string>
 </resources>

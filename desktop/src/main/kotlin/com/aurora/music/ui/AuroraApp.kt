@@ -89,6 +89,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -381,7 +382,8 @@ private fun Shell(
     LaunchedEffect(container, player, connect) {
         val mixSaves = container.madeForYou.saved.map { appString(if (it) R.string.foryou_saved else R.string.foryou_removed) }
         merge(container.sourceErrors.onEach { sourceError = it }, player.messages, mixSaves, connect?.messages ?: kotlinx.coroutines.flow.emptyFlow()).collect { message ->
-            if (snackbarHostState.currentSnackbarData == null) snackbarHostState.showSnackbar(message)
+            if (snackbarHostState.currentSnackbarData == null) snackbarHostState.showSnackbar(message,
+                duration = if (message == appString(R.string.keyring_missing)) androidx.compose.material3.SnackbarDuration.Long else androidx.compose.material3.SnackbarDuration.Short)
         }
     }
     val scope = rememberCoroutineScope()
@@ -540,7 +542,6 @@ private fun Shell(
     val dockGap = if (bars == BarStyle.SPOTLIGHT || bars == BarStyle.CONSOLE) 0.dp else 12.dp
     val libraryReloads by container.libraryReload.collectAsStateWithLifecycle()
     val exploreAvailable = remember(sessionReady, accountEpoch, libraryReloads, offlineMode) { container.repository.canExplore }
-    val relatedAvailable = remember(sessionReady, accountEpoch, libraryReloads, offlineMode) { container.repository.supportsExplore }
     val navLayout = remember(uiPrefs.navLayout, simpleMode, exploreAvailable) {
         NavMenu.parse(uiPrefs.navLayout).visible(simpleMode, discovery = exploreAvailable).ported()
     }
@@ -628,6 +629,8 @@ private fun Shell(
             },
             openGenre = { navController.navigate(Routes.exploreCategory("", it)) },
             openCategory = { navController.navigate(Routes.exploreCategory(it.params, it.title)) },
+            dig = container.dig,
+            openDig = { navController.navigate(Routes.DIG) { launchSingleTop = true } },
             hintIndent = { if (com.aurora.music.ui.theme.isPaperTheme()) 20.dp else 14.dp },
             shelf = { section ->
                 val margin = LocalPageGutter.current
@@ -635,6 +638,14 @@ private fun Shell(
             },
         )
     }
+    var relatedSong by remember { mutableStateOf<Song?>(null) }
+    fun leavePlayer(open: () -> Unit) { relatedSong = null; player.setExpanded(false); open() }
+    fun hostOver(margin: Dp) = exploreHost.over(::leavePlayer) { section, open ->
+        Box(Modifier.padding(horizontal = margin)) { com.aurora.music.ui.components.FeedSection(section, margin, open) { songs, index -> player.playAll(songs, index) } }
+    }
+    val paneHost = remember(exploreHost) { hostOver(8.dp) }
+    val sheetHost = remember(exploreHost) { hostOver(24.dp) }
+    val openDigging = remember(navController, player) { { leavePlayer { navController.navigate(Routes.DIG) { launchSingleTop = true } } } }
     val activePlayer by rememberUpdatedState(player)
     // a source that says itself what went wrong knows more, so its message stays
     fun loadFailed(error: Throwable) {
@@ -718,7 +729,8 @@ private fun Shell(
             }
         }
         when (shortcut) {
-            Shortcut.PLAY_PAUSE -> container.mixControls.togglePlay(player)
+            // among cards the space bar is for the preview, and the player waits
+            Shortcut.PLAY_PAUSE -> container.dig.state.value.card?.takeIf { previews.staying }?.let { previews.toggle(it.song) } ?: container.mixControls.togglePlay(player)
             Shortcut.PREVIOUS -> if (hasTrack) player.previous()
             Shortcut.NEXT -> if (hasTrack) player.next()
             Shortcut.SEEK_BACK -> seekBy(-1)
@@ -809,12 +821,7 @@ private fun Shell(
                 smartPicks = playerState.smartPicks,
                 heard = playerState.shown,
             )
-            PlayerPane.RELATED -> com.aurora.music.ui.screens.player.RelatedPane(
-                playerState.current,
-                onOpenDetail = { kind, id -> player.setExpanded(false); openDetail(kind, id) },
-                onPlayAll = { songs, index -> player.playAll(songs, index) },
-                modifier = modifier,
-            )
+            PlayerPane.RELATED -> com.aurora.music.ui.explore.RelatedPane(container.related, paneHost, playerState.current, modifier)
         }
     }
     val nowPlayingPaneActions: @Composable (PlayerPane) -> Unit = { pane ->
@@ -1143,6 +1150,9 @@ private fun Shell(
         com.aurora.music.ui.playlist.LocalSongSelecting provides selection.selecting,
         com.aurora.music.ui.playlist.LocalSelectionController provides selection,
         com.aurora.music.ui.components.LocalStartRadio provides startRadio,
+        com.aurora.music.ui.explore.LocalRelated provides remember { { song: Song -> relatedSong = song } }.takeIf { exploreAvailable },
+        com.aurora.music.ui.explore.LocalDig provides remember(container, openDigging) { { song: Song -> container.dig.start(song, elsewhere = true); openDigging() } }.takeIf { exploreAvailable },
+        com.aurora.music.ui.explore.LocalDigList provides remember(container, openDigging) { { list: com.aurora.music.explore.DigList -> container.dig.start(list); openDigging() } }.takeIf { exploreAvailable },
         com.aurora.music.ui.components.LocalCanLike provides container.repository::canLikeSong,
         com.aurora.music.ui.components.LocalHiddenSongs provides hiddenIndex,
         com.aurora.music.ui.components.LocalHideSong provides hideSong,
@@ -1192,10 +1202,11 @@ private fun Shell(
             )
         },
         com.aurora.music.ui.screens.player.LocalPlayerPanes provides
-            (if (relatedAvailable) PlayerPane.entries else listOf(PlayerPane.LYRICS, PlayerPane.QUEUE)).let { if (aiDjActive) it - PlayerPane.QUEUE else it },
+            (if (exploreAvailable && !playerState.isMix) PlayerPane.entries else listOf(PlayerPane.LYRICS, PlayerPane.QUEUE)).let { if (aiDjActive) it - PlayerPane.QUEUE else it },
     ) {
     com.aurora.music.ui.playlist.SelectionDialogs(selection)
     CollectionMenuHost(collectionMenus)
+    relatedSong?.let { song -> com.aurora.music.ui.explore.RelatedSheet(container.related, sheetHost, song, 16.dp) { relatedSong = null } }
     matchSong?.let { song -> com.aurora.music.ui.components.MatchPickerDialog(song, ::confirm, onSwap = { player.swapCurrent(it, replacing = song.id) }) { matchSong = null } }
     com.aurora.music.ui.components.GuestLikesPrompt(savedSessions, container.guestLikes, container::moveGuestLikes, container::guestLikesHeld,
         onMoved = { player.refreshLikes() }, notify = ::confirm, canTake = container::acceptsGuestLikes)
@@ -1393,6 +1404,9 @@ private fun Shell(
                             }
                             composable(Routes.EXPLORE) {
                                 com.aurora.music.ui.screens.explore.ExploreScreen(container.explore, exploreHost, online = !offlineMode, contentPadding = inner)
+                            }
+                            composable(Routes.DIG) {
+                                com.aurora.music.ui.screens.explore.DigScreen(container.dig, exploreHost, online = !offlineMode, contentPadding = inner, onBack = { navController.popBackStack() })
                             }
                             composable(Routes.TAG_EDIT, arguments = listOf(navArgument("songId") { defaultValue = "" })) { entry ->
                                 val songId = entry.arg("songId")

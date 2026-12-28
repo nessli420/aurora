@@ -1,6 +1,7 @@
 package com.aurora.music.data
 
 import com.aurora.music.data.remote.YouTubeMusicClient
+import com.aurora.music.data.remote.YouTubeMusicLogin
 import com.aurora.music.data.remote.YouTubeMusicTransport
 import com.aurora.music.data.remote.YouTubeMusicWebSession
 import com.aurora.music.data.remote.string
@@ -9,6 +10,8 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
+import okhttp3.Cookie
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Request
@@ -229,6 +232,80 @@ class YouTubeMusicPlaybackReportingTest {
             .addInterceptor { response(it.request(), 401) }.build())
         try { client.trackPlayback("https://music.youtube.com/api/stats/playback", emptyMap()); fail("Expired session accepted") }
         catch (_: MediaAccountExpiredException) {}
+    }
+
+    private fun answer(request: Request, json: String, vararg cookies: String) = response(request, 200).newBuilder()
+        .apply { cookies.forEach { addHeader("Set-Cookie", it) } }.body(json.toResponseBody()).build()
+
+    private fun page(loggedIn: Int, button: Boolean = true) = """{"responseContext":{"serviceTrackingParams":[{"service":"GFEEDBACK","params":[{"key":"logged_in","value":"$loggedIn"}]}]}""" +
+        (if (button) ""","contents":[{"button":{"navigationEndpoint":{"signInEndpoint":{"hack":true}}}}]}""" else "}")
+
+    @Test fun aLibraryAnsweredForAGuestMeansTheLoginExpired() = runBlocking {
+        var body = page(0)
+        val http = OkHttpClient.Builder().addInterceptor { answer(it.request(), body) }.build()
+        val client = YouTubeMusicClient({ credentials() }, http)
+        suspend fun expired(id: String, client: YouTubeMusicClient, endpoint: String = "browse") =
+            try { client.request(endpoint, com.aurora.music.data.remote.json("browseId" to id)); false } catch (_: MediaAccountExpiredException) { true }
+        listOf("VLLM", "FEmusic_liked_playlists", "FEmusic_liked_albums", "FEmusic_liked_videos", "FEmusic_library_corpus_track_artists")
+            .forEach { assertTrue(it, expired(it, client)) }
+        // these answer a guest too, and still work without the account
+        assertFalse(expired("FEmusic_home", client))
+        assertFalse(expired("VLPLfixture", client))
+        assertFalse(expired("VLLM", client, "account/account_menu"))
+        assertFalse(expired("VLLM", YouTubeMusicClient(null, http)))
+        body = page(1)
+        assertFalse(expired("VLLM", client))
+        body = page(0, button = false)
+        assertFalse(expired("VLLM", client))
+    }
+
+    @Test fun renewedCookiesReplaceTheOldOnes() {
+        val url = "https://music.youtube.com/youtubei/v1/browse".toHttpUrl()
+        val login = YouTubeMusicWebSession("SAPISID=one; SID=two; SIDCC=three", "visitor", "channel", "2", pageId = "page")
+        fun renewed(vararg headers: String) = login.renewed(headers.map { Cookie.parse(url, it)!! })
+        val next = renewed("SID=new; Domain=.youtube.com; Path=/; Max-Age=600; Secure", "SIDCC=newer; Domain=.youtube.com; Path=/; Max-Age=600")
+        assertEquals("SAPISID=one; SID=new; SIDCC=newer", next.cookie)
+        assertEquals(listOf("visitor", "channel", "2", "page"), listOf(next.visitorData, next.dataSyncId, next.authUser, next.pageId))
+        assertSame(login, renewed("SID=; Domain=.youtube.com; Path=/; Max-Age=600"))
+        assertSame(login, renewed("SID=EXPIRED; Domain=.youtube.com; Path=/; Expires=Mon, 01-Jan-1990 00:00:00 GMT"))
+        assertSame(login, renewed("SID=elsewhere; Path=/youtubei"))
+        assertSame(login, renewed("OTHER=1; Domain=.youtube.com; Path=/; Max-Age=600"))
+        val elsewhere = Cookie.parse("https://www.youtube.com/".toHttpUrl(), "SID=www; Path=/; Max-Age=600")!!
+        assertSame(login, login.renewed(listOf(elsewhere)))
+    }
+
+    @Test fun aLoginSendsRenewedCookiesAndSavesTheLastingOnes() = runBlocking {
+        var stored = YouTubeMusicWebSession("SAPISID=one; SID=two; SIDCC=three", "visitor").encode()
+        var time = System.currentTimeMillis()
+        val saves = mutableListOf<String>()
+        val login = YouTubeMusicLogin({ stored }, { stored = it; saves += YouTubeMusicWebSession.decode(it).cookie }, { time })
+        var renew = "SIDCC=four"
+        var code = 200
+        val sent = mutableListOf<String?>()
+        val client = YouTubeMusicClient(login::session, OkHttpClient.Builder().addInterceptor {
+            sent += it.request().header("Cookie")
+            answer(it.request(), "{}", "$renew; Domain=.youtube.com; Path=/; Max-Age=86400").newBuilder().code(code).build()
+        }.build(), login::renew)
+        suspend fun ask() = client.request("browse", JsonObject())
+        ask()
+        assertTrue("a cookie that always changes was written at once", saves.isEmpty())
+        renew = "SID=five"
+        ask()
+        assertEquals("SAPISID=one; SID=two; SIDCC=four", sent.last())
+        assertEquals(listOf("SAPISID=one; SID=five; SIDCC=four"), saves)
+        renew = "SIDCC=six"
+        time += 11 * 60_000
+        ask()
+        assertEquals("SAPISID=one; SID=five; SIDCC=six", saves.last())
+        renew = "SID=refused"
+        code = 401
+        try { ask(); fail("Expired session accepted") } catch (_: MediaAccountExpiredException) {}
+        assertEquals(2, saves.size)
+        // signed out while an answer was on its way
+        stored = ""
+        login.renew(listOf(Cookie.parse("https://music.youtube.com/".toHttpUrl(), "SID=late; Max-Age=600")!!))
+        assertEquals("", stored)
+        try { login.session(); fail("Removed login still used") } catch (_: IOException) {}
     }
 
     @Test fun trackingRedirectsAreRejected() = runBlocking {

@@ -1,6 +1,7 @@
 package com.aurora.music.ui.detail
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -8,6 +9,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runSkikoComposeUiTest
@@ -15,6 +17,7 @@ import com.aurora.music.R
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.auth.AccountEnvironment
 import com.aurora.music.ui.collection.WithMenus
+import com.aurora.music.ui.explore.LocalDigList
 import com.aurora.music.ui.library.Samples
 import com.aurora.music.ui.screens.detail.DetailScreen
 import com.aurora.music.viewmodel.DetailUiState
@@ -28,22 +31,22 @@ class DetailMenuTest {
     private val failed = appString(R.string.playlist_delete_failed)
     private var visible = emptyList<String>()
 
-    private fun playlist(test: ComposeUiTest.() -> Unit) = AccountEnvironment().use { environment ->
+    private fun playlist(kind: String = "playlist", test: ComposeUiTest.() -> Unit) = AccountEnvironment().use { environment ->
         val sample = Samples.playlistDetail
         val songs = List(30) { i -> Samples.songs[i % Samples.songs.size].copy(id = "track-$i", title = "Track $i") }
         val state = DetailUiState(loading = false, data = sample.copy(info = sample.info.copy(title = "Late Night Drive", typeLabel = "Playlist", songCount = songs.size), tracks = songs))
         runSkikoComposeUiTest(size = Size(1180f, 900f)) {
             setContent {
-                environment.Content { WithMenus(done) {
+                environment.Content { WithMenus(done) { CompositionLocalProvider(LocalDigList provides { done += "dig ${it.kind} ${it.id} ${it.title}" }) {
                     DetailScreen(
-                        contentPadding = PaddingValues(), state = state, likedIds = emptySet(), currentSongId = "", isPlaying = false, itemKind = "playlist",
+                        contentPadding = PaddingValues(), state = state, likedIds = emptySet(), currentSongId = "", isPlaying = false, itemKind = kind,
                         onBack = {}, onPlayAll = { _, _ -> }, onShufflePlay = {}, onAddToQueue = { error("one song at a time") },
                         onPlayNext = {}, onToggleLike = {}, onOpenDetail = { _, _ -> }, isItemLiked = false, onToggleItemLike = {},
                         downloadedIds = emptySet(), onDownload = {}, onRemoveDownload = {}, onDownloadAll = {}, onRemoveDownloads = {},
-                        collectionKey = "playlist:p2",
+                        collectionKey = "$kind:p2",
                         onVisibleSongs = { songs -> visible = songs.map { it.id } },
                     )
-                } }
+                } } }
             }
             test()
         }
@@ -73,6 +76,15 @@ class DetailMenuTest {
     @Test fun thePagesSongsAreAskedAboutForLikesFromOtherAccounts() = playlist {
         waitForIdle()
         assertEquals(List(30) { "track-$it" }, visible)
+    }
+
+    @Test fun aPlaylistCanBeDugFromItsPageAndItsMenu() {
+        playlist {
+            onNodeWithContentDescription(appString(R.string.dig_from_playlist)).performClick()
+            choose(appString(R.string.dig_from_playlist))
+            assertEquals(List(2) { "dig playlist p2 Late Night Drive" }, done.toList())
+        }
+        playlist("album") { onAllNodesWithContentDescription(appString(R.string.dig_from_playlist)).assertCountEquals(0) }
     }
 
     @Test fun addingAllToTheQueueIsOneRequestForTheWholeList() = playlist {

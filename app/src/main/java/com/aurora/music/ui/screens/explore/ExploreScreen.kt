@@ -52,13 +52,13 @@ fun ExploreShelvesScreen(model: ExploreModel, host: ExploreHost, name: String, p
     Page(name, null, onBack) { ExploreShelves(model, host, name, params, pageSide(Margin), SectionGap, belowPage(contentPadding)) }
 }
 
-private val Margin = 16.dp
+internal val Margin = 16.dp
 private val SectionGap = 28.dp
 
 private fun belowPage(contentPadding: PaddingValues) = PaddingValues(top = 8.dp, bottom = contentPadding.calculateBottomPadding() + 24.dp)
 
 @Composable
-private fun Page(title: String, subtitle: String?, onBack: () -> Unit, action: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
+internal fun Page(title: String, subtitle: String?, onBack: () -> Unit, action: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxSize().padding(top = if (isCoverLook()) 0.dp else WindowInsets.statusBars.asPaddingValues().calculateTopPadding())) {
         if (isCoverLook()) CoverTopBar(title, onBack, subtitle = subtitle) {
             action()

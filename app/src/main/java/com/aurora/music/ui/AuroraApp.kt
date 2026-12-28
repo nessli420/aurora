@@ -172,6 +172,9 @@ import com.aurora.music.ui.components.launchOrTell
 
 private const val LIKES_RESUME_INTERVAL_MS = 5 * 60_000L
 
+// past this the rows of the related list start, and their art 8 further
+private val RelatedGutter = 12.dp
+
 internal fun likesResumeDue(pulledAt: Long?, now: Long, sessionReady: Boolean?, offline: Boolean): Boolean =
     sessionReady == true && !offline && pulledAt?.let { now - it < LIKES_RESUME_INTERVAL_MS } != true
 
@@ -445,7 +448,7 @@ fun AuroraApp() {
         // the pattern of the page, which says nothing about what is on it
         currentRoute?.let { com.aurora.music.diagnostics.Diagnostics.action { "page $it" } }
     }
-    val navRoute = if (currentRoute == Routes.EXPLORE_CATEGORY) Routes.EXPLORE else currentRoute
+    val navRoute = if (currentRoute == Routes.EXPLORE_CATEGORY || currentRoute == Routes.DIG) Routes.EXPLORE else currentRoute
     androidx.compose.runtime.LaunchedEffect(savedSessions, onboarding.phase, onboarding.connectingSource) {
         val source = onboarding.connectingSource
         if (onboarding.phase == SetupPhase.AUTH && source != null && savedSessions.any { it.type == source.type }) {
@@ -484,9 +487,8 @@ fun AuroraApp() {
     val rail = windowLayout.useNavigationRail && showChrome
     var sidePaneName by rememberSaveable { mutableStateOf<String?>(null) }
     val exploreAvailable = remember(sessionReady, downloadAccountEpoch, downloadLibraryEpoch, offlineMode) { container.repository.canExplore }
-    val relatedAvailable = remember(sessionReady, downloadAccountEpoch, downloadLibraryEpoch, offlineMode) { container.repository.supportsExplore }
     val aiDjActive = playerVM.aiDj.state.collectAsStateWithLifecycle().value.active
-    val playerPanes = (if (relatedAvailable) PlayerPane.entries else listOf(PlayerPane.LYRICS, PlayerPane.QUEUE)).let { if (aiDjActive) it - PlayerPane.QUEUE else it }
+    val playerPanes = (if (exploreAvailable && !playerState.isMix) PlayerPane.entries else listOf(PlayerPane.LYRICS, PlayerPane.QUEUE)).let { if (aiDjActive) it - PlayerPane.QUEUE else it }
     val sidePane = sidePaneName?.let { runCatching { PlayerPane.valueOf(it) }.getOrNull() }?.takeIf { it in playerPanes }
     val shell = windowLayout.shell(panelRequested = rail && sidePane != null && playerState.hasTrack)
     val uiPrefs = com.aurora.music.ui.theme.LocalUiPrefs.current
@@ -511,7 +513,7 @@ fun AuroraApp() {
 
     var showSpeedSheet by rememberSaveable { mutableStateOf(false) }
     var showQueue by rememberSaveable { mutableStateOf(false) }
-    var showRelated by rememberSaveable { mutableStateOf(false) }
+    var relatedSong by remember { mutableStateOf<com.aurora.music.model.Song?>(null) }
     var showMix by remember { mutableStateOf(false) }
     var mixRequest by remember { mutableStateOf<com.aurora.music.mix.MixCollectionRequest?>(null) }
     var mixQueue by remember { mutableStateOf<List<com.aurora.music.model.Song>>(emptyList()) }
@@ -650,6 +652,8 @@ fun AuroraApp() {
             },
             openGenre = { navController.navigate(Routes.exploreCategory("", it)) },
             openCategory = { navController.navigate(Routes.exploreCategory(it.params, it.title)) },
+            dig = container.dig,
+            openDig = { navController.navigate(Routes.DIG) { launchSingleTop = true } },
             shelf = { section -> com.aurora.music.ui.components.FeedSection(section, ::openDetail, { songs, index -> playerVM.playAll(songs, index) }) },
         )
     }
@@ -661,6 +665,15 @@ fun AuroraApp() {
         open()
         if (fromPlayer && below != null && navController.currentBackStackEntry?.id != below) playerReturn = below
     }
+    fun leaveSheets(open: () -> Unit) {
+        relatedSong = null
+        showQueue = false
+        leavePlayer(open)
+    }
+    val relatedHost = remember(exploreHost) {
+        exploreHost.over(::leaveSheets) { section, open -> com.aurora.music.ui.components.FeedSection(section, open, { songs, index -> playerVM.playAll(songs, index) }, gutter = RelatedGutter + 8.dp) }
+    }
+    val openDigging = remember(navController, playerVM) { { leaveSheets { navController.navigate(Routes.DIG) { launchSingleTop = true } } } }
     // a source that says itself what went wrong knows more, so its message stays
     fun loadFailed(error: Throwable) {
         scope.launch {
@@ -804,12 +817,7 @@ fun AuroraApp() {
                 showActions = false,
                 modifier = modifier.padding(horizontal = 4.dp),
             )
-            PlayerPane.RELATED -> com.aurora.music.ui.screens.player.RelatedPane(
-                playerState.current,
-                onOpenDetail = { kind, id -> leavePlayer { openDetail(kind, id) } },
-                onPlayAll = { songs, index -> playerVM.playAll(songs, index) },
-                modifier = modifier,
-            )
+            PlayerPane.RELATED -> com.aurora.music.ui.explore.RelatedPane(container.related, relatedHost, playerState.current, modifier, RelatedGutter)
         }
     }
     val nowPlayingPaneActions: @Composable (PlayerPane) -> Unit = { pane ->
@@ -1212,6 +1220,9 @@ fun AuroraApp() {
         com.aurora.music.ui.playlist.LocalSongSelecting provides selection.selecting,
         com.aurora.music.ui.screens.player.LocalPlayerPanes provides playerPanes,
         com.aurora.music.ui.components.LocalStartRadio provides remember(playerVM) { { song: com.aurora.music.model.Song -> playerVM.startSonicRadio(song) { confirm(it) } } },
+        com.aurora.music.ui.explore.LocalRelated provides remember { { song: com.aurora.music.model.Song -> relatedSong = song } }.takeIf { exploreAvailable },
+        com.aurora.music.ui.explore.LocalDig provides remember(container, openDigging) { { song: com.aurora.music.model.Song -> container.dig.start(song, elsewhere = true); openDigging() } }.takeIf { exploreAvailable },
+        com.aurora.music.ui.explore.LocalDigList provides remember(container, openDigging) { { list: com.aurora.music.explore.DigList -> container.dig.start(list); openDigging() } }.takeIf { exploreAvailable },
         com.aurora.music.ui.components.LocalCanLike provides container.repository::canLikeSong,
         com.aurora.music.ui.components.LocalHiddenSongs provides hiddenIndex,
         com.aurora.music.ui.components.LocalHideSong provides hideSong,
@@ -1900,6 +1911,9 @@ fun AuroraApp() {
                         com.aurora.music.ui.screens.explore.ExploreScreen(container.explore, exploreHost, online = !offlineMode, contentPadding = inner,
                             onBack = { navController.popBackStack() })
                     }
+                    composable(Routes.DIG) {
+                        com.aurora.music.ui.screens.explore.DigScreen(container.dig, exploreHost, online = !offlineMode, contentPadding = inner, onBack = { navController.popBackStack() })
+                    }
                     composable(
                         Routes.EXPLORE_CATEGORY,
                         arguments = listOf(
@@ -2063,7 +2077,7 @@ fun AuroraApp() {
                     onToggleComments = playerVM::setCommentsEnabled,
                     onLoadComments = playerVM::loadMoreComments,
                     onPickCommentSource = playerVM::pickCommentSource,
-                    onOpenRelated = if (relatedAvailable && !windowLayout.useNavigationRail) ({ showRelated = true }) else null,
+                    onOpenRelated = if (PlayerPane.RELATED in playerPanes && !windowLayout.useNavigationRail && com.aurora.music.explore.ExploreEngine.isSong(playerState.current)) ({ relatedSong = playerState.current }) else null,
                     gestures = gesturePrefs,
                     requestedPane = playerPaneRequest,
                     onPaneRequestHandled = { playerPaneRequest = null },
@@ -2166,14 +2180,12 @@ fun AuroraApp() {
             onDismiss = { showSleep = false },
         )
     }
-    if (showRelated && playerState.hasTrack) {
-        com.aurora.music.ui.screens.player.RelatedSheet(
-            song = playerState.current,
-            onDismiss = { showRelated = false },
-            onOpenDetail = { kind, id -> showRelated = false; leavePlayer { openDetail(kind, id) } },
-            onPlayAll = { songs, index -> playerVM.playAll(songs, index) },
-        )
     }
+    relatedSong?.let { song ->
+        // from the player it keeps to the colours of the cover
+        MaterialTheme(colorScheme = if (playerState.expanded) playerColors else MaterialTheme.colorScheme) {
+            com.aurora.music.ui.explore.RelatedSheet(container.related, relatedHost, song, RelatedGutter) { relatedSong = null }
+        }
     }
 
     // the queue sheet stays composed, so its handler re-registers on open to beat the nav host's

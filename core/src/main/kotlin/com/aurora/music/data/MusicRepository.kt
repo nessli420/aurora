@@ -565,8 +565,6 @@ class MusicRepository(
         if (offline) withContext(mapping) { deviceIn(feed)?.let { own -> own.starredSongs().map { tag(it, own) } }.orEmpty() + offlineSongs(feed) }
         else sourceSongs(feed) { it.starredSongs() }
 
-    val supportsExplore: Boolean get() = !offline && backend?.supportsExplore == true
-
     /** Explore reads every source there is, so all it needs is a library to start from and a connection. */
     val canExplore: Boolean get() = !offline && backend != null && !spokenOnly
 
@@ -624,7 +622,11 @@ class MusicRepository(
     private fun ownTracks(playlist: LocalPlaylist, source: MediaBackend): List<Song> {
         val prefix = ownPrefix(source) ?: return emptyList()
         val saved = playlist.foreign.orEmpty().associateBy { it.id }
-        return playlist.trackIds.orEmpty().mapNotNull { id -> saved[id]?.takeIf { id.startsWith(prefix) }?.toSong()?.let { tag(source.refreshed(it.copy(id = id.removePrefix(prefix))), source) } }
+        return playlist.trackIds.orEmpty().mapNotNull { id ->
+            val song = saved[id]?.toSong() ?: return@mapNotNull null
+            if (id.startsWith(prefix)) tag(source.refreshed(song.copy(id = id.removePrefix(prefix))), source)
+            else if (playlist.home == prefix) outside(id)?.let { tag(song, it) } else null
+        }
     }
 
     private fun savedMix(kind: String, id: String): LocalPlaylist? {
@@ -1185,7 +1187,7 @@ class MusicRepository(
         val store = ownPlaylists ?: return null
         val id = source.createMixedPlaylist(name, songs)?.also { store.setOrigin(it.substringAfterLast(MERGE_NAMESPACE_SEP), ORIGIN_MIX) } ?: run {
             val filed = filedForMix(source, songs) ?: return null
-            store.createPlaylist(name.trim()).also { made -> store.addTracks(made, filed.map { it.id }, filed.map { it.toSavedTrack() }); store.setOrigin(made, ORIGIN_MIX) }
+            store.createPlaylist(name.trim()).also { made -> store.addTracks(made, filed.map { it.id }, filed.map { it.toSavedTrack() }); store.setOrigin(made, ORIGIN_MIX, ownPrefix(source)) }
         }
         playlistChangeEvents.tryEmit(id)
         return id
@@ -1272,6 +1274,13 @@ class MusicRepository(
             if (done) playlistChangeEvents.tryEmit("")
         }
     }
+
+    private val likeNotes = kotlinx.coroutines.flow.MutableSharedFlow<Pair<Song, Boolean>>(extraBufferCapacity = 16)
+    // likes given away from the hearts, so the hearts can follow
+    val likesElsewhere: kotlinx.coroutines.flow.Flow<Pair<Song, Boolean>> = likeNotes
+
+    // a song's own heart, set by something else than a heart on screen
+    suspend fun like(song: Song, liked: Boolean): Boolean = setStarred(song.id, liked).also { done -> if (done) likeNotes.tryEmit(song to liked) }
 
     // playlists arent server-starrable handled locally by the caller
     suspend fun setStarred(id: String, starred: Boolean, kind: String = "song"): Boolean {

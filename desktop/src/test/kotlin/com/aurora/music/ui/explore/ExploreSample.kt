@@ -14,6 +14,7 @@ import com.aurora.music.data.PreviewOutput
 import com.aurora.music.data.PreviewedPlayer
 import com.aurora.music.data.ServerType
 import com.aurora.music.data.SongPreviews
+import com.aurora.music.explore.DigModel
 import com.aurora.music.explore.ExploreGenre
 import com.aurora.music.explore.ExploreModel
 import com.aurora.music.explore.ExplorePage
@@ -160,7 +161,7 @@ internal class HeardPreviews : PreviewOutput {
 }
 
 /** What the page asked of the app, one line for each. */
-internal fun stillHost(scope: CoroutineScope, asked: MutableList<String> = mutableListOf(), output: PreviewOutput = HeardPreviews()): ExploreHost {
+internal fun stillHost(scope: CoroutineScope, asked: MutableList<String> = mutableListOf(), output: PreviewOutput = HeardPreviews(), dig: DigModel? = null): ExploreHost {
     val player = object : PreviewedPlayer {
         override val playing: Flow<Boolean> = MutableStateFlow(false)
         override fun hold() = Unit
@@ -177,6 +178,8 @@ internal fun stillHost(scope: CoroutineScope, asked: MutableList<String> = mutab
         savePlaylist = { name, songs -> asked += "save $name ${songs.size}" },
         openGenre = { asked += "genre $it" },
         openCategory = { asked += "mood ${it.params}" },
+        dig = dig,
+        openDig = { asked += "dig" },
         hintIndent = { if (com.aurora.music.ui.theme.isPaperTheme()) 20.dp else 14.dp },
         shelf = { section ->
             val margin = LocalPageGutter.current

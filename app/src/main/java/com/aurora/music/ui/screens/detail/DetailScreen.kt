@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.GraphicEq
 import com.aurora.music.ui.theme.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -72,6 +73,8 @@ import com.aurora.music.data.PlaylistWrite
 import com.aurora.music.ui.collection.CollectionItem
 import com.aurora.music.ui.collection.CollectionMenu
 import com.aurora.music.ui.collection.CollectionPage
+import com.aurora.music.ui.explore.LocalDigList
+import com.aurora.music.ui.explore.digList
 import com.aurora.music.ui.playing.rememberDetailPlayback
 import com.aurora.music.ui.artwork.LikedSongsArtwork
 import com.aurora.music.ui.components.Artwork
@@ -254,6 +257,14 @@ fun DetailScreen(
 
     val likeable = canLikeItem && (itemKind == "album" || itemKind == "playlist" || (itemKind == "artist" && follow == null) || itemKind == com.aurora.music.foryou.MIX_KIND)
     // sort, like and download, in the header of either look
+    val digButton: @Composable () -> Unit = {
+        LocalDigList.current?.let { dig ->
+            digList(itemKind, collectionKey?.substringAfter(':').orEmpty(), info.title, effectiveArt)?.let { list ->
+                Icon(Icons.Filled.Explore, appString(R.string.dig_from_playlist), tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(48.dp).paperClip(CircleShape).clickable(enabled = tracks.isNotEmpty()) { dig(list) }.padding(12.dp))
+            }
+        }
+    }
     val tools: @Composable () -> Unit = {
                 if (sortKey != null) com.aurora.music.ui.components.TrackSortButton(sortOrder, accent, enabled = tracks.size > 1,
                     choices = if (podcastShow) com.aurora.music.ui.components.PODCAST_TRACK_SORTS else com.aurora.music.data.TrackSort.entries,
@@ -308,6 +319,7 @@ fun DetailScreen(
                     Icon(Icons.Filled.GraphicEq, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp)); Text(appString(R.string.text_mix_fd7391), maxLines = 1)
                 }
+                digButton()
                 }
                 if (follow != null) com.aurora.music.ui.components.FollowButton(follow, onToggleFollow, Modifier.padding(end = 4.dp))
                 Row(if (glass && (sortKey != null || likeable || canDownload)) Modifier.glassChip() else Modifier, verticalAlignment = Alignment.CenterVertically) {
@@ -351,6 +363,7 @@ fun DetailScreen(
             ) { centered ->
                 DetailCoverActions(playback, tracks.isNotEmpty(), centered, onMix, follow?.let { { com.aurora.music.ui.components.FollowButton(it, onToggleFollow) } }) {
                     tools()
+                    digButton()
                     if (!info.isArtist && (tracks.size > 5 || searchOpen)) com.aurora.music.ui.components.CoverIcon(if (searchOpen) Icons.Filled.Close else Icons.Filled.Search,
                         appString(if (searchOpen) R.string.text_close_search_0906f9 else R.string.text_search_tracks_8bc43d), MaterialTheme.colorScheme.onSurfaceVariant, toggleSearch)
                 }

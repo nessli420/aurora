@@ -1,5 +1,6 @@
 package com.aurora.music.data.remote
 
+import com.aurora.music.model.Song
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
@@ -11,6 +12,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import okhttp3.Call
 import okhttp3.Callback
+import okhttp3.Cookie
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
@@ -55,10 +57,32 @@ fun interface YouTubeMusicTransport {
     suspend fun youtube(endpoint: String, body: JsonObject): JsonObject = throw IOException("Sign in to YouTube Music to do this.")
 }
 
+// how well known songs and artists are, whatever source they came from
+interface MusicIndex {
+    class Related(val id: String, val name: String, val audience: Long)
+    class Page(val songs: List<Pair<Song, Long>>, val related: List<Related>)
+
+    // its songs with how often each was played
+    suspend fun album(id: String): List<Pair<Song, Long>>
+    suspend fun artist(id: String): Page
+    // other versions of a song, the original first; only videos say how often they were played
+    suspend fun versions(id: String): List<Pair<Song, Long>>
+}
+
+// reads pages only: a search for every song soon gets the listener's own searches refused
+class YouTubeMusicIndex(private val api: YouTubeMusicTransport) : MusicIndex {
+    override suspend fun album(id: String) = YouTubeMusicParser.counted(YouTubeMusicParser.trackShelf(page(id)))
+    override suspend fun artist(id: String) = YouTubeMusicParser.artistPage(page(id))
+    override suspend fun versions(id: String) = YouTubeMusicParser.relatedBrowseId(api.request("next", json("videoId" to id)))?.let { YouTubeMusicParser.versions(page(it)) }.orEmpty()
+    private suspend fun page(id: String) = api.request("browse", json("browseId" to id))
+}
+
 // a null session is a signed-out guest on the public web api
 class YouTubeMusicClient(
     private val session: (() -> YouTubeMusicWebSession)?,
     http: OkHttpClient = AuroraHttp.base,
+    // the cookies an answer came with
+    private val onCookies: (List<Cookie>) -> Unit = {},
 ) : YouTubeMusicTransport {
     private val http = http.newBuilder().followRedirects(false).followSslRedirects(false)
         .callTimeout(30, TimeUnit.SECONDS).build()
@@ -99,6 +123,8 @@ class YouTubeMusicClient(
             val result = runCatching { JsonParser.parseReader(response.body?.charStream()).asJsonObject }
                 .getOrElse { throw IOException("YouTube Music returned an unreadable response.") }
             if (result.has("error")) throw IOException("YouTube Music could not complete this request.")
+            if (auth != null && endpoint == "browse" && isLibrary(body.string("browseId")) && isSignedOut(result))
+                throw com.aurora.music.data.MediaAccountExpiredException()
             result
         }
     }
@@ -144,7 +170,9 @@ class YouTubeMusicClient(
                             if (it.code == 401) throw IOException("Sign in to YouTube Music to do this.")
                             if (it.code == 403) throw IOException("YouTube Music did not allow this request. Please try again.")
                             if (!it.isSuccessful) throw IOException("YouTube Music request failed (${it.code}). Try again later.")
-                            read(it)
+                            read(it).also { _ ->
+                                if (session != null) Cookie.parseAll(it.request.url, it.headers).takeIf { found -> found.isNotEmpty() }?.let(onCookies)
+                            }
                         }
                         if (continuation.isActive) continuation.resume(result)
                     } catch (e: Exception) {
@@ -160,6 +188,15 @@ class YouTubeMusicClient(
         private const val YOUTUBE = "https://www.youtube.com"
         private val YOUTUBE_ENDPOINTS = setOf("next", "comment/create_comment", "comment/perform_comment_action")
         const val USER_AGENT = "Aurora/1.0 (Android)"
+
+        private fun isLibrary(browseId: String) =
+            browseId == "VLLM" || browseId.startsWith("FEmusic_liked_") || browseId.startsWith("FEmusic_library_")
+
+        // an expired login gets a normal answer meant for a guest, with a sign-in button where the library would be
+        private fun isSignedOut(result: JsonObject): Boolean =
+            result.obj("responseContext").array("serviceTrackingParams").filterIsInstance<JsonObject>().flatMap { it.array("params") }
+                .filterIsInstance<JsonObject>().any { it.string("key") == "logged_in" && it.string("value") == "0" } &&
+                result.objects("signInEndpoint").isNotEmpty()
 
         fun validatedTrackingUrl(value: String): okhttp3.HttpUrl {
             val target = value.toHttpUrlOrNull()

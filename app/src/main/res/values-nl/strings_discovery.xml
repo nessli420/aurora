@@ -3,6 +3,9 @@
     <string name="discovery_explore">"Ontdekken"</string>
     <string name="discovery_explore_failed">"Ontdekken kon niet worden geladen. Controleer je verbinding en probeer het opnieuw."</string>
     <string name="discovery_related">"Gerelateerd"</string>
-    <string name="discovery_related_empty">"YouTube Music heeft niets gerelateerds bij dit nummer."</string>
+    <string name="discovery_related_empty">"Geen van je bronnen heeft iets dat op dit nummer lijkt."</string>
+    <string name="related_artists">"Vergelijkbare artiesten"</string>
+    <string name="related_albums">"Meer van %1$s"</string>
+    <string name="related_more">"Meer nummers"</string>
     <string name="discovery_start_radio" formatted="false">"Radio starten"</string>
 </resources>

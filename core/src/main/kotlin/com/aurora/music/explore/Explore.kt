@@ -37,7 +37,6 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.time.Instant
 import java.time.ZoneOffset
@@ -341,13 +340,6 @@ class Explore(
     private fun labelOf(source: EverySource.Source, all: List<EverySource.Source>): String =
         if (all.count { it.type == source.type } > 1 && source.isOwn) "${source.label} · ${source.session.username}" else source.label
 
-    // a server without recommendations of its own answers with whatever it has
-    private fun trust(type: ServerType) = when (type) {
-        ServerType.YOUTUBE_MUSIC, ServerType.SPOTIFY, ServerType.APPLE_MUSIC -> 1.0
-        ServerType.SOUNDCLOUD -> 0.6
-        else -> 0.25
-    }
-
     private suspend fun echo(anchor: Anchor, source: EverySource.Source, trust: Double, ask: Ask): Echo? {
         val own = anchor.songs.firstOrNull { !isImportedSongId(it.id) && sources.of(it.id)?.key == source.key }
         val seed = own ?: ask.of(source, ANSWER_MS) { b ->
@@ -467,19 +459,18 @@ class Explore(
         GenrePage(yours, answers.filterNotNull().filter { it.items.isNotEmpty() })
     }
 
-    // some sources block instead of suspending, so the wait is bounded rather than the work itself
-    private suspend fun <T : Any> quietly(ms: Long, block: suspend () -> T?): T? {
-        val work = background.async { block() }
-        return try { withTimeoutOrNull(ms) { work.await() } }
-        catch (_: CancellationException) {
-            // a time limit of the source itself ends its answer, not this
-            currentCoroutineContext().ensureActive()
-            null
-        } catch (_: Exception) { null } finally { if (!work.isCompleted) work.cancel() }
-    }
+    private suspend fun <T : Any> quietly(ms: Long, block: suspend () -> T?): T? = background.within(ms, block)
 
     companion object {
         const val ARTIST_MARK = "artist:"
+
+        // a server without recommendations of its own answers with whatever it has
+        internal fun trust(type: ServerType) = when (type) {
+            ServerType.YOUTUBE_MUSIC, ServerType.SPOTIFY, ServerType.APPLE_MUSIC -> 1.0
+            ServerType.SOUNDCLOUD -> 0.6
+            else -> 0.25
+        }
+
         fun artistMark(artist: MapArtist) = ARTIST_MARK + artist.key
         fun songMark(song: Song) = ExploreEngine.SONG_MARK + ExploreEngine.trackKey(song)
         private const val AT_ONCE = 6

@@ -44,6 +44,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
 import androidx.compose.material.icons.automirrored.rounded.VolumeMute
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.outlined.Hub
 import androidx.compose.material.icons.outlined.Speaker
 import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.FastRewind
@@ -472,6 +473,7 @@ private fun BottomKeys(p: PlayerParts) {
             p.onView(if (p.view == StyledView.LYRICS) StyledView.NOW else StyledView.LYRICS)
         }
         ToggleKey(Icons.Outlined.Speaker, appString(R.string.text_output_device_709178), false, p.onOpenOutput)
+        p.onOpenRelated?.let { ToggleKey(Icons.Outlined.Hub, appString(R.string.discovery_related), false, it) }
         if (p.hasQueue) Box {
             ToggleKey(Icons.AutoMirrored.Rounded.FormatListBulleted, appString(R.string.text_queue_d325fc), p.view == StyledView.QUEUE) {
                 p.onView(if (p.view == StyledView.QUEUE) StyledView.NOW else StyledView.QUEUE)

@@ -31,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material.icons.filled.Speaker
@@ -51,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.aurora.music.R
 import com.aurora.music.localization.appPlural
 import com.aurora.music.localization.appString
@@ -190,6 +192,7 @@ private fun ColumnScope.Deck(p: PlayerParts, tint: State<Color>, tools: Boolean)
         ConsoleCell(Icons.Filled.Bedtime, appString(R.string.text_sleep_timer_e90613), state.sleepTimerMinutes > 0 || state.sleepEndOfTrack, p.onOpenSleep)
         ConsoleCell(Icons.Filled.GraphicEq, appString(R.string.text_visualizer_7177c7), false, p.onOpenVisualizer)
         ConsoleCell(Icons.Filled.Speaker, appString(R.string.text_output_4bed33), false, p.onOpenOutput)
+        p.onOpenRelated?.let { ConsoleCell(Icons.Filled.Hub, appString(R.string.discovery_related), false, it) }
     }
 }
 
@@ -203,11 +206,11 @@ private fun RowScope.ConsoleCell(icon: ImageVector, label: String, active: Boole
     val tint by animateColorAsState(if (active) colors.primary else colors.onSurfaceVariant, Motion.state(), label = "consoleCell")
     Column(
         Modifier.weight(1f).height(58.dp).spotSurface(MaterialTheme.shapes.medium, colors.surface, outlined = true)
-            .pressClickable(role = Role.Button, onClick = onClick).padding(horizontal = 4.dp),
+            .pressClickable(role = Role.Button, onClick = onClick).padding(horizontal = 2.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(icon, null, tint = tint, modifier = Modifier.size(20.dp))
-        Text(label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 0.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

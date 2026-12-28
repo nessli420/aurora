@@ -3,6 +3,9 @@
     <string name="discovery_explore">"Keşfet"</string>
     <string name="discovery_explore_failed">"Keşfet yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin."</string>
     <string name="discovery_related">"Benzer"</string>
-    <string name="discovery_related_empty">"YouTube Music\'te bu şarkıyla ilgili bir şey yok."</string>
+    <string name="discovery_related_empty">"Kaynaklarının hiçbirinde bu şarkıya benzer bir şey yok."</string>
+    <string name="related_artists">"Benzer sanatçılar"</string>
+    <string name="related_albums">"Daha fazla %1$s"</string>
+    <string name="related_more">"Diğer şarkılar"</string>
     <string name="discovery_start_radio" formatted="false">"Radyo başlat"</string>
 </resources>

@@ -200,6 +200,17 @@ class ConnectEndpointTest {
         } finally { desk.stop(); impostor.stop() }
     }
 
+    @Test fun aConnectionThatBreaksOffDuringTheHandshakeIsNotAPairingProblem() {
+        java.net.ServerSocket(0, 5, InetAddress.getByName("127.0.0.1")).use { socket ->
+            val hangsUp = kotlin.concurrent.thread(isDaemon = true) { runCatching { while (true) socket.accept().use { it.getInputStream().read() } } }
+            assertEquals("renderer_unreachable", assertThrows(RendererException::class.java) {
+                RendererClient("https://127.0.0.1:${socket.localPort}", identity.second).use { it.info() }
+            }.code)
+            socket.close()
+            hangsUp.join(5_000)
+        }
+    }
+
     @Test fun aDeviceCannotPairUnderTheIdOfAnotherOne() {
         val (tls, fingerprint) = identity
         var id = "ab".repeat(16)

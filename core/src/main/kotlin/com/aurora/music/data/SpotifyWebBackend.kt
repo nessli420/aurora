@@ -51,6 +51,8 @@ class SpotifyWebBackend(
     @Volatile private var likedTotal = -1
     // album track pages carry no album so the header's name and art fill them in
     private val albumRefs = ConcurrentHashMap<String, AlbumRef>()
+    private val plays = ConcurrentHashMap<String, Long>()
+    override fun plays(id: String): Long? = plays[id]
     // skipped podcast and local items make the app's song offsets drift from the server's item offsets
     private val cursors = ConcurrentHashMap<String, Int>()
     // playlist id to (revision, track count); a playlist's revision changes whenever its tracks do
@@ -619,6 +621,7 @@ class SpotifyWebBackend(
         if (!uri.startsWith(TRACK)) return null
         val id = uri.removePrefix(TRACK)
         val title = t.string("name").ifBlank { return null }
+        t.long("playcount").takeIf { it > 0 }?.let { plays[id] = it }
         val artists = t.obj("artists").list("items").ifEmpty { t.obj("firstArtist").list("items") + t.obj("otherArtists").list("items") }
         val artist = artists.map { it.obj("profile").string("name") }.filter { it.isNotBlank() }.joinToString(", ").ifBlank { "Unknown Artist" }
         val ofTrack = t.obj("albumOfTrack")

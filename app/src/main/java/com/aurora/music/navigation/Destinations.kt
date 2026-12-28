@@ -89,6 +89,7 @@ object Routes {
     const val PODCASTS = "podcasts"
     const val AUDIOBOOKS = "audiobooks"
     const val EXPLORE = "explore"
+    const val DIG = "dig"
     const val EXPLORE_CATEGORY = "explore_category?params={params}&title={title}"
     fun exploreCategory(params: String, title: String) =
         "explore_category?params=${android.net.Uri.encode(params)}&title=${android.net.Uri.encode(title)}"

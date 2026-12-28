@@ -13,6 +13,7 @@ object Routes {
     const val SEARCH = "search"
     const val LIBRARY = "library"
     const val EXPLORE = "explore"
+    const val DIG = "dig"
     const val EXPLORE_CATEGORY = "explore_category?params={params}&title={title}"
     fun exploreCategory(params: String, title: String) = "explore_category?params=${encode(params)}&title=${encode(title)}"
     const val PROFILE = "profile"

@@ -392,7 +392,8 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
 
     private val backends = BackendFactory(appClientInfo, settingsStore, sourceLocalizer, localLibrary, localStore, localMergeSession,
         soundcloudPendingLikes, guestLikes = guestLikes, http = { http }, maxBitrate = { maxBitrate },
-        youtubeMusicLogin = { youtubeMusicCredentials.read(it) }, signatureTimestamp = { youtubeResolver::signatureTimestamp },
+        youtubeMusicLogin = { youtubeMusicCredentials.read(it) }, saveYoutubeMusicLogin = { token, login -> youtubeMusicCredentials.update(token, login) },
+        signatureTimestamp = { youtubeResolver::signatureTimestamp },
         spotifyWeb = { cookie -> spotifyWeb.account(cookie) }, spotifyLogin = { spotifyCredentials.read(it) },
         soundcloudLogin = { soundcloudCredentials.read(it) }, saveSoundcloudLogin = { token, login -> soundcloudCredentials.update(token, login) },
         soundcloudBrowser = { soundcloudWriter }, appleMusicLogin = { appleMusicCredentials.read(it) }, reportError = { session, message -> if (sessions.isActive(session)) _sourceErrors.tryEmit(message) },
@@ -649,6 +650,14 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
 
     val explore by lazy { com.aurora.music.explore.Explore(repository, everySource, playHistory, java.io.File(appContext.filesDir, "explore.json"), ::detailedSkips) }
 
+    val related by lazy { com.aurora.music.explore.Related(repository, everySource, { explore.state.value }) }
+
+    val dig by lazy {
+        com.aurora.music.explore.Dig(repository, everySource, playHistory, java.io.File(appContext.filesDir, "dig.json"),
+            AndroidSongEar(appContext, { asked -> !offlineFlag && networkUp && !dataSaver && (asked || onWifi) }, ::readableAudio) { lyricsRepository.lyricsFor(it) },
+            com.aurora.music.data.remote.YouTubeMusicIndex(com.aurora.music.data.remote.YouTubeMusicClient(null, http)), { explore.state.value })
+    }
+
     private val scheduledPlaylistJob = java.util.concurrent.atomic.AtomicReference<Job?>(null)
     private fun playlistDownloadsAllowed() = (hasVisibleActivity() || scheduledPlaylistJob.get()?.isActive == true) &&
         playlistNetworkAllowed.value == true && powerManager?.isPowerSaveMode != true
@@ -680,13 +689,13 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     }
 
     val historyImporter by lazy {
-        HistoryImporter(playHistory, repository, { listeningDetails }, { settingsStore.insightsPrefs.first().enabled }, { madeForYou.invalidate(); explore.invalidate() })
+        HistoryImporter(playHistory, repository, { listeningDetails }, { settingsStore.insightsPrefs.first().enabled }, { madeForYou.invalidate(); explore.invalidate(); dig.recheck() })
     }
 
     /** Copying playlists, likes, history and more to and from another aurora. */
     val deviceCopies by lazy {
         val stores = com.aurora.music.data.copying.CopyStores(localLibrary, localStore, playHistory, { listeningDetails }, guestLikes, trackChoices, settingsStore,
-            { settingsStore.insightsPrefs.first().enabled }) { sessions.reloadLibrary(); madeForYou.invalidate(); explore.invalidate() }
+            { settingsStore.insightsPrefs.first().enabled }) { sessions.reloadLibrary(); madeForYou.invalidate(); explore.invalidate(); dig.recheck() }
         com.aurora.music.data.copying.DeviceCopies({ stores }, java.io.File(appContext.cacheDir, "aurora-copy"), scope) { android.os.Build.MODEL }
     }
 
@@ -733,9 +742,10 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
         if (session != null && settingsStore.sonicAutoAnalyze.first()) sonicEngine.scan(automatic = true)
         madeForYou.recheck()
         explore.recheck()
+        dig.recheck()
     }
 
-    private fun forgetAiDjLibrary() { if (aiDjDelegate.isInitialized()) aiDj.forgetLibrary(); madeForYou.invalidate(); explore.invalidate() }
+    private fun forgetAiDjLibrary() { if (aiDjDelegate.isInitialized()) aiDj.forgetLibrary(); madeForYou.invalidate(); explore.invalidate(); dig.recheck() }
 
     private fun recomputeBitrate() {
         _streamLimit.value = if (onWifi) {

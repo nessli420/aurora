@@ -3,6 +3,9 @@
     <string name="discovery_explore">"Обзор"</string>
     <string name="discovery_explore_failed">"Не удалось загрузить обзор. Проверьте подключение и повторите попытку."</string>
     <string name="discovery_related">"Похожее"</string>
-    <string name="discovery_related_empty">"В YouTube Music нет ничего похожего на этот трек."</string>
+    <string name="discovery_related_empty">"Ни в одном из ваших источников нет ничего похожего на эту песню."</string>
+    <string name="related_artists">"Похожие исполнители"</string>
+    <string name="related_albums">"Ещё: %1$s"</string>
+    <string name="related_more">"Ещё песни"</string>
     <string name="discovery_start_radio" formatted="false">"Запустить радио"</string>
 </resources>

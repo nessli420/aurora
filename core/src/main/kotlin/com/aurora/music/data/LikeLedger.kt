@@ -171,6 +171,12 @@ class LikeLedger(private val sources: suspend () -> List<MediaBackend>, private 
         return ok
     }
 
+    // its account has this like already
+    fun note(song: Song, liked: Boolean) {
+        val (key, id) = owner(song.id) ?: return
+        record(key, listOf(song.copy(id = id, playbackSource = null)), liked)
+    }
+
     private fun copyOf(song: Song) = song.playbackSource?.songId?.takeIf { MERGE_NAMESPACE_SEP in it }?.let(::owner)
 
     // the lookup copy link and play-from use; a miss isn't remembered, so the next try asks again
@@ -251,7 +257,8 @@ internal suspend fun findTwin(source: MediaBackend, song: Song): Song? = corouti
         }
     }.awaitAll().flatten().distinctBy { it.id }
         .filter { candidate -> readings.any { twinMatches(it, candidate) } }
-        .minByOrNull { abs(it.durationSec - song.durationSec) }
+        // somebody else's song of the same name can be just as long
+        .minWithOrNull(compareBy({ candidate -> recordingVariants(candidate).none { artistsMatch(song.artist, it.artist) } }, { abs(it.durationSec - song.durationSec) }))
 }
 
 internal suspend fun <T> attempt(fallback: T, block: suspend () -> T): T = try {

@@ -158,6 +158,7 @@ fun ExploreList(model: ExploreModel, host: ExploreHost, online: Boolean, margin:
                 return@LazyColumn
             }
             if (page.sources.size > 1) item(key = "sources") { Sources(page.sources, model, margin) }
+            host.dig?.let { dig -> item(key = "dig") { DigEntry(dig, host.openDig, wide, inner) } }
             if (state.failed) item(key = "failed") {
                 EmptyState(Icons.Filled.CloudOff, appString(R.string.discovery_explore_failed), action = appString(R.string.text_try_again_042c86), onAction = model::refresh)
             } else if (page.basis == ExploreBasis.NOTHING) item(key = "new") {

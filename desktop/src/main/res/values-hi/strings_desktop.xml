@@ -122,4 +122,5 @@
     <string name="whats_new_select_body_desktop" formatted="false">"किसी गाने के मेन्यू में “चुनें” पर क्लिक करें, फिर बाकी गानों पर। सबको एक साथ कतार या प्लेलिस्ट में जोड़ें, डाउनलोड करें या उनके लिंक कॉपी करें।"</string>
     <string name="whats_new_folder_refresh" formatted="false">"संगीत फ़ोल्डर में कॉपी किए गए गाने विंडो पर लौटते ही दिख जाते हैं।"</string>
     <string name="whats_new_drive_freeze" formatted="false">"संगीत फ़ोल्डर की ड्राइव जवाब न दे तो विंडो अब अटकती नहीं।"</string>
+    <string name="keyring_missing" formatted="false">"Aurora सिस्टम कीरिंग तक नहीं पहुँच पा रहा, इसलिए बंद करने पर यह साइन-इन भूल जाएगा। साइन इन रहने के लिए GNOME Keyring या KWallet इंस्टॉल या अनलॉक करें।"</string>
 </resources>
