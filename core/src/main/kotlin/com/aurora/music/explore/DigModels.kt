@@ -72,6 +72,9 @@ enum class DigSaved { SAVING, SAVED, NOT_THERE, FAILED }
 
 enum class DigStage { PICK, DIALS, DECK }
 
+// a playlist to start from in place of one song; [around] is what a new one with the finds is called
+data class DigList(val kind: String, val id: String, val title: String, val art: String = "", val around: String = "")
+
 // a song to say yes or no to
 data class DigCard(val key: String, val song: Song, val traits: DigTraits = DigTraits(), val source: String = "",
     // the song of yours it was found next to, and how many radios away
@@ -85,6 +88,13 @@ enum class DigEnd { NOTHING_LEFT, NO_ANSWER }
 data class DigState(
     val stage: DigStage = DigStage.PICK,
     val seed: Song? = null,
+    val list: DigList? = null,
+    // the songs of the playlist are known, or can't be read
+    val ready: Boolean = true,
+    val listSize: Int = 0,
+    val unread: Boolean = false,
+    // it was started somewhere else in the app, so that is where back leads
+    val fromElsewhere: Boolean = false,
     val seedTraits: DigTraits = DigTraits(),
     // the seed is still being measured
     val measuring: Boolean = false,
@@ -104,5 +114,6 @@ data class DigState(
     val deaf: Boolean = false,
     val suggestions: List<Song>? = null,
 ) {
+    val title: String get() = list?.title ?: seed?.title.orEmpty()
     val kept: List<Song> get() = answers.filter { it.liked }.map { it.card.song }
 }

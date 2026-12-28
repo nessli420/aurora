@@ -1,6 +1,7 @@
 package com.aurora.music.explore
 
 import com.aurora.music.data.EverySource
+import com.aurora.music.data.LOCAL_PLAYLIST_PREFIX
 import com.aurora.music.data.MERGE_NAMESPACE_SEP
 import com.aurora.music.data.MusicRepository
 import com.aurora.music.data.PlayHistoryStore
@@ -24,8 +25,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -40,6 +39,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.util.TimeZone
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.ln
+import kotlin.random.Random
 
 // what the screens ask of [Dig]
 interface DigModel {
@@ -48,7 +49,11 @@ interface DigModel {
     // the first screen is open: finds songs of yours to start from
     fun open()
     fun find(query: String): Flow<List<Song>>
-    fun start(song: Song)
+    // [elsewhere] when it was picked outside the dig itself
+    fun start(song: Song, elsewhere: Boolean = false)
+    fun start(list: DigList)
+    // to another song
+    fun pick()
     fun set(dial: DigDial, value: Int?)
     fun choose(places: List<DigPlace>)
     fun dig()
@@ -56,12 +61,12 @@ interface DigModel {
     fun undo()
     fun retry()
 
-    // one screen back; false on the first
+    // one screen back; false when that leads out of it
     fun back(): Boolean
     fun sourceOf(song: Song): String
 }
 
-// from one song to others like it, further with every yes and somewhere else after every no
+// from one song or a playlist to others like it, further with every yes and somewhere else after every no
 class Dig(
     private val repository: MusicRepository,
     private val sources: EverySource,
@@ -78,6 +83,7 @@ class Dig(
     private val line = Dispatchers.Default.limitedParallelism(1)
     private val turn = CoroutineScope(SupervisorJob() + line)
     private val keeper = SongKeeper(repository, sources)
+    private val radios = SongRadios(repository, sources, explore)
     private val saving = Mutex()
     private val _state = MutableStateFlow(DigState())
     override val state: StateFlow<DigState> = _state.asStateFlow()
@@ -91,6 +97,16 @@ class Dig(
     private val inPlaylists = ConcurrentHashMap<String, Set<String>>()
     // one song after the other, in the order they were liked
     private var keeping: Job? = null
+    // where songs go when it starts from one song, which a playlist leaves alone
+    @Volatile private var usualPlaces = emptyList<DigPlace>()
+    @Volatile private var placesLookedAt = false
+    // the listener chose places for this playlist
+    @Volatile private var placesPicked = false
+    @Volatile private var editable: Boolean? = null
+    // the songs that stand for a playlist, and everything it has
+    @Volatile private var roots = emptyList<Song>()
+    @Volatile private var inList = emptySet<String>()
+    @Volatile private var listArtists = emptySet<String>()
 
     private class PastAnswer(val song: String?, val artist: String?, val liked: Boolean, val at: Long)
     private class SavedPlace(val kind: String?, val source: String?, val id: String?, val title: String?, val label: String?, val art: String?)
@@ -107,7 +123,8 @@ class Dig(
         val places = kept.places.orEmpty().mapNotNull { p ->
             DigPlace(DigPlace.Kind.entries.firstOrNull { it.name == p.kind } ?: return@mapNotNull null, p.source.orEmpty(), p.id.orEmpty(), p.title.orEmpty(), p.label.orEmpty(), p.art.orEmpty())
         }
-        _state.update { it.copy(dials = DigDials(kept.similarity ?: DigDials().similarity, kept.popularity, kept.energy, kept.vocals, kept.tempo), chosen = it.chosen.ifEmpty { places }) }
+        usualPlaces = places
+        _state.update { it.copy(dials = DigDials(kept.similarity ?: DigDials().similarity, kept.popularity, kept.energy, kept.vocals, kept.tempo), chosen = if (it.list == null) it.chosen.ifEmpty { places } else it.chosen) }
     }
 
     private fun save() {
@@ -116,7 +133,7 @@ class Dig(
             saving.withLock {
                 val s = _state.value
                 val d = s.dials
-                val kept = Kept(d.similarity, d.popularity, d.energy, d.vocals, d.tempo, s.chosen.map { SavedPlace(it.kind.name, it.source, it.id, it.title, it.label, it.art) }, past)
+                val kept = Kept(d.similarity, d.popularity, d.energy, d.vocals, d.tempo, usualPlaces.map { SavedPlace(it.kind.name, it.source, it.id, it.title, it.label, it.art) }, past)
                 runCatching {
                     target.parentFile?.mkdirs()
                     persistBackupFileAtomically(target, gson.toJson(kept).toByteArray())
@@ -129,15 +146,16 @@ class Dig(
     fun clear() {
         past = emptyList()
         recheck()
-        _state.update { DigState(dials = it.dials, chosen = it.chosen) }
+        _state.update { DigState(dials = it.dials, chosen = usualPlaces) }
         save()
     }
 
     // the library or its accounts changed
     fun recheck() {
         synchronized(this) { knowing?.second?.cancel(); knowing = null }
+        placesLookedAt = false
         _state.update { it.copy(suggestions = null, places = null) }
-        _state.value.let { s -> s.seed?.takeIf { s.stage != DigStage.PICK }?.let(::list) }
+        _state.value.let { s -> (s.seed ?: roots.firstOrNull())?.takeIf { s.stage != DigStage.PICK }?.let(::findPlaces) }
     }
 
     private fun known(): Deferred<Known> = synchronized(this) {
@@ -161,14 +179,6 @@ class Dig(
         }
     }
 
-    private fun asked(): List<EverySource.Source> {
-        val off = explore().off
-        val all = sources.all()
-        val on = all.filter { it.key !in off }.ifEmpty { all }
-        // one account of a service is enough to ask what goes with a song
-        return on.filter { it.isCatalogue }.distinctBy { it.type } + on.filter { !it.isCatalogue && it.type != ServerType.LOCAL }
-    }
-
     override fun find(query: String): Flow<List<Song>> = channelFlow {
         if (query.isBlank()) return@channelFlow
         val from = withContext(Dispatchers.IO) { sources.all().let { all -> all.filter { it.isCatalogue }.distinctBy { it.type } + all.filter { !it.isCatalogue } } }
@@ -186,46 +196,138 @@ class Dig(
 
     override fun sourceOf(song: Song): String = sources.of(song.id)?.label.orEmpty()
 
-    override fun start(song: Song) {
-        stop()
-        preparing?.cancel()
-        _state.update { it.copy(stage = DigStage.DIALS, seed = song, seedTraits = DigTraits(similarity = 100), measuring = true, card = null, ifLiked = null, ifDisliked = null, answers = emptyList(), seen = 0, end = null) }
+    override fun start(song: Song, elsewhere: Boolean) {
+        begin { it.copy(seed = song, seedTraits = DigTraits(similarity = 100), chosen = usualPlaces, fromElsewhere = elsewhere) }
         preparing = background.launch {
             loading.await()
             known()
-            list(song)
-            val seed = DigEngine.Find(ExploreEngine.trackKey(song), song, ExploreEngine.artistKey(song.artist))
-            coroutineScope {
-                val counting = launch { count(seed, asking = true).on(seed); _state.update { s -> if (s.seed === song) s.copy(seedTraits = s.seedTraits.copy(popularity = seed.popularity, plays = seed.plays.takeIf { !seed.guessed })) else s } }
+            findPlaces(song)
+            measure(listOf(song))
+        }
+    }
+
+    override fun start(list: DigList) {
+        begin { it.copy(list = list, ready = false, chosen = listOfNotNull(placeOf(list) ?: if (list.kind == LIKED) null else newFor(list)), fromElsewhere = true) }
+        readList(list)
+    }
+
+    private fun begin(change: (DigState) -> DigState) {
+        stop()
+        preparing?.cancel()
+        measured = emptyList()
+        roots = emptyList()
+        inList = emptySet()
+        listArtists = emptySet()
+        placesPicked = false
+        editable = null
+        _state.update { change(DigState(DigStage.DIALS, measuring = true, dials = it.dials, places = it.places, suggestions = it.suggestions)) }
+    }
+
+    private fun readList(list: DigList) {
+        preparing = background.launch {
+            loading.await()
+            known()
+            fun here(change: (DigState) -> DigState) = _state.update { s -> if (s.list === list) change(s) else s }
+            here { it.copy(unread = false, measuring = true) }
+            val page = async { quietly(LIBRARY_MS) { repository.detail(list.kind, list.id) } }
+            val songs = quietly(LIBRARY_MS) { repository.allTracks(list.kind, list.id) }.orEmpty().ifEmpty { page.await()?.tracks.orEmpty() }
+            val standing = standFor(songs, ROOTS)
+            if (standing.isEmpty()) return@launch here { it.copy(unread = true, measuring = false) }
+            inList = songs.mapTo(HashSet(), ::seenAs)
+            listArtists = songs.mapTo(HashSet()) { ExploreEngine.artistKey(it.artist) }
+            roots = standing
+            here { it.copy(ready = true, listSize = songs.size) }
+            findPlaces(standing.first())
+            launch { editable = page.await()?.info?.editable; settle() }
+            measure(standing.take(MEASURED))
+        }
+    }
+
+    // a handful out of a whole playlist, more often by the artists it has most of
+    private fun standFor(songs: List<Song>, count: Int): List<Song> {
+        val byArtist = songs.filter { ExploreEngine.isSong(it) && !isImportedSongId(it.id) }.distinctBy(ExploreEngine::trackKey).groupBy { ExploreEngine.artistKey(it.artist) }.values
+            .sortedByDescending { ln(Random.nextDouble().coerceAtLeast(1e-9)) / it.size }.map { it.shuffled() }
+        return (0 until (byArtist.maxOfOrNull { it.size } ?: 0)).asSequence().flatMap { i -> byArtist.asSequence().mapNotNull { it.getOrNull(i) } }.take(count).toList()
+    }
+
+    // where the songs it starts from sit on the dials; for several that is the middle
+    private suspend fun measure(songs: List<Song>) {
+        val finds = songs.map { DigEngine.Find(ExploreEngine.trackKey(it), it, ExploreEngine.artistKey(it.artist)) }
+        val from = _state.value.let { it.seed to it.list }
+        fun <T : Comparable<T>> middle(of: (DigEngine.Find) -> T?) = finds.mapNotNull(of).sorted().let { it.getOrNull(it.size / 2) }
+        fun show(done: Boolean) = _state.update { s ->
+            if (s.seed !== from.first || s.list !== from.second) s
+            else s.copy(measuring = !done, seedTraits = DigTraits(100, middle { it.popularity }, middle { it.sound?.energy }, middle { it.sound?.vocals }, middle { it.bpm }, finds.singleOrNull()?.let { f -> f.plays.takeIf { !f.guessed } }))
+        }
+        coroutineScope {
+            for (find in finds) launch {
+                val counting = launch { count(find, asking = true).on(find); show(false) }
                 // the count can bring the length, and with it the part to listen to
-                if (seed.seconds <= 0) counting.join()
-                launch { seed.sound = listen(seed); seed.heard = true; _state.update { s -> if (s.seed === song) s.copy(seedTraits = s.seedTraits.copy(energy = seed.sound?.energy, vocals = seed.sound?.vocals, bpm = seed.bpm)) else s } }
+                if (find.seconds <= 0) counting.join()
+                launch { find.sound = listen(find); find.heard = true; show(false) }
             }
-            _state.update { s -> if (s.seed === song) s.copy(measuring = false) else s }
-            measured = seed
         }
+        measured = finds
+        show(true)
     }
-    @Volatile private var measured: DigEngine.Find? = null
+    @Volatile private var measured = emptyList<DigEngine.Find>()
 
-    private fun list(song: Song) {
-        if (_state.value.places != null || listing?.isActive == true) return
+    override fun pick() {
+        stop()
+        preparing?.cancel()
+        _state.update { it.copy(stage = DigStage.PICK, fromElsewhere = false) }
+    }
+
+    private fun findPlaces(sample: Song) {
+        if (_state.value.places != null) return settle()
+        if (listing?.isActive == true) return
         listing = background.launch {
-            val places = keeper.places(song)
-            _state.update { s ->
-                val there = places.associateBy { it.key }
-                // a playlist that is gone can't be saved to
-                val chosen = s.chosen.mapNotNull { if (it.kind == DigPlace.Kind.NEW) it else there[it.key] }.ifEmpty { listOfNotNull(usual(song, places)) }
-                s.copy(places = places, chosen = chosen)
-            }
-            _state.value.chosen.forEach(::read)
+            val places = keeper.places(sample)
+            _state.update { it.copy(places = places) }
+            settle()
         }
     }
 
-    // the hearts of where the song is from, or else of an account
-    private fun usual(song: Song, places: List<DigPlace>): DigPlace? {
+    // what is chosen has to be there, and nothing chosen yet becomes the usual
+    @Synchronized private fun settle() {
+        _state.update { s ->
+            val places = s.places ?: return
+            val there = places.associateBy { it.key }
+            fun List<DigPlace>.still() = mapNotNull { if (it.kind == DigPlace.Kind.NEW) it else there[it.key] }
+            val chosen = when {
+                s.list != null -> if (placesPicked) s.chosen else defaultsFor(s.list, places, there)
+                placesLookedAt -> s.chosen
+                else -> s.chosen.still().ifEmpty { listOfNotNull(usual(s.seed?.id.orEmpty(), places)) }.also { usualPlaces = it; placesLookedAt = true }
+            }
+            s.copy(chosen = chosen)
+        }
+        _state.value.chosen.forEach(::read)
+    }
+
+    // the playlist itself where it can be added to, or else a new one next to it
+    private fun defaultsFor(list: DigList, places: List<DigPlace>, there: Map<String, DigPlace>): List<DigPlace> {
+        if (list.kind == LIKED) return listOfNotNull(usual(list.id, places))
+        val own = placeOf(list)?.takeIf { editable != false }
+        // a service that didn't list its playlists can't say no
+        val fits = own?.let { there[it.key] ?: it.takeIf { places.none { p -> p.kind == DigPlace.Kind.PLAYLIST && p.source == own.source } } }
+        val new = newFor(list)
+        return listOf(fits ?: made[new.key]?.let { there[it.key] } ?: new.also { made.remove(it.key) })
+    }
+
+    private fun newFor(list: DigList) = DigPlace(DigPlace.Kind.NEW, title = list.around.ifBlank { list.title })
+
+    private fun placeOf(list: DigList): DigPlace? {
+        if (list.kind != "playlist") return null
+        val ours = list.id.substringAfter(MERGE_NAMESPACE_SEP).startsWith(LOCAL_PLAYLIST_PREFIX)
+        val source = if (ours) null else sources.of(list.id) ?: return null
+        return DigPlace(DigPlace.Kind.PLAYLIST, source?.key ?: SongKeeper.OURS, list.id, list.title, source?.label ?: "Aurora", list.art)
+    }
+
+    // the hearts of where [id] is from, or else of an account
+    private fun usual(id: String, places: List<DigPlace>): DigPlace? {
         val hearts = places.filter { it.kind == DigPlace.Kind.LIKED }
         val own = sources.all().filter { it.isOwn }.mapTo(HashSet()) { it.key }
-        return hearts.firstOrNull { it.source == sources.of(song.id)?.key } ?: hearts.firstOrNull { it.source in own }
+        return hearts.firstOrNull { it.source == sources.of(id)?.key } ?: hearts.firstOrNull { it.source in own }
     }
 
     private fun read(place: DigPlace) {
@@ -241,17 +343,26 @@ class Dig(
     }
 
     override fun choose(places: List<DigPlace>) {
+        placesPicked = true
+        if (_state.value.list == null) usualPlaces = places
         _state.update { it.copy(chosen = places) }
         places.forEach(::read)
         save()
     }
 
     override fun dig() {
-        val seed = _state.value.seed ?: return
+        val from = _state.value.let { s -> if (s.list == null) listOfNotNull(s.seed) else roots }.ifEmpty { return }
         stop()
-        val engine = DigEngine(seed, { artist -> tasteNow?.knows(artist) == true }, learned(), ::isKnown)
+        val engine = DigEngine(from, { artist -> artist in listArtists || tasteNow?.knows(artist) == true }, learned(), ::isKnown)
         engine.dials = _state.value.dials
-        measured?.takeIf { it.key == engine.origin.key }?.let { engine.origin.copies.putAll(it.copies); engine.origin.plays = it.plays; engine.origin.guessed = it.guessed; engine.origin.sound = it.sound; engine.origin.counted = it.counted; engine.origin.heard = it.heard }
+        for (known in measured) engine.origins.firstOrNull { it.key == known.key }?.let {
+            it.copies.putAll(known.copies)
+            it.plays = known.plays
+            it.guessed = known.guessed
+            it.sound = known.sound
+            it.counted = known.counted
+            it.heard = known.heard
+        }
         val h = Hunt(engine)
         hunt = h
         _state.update { it.copy(stage = DigStage.DECK, card = null, ifLiked = null, ifDisliked = null, answers = emptyList(), seen = 0, end = null, deaf = false) }
@@ -273,7 +384,7 @@ class Dig(
     private fun isKnown(find: DigEngine.Find): Boolean {
         val known = knownNow
         val dismissed = explore().dismissed
-        return known != null && (known.taste.hasHeard(find.song) || find.key in known.likedKeys) || repository.isHidden(find.song) ||
+        return inList.isNotEmpty() && seenAs(find.song) in inList || known != null && (known.taste.hasHeard(find.song) || find.key in known.likedKeys) || repository.isHidden(find.song) ||
             ExploreEngine.SONG_MARK + find.key in dismissed || Explore.ARTIST_MARK + find.artist in dismissed ||
             _state.value.chosen.any { inPlaylists[it.key]?.contains(find.key) == true }
     }
@@ -287,11 +398,11 @@ class Dig(
         hunt = null
     }
 
-    override fun retry() = dig()
+    override fun retry() = _state.value.list?.takeIf { _state.value.unread }?.let(::readList) ?: dig()
 
     override fun back(): Boolean = when (_state.value.stage) {
         DigStage.PICK -> false
-        DigStage.DIALS -> { preparing?.cancel(); _state.update { it.copy(stage = DigStage.PICK) }; true }
+        DigStage.DIALS -> if (_state.value.fromElsewhere) false else { pick(); true }
         DigStage.DECK -> { stop(); _state.update { it.copy(stage = DigStage.DIALS, card = null, ifLiked = null, ifDisliked = null, end = null) }; true }
     }
 
@@ -329,7 +440,9 @@ class Dig(
                 outcome.place?.let { new ->
                     made[chosen.key] = new
                     inPlaylists[new.key] = setOf(card.key)
-                    _state.update { s -> s.copy(chosen = s.chosen.map { if (it.key == chosen.key) new else it }, places = s.places?.let { it + new }) }
+                    fun List<DigPlace>.renewed() = map { if (it.key == chosen.key) new else it }
+                    usualPlaces = usualPlaces.renewed()
+                    _state.update { s -> s.copy(chosen = s.chosen.renewed(), places = s.places?.let { it + new }) }
                     save()
                 }
                 note(card, chosen.key, (made[chosen.key] ?: chosen).key, outcome.saved)
@@ -464,25 +577,11 @@ class Dig(
 
     private fun catalogue() = sources.all().firstOrNull { it.type == ServerType.YOUTUBE_MUSIC }
 
-    // soundcloud slips a song hardly anybody plays in between the hits, and it is rarely anything like them
-    private fun fitting(songs: List<Song>, to: Song, source: EverySource.Source): List<Song> {
-        if (source.type != ServerType.SOUNDCLOUD) return songs
-        fun known(song: Song) = source.reach(song.id)?.let(DigScale::popularity)
-        val usual = (songs + to).mapNotNull(::known).sorted().let { it.getOrNull(it.size / 2) } ?: return songs
-        return songs.filter { (known(it) ?: usual) >= usual - SLIPPED_IN }
-    }
-
-    // it calls anything related to what a label delivered and hardly anybody plays there
-    private fun speaksFor(song: Song, source: EverySource.Source): Boolean {
-        val plays = source.plays(song.id)?.takeIf { source.type == ServerType.SOUNDCLOUD } ?: return true
-        return plays >= PLAYED_THERE || (source.reach(song.id) ?: 0) < plays * DELIVERED
-    }
-
     private suspend fun onCatalogue(find: DigEngine.Find, catalogue: EverySource.Source, asking: Boolean): Song? =
         if (sources.of(find.song.id)?.key == catalogue.key) find.song else find.copies[catalogue.key] ?: if (asking) twin(find, catalogue) else null
 
     private suspend fun twin(find: DigEngine.Find, source: EverySource.Source): Song? =
-        quietly(ANSWER_MS) { source.twin(find.song) }?.also { find.copies.putIfAbsent(source.key, it) }
+        quietly(ANSWER_MS) { source.copyOf(find.song) }?.also { find.copies.putIfAbsent(source.key, it) }
 
     private fun remember(found: Pair<Song, Long>) {
         // a take of its own says nothing about the song
@@ -526,7 +625,7 @@ class Dig(
         }
 
         suspend fun run() = coroutineScope {
-            val asked = withContext(Dispatchers.IO) { asked() }
+            val asked = withContext(Dispatchers.IO) { this@Dig.radios.asked() }
             while (true) {
                 val idle = withContext(line) { deal(this@coroutineScope, asked) }
                 withContext(line) { show(idle) }
@@ -542,7 +641,7 @@ class Dig(
             engine.deaf = !sounding
             engine.countless = refused >= REFUSED || catalogue() == null && uploads() == null
             val plan = engine.plan()
-            val roots = listOf(engine.origin) + engine.judged.filter { it.liked }.map { it.find }.reversed()
+            val roots = engine.roots + engine.judged.filter { it.liked }.map { it.find }.reversed()
             for (root in roots) for (source in asked) {
                 if (radios >= RADIOS_WIDE) break
                 if (!isSpeaking(source) || !worthAsking(root, source) || !engine.ask(root, source.key)) continue
@@ -619,9 +718,9 @@ class Dig(
             var songs: List<Song>? = null
             var asked = false
             work(scope, {
-                val own = (if (sources.of(find.song.id)?.key == source.key && !isImportedSongId(find.song.id)) find.song else find.copies[source.key] ?: twin(find, source))?.takeIf { speaksFor(it, source) }
+                val own = (if (this@Dig.radios.isFrom(find.song, source)) find.song else find.copies[source.key] ?: twin(find, source))?.takeIf { this@Dig.radios.speaksFor(it, source) }
                 asked = own != null
-                songs = if (own == null) emptyList() else quietly(ANSWER_MS) { fitting(source.backend.radio(own.id).take(RADIO), own, source).map { repository.filed(it, source.backend) } }
+                songs = if (own == null) emptyList() else quietly(ANSWER_MS) { this@Dig.radios.after(own, source) }
             }) {
                 radios--
                 if (asked && songs != null) answered++
@@ -635,14 +734,14 @@ class Dig(
         private fun dive(scope: CoroutineScope, find: DigEngine.Find) {
             val catalogue = catalogue()
             // looking a song up is a search, and those are few
-            val asking = find === engine.origin || engine.judged.any { it.liked && it.find === find }
+            val asking = find in engine.origins || engine.judged.any { it.liked && it.find === find }
             var songs = emptyList<Pair<Song, Long>>()
             var answer = true
             work(scope, {
                 val id = catalogue?.let { onCatalogue(find, it, asking) }?.artistId.orEmpty().substringAfter(MERGE_NAMESPACE_SEP)
                 val page = if (id.isEmpty()) null else quietly(ANSWER_MS) { index.artist(id) }.also { answer = it != null }
                 val few = DigScale.playsAt(engine.dials.popularity ?: NICHE)
-                val near = page?.related.orEmpty().filter { ExploreEngine.artistKey(it.name) != engine.origin.artist && synchronized(dived) { it.id !in dived } }
+                val near = page?.related.orEmpty().filter { ExploreEngine.artistKey(it.name) != engine.home && synchronized(dived) { it.id !in dived } }
                 // of those that are small enough the first ones are the most alike
                 val next = near.filter { it.audience <= few * REACH }.ifEmpty { near.sortedBy { it.audience } }.take(DIVE_TO)
                 songs = next.map { artist -> background.async { quietly(ANSWER_MS) { synchronized(dived) { dived += artist.id }; index.artist(artist.id) }?.songs.orEmpty() } }.awaitAll()
@@ -697,7 +796,7 @@ class Dig(
             val end = if (card != null || !idle || further) null else if (answered == 0) DigEnd.NO_ANSWER else DigEnd.NOTHING_LEFT
             _state.update { s ->
                 if (hunt !== this || s.answers.size != before.answers.size || s.card?.key != before.card?.key) s.also { if (before.card == null) engine.show(null) }
-                else s.copy(card = card?.let(::of), ifLiked = yes?.let(::of), ifDisliked = no?.let(::of), seen = engine.finds.size - 1, end = end, deaf = engine.deaf && engine.dials.asksSound)
+                else s.copy(card = card?.let(::of), ifLiked = yes?.let(::of), ifDisliked = no?.let(::of), seen = engine.finds.size - engine.origins.size, end = end, deaf = engine.deaf && engine.dials.asksSound)
             }
         }
 
@@ -707,15 +806,7 @@ class Dig(
         }
     }
 
-    // some sources block instead of suspending, so the wait is bounded rather than the work itself
-    private suspend fun <T : Any> quietly(ms: Long, block: suspend () -> T?): T? {
-        val work = background.async { block() }
-        return try { withTimeoutOrNull(ms) { work.await() } }
-        catch (_: CancellationException) {
-            currentCoroutineContext().ensureActive()
-            null
-        } catch (_: Exception) { null } finally { if (!work.isCompleted) work.cancel() }
-    }
+    private suspend fun <T : Any> quietly(ms: Long, block: suspend () -> T?): T? = background.within(ms, block)
 
     private companion object {
         const val ANSWER_MS = 9_000L
@@ -725,7 +816,6 @@ class Dig(
         const val PATIENCE_MS = 9_000L
         const val SETTLED_MS = 3_000L
         const val LOOK_MS = 1_000L
-        const val RADIO = 40
         const val RADIOS = 3
         const val RADIOS_WIDE = 6
         const val DIVES = 1
@@ -746,11 +836,6 @@ class Dig(
         const val VERSIONS_MOST = 12
         // so many times the plays make another version the one people know
         const val OUTSHONE = 3
-        // points less known than the middle of a radio, 100 times fewer plays
-        const val SLIPPED_IN = 28
-        const val PLAYED_THERE = 5_000
-        // an upload by a listener or the artist reaches less than this many times its plays, one by a label more
-        const val DELIVERED = 10
         const val SOUNDS_MOST = 12
         const val REFUSED = 4
         const val COUNTED = 8
@@ -761,5 +846,8 @@ class Dig(
         const val FOUND = 12
         const val SUGGESTED = 24
         const val REMEMBERED = 2_000
+        const val LIKED = "liked"
+        const val ROOTS = 12
+        const val MEASURED = 4
     }
 }

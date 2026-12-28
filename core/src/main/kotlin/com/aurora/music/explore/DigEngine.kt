@@ -13,14 +13,16 @@ import kotlin.math.roundToInt
 // what earlier digs taught, by song and by artist
 class DigPast(val songs: Set<String> = emptySet(), val liked: Map<String, Int> = emptyMap(), val disliked: Map<String, Int> = emptyMap())
 
-// one walk through the radios around a song. only computes; [Dig] asks the sources and calls it from one thread at a time
+// one walk through the radios around a song, or around a few that stand for a playlist. only computes; [Dig] asks the sources and calls it from one thread at a time
 class DigEngine(
-    val seed: Song,
+    seeds: List<Song>,
     private val knows: (String) -> Boolean = { false },
     private val past: DigPast = DigPast(),
     // heard, liked, hidden or in the playlist already; they still lead to others
     private val leaveOut: (Find) -> Boolean = { false },
 ) {
+    constructor(seed: Song, knows: (String) -> Boolean = { false }, past: DigPast = DigPast(), leaveOut: (Find) -> Boolean = { false }) : this(listOf(seed), knows, past, leaveOut)
+
     class Find(val key: String, val song: Song, val artist: String) {
         val styles: Set<String> by lazy { MixBuilder.styles(song.genre).keys }
         // the same recording on other sources, by source
@@ -61,10 +63,14 @@ class DigEngine(
     private var chart: Map<String, Reached>? = null
     var shown: Find? = null
         private set
-    val origin = Find(ExploreEngine.trackKey(seed), seed, ExploreEngine.artistKey(seed.artist))
+    val origins: List<Find> = seeds.distinctBy(ExploreEngine::trackKey).map { Find(ExploreEngine.trackKey(it), it, ExploreEngine.artistKey(it.artist)) }
+    // who is left out because the dig is meant to lead away from them; a playlist has no such artist
+    val home: String? = origins.singleOrNull()?.artist
+    // a playlist is looked at from more of its songs the longer it goes on
+    val roots: List<Find> get() = origins.take(ROOTS + verdicts.size / 2)
     val judged: List<Verdict> get() = verdicts
     // from a live take one may lead to another
-    private val anyTake = Versions.isMarked(seed)
+    private val anyTake = origins.count { Versions.isMarked(it.song) } * 2 > origins.size
     // a dial this low is easily fooled by a cover few people played
     val asksFew: Boolean get() = (dials.popularity ?: 100) < MANY
     // a song without a count is mostly a hit of a source that gives none
@@ -72,7 +78,7 @@ class DigEngine(
     // for a low dial it has to be counted and compared, however long that takes
     fun isSure(find: Find) = !asksFew || find.counted && find.compared
 
-    init { finds[origin.key] = origin }
+    init { origins.forEach { finds[it.key] = it } }
 
     // the radio of [from]: [trust] is how much its source's idea of similar says, [top] how far down the first song counts. true when it brought anything new
     fun hear(from: Find, songs: List<Song>, source: String, trust: Double, top: Int = 0): Boolean {
@@ -112,7 +118,7 @@ class DigEngine(
     private fun chartFrom(verdicts: List<Verdict>): Map<String, Reached> {
         val out = HashMap<String, Reached>()
         val queue = PriorityQueue<Pair<Find, Reached>>(compareByDescending { it.second.worth })
-        queue += origin to Reached(1.0, 0, null, origin)
+        origins.forEach { queue += it to Reached(1.0, 0, null, it) }
         verdicts.filter { it.liked }.forEach { queue += it.find to Reached(LIKED, 0, null, it.find) }
         while (queue.isNotEmpty()) {
             val (find, reached) = queue.poll()
@@ -127,20 +133,20 @@ class DigEngine(
     }
 
     // the song of yours a find goes back to, and how many radios lie between them
-    fun cameFrom(find: Find): Pair<Song, Int> = chart()[find.key]?.let { it.origin.song to it.steps.coerceAtLeast(1) } ?: (seed to 1)
+    fun cameFrom(find: Find): Pair<Song, Int> = chart()[find.key]?.let { it.origin.song to it.steps.coerceAtLeast(1) } ?: (origins.first().song to 1)
 
     private fun closeness(find: Find, chart: Map<String, Reached>, verdicts: List<Verdict>): Double {
         val reached = chart[find.key] ?: return 0.0
         // radios that agree say more than one
         val near = min(0.97, reached.worth + AGREED * (find.places.size - 1).coerceIn(0, 3))
         val own = find.sound ?: return near
-        val alike = (verdicts.filter { it.liked }.map { it.find } + origin).mapNotNull { it.sound }.maxOfOrNull { sonicLikeness(own.print, it.print) } ?: return near
+        val alike = (verdicts.filter { it.liked }.map { it.find } + origins).mapNotNull { it.sound }.maxOfOrNull { sonicLikeness(own.print, it.print) } ?: return near
         return near * (1 - BY_EAR) + (0.5 + alike / 2).coerceIn(0.0, 1.0) * BY_EAR
     }
 
     fun similarity(find: Find): Int = ((closeness(find, chart(), verdicts) - FARTHEST) / (CLOSEST - FARTHEST) * 99 + 1).roundToInt().coerceIn(1, 100)
 
-    fun traits(find: Find) = DigTraits(if (find === origin) 100 else similarity(find), find.popularity, find.sound?.energy, find.sound?.vocals, find.bpm, find.plays.takeIf { !find.guessed })
+    fun traits(find: Find) = DigTraits(if (find in origins) 100 else similarity(find), find.popularity, find.sound?.energy, find.sound?.vocals, find.bpm, find.plays.takeIf { !find.guessed })
 
     // how much two finds are the same kind of thing, from 0 to 1
     internal fun kin(a: Find, b: Find): Double {
@@ -152,7 +158,7 @@ class DigEngine(
         for ((radio, place) in a.places) {
             val other = b.places[radio] ?: continue
             // everything starts next to the seed, so that says little
-            also((if (radio == origin.key) 0.1 else 0.32) * (1 - abs(place - other)))
+            also((if (origins.none { it.key == radio }) 0.32 else if (home != null) 0.1 else 0.2) * (1 - abs(place - other)))
         }
         val one = radios[a.key]
         val two = radios[b.key]
@@ -181,9 +187,9 @@ class DigEngine(
     }
 
     private fun isOut(find: Find, verdicts: List<Verdict>): Boolean {
-        if (find === origin || find === shown || find.borrowed || find.counted && isUnknown(find) || find.key in past.songs || find.artist == origin.artist || leaveOut(find)) return true
+        if (find in origins || find === shown || find.borrowed || find.counted && isUnknown(find) || find.key in past.songs || find.artist == home || leaveOut(find)) return true
         // the same song again, by whoever
-        if (find.tune.isNotEmpty() && (find.tune == origin.tune || find.tune == shown?.tune || verdicts.any { it.find.tune == find.tune })) return true
+        if (find.tune.isNotEmpty() && (origins.any { it.tune == find.tune } || find.tune == shown?.tune || verdicts.any { it.find.tune == find.tune })) return true
         val recent = verdicts.takeLast(APART) + listOfNotNull(shown?.let { Verdict(it, true) })
         if (recent.any { it.find.artist == find.artist }) return true
         var times = 0
@@ -276,9 +282,9 @@ class DigEngine(
         val ranked = (0 until PLANNED).flatMap { i -> sides.mapNotNull { it.getOrNull(i) } }.distinctBy { it.find }
         val uncompared = if (!asksFew) emptyList() else all.map { side -> side.filter { it.score >= FAIR && it.find.counted && !it.find.compared }.take(PLANNED) }
         val enough = shown != null && sides.all { side -> side.count { it.score >= FAIR && it.score >= side.first().score / 2 && ready(it.find) } >= STOCK }
-        val first = listOf(origin) + verdicts.filter { it.liked }.map { it.find }.reversed() + listOfNotNull(shown)
+        val first = roots + verdicts.filter { it.liked }.map { it.find }.reversed() + listOfNotNull(shown)
         val must = first.filter { it.key !in radios }
-        val frontier = finds.values.asSequence().filter { it.key !in radios && it !in must && it.key in chart && it.artist != origin.artist && !refused(it) }
+        val frontier = finds.values.asSequence().filter { it.key !in radios && it !in must && it !in origins && it.key in chart && it.artist != home && !refused(it) }
             .map { find ->
                 val near = likeness(closeness(find, chart, verdicts), verdicts)
                 // so the way down goes through the lesser known
@@ -316,5 +322,6 @@ class DigEngine(
         private const val LOOKED_AT = 160
         private const val PLANNED = 14
         private const val STOCK = 3
+        private const val ROOTS = 4
     }
 }
