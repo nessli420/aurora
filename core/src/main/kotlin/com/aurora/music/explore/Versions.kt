@@ -1,12 +1,17 @@
 package com.aurora.music.explore
 
+import com.aurora.music.data.EverySource
 import com.aurora.music.data.artistsMatch
 import com.aurora.music.data.plainTitle
 import com.aurora.music.data.recordingKey
+import com.aurora.music.data.recordingVariants
 import com.aurora.music.foryou.creditNames
 import com.aurora.music.model.Song
 import java.text.Normalizer
 import kotlin.math.abs
+
+// the song as this source has it, if it surely is that song
+internal suspend fun EverySource.Source.copyOf(song: Song): Song? = twin(song)?.takeIf { Versions.isTwin(song, it) }
 
 // tells a song from a version of it: a live take, a cover, a remix, or a copy that a listener uploaded
 internal object Versions {
@@ -26,6 +31,7 @@ internal object Versions {
     private val CHANNEL = Regex("official|music|band|vevo|topic")
     // youtube's own name for a channel, and fans who keep somebody else's songs
     private val REPOST = Regex("\\s[-–—]\\s*topic$|\\w[ _](?:archives?|offline|online|unreleased|leaks|re-?uploads?)\\b", RegexOption.IGNORE_CASE)
+    private val SEASONAL = Regex("\\b(?:christmas|x-?mas|santa claus|jingle bells?|navidad|weihnacht\\w*|kerst(?:mis)?)\\b", RegexOption.IGNORE_CASE)
     private const val SAME_LENGTH = 1
     private const val TELLING = 12
 
@@ -66,6 +72,12 @@ internal object Versions {
         val artist = key(ExploreEngine.leadOf(other.artist))
         return tune.isNotEmpty() && artist.isNotEmpty() && !artistsMatch(song.artist, other.artist) && (said == "$tune $artist" || said == "$artist $tune")
     }
+
+    // a copy found by its name and length alone is often another song with a common name
+    fun isTwin(song: Song, copy: Song): Boolean = recordingVariants(copy).any { artistsMatch(song.artist, it.artist) } || isTelling(tune(song.title))
+
+    // radios bring these up in december, whatever they start from
+    fun isSeasonal(song: Song): Boolean = SEASONAL.containsMatchIn(song.title) || SEASONAL.containsMatchIn(song.album)
 
     // three words, or two long ones, are seldom thought of twice
     private fun isTelling(tune: String) = tune.split(' ').size.let { it >= 3 || it == 2 && tune.length > TELLING }

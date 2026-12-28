@@ -37,7 +37,6 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.time.Instant
 import java.time.ZoneOffset
@@ -460,16 +459,7 @@ class Explore(
         GenrePage(yours, answers.filterNotNull().filter { it.items.isNotEmpty() })
     }
 
-    // some sources block instead of suspending, so the wait is bounded rather than the work itself
-    private suspend fun <T : Any> quietly(ms: Long, block: suspend () -> T?): T? {
-        val work = background.async { block() }
-        return try { withTimeoutOrNull(ms) { work.await() } }
-        catch (_: CancellationException) {
-            // a time limit of the source itself ends its answer, not this
-            currentCoroutineContext().ensureActive()
-            null
-        } catch (_: Exception) { null } finally { if (!work.isCompleted) work.cancel() }
-    }
+    private suspend fun <T : Any> quietly(ms: Long, block: suspend () -> T?): T? = background.within(ms, block)
 
     companion object {
         const val ARTIST_MARK = "artist:"

@@ -122,7 +122,7 @@ class SongKeeper(private val repository: MusicRepository, private val sources: E
         if (sources.of(song.id)?.key == source.key) return song
         copies[source.key]?.let { return it }
         val mark = source.key + "\u0000" + song.id
-        return twins[mark] ?: withTimeoutOrNull(TWIN_MS) { source.twin(song) }?.also { twins[mark] = it }
+        return twins[mark] ?: withTimeoutOrNull(TWIN_MS) { source.copyOf(song) }?.also { twins[mark] = it }
     }
 
     private suspend fun <T> quietly(block: suspend () -> T?): T? = try { withTimeoutOrNull(LIST_MS) { block() } }

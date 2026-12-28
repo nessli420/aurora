@@ -257,7 +257,8 @@ internal suspend fun findTwin(source: MediaBackend, song: Song): Song? = corouti
         }
     }.awaitAll().flatten().distinctBy { it.id }
         .filter { candidate -> readings.any { twinMatches(it, candidate) } }
-        .minByOrNull { abs(it.durationSec - song.durationSec) }
+        // somebody else's song of the same name can be just as long
+        .minWithOrNull(compareBy({ candidate -> recordingVariants(candidate).none { artistsMatch(song.artist, it.artist) } }, { abs(it.durationSec - song.durationSec) }))
 }
 
 internal suspend fun <T> attempt(fallback: T, block: suspend () -> T): T = try {
