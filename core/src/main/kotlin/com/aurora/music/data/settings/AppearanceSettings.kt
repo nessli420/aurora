@@ -31,8 +31,7 @@ interface AppearanceSettings {
     suspend fun setThemeStyle(v: Int): Preferences
     suspend fun setPageLayout(v: Int): Preferences
     suspend fun setBarStyle(v: Int): Preferences
-    suspend fun setBarsMatchLayout(v: Boolean): Preferences
-    suspend fun setSearchOwnLayout(v: Boolean): Preferences
+    suspend fun setMatchLayout(v: Boolean): Preferences
     suspend fun setSearchStyle(v: Int): Preferences
     suspend fun setDetailStyle(v: Int): Preferences
     suspend fun setSongListStyle(v: Int): Preferences
@@ -62,23 +61,21 @@ interface AppearanceSettings {
     suspend fun setHomeSectionHidden(id: String, hidden: Boolean): Preferences
 }
 
-private fun classicOrCover(v: Int?) = if (v == PageLayout.COVER) v else PageLayout.CLASSIC
-
 internal class AppearanceSettingsStore(private val dataStore: DataStore<Preferences>) : AppearanceSettings {
     override val uiPrefs: Flow<UiPrefs> = dataStore.data.map { p ->
+        val picks = LayoutPicks(p)
         UiPrefs(
             themeMode = p[Keys.UI_THEME_MODE] ?: ThemeMode.DARK,
             themeStyle = (p[Keys.UI_THEME_STYLE] ?: ThemeStyle.AURORA).coerceIn(ThemeStyle.AURORA, ThemeStyle.PAPER),
-            pageLayout = (p[Keys.UI_PAGE_LAYOUT] ?: PageLayout.CLASSIC).coerceIn(PageLayout.CLASSIC, PageLayout.COVER),
-            barStyle = (p[Keys.UI_BAR_STYLE] ?: BarStyle.CLASSIC).coerceIn(BarStyle.CLASSIC, BarStyle.COVER),
-            barsMatchLayout = p[Keys.UI_BARS_MATCH] ?: false,
-            searchOwnLayout = p[Keys.UI_SEARCH_OWN] ?: false,
-            searchStyle = (p[Keys.UI_SEARCH_STYLE] ?: PageLayout.CLASSIC).coerceIn(PageLayout.CLASSIC, PageLayout.COVER),
-            detailStyle = classicOrCover(p[Keys.UI_DETAIL_STYLE]),
-            songListStyle = classicOrCover(p[Keys.UI_SONG_LIST_STYLE]),
-            settingsStyle = classicOrCover(p[Keys.UI_SETTINGS_STYLE]),
-            otherStyle = classicOrCover(p[Keys.UI_OTHER_STYLE]),
-            playerStyle = (p[Keys.UI_PLAYER_STYLE] ?: PlayerStyle.CLASSIC).coerceIn(PlayerStyle.CLASSIC, PlayerStyle.COVER),
+            pageLayout = picks.page,
+            matchLayout = picks.matched,
+            barStyle = picks[Keys.UI_BAR_STYLE],
+            searchStyle = picks[Keys.UI_SEARCH_STYLE],
+            detailStyle = picks[Keys.UI_DETAIL_STYLE],
+            songListStyle = picks[Keys.UI_SONG_LIST_STYLE],
+            settingsStyle = picks[Keys.UI_SETTINGS_STYLE],
+            otherStyle = picks[Keys.UI_OTHER_STYLE],
+            playerStyle = picks[Keys.UI_PLAYER_STYLE],
             accentMode = p[Keys.UI_ACCENT_MODE] ?: AccentMode.PRESET,
             accentPreset = p[Keys.UI_ACCENT_PRESET] ?: 0,
             accentColor = p[Keys.UI_ACCENT_COLOR] ?: 0xFFFF2E7EL,
@@ -162,17 +159,15 @@ internal class AppearanceSettingsStore(private val dataStore: DataStore<Preferen
 
     override suspend fun setThemeMode(v: Int) = dataStore.edit { it[Keys.UI_THEME_MODE] = v }
     override suspend fun setThemeStyle(v: Int) = dataStore.edit { it[Keys.UI_THEME_STYLE] = v.coerceIn(ThemeStyle.AURORA, ThemeStyle.PAPER) }
-    override suspend fun setPageLayout(v: Int) = dataStore.edit { it[Keys.UI_PAGE_LAYOUT] = v.coerceIn(PageLayout.CLASSIC, PageLayout.COVER) }
-    // choosing a style by hand stops the bars following the layout
-    override suspend fun setBarStyle(v: Int) = dataStore.edit { it[Keys.UI_BAR_STYLE] = v.coerceIn(BarStyle.CLASSIC, BarStyle.COVER); it[Keys.UI_BARS_MATCH] = false }
-    override suspend fun setBarsMatchLayout(v: Boolean) = dataStore.edit { it[Keys.UI_BARS_MATCH] = v }
-    override suspend fun setSearchOwnLayout(v: Boolean) = dataStore.edit { it[Keys.UI_SEARCH_OWN] = v }
-    override suspend fun setSearchStyle(v: Int) = dataStore.edit { it[Keys.UI_SEARCH_STYLE] = v.coerceIn(PageLayout.CLASSIC, PageLayout.COVER) }
-    override suspend fun setDetailStyle(v: Int) = dataStore.edit { it[Keys.UI_DETAIL_STYLE] = classicOrCover(v) }
-    override suspend fun setSongListStyle(v: Int) = dataStore.edit { it[Keys.UI_SONG_LIST_STYLE] = classicOrCover(v) }
-    override suspend fun setSettingsStyle(v: Int) = dataStore.edit { it[Keys.UI_SETTINGS_STYLE] = classicOrCover(v) }
-    override suspend fun setOtherStyle(v: Int) = dataStore.edit { it[Keys.UI_OTHER_STYLE] = classicOrCover(v) }
-    override suspend fun setPlayerStyle(v: Int) = dataStore.edit { it[Keys.UI_PLAYER_STYLE] = v.coerceIn(PlayerStyle.CLASSIC, PlayerStyle.COVER) }
+    override suspend fun setPageLayout(v: Int) = dataStore.edit { LayoutPicks.setPage(it, v) }
+    override suspend fun setMatchLayout(v: Boolean) = dataStore.edit { LayoutPicks.setMatched(it, v) }
+    override suspend fun setBarStyle(v: Int) = dataStore.edit { LayoutPicks.setPart(it, Keys.UI_BAR_STYLE, v) }
+    override suspend fun setSearchStyle(v: Int) = dataStore.edit { LayoutPicks.setPart(it, Keys.UI_SEARCH_STYLE, v) }
+    override suspend fun setDetailStyle(v: Int) = dataStore.edit { LayoutPicks.setPart(it, Keys.UI_DETAIL_STYLE, v) }
+    override suspend fun setSongListStyle(v: Int) = dataStore.edit { LayoutPicks.setPart(it, Keys.UI_SONG_LIST_STYLE, v) }
+    override suspend fun setSettingsStyle(v: Int) = dataStore.edit { LayoutPicks.setPart(it, Keys.UI_SETTINGS_STYLE, v) }
+    override suspend fun setOtherStyle(v: Int) = dataStore.edit { LayoutPicks.setPart(it, Keys.UI_OTHER_STYLE, v) }
+    override suspend fun setPlayerStyle(v: Int) = dataStore.edit { LayoutPicks.setPart(it, Keys.UI_PLAYER_STYLE, v) }
     override suspend fun setAccentMode(v: Int) = dataStore.edit { it[Keys.UI_ACCENT_MODE] = v }
     override suspend fun setAccentPreset(v: Int) = dataStore.edit { it[Keys.UI_ACCENT_PRESET] = v }
     override suspend fun setAccentColor(v: Long) = dataStore.edit { it[Keys.UI_ACCENT_COLOR] = v }
