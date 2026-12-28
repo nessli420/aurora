@@ -7,11 +7,10 @@
     <string name="layout_hint">"Cara Beranda dan Pustaka disusun. Klasik adalah tata letak asli."</string>
     <string name="bars_title">"Bilah"</string>
     <string name="bars_hint">"Pemutar mini dan bilah navigasi. Klasik adalah yang asli."</string>
-    <string name="bars_match_title">"Ikuti tata letak"</string>
-    <string name="bars_match_hint">"Bilah mengikuti tata letak yang dipilih di atas."</string>
+    <string name="layout_match_title">"Ikuti tata letak"</string>
+    <string name="layout_match_hint">"Satu tata letak untuk seluruh aplikasi. Matikan untuk memilih satu untuk tiap bagian."</string>
+    <string name="layout_all_hint">"Semua halaman, bilah, dan pemutar. Klasik adalah yang asli."</string>
     <string name="search_top_result">"Hasil teratas"</string>
-    <string name="search_own_title">"Tata letak pencarian terpisah"</string>
-    <string name="search_own_hint">"Pencarian memakai tata letaknya sendiri, tidak mengikuti Beranda dan Pustaka."</string>
     <string name="player_volume">"Volume"</string>
     <string name="layout_detail_title">"Album, artis, dan playlist"</string>
     <string name="layout_songs_title">"Daftar lagu"</string>

@@ -535,7 +535,7 @@ private fun Shell(
     val panelPane = rememberPaneWidth(savedPanelWidth)
     val panelWidth = panelPane.resolve(TabletMetrics.SidePanelWidth, TabletMetrics.SidePanelMinWidth, windowLayout.maxSidePanelWidth)
     val uiPrefs = LocalUiPrefs.current
-    val bars = uiPrefs.bars
+    val bars = uiPrefs.barStyle
     val shell = windowLayout.shell(panelRequested = rail && sidePane != null && playerState.hasTrack, panelWidth = panelWidth)
         .let { if (bars == BarStyle.CONSOLE) it.copy(expandedSidebar = false) else it }
     // spotlight and console run their dock edge to edge

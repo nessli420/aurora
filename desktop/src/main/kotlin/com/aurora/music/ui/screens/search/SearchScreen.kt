@@ -352,7 +352,7 @@ fun SearchScreen(
     val pane = remember(kind, state, recentSearches) { SearchPane(kind, state, recentSearches) }
     val held = remember { arrayOfNulls<SearchPane>(1) }
     if (kind == Pane.RESULTS) held[0] = pane else if (kind != Pane.LOADING) held[0] = null
-    val layout = LocalUiPrefs.current.searchLayout
+    val layout = LocalUiPrefs.current.searchStyle
     // the arrow keys go on through what the page lists
     BoxWithConstraints(Modifier.fillMaxSize().onKeyEvent { event -> event.step?.let { focusManager.moveFocus(it) } == true }) {
     val parts = SearchParts(

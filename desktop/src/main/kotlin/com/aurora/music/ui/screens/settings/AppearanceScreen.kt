@@ -8,7 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -56,11 +55,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aurora.music.data.AccentMode
 import com.aurora.music.data.AppTypeface
-import com.aurora.music.data.BarStyle
 import com.aurora.music.data.CornerStyle
 import com.aurora.music.data.HomeSection
-import com.aurora.music.data.PageLayout
-import com.aurora.music.data.PlayerStyle
 import com.aurora.music.data.SeekStyle
 import com.aurora.music.data.ThemeMode
 import com.aurora.music.data.TabletSetting
@@ -246,44 +242,21 @@ fun AppearanceScreen(contentPadding: PaddingValues, onBack: () -> Unit, page: St
                 }
                 Routes.SETTINGS_APPEARANCE_LAYOUTS -> {
                     item {
-                        SegmentedRow(appString(R.string.appearance_home_library), listOf(appString(R.string.layout_classic), appString(R.string.layout_spotlight), appString(R.string.layout_console), appString(R.string.layout_drift)), prefs.pageLayout.takeIf { it <= PageLayout.DRIFT } ?: PageLayout.CLASSIC) { i ->
-                            scope.launch { store.setPageLayout(i) }
-                        }
+                        LayoutRow(appString(if (prefs.matchLayout) R.string.text_layout_972ad8 else R.string.appearance_home_library), prefs.pageLayout) { i -> scope.launch { store.setPageLayout(i) } }
                     }
+                    item { LayoutHint(if (prefs.matchLayout) R.string.layout_all_hint else R.string.layout_hint) }
                     item {
-                        Text(appString(R.string.layout_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp))
-                    }
-                    item {
-                        Box(Modifier.alpha(if (prefs.barsMatchLayout) 0.55f else 1f)) {
-                            SegmentedRow(appString(R.string.bars_title), listOf(appString(R.string.layout_classic), appString(R.string.layout_spotlight), appString(R.string.layout_console), appString(R.string.layout_drift)), prefs.bars.takeIf { it <= BarStyle.DRIFT } ?: BarStyle.CLASSIC) { i ->
-                                scope.launch { store.setBarStyle(i) }
-                            }
-                        }
-                    }
-                    item {
-                        Text(appString(R.string.bars_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp))
-                    }
-                    item {
-                        // the cover layout is only on android, so here it falls back to classic
-                        SegmentedRow(appString(R.string.text_player_e53407), listOf(appString(R.string.layout_classic), appString(R.string.layout_spotlight), appString(R.string.layout_console), appString(R.string.layout_drift)), prefs.playerStyle.takeIf { it <= PlayerStyle.DRIFT } ?: PlayerStyle.CLASSIC) { i ->
-                            scope.launch { store.setPlayerStyle(i) }
-                        }
-                    }
-                    item {
-                        SettingsSwitchRow(title = appString(R.string.bars_match_title), subtitle = appString(R.string.bars_match_hint), checked = prefs.barsMatchLayout) { v ->
-                            scope.launch { store.setBarsMatchLayout(v) }
-                        }
-                    }
-                    item {
-                        SettingsSwitchRow(title = appString(R.string.search_own_title), subtitle = appString(R.string.search_own_hint), checked = prefs.searchOwnLayout) { v ->
-                            scope.launch { store.setSearchOwnLayout(v) }
-                        }
-                    }
-                    item {
-                        SettingsReveal(prefs.searchOwnLayout) {
-                            SegmentedRow(appString(R.string.text_search_bce064), listOf(appString(R.string.layout_classic), appString(R.string.layout_spotlight), appString(R.string.layout_console), appString(R.string.layout_drift)), prefs.searchStyle.takeIf { it <= PageLayout.DRIFT } ?: PageLayout.CLASSIC) { i ->
-                                scope.launch { store.setSearchStyle(i) }
-                            }
+                        SettingsReveal(!prefs.matchLayout) {
+                            LayoutRow(appString(R.string.text_search_bce064), prefs.searchStyle) { i -> scope.launch { store.setSearchStyle(i) } }
+                            LayoutRow(appString(R.string.bars_title), prefs.barStyle) { i -> scope.launch { store.setBarStyle(i) } }
+                            LayoutHint(R.string.bars_hint)
+                            LayoutRow(appString(R.string.text_player_e53407), prefs.playerStyle) { i -> scope.launch { store.setPlayerStyle(i) } }
+                            LayoutRow(appString(R.string.layout_detail_title), prefs.detailStyle) { i -> scope.launch { store.setDetailStyle(i) } }
+                            LayoutRow(appString(R.string.layout_songs_title), prefs.songListStyle) { i -> scope.launch { store.setSongListStyle(i) } }
+                            LayoutHint(R.string.layout_songs_hint)
+                            LayoutRow(appString(R.string.text_settings_c7f73b), prefs.settingsStyle) { i -> scope.launch { store.setSettingsStyle(i) } }
+                            LayoutRow(appString(R.string.layout_other_title), prefs.otherStyle) { i -> scope.launch { store.setOtherStyle(i) } }
+                            LayoutHint(R.string.layout_other_hint)
                         }
                     }
                     item { SettingsSectionTitle(appString(R.string.tablet_layout_title)) }
@@ -328,6 +301,11 @@ fun AppearanceScreen(contentPadding: PaddingValues, onBack: () -> Unit, page: St
                         TextButton(onClick = { scope.launch { store.resetTabletSettings() } },
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp).pointerHoverIcon(PointerIcon.Hand)) {
                             Text(appString(R.string.tablet_reset))
+                        }
+                    }
+                    item {
+                        SettingsSwitchRow(title = appString(R.string.layout_match_title), subtitle = appString(R.string.layout_match_hint), checked = prefs.matchLayout) { v ->
+                            scope.launch { store.setMatchLayout(v) }
                         }
                     }
                 }
@@ -608,3 +586,11 @@ private fun CustomColorPicker(initialArgb: Int, onChange: (Int) -> Unit) {
 }
 
 private fun Color.luminanceApprox(): Float = 0.299f * red + 0.587f * green + 0.114f * blue
+
+@Composable
+private fun LayoutRow(title: String, style: Int, onSelect: (Int) -> Unit) =
+    SegmentedRow(title, listOf(appString(R.string.layout_classic), appString(R.string.layout_spotlight), appString(R.string.layout_console), appString(R.string.layout_drift), appString(R.string.widget_layout_cover)), style, onSelect)
+
+@Composable
+private fun LayoutHint(text: Int) =
+    Text(appString(text), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp))

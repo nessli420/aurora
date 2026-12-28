@@ -7,11 +7,10 @@
     <string name="layout_hint">"ホームとライブラリの配置です。クラシックは従来のレイアウトです。"</string>
     <string name="bars_title">"バー"</string>
     <string name="bars_hint">"ミニプレーヤーとナビゲーションバーです。クラシックは従来のものです。"</string>
-    <string name="bars_match_title">"レイアウトに合わせる"</string>
-    <string name="bars_match_hint">"バーは上で選んだレイアウトに従います。"</string>
+    <string name="layout_match_title">"レイアウトに合わせる"</string>
+    <string name="layout_match_hint">"アプリ全体を1つのレイアウトにします。オフにすると部分ごとに選べます。"</string>
+    <string name="layout_all_hint">"すべてのページ、バー、プレーヤーです。クラシックは従来のものです。"</string>
     <string name="search_top_result">"トップの結果"</string>
-    <string name="search_own_title">"検索のレイアウトを別にする"</string>
-    <string name="search_own_hint">"検索はホームとライブラリに合わせず、独自のレイアウトを使います。"</string>
     <string name="player_volume">"音量"</string>
     <string name="layout_detail_title">"アルバム、アーティスト、プレイリスト"</string>
     <string name="layout_songs_title">"曲のリスト"</string>

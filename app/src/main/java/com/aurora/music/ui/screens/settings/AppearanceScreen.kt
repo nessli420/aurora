@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.R
@@ -9,7 +10,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -63,7 +63,6 @@ import com.aurora.music.data.MiniStyle
 import com.aurora.music.data.SeekStyle
 import com.aurora.music.data.ThemeMode
 import com.aurora.music.data.TabletSetting
-import com.aurora.music.data.PageLayout
 import com.aurora.music.data.ThemeStyle
 import com.aurora.music.data.UiPrefs
 import androidx.compose.material.icons.filled.Menu
@@ -138,7 +137,7 @@ fun AppearanceScreen(contentPadding: PaddingValues, onBack: () -> Unit, page: St
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 20.dp),
+                            modifier = Modifier.padding(horizontal = settingsSide()),
                         )
                     }
                     if (prefs.themeStyle == ThemeStyle.AURORA || prefs.themeStyle == ThemeStyle.GLASS) {
@@ -165,7 +164,7 @@ fun AppearanceScreen(contentPadding: PaddingValues, onBack: () -> Unit, page: St
                                     else appString(R.string.text_material_you_needs_android_12_falling_back_to_the_preset_accent_8c9a77),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = settingsSide(), vertical = 8.dp),
                                 )
                             }
                         }
@@ -181,60 +180,28 @@ fun AppearanceScreen(contentPadding: PaddingValues, onBack: () -> Unit, page: St
                 }
                 Routes.SETTINGS_APPEARANCE_LAYOUTS -> {
                     item {
-                        SegmentedRow(appString(R.string.appearance_home_library), listOf(appString(R.string.layout_classic), appString(R.string.layout_spotlight), appString(R.string.layout_console), appString(R.string.layout_drift), appString(R.string.widget_layout_cover)), prefs.pageLayout) { i ->
-                            scope.launch { store.setPageLayout(i) }
+                        LayoutRow(appString(if (prefs.matchLayout) R.string.text_layout_972ad8 else R.string.appearance_home_library), prefs.pageLayout) { i -> scope.launch { store.setPageLayout(i) } }
+                    }
+                    item { LayoutHint(if (prefs.matchLayout) R.string.layout_all_hint else R.string.layout_hint) }
+                    item {
+                        SettingsReveal(!prefs.matchLayout) {
+                            LayoutRow(appString(R.string.text_search_bce064), prefs.searchStyle) { i -> scope.launch { store.setSearchStyle(i) } }
+                            LayoutRow(appString(R.string.bars_title), prefs.barStyle) { i -> scope.launch { store.setBarStyle(i) } }
+                            LayoutHint(R.string.bars_hint)
+                            LayoutRow(appString(R.string.text_player_e53407), prefs.playerStyle) { i -> scope.launch { store.setPlayerStyle(i) } }
+                            LayoutRow(appString(R.string.layout_detail_title), prefs.detailStyle) { i -> scope.launch { store.setDetailStyle(i) } }
+                            LayoutRow(appString(R.string.layout_songs_title), prefs.songListStyle) { i -> scope.launch { store.setSongListStyle(i) } }
+                            LayoutHint(R.string.layout_songs_hint)
+                            LayoutRow(appString(R.string.text_settings_c7f73b), prefs.settingsStyle) { i -> scope.launch { store.setSettingsStyle(i) } }
+                            LayoutRow(appString(R.string.layout_other_title), prefs.otherStyle) { i -> scope.launch { store.setOtherStyle(i) } }
+                            LayoutHint(R.string.layout_other_hint)
                         }
-                    }
-                    item {
-                        Text(appString(R.string.layout_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp))
-                    }
-                    item {
-                        Box(Modifier.alpha(if (prefs.barsMatchLayout) 0.55f else 1f)) {
-                            SegmentedRow(appString(R.string.bars_title), listOf(appString(R.string.layout_classic), appString(R.string.layout_spotlight), appString(R.string.layout_console), appString(R.string.layout_drift), appString(R.string.widget_layout_cover)), prefs.bars) { i ->
-                                scope.launch { store.setBarStyle(i) }
-                            }
-                        }
-                    }
-                    item {
-                        Text(appString(R.string.bars_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp))
-                    }
-                    item {
-                        SegmentedRow(appString(R.string.text_player_e53407), listOf(appString(R.string.layout_classic), appString(R.string.layout_spotlight), appString(R.string.layout_console), appString(R.string.layout_drift), appString(R.string.widget_layout_cover)), prefs.playerStyle) { i ->
-                            scope.launch { store.setPlayerStyle(i) }
-                        }
-                    }
-                    item {
-                        SettingsSwitchRow(title = appString(R.string.bars_match_title), subtitle = appString(R.string.bars_match_hint), checked = prefs.barsMatchLayout) { v ->
-                            scope.launch { store.setBarsMatchLayout(v) }
-                        }
-                    }
-                    item {
-                        SettingsSwitchRow(title = appString(R.string.search_own_title), subtitle = appString(R.string.search_own_hint), checked = prefs.searchOwnLayout) { v ->
-                            scope.launch { store.setSearchOwnLayout(v) }
-                        }
-                    }
-                    item {
-                        SettingsReveal(prefs.searchOwnLayout) {
-                            SegmentedRow(appString(R.string.text_search_bce064), listOf(appString(R.string.layout_classic), appString(R.string.layout_spotlight), appString(R.string.layout_console), appString(R.string.layout_drift), appString(R.string.widget_layout_cover)), prefs.searchStyle) { i ->
-                                scope.launch { store.setSearchStyle(i) }
-                            }
-                        }
-                    }
-                    item { PartStyleRow(appString(R.string.layout_detail_title), prefs.detailStyle) { i -> scope.launch { store.setDetailStyle(i) } } }
-                    item { PartStyleRow(appString(R.string.layout_songs_title), prefs.songListStyle) { i -> scope.launch { store.setSongListStyle(i) } } }
-                    item {
-                        Text(appString(R.string.layout_songs_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp))
-                    }
-                    item { PartStyleRow(appString(R.string.text_settings_c7f73b), prefs.settingsStyle) { i -> scope.launch { store.setSettingsStyle(i) } } }
-                    item { PartStyleRow(appString(R.string.layout_other_title), prefs.otherStyle) { i -> scope.launch { store.setOtherStyle(i) } } }
-                    item {
-                        Text(appString(R.string.layout_other_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp))
                     }
                     if (largeDisplay) {
                         item { SettingsSectionTitle(appString(R.string.tablet_layout_title)) }
                         item {
                             Text(appString(R.string.tablet_layout_detected), style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = settingsSide(), vertical = 4.dp))
                         }
                         item {
                             SettingsSliderRow(appString(R.string.tablet_dock_size), "${(prefs.tabletDockScale * 100).roundToInt()}%",
@@ -271,13 +238,18 @@ fun AppearanceScreen(contentPadding: PaddingValues, onBack: () -> Unit, page: St
                         }
                         item {
                             Text(appString(R.string.tablet_player_split_hint), style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp))
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = settingsSide()))
                         }
                         item {
                             com.aurora.music.ui.theme.TextButton(onClick = { scope.launch { store.resetTabletSettings() } },
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
                                 Text(appString(R.string.tablet_reset))
                             }
+                        }
+                    }
+                    item {
+                        SettingsSwitchRow(title = appString(R.string.layout_match_title), subtitle = appString(R.string.layout_match_hint), checked = prefs.matchLayout) { v ->
+                            scope.launch { store.setMatchLayout(v) }
                         }
                     }
                 }
@@ -398,7 +370,7 @@ private fun TypefacePicker(prefs: UiPrefs, onSelect: (Int) -> Unit) {
     Text(
         appString(R.string.typeface_title),
         style = MaterialTheme.typography.titleSmall,
-        modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+        modifier = Modifier.padding(horizontal = settingsSide(), vertical = 10.dp),
     )
     val options = listOf(
         AppTypeface.THEME_DEFAULT to appString(R.string.typeface_theme_default),
@@ -414,7 +386,7 @@ private fun TypefacePicker(prefs: UiPrefs, onSelect: (Int) -> Unit) {
                 Row(
                     Modifier.fillMaxWidth()
                         .selectable(selected = selected, role = Role.RadioButton, onClick = { onSelect(typeface) })
-                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                        .padding(horizontal = settingsSide(), vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
@@ -437,7 +409,7 @@ private fun TypefacePicker(prefs: UiPrefs, onSelect: (Int) -> Unit) {
 @Composable
 private fun ThemeStylePicker(prefs: UiPrefs, onSelect: (Int) -> Unit) {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.3f
-    Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.padding(horizontal = settingsSide(), vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ThemeIdentities.chunked(2).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 row.forEach { identity ->
@@ -545,7 +517,7 @@ private fun CustomColorPicker(initialArgb: Int, onChange: (Int) -> Unit) {
     val preview = Color(android.graphics.Color.HSVToColor(floatArrayOf(hue, sat, bri)))
 
     Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+        Row(Modifier.fillMaxWidth().padding(horizontal = settingsSide(), vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(56.dp).paperClip(CircleShape).background(preview).border(2.dp, MaterialTheme.colorScheme.outline, com.aurora.music.ui.theme.paperSquare(CircleShape)))
             Text(appString(R.string.text_live_preview_d44c24), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -558,9 +530,10 @@ private fun CustomColorPicker(initialArgb: Int, onChange: (Int) -> Unit) {
 
 private fun Color.luminanceApprox(): Float = 0.299f * red + 0.587f * green + 0.114f * blue
 
-// the parts that only come in classic and cover
 @Composable
-private fun PartStyleRow(title: String, style: Int, onSelect: (Int) -> Unit) =
-    SegmentedRow(title, listOf(appString(R.string.layout_classic), appString(R.string.widget_layout_cover)), if (style == PageLayout.COVER) 1 else 0) {
-        onSelect(if (it == 1) PageLayout.COVER else PageLayout.CLASSIC)
-    }
+private fun LayoutRow(title: String, style: Int, onSelect: (Int) -> Unit) =
+    SegmentedRow(title, listOf(appString(R.string.layout_classic), appString(R.string.layout_spotlight), appString(R.string.layout_console), appString(R.string.layout_drift), appString(R.string.widget_layout_cover)), style, onSelect)
+
+@Composable
+private fun LayoutHint(text: Int) =
+    Text(appString(text), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = settingsSide(), end = settingsSide(), bottom = 8.dp))

@@ -3,7 +3,7 @@
     <string name="appearance_themes">"\u2067تھیمز\u2069"</string>
     <string name="appearance_themes_summary">"\u2067تھیم کا انداز، لائٹ یا ڈارک موڈ اور ایکسنٹ رنگ\u2069"</string>
     <string name="appearance_layouts">"\u2067لے آؤٹس\u2069"</string>
-    <string name="appearance_layouts_summary">"\u2067ہوم، لائبریری، بارز اور پلیئر کی ترتیب\u2069"</string>
+    <string name="appearance_layouts_summary">"\u2067پوری ایپ کے لیے ایک لے آؤٹ، یا ہر حصے کے لیے الگ\u2069"</string>
     <string name="appearance_text">"\u2067متن\u2069"</string>
     <string name="appearance_text_summary">"\u2067ٹائپ فیس اور فونٹ کا سائز\u2069"</string>
     <string name="appearance_player_summary">"\u2067سیک بار، آرٹ ورک اور منی پلیئر\u2069"</string>

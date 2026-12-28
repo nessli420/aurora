@@ -7,11 +7,10 @@
     <string name="layout_hint">"Hoe Home en Bibliotheek zijn ingedeeld. Klassiek is de oorspronkelijke indeling."</string>
     <string name="bars_title">"Balken"</string>
     <string name="bars_hint">"De miniplayer en de navigatiebalk. Klassiek is het origineel."</string>
-    <string name="bars_match_title">"Indeling volgen"</string>
-    <string name="bars_match_hint">"De balken volgen de hierboven gekozen indeling."</string>
+    <string name="layout_match_title">"Indeling volgen"</string>
+    <string name="layout_match_hint">"Eén indeling voor de hele app. Zet dit uit om er per onderdeel een te kiezen."</string>
+    <string name="layout_all_hint">"Alle pagina\'s, de balken en de speler. Klassiek is het origineel."</string>
     <string name="search_top_result">"Topresultaat"</string>
-    <string name="search_own_title">"Eigen indeling voor zoeken"</string>
-    <string name="search_own_hint">"Zoeken krijgt een eigen indeling in plaats van Start en Bibliotheek te volgen."</string>
     <string name="player_volume">"Volume"</string>
     <string name="layout_detail_title">"Albums, artiesten en playlists"</string>
     <string name="layout_songs_title">"Nummerlijsten"</string>
