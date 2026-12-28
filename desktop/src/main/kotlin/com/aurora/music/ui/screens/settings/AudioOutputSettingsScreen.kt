@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.R
@@ -206,7 +207,7 @@ private fun MixFormat.describe(): String = listOf(
 
 @Composable
 private fun Note(text: String) {
-    Text(text, Modifier.padding(horizontal = 20.dp, vertical = 10.dp), style = MaterialTheme.typography.bodySmall,
+    Text(text, Modifier.padding(horizontal = settingsSide(), vertical = 10.dp), style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
@@ -221,7 +222,7 @@ private fun DeviceRow(icon: ImageVector, title: String, subtitle: String?, selec
             .background(wash)
             .pointerHoverIcon(PointerIcon.Hand)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .padding(horizontal = settingsSide(), vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(

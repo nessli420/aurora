@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -51,7 +52,7 @@ fun LanguageSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
                                 // outlives the locale-keyed recomposition that disposes this screen
                                 container.scope.launch { container.desktopSettings.setLanguageTag(tag) }
                             },
-                        ).padding(horizontal = 20.dp, vertical = 12.dp),
+                        ).padding(horizontal = settingsSide(), vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                             RadioButton(selected = tag == selected, onClick = null)

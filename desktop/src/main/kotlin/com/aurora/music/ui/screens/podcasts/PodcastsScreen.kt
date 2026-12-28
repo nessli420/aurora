@@ -1,5 +1,10 @@
 package com.aurora.music.ui.screens.podcasts
 
+import com.aurora.music.data.PageLayout
+import com.aurora.music.ui.theme.restyledLook
+import com.aurora.music.ui.components.EdgeInset
+import com.aurora.music.ui.components.edgePage
+import com.aurora.music.ui.components.EdgeHeader
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.R
@@ -28,14 +33,13 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Podcasts
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
+import com.aurora.music.ui.theme.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -85,15 +89,8 @@ fun PodcastsScreen(
     var searchOpen by remember { mutableStateOf(state.query.isNotBlank()) }
     var query by remember { mutableStateOf(state.query) }
 
-    Column(Modifier.fillMaxSize().padding(top = topInset)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                Icons.AutoMirrored.Filled.ArrowBack, appString(R.string.text_back_b52b36),
-                modifier = Modifier.size(40.dp).paperClip(CircleShape).clickable(onClick = onBack).pointerHoverIcon(PointerIcon.Hand).padding(8.dp),
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(appString(R.string.text_podcasts_fd52b4), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+    Column(Modifier.fillMaxSize().padding(top = topInset).edgePage()) {
+        EdgeHeader(appString(R.string.text_podcasts_fd52b4), onBack) {
             Icon(
                 if (searchOpen) Icons.Filled.Close else Icons.Filled.Search,
                 if (searchOpen) appString(R.string.text_close_search_0906f9) else appString(R.string.text_search_podcasts_758c3a),
@@ -197,7 +194,7 @@ internal fun SectionLabel(text: String) {
         text,
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Bold,
-        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 6.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = if (restyledLook() == PageLayout.CLASSIC) 20.dp else EdgeInset, end = 12.dp, top = 12.dp, bottom = 6.dp),
     )
 }
 

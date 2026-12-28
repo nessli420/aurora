@@ -179,7 +179,7 @@ private val TopCardMinHeight = 240.dp
 private fun topSongs(layout: Int, wide: Boolean): Int = when (layout) {
     PageLayout.SPOTLIGHT -> 5
     PageLayout.CONSOLE -> 8
-    PageLayout.DRIFT -> 6
+    PageLayout.DRIFT, PageLayout.COVER -> 6
     else -> if (wide) 4 else 5
 }
 
@@ -378,6 +378,7 @@ fun SearchScreen(
         PageLayout.SPOTLIGHT -> return@SongPicking SearchSpotlight(parts)
         PageLayout.CONSOLE -> return@SongPicking SearchConsole(parts)
         PageLayout.DRIFT -> return@SongPicking SearchDrift(parts)
+        PageLayout.COVER -> return@SongPicking SearchCover(parts)
     }
 
     val text = rememberFieldText(state.query)

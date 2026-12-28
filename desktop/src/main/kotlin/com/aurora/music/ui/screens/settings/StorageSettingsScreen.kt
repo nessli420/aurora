@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import com.aurora.music.localization.appString
 import com.aurora.music.localization.appPlural
 import com.aurora.music.R
@@ -264,7 +265,7 @@ private fun YouTubeDownloadSettings(onOpen: () -> Unit, onOpenFolder: () -> Unit
     Text(
         appString(R.string.youtube_download_quality_note) + "\n" + appString(R.string.storage_youtube_desktop_note),
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+        modifier = Modifier.padding(horizontal = settingsSide(), vertical = 4.dp),
     )
     SettingsGroup {
         SettingsSwitchRow(Icons.Filled.Image, appString(R.string.youtube_download_artwork),

@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import com.aurora.music.localization.localizedMediaType
 import com.aurora.music.ui.theme.paperClip
 
@@ -135,7 +136,7 @@ fun SourcesSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onA
                         SettingsReveal(scan.running) {
                             LinearProgressIndicator(
                                 progress = { if (scan.total == 0) 0f else scan.scanned.toFloat() / scan.total },
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = settingsSide(), vertical = 8.dp),
                             )
                         }
                     }
@@ -162,7 +163,7 @@ fun SourcesSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onA
                     appString(R.string.text_when_a_track_is_available_from_more_than_one_place_aurora_plays_i_99eef3) +
                         appString(R.string.text_source_below_that_has_it_reorder_to_taste_f0910c),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+                    modifier = Modifier.padding(horizontal = settingsSide(), vertical = 6.dp),
                 )
             }
             itemsIndexed(priority) { idx, tier ->
@@ -192,7 +193,7 @@ fun SourcesSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onA
                     Text(
                         appString(R.string.text_included_in_the_unified_library_0ecc5b),
                         style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(start = 20.dp, top = 10.dp, bottom = 4.dp),
+                        modifier = Modifier.padding(start = settingsSide(), top = 10.dp, bottom = 4.dp),
                     )
                     val merged = mergedAccounts(servers, mergeKeys, active)
                     val details = accountDetails(servers)
@@ -210,14 +211,14 @@ fun SourcesSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onA
                         Text(
                             appString(R.string.sources_one_spotify),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                            modifier = Modifier.padding(horizontal = settingsSide(), vertical = 8.dp),
                         )
                     }
                     if (servers.isEmpty()) {
                         Text(
                             appString(R.string.plex_sources_empty_detail),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                            modifier = Modifier.padding(horizontal = settingsSide(), vertical = 8.dp),
                         )
                     }
                 }
@@ -248,7 +249,7 @@ fun SourcesSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onA
                 Text(
                     appString(if (catalogue.useLibrary) R.string.catalogue_note else R.string.catalogue_note_off),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+                    modifier = Modifier.padding(horizontal = settingsSide(), vertical = 10.dp),
                 )
             }
         }
@@ -264,7 +265,7 @@ internal fun List<String>.swapped(a: Int, b: Int): List<String> {
 internal fun FolderRow(path: String, isFolder: (File) -> Boolean = File::isDirectory, onRemove: () -> Unit) {
     // a network drive that is switched off can take many seconds to say no
     val missing by produceState(false, path) { value = withContext(Dispatchers.IO) { !isFolder(File(path)) } }
-    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(start = settingsSide(), end = 12.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Filled.Folder, null, tint = if (missing) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
@@ -286,7 +287,7 @@ internal fun PriorityRow(label: String, subtitle: String, enabled: Boolean, canU
     Box(Modifier.padding(vertical = 4.dp)) {
         SettingsGroup {
             Row(
-                Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
+                Modifier.fillMaxWidth().padding(start = settingsSide(), end = 12.dp, top = 10.dp, bottom = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
@@ -316,7 +317,7 @@ private fun SourceRow(title: String, subtitle: String, included: Boolean, toggle
     Box(Modifier.padding(vertical = 4.dp)) {
         SettingsGroup {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+                Modifier.fillMaxWidth().padding(horizontal = settingsSide(), vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {

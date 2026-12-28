@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.R
@@ -57,7 +58,7 @@ fun SonicSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
 
             Box(Modifier.padding(vertical = 16.dp)) {
                 SettingsGroup {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = settingsSide(), vertical = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
                             Icon(Icons.Filled.AutoAwesome, null, tint = MaterialTheme.colorScheme.primary)
                         }
@@ -77,7 +78,7 @@ fun SonicSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
                     Row(
                         Modifier.fillMaxWidth().then(if (progress.running) Modifier else Modifier.pointerHoverIcon(PointerIcon.Hand))
                             .clickable(enabled = !progress.running) { app.sonicEngine.scan() }
-                            .padding(horizontal = 20.dp, vertical = 14.dp),
+                            .padding(horizontal = settingsSide(), vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Crossfade(progress.running, Modifier.size(38.dp), Motion.state(), label = "sonicScan") { running ->
@@ -116,7 +117,7 @@ fun SonicSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
             SettingsReveal(progress.failed > 0 || progress.error != null) {
                 Text(
                     progress.error ?: appString(R.string.text_tracks_unavailable_tap_analyze_library_to_retry_dc5b2d, (progress.failed)),
-                    modifier = Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.error)
+                    modifier = Modifier.padding(horizontal = settingsSide()), color = MaterialTheme.colorScheme.error)
             }
             SettingsSectionTitle(appString(R.string.text_automation_a15fde))
             SettingsGroup {
@@ -132,7 +133,7 @@ fun SonicSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
                     appString(R.string.text_analysis_uses_network_data_and_takes_time_on_large_libraries_comp_a41cc1) +
                     appString(R.string.text_you_can_cancel_and_resume_unavailable_tracks_are_retried_on_the_n_af1eea),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+                modifier = Modifier.padding(horizontal = settingsSide(), vertical = 10.dp),
             )
         }
     }

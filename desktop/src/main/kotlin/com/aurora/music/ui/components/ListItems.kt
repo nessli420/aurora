@@ -1,5 +1,13 @@
 package com.aurora.music.ui.components
 
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.drawBehind
+import com.aurora.music.ui.theme.leadTint
+import com.aurora.music.ui.theme.songLook
+import com.aurora.music.ui.theme.restyledLook
+import com.aurora.music.data.PageLayout
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Hub
 import com.aurora.music.explore.ExploreEngine
@@ -135,7 +143,10 @@ private const val AlbumWeight = 0.33f
 private val addedFormat get() = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
 
 // Use the live width for both the heading and every visible row, including rows scrolled into view mid-drag.
+@Composable
 private fun songColumnReveal(width: Dp, tableMinWidth: Dp): Float {
+    // the restyled lists show a column whole or not at all, classic fades it in as the window grows
+    if (songLook() != PageLayout.CLASSIC) return if (width >= tableMinWidth) 1f else 0f
     val t = ((width - tableMinWidth + 48.dp) / 96.dp).coerceIn(0f, 1f)
     return t * t * (3f - 2f * t)
 }
@@ -202,7 +213,10 @@ fun SongRow(
     var showPlaylists by remember(song.id, song.playbackSource?.providerId) { mutableStateOf(false) }
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
-    val shape = rowShape()
+    val look = songLook()
+    val classic = look == PageLayout.CLASSIC
+    val size = rowSize()
+    val shape = if (classic) rowShape() else size.shape
     val hiddenSongs = LocalHiddenSongs.current
     val (blockedBy, hiddenAlone) = remember(song, hiddenSongs) { hiddenSongs.blockedArtist(song) to hiddenSongs.hidesSong(song) }
     val hiddenEverywhere = hiddenAlone || blockedBy != null
@@ -343,18 +357,23 @@ fun SongRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = PageMetrics.SongRowHeight)
+            .heightIn(min = size.height)
+            .then(if (size.line) Modifier.rowLine(if (index != null) size.inset + size.index else if (showArt) size.inset + size.art + CellGap else size.inset) else Modifier)
             .clip(shape)
+            .then(if (isPlaying && look == PageLayout.SPOTLIGHT) Modifier.background(leadTint()) else Modifier)
+            .playingEdge(isPlaying && look == PageLayout.CONSOLE)
             .pickedRow(pick)
             .clickable(enabled = !hiddenEverywhere, interactionSource = interaction, indication = LocalIndication.current, onClick = clickRow)
             .pointerHoverIcon(if (hiddenEverywhere) PointerIcon.Default else PointerIcon.Hand)
             .alpha(if (greyed) 0.45f else 1f)
-            .padding(horizontal = RowInset, vertical = 4.dp),
+            .padding(horizontal = size.inset, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (lead != null) {
             lead()
             Spacer(Modifier.width(CellGap))
+        } else if (index != null && !classic) {
+            Box(Modifier.width(size.index)) { TrackNumber(index, isPlaying) }
         } else if (index != null) {
             Box(Modifier.width(IndexWidth), contentAlignment = Alignment.CenterEnd) {
                 if (isPlaying) PlayingBars(MaterialTheme.colorScheme.primary, Modifier.size(16.dp))
@@ -364,10 +383,10 @@ fun SongRow(
         }
         if (showArt) {
             Box(contentAlignment = Alignment.Center) {
-                Artwork(song.artworkUrl, song.accent, Modifier.size(ArtSize), corner = 8.dp)
+                Artwork(song.artworkUrl, song.accent, Modifier.size(size.art), corner = size.corner)
                 if (isPlaying && index == null) {
                     Box(
-                        Modifier.size(ArtSize).paperClip(RoundedCornerShape(themedCorner(8.dp)))
+                        Modifier.size(size.art).paperClip(RoundedCornerShape(themedCorner(size.corner)))
                             .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.45f)),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -380,13 +399,17 @@ fun SongRow(
         Column(Modifier.weight(TitleWeight + AlbumWeight - albumWeight)) {
             Text(
                 song.title,
-                style = titleStyle ?: MaterialTheme.typography.titleSmall,
-                fontWeight = if (titleStyle == null) FontWeight.Medium else null,
-                color = if (isPlaying) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                style = titleStyle ?: size.title,
+                // the accent has no sure contrast on its own tint
+                color = if (isPlaying && look != PageLayout.SPOTLIGHT) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
+                if (look == PageLayout.CONSOLE && song.suffix.isNotBlank()) {
+                    SongFormat(song)
+                    Spacer(Modifier.width(6.dp))
+                }
                 if (song.explicit) {
                     Icon(Icons.Outlined.Explicit, null, tint = muted, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(4.dp))
@@ -405,7 +428,7 @@ fun SongRow(
                         modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(4.dp))
                 }
-                Text(song.artist, style = MaterialTheme.typography.bodySmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(song.artist, style = size.artist, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         if (albumWeight > 0f) {
@@ -494,17 +517,19 @@ fun SongListHeader(
         val reveal = songColumnReveal(maxWidth, tableMinWidth)
         val albumWeight = if (showAlbum) AlbumWeight * reveal else 0f
         val muted = MaterialTheme.colorScheme.onSurfaceVariant
+        val size = rowSize()
+        val classic = songLook() == PageLayout.CLASSIC
         val label: @Composable RowScope.(String, Modifier, TextAlign) -> Unit = { text, cell, align ->
             Text(text, style = MaterialTheme.typography.labelMedium, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 textAlign = align, modifier = cell)
         }
         Column {
-            Row(Modifier.fillMaxWidth().height(36.dp).padding(horizontal = RowInset), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().height(36.dp).padding(horizontal = size.inset), verticalAlignment = Alignment.CenterVertically) {
                 if (showIndex) {
-                    label("#", Modifier.width(IndexWidth), TextAlign.End)
-                    Spacer(Modifier.width(CellGap))
+                    label("#", Modifier.width(size.index), if (classic) TextAlign.End else TextAlign.Start)
+                    if (classic) Spacer(Modifier.width(CellGap))
                 }
-                if (showArt) Spacer(Modifier.width(ArtSize + CellGap))
+                if (showArt) Spacer(Modifier.width(size.art + CellGap))
                 label(appString(R.string.text_title_768e0c), Modifier.weight(TitleWeight + AlbumWeight - albumWeight), TextAlign.Start)
                 if (albumWeight > 0f) label(appString(R.string.text_album_dfb4c9), albumCell(albumWeight, reveal), TextAlign.Start)
                 if (showDateAdded && reveal > 0f) label(appString(R.string.text_date_added_56ab7a), dateCell(reveal), TextAlign.Start)
@@ -528,6 +553,28 @@ private fun RowAction(icon: ImageVector, label: String, tint: Color, visible: Bo
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, label, tint = tint, modifier = Modifier.size(20.dp))
+    }
+}
+
+private class RowSize(val inset: Dp, val index: Dp, val art: Dp, val corner: Dp, val height: Dp, val shape: Shape, val title: TextStyle, val artist: TextStyle, val line: Boolean)
+
+// the measures of a phone's row, a little closer together for a pointer
+@Composable
+private fun rowSize(): RowSize {
+    val type = MaterialTheme.typography
+    val look = songLook()
+    if (look == PageLayout.CLASSIC) return RowSize(RowInset, IndexWidth, ArtSize, 8.dp, PageMetrics.SongRowHeight, RectangleShape, type.titleSmall.copy(fontWeight = FontWeight.Medium), type.bodySmall, false)
+    val index = when (look) { PageLayout.DRIFT -> 60.dp; PageLayout.CONSOLE -> 44.dp; else -> 48.dp }
+    return songRowLook(look).let { RowSize(it.inset, index, it.art - 4.dp, it.corner, it.height - 4.dp, it.shape, it.title, it.artist, it.line) }
+}
+
+@Composable
+private fun Modifier.rowLine(start: Dp): Modifier {
+    val line = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
+    return drawBehind {
+        val from = start.toPx()
+        val tall = 1.dp.toPx()
+        drawRect(line, Offset(if (layoutDirection == LayoutDirection.Rtl) 0f else from, size.height - tall), Size(size.width - from, tall))
     }
 }
 
@@ -563,6 +610,7 @@ fun PlaylistCard(
     // set where right-clicking the card opens its menu
     menuFor: CollectionItem? = null,
 ) {
+    if (restyledLook() != PageLayout.CLASSIC) return LookCard(playlist.title, playlist.subtitle, playlist.coverUrl, playlist.accent, width, modifier, stack = true, menuFor = menuFor, onClick = onClick)
     MediaCard(width, playlist.coverUrl, onClick, modifier, menuFor) { art ->
         Artwork(playlist.coverUrl, playlist.accent, Modifier.size(art), corner = 14.dp)
         Spacer(Modifier.height(8.dp))
@@ -579,6 +627,12 @@ fun PlaylistCard(
 
 @Composable
 fun AlbumCard(album: Album, onClick: () -> Unit, modifier: Modifier = Modifier, width: Dp = PageMetrics.CardWidth, menuFor: CollectionItem? = null) {
+    if (restyledLook() != PageLayout.CLASSIC) {
+        // a single or an ep says so in words, so no badge covers the artwork
+        val kind = album.typeLabel.localizedMediaType().takeIf { it != appString(R.string.text_album_dfb4c9) }.orEmpty()
+        val line = listOf(kind, album.artist, album.year.takeIf { it > 0 }?.toString().orEmpty()).filter { it.isNotBlank() }.joinToString(" · ")
+        return LookCard(album.title, line, album.artworkUrl, MaterialTheme.colorScheme.secondary, width, modifier, menuFor = menuFor, onClick = onClick)
+    }
     MediaCard(width, album.artworkUrl, onClick, modifier, menuFor) { art ->
         Box {
             Artwork(album.artworkUrl, MaterialTheme.colorScheme.secondary, Modifier.size(art), corner = 14.dp)
@@ -610,6 +664,7 @@ fun AlbumCard(album: Album, onClick: () -> Unit, modifier: Modifier = Modifier, 
 
 @Composable
 fun ArtistCircle(artist: Artist, onClick: () -> Unit, modifier: Modifier = Modifier, width: Dp = PageMetrics.CardWidth) {
+    if (restyledLook() != PageLayout.CLASSIC) return LookCard(artist.name, "", artist.imageUrl, MaterialTheme.colorScheme.tertiary, width, modifier, circle = true, onClick = onClick)
     // the same panel album and playlist cards sit on, so a row of artists lines up with them
     val aurora = LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA
     val shape = if (aurora) RoundedCornerShape(themedCorner(16.dp)) else MaterialTheme.shapes.medium

@@ -1,5 +1,7 @@
 package com.aurora.music.ui.components
 
+import com.aurora.music.ui.theme.restyledLook
+import com.aurora.music.data.PageLayout
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,7 +43,8 @@ fun EmptyState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Box(
+        if (restyledLook() != PageLayout.CLASSIC) LookEmptyIcon(icon)
+        else Box(
             Modifier.size(64.dp).paperFrame(CircleShape, { background(colors.primary.copy(alpha = 0.12f)) }, PaperTokens.plate),
             contentAlignment = Alignment.Center,
         ) { Icon(icon, null, tint = colors.primary, modifier = Modifier.size(28.dp)) }

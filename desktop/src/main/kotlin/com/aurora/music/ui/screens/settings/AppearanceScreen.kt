@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.R
@@ -142,7 +143,7 @@ fun AppearanceScreen(contentPadding: PaddingValues, onBack: () -> Unit, page: St
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 20.dp),
+                            modifier = Modifier.padding(horizontal = settingsSide()),
                         )
                     }
 
@@ -214,7 +215,7 @@ fun AppearanceScreen(contentPadding: PaddingValues, onBack: () -> Unit, page: St
                                     appString(if (HostPlatform.isWindows) R.string.text_using_your_windows_accent_colour_7d4b4a else R.string.text_using_your_system_accent_colour_89502e),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = settingsSide(), vertical = 8.dp),
                                 )
                             }
                         }
@@ -295,7 +296,7 @@ fun AppearanceScreen(contentPadding: PaddingValues, onBack: () -> Unit, page: St
                     }
                     item {
                         Text(appString(R.string.tablet_player_split_hint), style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp))
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = settingsSide()))
                     }
                     item {
                         TextButton(onClick = { scope.launch { store.resetTabletSettings() } },
@@ -420,7 +421,7 @@ private fun TypefacePicker(prefs: UiPrefs, onSelect: (Int) -> Unit) {
     Text(
         appString(R.string.typeface_title),
         style = MaterialTheme.typography.titleSmall,
-        modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+        modifier = Modifier.padding(horizontal = settingsSide(), vertical = 10.dp),
     )
     val options = listOf(
         AppTypeface.THEME_DEFAULT to appString(R.string.typeface_theme_default),
@@ -437,7 +438,7 @@ private fun TypefacePicker(prefs: UiPrefs, onSelect: (Int) -> Unit) {
                     Modifier.fillMaxWidth()
                         .pointerHoverIcon(PointerIcon.Hand)
                         .selectable(selected = selected, role = Role.RadioButton, onClick = { onSelect(typeface) })
-                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                        .padding(horizontal = settingsSide(), vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
@@ -461,7 +462,7 @@ private fun TypefacePicker(prefs: UiPrefs, onSelect: (Int) -> Unit) {
 @Composable
 private fun ThemeStylePicker(prefs: UiPrefs, onSelect: (Int) -> Unit) {
     val dark = MaterialTheme.colorScheme.onBackground.luminance() > 0.5f
-    Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.padding(horizontal = settingsSide(), vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ThemeIdentities.chunked(2).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 row.forEach { identity ->
@@ -573,7 +574,7 @@ private fun CustomColorPicker(initialArgb: Int, onChange: (Int) -> Unit) {
     val preview = Color(argb())
 
     Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+        Row(Modifier.fillMaxWidth().padding(horizontal = settingsSide(), vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(56.dp).paperClip(CircleShape).background(preview).border(2.dp, MaterialTheme.colorScheme.outline, com.aurora.music.ui.theme.paperSquare(CircleShape)))
             Text(appString(R.string.text_live_preview_d44c24), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -589,8 +590,8 @@ private fun Color.luminanceApprox(): Float = 0.299f * red + 0.587f * green + 0.1
 
 @Composable
 private fun LayoutRow(title: String, style: Int, onSelect: (Int) -> Unit) =
-    SegmentedRow(title, listOf(appString(R.string.layout_classic), appString(R.string.layout_spotlight), appString(R.string.layout_console), appString(R.string.layout_drift), appString(R.string.widget_layout_cover)), style, onSelect)
+    SegmentedRow(title, listOf(appString(R.string.layout_classic), appString(R.string.layout_spotlight), appString(R.string.layout_console), appString(R.string.layout_drift), appString(R.string.widget_layout_cover)), style, onSelect = onSelect)
 
 @Composable
 private fun LayoutHint(text: Int) =
-    Text(appString(text), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp))
+    Text(appString(text), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = settingsSide()))

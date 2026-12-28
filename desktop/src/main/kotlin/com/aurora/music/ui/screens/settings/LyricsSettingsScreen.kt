@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import com.aurora.music.localization.appString
 import com.aurora.music.R
 
@@ -58,13 +59,13 @@ fun LyricsSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
             item {
                 Text(appString(if (line) R.string.lyrics_sync_line_desc else R.string.lyrics_sync_word_desc),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
+                    modifier = Modifier.padding(horizontal = settingsSide(), vertical = 4.dp))
             }
             item { SettingsSectionTitle(appString(R.string.lyrics_sources_title_desktop)) }
             item {
                 Text(appString(R.string.lyrics_sources_hint),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+                    modifier = Modifier.padding(horizontal = settingsSide(), vertical = 6.dp))
             }
             itemsIndexed(order) { index, id ->
                 PriorityRow(

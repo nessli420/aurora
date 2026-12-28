@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import com.aurora.music.localization.appString
 import com.aurora.music.R
 
@@ -11,6 +12,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.*
+import com.aurora.music.ui.theme.FilterChip
+import com.aurora.music.ui.theme.OutlinedTextField
 import com.aurora.music.ui.theme.TextButton
 import com.aurora.music.ui.theme.OutlinedButton
 import com.aurora.music.ui.theme.Button
@@ -120,7 +123,7 @@ fun ConvolutionLibraryScreen(contentPadding: PaddingValues, signalPath: StateFlo
         Column(Modifier.fillMaxSize()) {
             SettingsTopBar(current?.name ?: appString(R.string.text_ir_library_46a40d), ::back)
             AudioSection(busy) {
-                Text(workingText, Modifier.padding(horizontal = 20.dp, vertical = 6.dp), style = MaterialTheme.typography.bodySmall)
+                Text(workingText, Modifier.padding(horizontal = settingsSide(), vertical = 6.dp), style = MaterialTheme.typography.bodySmall)
                 LinearProgressIndicator(Modifier.fillMaxWidth())
             }
             SettingsList(contentPadding, state = listState, verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -136,7 +139,7 @@ fun ConvolutionLibraryScreen(contentPadding: PaddingValues, signalPath: StateFlo
                 if (selectedId == null) {
                     item {
                         Button(onClick = ::importWav, enabled = ready,
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).pointerHoverIcon(PointerIcon.Hand)) {
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = settingsSide()).pointerHoverIcon(PointerIcon.Hand)) {
                             Icon(Icons.Filled.Add, null)
                             Text(appString(R.string.text_import_wav_962ac2), Modifier.padding(start = 8.dp))
                         }
@@ -208,7 +211,7 @@ private fun ImpulseLibraryRow(entry: ImpulseLibraryEntry, enabled: Boolean, sele
     onOpen: () -> Unit, onRename: () -> Unit, onDelete: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     SettingsGroup {
-        Row(Modifier.fillMaxWidth().pointerHoverIcon(PointerIcon.Hand).pressClickable(enabled = enabled, onClick = onOpen).padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().pointerHoverIcon(PointerIcon.Hand).pressClickable(enabled = enabled, onClick = onOpen).padding(start = settingsSide(), end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(entry.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -308,7 +311,7 @@ private fun ImpulseNameDialog(initial: String, onDismiss: () -> Unit, onSave: (S
 
 @Composable
 private fun ImpulseStatusText(text: String) {
-    Text(text, Modifier.padding(horizontal = 20.dp, vertical = 8.dp), style = MaterialTheme.typography.bodySmall,
+    Text(text, Modifier.padding(horizontal = settingsSide(), vertical = 8.dp), style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 

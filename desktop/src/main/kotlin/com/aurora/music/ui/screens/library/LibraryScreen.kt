@@ -1,5 +1,9 @@
 package com.aurora.music.ui.screens.library
 
+import com.aurora.music.ui.theme.paperSquare
+import com.aurora.music.ui.components.coverHairline
+import com.aurora.music.data.PageLayout
+import com.aurora.music.ui.theme.restyledLook
 import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material.icons.outlined.Layers
 import com.aurora.music.data.playsOf
@@ -101,7 +105,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import com.aurora.music.ui.theme.OutlinedTextField
 import androidx.compose.material3.Text
 import com.aurora.music.ui.theme.TextButton
 import androidx.compose.runtime.Composable
@@ -403,6 +407,8 @@ fun LibraryScreen(
                 onFilter, onSort, onToggleLayout, onTabs, onSelectView, onOpenSearch, onCreate = { showCreate = true })
             com.aurora.music.data.PageLayout.DRIFT -> LibraryDriftHeader(state, stats, paneWidth, compact, filter, sort, layout, canDownload, tabPrefs, visibleTabs,
                 onFilter, onSort, onToggleLayout, onTabs, onSelectView, onOpenSearch, onOpenMix, onCreate = { showCreate = true })
+            com.aurora.music.data.PageLayout.COVER -> LibraryCoverHeader(state, stats, compact, filter, sort, layout, canDownload, tabPrefs, visibleTabs,
+                onFilter, onSort, onToggleLayout, onTabs, onSelectView, onOpenSearch, onOpenMix, onCreate = { showCreate = true })
             else -> {
                 PageHeader(
                     appString(R.string.text_library_b8100f),
@@ -463,6 +469,11 @@ fun LibraryScreen(
                     tree = tree.takeIf { LibraryFilter.PLAYLISTS in visibleTabs }, tiles = consoleTiles(), onFilter = onFilter,
                     onOpen = { row -> open(row); if (row.kind == "folder") onFilter(LibraryFilter.PLAYLISTS) }, onSignIn = onSignIn,
                 )
+                com.aurora.music.data.PageLayout.COVER -> LibraryCoverAll(
+                    state = state, pins = pins, width = paneWidth, bottom = bottom, tabs = visibleTabs, actions = actions,
+                    tree = tree.takeIf { LibraryFilter.PLAYLISTS in visibleTabs }, tiles = consoleTiles(), onFilter = onFilter,
+                    onOpen = { row -> open(row); if (row.kind == "folder") onFilter(LibraryFilter.PLAYLISTS) }, onSignIn = onSignIn,
+                )
                 else -> AllOverview(
                     state = state, pins = pins, canDownload = canDownload, bottom = bottom, cardMin = cardMin, actions = actions,
                     onFilter = onFilter, onOpen = open,
@@ -492,8 +503,8 @@ fun LibraryScreen(
                 if (folder != null) FolderHeader(folder, actions) { openFolder = tree?.parentOf(folder.id)?.id?.ifEmpty { null } }
                 val followedOnly = followed.takeIf { filter == LibraryFilter.ARTISTS && followingOnly }
                 if (filter == LibraryFilter.ARTISTS) Row(Modifier.fillMaxWidth().padding(horizontal = insets.start), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    androidx.compose.material3.FilterChip(!followingOnly, { followingOnly = false }, label = { Text(appString(R.string.text_all_6a7208)) })
-                    androidx.compose.material3.FilterChip(followingOnly, { followingOnly = true }, label = { Text(appString(R.string.followed_artists)) },
+                    com.aurora.music.ui.theme.FilterChip(!followingOnly, { followingOnly = false }, label = { Text(appString(R.string.text_all_6a7208)) })
+                    com.aurora.music.ui.theme.FilterChip(followingOnly, { followingOnly = true }, label = { Text(appString(R.string.followed_artists)) },
                         leadingIcon = { Icon(Icons.Filled.Group, null, Modifier.size(18.dp)) })
                 }
                 val rows = remember(state, filter, sort, pins, tree, folder, followedOnly) { buildRows(state, filter, sort, pins, tree, folder, followedOnly) }
@@ -696,12 +707,14 @@ internal fun SortButton(sort: LibrarySort, iconOnly: Boolean, onSort: (LibrarySo
 @Composable
 internal fun LayoutToggle(layout: LibraryLayout, onToggle: () -> Unit) {
     val label = appString(R.string.text_toggle_layout_6169e7)
+    val cover = restyledLook() == PageLayout.COVER
+    val chosen = MaterialTheme.colorScheme.let { if (cover) it.onSurface else it.primary }
     val shape = if (LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA) RoundedCornerShape(50) else MaterialTheme.shapes.small
     Row(Modifier.clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHigh.fade(0.6f)).padding(3.dp)) {
         listOf(LibraryLayout.LIST to Icons.AutoMirrored.Filled.List, LibraryLayout.GRID to Icons.Filled.GridView).forEach { (mode, icon) ->
             val on = mode == layout
-            val fill by animateColorAsState(MaterialTheme.colorScheme.primary.copy(alpha = if (on) 0.18f else 0f), Motion.state(), label = "layoutFill")
-            val tint by animateColorAsState(if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, Motion.state(), label = "layoutTint")
+            val fill by animateColorAsState(chosen.copy(alpha = if (on) (if (cover) 0.14f else 0.18f) else 0f), Motion.state(), label = "layoutFill")
+            val tint by animateColorAsState(if (on) chosen else MaterialTheme.colorScheme.onSurfaceVariant, Motion.state(), label = "layoutTint")
             Box(
                 Modifier.size(30.dp).clip(shape)
                     .background(fill)
@@ -1025,10 +1038,12 @@ private fun SongsTab(
         Modifier.fillMaxWidth().padding(start = insets.start, end = insets.end, top = 4.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val accent = MaterialTheme.colorScheme.primary
-        val onAccent = MaterialTheme.colorScheme.onPrimary
+        val colors = MaterialTheme.colorScheme
+        val white = restyledLook() != PageLayout.CLASSIC
+        val accent = if (white) colors.inverseSurface else colors.primary
+        val onAccent = if (white) colors.inverseOnSurface else colors.onPrimary
         Row(
-            Modifier.paperFrame(RoundedCornerShape(50), { background(Brush.horizontalGradient(listOf(accent, MaterialTheme.colorScheme.tertiary))) }, fill = accent)
+            Modifier.paperFrame(RoundedCornerShape(50), { background(Brush.horizontalGradient(listOf(accent, if (white) accent else colors.tertiary))) }, fill = accent)
                 .clickable(enabled = songs.isNotEmpty()) { onPlayAllSongs(false) }
                 .pointerHoverIcon(PointerIcon.Hand)
                 .padding(horizontal = 18.dp, vertical = 9.dp),
@@ -1464,10 +1479,12 @@ internal fun LibListItem(row: LibRow, columns: List<TableColumn>, actions: LibAc
     val hovered by interaction.collectIsHoveredAsState()
     val selected = isSelected(row)
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val cover = restyledLook() == PageLayout.COVER
     Box(Modifier.fillMaxWidth().onSecondaryPress { contextAt = it }) {
     Row(
         Modifier
             .fillMaxWidth()
+            .then(if (cover) Modifier.coverHairline(RowInset + ListArt + CellGap) else Modifier)
             .heightIn(min = PageMetrics.SongRowHeight)
             .clip(rowShape())
             .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f) else Color.Transparent)
@@ -1484,7 +1501,7 @@ internal fun LibListItem(row: LibRow, columns: List<TableColumn>, actions: LibAc
         Spacer(Modifier.width(CellGap))
         Column(Modifier.weight(titleWeight(columns))) {
             Text(
-                row.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
+                row.title, style = MaterialTheme.typography.titleSmall, fontWeight = if (cover) null else FontWeight.SemiBold,
                 color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
@@ -1523,7 +1540,10 @@ internal fun LibCard(row: LibRow, actions: LibActions, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val aurora = LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA
-    val shape = if (aurora) RoundedCornerShape(themedCorner(16.dp)) else MaterialTheme.shapes.medium
+    val cover = restyledLook() == PageLayout.COVER
+    val white = cover || restyledLook() == PageLayout.SPOTLIGHT
+    val bare = aurora || cover
+    val shape = if (cover) paperSquare(RoundedCornerShape(12.dp)) else if (aurora) RoundedCornerShape(themedCorner(16.dp)) else MaterialTheme.shapes.medium
     val selected = isSelected(row)
     val showActions = row.menu && (hovered || menuOpen)
     val align = if (row.circle) TextAlign.Center else TextAlign.Start
@@ -1531,14 +1551,14 @@ internal fun LibCard(row: LibRow, actions: LibActions, onClick: () -> Unit) {
     Column(
         Modifier.fillMaxWidth()
             .clip(shape)
-            .then(if (aurora) Modifier else Modifier.auroraPanel(shape))
+            .then(if (bare) Modifier else Modifier.auroraPanel(shape))
             .clickable(interactionSource = interaction, indication = PressScaleIndication, onClick = onClick)
             .pointerHoverIcon(PointerIcon.Hand)
-            .padding(if (aurora) 0.dp else 8.dp),
+            .padding(if (bare) 0.dp else 8.dp),
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
             if (row.icon != null) IconTile(row.icon, Modifier.fillMaxSize())
-            else row.LibraryArtwork(Modifier.fillMaxSize(), corner = if (row.circle) 400.dp else 14.dp)
+            else row.LibraryArtwork(Modifier.fillMaxSize(), corner = if (row.circle) 400.dp else if (cover) 10.dp else 14.dp)
             if (selected) Box(Modifier.matchParentSize().border(3.dp, MaterialTheme.colorScheme.primary, com.aurora.music.ui.theme.paperSquare(artShape(row))))
             if (row.badge.isNotBlank()) Badge(row.badge, Modifier.align(Alignment.TopStart))
             if (showActions) {
@@ -1552,17 +1572,17 @@ internal fun LibCard(row: LibRow, actions: LibActions, onClick: () -> Unit) {
                 }
                 if (row.icon == null) Box(
                     Modifier.align(Alignment.BottomEnd).padding(8.dp).size(40.dp).paperClip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary)
+                        .background(MaterialTheme.colorScheme.let { if (white) it.inverseSurface else it.primary })
                         .clickable(onClickLabel = appString(R.string.text_play_5d12bd)) { actions.onPlay(row) }
                         .pointerHoverIcon(PointerIcon.Hand),
                     contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Filled.PlayArrow, appString(R.string.text_play_5d12bd), tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(22.dp)) }
+                ) { Icon(Icons.Filled.PlayArrow, appString(R.string.text_play_5d12bd), tint = MaterialTheme.colorScheme.let { if (white) it.inverseOnSurface else it.onPrimary }, modifier = Modifier.size(22.dp)) }
             }
             if (row.menu) Box(Modifier.align(Alignment.TopEnd)) { RowMenu(row, actions, expanded = menuOpen, onDismiss = { menuOpen = false }) }
         }
         Spacer(Modifier.height(8.dp))
         Text(
-            row.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
+            row.title, style = MaterialTheme.typography.titleSmall, fontWeight = if (cover) null else FontWeight.Bold,
             color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
             maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = align, modifier = Modifier.fillMaxWidth(),
         )
@@ -1572,7 +1592,7 @@ internal fun LibCard(row: LibRow, actions: LibActions, onClick: () -> Unit) {
                 maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = align, modifier = Modifier.fillMaxWidth(),
             )
         }
-        if (aurora) Spacer(Modifier.height(6.dp))
+        if (bare) Spacer(Modifier.height(6.dp))
     }
     if (row.menu) contextAt?.let { at ->
         Box(Modifier.offset { at.round() }) { ContextMenu(row, actions, onDismiss = { contextAt = null }) }
@@ -1597,8 +1617,10 @@ internal fun RowMenu(row: LibRow, actions: LibActions, expanded: Boolean, onDism
 
 @Composable
 private fun IconTile(icon: ImageVector, modifier: Modifier) {
-    Box(modifier.paperClip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
-        Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.fillMaxSize(0.42f))
+    val colors = MaterialTheme.colorScheme
+    val cover = restyledLook() == PageLayout.COVER
+    Box(modifier.paperClip(RoundedCornerShape(10.dp)).background(if (cover) colors.onSurface.copy(alpha = 0.08f) else colors.primary.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+        Icon(icon, null, tint = if (cover) colors.onSurface else colors.primary, modifier = Modifier.fillMaxSize(0.42f))
     }
 }
 

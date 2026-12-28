@@ -1,5 +1,13 @@
 package com.aurora.music.ui.theme
 
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
@@ -62,9 +70,18 @@ internal fun LookSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?,
     val look = look()
     val colors = MaterialTheme.colorScheme
     val on by animateFloatAsState(if (checked) 1f else 0f, Motion.state(), label = "lookSwitch")
-    val toggle = if (onCheckedChange != null) Modifier.toggleable(checked, interactionSource = null, indication = null, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange) else Modifier
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    // a click takes the focus too, but only the keyboard needs to see where it is
+    var clicked by remember { mutableStateOf(false) }
+    LaunchedEffect(focused) { if (!focused) clicked = false }
+    val watch = Modifier.onPreviewKeyEvent { clicked = false; false }.pointerInput(Unit) {
+        awaitPointerEventScope { while (true) if (awaitPointerEvent(PointerEventPass.Initial).type == PointerEventType.Press) clicked = true }
+    }
+    val toggle = if (onCheckedChange != null) Modifier.toggleable(checked, interactionSource = interaction, indication = null, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange) else Modifier
     val rest = colors.onSurface.copy(alpha = 0.2f)
-    val box = modifier.then(toggle).pointerHoverIcon(PointerIcon.Hand).padding(vertical = 9.dp).alpha(if (enabled) 1f else 0.4f)
+    val box = modifier.then(if (onCheckedChange != null) watch else Modifier).then(toggle).pointerHoverIcon(PointerIcon.Hand).padding(vertical = 9.dp).alpha(if (enabled) 1f else 0.4f)
+        .then(if (focused && !clicked) Modifier.border(2.dp, colors.onSurface, if (look == PageLayout.CONSOLE) RoundedCornerShape(8.dp) else CircleShape) else Modifier)
     @Composable
     fun Knob(size: Dp, travel: Dp, look: Modifier) = Box(Modifier.offset(x = travel * on).size(size).then(look))
     when (look) {
@@ -80,7 +97,7 @@ internal fun LookSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?,
         PageLayout.DRIFT -> Box(box.size(46.dp, 30.dp).drawBehind {
             drawLine(lerp(colors.outline, colors.primary, on), Offset(2.dp.toPx(), size.height / 2), Offset(size.width - 2.dp.toPx(), size.height / 2), 3.dp.toPx(), StrokeCap.Round)
         }, Alignment.CenterStart) {
-            Knob(22.dp, 24.dp, Modifier.background(lerp(colors.background.copy(alpha = 1f), colors.primary, on), CircleShape).border(2.dp, lerp(colors.onSurfaceVariant, colors.primary, on), CircleShape))
+            Knob(22.dp, 24.dp, Modifier.background(lerp(solidColors().background.copy(alpha = 1f), colors.primary, on), CircleShape).border(2.dp, lerp(colors.onSurfaceVariant, colors.primary, on), CircleShape))
         }
         else -> Box(box.size(50.dp, 30.dp).background(lerp(rest, colors.primary, on), CircleShape).padding(2.dp), Alignment.CenterStart) {
             // a pale accent needs a dark knob
@@ -111,7 +128,7 @@ fun Slider(
         onValueChangeFinished = onValueChangeFinished, colors = colors, interactionSource = interactionSource,
         thumb = { Box(Modifier.size(26.dp), Alignment.Center) {
             when (look) {
-                PageLayout.SPOTLIGHT -> Box(Modifier.size(22.dp + 4.dp * held).background(scheme.background.copy(alpha = 1f), CircleShape).padding(3.dp).background(fill, CircleShape))
+                PageLayout.SPOTLIGHT -> Box(Modifier.size(22.dp + 4.dp * held).background(solidColors().background.copy(alpha = 1f), CircleShape).padding(3.dp).background(fill, CircleShape))
                 PageLayout.CONSOLE -> Box(Modifier.size(5.dp, 20.dp + 6.dp * held).background(scheme.onSurface, RoundedCornerShape(2.dp)))
                 PageLayout.DRIFT -> Box(Modifier.size(14.dp + 8.dp * held).background(fill, CircleShape))
                 else -> Box(Modifier.size(20.dp + 6.dp * held).shadow(3.dp, CircleShape).background(if (enabled) Color.White else Color.LightGray, CircleShape))
@@ -131,7 +148,7 @@ fun Slider(
 
 // a soft fill in spotlight and cover, only a line in drift
 @Composable
-private fun lookFieldColors(): TextFieldColors {
+internal fun lookFieldColors(): TextFieldColors {
     val colors = MaterialTheme.colorScheme
     val line = look() == PageLayout.DRIFT
     val fill = if (line) Color.Transparent else colors.onSurface.copy(alpha = 0.08f)
@@ -143,7 +160,7 @@ private fun lookFieldColors(): TextFieldColors {
 }
 
 @Composable
-private fun lookFieldShape(): Shape = when (look()) {
+internal fun lookFieldShape(): Shape = when (look()) {
     PageLayout.SPOTLIGHT -> MaterialTheme.shapes.large
     PageLayout.DRIFT -> RectangleShape
     else -> MaterialTheme.shapes.small

@@ -140,6 +140,8 @@ fun PlaybackDock(
     onPlay: Color = MaterialTheme.colorScheme.onPrimary,
     playShape: Shape = IconButtonDefaults.filledShape,
     onFullscreen: () -> Unit = onExpand,
+    playIcon: Dp = 26.dp,
+    seek: Color = MaterialTheme.colorScheme.primary,
 ) {
     val song = state.current
     val ui = LocalUiPrefs.current
@@ -183,8 +185,8 @@ fun PlaybackDock(
             }
             Spacer(Modifier.width(8.dp))
             Column(Modifier.width(center), horizontalAlignment = Alignment.CenterHorizontally) {
-                DockTransport(djMode, state, onTogglePlay, onPrevious, onNext, onSeek, onToggleShuffle, onCycleRepeat, play = play, onPlay = onPlay, playShape = playShape)
-                if (ui.miniProgress != MiniProgress.NONE) DockSeek(state, onSeek, showTimes = roomy, thick = ui.miniProgress == MiniProgress.BAR)
+                DockTransport(djMode, state, onTogglePlay, onPrevious, onNext, onSeek, onToggleShuffle, onCycleRepeat, play = play, onPlay = onPlay, playShape = playShape, playIcon = playIcon)
+                if (ui.miniProgress != MiniProgress.NONE) DockSeek(state, onSeek, showTimes = roomy, thick = ui.miniProgress == MiniProgress.BAR, ink = seek)
             }
             Spacer(Modifier.width(8.dp))
             Row(Modifier.width(side), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
@@ -279,6 +281,7 @@ internal fun DockTransport(
     play: Color = MaterialTheme.colorScheme.primary,
     onPlay: Color = MaterialTheme.colorScheme.onPrimary,
     playShape: Shape = IconButtonDefaults.filledShape,
+    playIcon: Dp = 26.dp,
 ) {
     val colors = MaterialTheme.colorScheme
     val scale = LocalUiPrefs.current.tabletDockScale
@@ -297,7 +300,7 @@ internal fun DockTransport(
             colors = IconButtonDefaults.filledIconButtonColors(containerColor = play, contentColor = onPlay),
         ) {
             val playPause = appString(R.string.text_play_pause_14a1d0)
-            PlayPauseIcon(state.isPlaying, onPlay, Modifier.size(26.dp * scale).semantics { contentDescription = playPause })
+            PlayPauseIcon(state.isPlaying, onPlay, Modifier.size(playIcon * scale).semantics { contentDescription = playPause })
         }
         IconButton(onClick = onNext) {
             Icon(Icons.Filled.SkipNext, appString(R.string.text_next_bc9819), tint = colors.onSurface)
@@ -422,7 +425,7 @@ private fun VolumeTip(level: Float, width: Dp) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun DockSeek(state: PlayerUiState, onSeek: (Float) -> Unit, showTimes: Boolean, thick: Boolean = false) {
+internal fun DockSeek(state: PlayerUiState, onSeek: (Float) -> Unit, showTimes: Boolean, thick: Boolean = false, ink: Color = MaterialTheme.colorScheme.primary) {
     val colors = MaterialTheme.colorScheme
     val duration = state.durationSec
     if (duration <= 0) {
@@ -434,7 +437,7 @@ internal fun DockSeek(state: PlayerUiState, onSeek: (Float) -> Unit, showTimes: 
         }
         return
     }
-    val seekTarget = colors.primary
+    val seekTarget = ink
     val seekBrush = com.aurora.music.ui.theme.rememberColorSweep(seekTarget)
     val thumbColor by animateColorAsState(seekTarget, androidx.compose.animation.core.tween(750), label = "dockThumb")
     // with the song it began in: the next one neither follows a drag nor seeks when it ends

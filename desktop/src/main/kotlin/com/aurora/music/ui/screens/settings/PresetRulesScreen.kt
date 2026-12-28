@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import com.aurora.music.localization.appString
 
 import com.aurora.music.R
@@ -12,6 +13,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import com.aurora.music.ui.theme.OutlinedTextField
 import com.aurora.music.ui.theme.Switch
 import com.aurora.music.ui.theme.TextButton
 import com.aurora.music.ui.theme.OutlinedButton
@@ -93,8 +95,8 @@ fun PresetRulesScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
                 item {
                     Button(onClick = { editor = null; showEditor = true }, enabled = ready && library.error == null &&
                         library.presets.isNotEmpty() && (ruleSet?.rules?.size ?: 0) < PresetRuleCodec.MAX_RULES,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)) { Text(appString(R.string.text_add_rule_11cc2b)) }
-                    if (library.presets.isEmpty()) Text(appString(R.string.text_save_a_processing_preset_first_6dd1cf), Modifier.padding(horizontal = 20.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = settingsSide())) { Text(appString(R.string.text_add_rule_11cc2b)) }
+                    if (library.presets.isEmpty()) Text(appString(R.string.text_save_a_processing_preset_first_6dd1cf), Modifier.padding(horizontal = settingsSide()),
                         style = MaterialTheme.typography.bodySmall)
                 }
                 itemsIndexed(ruleSet?.rules.orEmpty(), key = { _, rule -> rule.id }) { index, rule ->

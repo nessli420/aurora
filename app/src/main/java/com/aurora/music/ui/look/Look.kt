@@ -42,10 +42,17 @@ fun UiPrefs.look(part: AppPart): Int = when (part) {
 
 private val LocalLook = compositionLocalOf { PageLayout.CLASSIC }
 
+private val LocalRestyled = compositionLocalOf { false }
+
 // the layout of the part this is drawn in
 @Composable
 @ReadOnlyComposable
 fun look(): Int = LocalLook.current
+
+// for pieces that are also drawn inside a page that belongs to one layout, which arranges them itself
+@Composable
+@ReadOnlyComposable
+fun restyledLook(): Int = if (LocalRestyled.current) look() else PageLayout.CLASSIC
 
 @Composable
 @ReadOnlyComposable
@@ -73,7 +80,7 @@ fun PartLook(part: AppPart, retype: Boolean = part == AppPart.DETAIL || part == 
     val restyled = if (retype) look else PageLayout.CLASSIC
     val type = remember(restyled, prefs.fontScale, prefs.themeStyle, prefs.typeface) { auroraTypography(prefs.fontScale, prefs.themeStyle, prefs.typeface).forLook(restyled, prefs.themeStyle) }
     val shapes = remember(restyled, prefs.cornerStyle, prefs.themeStyle) { auroraShapes(prefs.cornerStyle, prefs.themeStyle).forLook(restyled, prefs) }
-    MaterialTheme(MaterialTheme.colorScheme, shapes, type) { CompositionLocalProvider(LocalLook provides look, content = content) }
+    MaterialTheme(MaterialTheme.colorScheme, shapes, type) { CompositionLocalProvider(LocalLook provides look, LocalRestyled provides retype, content = content) }
 }
 
 private fun Typography.forLook(look: Int, theme: Int): Typography {

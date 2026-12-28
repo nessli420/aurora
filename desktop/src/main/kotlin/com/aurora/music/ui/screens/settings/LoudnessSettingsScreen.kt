@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import com.aurora.music.localization.appString
 import com.aurora.music.R
 
@@ -48,7 +49,7 @@ fun LoudnessSettingsScreen(
                         2 -> appString(R.string.text_album_mode_uses_album_gain_tags_to_preserve_relative_levels_withi_99c44e)
                         else -> appString(R.string.text_off_leaves_replaygain_disabled_56fb0f)
                     } + appString(R.string.text_aurora_currently_applies_attenuation_only_missing_or_positive_gai_20c829),
-                    Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+                    Modifier.padding(horizontal = settingsSide(), vertical = 10.dp),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

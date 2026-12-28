@@ -159,6 +159,7 @@ private fun TrackGridRow(song: Song, onClick: () -> Unit) {
 
 @Composable
 fun FeedTrackCard(song: Song, width: Dp, onClick: () -> Unit) {
+    if (com.aurora.music.ui.theme.restyledLook() != com.aurora.music.data.PageLayout.CLASSIC) return LookCard(song.title, song.artist, song.artworkUrl, song.accent, width, onClick = onClick)
     val aurora = LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA
     val shape = if (aurora) RoundedCornerShape(themedCorner(16.dp)) else MaterialTheme.shapes.medium
     val inset = if (aurora) 0.dp else 8.dp

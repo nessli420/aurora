@@ -1,5 +1,6 @@
 package com.aurora.music.ui.components
 
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -66,8 +67,8 @@ internal fun TrackNumber(number: Int, playing: Boolean) {
     val colors = MaterialTheme.colorScheme
     Box(Modifier.widthIn(min = if (look == PageLayout.DRIFT) 48.dp else if (look == PageLayout.CONSOLE) 36.dp else 40.dp).padding(end = 8.dp), contentAlignment = Alignment.CenterStart) {
         if (playing) PlayingBars(colors.primary, Modifier.size(if (look == PageLayout.DRIFT) 24.dp else 18.dp), animated = true)
-        else Text(if (look == PageLayout.CONSOLE) number.toString().padStart(2, '0') else number.toString(), maxLines = 1, color = colors.onSurfaceVariant, style = when (look) {
-            PageLayout.DRIFT -> type.headlineMedium.copy(fontWeight = FontWeight.ExtraBold, fontFeatureSettings = "tnum")
+        else Text(if (look == PageLayout.CONSOLE) number.toString().padStart(2, '0') else number.toString(), maxLines = 1, softWrap = false, overflow = TextOverflow.Visible, color = colors.onSurfaceVariant, style = when (look) {
+            PageLayout.DRIFT -> (if (number > 999) type.titleMedium else type.headlineMedium).copy(fontWeight = FontWeight.ExtraBold, fontFeatureSettings = "tnum")
             PageLayout.CONSOLE -> type.labelLarge.copy(fontFeatureSettings = "tnum")
             PageLayout.SPOTLIGHT -> type.titleMedium.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum")
             else -> type.bodyLarge.copy(fontFeatureSettings = "tnum")

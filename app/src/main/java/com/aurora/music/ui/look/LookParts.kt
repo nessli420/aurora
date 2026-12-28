@@ -80,6 +80,9 @@ internal fun settingsSide(): Dp = if (look() == PageLayout.CLASSIC) 20.dp else i
 // set on the first page of the settings, which console lays out as a grid of cells and drift as an index of large words
 val LocalSettingsIndex = compositionLocalOf { false }
 
+// the narrowest cell of the console settings grid
+val LocalCellWidth = compositionLocalOf { 165.dp }
+
 @Composable
 internal fun LookSectionTitle(title: String, modifier: Modifier = Modifier) {
     val side = lookSide()
@@ -179,12 +182,12 @@ private object CellScope : ColumnScope {
     override fun Modifier.alignBy(alignmentLineBlock: (Measured) -> Int): Modifier = this
 }
 
-// two equal columns with a last odd cell over both
+// up to three equal columns, a short last row fills the width
 @Composable
-private fun CellGrid(modifier: Modifier, content: @Composable () -> Unit) = Layout(content, modifier) { cells, limits ->
+private fun CellGrid(modifier: Modifier, least: Dp = LocalCellWidth.current, content: @Composable () -> Unit) = Layout(content, modifier) { cells, limits ->
     val gap = 8.dp.roundToPx()
     // large text gets fewer, wider cells
-    val columns = (limits.maxWidth / (165.dp * fontScale).toPx()).toInt().coerceIn(1, 3)
+    val columns = (limits.maxWidth / (least * fontScale).toPx()).toInt().coerceIn(1, 3)
     val width = (limits.maxWidth - gap * (columns - 1)) / columns
     val rows = cells.chunked(columns).map { row ->
         val each = if (row.size == columns) width else (limits.maxWidth - gap * (row.size - 1)) / row.size

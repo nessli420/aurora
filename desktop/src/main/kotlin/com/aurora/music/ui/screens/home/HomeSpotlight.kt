@@ -346,17 +346,15 @@ internal fun Modifier.spotSurface(shape: Shape, outlined: Boolean = false): Modi
 }
 
 @Composable
-internal fun SpotlightPill(label: String, selected: Boolean, modifier: Modifier = Modifier, accent: Boolean = false, icon: ImageVector? = null,
+internal fun SpotlightPill(label: String, selected: Boolean, modifier: Modifier = Modifier, icon: ImageVector? = null,
     onLongClick: (() -> Unit)? = null, onClick: () -> Unit) = com.aurora.music.ui.components.HoldTip(onLongClick) {
     val colors = MaterialTheme.colorScheme
     val on by animateFloatAsState(if (selected) 1f else 0f, Motion.state(), label = "pill")
-    val fill = if (accent) colors.primary else colors.inverseSurface
-    val rest = if (accent) fill.copy(alpha = 0f) else colors.surface
-    val ink = if (isPaperTheme()) PaperTokens.ink else lerp(colors.onSurface, if (accent) colors.onPrimary else colors.inverseOnSurface, on)
+    val ink = if (isPaperTheme()) PaperTokens.ink else lerp(colors.onSurface, colors.inverseOnSurface, on)
     Box(
         modifier.height(44.dp)
             .paperFrame(CircleShape, {
-                background(lerp(rest, fill, on)).then(if (accent) Modifier.border(1.dp, lerp(colors.outlineVariant, fill, on), CircleShape) else Modifier)
+                background(lerp(colors.surface, colors.inverseSurface, on))
             }, fill = if (selected) colors.primary else PaperTokens.paper)
             .semantics { this.selected = selected }
             .combinedClickable(onClickLabel = label, role = Role.Tab, onLongClick = onLongClick, onClick = onClick)

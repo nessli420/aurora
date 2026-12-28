@@ -1,5 +1,13 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.LocalCellWidth
+import com.aurora.music.ui.theme.paperFrame
+import com.aurora.music.ui.theme.leadTint
+import com.aurora.music.ui.theme.isPaperTheme
+import com.aurora.music.ui.theme.isClassicLook
+import com.aurora.music.ui.theme.look
+import com.aurora.music.ui.components.LocalSettingsIndex
+import com.aurora.music.data.PageLayout
 import androidx.compose.material.icons.filled.CallMerge
 import com.aurora.music.ui.theme.paperClip
 import androidx.compose.material.icons.filled.Lyrics
@@ -139,13 +147,19 @@ fun SettingsScreen(
         else -> session?.typeLabel ?: "Navidrome"
     }
 
-    CompositionLocalProvider(LocalSettingsListPane provides (LocalSelectedSettingsRoute.current != null)) {
+    CompositionLocalProvider(LocalSettingsListPane provides (LocalSelectedSettingsRoute.current != null), LocalSettingsIndex provides true, LocalCellWidth provides 140.dp) {
         Column(Modifier.fillMaxWidth()) {
-            SettingsTopBar(
-                appString(R.string.text_settings_c7f73b), onBack,
-                showBack = !com.aurora.music.ui.layout.LocalWindowLayout.current.useNavigationRail,
-            )
-            SettingsSearchField(query, onQuery = { query = it })
+            // spotlight opens on one tinted slab that holds the title and the search
+            val slab = look() == PageLayout.SPOTLIGHT
+            val slabTint = leadTint()
+            val slabShape = if (LocalSettingsListPane.current || isPaperTheme()) MaterialTheme.shapes.large else RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp)
+            Column(if (slab) Modifier.padding(start = if (LocalSettingsListPane.current) 12.dp else 0.dp).paperFrame(slabShape, { background(slabTint) }, slabTint).padding(bottom = 14.dp) else Modifier) {
+                SettingsTopBar(
+                    appString(R.string.text_settings_c7f73b), onBack,
+                    showBack = !com.aurora.music.ui.layout.LocalWindowLayout.current.useNavigationRail,
+                )
+                SettingsSearchField(query, onQuery = { query = it })
+            }
             SettingsList(contentPadding) {
                 if (query.isNotBlank()) {
                     item {
@@ -187,20 +201,21 @@ fun SettingsScreen(
                         SettingsDestinationRow(Icons.Filled.Devices, SettingsDestinations.output, OUTPUT_SUMMARY, onClick = onOpenOutput)
                         SettingsRowDivider()
                         SettingsDestinationRow(Icons.Filled.Tune, SettingsDestinations.equalizer, onClick = onOpenEq)
-                        AnimatedVisibility(
+                        val advanced: @Composable () -> Unit = {
+                            SettingsRowDivider()
+                            SettingsDestinationRow(Icons.Filled.VolumeUp, SettingsDestinations.loudness, onClick = onOpenLoudness)
+                            SettingsRowDivider()
+                            SettingsDestinationRow(Icons.Filled.Tune, SettingsDestinations.advancedAudio, onClick = onOpenAdvancedAudio)
+                            SettingsRowDivider()
+                            SettingsDestinationRow(Icons.Filled.Route, SettingsDestinations.signalPath, signalSummary, onClick = onOpenSignalPath)
+                        }
+                        // console's grid needs each row on its own
+                        if (look() == PageLayout.CONSOLE) { if (!simpleMode) advanced() }
+                        else AnimatedVisibility(
                             visible = !simpleMode,
                             enter = expandVertically(animationSpec = Motion.enter()) + fadeIn(animationSpec = Motion.enter()),
                             exit = shrinkVertically(animationSpec = Motion.exit()) + fadeOut(animationSpec = Motion.exit()),
-                        ) {
-                            Column {
-                                SettingsRowDivider()
-                                SettingsDestinationRow(Icons.Filled.VolumeUp, SettingsDestinations.loudness, onClick = onOpenLoudness)
-                                SettingsRowDivider()
-                                SettingsDestinationRow(Icons.Filled.Tune, SettingsDestinations.advancedAudio, onClick = onOpenAdvancedAudio)
-                                SettingsRowDivider()
-                                SettingsDestinationRow(Icons.Filled.Route, SettingsDestinations.signalPath, signalSummary, onClick = onOpenSignalPath)
-                            }
-                        }
+                        ) { Column { advanced() } }
                     }
                 }
 
@@ -318,8 +333,8 @@ fun SettingsScreen(
                 item {
                     Spacer(Modifier.height(20.dp))
                     Box(
-                        Modifier.fillMaxWidth().padding(horizontal = 12.dp).paperClip(RoundedCornerShape(50))
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        Modifier.fillMaxWidth().padding(horizontal = 12.dp).paperClip(if (look() == PageLayout.CONSOLE) MaterialTheme.shapes.small else RoundedCornerShape(50))
+                            .background(if (isClassicLook()) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
                             .pointerHoverIcon(PointerIcon.Hand).pressClickable(onClick = onLogout).padding(vertical = 14.dp),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -353,10 +368,11 @@ private fun AccountRow(username: String, avatarUrl: String, badge: String, onCli
         },
         title = username.ifBlank { appString(R.string.text_listener_37ea46) },
         subtitle = appString(R.string.text_view_profile_b98795),
-        subtitleColor = colors.primary,
+        subtitleColor = if (isClassicLook()) colors.primary else colors.onSurfaceVariant,
         onClick = onClick,
     ) {
-        Box(Modifier.padding(start = 8.dp).paperClip(RoundedCornerShape(50)).background(colors.primary.copy(alpha = 0.16f)).padding(horizontal = 10.dp, vertical = 4.dp)) {
+        if (!isClassicLook()) Text(badge, Modifier.padding(start = 8.dp), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, maxLines = 1)
+        else Box(Modifier.padding(start = 8.dp).paperClip(RoundedCornerShape(50)).background(colors.primary.copy(alpha = 0.16f)).padding(horizontal = 10.dp, vertical = 4.dp)) {
             Text(badge, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Black, color = colors.primary, maxLines = 1)
         }
     }

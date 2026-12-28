@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import com.aurora.music.localization.appString
 import com.aurora.music.R
 
@@ -19,7 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Waves
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
+import com.aurora.music.ui.theme.Slider
 import androidx.compose.material3.SliderDefaults
 import com.aurora.music.ui.theme.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -209,7 +210,7 @@ fun ReverbSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
                 }
             }
             item {
-                Text(appString(R.string.reverb_note), Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+                Text(appString(R.string.reverb_note), Modifier.padding(horizontal = settingsSide(), vertical = 10.dp),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -225,7 +226,7 @@ private fun ReverbSlider(title: String, value: Float, range: ClosedFloatingPoint
     fun position(v: Float) = if (log) (ln(v / low) / ln(high / low)) else (v - low) / (high - low)
     fun valueAt(p: Float) = if (log) low * exp(p * ln(high / low)) else low + p * (high - low)
     val shown = draft ?: value
-    Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+    Column(Modifier.padding(horizontal = settingsSide(), vertical = 8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Text(label(shown), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -157,6 +157,8 @@ fun HomeScreen(
             onSelectFeed, onOpenNotifications, onAddSource, mixes, onPlayCollection, onOpenSignalPath, onOpenStats, onOpenSearch = onOpenSearch)
         com.aurora.music.data.PageLayout.DRIFT -> return HomeDrift(contentPadding, state, sourceLabel, onOpenDetail, onPlayAlbum, onPlayAll, onLoadMore, onRetry,
             onSelectFeed, onOpenNotifications, onAddSource, mixes, onPlayCollection, onOpenSearch = onOpenSearch)
+        com.aurora.music.data.PageLayout.COVER -> return HomeCover(contentPadding, state, onOpenDetail, onPlayAlbum, onPlayAll, onLoadMore, onRetry,
+            onSelectFeed, onOpenNotifications, onAddSource, mixes, onPlayCollection, onOpenSearch = onOpenSearch)
     }
     val hiddenSongs = com.aurora.music.ui.components.LocalHiddenSongs.current
     val data = androidx.compose.runtime.remember(state.data, hiddenSongs) { state.data.copy(starred = hiddenSongs.visible(state.data.starred)) }
@@ -618,17 +620,18 @@ internal fun greeting(): String {
 internal fun HomeSearchBar(onOpenSearch: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val label = appString(R.string.text_artists_albums_or_songs_d1863c)
+    val cover = com.aurora.music.ui.theme.restyledLook() == com.aurora.music.data.PageLayout.COVER
     Row(
         modifier
-            .widthIn(max = PageMetrics.SearchFieldMaxWidth).fillMaxWidth().height(56.dp)
-            .clip(com.aurora.music.ui.theme.paperSquare(androidx.compose.foundation.shape.RoundedCornerShape(com.aurora.music.ui.theme.themedCorner(16.dp))))
-            .background(colors.surfaceContainerHigh)
+            .widthIn(max = PageMetrics.SearchFieldMaxWidth).fillMaxWidth().height(if (cover) 48.dp else 56.dp)
+            .clip(com.aurora.music.ui.theme.paperSquare(androidx.compose.foundation.shape.RoundedCornerShape(com.aurora.music.ui.theme.themedCorner(if (cover) 12.dp else 16.dp))))
+            .background(if (cover) colors.onSurface.copy(alpha = 0.08f) else colors.surfaceContainerHigh)
             .clickable(onClickLabel = appString(R.string.text_search_bce064), role = androidx.compose.ui.semantics.Role.Button, onClick = onOpenSearch)
             .pointerHoverIcon(androidx.compose.ui.input.pointer.PointerIcon.Text)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Filled.Search, null, tint = colors.primary)
+        Icon(Icons.Filled.Search, null, tint = if (cover) colors.onSurfaceVariant else colors.primary)
         Spacer(Modifier.width(12.dp))
         Text(label, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant, maxLines = 1,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)

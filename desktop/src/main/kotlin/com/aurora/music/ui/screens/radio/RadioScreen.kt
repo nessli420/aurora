@@ -1,5 +1,10 @@
 package com.aurora.music.ui.screens.radio
 
+import com.aurora.music.data.PageLayout
+import com.aurora.music.ui.theme.restyledLook
+import com.aurora.music.ui.components.EdgeInset
+import com.aurora.music.ui.components.edgePage
+import com.aurora.music.ui.components.EdgeHeader
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.R
@@ -28,7 +33,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
@@ -39,10 +43,10 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import com.aurora.music.ui.theme.OutlinedTextField
 import androidx.compose.material3.Text
 import com.aurora.music.ui.theme.TextButton
-import androidx.compose.material3.TextField
+import com.aurora.music.ui.theme.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -96,15 +100,8 @@ fun RadioScreen(
     val listed = if (state.browsing) state.popular else state.results
     val matchingStations = if (state.activeTag.isBlank()) serverStations.filter { it.displayName.contains(state.query, ignoreCase = true) } else emptyList()
 
-    Column(Modifier.fillMaxSize().padding(top = topInset)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                Icons.AutoMirrored.Filled.ArrowBack, appString(R.string.text_back_b52b36),
-                modifier = Modifier.size(40.dp).paperClip(CircleShape).clickable(onClick = onBack).pointerHoverIcon(PointerIcon.Hand).padding(8.dp),
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(appString(R.string.text_radio_b11bf1), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+    Column(Modifier.fillMaxSize().padding(top = topInset).edgePage()) {
+        EdgeHeader(appString(R.string.text_radio_b11bf1), onBack) {
             Icon(
                 Icons.Filled.Add, appString(R.string.text_add_custom_stream_638147),
                 modifier = Modifier.size(40.dp).paperClip(CircleShape).clickable { showAdd = true }.pointerHoverIcon(PointerIcon.Hand).padding(8.dp),
@@ -223,7 +220,7 @@ private fun SectionLabel(text: String) {
         text,
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Bold,
-        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 6.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = if (restyledLook() == PageLayout.CLASSIC) 20.dp else EdgeInset, end = 12.dp, top = 12.dp, bottom = 6.dp),
     )
 }
 

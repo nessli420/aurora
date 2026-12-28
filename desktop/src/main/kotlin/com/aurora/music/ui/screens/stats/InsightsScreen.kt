@@ -34,7 +34,7 @@ import com.aurora.music.ui.components.EmptyState
 import com.aurora.music.ui.components.LoadingState
 import com.aurora.music.ui.components.chipScroll
 import com.aurora.music.ui.theme.Motion
-import androidx.compose.material3.FilterChip
+import com.aurora.music.ui.theme.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme

@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,7 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Devices
 import com.aurora.music.ui.theme.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import com.aurora.music.ui.theme.OutlinedTextField
 import androidx.compose.material3.Text
 import com.aurora.music.ui.theme.TextButton
 import androidx.compose.runtime.Composable
@@ -69,7 +70,7 @@ fun ConnectSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
                     state.address?.let { shown[0] = it }
                     SettingsReveal(state.address != null) {
                         val address = shown[0] ?: return@SettingsReveal
-                        Column(Modifier.padding(horizontal = 20.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Column(Modifier.padding(horizontal = settingsSide(), vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(appString(R.string.connect_this_key, EndpointTls.shortKey(address.fingerprint)), style = MaterialTheme.typography.titleSmall)
                             Text(appString(R.string.connect_reachable_at), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             SelectionContainer {
@@ -87,7 +88,7 @@ fun ConnectSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
                         }
                     }
                     state.controllers.forEach { controller ->
-                        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().padding(start = settingsSide(), end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(controller.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             TextButton(onClick = { connect.revokeController(controller.id) }) { Text(appString(R.string.text_revoke_0be720)) }
                         }
@@ -108,7 +109,7 @@ fun ConnectSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
                         scope.launch { store.setConnectSwitch(it) }
                     }
                     state.paired.forEach { peer ->
-                        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().padding(start = settingsSide(), end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(peer.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             TextButton(onClick = { connect.forget(peer.id) }) { Text(appString(R.string.text_forget_03d5d8)) }
                         }
@@ -132,7 +133,7 @@ fun ConnectSettingsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
 
 @Composable
 private fun ConnectGuide() {
-    Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.padding(horizontal = settingsSide(), vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         listOf(R.string.connect_guide_host, R.string.connect_guide_pick, R.string.connect_guide_network).forEachIndexed { i, step ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("${i + 1}", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)

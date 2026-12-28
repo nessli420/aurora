@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import com.aurora.music.localization.appString
 import com.aurora.music.R
 
@@ -52,7 +53,7 @@ fun MergeOptionsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
         SettingsList(contentPadding) {
             item {
                 Text(appString(R.string.merge_options_note), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = settingsSide(), vertical = 10.dp))
             }
             item {
                 FeatureGroup(Icons.Filled.ChatBubble, appString(R.string.merge_comments_desktop), appString(R.string.merge_comments_summary_desktop),
@@ -101,7 +102,7 @@ private fun FeatureGroup(
         SettingsReveal(enabled && types.isNotEmpty()) {
             SettingsRowDivider()
             Text(appString(R.string.merge_songs_from), style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.padding(start = 20.dp, top = 10.dp, bottom = 2.dp))
+                modifier = Modifier.padding(start = settingsSide(), top = 10.dp, bottom = 2.dp))
             types.forEach { type ->
                 SettingsSwitchRow(title = sourceName(type), checked = type.name !in off) { on -> onSource(type, on) }
             }

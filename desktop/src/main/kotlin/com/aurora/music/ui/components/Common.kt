@@ -1,5 +1,7 @@
 package com.aurora.music.ui.components
 
+import com.aurora.music.ui.theme.restyledLook
+import com.aurora.music.data.PageLayout
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -135,6 +137,7 @@ fun PageHeader(
     titleStyle: TextStyle = MaterialTheme.typography.headlineMedium,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
+    if (restyledLook() != PageLayout.CLASSIC) return LookPageHeader(title, modifier, subtitle, onBack, eyebrow, actions)
     Row(
         modifier.fillMaxWidth().padding(top = PageMetrics.HeaderTop).heightIn(min = PageMetrics.HeaderHeight),
         verticalAlignment = Alignment.CenterVertically,
@@ -181,6 +184,7 @@ fun SectionHeader(
     onAction: (() -> Unit)? = null,
     count: Int? = null,
 ) {
+    if (restyledLook().let { it != PageLayout.CLASSIC && it != PageLayout.SPOTLIGHT }) return LookSectionHeader(title, modifier, action, onAction, count)
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
