@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -58,12 +59,15 @@ import com.aurora.music.explore.DigModel
 import com.aurora.music.explore.DigPlace
 import com.aurora.music.explore.DigScale
 import com.aurora.music.explore.DigState
+import com.aurora.music.localization.appPlural
 import com.aurora.music.localization.appString
 import com.aurora.music.model.accent
+import com.aurora.music.ui.artwork.LikedSongsArtwork
 import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.theme.Button
 import com.aurora.music.ui.theme.TextButton
 import com.aurora.music.ui.theme.paperClip
+import com.aurora.music.util.accentArgbFor
 import kotlin.math.roundToInt
 
 private val DialsWidth = 640.dp
@@ -71,30 +75,53 @@ private val DialsWidth = 640.dp
 // the song it starts from, what to look for around it, and where the finds go
 @Composable
 internal fun DigSetup(state: DigState, model: DigModel, margin: Dp, contentPadding: PaddingValues, onPlaces: () -> Unit) {
-    val seed = state.seed ?: return
+    if (state.seed == null && state.list == null) return
     val colors = MaterialTheme.colorScheme
+    val another = appString(if (state.list == null) R.string.dig_another_song else R.string.dig_pick_song)
     Column(Modifier.fillMaxSize().padding(contentPadding), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = margin).wrapContentWidth().widthIn(max = DialsWidth).fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Artwork(seed.artworkUrl, seed.accent, Modifier.size(72.dp), corner = 12.dp)
+                DigArt(state, Modifier.size(72.dp), 12.dp)
                 Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
-                    Text(seed.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(seed.artist, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(state.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(setupLine(state), style = MaterialTheme.typography.bodyMedium, color = if (state.unread) colors.error else colors.onSurfaceVariant, maxLines = if (bigText()) 2 else 1, overflow = TextOverflow.Ellipsis)
                 }
-                if (!bigText()) TextButton(onClick = { model.back() }) { Text(appString(R.string.dig_another_song)) }
+                if (!bigText()) TextButton(onClick = model::pick) { Text(another) }
             }
-            if (bigText()) TextButton(onClick = { model.back() }, contentPadding = PaddingValues(0.dp)) { Text(appString(R.string.dig_another_song)) }
-            Row(Modifier.padding(top = 16.dp, bottom = 4.dp).heightIn(min = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (bigText()) TextButton(onClick = model::pick, contentPadding = PaddingValues(0.dp)) { Text(another) }
+            if (!state.unread) Row(Modifier.padding(top = 16.dp, bottom = 4.dp).heightIn(min = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (state.measuring) CircularProgressIndicator(Modifier.padding(end = 8.dp).size(14.dp), strokeWidth = 2.dp) else SeedMark(Modifier.padding(end = 8.dp))
-                Text(appString(if (state.measuring) R.string.dig_measuring else R.string.dig_marks), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                Text(marksLine(state), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
             Presets(state, model)
             Dials(state, model, Modifier.padding(top = 8.dp))
             if (bigText()) PlacesRow(state, onPlaces, Modifier.padding(top = 16.dp))
         }
         if (!bigText()) PlacesRow(state, onPlaces, Modifier.padding(horizontal = margin).padding(top = 8.dp).widthIn(max = DialsWidth))
-        Button(onClick = model::dig, modifier = Modifier.padding(horizontal = margin, vertical = 8.dp).widthIn(max = DialsWidth).fillMaxWidth().heightIn(min = 52.dp)) { Text(appString(R.string.dig_start)) }
+        Button(onClick = if (state.unread) model::retry else model::dig, enabled = state.ready || state.unread, modifier = Modifier.padding(horizontal = margin, vertical = 8.dp).widthIn(max = DialsWidth).fillMaxWidth().heightIn(min = 52.dp)) { Text(appString(if (state.unread) R.string.text_try_again_042c86 else R.string.dig_start)) }
     }
+}
+
+@Composable
+private fun setupLine(state: DigState): String = when {
+    state.list == null -> state.seed?.artist.orEmpty()
+    state.unread -> appString(R.string.dig_unread)
+    !state.ready -> appString(R.string.dig_reading)
+    else -> appPlural(R.plurals.track_count, state.listSize)
+}
+
+@Composable
+private fun marksLine(state: DigState): String = appString(when {
+    state.list == null -> if (state.measuring) R.string.dig_measuring else R.string.dig_marks
+    else -> if (state.measuring) R.string.dig_measuring_list else R.string.dig_marks_list
+})
+
+@Composable
+internal fun DigArt(state: DigState, modifier: Modifier, corner: Dp) {
+    val list = state.list
+    if (list?.kind == "liked") LikedSongsArtwork(modifier, corner)
+    else if (list != null) Artwork(list.art, Color(accentArgbFor(list.id).toInt()), modifier, corner = corner)
+    else state.seed?.let { Artwork(it.artworkUrl, it.accent, modifier, corner = corner) }
 }
 
 @Composable

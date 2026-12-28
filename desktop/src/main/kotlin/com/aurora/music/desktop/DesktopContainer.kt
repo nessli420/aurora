@@ -467,6 +467,8 @@ class DesktopContainer(
         com.aurora.music.explore.Explore(repository, everySource, playHistory, java.io.File(paths.local, "explore.json"), ::detailedSkips)
     }
 
+    val related by lazy { com.aurora.music.explore.Related(repository, everySource, { explore.state.value }) }
+
     val dig by lazy {
         com.aurora.music.explore.Dig(repository, everySource, playHistory, java.io.File(paths.local, "dig.json"), DesktopSongEar(::sourceFor) { lyricsRepository.lyricsFor(it) },
             com.aurora.music.data.remote.YouTubeMusicIndex(com.aurora.music.data.remote.YouTubeMusicClient(null, http)), { explore.state.value })

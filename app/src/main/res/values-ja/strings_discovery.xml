@@ -3,6 +3,9 @@
     <string name="discovery_explore">"探索"</string>
     <string name="discovery_explore_failed">"探索を読み込めませんでした。接続を確認してもう一度お試しください。"</string>
     <string name="discovery_related">"関連"</string>
-    <string name="discovery_related_empty">"YouTube Music にこの曲の関連コンテンツはありません。"</string>
+    <string name="discovery_related_empty">"どのソースにもこの曲に似たものはありません。"</string>
+    <string name="related_artists">"似たアーティスト"</string>
+    <string name="related_albums">"%1$s をもっと"</string>
+    <string name="related_more">"ほかの曲"</string>
     <string name="discovery_start_radio" formatted="false">"ラジオを開始"</string>
 </resources>

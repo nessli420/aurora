@@ -54,11 +54,13 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.aurora.music.R
 import com.aurora.music.explore.DigAnswer
+import com.aurora.music.explore.DigList
 import com.aurora.music.explore.DigModel
 import com.aurora.music.explore.DigPlace
 import com.aurora.music.explore.DigSaved
 import com.aurora.music.explore.DigStage
 import com.aurora.music.explore.DigState
+import com.aurora.music.foryou.MIX_KIND
 import com.aurora.music.localization.appString
 import com.aurora.music.model.Song
 import com.aurora.music.model.accent
@@ -73,13 +75,20 @@ import com.aurora.music.ui.theme.paperSquare
 // starts digging from a song; null where there is nothing to dig in
 val LocalDig = compositionLocalOf<((Song) -> Unit)?> { null }
 
+// and from a playlist
+val LocalDigList = compositionLocalOf<((DigList) -> Unit)?> { null }
+
+@Composable
+internal fun digList(kind: String, id: String, title: String, art: String): DigList? =
+    if (kind in setOf("playlist", "liked", "smart", MIX_KIND)) DigList(kind, id, title, art, appString(R.string.dig_playlist_name, title)) else null
+
 private val SideFrom = 760.dp
 private val SideWidth = 340.dp
 
 private enum class Open { DIALS, KEPT, PLACES }
 
 @Composable
-fun digSubtitle(state: DigState): String? = state.seed?.takeIf { state.stage == DigStage.DECK }?.let { appString(R.string.dig_from, it.title) }
+fun digSubtitle(state: DigState): String? = state.title.takeIf { state.stage == DigStage.DECK }?.let { appString(R.string.dig_from, it) }
 
 @Composable
 fun DigPage(model: DigModel, host: ExploreHost, margin: Dp, contentPadding: PaddingValues, modifier: Modifier = Modifier) {
@@ -123,7 +132,6 @@ fun DigPage(model: DigModel, host: ExploreHost, margin: Dp, contentPadding: Padd
 // the way walked so far: it goes on with what was liked, and turns away from what was not
 @Composable
 private fun Course(state: DigState, modifier: Modifier, onOpen: () -> Unit) {
-    val seed = state.seed ?: return
     val colors = MaterialTheme.colorScheme
     val scroll = rememberScrollState()
     LaunchedEffect(state.answers.size, scroll.maxValue) { scroll.animateScrollTo(scroll.maxValue) }
@@ -132,7 +140,7 @@ private fun Course(state: DigState, modifier: Modifier, onOpen: () -> Unit) {
     val said = appString(R.string.dig_course, kept, state.answers.size - kept)
     Row(modifier.paperClip(RoundedCornerShape(12.dp)).horizontalScroll(scroll).clickable(onClick = onOpen).pointerHoverIcon(PointerIcon.Hand).clearAndSetSemantics { contentDescription = said; onClick { onOpen(); true } }
         .heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-        Artwork(seed.artworkUrl, seed.accent, Modifier.size(36.dp), corner = 8.dp)
+        DigArt(state, Modifier.size(36.dp), 8.dp)
         state.answers.forEach { answer ->
             Box(Modifier.size(if (answer.liked) 14.dp else 20.dp, 36.dp).drawBehind {
                 val y = size.height / 2
@@ -160,7 +168,7 @@ private fun Course(state: DigState, modifier: Modifier, onOpen: () -> Unit) {
 @Composable
 private fun Kept(state: DigState, host: ExploreHost) {
     val songs = state.kept
-    val name = appString(R.string.dig_playlist_name, state.seed?.title.orEmpty())
+    val name = appString(R.string.dig_playlist_name, state.title)
     Text(appString(R.string.dig_kept), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
     if (songs.isEmpty()) {
         Text(appString(R.string.dig_kept_empty), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))

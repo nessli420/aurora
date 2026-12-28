@@ -3,6 +3,9 @@
     <string name="discovery_explore">"Odkrywaj"</string>
     <string name="discovery_explore_failed">"Nie udało się wczytać Odkrywaj. Sprawdź połączenie i spróbuj ponownie."</string>
     <string name="discovery_related">"Podobne"</string>
-    <string name="discovery_related_empty">"YouTube Music nie ma nic podobnego do tego utworu."</string>
+    <string name="discovery_related_empty">"Żadne z twoich źródeł nie ma nic podobnego do tego utworu."</string>
+    <string name="related_artists">"Podobni wykonawcy"</string>
+    <string name="related_albums">"Więcej: %1$s"</string>
+    <string name="related_more">"Więcej utworów"</string>
     <string name="discovery_start_radio" formatted="false">"Uruchom radio"</string>
 </resources>

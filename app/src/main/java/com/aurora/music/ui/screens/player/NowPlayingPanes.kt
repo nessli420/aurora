@@ -23,7 +23,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Lyrics
@@ -53,12 +53,12 @@ import com.aurora.music.ui.theme.auroraPanel
 enum class PlayerPane(val icon: ImageVector, private val labelRes: Int) {
     LYRICS(Icons.Filled.Lyrics, R.string.text_lyrics_8670cb),
     QUEUE(Icons.AutoMirrored.Filled.QueueMusic, R.string.text_queue_d325fc),
-    RELATED(Icons.Filled.Explore, R.string.discovery_related);
+    RELATED(Icons.Filled.Hub, R.string.discovery_related);
 
     val label: String get() = appString(labelRes)
 }
 
-// related picks come from a streaming catalogue, so only accounts that can explore get that pane
+// the related pane only shows where explore has sources to ask
 val LocalPlayerPanes = androidx.compose.runtime.staticCompositionLocalOf { listOf(PlayerPane.LYRICS, PlayerPane.QUEUE) }
 
 @Composable

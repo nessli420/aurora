@@ -93,6 +93,7 @@ import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.filled.SpeakerNotes
 import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.SpeakerNotesOff
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.ThumbUp
@@ -504,6 +505,18 @@ fun PlayerScreen(
                             onClick = { showMenu = false; onAutoDj() },
                             leadingIcon = { Icon(Icons.Filled.AutoAwesome, null) },
                         )
+                        if (onOpenRelated != null) DropdownMenuItem(
+                            text = { Text(appString(R.string.discovery_related)) },
+                            onClick = { showMenu = false; onOpenRelated() },
+                            leadingIcon = { Icon(Icons.Filled.Hub, null) },
+                        )
+                        com.aurora.music.ui.explore.LocalDig.current?.takeIf { com.aurora.music.explore.ExploreEngine.isSong(song) }?.let { dig ->
+                            DropdownMenuItem(
+                                text = { Text(appString(R.string.dig_from_song)) },
+                                onClick = { showMenu = false; dig(song) },
+                                leadingIcon = { Icon(Icons.Filled.Explore, null) },
+                            )
+                        }
                     }
                     com.aurora.music.ui.components.SongMenuSection(2) {
                         DropdownMenuItem(
@@ -532,11 +545,6 @@ fun PlayerScreen(
                             onClick = { onToggleComments(!state.commentsEnabled) },
                             leadingIcon = { Icon(if (state.commentsEnabled) Icons.Filled.SpeakerNotes else Icons.Filled.SpeakerNotesOff, null) },
                             trailingIcon = if (state.commentsEnabled) ({ Icon(Icons.Filled.Check, null) }) else null,
-                        )
-                        if (onOpenRelated != null && state.hasTrack) DropdownMenuItem(
-                            text = { Text(appString(R.string.discovery_related)) },
-                            onClick = { showMenu = false; onOpenRelated() },
-                            leadingIcon = { Icon(Icons.Filled.Explore, null) },
                         )
                     }
                 }
@@ -895,6 +903,8 @@ fun PlayerScreen(
                         )
                         if (PlayerPane.QUEUE in panes) BottomUtil(Icons.AutoMirrored.Filled.QueueMusic, appString(R.string.text_queue_d325fc), onOpenQueue)
                     }
+                    // spotlight has it above the cover
+                    if (onOpenRelated != null && style != PlayerStyle.SPOTLIGHT) BottomUtil(Icons.Filled.Hub, appString(R.string.discovery_related), onOpenRelated, iconOnly = !ownPanes)
                 }
             } else {
                 Spacer(Modifier.height(12.dp))
@@ -1025,7 +1035,7 @@ fun PlayerScreen(
                 openAlbum = openAlbum, openArtist = openArtist, onCollapse = onCollapse, onToggleLike = onToggleLike, onSeek = onSeek,
                 onTogglePlay = onTogglePlay, onNext = onNext, onPrevious = onPrevious, onSkip = skipBy, onToggleShuffle = onToggleShuffle,
                 onCycleRepeat = onCycleRepeat, onOpenSignalPath = onOpenSignalPath, remoteVolume = remoteVolume, onRemoteVolume = onRemoteVolume,
-                onOpenSpeedPitch = onOpenSpeedPitch, onOpenSleep = onOpenSleep, onOpenVisualizer = onOpenVisualizer, onOpenOutput = onOpenOutput,
+                onOpenSpeedPitch = onOpenSpeedPitch, onOpenSleep = onOpenSleep, onOpenVisualizer = onOpenVisualizer, onOpenOutput = onOpenOutput, onOpenRelated = onOpenRelated,
                 header = header, videoToggle = videoToggle.takeIf { showVideoModeControl }, djControl = djControl, moreMenu = moreMenu,
                 artwork = artwork,
                 chips = { if (!song.isDjSpeech()) chips() },
@@ -1652,7 +1662,7 @@ internal tailrec fun Context.findActivity(): Activity? = when (this) {
 }
 
 @Composable
-private fun BottomUtil(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit, active: Boolean = false) {
+private fun BottomUtil(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit, active: Boolean = false, iconOnly: Boolean = false) {
     Row(
         Modifier.then(
             if (LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA) Modifier.paperClip(RoundedCornerShape(50))
@@ -1662,7 +1672,8 @@ private fun BottomUtil(icon: androidx.compose.ui.graphics.vector.ImageVector, la
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val tint by animateColorAsState(if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, Motion.state(), label = "utilTint")
-        Icon(icon, null, tint = tint, modifier = Modifier.size(20.dp))
+        Icon(icon, label.takeIf { iconOnly }, tint = tint, modifier = Modifier.size(20.dp))
+        if (iconOnly) return@Row
         Spacer(Modifier.width(6.dp))
         Text(label, style = MaterialTheme.typography.labelMedium, color = tint, maxLines = 1)
     }

@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.NotInterested
 import androidx.compose.material.icons.filled.Person
@@ -114,7 +115,13 @@ class ExploreHost(
     val hintIndent: @Composable () -> Dp = { 0.dp },
     /** A shelf of albums, playlists, artists or songs as the rest of the app draws them, margins included. */
     val shelf: @Composable (HomeFeedSection) -> Unit,
-)
+) {
+    // for the player and sheets: [leave] closes them and then opens the page, and [shelf] has no page margins to keep to
+    fun over(leave: (() -> Unit) -> Unit, shelf: @Composable (HomeFeedSection, (String, String) -> Unit) -> Unit): ExploreHost {
+        val openPage = { kind: String, id: String -> leave { open(kind, id) } }
+        return ExploreHost(previews, openPage, play, playNext, addToQueue, isLiked, toggleLike, savePlaylist, openGenre, openCategory, dig, openDig, hintIndent) { shelf(it, openPage) }
+    }
+}
 
 internal val ArtSize = 52.dp
 
@@ -238,6 +245,7 @@ internal fun SongOptions(host: ExploreHost, song: Song, onNotForMe: (() -> Unit)
             }
             option(appString(R.string.track_playlists_add), Icons.AutoMirrored.Filled.PlaylistAdd) { filing = true }
             LocalStartRadio.current?.let { start -> option(appString(R.string.discovery_start_radio), Icons.Filled.Radio) { start(song) } }
+            LocalRelated.current?.let { related -> option(appString(R.string.discovery_related), Icons.Filled.Hub) { related(song) } }
             LocalDig.current?.let { dig -> option(appString(R.string.dig_from_song), Icons.Filled.Explore) { dig(song) } }
             if (song.artistId.isNotBlank()) option(appString(R.string.text_go_to_artist_d8f70c), Icons.Filled.Person) { host.open("artist", song.artistId) }
             if (song.albumId.isNotBlank()) option(appString(R.string.text_go_to_album_e2d3b3), Icons.Filled.Album) { host.open("album", song.albumId) }

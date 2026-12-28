@@ -20,7 +20,7 @@ import com.aurora.music.ui.explore.digSubtitle
 @Composable
 fun DigScreen(model: DigModel, host: ExploreHost, online: Boolean, contentPadding: PaddingValues, onBack: () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
-    BackHandler(state.stage != DigStage.PICK) { model.back() }
+    BackHandler(state.stage == DigStage.DECK || state.stage == DigStage.DIALS && !state.fromElsewhere) { model.back() }
     Page(appString(R.string.dig_title), digSubtitle(state), onBack = { if (!model.back()) onBack() }) {
         if (online) DigPage(model, host, Margin, PaddingValues(top = 8.dp, bottom = contentPadding.calculateBottomPadding() + 16.dp))
         else EmptyState(Icons.Filled.CloudOff, appString(R.string.dig_offline))

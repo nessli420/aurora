@@ -126,16 +126,16 @@ private fun SeedRow(song: Song, source: String?, onClick: () -> Unit) {
 @Composable
 internal fun DigEntry(model: DigModel, onOpen: () -> Unit, wide: Boolean, modifier: Modifier = Modifier) {
     val state by model.state.collectAsState()
-    val seed = state.seed?.takeIf { state.stage != DigStage.PICK }
+    val under = state.stage != DigStage.PICK
     val colors = MaterialTheme.colorScheme
-    val go: @Composable (Modifier) -> Unit = { each -> Button(onClick = onOpen, modifier = each) { Text(appString(if (seed == null) R.string.dig_pick_song else R.string.dig_carry_on)) } }
+    val go: @Composable (Modifier) -> Unit = { each -> Button(onClick = onOpen, modifier = each) { Text(appString(if (under) R.string.dig_carry_on else R.string.dig_pick_song)) } }
     Column(modifier.fillMaxWidth().auroraPanel(paperSquare(RoundedCornerShape(20.dp))).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (seed != null) Artwork(seed.artworkUrl, seed.accent, Modifier.size(56.dp), corner = 10.dp)
+            if (under) DigArt(state, Modifier.size(56.dp), 10.dp)
             else Icon(Icons.Filled.Explore, null, tint = colors.primary, modifier = Modifier.size(32.dp))
             Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
                 Text(appString(R.string.dig_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text(if (seed != null) appString(R.string.dig_from, seed.title) else appString(R.string.dig_hint), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                Text(if (under) appString(R.string.dig_from, state.title) else appString(R.string.dig_hint), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
             }
             if (wide) go(Modifier)
         }
