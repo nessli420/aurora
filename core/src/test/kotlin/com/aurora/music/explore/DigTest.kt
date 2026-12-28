@@ -51,6 +51,7 @@ class DigTest {
 
     private open inner class Source(override val session: Session, val songs: List<Song>) : MediaBackend {
         var down = false
+        var editable = true
         val asked: MutableList<String> = java.util.concurrent.CopyOnWriteArrayList()
         val hearts: MutableSet<String> = Collections.synchronizedSet(LinkedHashSet())
         val lists = LinkedHashMap<String, MutableList<String>>()
@@ -78,7 +79,7 @@ class DigTest {
         override suspend fun updatePlaylist(id: String, name: String?, comment: String?) = false
         override suspend fun deletePlaylist(id: String) = false
         override suspend fun setStarred(id: String, starred: Boolean, kind: String) = if (starred) { hearts += id; true } else { hearts -= id; true }
-        override suspend fun detail(kind: String, id: String): DetailData? = lists[id]?.let { ids -> DetailData(DetailInfo("List $id", "", "", 0, false, ids.size, kind), songs.filter { it.id in ids }) }
+        override suspend fun detail(kind: String, id: String): DetailData? = lists[id]?.let { ids -> DetailData(DetailInfo("List $id", "", "", 0, false, ids.size, kind, editable = editable), songs.filter { it.id in ids }) }
         override suspend fun serverLyrics(song: Song): Lyrics? = null
         override fun streamUrl(songId: String, maxBitrate: Int, lossless: Boolean) = "aurora-yt://$songId"
         override fun coverArtUrl(id: String, size: Int) = ""
@@ -440,6 +441,65 @@ class DigTest {
         }
         assertTrue(met.isNotEmpty())
         assertFalse(turnedDown in met)
+    }
+
+    // a playlist of aurora's own, with songs of a catalogue in it
+    private fun World.playlist(vararg songs: Song): DigList = runBlocking { DigList("playlist", repository.savePlaylistCopy("Mixed", songs.map(::there))!!, "Mixed", around = "Around Mixed") }
+
+    private fun World.digging(list: DigList): DigState {
+        dig.start(list)
+        wait { it.places != null && !it.measuring }
+        dig.set(DigDial.POPULARITY, null)
+        dig.dig()
+        return wait { it.card != null && it.ifLiked != null && it.ifDisliked != null }
+    }
+
+    @Test fun aPlaylistLeadsToSongsItHasntGotAndGetsTheOnesYouLike() {
+        val w = World()
+        val had = listOf(warm[0], warm[1], cold[0])
+        val list = w.playlist(*had.toTypedArray())
+        val first = w.digging(list)
+        val place = first.chosen.single()
+        assertEquals("they go into the playlist itself", list.id, place.id)
+        assertTrue(place.key in first.places!!.map { it.key })
+        assertTrue("next to a song of the playlist", first.card!!.near!!.title in had.map { it.title })
+        val met = ArrayList<String>()
+        // the no closes off one crowd, so the other gets its turn
+        repeat(4) { n -> met += w.wait { it.answers.size == n && it.card != null }.card!!.song.title; w.dig.answer(liked = n != 1) }
+        assertTrue("$met", met.none { title -> had.any { it.title == title } })
+        assertTrue("both sides of it are looked at: $met", met.any { "w" in it.substringAfter(' ') } && met.any { "c" in it.substringAfter(' ') })
+        val done = w.wait { s -> s.kept.size == 3 && s.answers.filter { it.liked }.all { it.saved[place.key] == DigSaved.SAVED } }
+        val page = runBlocking { w.repository.detail("playlist", list.id)!! }
+        assertEquals(had.map { it.title } + done.kept.map { it.title }, page.tracks.map { it.title })
+        assertEquals("nothing else was made", 1, w.store.playlists().size)
+    }
+
+    @Test fun aPlaylistOfSomebodyElseGetsANewOneBesideIt() {
+        val w = World()
+        w.own.lists["theirs"] = ArrayList(listOf("mine-w1"))
+        w.own.editable = false
+        w.digging(places = emptyList())
+        val hearts = w.place(DigPlace.Kind.LIKED, ServerType.YOUTUBE_MUSIC)
+        w.dig.choose(listOf(hearts))
+        val list = DigList("playlist", "theirs", "Theirs", around = "Around Theirs")
+        w.dig.start(list)
+        val s = w.wait { it.ready && it.chosen.singleOrNull()?.kind == DigPlace.Kind.NEW }
+        assertEquals("Around Theirs", s.chosen.single().title)
+        assertTrue("back leads to where it was started", !w.dig.back())
+        w.dig.start(w.start)
+        assertEquals("one song keeps its own places", listOf(hearts.key), w.dig.state.value.chosen.map { it.key })
+        assertTrue(w.dig.back())
+        assertEquals(DigStage.PICK, w.dig.state.value.stage)
+    }
+
+    @Test fun aPlaylistThatCantBeReadSaysSo() {
+        val w = World()
+        val list = DigList("playlist", "gone", "Gone")
+        w.dig.start(list)
+        assertFalse(w.wait { it.unread }.ready)
+        w.own.lists["gone"] = ArrayList(listOf("mine-w1", "mine-x"))
+        w.dig.retry()
+        assertTrue(w.wait { it.ready }.list === list)
     }
 
     @Test fun aSongIsFoundOnEverySource() = runBlocking {

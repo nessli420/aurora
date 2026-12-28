@@ -14,6 +14,7 @@ class DigEngineTest {
     private val warm = (1..12).map { song("Warm $it") }
     private val cold = (1..12).map { song("Cold $it") }
 
+    private val DigEngine.origin get() = origins.first()
     private fun DigEngine.find(song: Song) = finds.getValue(ExploreEngine.trackKey(song))
     private fun DigEngine.play(from: Song, songs: List<Song>) = hear(if (from === seed) origin else find(from), songs, "yt", 1.0)
     private fun DigEngine.put(song: Song) = find(song).also(::show)
@@ -40,6 +41,20 @@ class DigEngineTest {
         engine.judge(engine.put(warm[1]), liked = true)
         assertEquals(1.0, engine.best(6).share(warm), 0.0)
         assertEquals("the closest song of yours is named", 1, engine.cameFrom(engine.find(warm[5])).second)
+    }
+
+    @Test fun aPlaylistIsLookedAtFromMoreOfItsSongsAsItGoesOn() {
+        val had = (1..8).map { song("Had $it") }
+        val engine = DigEngine(had).apply { dials = DigDials(similarity = 60, popularity = null) }
+        assertEquals("a few to begin with", had.take(4), engine.plan().radios.map { it.song })
+        engine.hear(engine.origins[0], warm.take(6) + song("Had 1", "Another"), "yt", 1.0)
+        engine.hear(engine.origins[1], cold.take(6) + had[5], "yt", 1.0)
+        val best = engine.best(20).map { it.find.song }
+        assertTrue("what it has is no find", best.none(had::contains))
+        assertTrue("one of its artists can come back", best.any { it.title == "Another" })
+        assertEquals("each find goes back to the song it was next to", had[1], engine.cameFrom(engine.find(cold[2])).first)
+        repeat(2) { engine.judge(engine.put(warm[it]), liked = true) }
+        assertTrue(engine.plan().radios.any { it.song == had[4] })
     }
 
     @Test fun takingAnAnswerBackLeavesNoTrace() {
