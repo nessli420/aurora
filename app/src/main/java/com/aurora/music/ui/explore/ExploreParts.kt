@@ -1,6 +1,11 @@
 package com.aurora.music.ui.explore
 
-import com.aurora.music.ui.theme.isCoverLook
+import com.aurora.music.ui.components.LookSegments
+import com.aurora.music.data.PageLayout
+import com.aurora.music.ui.theme.FilterChip
+import com.aurora.music.ui.theme.look
+import com.aurora.music.ui.theme.isClassicLook
+import com.aurora.music.ui.theme.isBareLook
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -142,13 +147,21 @@ internal fun ExploreHost.SectionTitle(title: String, hint: String?, modifier: Mo
     // big text needs the whole line for the title
     val below = bigText() && action != null && onAction != null
     SectionHeader(title, action = action.takeUnless { below }, onAction = onAction.takeUnless { below })
-    if (hint != null) Text(hint, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = hintIndent(), top = 4.dp))
-    if (below && action != null && onAction != null) TextButton(onClick = onAction, modifier = Modifier.padding(start = hintIndent()), contentPadding = PaddingValues(0.dp)) { Text(action) }
+    // only classic and spotlight have a bar in front of the title
+    val indent = if (isClassicLook() || look() == PageLayout.SPOTLIGHT) hintIndent() else 0.dp
+    if (hint != null) Text(hint, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = indent, top = 4.dp))
+    if (below && action != null && onAction != null) TextButton(onClick = onAction, modifier = Modifier.padding(start = indent), contentPadding = PaddingValues(0.dp)) { Text(action) }
 }
 
 /** One of a few choices that belong together, the picked one filled. They share the width, or with [scrolls] take what they need; [stacked] puts them under each other. */
 @Composable
 internal fun <T> Choices(options: List<Pair<T, String>>, picked: T, onPick: (T) -> Unit, modifier: Modifier = Modifier, scrolls: Boolean = false, stacked: Boolean = false) {
+    if (!isClassicLook()) {
+        val chips: @Composable (Modifier) -> Unit = { each -> options.forEach { (value, label) -> FilterChip(value == picked, { onPick(value) }, { Text(label) }, each) } }
+        return if (stacked) Column(modifier) { chips(Modifier.fillMaxWidth()) }
+            else if (scrolls) Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) { chips(Modifier) }
+            else LookSegments(options.map { it.second }, options.indexOfFirst { it.first == picked }, modifier.widthIn(max = 420.dp)) { onPick(options[it].first) }
+    }
     val colors = MaterialTheme.colorScheme
     val choice: @Composable (Pair<T, String>, Modifier) -> Unit = { (value, label), each ->
         val on = value == picked
@@ -172,7 +185,7 @@ internal fun DiscoveryRow(host: ExploreHost, song: Song, second: String, onPlay:
     val mine = preview.takeIf { it.song?.id == song.id }
     val colors = MaterialTheme.colorScheme
     Row(modifier.fillMaxWidth().paperClip(RoundedCornerShape(12.dp)).clickable(onClickLabel = appString(R.string.text_play_5d12bd), role = Role.Button, onClick = onPlay)
-        .pointerHoverIcon(PointerIcon.Hand).heightIn(min = 64.dp).padding(start = if (isCoverLook()) 0.dp else 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        .pointerHoverIcon(PointerIcon.Hand).heightIn(min = 64.dp).padding(start = if (isClassicLook()) 8.dp else 0.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Artwork(song.artworkUrl, song.accent, Modifier.size(ArtSize), corner = 8.dp)
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(song.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = if (bigText()) 2 else 1, overflow = TextOverflow.Ellipsis,

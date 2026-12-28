@@ -1,5 +1,6 @@
 package com.aurora.music.ui.explore
 
+import com.aurora.music.ui.theme.isClassicLook
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -25,7 +26,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import com.aurora.music.ui.theme.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -55,7 +56,7 @@ import com.aurora.music.model.accent
 import com.aurora.music.ui.components.Artwork
 import com.aurora.music.ui.components.EmptyState
 import com.aurora.music.ui.theme.Button
-import com.aurora.music.ui.theme.isCoverLook
+import com.aurora.music.ui.theme.isBareLook
 import com.aurora.music.ui.theme.panel
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.ui.theme.paperSquare
@@ -114,7 +115,7 @@ private fun BoxedList(margin: Dp, contentPadding: PaddingValues, content: LazyLi
 @Composable
 private fun SeedRow(song: Song, source: String?, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().paperClip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = onClick).pointerHoverIcon(PointerIcon.Hand)
-        .heightIn(min = 64.dp).padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        .heightIn(min = 64.dp).padding(horizontal = if (isClassicLook()) 8.dp else 0.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Artwork(song.artworkUrl, song.accent, Modifier.size(ArtSize), corner = 8.dp)
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(song.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = if (bigText()) 2 else 1, overflow = TextOverflow.Ellipsis)
@@ -130,7 +131,7 @@ internal fun DigEntry(model: DigModel, onOpen: () -> Unit, wide: Boolean, modifi
     val under = state.stage != DigStage.PICK
     val colors = MaterialTheme.colorScheme
     val go: @Composable (Modifier) -> Unit = { each -> Button(onClick = onOpen, modifier = each) { Text(appString(if (under) R.string.dig_carry_on else R.string.dig_pick_song)) } }
-    Column(modifier.fillMaxWidth().panel(paperSquare(RoundedCornerShape(20.dp))).padding(horizontal = if (isCoverLook()) 0.dp else 16.dp, vertical = 16.dp)) {
+    Column(modifier.fillMaxWidth().panel(paperSquare(RoundedCornerShape(20.dp))).padding(horizontal = if (isBareLook()) 0.dp else 16.dp, vertical = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (under) DigArt(state, Modifier.size(56.dp), 10.dp)
             else Icon(Icons.Filled.Explore, null, tint = colors.primary, modifier = Modifier.size(32.dp))

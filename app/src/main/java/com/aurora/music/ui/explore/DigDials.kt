@@ -1,5 +1,8 @@
 package com.aurora.music.ui.explore
 
+import com.aurora.music.ui.theme.block
+import com.aurora.music.ui.theme.FilterChip
+import com.aurora.music.ui.theme.isClassicLook
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -134,8 +137,10 @@ private fun Presets(state: DigState, model: DigModel) {
         listOf(gems to R.string.dig_preset_gems, same.takeIf { it.asksSound } to R.string.dig_preset_same, far to R.string.dig_preset_far).forEach { (dials, label) ->
             val on = dials == state.dials
             val colors = MaterialTheme.colorScheme
-            Box(Modifier.paperClip(CircleShape).background(if (on) colors.primary else colors.surfaceContainerHigh)
-                .clickable(enabled = dials != null, role = Role.Button) { dials?.let { d -> DigDial.entries.forEach { model.set(it, d[it]) } } }
+            val pick = { dials?.let { d -> DigDial.entries.forEach { model.set(it, d[it]) } }; Unit }
+            if (!isClassicLook()) FilterChip(on, pick, { Text(appString(label)) }, enabled = dials != null, action = true)
+            else Box(Modifier.paperClip(CircleShape).background(if (on) colors.primary else colors.surfaceContainerHigh)
+                .clickable(enabled = dials != null, role = Role.Button, onClick = pick)
                 .pointerHoverIcon(PointerIcon.Hand).heightIn(min = 48.dp).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
                 Text(appString(label), style = MaterialTheme.typography.labelLarge, color = if (on) colors.onPrimary else colors.onSurface, modifier = Modifier.alpha(if (dials == null) 0.4f else 1f))
             }
@@ -188,17 +193,19 @@ private fun DialRow(dial: DigDial, value: Int?, seed: Int?, onValue: (Int?) -> U
             if (value != null && dial != DigDial.SIMILARITY) TextButton(onClick = { held = null; onValue(null) }, contentPadding = PaddingValues(horizontal = 12.dp)) { Text(appString(R.string.dig_any)) }
             Text(said, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = if (at == null) colors.onSurfaceVariant else colors.primary, textAlign = TextAlign.End, modifier = Modifier.widthIn(min = 40.dp))
         }
-        Slider(at?.toFloat() ?: seed?.toFloat() ?: 50f, { held = it }, valueRange = 1f..100f,
-            onValueChangeFinished = { held?.let { onValue(it.roundToInt()) }; held = null },
-            // its dot at the end would pass for a mark
-            track = { SliderDefaults.Track(it, drawStopIndicator = null) },
-            modifier = Modifier.fillMaxWidth().alpha(if (at == null) 0.4f else 1f).semantics { contentDescription = name; stateDescription = said }.drawBehind {
+        val classic = isClassicLook()
+        val done = { held?.let { onValue(it.roundToInt()) }; held = null }
+        val bar = Modifier.fillMaxWidth().alpha(if (at == null) 0.4f else 1f).semantics { contentDescription = name; stateDescription = said }.drawBehind {
                 if (seed == null) return@drawBehind
-                val inset = 10.dp.toPx()
+                val inset = (if (classic) 10.dp else 13.dp).toPx()
                 val along = (seed - 1) / 99f
                 val x = inset + (size.width - inset * 2) * if (rtl) 1 - along else along
                 drawCircle(colors.tertiary, 3.dp.toPx(), Offset(x, size.height / 2 + 14.dp.toPx()))
-            })
+            }
+        val shown = at?.toFloat() ?: seed?.toFloat() ?: 50f
+        if (!classic) com.aurora.music.ui.theme.Slider(shown, { held = it }, bar, valueRange = 1f..100f, onValueChangeFinished = done)
+        // its dot at the end would pass for a mark
+        else Slider(shown, { held = it }, bar, valueRange = 1f..100f, onValueChangeFinished = done, track = { SliderDefaults.Track(it, drawStopIndicator = null) })
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(low, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, modifier = Modifier.weight(1f))
             Text(high, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
@@ -216,8 +223,8 @@ internal fun placeName(place: DigPlace): String = if (place.kind == DigPlace.Kin
 internal fun PlacesRow(state: DigState, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val names = state.chosen.map { placeName(it) }
-    Row(modifier.fillMaxWidth().paperClip(RoundedCornerShape(12.dp)).background(colors.surfaceContainerHigh).clickable(role = Role.Button, onClick = onOpen).pointerHoverIcon(PointerIcon.Hand)
-        .heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().block(RoundedCornerShape(12.dp), colors.surfaceContainerHigh, edge = 0.dp, horizontal = 16.dp, vertical = 12.dp,
+        press = Modifier.clickable(role = Role.Button, onClick = onOpen).pointerHoverIcon(PointerIcon.Hand).heightIn(min = 64.dp)), verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Outlined.FavoriteBorder, null, tint = colors.primary, modifier = Modifier.size(22.dp))
         Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
             Text(appString(R.string.dig_save_to), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)

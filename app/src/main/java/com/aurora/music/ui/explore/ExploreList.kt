@@ -1,6 +1,8 @@
 package com.aurora.music.ui.explore
 
-import com.aurora.music.ui.theme.isCoverLook
+import com.aurora.music.ui.theme.FilterChip
+import com.aurora.music.ui.theme.isClassicLook
+import com.aurora.music.ui.theme.isBareLook
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -239,7 +241,9 @@ private fun Sources(sources: List<ExploreSource>, model: ExploreModel, margin: D
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = margin), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             sources.forEach { source ->
                 val colors = MaterialTheme.colorScheme
-                Row(Modifier.heightIn(min = 48.dp).padding(vertical = 4.dp).paperClip(CircleShape).background(if (source.on) colors.surfaceContainerHigh else Color.Transparent)
+                if (!isClassicLook()) FilterChip(source.on, { model.setSource(source.key, !source.on) }, { Text(source.label) },
+                    leadingIcon = if (source.on && !source.answered) ({ Icon(Icons.Filled.CloudOff, null, Modifier.size(16.dp), tint = colors.error) }) else null)
+                else Row(Modifier.heightIn(min = 48.dp).padding(vertical = 4.dp).paperClip(CircleShape).background(if (source.on) colors.surfaceContainerHigh else Color.Transparent)
                     .border(1.dp, if (source.on) Color.Transparent else colors.outlineVariant, paperSquare(CircleShape))
                     .toggleable(source.on, role = Role.Checkbox) { model.setSource(source.key, it) }.pointerHoverIcon(PointerIcon.Hand)
                     .heightIn(min = 40.dp).padding(start = if (source.on) 10.dp else 14.dp, end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -299,7 +303,7 @@ private fun Around(page: ExplorePage, all: List<MapArtist>, reach: Reach, model:
 
 @Composable
 private fun ArtistPanel(artist: MapArtist?, gone: MapArtist?, page: ExplorePage, host: ExploreHost, onGone: (MapArtist) -> Unit, onBack: () -> Unit, modifier: Modifier) {
-    val inset = if (isCoverLook()) 0.dp else 16.dp
+    val inset = if (isBareLook()) 0.dp else 16.dp
     Column(modifier.panel(paperSquare(RoundedCornerShape(20.dp))).padding(vertical = 16.dp)) {
         if (gone != null) GoneRow(gone.name, onBack, Modifier.padding(horizontal = inset / 2))
         if (artist == null) return@Column
@@ -343,7 +347,7 @@ private fun TrailCard(trail: Trail, host: ExploreHost, wide: Boolean, modifier: 
     val color = MaterialTheme.colorScheme.primary
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val save: @Composable () -> Unit = { TextButton(onClick = { host.savePlaylist(name, trail.songs) }) { Text(appString(R.string.explore_trail_save)) } }
-    val inset = if (isCoverLook()) 0.dp else 16.dp
+    val inset = if (isBareLook()) 0.dp else 16.dp
     Column(modifier.panel(paperSquare(RoundedCornerShape(20.dp))).padding(vertical = 16.dp)) {
         Row(Modifier.padding(horizontal = inset), verticalAlignment = Alignment.CenterVertically) {
             Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(end = 8.dp))
@@ -388,7 +392,7 @@ private fun PlayCircle(label: String, onClick: () -> Unit) = Box(Modifier.size(4
 private fun StartedRow(started: StartedAlbum, host: ExploreHost) {
     val colors = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().paperClip(RoundedCornerShape(12.dp)).pressClickable(role = Role.Button) { host.open("album", started.album.id) }.pointerHoverIcon(PointerIcon.Hand)
-        .padding(start = if (isCoverLook()) 0.dp else 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        .padding(start = if (isBareLook()) 0.dp else 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Artwork(started.album.artworkUrl, Color(accentArgbFor(started.album.id).toInt()), Modifier.size(72.dp), corner = 10.dp)
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(started.album.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
