@@ -82,6 +82,7 @@ import com.aurora.music.ui.components.LocalStartRadio
 import com.aurora.music.ui.components.NameField
 import com.aurora.music.ui.components.SpokenFinishedMenuItem
 import com.aurora.music.ui.explore.LocalDigList
+import com.aurora.music.ui.explore.digLabel
 import com.aurora.music.ui.explore.digList
 import com.aurora.music.ui.offline.PlaylistOfflineDialog
 import com.aurora.music.ui.playing.DetailPlaybackMenuItems
@@ -147,8 +148,8 @@ private fun CollectionItems(menus: CollectionMenus, item: CollectionItem, page: 
         option(appString(R.string.discovery_start_radio), Icons.Filled.Radio, enabled = enabled) { menus.startRadio(item, page, start) }
     }
     val dig = LocalDigList.current
-    val digFrom = digList(kind, item.id, item.title, item.artUrl)
-    if (dig != null && digFrom != null) option(appString(R.string.dig_from_playlist), Icons.Filled.Explore, enabled = enabled) { dig(digFrom) }
+    val digFrom = digList(kind, item.id, item.title, item.artUrl, page?.tracks ?: data?.tracks.orEmpty())
+    if (dig != null && digFrom != null) option(digLabel(digFrom), Icons.Filled.Explore, enabled = enabled) { dig(digFrom) }
     if (kind == "album" || kind == DOWNLOADED_ALBUM) {
         val known = remember(page?.data) { page == null || page.data.artistId() != null }
         if (known) option(appString(R.string.text_go_to_artist_d8f70c), Icons.Filled.Person) { menus.openArtist(item, page, onOpen) }

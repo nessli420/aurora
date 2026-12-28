@@ -7,6 +7,8 @@
     <string name="dig_from">"%1$s から"</string>
     <string name="dig_from_song">"この曲から掘る"</string>
     <string name="dig_from_playlist">"このプレイリストから掘る"</string>
+    <string name="dig_from_album">"このアルバムから掘る"</string>
+    <string name="dig_from_artist">"このアーティストから掘る"</string>
     <string name="dig_pick_hint">"好きな曲を選んでください。似た曲が 1 曲ずつ届きます。"</string>
     <string name="dig_search">"すべてのソースを検索"</string>
     <string name="dig_yours">"または自分の曲から"</string>
@@ -16,8 +18,11 @@
     <string name="dig_measuring_list">"目印を付けるために何曲か聴いています…"</string>
     <string name="dig_marks">"各ラインの目印は、この曲の位置です。"</string>
     <string name="dig_marks_list">"各ラインの目印は、このプレイリストの真ん中です。"</string>
+    <string name="dig_marks_songs">"各ラインの目印は、これらの曲の真ん中です。"</string>
     <string name="dig_reading">"プレイリストを読み込んでいます…"</string>
+    <string name="dig_reading_songs">"曲を読み込んでいます…"</string>
     <string name="dig_unread">"このプレイリストを読み込めませんでした"</string>
+    <string name="dig_unread_songs">"これらの曲を読み込めませんでした"</string>
     <string name="dig_preset_gems">"隠れた名曲"</string>
     <string name="dig_preset_same">"同じサウンド"</string>
     <string name="dig_preset_far">"遠くへ"</string>

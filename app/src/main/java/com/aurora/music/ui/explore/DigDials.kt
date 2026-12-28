@@ -105,15 +105,16 @@ internal fun DigSetup(state: DigState, model: DigModel, margin: Dp, contentPaddi
 @Composable
 private fun setupLine(state: DigState): String = when {
     state.list == null -> state.seed?.artist.orEmpty()
-    state.unread -> appString(R.string.dig_unread)
-    !state.ready -> appString(R.string.dig_reading)
+    state.unread -> appString(if (state.list?.isPlaylist == true) R.string.dig_unread else R.string.dig_unread_songs)
+    !state.ready -> appString(if (state.list?.isPlaylist == true) R.string.dig_reading else R.string.dig_reading_songs)
     else -> appPlural(R.plurals.track_count, state.listSize)
 }
 
 @Composable
 private fun marksLine(state: DigState): String = appString(when {
     state.list == null -> if (state.measuring) R.string.dig_measuring else R.string.dig_marks
-    else -> if (state.measuring) R.string.dig_measuring_list else R.string.dig_marks_list
+    state.measuring -> R.string.dig_measuring_list
+    else -> if (state.list?.isPlaylist == true) R.string.dig_marks_list else R.string.dig_marks_songs
 })
 
 @Composable

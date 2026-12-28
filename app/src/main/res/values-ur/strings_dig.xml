@@ -7,6 +7,8 @@
     <string name="dig_from">"\u2067%1$s سے\u2069"</string>
     <string name="dig_from_song">"\u2067اس گانے سے تلاش کریں\u2069"</string>
     <string name="dig_from_playlist">"\u2067اس پلے لسٹ سے تلاش کریں\u2069"</string>
+    <string name="dig_from_album">"\u2067اس البم سے تلاش کریں\u2069"</string>
+    <string name="dig_from_artist">"\u2067اس فنکار سے تلاش کریں\u2069"</string>
     <string name="dig_pick_hint">"\u2067اپنی پسند کا گانا چنیں۔ اس جیسے گانے ایک ایک کر کے ملیں گے۔\u2069"</string>
     <string name="dig_search">"\u2067اپنے تمام ذرائع میں تلاش کریں\u2069"</string>
     <string name="dig_yours">"\u2067یا اپنا کوئی گانا\u2069"</string>
@@ -16,8 +18,11 @@
     <string name="dig_measuring_list">"\u2067نشان لگانے کے لیے اس کے چند گانے سنے جا رہے ہیں…\u2069"</string>
     <string name="dig_marks">"\u2067ہر لکیر پر نشان بتاتا ہے کہ یہ گانا کہاں ہے۔\u2069"</string>
     <string name="dig_marks_list">"\u2067ہر لکیر پر نشان اس پلے لسٹ کا درمیان ہے۔\u2069"</string>
+    <string name="dig_marks_songs">"\u2067ہر لکیر پر نشان ان گانوں کا درمیان ہے۔\u2069"</string>
     <string name="dig_reading">"\u2067پلے لسٹ پڑھی جا رہی ہے…\u2069"</string>
+    <string name="dig_reading_songs">"\u2067گانے پڑھے جا رہے ہیں…\u2069"</string>
     <string name="dig_unread">"\u2067یہ پلے لسٹ پڑھی نہیں جا سکی\u2069"</string>
+    <string name="dig_unread_songs">"\u2067یہ گانے پڑھے نہیں جا سکے\u2069"</string>
     <string name="dig_preset_gems">"\u2067چھپے موتی\u2069"</string>
     <string name="dig_preset_same">"\u2067وہی آواز\u2069"</string>
     <string name="dig_preset_far">"\u2067بہت دور\u2069"</string>

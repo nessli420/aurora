@@ -7,6 +7,8 @@
     <string name="dig_from">"从 %1$s 开始"</string>
     <string name="dig_from_song">"从这首歌开始挖掘"</string>
     <string name="dig_from_playlist">"从这个播放列表开始挖掘"</string>
+    <string name="dig_from_album">"从这张专辑开始挖掘"</string>
+    <string name="dig_from_artist">"从这位艺人开始挖掘"</string>
     <string name="dig_pick_hint">"选一首你喜欢的歌，相似的歌会一首一首出现。"</string>
     <string name="dig_search">"搜索所有来源"</string>
     <string name="dig_yours">"或从你的歌里选"</string>
@@ -16,8 +18,11 @@
     <string name="dig_measuring_list">"正在听其中几首歌以标出位置…"</string>
     <string name="dig_marks">"每条线上的标记是这首歌所在的位置。"</string>
     <string name="dig_marks_list">"每条线上的标记是这个播放列表的中间位置。"</string>
+    <string name="dig_marks_songs">"每条线上的标记是这些歌曲的中间位置。"</string>
     <string name="dig_reading">"正在读取播放列表…"</string>
+    <string name="dig_reading_songs">"正在读取歌曲…"</string>
     <string name="dig_unread">"无法读取这个播放列表"</string>
+    <string name="dig_unread_songs">"无法读取这些歌曲"</string>
     <string name="dig_preset_gems">"冷门好歌"</string>
     <string name="dig_preset_same">"同样的声音"</string>
     <string name="dig_preset_far">"走远一点"</string>

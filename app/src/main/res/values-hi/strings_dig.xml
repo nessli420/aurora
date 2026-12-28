@@ -7,6 +7,8 @@
     <string name="dig_from">"%1$s से"</string>
     <string name="dig_from_song">"इस गाने से खोजें"</string>
     <string name="dig_from_playlist">"इस प्लेलिस्ट से खोजें"</string>
+    <string name="dig_from_album">"इस एल्बम से खोजें"</string>
+    <string name="dig_from_artist">"इस कलाकार से खोजें"</string>
     <string name="dig_pick_hint">"अपनी पसंद का गाना चुनें। वैसे ही गाने एक-एक करके मिलेंगे।"</string>
     <string name="dig_search">"अपने सभी स्रोतों में खोजें"</string>
     <string name="dig_yours">"या अपना कोई गाना"</string>
@@ -16,8 +18,11 @@
     <string name="dig_measuring_list">"निशान लगाने के लिए इसके कुछ गाने सुने जा रहे हैं…"</string>
     <string name="dig_marks">"हर रेखा पर निशान बताता है कि यह गाना कहाँ है।"</string>
     <string name="dig_marks_list">"हर रेखा पर निशान इस प्लेलिस्ट का बीच है।"</string>
+    <string name="dig_marks_songs">"हर रेखा पर निशान इन गानों का बीच है।"</string>
     <string name="dig_reading">"प्लेलिस्ट पढ़ी जा रही है…"</string>
+    <string name="dig_reading_songs">"गाने पढ़े जा रहे हैं…"</string>
     <string name="dig_unread">"यह प्लेलिस्ट पढ़ी नहीं जा सकी"</string>
+    <string name="dig_unread_songs">"ये गाने पढ़े नहीं जा सके"</string>
     <string name="dig_preset_gems">"छिपे रत्न"</string>
     <string name="dig_preset_same">"वही ध्वनि"</string>
     <string name="dig_preset_far">"बहुत दूर"</string>

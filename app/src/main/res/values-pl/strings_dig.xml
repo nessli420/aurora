@@ -7,6 +7,8 @@
     <string name="dig_from">"Początek: %1$s"</string>
     <string name="dig_from_song">"Szukaj od tego utworu"</string>
     <string name="dig_from_playlist">"Szukaj od tej playlisty"</string>
+    <string name="dig_from_album">"Szukaj od tego albumu"</string>
+    <string name="dig_from_artist">"Szukaj od tego wykonawcy"</string>
     <string name="dig_pick_hint">"Wybierz utwór, który lubisz. Dostaniesz podobne, jeden po drugim."</string>
     <string name="dig_search">"Szukaj we wszystkich źródłach"</string>
     <string name="dig_yours">"Albo jeden z Twoich"</string>
@@ -16,8 +18,11 @@
     <string name="dig_measuring_list">"Słuchamy kilku jej utworów, żeby ustawić znaczniki…"</string>
     <string name="dig_marks">"Znacznik na każdej linii pokazuje, gdzie jest ten utwór."</string>
     <string name="dig_marks_list">"Znacznik na każdej linii to środek tej playlisty."</string>
+    <string name="dig_marks_songs">"Znacznik na każdej linii to środek tych utworów."</string>
     <string name="dig_reading">"Odczytywanie playlisty…"</string>
+    <string name="dig_reading_songs">"Odczytywanie utworów…"</string>
     <string name="dig_unread">"Nie udało się odczytać tej playlisty"</string>
+    <string name="dig_unread_songs">"Nie udało się odczytać tych utworów"</string>
     <string name="dig_preset_gems">"Ukryte perły"</string>
     <string name="dig_preset_same">"To samo brzmienie"</string>
     <string name="dig_preset_far">"Daleko stąd"</string>

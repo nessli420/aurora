@@ -7,6 +7,8 @@
     <string name="dig_from">"Начало: %1$s"</string>
     <string name="dig_from_song">"Искать от этой песни"</string>
     <string name="dig_from_playlist">"Искать от этого плейлиста"</string>
+    <string name="dig_from_album">"Искать от этого альбома"</string>
+    <string name="dig_from_artist">"Искать от этого исполнителя"</string>
     <string name="dig_pick_hint">"Выберите песню, которая вам нравится. Вы получите похожие, одну за другой."</string>
     <string name="dig_search">"Поиск по всем источникам"</string>
     <string name="dig_yours">"Или одна из ваших"</string>
@@ -16,8 +18,11 @@
     <string name="dig_measuring_list">"Слушаем несколько песен из него, чтобы расставить отметки…"</string>
     <string name="dig_marks">"Отметка на каждой линии показывает, где находится эта песня."</string>
     <string name="dig_marks_list">"Отметка на каждой линии показывает середину этого плейлиста."</string>
+    <string name="dig_marks_songs">"Отметка на каждой линии показывает середину этих песен."</string>
     <string name="dig_reading">"Читаем плейлист…"</string>
+    <string name="dig_reading_songs">"Читаем песни…"</string>
     <string name="dig_unread">"Не удалось прочитать этот плейлист"</string>
+    <string name="dig_unread_songs">"Не удалось прочитать эти песни"</string>
     <string name="dig_preset_gems">"Скрытые жемчужины"</string>
     <string name="dig_preset_same">"То же звучание"</string>
     <string name="dig_preset_far">"Далеко отсюда"</string>

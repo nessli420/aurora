@@ -78,13 +78,15 @@ class DetailMenuTest {
         assertEquals(List(30) { "track-$it" }, visible)
     }
 
-    @Test fun aPlaylistCanBeDugFromItsPageAndItsMenu() {
-        playlist {
-            onNodeWithContentDescription(appString(R.string.dig_from_playlist)).performClick()
-            choose(appString(R.string.dig_from_playlist))
-            assertEquals(List(2) { "dig playlist p2 Late Night Drive" }, done.toList())
+    @Test fun aPlaylistAnAlbumAndAnArtistCanBeDugFromTheirPageAndMenu() {
+        for ((kind, label) in listOf("playlist" to R.string.dig_from_playlist, "album" to R.string.dig_from_album, "artist" to R.string.dig_from_artist)) {
+            done.clear()
+            playlist(kind) {
+                onNodeWithContentDescription(appString(label)).performClick()
+                choose(appString(label))
+                assertEquals(List(2) { "dig $kind p2 Late Night Drive" }, done.toList())
+            }
         }
-        playlist("album") { onAllNodesWithContentDescription(appString(R.string.dig_from_playlist)).assertCountEquals(0) }
     }
 
     @Test fun addingAllToTheQueueIsOneRequestForTheWholeList() = playlist {
