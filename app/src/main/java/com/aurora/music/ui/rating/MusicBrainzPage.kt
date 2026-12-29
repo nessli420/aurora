@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import com.aurora.music.R
 import com.aurora.music.data.MusicBrainzLogin
 import com.aurora.music.data.MusicBrainzSignIn
+import com.aurora.music.data.remote.MetaBrainzAuth
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.components.settingsSide
 import com.aurora.music.ui.explore.bigText
@@ -70,8 +71,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.net.URLEncoder
 
-private const val PORT = "43879"
-private const val MUSICBRAINZ_CALLBACK = "http://localhost:$PORT/"
 private const val MUSICBRAINZ_APPLICATIONS = "https://metabrainz.org/profile/applications"
 private const val HOMEPAGE = "https://auroraplayer.lol"
 
@@ -112,7 +111,7 @@ private fun Steps(onOpen: (String) -> Unit) {
         SettingsRowDivider()
         CopyRow(Icons.Filled.Looks3, HOMEPAGE_FIELD, HOMEPAGE)
         SettingsRowDivider()
-        CopyRow(Icons.Filled.Looks4, REDIRECT_FIELD, MUSICBRAINZ_CALLBACK)
+        CopyRow(Icons.Filled.Looks4, REDIRECT_FIELD, MetaBrainzAuth.CALLBACK)
     }
 }
 
@@ -190,7 +189,7 @@ private fun SignIn(connect: MusicBrainzConnect, keys: Pair<String, String>, agai
                 appString(R.string.musicbrainz_connect_summary), if (again || bigText()) null else appString(R.string.text_connect_b65463), onClick = ::start)
         }
     }
-    if (last?.waiting == true) Note(appString(R.string.musicbrainz_waiting_note, REDIRECT_FIELD, shown(MUSICBRAINZ_CALLBACK)))
+    if (last?.waiting == true) Note(appString(R.string.musicbrainz_waiting_note, REDIRECT_FIELD, shown(MetaBrainzAuth.CALLBACK)))
 }
 
 @Composable
@@ -212,7 +211,7 @@ private fun MusicBrainzSignIn.problem(): String? = when (this) {
     MusicBrainzSignIn.DONE -> null
     MusicBrainzSignIn.REFUSED -> appString(R.string.musicbrainz_not_allowed)
     MusicBrainzSignIn.WRONG_KEY -> appString(R.string.musicbrainz_wrong_key)
-    MusicBrainzSignIn.PORT_TAKEN -> appString(R.string.musicbrainz_port_taken, PORT)
+    MusicBrainzSignIn.PORT_TAKEN -> appString(R.string.musicbrainz_port_taken, MetaBrainzAuth.PORT)
     MusicBrainzSignIn.TIMED_OUT -> appString(R.string.musicbrainz_timed_out)
     MusicBrainzSignIn.OFFLINE -> appString(R.string.musicbrainz_offline)
 }
