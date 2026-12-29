@@ -29,7 +29,9 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
 import com.aurora.music.R
 import com.aurora.music.data.MusicBrainzSignIn
 import com.aurora.music.data.RatingCenter
@@ -51,6 +53,7 @@ import com.aurora.music.ui.screens.settings.SettingsSearchIndex
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -289,6 +292,26 @@ class MusicBrainzSettingsTest {
         connect.start("an-id", "a-secret") {}
         runBlocking { withTimeout(5_000) { while (connect.last?.waiting != false) delay(10) } }
         assertEquals(MusicBrainzSignIn.DONE, connect.last?.outcome)
+    }
+
+    // the real store on a disk that fails twice each time
+    @Test fun aSaveThatFailsIsTriedAgainWhenASignInBeginsAndEnds() = AccountEnvironment().use { environment ->
+        val disk = object : DataStore<Preferences> {
+            override val data = MutableStateFlow(emptyPreferences())
+            @Volatile var failures = 2
+            override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences) = if (failures-- > 0) throw IOException("in use") else transform(data.value).also { data.value = it }
+        }
+        val store = SettingsStore(disk, environment.root, environment.root)
+        val login = FakeMusicBrainzLogin()
+        runBlocking {
+            MusicBrainzConnect(login, environment.container.scope, store).start("an-id", "a-secret") {}
+            withTimeout(5_000) { while (login.listening == 0) delay(10) }
+            assertEquals("an-id" to "a-secret", store.musicBrainzTry.first())
+            disk.failures = 2
+            login.answer.complete(MusicBrainzSignIn.DONE)
+            withTimeout(5_000) { store.musicBrainzTry.first { it == null } }
+            Unit
+        }
     }
 
     @Test fun aNewTryDoesNotWaitForTheEndOfACancelledOne() {
