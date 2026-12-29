@@ -16,6 +16,8 @@ internal class FakeBrainz : AutoCloseable {
     @Volatile var knowsListener = true
     // off while musicbrainz.org turns away what metabrainz.org still renews
     @Volatile var takesRatings = true
+    // runs before sent stars are answered
+    @Volatile var rating: () -> Unit = {}
     // runs before a renewed login is answered
     @Volatile var renewing: () -> Unit = {}
     // what arrived, such as "GET musicbrainz.org/ws/2/recording/<id>"
@@ -59,6 +61,7 @@ internal class FakeBrainz : AutoCloseable {
             "musicbrainz.org" -> when {
                 path == "/ws/2/rating" -> {
                     if (!signedIn || !takesRatings) return MockResponse().setResponseCode(401)
+                    rating()
                     RATED.findAll(body).forEach { stars[it.groupValues[1]] = it.groupValues[2].toInt() / 20 }
                     MockResponse().setHeader("Content-Type", "application/xml").setBody("<metadata><message><text>OK</text></message></metadata>")
                 }

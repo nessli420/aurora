@@ -176,12 +176,16 @@ private fun YourRatings(user: String, now: Connected, refused: Boolean, onOpen: 
             { onOpen("https://musicbrainz.org/user/${URLEncoder.encode(user, "UTF-8").replace("+", "%20")}/ratings") }) {
             Trailing(Icons.AutoMirrored.Filled.OpenInNew)
         }
+        // the last number stays up while the row folds away
+        val last = remember { intArrayOf(0) }
+        if (now.waiting > 0) last[0] = now.waiting
+        val waiting = last[0]
         // most ratings go out within seconds, and a row that says 0 tells nothing
         SettingsReveal(now.waiting > 0) {
             SettingsRowDivider()
             Box(Modifier.semantics(mergeDescendants = true) {}) {
                 RowScaffold(Icons.Filled.Schedule, appString(R.string.musicbrainz_waiting_to_send), if (now.send && !refused) appString(R.string.musicbrainz_waiting_to_send_summary) else null, null) {
-                    Text(String.format(AppStrings.locale, "%d", now.waiting), Modifier.padding(start = 12.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(String.format(AppStrings.locale, "%d", waiting), Modifier.padding(start = 12.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }

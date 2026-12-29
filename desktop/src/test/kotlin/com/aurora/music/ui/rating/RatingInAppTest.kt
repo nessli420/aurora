@@ -33,6 +33,7 @@ import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.CountDownLatch
 import javax.imageio.ImageIO
 import kotlin.concurrent.thread
 
@@ -309,6 +310,29 @@ class RatingInAppTest {
             assertFalse(scene.shows(appString(R.string.musicbrainz_sign_in_again)))
             scene.navigate(Routes.SETTINGS_INTEGRATIONS)
             scene.at("alice")
+        }
+    }
+
+    @Test fun theLastWaitingRatingLeavesWithoutAZero() {
+        val answer = CountDownLatch(1)
+        brainz.rating = { answer.await() }
+        app(seed = { signedIn() }) { scene ->
+            scene.awaitRoute(Routes.HOME)
+            scene.await("the login") { scene.container.ratings.accounts.value.musicBrainz == "alice" }
+            scene.container.ratings.rate(RatingTarget(RatingKind.SONG, FakeBrainz.TIDEWATER, "Tidewater", "Mara Quinn"), 4)
+            scene.navigate(Routes.SETTINGS_INTEGRATION_MUSICBRAINZ)
+            scene.at(appString(R.string.musicbrainz_waiting_to_send))
+            answer.countDown()
+            val numbers = mutableSetOf<String?>()
+            val until = System.currentTimeMillis() + 20_000
+            while (System.currentTimeMillis() < until) {
+                val shown = scene.labels().map { it.first }
+                if (appString(R.string.musicbrainz_waiting_to_send) !in shown) break
+                numbers += shown.find { it.toIntOrNull() != null }
+                scene.settle(1)
+            }
+            assertFalse(scene.shows(appString(R.string.musicbrainz_waiting_to_send)))
+            assertEquals(setOf<String?>("1"), numbers)
         }
     }
 }
