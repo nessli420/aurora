@@ -99,6 +99,7 @@ class RatingCenter(
 
     private fun kept(subject: RatingSubject): RatingTarget? = saved.match(subject.filed) ?: when {
         // the rest was filed before the key told versions apart, so without an id it only counts when its own names tell the same version
+        subject.ofSong -> null
         subject.mbid.isNotBlank() -> saved.match("${subject.loose}|${subject.mbid.trim().lowercase()}")
         else -> saved.match(subject.loose)?.takeIf { versionKey(it.kind, it.title, it.artist) == subject.version }
     }
@@ -146,7 +147,13 @@ class RatingCenter(
         val sources = setOf(names, subject.loose)
         // sources that had the same match follow
         val same = saved.saved.value.matches.filter { (key, match) -> match == before && (key in sources || key.substringBeforeLast('|') in sources) }.keys
-        (same + subject.filed + names).forEach { saved.setMatch(it, target) }
+        val others = when {
+            !subject.ofSong -> same + names
+            // the artist's own album of that name is still what its page is about
+            target.mbid == NONE || byMany(target.artist) && !byMany(subject.artist) -> emptySet()
+            else -> if (kept(subject.byName) == null) same + names else same
+        }
+        (others + subject.filed).forEach { saved.setMatch(it, target) }
     }
 
     override fun chooseNone(subject: RatingSubject) = choose(subject, RatingTarget(subject.kind, NONE, subject.title, subject.artist, subject.album))
@@ -203,10 +210,10 @@ class RatingCenter(
     private val RatingSubject.names: String get() = "$loose|$version"
 
     // known by its names only
-    private val RatingSubject.byName: RatingSubject get() = copy(mbid = "")
+    private val RatingSubject.byName: RatingSubject get() = copy(mbid = "", ofSong = false)
 
     // an album can have several songs called "intro", which only their ids tell apart
-    private val RatingSubject.filed: String get() = if (mbid.isBlank()) names else "$names|${mbid.trim().lowercase()}"
+    private val RatingSubject.filed: String get() = if (ofSong) "$names|song" else if (mbid.isBlank()) names else "$names|${mbid.trim().lowercase()}"
 
     // no token when somebody else signed in meanwhile, so ratings can't end up on their profile
     private inner class LoginOf(private val owner: String?) : MusicBrainzLogin by login {

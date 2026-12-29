@@ -20,7 +20,6 @@ import com.aurora.music.data.SettingsStore
 import com.aurora.music.data.TrackSortOrder
 import com.aurora.music.data.albumArtist
 import com.aurora.music.data.albumArtistId
-import com.aurora.music.data.albumSubject
 import com.aurora.music.data.ratingSubject
 import com.aurora.music.localization.appPlural
 import com.aurora.music.localization.appString
@@ -187,9 +186,6 @@ class CollectionMenus(
 internal fun DetailData.artistId(): String? = albumArtistId(info.subtitle.substringBefore(" • "), tracks)
 
 /** null for a book or a show, which only their songs tell from an album */
-internal fun DetailData.ratingSubject(): RatingSubject? = tracks.firstOrNull()?.takeIf { it.canBeRated() }?.let { first ->
-    val artist = albumArtist()
-    first.albumSubject()?.copy(title = info.title, artist = artist) ?: RatingSubject(RatingKind.ALBUM, info.title, artist)
-}
+internal fun DetailData.ratingSubject(): RatingSubject? = tracks.firstOrNull()?.takeIf { it.canBeRated() }?.let { RatingSubject(RatingKind.ALBUM, info.title, albumArtist()) }
 
 val LocalCollectionMenus = staticCompositionLocalOf<CollectionMenus?> { null }

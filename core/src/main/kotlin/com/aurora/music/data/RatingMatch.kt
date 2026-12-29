@@ -38,6 +38,7 @@ private val CUTS = setOf("single", "album")
 private val GUEST = Regex("""[(\[]\s*(?:feat|ft|featuring|with)\b([^)\]]*)|\s(?:feat|ft|featuring)\b(.*)$""", RegexOption.IGNORE_CASE)
 private val JOINING = PLAIN_WORDS + setOf("", "feat", "ft", "featuring", "with", "x", "vs")
 internal const val MIXED = "Various Artists"
+internal fun byMany(artist: String) = artistKey(artist) == artistKey(MIXED)
 
 // "hurt (live at reading) [remastered]" is the song "hurt" in the version live, reading
 internal class VersionedTitle(title: String) {
@@ -96,8 +97,8 @@ private val LIVE_ALBUM = Regex("""\blive$|^live (at|in|from|on)\b""")
 private val ODD_ALBUMS = setOf("live", "remix", "dj-mix", "interview", "demo", "spokenword", "audiobook", "audio drama", "field recording")
 private val SHORT_RELEASE = Regex("""(?:\s[-\u2013]\s|[(\[])\s*(single|ep)\s*[)\]]?\s*$""", RegexOption.IGNORE_CASE)
 
-// [placed] is on the album the song names, or an album where one is wanted; [guests] is 0 when they agree, 1 with one too many, 3 with one missing
-private class Judged(val candidate: RatingCandidate, val album: String, val points: Double, val sure: Boolean, val placed: Boolean, val guests: Int = 0) {
+// [placed] is on the album the song names, or an album where one is wanted; [guests] is 0 when they agree, 1 with one too many, 3 with one missing; [shared] is an album of that name by several artists
+private class Judged(val candidate: RatingCandidate, val album: String, val points: Double, val sure: Boolean, val placed: Boolean, val guests: Int = 0, val shared: Boolean = false) {
     // two entries for the same thing, which nobody could tell apart
     fun twin(other: Judged) = candidate.note.isBlank() && other.candidate.note.isBlank() && candidate.lengthSec > 0 && other.candidate.lengthSec > 0 &&
         abs(candidate.lengthSec - other.candidate.lengthSec) <= TWIN_SEC && creditWords(candidate.title, candidate.artist) == creditWords(other.candidate.title, other.candidate.artist)
@@ -120,7 +121,7 @@ internal fun rankRatings(subject: RatingSubject, candidates: List<RatingCandidat
         .mapNotNull { if (it.kind == RatingKind.SONG) judgeSong(subject, wanted, album, live, it) else judgeAlbum(subject, wanted, it) }
         .sortedWith(compareByDescending<Judged> { it.sure }.thenByDescending { it.points })
     val best = judged.firstOrNull() ?: return RatingMatch.Missing
-    val clear = best.sure && judged.drop(1).none { it.rivals(best) }
+    val clear = best.sure && judged.drop(1).none { it.rivals(best) || subject.ofSong && it.shared }
     return if (clear) RatingMatch.Found(best.candidate.target(best.album)) else RatingMatch.Unclear(judged.take(MOST_OPTIONS).map { it.candidate.target(it.album) })
 }
 
@@ -166,7 +167,8 @@ private fun judgeAlbum(subject: RatingSubject, wanted: VersionedTitle, c: Rating
     if (odd) points -= WRONG
     if ("compilation" in c.types) points -= 2
     if (c.bootleg) points -= 5
-    return Judged(c, "", points, sameArtist && otherwise == 0, short == null && "album" in c.types && !odd && otherwise == 0)
+    return Judged(c, "", points, sameArtist && otherwise == 0, short == null && "album" in c.types && !odd && otherwise == 0,
+        shared = !sameArtist && otherwise == 0 && "album" in c.types && !c.bootleg)
 }
 
 // for a search by hand, where [text] can hold the title and the artist in any order

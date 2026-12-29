@@ -17,6 +17,8 @@ data class RatingSubject(
     val durationSec: Int = 0,
     val mbid: String = "",
     val videoId: String = "",
+    // an album that only a song of [artist] names, so it can also be one by several artists
+    val ofSong: Boolean = false,
 ) {
     // without the source, so the same song from another account shares its match
     val key: String get() = listOf(kind.name.lowercase(), artistKey(leadCredit(artist)), recordingKey(title), recordingKey(album)).joinToString("|")
@@ -28,7 +30,7 @@ fun Song.ratingSubject() = RatingSubject(RatingKind.SONG, title, artist, album, 
     videoId = if (streamUrl.startsWith(YOUTUBE_VIDEO)) streamUrl.removePrefix(YOUTUBE_VIDEO).substringBefore('?') else "")
 
 // null for a song without an album
-fun Song.albumSubject(): RatingSubject? = if (album.isBlank()) null else RatingSubject(RatingKind.ALBUM, album, artist)
+fun Song.albumSubject(): RatingSubject? = if (album.isBlank()) null else RatingSubject(RatingKind.ALBUM, album, artist, ofSong = true)
 
 fun Album.ratingSubject() = RatingSubject(RatingKind.ALBUM, title, artist, mbid = mbid)
 

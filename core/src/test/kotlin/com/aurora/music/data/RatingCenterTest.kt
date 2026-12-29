@@ -290,11 +290,54 @@ class RatingCenterTest {
             assertEquals("sources that had the same match still follow", listOf(other, other), listOf("a", "b").map { id -> it.known(subject.copy(mbid = id)) })
         }
         assertTrue(lookups.isEmpty())
-        // what a song without an id has from then is not replaced by a lookup for another source
-        with(mapOf(subject.key to target("1"))) {
-            it.find(subject.copy(mbid = "new here"))
-            assertEquals("1", it.known(subject)!!.mbid)
+        // what a page or a song without an id has from then is not replaced by a lookup for another source
+        for (source in listOf(subject.copy(mbid = "new here") to subject, ofSong to page)) with(mapOf(source.second.key to target("1").copy(kind = source.second.kind, title = source.second.title))) {
+            it.find(source.first)
+            assertEquals("1", it.known(source.second)!!.mbid)
         }
+    }
+
+    // an album only known from a song by the same artist
+
+    private val page = RatingSubject(RatingKind.ALBUM, "Album", "Artist")
+    private val ofSong = page.copy(ofSong = true)
+    private val soundtrack = RatingTarget(RatingKind.ALBUM, "soundtrack", "Album", "Various Artists")
+    private val second = album.copy(mbid = "second")
+
+    @Test fun theAlbumOfASongIsKnownOnItsPageToo() = test {
+        lookUp = { RatingMatch.Found(album) }
+        val ratings = open()
+        ratings.find(ofSong)
+        assertEquals(listOf(album, album), listOf(page, ofSong).map { ratings.known(it) })
+        // one was wrong, and so was the other
+        ratings.choose(ofSong, second)
+        assertEquals(listOf(second, second), listOf(page, ofSong).map { ratings.known(it) })
+        ratings.choose(page, album)
+        assertEquals(listOf(album, album), listOf(page, ofSong).map { ratings.known(it) })
+    }
+
+    @Test fun aSongAsksForItsAlbumAlthoughThePageHasOne() = test {
+        lookUp = { if (it.ofSong) RatingMatch.Unclear(listOf(album, soundtrack)) else RatingMatch.Found(album) }
+        val ratings = open()
+        ratings.find(page)
+        assertNull(ratings.known(ofSong))
+        assertTrue(ratings.find(ofSong) is RatingMatch.Unclear)
+        for ((pick, now) in listOf(soundtrack to soundtrack, null to null, second to second)) {
+            if (pick == null) ratings.chooseNone(ofSong) else ratings.choose(ofSong, pick)
+            assertEquals("the page keeps its own", listOf(album, now), listOf(page, ofSong).map { ratings.known(it) })
+        }
+        ratings.kill()
+        assertEquals(listOf(album, second), open().let { again -> listOf(page, ofSong).map { again.known(it) } })
+    }
+
+    @Test fun aSoundtrackPickedForASongIsNotTheAlbumOfItsArtist() = test {
+        lookUp = { RatingMatch.Unclear(listOf(album, soundtrack)) }
+        val ratings = open()
+        ratings.choose(ofSong, soundtrack)
+        assertEquals(listOf(null, soundtrack), listOf(page, ofSong).map { ratings.known(it) })
+        // unless that is who the song is by
+        ratings.choose(ofSong.copy(artist = "Various Artists"), soundtrack)
+        assertEquals(soundtrack, ratings.known(page.copy(artist = "Various Artists")))
     }
 
     @Test fun songsWithTheSameNamesAreToldApartByTheirIds() = test {
