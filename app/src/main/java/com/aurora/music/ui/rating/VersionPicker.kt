@@ -58,21 +58,22 @@ import kotlin.math.abs
 // as many seconds apart still count as the same length
 private const val SAME = 2
 
-// the versions musicbrainz lists; without [options] it looks for the name, which can be changed while [typing]
+// the versions musicbrainz lists; without [options] it looks for the name, which can be changed while [typing], and keeps the answers in [lists]
 @Composable
 internal fun VersionPicker(
-    ratings: SongRatings, subject: RatingSubject, artworkUrl: String, options: List<RatingTarget>?, chosen: RatingTarget?, typing: Boolean,
-    onBack: (() -> Unit)?, onSearch: () -> Unit, onNone: () -> Unit, onPick: (RatingTarget) -> Unit,
+    ratings: SongRatings, subject: RatingSubject, artworkUrl: String, options: List<RatingTarget>?, chosen: RatingTarget?, typing: Boolean, lists: MutableMap<Pair<RatingKind, String>, List<RatingTarget>>,
+    onBack: (() -> Unit)?, onSearch: () -> Unit, onNone: () -> Unit, kinds: @Composable () -> Unit, onPick: (RatingTarget) -> Unit,
 ) {
     var name by remember { mutableStateOf(listOf(subject.title, subject.artist).filter { it.isNotBlank() }.joinToString(" ")) }
-    var found by remember { mutableStateOf(options) }
+    var found by remember { mutableStateOf(options ?: lists[subject.kind to name.trim()]) }
     var failed by remember { mutableStateOf(false) }
-    var searches by remember { mutableIntStateOf(if (options == null) 1 else 0) }
+    var searches by remember { mutableIntStateOf(if (found == null) 1 else 0) }
     LaunchedEffect(searches) {
         if (searches == 0) return@LaunchedEffect
-        found = null
+        val wanted = subject.kind to name.trim()
+        found = lists[wanted]
         failed = false
-        found = ratings.search(subject.kind, name.trim())
+        if (found == null) found = ratings.search(wanted.first, wanted.second)?.also { lists[wanted] = it }
         failed = found == null
     }
     val search = { if (name.isNotBlank()) searches++ }
@@ -81,6 +82,7 @@ internal fun VersionPicker(
         if (onBack == null) Artwork(artworkUrl, MaterialTheme.colorScheme.primary, Modifier.size(64.dp), corner = 10.dp)
         else IconButton(onBack, Modifier.offset(x = (-12).dp).size(48.dp)) { Icon(Icons.AutoMirrored.Filled.ArrowBack, appString(R.string.text_back_b52b36)) }
     }
+    kinds()
     if (typing) OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth().padding(top = 16.dp), singleLine = true, label = { Text(appString(R.string.rating_search_label)) },
         shape = MaterialTheme.shapes.medium, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { search() }),
         trailingIcon = { IconButton(search) { Icon(Icons.Filled.Search, appString(R.string.text_search_bce064)) } })

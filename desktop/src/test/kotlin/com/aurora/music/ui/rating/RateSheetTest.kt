@@ -492,6 +492,43 @@ class RateSheetTest {
         }
     }
 
+    @Test fun whatWasGivenHereMovesToTheRightVersion() {
+        val ratings = StillRatings(sample.everything, matched, mapOf("s1" to RatingState(2)), sample.versions)
+        sheet(ratings) {
+            press(Key.Four)
+            onNodeWithText("Love").performClick()
+            change("Early Tapes · 2012")
+            assertEquals(listOf("rate s4 4", "rate s1 2", "feel s4 1", "feel s1 0"), ratings.sent().drop(2))
+            onNode(hasStateDescription("4 of 5")).assertExists()
+            onNodeWithText("Love").assertIsSelected()
+            // and on to the next one
+            change("Live in Galway · 2016")
+            assertEquals(listOf("rate s2 4", "rate s4 0", "feel s2 1", "feel s4 0"), ratings.sent().drop(6))
+        }
+    }
+
+    @Test fun aRatingFromBeforeStaysWithItsVersion() {
+        val ratings = StillRatings(sample.everything, matched, mapOf("s1" to RatingState(4, 1)), sample.versions)
+        sheet(ratings) {
+            change("Low Winter Sun · 2014")
+            change("Early Tapes · 2012")
+            assertEquals(emptyList<String>(), ratings.sent())
+        }
+    }
+
+    @Test fun aListThatIsThereIsNotAskedForAgain() {
+        val ratings = StillRatings(found = matched, results = sample.versions)
+        sheet(ratings) {
+            onNodeWithText("Found on MusicBrainz as").performClick()
+            settle()
+            ratings.results = null
+            onNodeWithText("Search By Name").performClick()
+            settle()
+            onNodeWithText("Early Tapes · 2012").assertExists()
+            assertEquals(listOf("search Tidewater Mara Quinn"), ratings.asked.filter { it.startsWith("search") })
+        }
+    }
+
     @Test fun aLoginWhileItIsOpenReadsTheRating() {
         val ratings = StillRatings(sample.feelings, matched)
         sheet(ratings) {
@@ -520,6 +557,23 @@ class RateSheetTest {
             ratings.accounts.value = sample.feelings
             waitForIdle()
             onNodeWithText("Love").assertExists()
+        }
+    }
+
+    @Test fun anUnclearAlbumLeavesTheWayBackToTheSong() {
+        val other = sample.albumTarget.copy(mbid = "a2", title = "Low Winter Sun (Demos)")
+        val ratings = StillRatings(found = mapOf(sample.song to RatingMatch.Unclear(sample.versions), sample.album to RatingMatch.Unclear(listOf(sample.albumTarget, other))))
+        sheet(ratings) {
+            onNodeWithText("Album").performClick()
+            settle()
+            onNode(hasText("Album") and SemanticsMatcher.expectValue(SemanticsProperties.Selected, true)).assertExists()
+            onNodeWithText("Low Winter Sun (Demos) · 2014").assertExists()
+            onAllNodesWithText("Live in Galway · 2016").assertCountEquals(0)
+            onNodeWithText("Song").performClick()
+            settle()
+            onNodeWithText("Live in Galway · 2016").performClick()
+            settle()
+            onNodeWithText("Tap or slide to rate").assertExists()
         }
     }
 

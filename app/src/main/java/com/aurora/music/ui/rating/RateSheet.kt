@@ -156,7 +156,11 @@ internal fun ColumnScope.RateSheet(ratings: SongRatings, accounts: RatingAccount
     val state = target?.let { key(it) { remember { ratings.state(it) }.collectAsState(RatingState()).value } } ?: RatingState()
     // a new login can tell more
     LaunchedEffect(target, accounts.musicBrainz, accounts.listenBrainz) { target?.let { ratings.refresh(it) } }
-    val rate = { stars: Int -> if (target != null && stars != state.stars) ratings.rate(target, stars) }
+    // what each version had before it was rated here
+    val before = remember(request) { HashMap<String, RatingState>() }
+    val rate = { stars: Int -> if (target != null && stars != state.stars) { before.getOrPut(target.mbid) { state }; ratings.rate(target, stars) } }
+    val feel = { feeling: Int -> if (target != null) { before.getOrPut(target.mbid) { state }; ratings.feel(target, feeling) } }
+    val lists = remember(request) { HashMap<Pair<RatingKind, String>, List<RatingTarget>>() }
 
     // a button that goes away takes the focus with it, and the keys need it
     val focus = remember { FocusRequester() }
@@ -171,9 +175,15 @@ internal fun ColumnScope.RateSheet(ratings: SongRatings, accounts: RatingAccount
     Column(Modifier.weight(1f, fill = false).bleed().then(calm).then(keys).onFocusChanged { inside = it.hasFocus }.focusRequester(focus).focusTarget()
         .verticalScroll(key(pane) { rememberScrollState() }).animateContentSize(Motion.enter()).screenEnter(pane).padding(start = Bleed, end = Bleed, bottom = 24.dp)) {
         if (choosing) key(pane) {
-            VersionPicker(ratings, subject, request.artworkUrl, options.takeIf { picking == null }, target, typing = picking == true, onBack = { picking = null }.takeIf { picking != null },
-                onSearch = { picking = true }, onNone = { matches[subject.kind] = RatingMatch.Missing }) {
+            VersionPicker(ratings, subject, request.artworkUrl, options.takeIf { picking == null }, target, typing = picking == true, lists, onBack = { picking = null }.takeIf { picking != null },
+                onSearch = { picking = true }, onNone = { matches[subject.kind] = RatingMatch.Missing }, kinds = { if (both && picking == null) KindSwitch(album) { turned = it } }) {
                 ratings.choose(subject, it)
+                // what was given here was meant for the right version
+                if (target != null && it.mbid != target.mbid) before.remove(target.mbid)?.let { had ->
+                    before[it.mbid] = RatingState()
+                    if (state.stars > 0 && state.stars != had.stars) { ratings.rate(it, state.stars); ratings.rate(target, had.stars) }
+                    if (state.feeling != 0 && state.feeling != had.feeling) { ratings.feel(it, state.feeling); ratings.feel(target, had.feeling) }
+                }
                 matches[subject.kind] = RatingMatch.Found(it)
                 picking = null
             }
@@ -186,7 +196,7 @@ internal fun ColumnScope.RateSheet(ratings: SongRatings, accounts: RatingAccount
                     SheetActions(appString(R.string.rating_search) to { picking = true })
                 }
                 RatingMatch.Unreachable -> Unreachable { matches.remove(subject.kind) }
-                else -> Rating(accounts, subject.kind, target, state, rate, onFeel = { if (target != null) ratings.feel(target, it) }, onChange = { picking = false })
+                else -> Rating(accounts, subject.kind, target, state, rate, onFeel = feel, onChange = { picking = false })
             }
             if (accounts.musicBrainzRefused) RateCard(appString(R.string.rating_refused), appString(R.string.rating_refused_hint), alarming = true) { onConnect(RatingService.MUSICBRAINZ) }
             else if (accounts.musicBrainz == null) RateCard(appString(R.string.rating_connect), appString(R.string.rating_connect_hint)) { onConnect(RatingService.MUSICBRAINZ) }
