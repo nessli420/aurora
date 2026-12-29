@@ -280,6 +280,18 @@ class CopyOverConnectionTest {
         desk.runner.sync(desk.knows(phone)!!, one)
         assertTrue(desk.at(CopyStep.DONE).result!!.changesNothing)
         assertEquals(2, phone.device.local.playlists().size)
+        // a new name on the one that is asked comes back
+        desk.runner.join(); desk.runner.dismiss()
+        phone.device.local.updatePlaylist(road, "Night road", null)
+        desk.runner.sync(desk.knows(phone)!!, one)
+        // what is said is about the other device, where nothing changed
+        assertTrue(desk.at(CopyStep.DONE).result!!.changesNothing)
+        assertEquals("Night road", desk.device.local.playlists().single().title)
+        desk.runner.join(); desk.runner.dismiss()
+        desk.device.local.updatePlaylist(road, "Day road", null)
+        desk.runner.sync(desk.knows(phone)!!, desk.runner.playlist(road)!!)
+        assertEquals(1, desk.at(CopyStep.DONE).result!!.renamed)
+        assertEquals("Day road", phone.device.local.playlist(road)!!.title)
         desk.runner.join()
         until { desk.desk.shown.value!!.state.over && phone.desk.shown.value!!.state.over }
         assertEquals(emptyList<String>(), desk.leftovers + phone.leftovers)
