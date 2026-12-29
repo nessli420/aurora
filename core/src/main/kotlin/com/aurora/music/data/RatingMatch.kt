@@ -224,10 +224,13 @@ private fun CandidateRelease.isNamed(album: VersionedTitle) = VersionedTitle(tit
         "live" in album.words && "live" in types && it.key.removeSuffix(" live") == album.key.removeSuffix(" live") && it.words - "live" == album.words - "live"
 }
 
+// [album] only counts where musicbrainz lists it, so a wrong match can be told
 internal fun RatingCandidate.target(album: String = ""): RatingTarget {
-    // the plain album it came out on first, before compilations and live records
-    val home = releases.minWithOrNull(compareBy({ !it.official }, { it.types != setOf("album") }, { if (it.year > 0) it.year else Int.MAX_VALUE }))
+    val wanted = VersionedTitle(album).takeIf { album.isNotBlank() }
+    // else the plain album it came out on first, before compilations and live records
+    val home = releases.minWithOrNull(compareBy({ wanted == null || !it.isNamed(wanted) }, { !it.official }, { it.types != setOf("album") }, { if (it.year > 0) it.year else Int.MAX_VALUE }))
+        .takeIf { kind == RatingKind.SONG }
     val kinds = if (kind == RatingKind.ALBUM) types - "album" else listOf("live", "remix", "dj-mix").filter(::isAll)
-    return RatingTarget(kind, mbid, title, artist, if (kind == RatingKind.ALBUM) "" else album.ifBlank { home?.title.orEmpty() }, year, lengthSec,
+    return RatingTarget(kind, mbid, title, artist, home?.title.orEmpty(), if (home != null) home.year else year, lengthSec,
         note.ifBlank { if (video) "video" else kinds.joinToString(", ") })
 }

@@ -107,6 +107,8 @@ class RatingLookupTest {
         answer = { json(recording(id)) }
         assertEquals(id, found(find(song.copy(mbid = id, videoId = "abc"))))
         assertEquals(listOf("recording/$id"), paths)
+        // the file can say anything
+        assertEquals("Low Water" to 2004, (find(song.copy(mbid = id, album = "Car Mix")) as RatingMatch.Found).target.run { album to year })
     }
 
     @Test fun anIdThatIsGoneGoesOnToTheSearch() {
@@ -133,7 +135,7 @@ class RatingLookupTest {
     @Test fun aYouTubeLinkNamesTheRecording() {
         answer = { json(linked(false)) }
         val target = (find(song.copy(videoId = "a_b-c")) as RatingMatch.Found).target
-        assertEquals(listOf("linked", "The Tides", "Low Water"), listOf(target.mbid, target.artist, target.album))
+        assertEquals("this answer names no album", listOf("linked", "The Tides", ""), listOf(target.mbid, target.artist, target.album))
         assertEquals(listOf("https://www.youtube.com/watch?v=a_b-c", "https://music.youtube.com/watch?v=a_b-c"), asked.single().queryParameterValues("resource"))
     }
 

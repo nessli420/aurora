@@ -29,7 +29,19 @@ class RatingMatchTest {
             assertEquals("1a67e215", rankRatings(subject, all).found())
         val target = (rankRatings(song("Blinding Lights", "The Weeknd", "After Hours", 200), all) as RatingMatch.Found).target
         assertEquals(listOf("Blinding Lights", "The Weeknd", "After Hours", ""), listOf(target.title, target.artist, target.album, target.note))
-        assertEquals(2019, target.year)
+        // the song came out a year before the album
+        assertEquals(2020, target.year)
+    }
+
+    @Test fun onlyAnAlbumThatIsListedIsNamedAndWithItsOwnYear() {
+        val listed = made("a").copy(year = 1999, releases = listOf(CandidateRelease("Low Water (Deluxe)", setOf("album"), year = 2004), CandidateRelease("Low Water", setOf("album"), year = 2002),
+            CandidateRelease("Harbor Lights", setOf("single"), year = 1999), CandidateRelease("Hits", setOf("album", "compilation"))))
+        fun shown(album: String) = listed.target(album).let { it.album to it.year }
+        assertEquals("Low Water" to 2002, shown("low water"))
+        assertEquals("Harbor Lights" to 1999, shown("Harbor Lights"))
+        assertEquals("an album without a year has none", "Hits" to 0, shown("Hits"))
+        assertEquals("only the file says so", "Low Water" to 2002, shown("Car Mix"))
+        assertEquals("" to 1999, listed.copy(releases = emptyList()).target("Car Mix").let { it.album to it.year })
     }
 
     @Test fun aWantedRemixIsThatRemix() {
