@@ -1,5 +1,7 @@
 package com.aurora.music.data.copying
 
+import com.aurora.music.data.SmartPlaylist
+import com.aurora.music.data.SmartRule
 import com.aurora.music.playback.network.endpoint.ControllerTrust
 import com.aurora.music.playback.network.endpoint.CopyDirection
 import com.aurora.music.playback.network.endpoint.CopyRequest
@@ -281,6 +283,25 @@ class CopyOverConnectionTest {
         desk.runner.join()
         until { desk.desk.shown.value!!.state.over && phone.desk.shown.value!!.state.over }
         assertEquals(emptyList<String>(), desk.leftovers + phone.leftovers)
+    }
+
+    @Test fun theNewestRulesOfASmartPlaylistEndUpOnBoth() = runBlocking {
+        val phone = phone(); val desk = computer()
+        trusting(phone, desk)
+        suspend fun App.smart() = device.settingsStore.copyLists().smart.single()
+        phone.device.settingsStore.saveSmartPlaylist(SmartPlaylist("smart-9", "Fresh", rules = listOf(SmartRule("title", "contains", "a"))))
+        val one = phone.runner.playlist("smart-9")!!
+        phone.runner.sync(phone.knows(desk)!!, one)
+        assertNull(phone.at(CopyStep.DONE, CopyStep.FAILED).error)
+        assertEquals("Fresh", desk.smart().name)
+        assertEquals(0, desk.device.local.playlists().size)
+        kotlinx.coroutines.delay(20)
+        desk.device.settingsStore.saveSmartPlaylist(desk.smart().copy(name = "Fresher", limit = 25))
+        phone.runner.join(); phone.runner.dismiss()
+        // started on the side that is behind
+        phone.runner.sync(phone.knows(desk)!!, one)
+        assertNull(phone.at(CopyStep.DONE, CopyStep.FAILED).error)
+        assertEquals("Fresher" to 25, phone.smart().let { it.name to it.limit })
     }
 
     @Test fun aSyncAsksWithTheNameAndTakesNothingElse() = runBlocking {
