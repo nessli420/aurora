@@ -72,6 +72,7 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -699,6 +700,24 @@ class RateSheetTest {
             stars().assertIsFocused()
             press(Key.Four)
             assertEquals(listOf("rate s1 4"), ratings.sent())
+        }
+    }
+
+    @Test fun theArrowsMoveTheStarsLikeASlider() {
+        for ((direction, more, less) in listOf(Triple(LayoutDirection.Ltr, Key.DirectionRight, Key.DirectionLeft), Triple(LayoutDirection.Rtl, Key.DirectionLeft, Key.DirectionRight))) {
+            val ratings = StillRatings(found = matched)
+            sheet(ratings, direction = direction) {
+                press(more)
+                assertEquals("only while they have the focus", emptyList<String>(), ratings.sent())
+                stars().requestFocus()
+                for (key in listOf(more, more, less, less, less, Key.MoveEnd, more, Key.MoveHome)) press(key)
+                assertEquals(listOf(1, 2, 1, 0, 5, 0).map { "rate s1 $it" }, ratings.sent())
+                // that is the song before or after
+                onNode(isDialog()).performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(more) } }
+                waitForIdle()
+                assertEquals(6, ratings.sent().size)
+                stars().assertIsFocused()
+            }
         }
     }
 

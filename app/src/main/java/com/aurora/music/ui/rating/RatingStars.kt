@@ -33,10 +33,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isAltPressed
 import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
@@ -86,7 +88,14 @@ fun RatingStars(stars: Int, onRate: (Int) -> Unit, modifier: Modifier = Modifier
     val said = starsSaid(stars)
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val touch = if (!enabled) Modifier else Modifier.focusable(interactionSource = interaction).pointerHoverIcon(PointerIcon.Hand).pointerInput(rtl) {
+    // the arrows move it like any other slider
+    val arrows = Modifier.onKeyEvent { event ->
+        val to = when (event.key) { Key.DirectionRight -> stars + if (rtl) -1 else 1; Key.DirectionLeft -> stars - if (rtl) -1 else 1; Key.MoveHome -> 0; Key.MoveEnd -> STARS; else -> return@onKeyEvent false }
+        if (event.isShortcut || event.isShiftPressed) return@onKeyEvent false
+        if (event.type == KeyEventType.KeyDown) rate(to.coerceIn(0, STARS))
+        true
+    }
+    val touch = if (!enabled) Modifier else arrows.focusable(interactionSource = interaction).pointerHoverIcon(PointerIcon.Hand).pointerInput(rtl) {
         fun starAt(x: Float) = ((if (rtl) size.width - x else x) / size.width * STARS).toInt().coerceIn(0, STARS - 1) + 1
         fun hold(x: Float) { val at = starAt(x); if (at != held) { held = at; haptics.performHapticFeedback(HapticFeedbackType.SegmentTick) } }
         awaitEachGesture {
@@ -141,10 +150,12 @@ private fun Star(on: Boolean, pointed: Boolean) {
     }
 }
 
+private val KeyEvent.isShortcut get() = isCtrlPressed || isAltPressed || isMetaPressed
+
 // 1 to 5 rate and 0 takes it back, from anywhere inside
 internal fun Modifier.ratingKeys(onRate: (Int) -> Unit): Modifier = onKeyEvent { event ->
     val stars = (event.utf16CodePoint - '0'.code).takeIf { it in 0..STARS } ?: Digits.indexOf(event.key)
-    if (stars < 0 || event.isCtrlPressed || event.isAltPressed || event.isMetaPressed) return@onKeyEvent false
+    if (stars < 0 || event.isShortcut) return@onKeyEvent false
     if (event.type == KeyEventType.KeyDown) onRate(stars)
     true
 }
