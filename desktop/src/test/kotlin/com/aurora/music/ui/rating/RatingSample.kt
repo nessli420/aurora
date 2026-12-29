@@ -65,7 +65,7 @@ internal class StillRatings(
     private val before = HashMap<Pair<String, String>, Before>()
     private fun has(what: String, target: RatingTarget) = of(target.mbid).value.let { if (what == "rate") it.stars else it.feeling }
     private fun give(what: String, target: RatingTarget, value: Int) {
-        before.getOrPut(what to target.mbid) { has(what, target).let { Before(it, it) } }
+        before[what to target.mbid] = (before[what to target.mbid] ?: has(what, target).let { Before(target.kind, it, it) }).given(value)
         asked += "$what ${target.mbid} $value"
         of(target.mbid).update { if (what == "rate") it.copy(stars = value, starsWaiting = !sends) else it.copy(feeling = value, feelingWaiting = !sends) }
     }
@@ -76,7 +76,7 @@ internal class StillRatings(
             had.back(given)?.let { give(what, from, it) }
             before -= what to from.mbid
             if (to == null || given == 0 || had.undone(given)) continue
-            before[what to to.mbid] = has(what, to).let { Before(it, it, moved = true) }
+            before[what to to.mbid] = has(what, to).let { Before(to.kind, it, it, moved = true) }
             give(what, to, given)
         }
     }

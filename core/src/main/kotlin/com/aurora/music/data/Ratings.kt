@@ -8,18 +8,23 @@ import java.io.File
 
 // the stars or the feeling a version had before the open rating sheet gave it others
 data class Before(
+    val kind: RatingKind,
     // in aurora, null for none
     val here: Int?,
     // on the website, null until that is read
     val there: Int?,
     // it got what was given to the version picked before it
     val moved: Boolean = false,
+    // the last one given wasn't the one seen here, so taking it away says nothing about that
+    val slip: Boolean = false,
 ) {
+    fun given(value: Int) = if (value == 0) this else copy(slip = value != here)
+
     // with [now] nothing is left of what was given
     fun undone(now: Int): Boolean = now == if (moved) 0 else here ?: 0
 
     // what replaces [now] when that was meant for another version, null for nothing; taking away what was seen here was no mistake
-    fun back(now: Int): Int? = there.takeIf { it != now && (now != 0 || moved || it != (here ?: 0)) }
+    fun back(now: Int): Int? = there.takeIf { it != now && (now != 0 || moved || slip || it != (here ?: 0)) }
 }
 
 // what songs and albums are on musicbrainz, and how the listener rated them
@@ -40,18 +45,22 @@ class Ratings(dir: File, persist: (File, ByteArray) -> Unit = ::persistBackupFil
 
     // the same as gson reads it, where anything can be missing
     private class Read(val matched: Map<String, List<ReadMatched?>?>? = null, val stars: Map<String, Int?>? = null, val feelings: Map<String, Int?>? = null, val community: Map<String, CommunityRating?>? = null,
-        val musicBrainz: String? = null, val listenBrainz: String? = null, val starsBefore: Map<String, Before?>? = null, val feelingsBefore: Map<String, Before?>? = null) {
+        val musicBrainz: String? = null, val listenBrainz: String? = null, val starsBefore: Map<String, ReadBefore?>? = null, val feelingsBefore: Map<String, ReadBefore?>? = null) {
         fun saved() = Saved(
             whole(matched) { all -> all.mapNotNull { it?.matched() }.ifEmpty { null } },
             whole(stars) { stars -> stars.takeIf { it in 0..5 } },
             whole(feelings) { feeling -> feeling.takeIf { it in -1..1 } },
             whole(community) { it },
             musicBrainz, listenBrainz,
-            whole(starsBefore) { it }, whole(feelingsBefore) { it },
+            whole(starsBefore) { it.before() }, whole(feelingsBefore) { it.before() },
         )
 
         private fun <A : Any, B : Any> whole(read: Map<String, A?>?, value: (A) -> B?): Map<String, B> =
             read.orEmpty().entries.mapNotNull { (key, found) -> found?.let(value)?.let { key to it } }.toMap()
+    }
+
+    private class ReadBefore(val kind: RatingKind? = null, val here: Int? = null, val there: Int? = null, val moved: Boolean = false, val slip: Boolean = false) {
+        fun before() = kind?.let { Before(it, here, there, moved, slip) }
     }
 
     private class ReadMatched(val target: ReadTarget? = null, val picked: Boolean = false, val ids: Set<String>? = null, val place: String? = null, val names: Set<String>? = null) {

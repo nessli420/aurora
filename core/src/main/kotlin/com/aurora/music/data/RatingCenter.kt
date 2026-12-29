@@ -333,7 +333,8 @@ class RatingCenter(
             if (value !in range || account.value == null) return
             val mbid = idOf(target.mbid)
             val here = values()[mbid]
-            if (open && mbid !in before()) note(mbid, Before(here, if (mbid in read || queue.waiting(mbid) != null) here ?: 0 else null))
+            val had = before()[mbid] ?: Before(target.kind, here, if (mbid in read || queue.waiting(mbid) != null) here ?: 0 else null).takeIf { open }
+            if (had != null) note(mbid, had.given(value))
             put(target.kind, mbid, value)
         }
 
@@ -357,18 +358,22 @@ class RatingCenter(
         fun sheet(open: Boolean) = synchronized(this) {
             this.open = open
             if (!open) before().forEach { (mbid, had) ->
-                if (had.there == null && had.undone(values()[mbid] ?: 0)) withdraw(mbid, had)
+                val now = values()[mbid] ?: 0
+                if (had.undone(now)) giveBack(mbid, had, now)
                 asked -= mbid
                 note(mbid, null)
                 queue.flush()
             }
         }
 
-        // callers hold the lock; it never went out, so the website still has what it had
-        private fun withdraw(mbid: String, had: Before) {
-            queue.drop(mbid)
-            read -= mbid
-            save(mbid, had.here)
+        // callers hold the lock; one that never went out is only dropped, as the website still has what it had
+        private fun giveBack(mbid: String, had: Before, now: Int) {
+            if (had.there != null) had.back(now)?.let { put(had.kind, mbid, it) } else {
+                queue.drop(mbid)
+                read -= mbid
+                save(mbid, had.here)
+            }
+            note(mbid, null)
         }
 
         fun correct(from: RatingTarget, to: RatingTarget?): Unit = synchronized(this) {
@@ -377,11 +382,10 @@ class RatingCenter(
             val had = before()[wrong]
             if (had == null || wrong == right || account.value == null) return
             val given = values()[wrong] ?: 0
-            if (had.there == null) withdraw(wrong, had) else had.back(given)?.let { put(from.kind, wrong, it) }
-            note(wrong, null)
+            giveBack(wrong, had, given)
             // last, as both can be one song by now
             if (right != null && given != 0 && !had.undone(given)) {
-                note(right, Before(values()[right], queue.waiting(right)?.value, moved = true))
+                note(right, Before(from.kind, values()[right], queue.waiting(right)?.value, moved = true))
                 put(from.kind, right, given)
             }
         }
@@ -403,11 +407,12 @@ class RatingCenter(
         // callers hold the lock
         private fun learn(mbid: String, value: Int) {
             val had = before()[mbid]?.takeIf { it.there == null }
-            if (had != null && !had.undone(values()[mbid] ?: 0)) {
+            val now = values()[mbid] ?: 0
+            if (had != null && !had.undone(now)) {
                 note(mbid, had.copy(there = value))
                 queue.flush()
             } else {
-                if (had != null) { withdraw(mbid, had); note(mbid, null) }
+                if (had != null) giveBack(mbid, had, now)
                 save(mbid, value)
             }
             read += mbid

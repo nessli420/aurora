@@ -1018,6 +1018,30 @@ class RateSheetTest {
         }
     }
 
+    @Test fun aSlipThatIsRemovedAfterTheAnswerDeletesNothing() {
+        val answer = CountDownLatch(1)
+        website(mapOf("s1" to 5), reading = { answer.await() }) { brainz ->
+            press(Key.Four)
+            settle()
+            answer.countDown()
+            until("the slip") { brainz.stars["s1"] == 4 }
+            onNodeWithText("Remove Rating").performClick()
+            until("the removal") { brainz.stars["s1"] == 0 }
+            press(Key.Escape)
+            until("the older one") { brainz.stars["s1"] == 5 }
+        }
+    }
+
+    @Test fun loveTappedTwiceOverAnOlderHateLeavesTheHate() = website(emptyMap(), mapOf("s1" to -1)) { brainz ->
+        until("the older hate") { onAllNodes(hasText("Hate") and SemanticsMatcher.expectValue(SemanticsProperties.Selected, true)).fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithText("Love").performClick()
+        until("love") { brainz.feelings["s1"] == 1 }
+        onNodeWithText("Love").performClick()
+        until("neither") { brainz.feelings["s1"] == 0 }
+        correct("Live in Galway · 2016")
+        until("the older one") { brainz.feelings["s1"] == -1 }
+    }
+
     @Test fun aSheetThatClosesBeforeTheAnswerSendsWhatWasGiven() {
         val answer = CountDownLatch(1)
         website(emptyMap(), reading = { answer.await() }) { brainz ->

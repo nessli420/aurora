@@ -1641,6 +1641,79 @@ class RatingCenterTest {
         }
     }
 
+    // the same once the website has answered, as nobody saw what it has
+    @Test fun aSlipThatIsTakenAwayBringsBackWhatNobodySaw() = test {
+        listens.value = listener("alice")
+        val old = album.copy(mbid = "old album")
+        // what aurora still shows of an earlier day, and whether the app is closed instead of the sheet
+        for (shown in listOf(0 to 0, 3 to 1)) for (killed in listOf(false, true)) {
+            stars += mapOf("alice song" to shown.first, "alice old album" to shown.first); feelings["alice song"] = shown.second
+            val dir = tmp.newFolder()
+            var ratings = sheet(dir)
+            for (one in listOf(song, old)) ratings.refresh(one)
+            stars += mapOf("alice song" to 5, "alice old album" to 5); feelings["alice song"] = -1
+            for (one in listOf(song, old)) {
+                val hold = Held(one.mbid.replace(" ", "%20")).also { held = it }
+                val reading = launch { ratings.refresh(one) }
+                hold.answered.await()
+                held = null
+                ratings.rate(one, 4); ratings.feel(one, if (shown.second == 0) 1 else 0)
+                hold.go.complete(Unit); reading.join()
+                ratings.untilSent(one)
+                assertEquals("$shown", 4, stars["alice ${one.mbid}"])
+                ratings.rate(one, shown.first); ratings.feel(one, shown.second)
+                ratings.untilSent(one)
+            }
+            if (killed) { ratings.kill(); ratings = open(dir) }
+            ratings.sheet(false)
+            for (one in listOf(song, old)) assertEquals("$shown $killed", 5, ratings.now(one).stars)
+            ratings.accounts.first { it == RatingAccounts("alice", "alice") }
+            ratings.untilSent(); ratings.untilSent(old)
+            assertEquals("$shown $killed", listOf(5, 5, -1), listOf(stars["alice song"], stars["alice old album"], feelings["alice song"]))
+            ratings.kill()
+        }
+    }
+
+    @Test fun whatIsTakenOffAVersionBringsBackWhatLayUnderIt() = test {
+        listens.value = listener("alice")
+        stars["alice other"] = 5; feelings["alice other"] = -1
+        val ratings = sheet()
+        ratings.refresh(song)
+        ratings.rate(song, 4); ratings.feel(song, 1)
+        ratings.correct(song, other)
+        ratings.refresh(other)
+        ratings.allSent()
+        ratings.rate(other, 0); ratings.feel(other, 0)
+        ratings.allSent()
+        ratings.sheet(false)
+        assertEquals(RatingState(5, -1, starsWaiting = true, feelingWaiting = true), ratings.now(other))
+        ratings.allSent()
+        assertEquals(mapOf("alice song" to 0, "alice other" to 5) to mapOf("alice song" to 0, "alice other" to -1), stars.toMap() to feelings.toMap())
+    }
+
+    // it was there to see, but only the slip over it was taken away
+    @Test fun aSlipThatIsTakenAwayLeavesTheOlderOneToTheWrongVersion() = test {
+        listens.value = listener("alice")
+        for (again in listOf(false, true)) {
+            stars.clear(); feelings.clear()
+            stars["alice song"] = 5; feelings["alice song"] = -1
+            val ratings = sheet(tmp.newFolder())
+            ratings.refresh(song)
+            ratings.rate(song, 4); ratings.feel(song, 1)
+            // back to what it was, and that is what goes now
+            if (again) { ratings.rate(song, 5); ratings.feel(song, -1) }
+            ratings.rate(song, 0); ratings.feel(song, 0)
+            ratings.allSent()
+            assertEquals(0 to 0, stars["alice song"] to feelings["alice song"])
+            ratings.correct(song, other)
+            ratings.refresh(other)
+            ratings.allSent()
+            assertEquals("$again", if (again) 0 to 0 else 5 to -1, stars["alice song"] to feelings["alice song"])
+            assertEquals("nothing moves", listOf(null, null), listOf(stars["alice other"], feelings["alice other"]))
+            ratings.kill()
+        }
+    }
+
     @Test fun anOpenSheetSaysWhenMusicBrainzNoLongerHasTheVersion() = test {
         listens.value = listener("alice")
         unknown += "song"
