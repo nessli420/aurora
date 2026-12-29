@@ -249,7 +249,7 @@ class RatingCenterTest {
 
     @Test fun aMatchIsNotUsedForAnotherVersion() = test {
         val versions = listOf(subject to guest, subject to subject.copy(artist = "Artist feat. Ann Lee"), guest to guest.copy(title = "Song [ft. Bob Ray]")) +
-            listOf("バード" to "ハート", "तेरा" to "तेरी", "เสื้อ" to "เสือ").flatMap { (one, two) -> RatingKind.entries.map { RatingSubject(it, one, "Artist") to RatingSubject(it, two, "Artist") } }
+            listOf("バード" to "ハート", "तेरा" to "तेरी", "เสื้อ" to "เสือ").flatMap { (one, two) -> listOf(one to two, "Artist - $one" to "Artist - $two", "$one $two" to "$two $one", "Song ($one)" to "Song ($two)") }.flatMap { (one, two) -> RatingKind.entries.map { RatingSubject(it, one, "Artist") to RatingSubject(it, two, "Artist") } }
         for ((one, two) in versions) {
             assertEquals("the shared key can't tell them apart", one.key, two.key)
             val dir = tmp.newFolder()

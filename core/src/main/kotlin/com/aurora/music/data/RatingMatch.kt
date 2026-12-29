@@ -73,7 +73,7 @@ private fun creditWords(title: String, artist: String) =
 // what makes another version although [RatingSubject.key] leaves it out: guests of a song, and marks that make another word
 internal fun versionKey(kind: RatingKind, title: String, artist: String): String {
     val guests = if (kind == RatingKind.SONG) creditWords(title, artist) - artistKey(leadCredit(artist)).split(' ').toSet() else emptySet()
-    return wordsWithMarks(VersionedTitle(title).name).orEmpty() + "|" + guests.sorted().joinToString(" ")
+    return wordsWithMarks(title).orEmpty() + "|" + guests.sorted().joinToString(" ")
 }
 
 private fun versionWords(text: String): Set<String> {
