@@ -73,7 +73,9 @@ class ListenBrainzClient(http: OkHttpClient? = null) {
 
     // null when it couldn't be asked
     suspend fun feedbackOf(user: String, recordingMbid: String): Int? = try {
-        api.feedbackOf(user, recordingMbid).feedback?.let { list -> list.firstOrNull { it.recording_mbid.equals(recordingMbid, ignoreCase = true) }?.score ?: 0 }
+        // an id in upper case would be answered with 0
+        val mbid = recordingMbid.lowercase()
+        api.feedbackOf(user, mbid).feedback?.let { list -> list.firstOrNull { it.recording_mbid == mbid }?.score ?: 0 }
     } catch (e: kotlinx.coroutines.CancellationException) {
         throw e
     } catch (e: Exception) {
