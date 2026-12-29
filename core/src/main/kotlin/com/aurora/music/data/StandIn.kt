@@ -44,5 +44,5 @@ object StandIn {
 
     private fun opens(link: String, accounts: List<Session>) = ServerLinks.needsLogin(link) && ServerLinks.accountsFor(link, accounts).isNotEmpty()
 
-    private val UNKNOWN = setOf("Unknown Artist", "<unknown>")
+    internal val UNKNOWN = setOf("Unknown Artist", "<unknown>")
 }
