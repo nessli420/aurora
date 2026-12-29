@@ -75,6 +75,9 @@ data class RatingState(
     val starsWaiting: Boolean = false,
     val feelingWaiting: Boolean = false,
     val community: CommunityRating? = null,
+    // the service didn't take the last one given here and never will
+    val starsTurnedDown: Boolean = false,
+    val feelingTurnedDown: Boolean = false,
 )
 
 // a name is null while that service isn't connected

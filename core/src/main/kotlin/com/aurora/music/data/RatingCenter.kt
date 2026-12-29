@@ -178,6 +178,8 @@ class RatingCenter(
                 starsWaiting = star != null,
                 feelingWaiting = feeling != null,
                 community = kept.community[mbid]?.let { if (musicBrainz == null) it.copy(mine = null) else it.with(stars) },
+                starsTurnedDown = mbid in this.stars.turnedDown,
+                feelingTurnedDown = mbid in feelings.turnedDown,
             )
         }.distinctUntilChanged()
 
@@ -283,6 +285,8 @@ class RatingCenter(
         val queue = RatingQueue(scope, file, ready = { seen && wanted() && account.value != null && samePerson(account.value, owner()) }, batch = batch, send = ::deliver)
         // the newest question for each song or album, gone once its answer would be out of date
         private val asked = HashMap<String, Any>()
+        // by mbid, until another one is given; it only changes together with what waits
+        val turnedDown: MutableSet<String> = ConcurrentHashMap.newKeySet()
         @Volatile private var sentAt = System.nanoTime() - pauseMs * 1_000_000
 
         private suspend fun deliver(items: List<PendingRating>): SubmitResult {
@@ -295,7 +299,7 @@ class RatingCenter(
             val result = if (fit.isEmpty()) SubmitResult.SENT else send(owner, fit)
             if (result == SubmitResult.REJECTED && items.size == 1) {
                 // it isn't on the profile and never will be
-                synchronized(this) { items.single().let { if (it == queue.waiting(it.mbid)) save(it.mbid, 0) } }
+                synchronized(this) { items.single().let { if (it == queue.waiting(it.mbid)) { save(it.mbid, 0); turnedDown += it.mbid } } }
                 saved.flushNow()
             }
             return result
@@ -311,6 +315,7 @@ class RatingCenter(
         // callers hold the lock
         fun put(kind: RatingKind, mbid: String, value: Int) {
             asked -= mbid
+            turnedDown -= mbid
             queue.put(PendingRating(kind, mbid, value))
             save(mbid, value)
         }
@@ -348,6 +353,7 @@ class RatingCenter(
                     account.value = null
                     queue.clear()
                     asked.clear()
+                    turnedDown.clear()
                     // a backup without a name can be anybody's
                     if (owner() != null) forget()
                 }

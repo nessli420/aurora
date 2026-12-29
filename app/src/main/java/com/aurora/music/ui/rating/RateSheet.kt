@@ -260,6 +260,7 @@ private fun ColumnScope.Rating(accounts: RatingAccounts, subject: RatingSubject,
             refused -> Icons.Filled.ErrorOutline to R.string.rating_refused
             isLate(state.starsWaiting, target) -> Icons.Filled.Schedule to R.string.rating_waiting
             state.stars > 0 && saved[0] -> Icons.Filled.CheckCircle to R.string.rating_saved
+            state.stars == 0 && state.starsTurnedDown -> Icons.Filled.ErrorOutline to R.string.copy_error_declined
             else -> null to R.string.rating_hint
         }
         val again = appString(R.string.rating_connect_again)
@@ -269,7 +270,7 @@ private fun ColumnScope.Rating(accounts: RatingAccounts, subject: RatingSubject,
         val longest = if (refused) appString(R.string.rating_refused) else listOf(appString(R.string.rating_waiting), appString(R.string.rating_saved)).maxBy { it.length }
         Box(Modifier.fillMaxWidth()) {
             StatusLine(Icons.Filled.CheckCircle, longest, listOfNotNull(again.takeIf { refused }, remove).map { it to null }, Modifier.alpha(0f).clearAndSetSemantics {})
-            StatusLine(icon, appString(said), if (target == null) emptyList() else actions, Modifier.screenEnter(said), alarming = refused && target != null)
+            StatusLine(icon, appString(said, "MusicBrainz"), if (target == null) emptyList() else actions, Modifier.screenEnter(said), alarming = icon == Icons.Filled.ErrorOutline)
         }
     }
     if (accounts.listenBrainz != null && subject.kind == RatingKind.SONG) {
@@ -283,7 +284,8 @@ private fun ColumnScope.Rating(accounts: RatingAccounts, subject: RatingSubject,
         if (bigText()) Column(place, Arrangement.spacedBy(8.dp)) { buttons(Modifier.fillMaxWidth()) } else Row(place, Arrangement.spacedBy(12.dp)) { buttons(Modifier.weight(1f)) }
         val refused = accounts.listenBrainzRefused
         val late = isLate(state.feelingWaiting, target)
-        if (!stars || refused || late) {
+        val declined = state.feeling == 0 && state.feelingTurnedDown
+        if (!stars || refused || late || declined) {
             val (icon, said) = when {
                 refused -> Icons.Filled.ErrorOutline to R.string.rating_feeling_refused
                 target == null -> null to R.string.rating_looking
@@ -291,9 +293,10 @@ private fun ColumnScope.Rating(accounts: RatingAccounts, subject: RatingSubject,
                 state.feelingWaiting -> null to R.string.rating_feeling_hint
                 loved -> Icons.Filled.CheckCircle to R.string.rating_loved
                 hated -> Icons.Filled.CheckCircle to R.string.rating_hated
+                declined -> Icons.Filled.ErrorOutline to R.string.copy_error_declined
                 else -> null to R.string.rating_feeling_hint
             }
-            StatusLine(icon, appString(said), if (refused) listOf(appString(R.string.rating_connect_again) to { onConnect(RatingService.LISTENBRAINZ) }) else emptyList(), Modifier.screenEnter(said), alarming = refused)
+            StatusLine(icon, appString(said, "ListenBrainz"), if (refused) listOf(appString(R.string.rating_connect_again) to { onConnect(RatingService.LISTENBRAINZ) }) else emptyList(), Modifier.screenEnter(said), alarming = icon == Icons.Filled.ErrorOutline)
         }
     }
     RateCard(target?.title, target?.line(subject.artist), eyebrow = appString(R.string.rating_found_as), label = appString(R.string.rating_change), onClick = onChange.takeIf { target != null })

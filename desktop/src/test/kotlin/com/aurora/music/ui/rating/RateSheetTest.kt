@@ -381,6 +381,25 @@ class RateSheetTest {
         }
     }
 
+    @Test fun aRatingThatIsTurnedDownSaysWhoDidIt() {
+        val ratings = StillRatings(sample.everything, matched, sends = false)
+        sheet(ratings) {
+            press(Key.Four)
+            ratings.of("s1").value = RatingState(starsTurnedDown = true)
+            settle()
+            onNodeWithText("MusicBrainz didn't allow it.").assertIsDisplayed()
+            onNodeWithText("Love").performClick()
+            ratings.of("s1").value = RatingState(starsTurnedDown = true, feelingTurnedDown = true)
+            settle()
+            onNodeWithText("ListenBrainz didn't allow it.").assertIsDisplayed()
+            // the website still has an older one
+            ratings.of("s1").value = RatingState(3, 1, starsTurnedDown = true, feelingTurnedDown = true)
+            settle()
+            onNodeWithText("Saved to MusicBrainz").assertIsDisplayed()
+            onAllNodesWithText("didn't allow it", substring = true).assertCountEquals(0)
+        }
+    }
+
     // with stars in the sheet love and hate have no line of their own
     @Test fun aLoveThatWaitsLongSaysSoBesideTheStars() {
         val ratings = StillRatings(sample.everything, matched, sends = false)
