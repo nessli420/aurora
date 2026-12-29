@@ -142,7 +142,8 @@ class RatingLookupTest {
         assertEquals(listOf("recording/$id", "recording"), paths)
         asked.clear()
         answer = { if (it.queryParameter("query")?.startsWith("reid:$track OR ((") == true) json("""{"release-groups":[{"id":"group","title":"Low Water","releases":[{"id":"$track"}]}]}""") else MockResponse().setResponseCode(404) }
-        assertEquals("group", found(find(RatingSubject(RatingKind.ALBUM, "Low Tide", "The Tides", partId = track))))
+        val album = (find(RatingSubject(RatingKind.ALBUM, "Low Tide", "The Tides", partId = track)) as RatingMatch.Found).target
+        assertEquals("a page that names another release can tell it is this one", "group" to setOf(track), album.mbid to album.releases)
         assertEquals(listOf("release-group"), paths)
         // what isn't an id is never sent as one
         asked.clear()

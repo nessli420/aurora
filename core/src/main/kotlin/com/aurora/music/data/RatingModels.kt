@@ -58,6 +58,8 @@ data class RatingTarget(
     val year: Int = 0,
     val lengthSec: Int = 0,
     val note: String = "",
+    // of an album, as some servers only name one of them
+    val releases: Set<String> = emptySet(),
 )
 
 sealed interface RatingMatch {

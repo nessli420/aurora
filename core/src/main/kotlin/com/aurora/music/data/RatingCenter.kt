@@ -102,15 +102,13 @@ class RatingCenter(
     private fun kept(subject: RatingSubject): RatingTarget? = saved.match(subject.filed) ?: when {
         // the rest was filed before the key told versions apart, so without an id it only counts when its own names tell the same version
         subject.ofSong -> null
-        subject.id.isNotEmpty() -> saved.match("${subject.loose}|${subject.id}") ?: if (subject.kind == RatingKind.ALBUM) foundWithoutId(subject) else null
+        subject.id.isNotEmpty() -> saved.match("${subject.loose}|${subject.id}") ?: if (subject.kind == RatingKind.ALBUM) listed(subject) else null
         else -> saved.match(subject.loose)?.takeIf { versionKey(it.kind, it.title, it.artist) == subject.version }
     }
 
-    // songs and long lists don't know the id of an album: its release group is certain, its names only until they are known as another release's
-    private fun foundWithoutId(album: RatingSubject): RatingTarget? {
-        val matches = saved.saved.value.matches
-        if (album.mbid.isNotBlank()) return matches.values.firstOrNull { it.kind == RatingKind.ALBUM && it.mbid.equals(album.mbid.trim(), ignoreCase = true) }
-        return kept(album.byName)?.takeIf { found -> matches.none { (key, match) -> match.mbid == found.mbid && key.startsWith("${album.names}|") && key != "${album.names}|song" } }
+    // found under other names or from another source, but musicbrainz lists it with this release group or release
+    private fun listed(album: RatingSubject) = saved.saved.value.matches.values.firstOrNull {
+        it.kind == RatingKind.ALBUM && (it.mbid.equals(album.mbid.trim(), ignoreCase = true) || album.partId.trim().lowercase() in it.releases)
     }
 
     // goes on for a moment when the menu that asked is closed, so the sheet it opened gets the same answer
@@ -138,10 +136,7 @@ class RatingCenter(
     private fun keep(subject: RatingSubject, match: RatingMatch): RatingMatch = synchronized(lookups) {
         answer(subject)?.let { return it }
         when (match) {
-            is RatingMatch.Found -> {
-                saved.setMatch(subject.filed, match.target)
-                pages(subject, match.target, offered = true).forEach { if (kept(it) == null) saved.setMatch(it.names, match.target) }
-            }
+            is RatingMatch.Found -> file(listOf(subject.filed) + pages(subject, match.target, offered = true).filter { kept(it) == null }.map { it.names }, match.target)
             RatingMatch.Unreachable -> Unit
             else -> unsure[subject] = match
         }
@@ -161,9 +156,9 @@ class RatingCenter(
         val pages = pages(subject, target, offered = target in (unsure[subject] as? RatingMatch.Unclear)?.options.orEmpty())
         val sources = pages.flatMap { listOf(it.names, it.loose) }.toSet()
         // sources that had the same match follow
-        val same = saved.saved.value.matches.filter { (key, match) -> match == before && (key in sources || key.substringBeforeLast('|') in sources) }.keys
+        val same = saved.saved.value.matches.filter { (key, match) -> match.mbid == before?.mbid && (key in sources || key.substringBeforeLast('|') in sources) }.keys
         val names = pages.filter { !subject.ofSong || kept(it) == null }.map { it.names }
-        (same + names + subject.filed).forEach { saved.setMatch(it, target) }
+        file(listOf(subject.filed) + same + names, target)
     }
 
     // the pages a match is for; an artist in another script is still the one of the song where the lookup [offered] it
@@ -172,6 +167,10 @@ class RatingCenter(
         target.mbid == NONE -> emptyList()
         else -> listOfNotNull(subject.by(target), subject.byName.takeIf { offered && !byMany(target.artist) && !artistsMatch(target.artist, it.artist) })
     }
+
+    // a well-known album has more than a hundred releases, and one place for them is enough
+    private fun file(keys: Collection<String>, target: RatingTarget) =
+        keys.distinct().forEachIndexed { i, key -> saved.setMatch(key, if (i == 0) target else target.copy(releases = emptySet())) }
 
     override fun chooseNone(subject: RatingSubject) = choose(subject, RatingTarget(subject.kind, NONE, subject.title, subject.artist, subject.album))
 

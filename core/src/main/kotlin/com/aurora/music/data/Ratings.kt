@@ -35,9 +35,9 @@ class Ratings(dir: File, persist: (File, ByteArray) -> Unit = ::persistBackupFil
     }
 
     private class ReadTarget(val kind: RatingKind? = null, val mbid: String? = null, val title: String? = null, val artist: String? = null,
-        val album: String? = null, val year: Int = 0, val lengthSec: Int = 0, val note: String? = null) {
+        val album: String? = null, val year: Int = 0, val lengthSec: Int = 0, val note: String? = null, val releases: Set<String>? = null) {
         fun target() = if (kind == null || mbid.isNullOrBlank()) null
-            else RatingTarget(kind, mbid, title.orEmpty(), artist.orEmpty(), album.orEmpty(), year, lengthSec, note.orEmpty())
+            else RatingTarget(kind, mbid, title.orEmpty(), artist.orEmpty(), album.orEmpty(), year, lengthSec, note.orEmpty(), releases.orEmpty())
     }
 
     private val file = File(dir, "ratings.json")

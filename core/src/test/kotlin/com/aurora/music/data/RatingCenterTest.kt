@@ -441,10 +441,11 @@ class RatingCenterTest {
     // servers know the release group of an album or one release of it, and songs and long lists neither
 
     @Test fun aPageWithAnIdKnowsWhatWasFoundWithoutOne() = test {
-        lookUp = { RatingMatch.Found(album) }
+        lookUp = { RatingMatch.Found(album.copy(releases = setOf("release"))) }
         val ratings = open()
         ratings.find(ofSong)
         assertEquals("album", ratings.on(page.copy(partId = "release")))
+        assertNull("another one of that name", ratings.on(page.copy(partId = "other")))
         assertEquals("the same release group whoever it is filed under", "album", ratings.on(page.copy(artist = "Somebody", mbid = "ALBUM")))
         assertNull("another one of that name", ratings.on(page.copy(mbid = "other")))
         assertEquals(1, lookups.size)
@@ -462,6 +463,18 @@ class RatingCenterTest {
         assertEquals(listOf("group of blue", "group of green", "group of blue"), listOf(blue, green, page).map { again.on(it) })
         again.choose(page, second)
         assertEquals("the one it was follows", listOf("second", "group of green", "second"), listOf(blue, green, page).map { again.on(it) })
+    }
+
+    @Test fun anotherReleaseOfAnAlbumIsStillThatAlbum() = test {
+        lookUp = { RatingMatch.Found(album.copy(releases = setOf("cd", "vinyl"))) }
+        val ratings = open()
+        ratings.find(page.copy(partId = "cd"))
+        val others = listOf(page.copy(partId = "Vinyl"), page.copy(artist = "Somebody", partId = "vinyl"), page.copy(mbid = "merged", partId = "vinyl"))
+        assertEquals(List(3) { "album" }, others.map { ratings.on(it) })
+        assertNull(ratings.on(page.copy(partId = "somebody else's")))
+        ratings.kill()
+        assertEquals(List(3) { "album" }, open().let { again -> others.map { again.on(it) } })
+        assertEquals(1, lookups.size)
     }
 
     @Test fun songsWithTheSameNamesAreToldApartByTheirIds() = test {

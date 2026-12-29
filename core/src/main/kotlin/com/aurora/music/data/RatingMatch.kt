@@ -232,5 +232,5 @@ internal fun RatingCandidate.target(album: String = ""): RatingTarget {
         .takeIf { kind == RatingKind.SONG }
     val kinds = if (kind == RatingKind.ALBUM) types - "album" else listOf("live", "remix", "dj-mix").filter(::isAll)
     return RatingTarget(kind, mbid, title, artist, home?.title.orEmpty(), if (home != null) home.year else year, lengthSec,
-        note.ifBlank { if (video) "video" else kinds.joinToString(", ") })
+        note.ifBlank { if (video) "video" else kinds.joinToString(", ") }, if (kind == RatingKind.ALBUM) partIds else emptySet())
 }
