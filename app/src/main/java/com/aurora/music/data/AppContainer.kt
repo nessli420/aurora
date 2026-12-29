@@ -454,6 +454,16 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
         http.newBuilder().connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS).readTimeout(30, java.util.concurrent.TimeUnit.SECONDS).build()),
         java.io.File(appContext.filesDir, "listenbrainz_scrobbles.json"))
 
+    // temporary stand-in until the real sign-in is joined: signed out and always offline
+    val musicBrainzLogin: com.aurora.music.data.MusicBrainzLogin = object : com.aurora.music.data.MusicBrainzLogin {
+        override val name = kotlinx.coroutines.flow.flowOf<String?>(null)
+        override val refused = MutableStateFlow(false)
+        override suspend fun signIn(clientId: String, clientSecret: String, open: (String) -> Unit) = com.aurora.music.data.MusicBrainzSignIn.OFFLINE
+        override suspend fun signOut() = Unit
+        override suspend fun token(): String? = null
+        override suspend fun tokenRefused(token: String) = Unit
+    }
+
     val discord = DiscordRpc(appContext, settingsStore, scope)
 
     val trackChoices = TrackChoices(appContext.filesDir)

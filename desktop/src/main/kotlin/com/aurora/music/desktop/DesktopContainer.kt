@@ -350,6 +350,16 @@ class DesktopContainer(
     val lastfm = LastfmScrobbler(settingsStore, scope, queueFile = java.io.File(paths.local, "lastfm_scrobbles.json"))
     val listenBrainz = ListenBrainzScrobbler(settingsStore, scope, queueFile = java.io.File(paths.local, "listenbrainz_scrobbles.json"))
 
+    // temporary stand-in until the real sign-in is joined: signed out and always offline
+    val musicBrainzLogin: com.aurora.music.data.MusicBrainzLogin = object : com.aurora.music.data.MusicBrainzLogin {
+        override val name = kotlinx.coroutines.flow.flowOf<String?>(null)
+        override val refused = MutableStateFlow(false)
+        override suspend fun signIn(clientId: String, clientSecret: String, open: (String) -> Unit) = com.aurora.music.data.MusicBrainzSignIn.OFFLINE
+        override suspend fun signOut() = Unit
+        override suspend fun token(): String? = null
+        override suspend fun tokenRefused(token: String) = Unit
+    }
+
     val visualizer = VisualizerController(scope)
     val volumeKeys = VolumeKeys()
     val placesStore = com.aurora.music.desktop.platform.PlacesStore(paths.local)
