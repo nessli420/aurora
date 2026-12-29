@@ -21,8 +21,6 @@
         <item quantity="one">%1$d Bewertung</item>
         <item quantity="other">%1$d Bewertungen</item>
     </plurals>
-    <string name="rating_connect">"MusicBrainz verbinden"</string>
-    <string name="rating_connect_hint">"Songs und Alben mit Sternen bewerten"</string>
     <string name="rating_refused">"Bei MusicBrainz abgemeldet"</string>
     <string name="rating_feeling_refused">"Bei ListenBrainz abgemeldet"</string>
     <string name="rating_connect_again">"Erneut verbinden"</string>

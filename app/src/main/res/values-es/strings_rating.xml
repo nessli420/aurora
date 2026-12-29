@@ -22,8 +22,6 @@
         <item quantity="other">%1$d valoraciones</item>
         <item quantity="many">%1$d valoraciones</item>
     </plurals>
-    <string name="rating_connect">"Conectar MusicBrainz"</string>
-    <string name="rating_connect_hint">"Valora canciones y álbumes con estrellas"</string>
     <string name="rating_refused">"Desconectado de MusicBrainz"</string>
     <string name="rating_feeling_refused">"Desconectado de ListenBrainz"</string>
     <string name="rating_connect_again">"Volver a conectar"</string>

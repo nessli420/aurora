@@ -21,8 +21,6 @@
         <item quantity="one">%1$d beoordeling</item>
         <item quantity="other">%1$d beoordelingen</item>
     </plurals>
-    <string name="rating_connect">"MusicBrainz koppelen"</string>
-    <string name="rating_connect_hint">"Nummers en albums beoordelen met sterren"</string>
     <string name="rating_refused">"Uitgelogd bij MusicBrainz"</string>
     <string name="rating_feeling_refused">"Uitgelogd bij ListenBrainz"</string>
     <string name="rating_connect_again">"Opnieuw verbinden"</string>

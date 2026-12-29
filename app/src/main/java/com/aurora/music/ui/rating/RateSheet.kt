@@ -307,7 +307,7 @@ private fun ColumnScope.Rating(accounts: RatingAccounts, subject: RatingSubject,
         }
     }
     RateCard(target?.title, target?.line(subject.artist), eyebrow = appString(R.string.rating_found_as), label = appString(R.string.rating_change), onClick = onChange.takeIf { target != null })
-    if (!stars) RateCard(appString(R.string.rating_connect), appString(R.string.rating_connect_hint)) { onConnect(RatingService.MUSICBRAINZ) }
+    if (!stars) RateCard(appString(R.string.musicbrainz_connect), appString(R.string.musicbrainz_summary)) { onConnect(RatingService.MUSICBRAINZ) }
     else if (average) Community(state.community, looking)
 }
 

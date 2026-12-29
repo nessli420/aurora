@@ -20,8 +20,6 @@
     <plurals name="rating_count">
         <item quantity="other">%1$d 个评分</item>
     </plurals>
-    <string name="rating_connect">"连接 MusicBrainz"</string>
-    <string name="rating_connect_hint">"用星级为歌曲和专辑评分"</string>
     <string name="rating_refused">"MusicBrainz 登录已失效"</string>
     <string name="rating_feeling_refused">"ListenBrainz 登录已失效"</string>
     <string name="rating_connect_again">"重新连接"</string>

@@ -23,8 +23,6 @@
         <item quantity="many">%1$d ocen</item>
         <item quantity="other">%1$d ocen</item>
     </plurals>
-    <string name="rating_connect">"Połącz MusicBrainz"</string>
-    <string name="rating_connect_hint">"Oceniaj utwory i albumy gwiazdkami"</string>
     <string name="rating_refused">"Wylogowano z MusicBrainz"</string>
     <string name="rating_feeling_refused">"Wylogowano z ListenBrainz"</string>
     <string name="rating_connect_again">"Połącz ponownie"</string>

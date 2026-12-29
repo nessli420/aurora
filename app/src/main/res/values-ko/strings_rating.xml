@@ -20,8 +20,6 @@
     <plurals name="rating_count">
         <item quantity="other">평가 %1$d개</item>
     </plurals>
-    <string name="rating_connect">"MusicBrainz 연결"</string>
-    <string name="rating_connect_hint">"곡과 앨범에 별점 주기"</string>
     <string name="rating_refused">"MusicBrainz에서 로그아웃됨"</string>
     <string name="rating_feeling_refused">"ListenBrainz에서 로그아웃됨"</string>
     <string name="rating_connect_again">"다시 연결"</string>

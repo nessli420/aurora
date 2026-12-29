@@ -21,8 +21,6 @@
         <item quantity="one">%1$d रेटिंग</item>
         <item quantity="other">%1$d रेटिंग</item>
     </plurals>
-    <string name="rating_connect">"MusicBrainz कनेक्ट करें"</string>
-    <string name="rating_connect_hint">"गानों और एल्बम को स्टार रेटिंग दें"</string>
     <string name="rating_refused">"MusicBrainz से साइन आउट हो गए"</string>
     <string name="rating_feeling_refused">"ListenBrainz से साइन आउट हो गए"</string>
     <string name="rating_connect_again">"फिर से कनेक्ट करें"</string>

@@ -21,8 +21,6 @@
         <item quantity="one">%1$d oy</item>
         <item quantity="other">%1$d oy</item>
     </plurals>
-    <string name="rating_connect">"MusicBrainz\'i bağla"</string>
-    <string name="rating_connect_hint">"Şarkılara ve albümlere yıldızla puan verin"</string>
     <string name="rating_refused">"MusicBrainz oturumu kapandı"</string>
     <string name="rating_feeling_refused">"ListenBrainz oturumu kapandı"</string>
     <string name="rating_connect_again">"Yeniden bağlan"</string>

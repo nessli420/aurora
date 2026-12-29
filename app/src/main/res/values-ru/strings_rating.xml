@@ -23,8 +23,6 @@
         <item quantity="many">%1$d оценок</item>
         <item quantity="other">%1$d оценки</item>
     </plurals>
-    <string name="rating_connect">"Подключить MusicBrainz"</string>
-    <string name="rating_connect_hint">"Оценивайте треки и альбомы звёздами"</string>
     <string name="rating_refused">"Сеанс MusicBrainz завершён"</string>
     <string name="rating_feeling_refused">"Сеанс ListenBrainz завершён"</string>
     <string name="rating_connect_again">"Подключить снова"</string>

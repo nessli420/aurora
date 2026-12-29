@@ -21,8 +21,6 @@
         <item quantity="one">\u2067%1$d ریٹنگ\u2069</item>
         <item quantity="other">\u2067%1$d ریٹنگز\u2069</item>
     </plurals>
-    <string name="rating_connect">"\u2067MusicBrainz جوڑیں\u2069"</string>
-    <string name="rating_connect_hint">"\u2067گانوں اور البمز کو ستاروں سے ریٹنگ دیں\u2069"</string>
     <string name="rating_refused">"\u2067آپ MusicBrainz سے سائن آؤٹ ہیں\u2069"</string>
     <string name="rating_feeling_refused">"\u2067آپ ListenBrainz سے سائن آؤٹ ہیں\u2069"</string>
     <string name="rating_connect_again">"\u2067دوبارہ جوڑیں\u2069"</string>

@@ -21,8 +21,6 @@
         <item quantity="one">%1$d rating</item>
         <item quantity="other">%1$d ratings</item>
     </plurals>
-    <string name="rating_connect">"Connect MusicBrainz"</string>
-    <string name="rating_connect_hint">"Rate songs and albums with stars"</string>
     <string name="rating_refused">"Signed out of MusicBrainz"</string>
     <string name="rating_feeling_refused">"Signed out of ListenBrainz"</string>
     <string name="rating_connect_again">"Connect Again"</string>

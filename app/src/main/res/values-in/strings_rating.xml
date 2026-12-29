@@ -20,8 +20,6 @@
     <plurals name="rating_count">
         <item quantity="other">%1$d rating</item>
     </plurals>
-    <string name="rating_connect">"Sambungkan MusicBrainz"</string>
-    <string name="rating_connect_hint">"Beri rating bintang untuk lagu dan album"</string>
     <string name="rating_refused">"Sesi MusicBrainz berakhir"</string>
     <string name="rating_feeling_refused">"Sesi ListenBrainz berakhir"</string>
     <string name="rating_connect_again">"Sambungkan lagi"</string>
