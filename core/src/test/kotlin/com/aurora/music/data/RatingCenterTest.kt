@@ -59,6 +59,8 @@ class RatingCenterTest {
 
     // songs that neither service knows
     private val unknown = ConcurrentHashMap.newKeySet<String>()
+    // new ids by the old ones, which only musicbrainz follows
+    private val merged = ConcurrentHashMap<String, String>()
 
     // keeps the answers of both services on their way until it is let go
     private class Held(val part: String) {
@@ -75,7 +77,7 @@ class RatingCenterTest {
         if (!online) throw IOException("offline")
         val request = chain.request()
         val answer = chain.proceed(request.newBuilder().url(server.url("/").newBuilder().encodedPath(request.url.encodedPath).encodedQuery(request.url.encodedQuery).build()).build())
-        held?.takeIf { it.part in request.url.encodedPath }?.let { it.answered.complete(Unit); runBlocking { it.go.await() } }
+        held?.takeIf { it.part in request.url.toString() }?.let { it.answered.complete(Unit); runBlocking { it.go.await() } }
         answer
     }.build()
 
@@ -93,7 +95,7 @@ class RatingCenterTest {
             path.last() == "rating" -> {
                 val given = RATED.findAll(request.body.readUtf8()).associate { it.groupValues[1] to it.groupValues[2].toInt() / 20 }
                 if (given.keys.any { it in unknown }) return MockResponse().setResponseCode(400)
-                given.forEach { (mbid, value) -> stars["$person $mbid"] = value }
+                given.forEach { (mbid, value) -> stars["$person ${merged[mbid] ?: mbid}"] = value }
                 sent += "$person " + given.entries.joinToString(" ") { "${it.key}=${it.value}" }
                 MockResponse().setBody("<metadata><message><text>OK</text></message></metadata>")
             }
@@ -110,9 +112,10 @@ class RatingCenterTest {
             }
             path.last() in unknown -> MockResponse().setResponseCode(404)
             else -> {
-                val all = average[path.last()]
-                val mine = if (person == null) "" else ""","user-rating":{"value":${stars["$person ${path.last()}"]}}"""
-                json("""{"rating":{"value":${all?.average},"votes-count":${all?.votes ?: 0}}$mine}""")
+                val mbid = merged[path.last()] ?: path.last()
+                val all = average[mbid]
+                val mine = if (person == null) "" else ""","user-rating":{"value":${stars["$person $mbid"]}}"""
+                json("""{"id":"$mbid","rating":{"value":${all?.average},"votes-count":${all?.votes ?: 0}}$mine}""")
             }
         }
     }
@@ -750,6 +753,199 @@ class RatingCenterTest {
         reading.join()
         assertEquals(RatingState(), ratings.now())
         assertEquals(emptyMap<String, Int>(), ratings.center.saved.saved.value.stars)
+    }
+
+    // songs and albums that musicbrainz put together
+
+    private val moved = song.copy(mbid = "new")
+
+    private fun merge(from: String = "song", to: String = "new") { merged[from] = to; stars.remove("alice $from")?.let { stars["alice $to"] = it } }
+
+    @Test fun aMergedSongKeepsItsMatchAndItsRatings() = test {
+        listens.value = listener("alice")
+        val ratings = open()
+        runCurrent()
+        ratings.find(subject); ratings.find(subject.copy(mbid = "1"))
+        ratings.rate(song, 4); ratings.feel(song, 1)
+        ratings.untilSent()
+        merge(); average["new"] = CommunityRating(4f, 9)
+        ratings.refresh(ratings.known(subject)!!)
+        val now = RatingState(4, 1, community = CommunityRating(4f, 9))
+        assertEquals(listOf(moved, moved), listOf(subject, subject.copy(mbid = "1")).map { ratings.known(it) })
+        assertEquals(now, ratings.untilSent(moved))
+        ratings.kill()
+
+        val again = open()
+        runCurrent()
+        again.untilSent(song); again.untilSent(moved)
+        repeat(2) { again.refresh(again.known(subject)!!) }
+        assertEquals(now, again.now(moved))
+        assertEquals("nothing is left under the old id", RatingState(), again.now(song))
+        assertEquals(mapOf("alice new" to 4), stars.toMap())
+        // listenbrainz doesn't put them together by itself
+        assertEquals(mapOf("alice new" to 1, "alice song" to 0), feelings.toMap())
+        assertEquals(setOf("alice song=4", "alice song:1", "alice new:1", "alice song:0"), sent.toSet())
+    }
+
+    @Test fun whatWaitsForAMergedSongGoesOutUnderTheNewIdOnly() = test {
+        listens.value = listener("alice")
+        val ratings = open()
+        runCurrent()
+        refusedTokens += "alice-1"
+        ratings.find(subject)
+        ratings.rate(song, 5); ratings.feel(song, -1)
+        ratings.accounts.first { it.musicBrainzRefused && it.listenBrainzRefused }
+        stars["alice song"] = 2
+        merge()
+        ratings.refresh(song)
+        val waits = RatingState(5, -1, starsWaiting = true, feelingWaiting = true)
+        assertEquals(listOf(waits, waits), listOf(moved, song).map { ratings.now(it) })
+        assertEquals(1, ratings.center.waitingStars.first())
+        ratings.kill()
+        val again = open()
+        again.accounts.first { it.musicBrainzRefused && it.listenBrainzRefused }
+        assertEquals(waits, again.now(moved))
+        fake.signIn("alice", "alice-2"); listens.value = listener("alice", "alice-2")
+        assertEquals(RatingState(5, -1), again.untilSent(moved))
+        again.untilSent(song)
+        assertEquals(listOf("alice new=5"), sent.filter { '=' in it })
+        assertEquals("the new one first, or closing the app now would lose it", listOf("alice new:-1", "alice song:0"), sent.filter { ':' in it })
+    }
+
+    @Test fun theNewIdKeepsARatingOfItsOwn() = test {
+        listens.value = listener("alice")
+        sendStars.value = false
+        val ratings = open()
+        runCurrent()
+        ratings.rate(song, 5); ratings.rate(moved, 2)
+        ratings.feel(song, 1)
+        ratings.until { !it.feelingWaiting }
+        // on the website, for what is one song now
+        feelings["alice new"] = -1
+        merge()
+        ratings.refresh(song)
+        assertEquals(RatingState(2, -1, starsWaiting = true), ratings.now(moved))
+        sendStars.value = true
+        ratings.untilSent(moved)
+        ratings.kill()
+        open().untilSent(song)
+        assertEquals(setOf("alice song:1", "alice song:0", "alice new=2"), sent.toSet())
+        assertEquals(mapOf("alice new" to -1, "alice song" to 0), feelings.toMap())
+    }
+
+    @Test fun aSheetThatStillHasTheOldIdRatesTheNewOne() = test {
+        listens.value = listener("alice")
+        stars["alice song"] = 1
+        val ratings = open()
+        runCurrent()
+        merge()
+        val hold = Held("ws/2/recording").also { held = it }
+        val reading = launch { ratings.refresh(song) }
+        hold.answered.await()
+        // newer than the answer that is on its way
+        ratings.rate(song, 5)
+        hold.go.complete(Unit)
+        reading.join()
+        assertEquals(5, ratings.now().stars)
+        ratings.untilSent()
+        sent.clear()
+        ratings.rate(song, 3); ratings.feel(song, 1)
+        assertEquals(RatingState(3, 1), ratings.untilSent())
+        ratings.refresh(song)
+        assertEquals(listOf(RatingState(3, 1), RatingState(3, 1)), listOf(song, moved).map { ratings.now(it) })
+        assertEquals(setOf("alice new=3", "alice new:1"), sent.toSet())
+    }
+
+    @Test fun aSheetThatClosesInTheMiddleOfAMergeLosesNothing() = test {
+        listens.value = listener("alice")
+        val ratings = open()
+        runCurrent()
+        ratings.find(subject)
+        ratings.feel(song, 1)
+        ratings.untilSent()
+        merge()
+        val hold = Held("recording_mbids=new").also { held = it }
+        val reading = launch { ratings.refresh(song) }
+        hold.answered.await()
+        reading.cancelAndJoin()
+        held = null
+        hold.go.complete(Unit)
+        ratings.refresh(ratings.known(subject)!!)
+        assertEquals(RatingState(0, 1), ratings.untilSent(moved))
+        ratings.kill()
+        open().run { untilSent(song); refresh(known(subject)!!); assertEquals(RatingState(0, 1), now(moved)) }
+        // an app that is killed while it sends does that again
+        assertEquals(listOf("alice song:1", "alice new:1", "alice song:0"), sent.distinct())
+    }
+
+    // as after a login while the sheet is open
+    @Test fun twoReadsOfAMergeMoveItOnce() = test {
+        listens.value = listener("alice")
+        val ratings = open()
+        runCurrent()
+        ratings.find(subject)
+        ratings.feel(song, 1)
+        ratings.untilSent()
+        merge()
+        val hold = Held("recording_mbids=new").also { held = it }
+        val late = launch { ratings.refresh(song) }
+        hold.answered.await()
+        held = null
+        ratings.refresh(song)
+        ratings.untilSent(moved)
+        hold.go.complete(Unit)
+        late.join()
+        assertEquals("its answer is older than the love that was sent since", RatingState(0, 1), ratings.now(moved))
+    }
+
+    @Test fun whatIsStillToBeTakenFromTheOldIdIsNotTakenFromTheNewOne() = test {
+        listens.value = listener("alice")
+        // closed right after the love went to the new id, and an older backup brought the old match back
+        File(tmp.root, "ratings.json").writeText("""{"feelings":{"new":1},"musicBrainz":"alice","listenBrainz":"alice"}""")
+        File(tmp.root, QUEUES[1]).writeText("""[{"kind":"SONG","mbid":"song","value":0}]""")
+        feelings["alice new"] = 1; feelings["alice song"] = 1
+        merge()
+        refusedTokens += "alice-1"
+        val ratings = open()
+        ratings.accounts.first { it.listenBrainzRefused }
+        ratings.refresh(song)
+        listens.value = listener("alice", "alice-2")
+        ratings.untilSent(moved)
+        ratings.feel(other, 1); ratings.untilSent(other)
+        assertEquals(mapOf("alice new" to 1, "alice song" to 0, "alice other" to 1), feelings.toMap())
+    }
+
+    @Test fun aLoveFromABackupMovesBeforeItsOwnerIsHere() = test {
+        feelings["alice song"] = 1
+        merge()
+        val ratings = open()
+        runCurrent()
+        ratings.center.saved.restoreBackup("""{"feelings":{"song":1},"listenBrainz":"alice"}""")
+        ratings.refresh(song)
+        assertTrue(sent.isEmpty())
+        listens.value = listener("alice")
+        runCurrent()
+        ratings.untilSent(moved)
+        ratings.refresh(moved)
+        assertEquals(RatingState(0, 1), ratings.now(moved))
+        ratings.feel(other, 1); ratings.untilSent(other)
+        assertEquals(mapOf("alice new" to 1, "alice song" to 0, "alice other" to 1), feelings.toMap())
+    }
+
+    @Test fun aMergedAlbumKeepsItsStars() = test {
+        lookUp = { RatingMatch.Found(album) }
+        sendStars.value = false
+        val ratings = open()
+        runCurrent()
+        ratings.find(page)
+        ratings.rate(album, 3)
+        merge("album", "new album")
+        ratings.refresh(album)
+        assertEquals(album.copy(mbid = "new album"), ratings.known(page))
+        assertEquals(RatingState(3, starsWaiting = true), ratings.now(ratings.known(page)!!))
+        sendStars.value = true
+        ratings.untilSent(album)
+        assertEquals(listOf("alice new album=3"), sent)
     }
 
     // accounts

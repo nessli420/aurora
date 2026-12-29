@@ -60,6 +60,12 @@ class Ratings(dir: File, persist: (File, ByteArray) -> Unit = ::persistBackupFil
     // null when nobody rated it
     fun setCommunity(mbid: String, rating: CommunityRating?) = change { it.copy(community = it.community.with(mbid, rating).newest()) }
 
+    // musicbrainz has [from] as [to] now, which keeps a rating of its own
+    fun move(from: String, to: String) = change { it.copy(
+        matches = it.matches.mapValues { (_, match) -> if (match.mbid == from) match.copy(mbid = to) else match },
+        stars = it.stars.moved(from, to), feelings = it.feelings.moved(from, to), community = it.community - from,
+    ) }
+
     // [name] signed in, so stars that came from somebody else's backup go
     fun starsBelongTo(name: String) = change { it.copy(stars = if (it.musicBrainz.allows(name)) it.stars else emptyMap(), musicBrainz = name) }
 
@@ -129,6 +135,11 @@ class Ratings(dir: File, persist: (File, ByteArray) -> Unit = ::persistBackupFil
 
         // taking one back is remembered, or an older backup would bring it again
         fun Map<String, Int>.withRating(mbid: String, value: Int) = with(mbid, value.takeIf { it != 0 || mbid in this })
+
+        fun Map<String, Int>.moved(from: String, to: String): Map<String, Int> {
+            val value = this[from] ?: return this
+            return if ((this[to] ?: 0) != 0) this - from else this - from + (to to value)
+        }
 
         fun String?.allows(name: String) = this == null || lowercase() == name.lowercase()
 

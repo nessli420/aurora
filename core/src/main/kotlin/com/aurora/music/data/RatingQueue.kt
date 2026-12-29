@@ -54,6 +54,12 @@ class RatingQueue(
         flush()
     }
 
+    // what waits for [from] goes to [to], unless that has a rating of its own waiting
+    fun move(from: String, to: String) {
+        synchronized(lock) { waiting(from)?.let { change(_pending.value - from + (to to (waiting(to) ?: it.copy(mbid = to)))) } }
+        flush()
+    }
+
     // for signing out
     fun clear() = synchronized(lock) { forgetLogin(); change(emptyMap()); file?.let(::unreadableCopies).orEmpty().forEach { it.delete() } }
 

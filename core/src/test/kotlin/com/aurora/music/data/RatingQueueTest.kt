@@ -80,6 +80,22 @@ class RatingQueueTest {
         assertNull(q.waiting("a"))
     }
 
+    @Test fun whatWaitsCanGetANewId() = runTest {
+        val held = Held()
+        val q = queue(file, batch = 1, send = held::send)
+        q.put(song("a", 5)); q.put(song("b", 3)); q.put(song("c", 1))
+        runCurrent()
+        q.move("a", "new"); q.move("b", "c"); q.move("nothing", "b")
+        assertEquals(mapOf("c" to song("c", 1), "new" to song("new", 5)), q.pending.value)
+        assertTrue(q.flushNow())
+        assertEquals(listOf(song("c", 1), song("new", 5)), reopened())
+        // the answer is for the old id, so the new one is still sent
+        held.answer.complete(SubmitResult.SENT)
+        runCurrent()
+        assertEquals(listOf(song("a", 5), song("c", 1), song("new", 5)), held.requests.flatten())
+        assertEquals(0, q.size)
+    }
+
     @Test fun aRatingReplacedOnItsWayIsSentAfterwardsWhateverTheOlderOneGot() {
         for (answer in SubmitResult.entries) runTest {
             val held = Held()

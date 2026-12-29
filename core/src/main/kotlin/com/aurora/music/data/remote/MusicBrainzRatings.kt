@@ -80,7 +80,7 @@ class MusicBrainzRatings(
         // any points at all are at least one star, since 0 would mean not rated
         mine = entity.userRating?.let { val stars = it.value ?: 0f; if (stars == 0f) 0 else stars.roundToInt().coerceAtLeast(1) },
         community = entity.rating?.let { all -> all.value?.takeIf { it in 0f..5f }?.let { CommunityRating(it, all.votes ?: 0) } }?.takeIf { it.votes > 0 },
-        mbid = entity.id ?: asked,
+        mbid = entity.id?.takeUnless { it.equals(asked, ignoreCase = true) } ?: asked,
     )
 
     // null when there is no login to ask with

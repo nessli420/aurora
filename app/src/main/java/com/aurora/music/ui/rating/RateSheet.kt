@@ -162,10 +162,19 @@ internal fun ColumnScope.RateSheet(ratings: SongRatings, accounts: RatingAccount
     val target = (match as? RatingMatch.Found)?.target
     val state = target?.let { key(it) { remember { ratings.state(it) }.collectAsState(RatingState()).value } } ?: RatingState()
     var read by remember(target) { mutableStateOf(false) }
-    // a new login can tell more
-    LaunchedEffect(target, accounts.musicBrainz, accounts.listenBrainz) { if (target != null) { ratings.refresh(target); read = true } }
     // what each version had before it was rated here
     val before = remember(request) { HashMap<String, RatingState>() }
+    // a new login can tell more
+    LaunchedEffect(target, accounts.musicBrainz, accounts.listenBrainz) {
+        if (target == null) return@LaunchedEffect
+        ratings.refresh(target)
+        read = true
+        // musicbrainz put it together with another one meanwhile
+        ratings.known(subject)?.takeIf { it.mbid != target.mbid }?.let { now ->
+            before.remove(target.mbid)?.let { before[now.mbid] = it }
+            matches[subject.kind] = RatingMatch.Found(now)
+        }
+    }
     val rate = { stars: Int -> if (target != null && stars != state.stars) { before.getOrPut(target.mbid) { state }; ratings.rate(target, stars) } }
     val feel = { feeling: Int -> if (target != null) { before.getOrPut(target.mbid) { state }; ratings.feel(target, feeling) } }
     val lists = remember(request) { HashMap<Pair<RatingKind, String>, List<RatingTarget>>() }

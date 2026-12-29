@@ -59,6 +59,8 @@ class RatingCenter(
     private val lookups = HashMap<RatingSubject, Lookup>()
     // what musicbrainz doesn't have or can't tell apart, for this run of the app
     private val unsure = ConcurrentHashMap<RatingSubject, RatingMatch>()
+    // new ids by the old ones, which an open sheet or menu still has
+    private val merged = ConcurrentHashMap<String, String>()
 
     override val accounts: StateFlow<RatingAccounts> =
         combine(stars.account, feelings.account, login.refused, stars.queue.loginRefused, feelings.queue.loginRefused) { musicBrainz, listenBrainz, refused, starsRefused, feelingsRefused ->
@@ -160,27 +162,57 @@ class RatingCenter(
 
     override fun state(target: RatingTarget): Flow<RatingState> =
         combine(saved.saved, stars.queue.pending, feelings.queue.pending, stars.account, feelings.account) { kept, starsWaiting, feelingsWaiting, musicBrainz, listenBrainz ->
-            val star = starsWaiting[target.mbid].takeIf { musicBrainz != null }
-            val feeling = feelingsWaiting[target.mbid].takeIf { listenBrainz != null }
+            val mbid = idOf(target.mbid)
+            val star = starsWaiting[mbid].takeIf { musicBrainz != null }
+            val feeling = feelingsWaiting[mbid].takeIf { listenBrainz != null }
             RatingState(
-                stars = if (musicBrainz == null) 0 else star?.value ?: kept.stars[target.mbid] ?: 0,
-                feeling = if (listenBrainz == null) 0 else feeling?.value ?: kept.feelings[target.mbid] ?: 0,
+                stars = if (musicBrainz == null) 0 else star?.value ?: kept.stars[mbid] ?: 0,
+                feeling = if (listenBrainz == null) 0 else feeling?.value ?: kept.feelings[mbid] ?: 0,
                 starsWaiting = star != null,
                 feelingWaiting = feeling != null,
-                community = kept.community[target.mbid],
+                community = kept.community[mbid],
             )
         }.distinctUntilChanged()
 
     override suspend fun refresh(target: RatingTarget): Unit = coroutineScope {
-        launch {
-            stars.refresh(target.mbid) {
-                musicBrainz(LoginOf(stars.owner())).read(target)?.also { saved.setCommunity(target.mbid, it.community) }?.mine
-            }
-        }
-        if (target.kind == RatingKind.SONG) launch {
-            feelings.refresh(target.mbid) { feelings.account.value?.let { listenBrainz.feedbackOf(it, target.mbid) } }
+        val mbid = idOf(target.mbid)
+        val song = target.kind == RatingKind.SONG
+        val feeling = launch { if (song) feelings.refresh(mbid) { feelings.account.value?.let { listenBrainz.feedbackOf(it, mbid) } } }
+        stars.refresh(mbid) {
+            musicBrainz(LoginOf(stars.owner())).read(target.copy(mbid = mbid))?.also { read ->
+                if (read.mbid != mbid) {
+                    // what listenbrainz says about the old id moves too
+                    feeling.join()
+                    val listener = feelings.account.value.takeIf { song }
+                    val there = listener?.let { listenBrainz.feedbackOf(it, read.mbid) }
+                    move(target.kind, mbid, read.mbid) { there.takeIf { feelings.account.value == listener } }
+                }
+                saved.setCommunity(read.mbid, read.community)
+            }?.mine
         }
     }
+
+    private fun idOf(mbid: String) = merged[mbid] ?: mbid
+
+    // musicbrainz put [from] together with [to]; all at once, as the sheet can close at any moment. [there] is what listenbrainz has for the new id
+    private fun move(kind: RatingKind, from: String, to: String, there: () -> Int?): Unit = synchronized(stars) { synchronized(feelings) {
+        if (idOf(from) == to) return
+        val feeling = saved.saved.value.feelings[from]
+        val given = feeling != null && (feeling != 0 || feelings.queue.waiting(from) != null)
+        merged.replaceAll { _, id -> if (id == from) to else id }
+        merged -= to
+        merged[from] = to
+        saved.move(from, to)
+        stars.move(from, to)
+        // without a feeling only the end of an earlier move can wait there
+        if (feeling != null) feelings.move(from, to)
+        // listenbrainz keeps both ids apart, so love and hate are given to the new one and taken from the old one, once its owner is signed in
+        val kept = there()
+        if (feelings.queue.waiting(to) == null) {
+            if (feeling != null && feeling != 0 && (kept ?: 0) == 0) feelings.put(kind, to, feeling) else if (kept != null) saved.setFeeling(to, kept)
+        }
+        if (given) feelings.put(kind, from, 0)
+    } }
 
     override fun rate(target: RatingTarget, stars: Int) = this.stars.give(target, stars)
 
@@ -264,11 +296,21 @@ class RatingCenter(
         fun showWaiting() = queue.pending.value.values.forEach { if (owner() != null && it.value in range) save(it.mbid, it.value) }
 
         fun give(target: RatingTarget, value: Int) = synchronized(this) {
-            if (value in range && account.value != null) {
-                asked -= target.mbid
-                queue.put(PendingRating(target.kind, target.mbid, value))
-                save(target.mbid, value)
-            }
+            if (value in range && account.value != null) put(target.kind, idOf(target.mbid), value)
+        }
+
+        // callers hold the lock
+        fun put(kind: RatingKind, mbid: String, value: Int) {
+            asked -= mbid
+            queue.put(PendingRating(kind, mbid, value))
+            save(mbid, value)
+        }
+
+        // callers hold the lock
+        fun move(from: String, to: String) {
+            queue.move(from, to)
+            showWaiting()
+            asked.remove(from)?.let { if (queue.waiting(to) == null) asked[to] = it }
         }
 
         // [ask] answers null when it couldn't be told
@@ -279,9 +321,10 @@ class RatingCenter(
             synchronized(this) { if (queue.waiting(mbid) == null) asked[mbid] = question }
             val value = ask()
             synchronized(this) {
-                if (asked[mbid] !== question) return
-                asked -= mbid
-                if (value != null && value in range) save(mbid, value)
+                val now = idOf(mbid)
+                if (asked[now] !== question) return
+                asked -= now
+                if (value != null && value in range) save(now, value)
             }
         }
 

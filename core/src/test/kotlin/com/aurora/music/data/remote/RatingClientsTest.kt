@@ -219,6 +219,11 @@ class RatingClientsTest {
         assertEquals("Bearer first", next().getHeader("Authorization"))
     }
 
+    @Test fun anIdInUpperCaseIsNotAnotherSong() = runBlocking {
+        answer(200, """{"id":"$SONG","user-rating":{"value":4}}""")
+        assertEquals(SONG.uppercase(), musicBrainz().read(song.copy(mbid = SONG.uppercase()))!!.mbid)
+    }
+
     @Test fun notRatedIsNotUnknown() = runBlocking {
         answer(200, """{"rating":{"value":4.4,"votes-count":42},"user-rating":{"value":null},"id":"$SONG"}""")
         assertEquals(RatingReading(0, CommunityRating(4.4f, 42), SONG), musicBrainz().read(song))

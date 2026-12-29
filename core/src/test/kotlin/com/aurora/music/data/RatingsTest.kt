@@ -48,6 +48,24 @@ class RatingsTest {
         assertEquals(Ratings.Saved(stars = mapOf("1" to 0), feelings = mapOf("1" to 0)), reopened())
     }
 
+    @Test fun aNewIdTakesOverWhatTheOldOneHad() {
+        val ratings = Ratings(tmp.root)
+        ratings.setMatch("a", target("1")); ratings.setMatch("b", target("2")); ratings.setMatch("c", target("1"))
+        ratings.setStars("1", 4); ratings.setStars("2", 3); ratings.setFeeling("1", 1)
+        ratings.setCommunity("1", CommunityRating(3f, 1))
+        ratings.move("1", "3")
+        val moved = target("1").copy(mbid = "3")
+        assertEquals(Ratings.Saved(mapOf("a" to moved, "b" to target("2"), "c" to moved), mapOf("2" to 3, "3" to 4), mapOf("3" to 1)), ratings.saved.value)
+        // what the other one has counts, unless it was only taken back
+        ratings.move("2", "3")
+        assertEquals(mapOf("3" to 4), ratings.saved.value.stars)
+        ratings.setFeeling("4", 1); ratings.setFeeling("4", 0)
+        ratings.move("3", "4")
+        assertTrue(ratings.flushNow())
+        assertEquals(mapOf("4" to 1), reopened().feelings)
+        assertEquals(setOf("4"), reopened().matches.values.map { it.mbid }.toSet())
+    }
+
     @Test fun disconnectingForgetsOnlyWhatBelongsToThatLogin() {
         val ratings = Ratings(tmp.root)
         ratings.setMatch("song|a", target("1"))

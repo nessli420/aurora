@@ -68,10 +68,12 @@ import com.aurora.music.data.RatingMatch
 import com.aurora.music.data.RatingState
 import com.aurora.music.data.RatingSubject
 import com.aurora.music.data.RatingTarget
+import com.aurora.music.data.SongRatings
 import com.aurora.music.data.UiPrefs
 import com.aurora.music.ui.layout.LocalWindowLayout
 import com.aurora.music.ui.layout.WindowLayout
 import com.aurora.music.ui.theme.AuroraTheme
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.update
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -83,7 +85,7 @@ class RateSheetTest {
     private val matched = mapOf(sample.song to RatingMatch.Found(sample.songTarget), sample.album to RatingMatch.Found(sample.albumTarget))
     private val connected = mutableListOf<RatingService>()
 
-    private fun sheet(ratings: StillRatings, request: RateRequest = sample.both, direction: LayoutDirection = LayoutDirection.Ltr, height: Int = 1000, block: SkikoComposeUiTest.() -> Unit) = runSkikoComposeUiTest(size = Size(900f, height.toFloat())) {
+    private fun sheet(ratings: SongRatings, request: RateRequest = sample.both, direction: LayoutDirection = LayoutDirection.Ltr, height: Int = 1000, block: SkikoComposeUiTest.() -> Unit) = runSkikoComposeUiTest(size = Size(900f, height.toFloat())) {
         setContent {
             CompositionLocalProvider(LocalWindowLayout provides WindowLayout(900, height), LocalLayoutDirection provides direction) {
                 AuroraTheme(UiPrefs()) {
@@ -369,6 +371,28 @@ class RateSheetTest {
                 assertEquals("search tide", ratings.asked.last())
                 onNodeWithText("Nothing found", substring = true).assertIsDisplayed()
             }
+        }
+    }
+
+    @Test fun aSongThatWasMergedMeanwhileIsRatedOnAsTheNewOne() {
+        val now = sample.songTarget.copy(mbid = "s9")
+        val still = StillRatings(sample.everything, matched, mapOf("s1" to RatingState(2), "s9" to RatingState(4)), listOf(now) + sample.versions.drop(1))
+        val answer = CompletableDeferred<Unit>()
+        val ratings = object : SongRatings by still {
+            override fun known(subject: RatingSubject) = now.takeIf { answer.isCompleted }
+            override suspend fun refresh(target: RatingTarget) { still.refresh(target); answer.await() }
+        }
+        sheet(ratings) {
+            press(Key.Four)
+            answer.complete(Unit)
+            settle()
+            onNode(hasStateDescription("4 of 5")).assertExists()
+            onNodeWithText("Found on MusicBrainz as").performClick()
+            settle()
+            onNodeWithText("Low Winter Sun · 2014").assertIsSelected()
+            onNodeWithText("Early Tapes · 2012").performClick()
+            settle()
+            assertEquals("what was given here still moves on", listOf("rate s1 4", "rate s4 4", "rate s9 2"), still.sent())
         }
     }
 
