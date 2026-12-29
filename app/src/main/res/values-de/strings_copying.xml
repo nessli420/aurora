@@ -68,4 +68,14 @@
     <string name="copy_error_large">"Das ist zu viel auf einmal. Wähle weniger aus."</string>
     <string name="copy_error_failed">"Kopieren fehlgeschlagen. Es wurde nichts geändert."</string>
     <string name="copy_error_failed_there">"Kopieren auf %1$s fehlgeschlagen. Dort wurde nichts geändert."</string>
+    <string name="copy_trust">"Ohne Nachfrage kopieren"</string>
+    <string name="copy_trust_note">"Stimme einmal auf beiden Geräten zu. Danach wird beim Kopieren und Synchronisieren zwischen ihnen nicht mehr gefragt, egal welches anfängt."</string>
+    <string name="copy_trust_other">"Kopiert ohne Nachfrage auf dieses Gerät und von ihm"</string>
+    <string name="copy_trust_ask">"%1$s möchte mit diesem Gerät kopieren und synchronisieren, ohne jedes Mal zu fragen."</string>
+    <string name="copy_trust_ask_note">"Wenn du es erlaubst, können beide Geräte jederzeit Playlists, Likes, Verlauf und Statistiken des anderen lesen und ändern und seine Wiedergabe steuern. Du kannst es auf jedem der beiden ausschalten."</string>
+    <string name="copy_trust_hint">"Um diese Frage zu überspringen, schalte in den Einstellungen unter %2$s die Option %1$s ein."</string>
+    <string name="copy_sync">"Mit anderem Gerät synchronisieren"</string>
+    <string name="copy_synced">"%1$s ist jetzt auf %2$s gleich."</string>
+    <string name="copy_updated">"%1$s hat dieses Gerät aktualisiert."</string>
+    <string name="copy_ask_sync">"%1$s möchte diese Playlist synchronisieren. Songs, die auf einem der Geräte hinzugefügt oder entfernt wurden, ändern sich dann auf beiden."</string>
 </resources>

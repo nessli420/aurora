@@ -87,12 +87,13 @@ open class EndpointServer(
         generation++
         endpointAddress = address
         advertiser.start(name, rendererId, actualPort, connect != null)
+        copy?.started(this)
         return address
     }
 
     @Synchronized
     fun stop() {
-        copy?.stopped()
+        copy?.stopped(this)
         advertiser.stop()
         server?.close()
         generation++
@@ -116,6 +117,9 @@ open class EndpointServer(
             }, 120_100, TimeUnit.MILLISECONDS)
         }
     }
+
+    // changes who may do what here while the server runs
+    internal fun <T> pairings(change: (RendererPairing) -> T): T = try { change(pairingAuth) } finally { mutableClients.value = pairingAuth.clients() }
 
     fun revokeClient(id: String) {
         pairingAuth.revoke(id)
@@ -171,7 +175,7 @@ open class EndpointServer(
                 addProperty("platform", platform)
                 addProperty("renderer", playback != null)
                 addProperty("connect", connect != null)
-                if (copy != null) addProperty("copy", COPY_FORMAT)
+                if (copy != null) { addProperty("copy", COPY_FORMAT); addProperty("copySync", true); addProperty("copyTrust", copy.trust != null) }
                 addProperty("maxQueueTracks", 100)
                 addProperty("sourceMode", "scoped-cache")
                 add("commands", RendererJson.gson.toJsonTree(listOf("queue", "append", "playing", "seek", "volume", "route", "repeat", "reorder", "next", "previous", "stop")))
@@ -284,6 +288,21 @@ open class EndpointServer(
                 val offset = query["offset"]?.toLongOrNull()?.takeIf { it >= 0 } ?: throw RendererException("invalid_request", "Invalid copy request.")
                 if (request.method == "GET") HttpResponse(200, mapOf("Content-Type" to "application/octet-stream", "Cache-Control" to "no-store"), copy.read(controller, id, offset))
                 else json(CopyJson.encode(copy.receive(controller, id, offset, request.body)))
+            }
+            copy?.trust != null && path == "/v1/copy/trust" -> {
+                val controller = authenticate(request)
+                val host = copy.trust!!
+                val status = if (request.method == "GET") host.status(controller, query(request.path)["id"].orEmpty()) else {
+                    val body = RendererJson.parse(request.body)
+                    when (body.text("action", 16)) {
+                        "ask" -> host.ask(controller, CopyJson.trustId(body), CopyJson.offer(body))
+                        "settled" -> host.settled(controller, CopyJson.trustId(body), body.get("client")?.takeUnless { it.isJsonNull }?.asString?.take(64))
+                        "cancel" -> host.cancel(controller, CopyJson.trustId(body))
+                        "end" -> { host.end(controller); TrustStatus("end", CopyState.DONE) }
+                        else -> throw RendererException("invalid_request", "Invalid trust request.")
+                    }
+                }
+                json(CopyJson.encode(status))
             }
             else -> throw RendererException("not_found", "Unsupported renderer request.", 404)
         }

@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
@@ -81,6 +82,8 @@ import com.aurora.music.ui.components.LocalSpokenFinished
 import com.aurora.music.ui.components.LocalStartRadio
 import com.aurora.music.ui.components.NameField
 import com.aurora.music.ui.components.SpokenFinishedMenuItem
+import com.aurora.music.ui.copying.LocalPlaylistSync
+import com.aurora.music.ui.copying.rememberSyncable
 import com.aurora.music.ui.explore.ExploreItems
 import com.aurora.music.ui.explore.digList
 import com.aurora.music.ui.offline.PlaylistOfflineDialog
@@ -190,6 +193,9 @@ private fun CollectionItems(menus: CollectionMenus, item: CollectionItem, page: 
             if (pinned) Icons.Filled.PushPin else Icons.Outlined.PushPin) { menus.togglePin(item, page, pinned) }
     }
     if (playlist || kind == "smart" || kind == "liked") option(appString(R.string.text_export_as_m3u_5189ed), Icons.Filled.IosShare) { menus.export(item) }
+
+    val sync = LocalPlaylistSync.current
+    rememberSyncable(kind, item.id)?.let { own -> option(appString(R.string.copy_sync), Icons.Filled.Sync) { sync?.open(own) } }
 
     val warning = MaterialTheme.colorScheme.error
     if (kind == "smart") {

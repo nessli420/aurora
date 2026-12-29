@@ -68,4 +68,14 @@
     <string name="copy_error_large">"Es demasiado para copiarlo de una vez. Elige menos cosas."</string>
     <string name="copy_error_failed">"Error al copiar. No se ha cambiado nada."</string>
     <string name="copy_error_failed_there">"Error al copiar en %1$s. No se ha cambiado nada allí."</string>
+    <string name="copy_trust">"Copiar sin preguntar"</string>
+    <string name="copy_trust_note">"Acéptalo una vez en los dos dispositivos. Después, copiar y sincronizar entre ellos no requiere ninguna pregunta, empiece el que empiece."</string>
+    <string name="copy_trust_other">"Copia hacia y desde este dispositivo sin preguntar"</string>
+    <string name="copy_trust_ask">"%1$s quiere copiar y sincronizar con este dispositivo sin preguntar cada vez."</string>
+    <string name="copy_trust_ask_note">"Si lo permites, cada dispositivo puede leer y cambiar en cualquier momento las listas, los me gusta, el historial y las estadísticas del otro, y controlar su reproducción. Puedes desactivarlo en cualquiera de los dos."</string>
+    <string name="copy_trust_hint">"Para omitir esta pregunta, activa %1$s en %2$s, en los ajustes."</string>
+    <string name="copy_sync">"Sincronizar con otro dispositivo"</string>
+    <string name="copy_synced">"%1$s ya es igual en %2$s."</string>
+    <string name="copy_updated">"%1$s ha actualizado este dispositivo."</string>
+    <string name="copy_ask_sync">"%1$s quiere sincronizar esta lista. Las canciones añadidas o quitadas en cualquiera de los dispositivos cambian en ambos."</string>
 </resources>

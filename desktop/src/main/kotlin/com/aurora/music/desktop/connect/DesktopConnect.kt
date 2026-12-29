@@ -51,7 +51,7 @@ data class DesktopConnectState(
 class DesktopConnect(private val container: DesktopContainer, private val local: DesktopPlayer) : AutoCloseable {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val vault = WebCredentials(container.paths.local, "aurora-connect")
-    private val trust = ConnectTrustStore(vault)
+    private val trust = container.connectTrust
     private val mutable = MutableStateFlow(DesktopConnectState(paired = trust.renderers()))
     private val mutableActive = MutableStateFlow<PlayerController>(local)
     private var server: EndpointServer? = null
@@ -66,6 +66,7 @@ class DesktopConnect(private val container: DesktopContainer, private val local:
 
     init {
         scope.launch { container.desktopSettings.allowRemoteControl.collect { enable(it) } }
+        scope.launch { container.deviceCopies.trust.changes.collect { val paired = withContext(Dispatchers.IO) { trust.renderers() }; mutable.update { it.copy(paired = paired) } } }
     }
 
     private suspend fun enable(on: Boolean) {
@@ -181,6 +182,7 @@ class DesktopConnect(private val container: DesktopContainer, private val local:
 
     fun forget(id: String) {
         if (mutable.value.controlling?.id == id) control(null)
+        container.deviceCopies.trust.forgotten(id)
         trust.forgetRenderer(id)
         mutable.update { it.copy(paired = trust.renderers()) }
     }

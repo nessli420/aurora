@@ -1,5 +1,8 @@
 package com.aurora.music.data.copying
 
+import com.aurora.music.data.SmartPlaylist
+import com.aurora.music.data.SmartRule
+import com.aurora.music.playback.network.endpoint.ControllerTrust
 import com.aurora.music.playback.network.endpoint.CopyDirection
 import com.aurora.music.playback.network.endpoint.CopyRequest
 import com.aurora.music.playback.network.endpoint.CopyState
@@ -9,6 +12,8 @@ import com.aurora.music.playback.network.endpoint.EndpointTls
 import com.aurora.music.playback.network.endpoint.PairedRenderer
 import com.aurora.music.playback.network.endpoint.RendererClient
 import com.aurora.music.playback.network.endpoint.RendererException
+import com.aurora.music.playback.network.endpoint.RendererPairing
+import com.aurora.music.playback.network.endpoint.TrustOffer
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -36,16 +41,35 @@ class CopyOverConnectionTest {
             HandshakeCertificates.Builder().heldCertificate(held).build().sslContext() to EndpointTls.fingerprint(held.certificate)
         }
         private val folder = File(device.folder, "copies")
-        val desk = CopyDesk({ device.stores }, folder, device.scope, { name }, times = times, limits = limits)
-        val runner = CopyRunner({ device.stores }, folder, device.scope, { name }, retryMs = 20)
-        val server = EndpointServer(name, { identity }, emptyList(), {}, silent, { "127.0.0.1" }, "test", copy = if (copies) desk else null)
+        val book = Book()
+        val trust = DeviceTrust(book, device.scope, { name }, times)
+        val desk = CopyDesk({ device.stores }, folder, device.scope, { name }, times = times, limits = limits, trust = trust)
+        val runner = CopyRunner({ device.stores }, folder, device.scope, { name }, retryMs = 20, distrusted = trust::asksAgain)
+        val server = EndpointServer(name, { identity }, emptyList(), book::saveControllers, silent, { "127.0.0.1" }, "test", reachable = { emptyList() }, copy = if (copies) desk else null)
         val address = server.start(port = 0)
         init { closing += { device.close() }; closing += { server.stop() } }
 
-        fun pair(with: App): PairedRenderer = RendererClient(with.address).use { it.pair(name, with.server.beginPairing().code) }
+        fun pair(with: App): PairedRenderer = RendererClient(with.address).use { it.pair(name, with.server.beginPairing().code) }.also(book::saveRenderer)
         suspend fun asked(): HostedCopy = withTimeout(10_000) { desk.shown.first { it?.state == CopyState.WAITING }!! }
         suspend fun at(vararg steps: CopyStep): CopyRun = withTimeout(30_000) { runner.run.first { it?.step in steps }!! }
         val leftovers: List<String> get() = folder.list().orEmpty().toList()
+    }
+
+    private class Book : Pairings {
+        @Volatile private var controllers = emptyList<ControllerTrust>()
+        @Volatile private var renderers = emptyList<PairedRenderer>()
+        override fun controllers() = controllers
+        override fun saveControllers(controllers: List<ControllerTrust>) { this.controllers = controllers }
+        override fun renderers() = renderers
+        override fun saveRenderer(renderer: PairedRenderer) { renderers = renderers.filterNot { it.id == renderer.id } + renderer }
+    }
+
+    private suspend fun until(what: () -> Boolean) = withTimeout(10_000) { while (!what()) kotlinx.coroutines.delay(20) }
+    private fun App.knows(other: App) = book.renderers().firstOrNull { it.id == other.server.deviceId }
+    private suspend fun trusting(a: App, b: App) {
+        a.trust.ask(a.pair(b))
+        b.trust.answer(withTimeout(10_000) { b.trust.asked.first { it != null }!! }.id, true)
+        until { a.knows(b)?.trusted == true && b.knows(a)?.trusted == true && a.trust.run.value == null }
     }
 
     private val t = 1_760_000_000_000L
@@ -131,6 +155,180 @@ class CopyOverConnectionTest {
             assertNull(phone.desk.shown.value)
             // no asking again and again
             assertEquals("copy_declined", code { client.copyBegin(wanted(CopyPart.HISTORY)) })
+        }
+    }
+
+    @Test fun aYesOnBothDevicesIsAskedForOnce() = runBlocking {
+        val phone = phone(); val desk = computer()
+        trusting(phone, desk)
+        // the one that agreed got a way back without a code of its own
+        val there = phone.knows(desk)!!
+        val back = desk.knows(phone)!!
+        assertEquals("Phone", back.name)
+        phone.runner.send(there, parts)
+        assertEquals(3_000, phone.at(CopyStep.DONE, CopyStep.FAILED).result!!.added[CopyPart.HISTORY])
+        assertEquals(false, desk.desk.shown.value!!.asked)
+        // no look at what would change either
+        desk.device.local.setLiked("local-a", true)
+        phone.runner.join(); phone.runner.dismiss()
+        phone.runner.fetch(there, parts)
+        assertNull(phone.at(CopyStep.REVIEW, CopyStep.DONE, CopyStep.FAILED).preview)
+        assertTrue("1" in phone.device.local.likedIds())
+        // and the same the other way around
+        desk.runner.fetch(back, parts)
+        assertEquals(CopyStep.DONE, desk.at(CopyStep.REVIEW, CopyStep.DONE, CopyStep.FAILED).step)
+        assertEquals(false, phone.desk.shown.value!!.asked)
+    }
+
+    @Test fun trustNeedsTheOtherSideAndEndsOnBoth() = runBlocking {
+        val phone = phone(); val desk = computer()
+        val peer = phone.pair(desk)
+        // being paired is not being trusted, and saying so doesn't make it so
+        phone.runner.send(peer.copy(trusted = true), parts)
+        desk.desk.answer(desk.asked().id, false)
+        assertEquals("copy_declined", phone.at(CopyStep.FAILED).error)
+        phone.trust.ask(peer)
+        desk.trust.answer(withTimeout(10_000) { desk.trust.asked.first { it != null }!! }.id, false)
+        until { phone.trust.run.value?.error == "copy_declined" }
+        assertNull(desk.trust.asked.value)
+        assertEquals(false, phone.knows(desk)!!.trusted)
+        assertEquals(emptyList<Any>(), desk.trust.trusted())
+        assertNull(desk.knows(phone))
+
+        val other = App("Tablet", CopyDevice("tablet"))
+        trusting(other, desk)
+        desk.trust.end(desk.trust.trusted().single().id)
+        until { other.knows(desk)?.trusted == false && desk.knows(other)?.trusted == false }
+        assertEquals(emptyList<Any>(), desk.trust.trusted() + other.trust.trusted())
+        // still paired, so it asks like before
+        other.runner.fetch(other.knows(desk)!!, setOf(CopyPart.LIKES))
+        assertTrue(desk.asked().asked)
+    }
+
+    @Test fun trustingAgainKeepsOnePairingEachWay() = runBlocking {
+        val phone = phone(); val desk = computer()
+        desk.pair(phone)
+        trusting(phone, desk)
+        assertEquals(1, phone.server.clients.value.size)
+        phone.trust.end(phone.knows(desk)!!)
+        until { desk.trust.trusted().isEmpty() && phone.trust.trusted().isEmpty() && desk.knows(phone)?.trusted == false }
+        phone.trust.ask(phone.knows(desk)!!)
+        desk.trust.answer(withTimeout(10_000) { desk.trust.asked.first { it != null }!! }.id, true)
+        until { desk.knows(phone)?.trusted == true && phone.trust.trusted().size == 1 }
+        assertEquals(1, phone.server.clients.value.size)
+        assertEquals(1, desk.server.clients.value.size)
+    }
+
+    @Test fun aTrustedDeviceCantPassForAnother() = runBlocking {
+        val phone = phone(); val desk = computer(); val tablet = App("Tablet", CopyDevice("tablet"))
+        val real = desk.pair(tablet)
+        RendererClient(phone.pair(desk)).use { client ->
+            val id = java.util.UUID.randomUUID().toString()
+            val lie = TrustOffer(real.id, "Tablet", real.fingerprint, listOf(phone.address.address), RendererPairing.newToken())
+            assertEquals("invalid_request", code { client.trustAsk(id, lie.copy(id = phone.server.deviceId)) })
+            client.trustAsk(id, lie)
+            desk.trust.answer(id, true)
+            assertEquals("copy_gone", code { client.trustSettled(java.util.UUID.randomUUID().toString(), "x") })
+            client.trustSettled(id, "x")
+            kotlinx.coroutines.delay(1_000)
+            assertEquals(real, desk.knows(tablet))
+        }
+    }
+
+    @Test fun oneThatIsOffIsTrustedInOneDirection() = runBlocking {
+        val phone = phone(); val desk = computer()
+        val peer = phone.pair(desk)
+        phone.server.stop()
+        phone.trust.ask(peer)
+        desk.trust.answer(withTimeout(10_000) { desk.trust.asked.first { it != null }!! }.id, true)
+        until { phone.knows(desk)!!.trusted }
+        assertNull(desk.knows(phone))
+        phone.runner.send(phone.knows(desk)!!, parts)
+        assertNull(phone.at(CopyStep.DONE, CopyStep.FAILED).error)
+        // the only place to end it on the other side
+        desk.trust.end(desk.trust.trusted().single().id)
+        until { desk.trust.trusted().isEmpty() }
+        phone.runner.join(); phone.runner.dismiss()
+        phone.runner.send(phone.knows(desk)!!, parts)
+        desk.asked()
+        until { !phone.knows(desk)!!.trusted }
+    }
+
+    @Test fun syncingOnePlaylistBringsBothToTheSameSongs() = runBlocking {
+        val phone = phone(); val desk = computer()
+        trusting(phone, desk)
+        val road = phone.device.local.playlists().single().id
+        phone.device.local.createPlaylist("Left alone")
+        val one = phone.runner.playlist(road)!!
+        assertEquals(OnePlaylist(road, "Road"), one)
+        assertNull(phone.runner.playlist("from-a-server"))
+        phone.runner.sync(phone.knows(desk)!!, one)
+        assertNull(phone.at(CopyStep.DONE, CopyStep.FAILED).error)
+        assertEquals(listOf("Road"), desk.device.local.playlists().map { it.title })
+        assertEquals(2, desk.device.local.playlists().single().trackIds!!.size)
+        assertEquals(0, desk.device.history.snapshot().size)
+        // songs that came and went on either side since then
+        desk.device.library += song("local-c", "Three")
+        phone.device.library += song("3", "Three")
+        desk.device.local.addTracks(road, listOf("local-c"))
+        desk.device.local.removeTracks(road, listOf("local-a"))
+        phone.runner.join(); phone.runner.dismiss()
+        phone.runner.sync(phone.knows(desk)!!, one)
+        assertNull(phone.at(CopyStep.DONE, CopyStep.FAILED).error)
+        assertEquals(setOf("2", "3"), phone.device.local.playlists().first { it.id == road }.trackIds!!.toSet())
+        phone.runner.join(); phone.runner.dismiss()
+        desk.runner.sync(desk.knows(phone)!!, one)
+        assertTrue(desk.at(CopyStep.DONE).result!!.changesNothing)
+        assertEquals(2, phone.device.local.playlists().size)
+        desk.runner.join()
+        until { desk.desk.shown.value!!.state.over && phone.desk.shown.value!!.state.over }
+        assertEquals(emptyList<String>(), desk.leftovers + phone.leftovers)
+    }
+
+    @Test fun theNewestRulesOfASmartPlaylistEndUpOnBoth() = runBlocking {
+        val phone = phone(); val desk = computer()
+        trusting(phone, desk)
+        suspend fun App.smart() = device.settingsStore.copyLists().smart.single()
+        phone.device.settingsStore.saveSmartPlaylist(SmartPlaylist("smart-9", "Fresh", rules = listOf(SmartRule("title", "contains", "a"))))
+        val one = phone.runner.playlist("smart-9")!!
+        phone.runner.sync(phone.knows(desk)!!, one)
+        assertNull(phone.at(CopyStep.DONE, CopyStep.FAILED).error)
+        assertEquals("Fresh", desk.smart().name)
+        assertEquals(0, desk.device.local.playlists().size)
+        kotlinx.coroutines.delay(20)
+        desk.device.settingsStore.saveSmartPlaylist(desk.smart().copy(name = "Fresher", limit = 25))
+        phone.runner.join(); phone.runner.dismiss()
+        // started on the side that is behind
+        phone.runner.sync(phone.knows(desk)!!, one)
+        assertNull(phone.at(CopyStep.DONE, CopyStep.FAILED).error)
+        assertEquals("Fresher" to 25, phone.smart().let { it.name to it.limit })
+    }
+
+    @Test fun aSyncAsksWithTheNameAndTakesNothingElse() = runBlocking {
+        val phone = phone(); val desk = computer()
+        val peer = phone.pair(desk)
+        val one = phone.runner.playlist(phone.device.local.playlists().single().id)!!
+        phone.runner.sync(peer, one)
+        val question = desk.asked()
+        assertEquals(CopyDirection.SYNC to "Road", question.direction to question.only?.title)
+        desk.desk.answer(question.id, true)
+        assertNull(phone.at(CopyStep.DONE, CopyStep.FAILED).error)
+        until { desk.desk.shown.value!!.state.over }
+        // another playlist under the agreed name
+        phone.device.local.createPlaylist("Hidden")
+        val file = phone.device.file(setOf(CopyPart.PLAYLISTS))
+        val hidden = phone.device.local.playlists().last().id
+        RendererClient(peer).use { client ->
+            fun wants(id: String?) = CopyRequest(CopyDirection.SYNC, mapOf(CopyPart.PLAYLISTS to 1), COPY_FORMAT, file.length(), CopyReader.sha256(file), only = id?.let { OnePlaylist(it, "Road") })
+            assertEquals("invalid_request", code { client.copyBegin(wants(null)) })
+            assertEquals("invalid_request", code { client.copyBegin(wants(one.id).copy(parts = mapOf(CopyPart.LIKES to 1))) })
+            val asked = client.copyBegin(wants(one.id))
+            desk.desk.answer(asked.id, true)
+            client.copySend(asked.id, 0, file.readBytes())
+            var status = client.copyAction(asked.id, "finish")
+            while (status.state == CopyState.MERGING) status = client.copyStatus(asked.id)
+            assertEquals(CopyState.RETURNING, status.state)
+            assertEquals(false, desk.device.local.playlists().any { it.id == hidden })
         }
     }
 

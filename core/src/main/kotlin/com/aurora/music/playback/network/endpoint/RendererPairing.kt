@@ -48,12 +48,9 @@ class RendererPairing(
         if (trust.size >= 8) throw RendererException("client_limit", "Remove a paired controller first.", 409)
         val safeName = name.trim().take(64).filterNot(Char::isISOControl)
         if (safeName.isBlank()) throw RendererException("invalid_name", "Enter a controller name.")
-        val token = Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(32).also(random::nextBytes))
+        val token = newToken(random)
         val controller = PairedController(UUID.randomUUID().toString(), safeName, now())
-        val updated = trust + ControllerTrust(controller, hash(token))
-        persist(updated)
-        trust.clear()
-        trust.addAll(updated)
+        replace(trust + ControllerTrust(controller, hash(token)))
         window = null
         return controller to token
     }
@@ -66,8 +63,36 @@ class RendererPairing(
     }
 
     @Synchronized
-    fun revoke(id: String) {
-        val updated = trust.filterNot { it.controller.id == id }
+    fun revoke(id: String) = replace(trust.filterNot { it.controller.id == id })
+
+    // false when nobody is paired under this [id]
+    @Synchronized
+    fun trust(id: String, device: String?): Boolean {
+        if (trust.none { it.controller.id == id }) return false
+        replace(trust.map { if (it.controller.id == id) it.copy(controller = it.controller.copy(trusted = true, device = device ?: it.controller.device)) else it })
+        return true
+    }
+
+    // whoever this is has to ask again, but stays paired
+    @Synchronized
+    fun distrust(which: (PairedController) -> Boolean) {
+        if (trust.none { it.controller.trusted && which(it.controller) }) return
+        replace(trust.map { if (which(it.controller)) it.copy(controller = it.controller.copy(trusted = false)) else it })
+    }
+
+    fun hasRoomFor(device: String): Boolean = clients().count { it.device != device } < 8
+
+    // pairs a trusted [device] without a code, in place of what it had before
+    @Synchronized
+    fun admit(name: String, device: String, token: String): PairedController {
+        val others = trust.filterNot { it.controller.device == device }
+        if (others.size >= 8) throw RendererException("client_limit", "Remove a paired controller first.", 409)
+        val controller = PairedController(UUID.randomUUID().toString(), name, now(), trusted = true, device = device)
+        replace(others + ControllerTrust(controller, hash(token)))
+        return controller
+    }
+
+    private fun replace(updated: List<ControllerTrust>) {
         persist(updated)
         trust.clear()
         trust.addAll(updated)
@@ -77,6 +102,9 @@ class RendererPairing(
     fun clients(): List<PairedController> = trust.map { it.controller }
 
     companion object {
+        fun newToken(random: SecureRandom = SecureRandom()): String =
+            Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(32).also(random::nextBytes))
+
         fun hash(value: String): String = MessageDigest.getInstance("SHA-256")
             .digest(value.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
     }

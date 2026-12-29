@@ -75,7 +75,17 @@ class CopyPackage(
     // sound presets that stayed behind because they need an impulse response file
     val presetsLeftOut: Int = 0,
     val pins: List<Pin> = emptyList(),
-)
+) {
+    val playlistIds: Set<String> get() = playlists.mapTo(HashSet()) { it.id } + smartPlaylists.mapNotNull { it.id } + guestPlaylists.values.flatten().map { it.id }
+
+    // nothing but that playlist, whatever else came along
+    fun only(id: String): CopyPackage = CopyPackage(from, setOf(CopyPart.PLAYLISTS), songs, playlists.filter { it.id == id }, smartPlaylists.filter { it.id == id },
+        guestPlaylists = guestPlaylists.mapValues { (_, lists) -> lists.filter { it.id == id } })
+        .also { if (it.playlistIds != setOf(id)) throw CopyException(CopyException.BAD_DATA) }
+}
+
+// a playlist aurora keeps itself, by the id it has on every device it was copied to
+data class OnePlaylist(val id: String, val title: String)
 
 data class UnmatchedSong(val title: String = "", val artist: String = "")
 

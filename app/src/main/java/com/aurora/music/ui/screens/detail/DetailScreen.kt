@@ -43,6 +43,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.GraphicEq
@@ -75,6 +76,8 @@ import com.aurora.music.data.DOWNLOADED_ALBUM
 import com.aurora.music.data.PlaylistWrite
 import com.aurora.music.ui.collection.CollectionItem
 import com.aurora.music.ui.collection.CollectionMenu
+import com.aurora.music.ui.copying.LocalPlaylistSync
+import com.aurora.music.ui.copying.rememberSyncable
 import com.aurora.music.ui.collection.CollectionPage
 import com.aurora.music.ui.collection.ratingSubject
 import com.aurora.music.ui.rating.albumStars
@@ -261,7 +264,9 @@ fun DetailScreen(
     }
 
     val likeable = canLikeItem && (itemKind == "album" || itemKind == "playlist" || (itemKind == "artist" && follow == null) || itemKind == com.aurora.music.foryou.MIX_KIND)
-    // sort, like and download, in the header of either look
+    val sync = LocalPlaylistSync.current
+    val syncable = rememberSyncable(itemKind, collectionKey?.substringAfter(':').orEmpty())
+    // sort, sync, like and download, in the header of either look
     val digButton: @Composable () -> Unit = {
         digList(itemKind, collectionKey?.substringAfter(':').orEmpty(), info.title, effectiveArt, tracks)?.let { list ->
             ExploreButton(list) { label, open ->
@@ -275,6 +280,10 @@ fun DetailScreen(
                     choices = if (podcastShow) com.aurora.music.ui.components.PODCAST_TRACK_SORTS else com.aurora.music.data.TrackSort.entries,
                     label = { com.aurora.music.ui.components.trackSortLabel(it, podcastShow) }) { choice ->
                     sortScope.launch { sortStore.setTrackSort(sortKey, sortOrder.pick(choice)) }
+                }
+                syncable?.let { own ->
+                    Icon(Icons.Filled.Sync, appString(R.string.copy_sync), tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(48.dp).paperClip(CircleShape).clickable { sync?.open(own) }.padding(12.dp))
                 }
                 if (likeable) {
                     val likeTint by animateColorAsState(if (isItemLiked) accent else MaterialTheme.colorScheme.onSurface, Motion.state(), label = "like")
@@ -327,7 +336,7 @@ fun DetailScreen(
                 if (follow == null) digButton()
                 }
                 if (follow != null) com.aurora.music.ui.components.FollowButton(follow, onToggleFollow, Modifier.padding(end = 4.dp))
-                Row(if (glass && (sortKey != null || likeable || canDownload)) Modifier.glassChip() else Modifier, verticalAlignment = Alignment.CenterVertically) {
+                Row(if (glass && (sortKey != null || syncable != null || likeable || canDownload)) Modifier.glassChip() else Modifier, verticalAlignment = Alignment.CenterVertically) {
                 // next to the follow button it would leave the download alone on a line
                 if (follow != null) digButton()
                 tools()

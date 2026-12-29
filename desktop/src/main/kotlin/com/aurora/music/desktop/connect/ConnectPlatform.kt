@@ -1,5 +1,6 @@
 package com.aurora.music.desktop.connect
 
+import com.aurora.music.data.copying.Pairings
 import com.aurora.music.desktop.platform.WebCredentials
 import com.aurora.music.playback.network.endpoint.ControllerTrust
 import com.aurora.music.playback.network.endpoint.DiscoveredRenderer
@@ -31,7 +32,7 @@ import kotlin.concurrent.timer
 
 private const val SERVICE_TYPE = "_aurora-music._tcp.local."
 private const val IDENTITY = "a0c0ffee-0000-4000-8000-000000000001"
-private const val TRUST = "a0c0ffee-0000-4000-8000-000000000002"
+internal const val TRUST = "a0c0ffee-0000-4000-8000-000000000002"
 
 // the key stays in the local (non-roaming) profile so two machines never share one identity
 internal fun connectIdentity(vault: WebCredentials): Pair<SSLContext, String> {
@@ -43,24 +44,26 @@ internal fun connectIdentity(vault: WebCredentials): Pair<SSLContext, String> {
     return HandshakeCertificates.Builder().heldCertificate(held).build().sslContext() to EndpointTls.fingerprint(held.certificate)
 }
 
-internal class ConnectTrustStore(private val vault: WebCredentials) {
-    @Synchronized fun controllers(): List<ControllerTrust> = read().array("controllers").mapNotNull { item ->
+internal class ConnectTrustStore(private val vault: WebCredentials) : Pairings {
+    @Synchronized override fun controllers(): List<ControllerTrust> = read().array("controllers").mapNotNull { item ->
         runCatching {
             val value = item.asJsonObject
             val hash = value.get("hash").asString
             require(hash.matches(Regex("[a-f0-9]{64}")))
-            ControllerTrust(PairedController(value.get("id").asString.take(64), value.get("name").asString.take(64), value.get("pairedAtMs").asLong), hash)
+            ControllerTrust(PairedController(value.get("id").asString.take(64), value.get("name").asString.take(64), value.get("pairedAtMs").asLong,
+                value.get("trusted")?.asBoolean == true, value.get("device")?.asString?.take(64)), hash)
         }.getOrNull()
     }.take(8)
 
-    @Synchronized fun saveControllers(values: List<ControllerTrust>) = write(read().apply {
-        add("controllers", JsonArray().apply { values.forEach { trust -> add(JsonObject().apply {
+    @Synchronized override fun saveControllers(controllers: List<ControllerTrust>) = write(read().apply {
+        add("controllers", JsonArray().apply { controllers.forEach { trust -> add(JsonObject().apply {
             addProperty("id", trust.controller.id); addProperty("name", trust.controller.name)
             addProperty("pairedAtMs", trust.controller.pairedAtMs); addProperty("hash", trust.tokenHash)
+            addProperty("trusted", trust.controller.trusted); trust.controller.device?.let { addProperty("device", it) }
         }) } })
     })
 
-    @Synchronized fun renderers(): List<PairedRenderer> = read().array("renderers").mapNotNull { item ->
+    @Synchronized override fun renderers(): List<PairedRenderer> = read().array("renderers").mapNotNull { item ->
         runCatching {
             val value = item.asJsonObject
             val address = EndpointAddress.parse(value.get("address").asString + "#" + value.get("fingerprint").asString)
@@ -70,11 +73,11 @@ internal class ConnectTrustStore(private val vault: WebCredentials) {
                 runCatching { EndpointAddress.parse(it.asString + "#" + address.fingerprint).address }.getOrNull()
             }.orEmpty().take(8)
             PairedRenderer(value.get("id").asString.take(64), value.get("name").asString.take(64), address.address,
-                address.fingerprint, value.get("clientId").asString.take(64), token, addresses)
+                address.fingerprint, value.get("clientId").asString.take(64), token, addresses, value.get("trusted")?.asBoolean == true)
         }.getOrNull()
     }.take(16)
 
-    @Synchronized fun saveRenderer(renderer: PairedRenderer) = saveRenderers((renderers().filterNot { it.id == renderer.id } + renderer).takeLast(16))
+    @Synchronized override fun saveRenderer(renderer: PairedRenderer) = saveRenderers((renderers().filterNot { it.id == renderer.id } + renderer).takeLast(16))
 
     @Synchronized fun forgetRenderer(id: String) = saveRenderers(renderers().filterNot { it.id == id })
 
@@ -82,6 +85,7 @@ internal class ConnectTrustStore(private val vault: WebCredentials) {
         add("renderers", JsonArray().apply { values.forEach { peer -> add(JsonObject().apply {
             addProperty("id", peer.id); addProperty("name", peer.name); addProperty("address", peer.address)
             addProperty("fingerprint", peer.fingerprint); addProperty("clientId", peer.clientId); addProperty("token", peer.token)
+            addProperty("trusted", peer.trusted)
             add("addresses", JsonArray().apply { peer.addresses.forEach(::add) })
         }) } })
     })

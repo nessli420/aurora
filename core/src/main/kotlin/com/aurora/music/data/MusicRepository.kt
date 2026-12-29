@@ -1095,6 +1095,8 @@ class MusicRepository(
     val playlistDeletions: kotlinx.coroutines.flow.Flow<String> = playlistDeletionEvents
     private val playlistChangeEvents = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 16)
     val playlistChanges: kotlinx.coroutines.flow.Flow<String> = playlistChangeEvents
+    // the ids of playlists that came from another device, for a page that has one of them open
+    val copiedPlaylists = kotlinx.coroutines.flow.MutableSharedFlow<Set<String>>(extraBufferCapacity = 4)
 
     fun playlistEditor(song: Song): PlaylistMembershipEditor? {
         if (offline) return null
