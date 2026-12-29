@@ -11,7 +11,6 @@ import com.aurora.music.data.DEFAULT_SOURCE_PRIORITY
 import com.aurora.music.data.DEFAULT_SQUIG_BASE
 import com.aurora.music.data.DEFAULT_SQUIG_TARGET
 import com.aurora.music.data.DownloadManager
-import com.aurora.music.data.FileIds
 import com.aurora.music.data.LastfmScrobbler
 import com.aurora.music.data.ListenBrainzScrobbler
 import com.aurora.music.data.LocalStore
@@ -363,7 +362,7 @@ class DesktopContainer(
     val musicBrainzLogin = MetaBrainzAuth(settingsStore, scope, mark = null, page = ::signInPage, client = web)
     private val ratingMatcher by lazy { RatingMatcher(RatingLookup(web ?: AuroraHttp.base)) }
     val ratings by lazy {
-        RatingCenter(paths.local, scope, musicBrainzLogin, settingsStore.listenBrainz, { ratingMatcher.find(FileIds.told(it)) }, { kind, text -> ratingMatcher.search(kind, text) },
+        RatingCenter(paths.local, scope, musicBrainzLogin, settingsStore.listenBrainz, ratingMatcher::find, ratingMatcher::search,
             { if (web == null) MusicBrainzRatings(login = it) else MusicBrainzRatings(web, it) }, ListenBrainzClient(web))
     }
     val musicBrainzConnect = com.aurora.music.ui.rating.MusicBrainzConnect(musicBrainzLogin, scope)

@@ -462,7 +462,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
         MetaBrainzAuth.APP_LINK, ::signInPage)
     private val ratingMatcher by lazy { RatingMatcher(RatingLookup(AuroraHttp.base)) }
     val ratings by lazy {
-        RatingCenter(appContext.filesDir, scope, musicBrainzLogin, settingsStore.listenBrainz, { ratingMatcher.find(FileIds.told(it)) }, { kind, text -> ratingMatcher.search(kind, text) })
+        RatingCenter(appContext.filesDir, scope, musicBrainzLogin, settingsStore.listenBrainz, ratingMatcher::find, ratingMatcher::search)
     }
     val musicBrainzConnect = com.aurora.music.ui.rating.MusicBrainzConnect(musicBrainzLogin, scope)
     // reads its files before a menu needs them, and sends what still waits
