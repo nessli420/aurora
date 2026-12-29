@@ -138,11 +138,10 @@ fun Modifier.likePop(liked: Boolean, key: Any?): Modifier {
     val scale = remember(key) { Animatable(1f) }
     var last by remember(key) { mutableStateOf(liked) }
     LaunchedEffect(key, liked) {
-        if (liked && !last) {
-            scale.snapTo(0.72f)
-            scale.animateTo(1f, Motion.Pop)
-        }
+        if (liked && !last) scale.snapTo(0.72f)
         last = liked
+        // also when it is turned off halfway
+        if (scale.value != 1f) scale.animateTo(1f, Motion.Pop)
     }
     return graphicsLayer {
         scaleX = scale.value
