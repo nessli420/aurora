@@ -125,6 +125,8 @@ fun RateHost(ratings: SongRatings?, onConnect: (RatingService) -> Unit, content:
     val accounts by remember(ratings) { ratings?.accounts ?: MutableStateFlow(RatingAccounts()) }.collectAsState()
     var open by remember { mutableStateOf<RateRequest?>(null) }
     val rate = remember { { request: RateRequest -> open = request } }
+    // or it would come back by itself with the next login
+    LaunchedEffect(accounts.any) { if (!accounts.any) open = null }
     CompositionLocalProvider(LocalSongRatings provides ratings, LocalRate provides rate.takeIf { accounts.any }) {
         content()
         val request = open
@@ -136,7 +138,10 @@ fun RateHost(ratings: SongRatings?, onConnect: (RatingService) -> Unit, content:
 
 @Composable
 internal fun ColumnScope.RateSheet(ratings: SongRatings, accounts: RatingAccounts, request: RateRequest, onConnect: (RatingService) -> Unit) {
-    var album by remember(request) { mutableStateOf(request.song == null) }
+    // listenbrainz only knows songs
+    val both = request.song != null && request.album != null && accounts.musicBrainz != null
+    var turned by remember(request) { mutableStateOf(false) }
+    val album = if (both) turned else request.song == null
     val subject = (if (album) request.album else request.song) ?: return
     val matches = remember(request) {
         mutableStateMapOf<RatingKind, RatingMatch>().apply { listOfNotNull(request.song, request.album).forEach { one -> ratings.known(one)?.let { put(one.kind, RatingMatch.Found(it)) } } }
@@ -149,7 +154,8 @@ internal fun ColumnScope.RateSheet(ratings: SongRatings, accounts: RatingAccount
     val choosing = picking != null || options != null
     val target = (match as? RatingMatch.Found)?.target
     val state = target?.let { key(it) { remember { ratings.state(it) }.collectAsState(RatingState()).value } } ?: RatingState()
-    LaunchedEffect(target) { target?.let { ratings.refresh(it) } }
+    // a new login can tell more
+    LaunchedEffect(target, accounts.musicBrainz, accounts.listenBrainz) { target?.let { ratings.refresh(it) } }
     val rate = { stars: Int -> if (target != null && stars != state.stars) ratings.rate(target, stars) }
 
     // a button that goes away takes the focus with it, and the keys need it
@@ -173,8 +179,7 @@ internal fun ColumnScope.RateSheet(ratings: SongRatings, accounts: RatingAccount
             }
         } else {
             SheetHead(subject.title, subject.artist) { Artwork(request.artworkUrl, MaterialTheme.colorScheme.primary, Modifier.size(64.dp), corner = 10.dp) }
-            // listenbrainz only knows songs
-            if (request.song != null && request.album != null && accounts.musicBrainz != null) KindSwitch(album) { album = it }
+            if (both) KindSwitch(album) { turned = it }
             when (match) {
                 RatingMatch.Missing -> {
                     RateCard(appString(R.string.rating_missing), appString(if (album) R.string.rating_missing_album else R.string.rating_missing_song), top = 20.dp)

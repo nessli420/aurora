@@ -492,6 +492,37 @@ class RateSheetTest {
         }
     }
 
+    @Test fun aLoginWhileItIsOpenReadsTheRating() {
+        val ratings = StillRatings(sample.feelings, matched)
+        sheet(ratings) {
+            ratings.accounts.value = sample.everything
+            waitForIdle()
+            assertEquals(listOf("find Tidewater", "refresh s1", "refresh s1"), ratings.asked)
+        }
+    }
+
+    @Test fun losingTheLastLoginClosesItForGood() {
+        val ratings = StillRatings(found = matched)
+        sheet(ratings) {
+            ratings.accounts.value = RatingAccounts()
+            waitForIdle()
+            ratings.accounts.value = sample.stars
+            waitForIdle()
+            onAllNodes(isDialog()).assertCountEquals(0)
+        }
+    }
+
+    @Test fun losingMusicBrainzLeadsBackToTheSong() {
+        val ratings = StillRatings(sample.everything, matched)
+        sheet(ratings) {
+            onNodeWithText("Album").performClick()
+            waitForIdle()
+            ratings.accounts.value = sample.feelings
+            waitForIdle()
+            onNodeWithText("Love").assertExists()
+        }
+    }
+
     @Test fun aVersionSaysWhatIsKnownAboutIt() {
         val notes = listOf("", "ep", "live, compilation", "soundtrack, dj-mix", "live, 2014-06-12: Royal Albert Hall", "video")
         val options = notes.mapIndexed { i, note -> sample.songTarget.copy(mbid = "n$i", year = 2001 + i, lengthSec = if (i == 0) 193 else 300, note = note) }
