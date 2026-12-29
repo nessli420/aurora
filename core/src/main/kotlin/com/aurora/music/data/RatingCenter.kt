@@ -240,6 +240,8 @@ class RatingCenter(
     // for a new musicbrainz sign-in, as one by the same person can look like no change at all
     fun signedIn() = stars.queue.loginChanged()
 
+    fun listenerSignedIn() = feelings.queue.loginChanged()
+
     // for an app that is about to close
     fun flushNow(): Boolean = listOf(saved.flushNow(), flushQueues()).all { it }
 

@@ -456,7 +456,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
 
     val listenBrainz = ListenBrainzScrobbler(settingsStore, scope, com.aurora.music.data.remote.ListenBrainzClient(
         http.newBuilder().connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS).readTimeout(30, java.util.concurrent.TimeUnit.SECONDS).build()),
-        java.io.File(appContext.filesDir, "listenbrainz_scrobbles.json"))
+        java.io.File(appContext.filesDir, "listenbrainz_scrobbles.json")) { ratings.listenerSignedIn() }
 
     val musicBrainzLogin = MetaBrainzAuth(settingsStore, scope, java.io.File(appContext.noBackupFilesDir, "musicbrainz_login"),
         MetaBrainzAuth.APP_LINK, ::signInPage)

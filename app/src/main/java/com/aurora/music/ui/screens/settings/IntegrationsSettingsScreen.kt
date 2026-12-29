@@ -65,7 +65,8 @@ fun IntegrationsSettingsScreen(
     val lastfm by store.lastfm.collectAsStateWithLifecycle(initialValue = LastfmAccount())
     val listenBrainz by store.listenBrainz.collectAsStateWithLifecycle(initialValue = ListenBrainzAccount())
     val lastfmRefused by appContainer().lastfm.loginRefused.collectAsStateWithLifecycle()
-    val listenBrainzRefused by appContainer().listenBrainz.loginRefused.collectAsStateWithLifecycle()
+    val listensRefused by appContainer().listenBrainz.loginRefused.collectAsStateWithLifecycle()
+    val rated by ratings.accounts.collectAsStateWithLifecycle()
     val discord by store.discord.collectAsStateWithLifecycle(initialValue = DiscordAccount())
 
     SettingsPage(appString(R.string.text_integrations_a7881c), contentPadding, onBack) {
@@ -74,7 +75,7 @@ fun IntegrationsSettingsScreen(
             SettingsGroup {
                 IntegrationRow(Icons.Filled.Headset, "Last.fm", appString(R.string.text_scrobble_your_listening_history_e444aa), connectionLabel(if (lastfmRefused) "" else lastfm.sessionKey, lastfm.enabled, lastfm.username), onOpenLastfm)
                 SettingsRowDivider()
-                IntegrationRow(Icons.Filled.Album, "ListenBrainz", appString(R.string.text_send_listens_to_your_open_music_profile_5a7b48), connectionLabel(if (listenBrainzRefused) "" else listenBrainz.token, listenBrainz.enabled, listenBrainz.username), onOpenListenBrainz)
+                IntegrationRow(Icons.Filled.Album, "ListenBrainz", appString(R.string.text_send_listens_to_your_open_music_profile_5a7b48), connectionLabel(if (listensRefused || rated.listenBrainzRefused) "" else listenBrainz.token, listenBrainz.enabled, listenBrainz.username), onOpenListenBrainz)
                 SettingsRowDivider()
                 IntegrationRow(Icons.Filled.Star, "MusicBrainz", appString(R.string.musicbrainz_summary), musicBrainzStatus(musicBrainz, ratings, store), onOpenMusicBrainz)
                 SettingsRowDivider()
@@ -293,12 +294,15 @@ fun ListenBrainzIntegrationScreen(contentPadding: PaddingValues, onBack: () -> U
     var token by remember { mutableStateOf("") }
     var status by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
-    val refused by container.listenBrainz.loginRefused.collectAsStateWithLifecycle()
+    val listensRefused by container.listenBrainz.loginRefused.collectAsStateWithLifecycle()
+    val rated by container.ratings.accounts.collectAsStateWithLifecycle()
+    // love and hate can be turned away before any listen is
+    val refused = listensRefused || rated.listenBrainzRefused
     SettingsPage("ListenBrainz", contentPadding, onBack) {
         item {
             SettingsGroup {
                 if (acct.token.isNotBlank()) {
-                    SettingsSwitchRow(Icons.Filled.Album, appString(R.string.text_scrobbling_772be3), accountSummary(refused, "ListenBrainz", acct.username), acct.enabled) { scope.launch { container.settingsStore.setListenBrainzEnabled(it) } }
+                    SettingsSwitchRow(Icons.Filled.Album, appString(R.string.text_scrobbling_772be3), if (refused && !listensRefused) appString(R.string.rating_feeling_refused) else accountSummary(refused, "ListenBrainz", acct.username), acct.enabled) { scope.launch { container.settingsStore.setListenBrainzEnabled(it) } }
                     SettingsRowDivider()
                     SettingsNavRow(Icons.Filled.LinkOff, appString(R.string.text_disconnect_listenbrainz_2a6c2c), value = appString(R.string.text_remove_e96390)) { scope.launch { container.listenBrainz.disconnect() } }
                     if (refused) SettingsRowDivider()

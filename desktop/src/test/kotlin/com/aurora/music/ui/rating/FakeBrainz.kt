@@ -13,7 +13,8 @@ import java.util.concurrent.CopyOnWriteArrayList
 // stands in for the whole internet: musicbrainz, metabrainz and listenbrainz answer, nobody else is there
 internal class FakeBrainz : AutoCloseable {
     @Volatile var online = true
-    @Volatile var knowsListener = true
+    // the only one listenbrainz takes
+    @Volatile var listenerToken: String? = "token"
     // off while musicbrainz.org turns away what metabrainz.org still renews
     @Volatile var takesRatings = true
     // runs before sent stars are answered
@@ -24,6 +25,8 @@ internal class FakeBrainz : AutoCloseable {
     val asked = CopyOnWriteArrayList<String>()
     // stars by id, as musicbrainz has them now
     val stars = ConcurrentHashMap<String, Int>()
+    // love and hate by id
+    val feelings = ConcurrentHashMap<String, Int>()
     private val server = MockWebServer().apply {
         dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest) = answer(request)
@@ -57,7 +60,19 @@ internal class FakeBrainz : AutoCloseable {
                 }
                 else -> MockResponse()
             }
-            "api.listenbrainz.org" -> if (knowsListener) json("""{"status":"ok","feedback":[]}""") else json("""{"code":401,"error":"Invalid authorization token."}""", 401)
+            "api.listenbrainz.org" -> {
+                val known = request.getHeader("Authorization") == "Token $listenerToken"
+                when {
+                    path == "/1/validate-token" -> json("""{"valid":$known,"user_name":"alice"}""")
+                    // anybody can read these
+                    request.method == "GET" -> json("""{"feedback":[]}""")
+                    !known -> json("""{"code":401,"error":"Invalid authorization token."}""", 401)
+                    else -> {
+                        FELT.find(body)?.let { feelings[it.groupValues[1]] = it.groupValues[2].toInt() }
+                        json("""{"status":"ok"}""")
+                    }
+                }
+            }
             "musicbrainz.org" -> when {
                 path == "/ws/2/rating" -> {
                     if (!signedIn || !takesRatings) return MockResponse().setResponseCode(401)
@@ -86,6 +101,7 @@ internal class FakeBrainz : AutoCloseable {
         const val ALBUM = "22222222-2222-4222-8222-222222222222"
         val INTERLUDES = listOf("33333333-3333-4333-8333-333333333333", "44444444-4444-4444-8444-444444444444")
         private val RATED = Regex("""id="([^"]+)"><user-rating>(\d+)</user-rating>""")
+        private val FELT = Regex(""""recording_mbid":"([^"]+)","score":(-?\d+)""")
         private const val BY = """"artist-credit":[{"name":"Mara Quinn","artist":{"id":"a","name":"Mara Quinn"}}]"""
         private const val ALBUM_FOUND = """{"id":"$ALBUM","title":"Low Winter Sun","primary-type":"Album","first-release-date":"2014-03-01",$BY,"releases":[{"id":"r1","title":"Low Winter Sun","status":"Official"}]}"""
         private const val TIDEWATER_FOUND = """{"id":"$TIDEWATER","title":"Tidewater","length":10000,"first-release-date":"2014-03-01",$BY,"releases":[{"id":"r1","title":"Low Winter Sun","status":"Official","date":"2014-03-01","release-group":{"id":"$ALBUM","title":"Low Winter Sun","primary-type":"Album"}}]}"""

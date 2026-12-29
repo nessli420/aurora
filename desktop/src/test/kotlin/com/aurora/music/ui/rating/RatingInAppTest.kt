@@ -131,18 +131,46 @@ class RatingInAppTest {
         }
     }
 
-    @Test fun aRefusedListenBrainzLoginLeadsToItsOwnPage() {
-        brainz.knowsListener = false
-        app(seed = {
+    // listenbrainz can also take the same token again, which changes nothing in the settings
+    @Test fun oneTokenOnTheListenBrainzPageSendsTheLoveAndTheListensThatWereRefused() = listOf("new-token", "token").forEach { token ->
+        val song = ShellFixtures.queue[0]
+        val connected = appString(R.string.text_connected_as_fc3300, "alice")
+        val field = appString(R.string.text_user_token_a21883)
+        brainz.listenerToken = null
+        brainz.feelings.clear()
+        app(ShellPlayer(ShellFixtures.playing.copy(expanded = true)), seed = {
             settingsStore.saveListenBrainz("token", "alice")
-            ratings.choose(ShellFixtures.queue[0].ratingSubject(), RatingTarget(RatingKind.SONG, FakeBrainz.TIDEWATER, "Midnight Bloom", "Lunar Tide"))
-        }, player = ShellPlayer(ShellFixtures.playing.copy(expanded = true))) { scene ->
+            ratings.choose(song.ratingSubject(), RatingTarget(RatingKind.SONG, FakeBrainz.TIDEWATER, song.title, song.artist))
+        }) { scene ->
+            val listens = scene.container.listenBrainz
             scene.tap(appString(R.string.text_more_4bab2d))
             scene.tap(rate)
             scene.tap(appString(R.string.rating_love))
             scene.at(appString(R.string.rating_feeling_refused))
             scene.tap(appString(R.string.rating_connect_again))
             scene.awaitRoute(Routes.SETTINGS_INTEGRATION_LISTENBRAINZ)
+            scene.at(field)
+            assertFalse("only the love was refused", listens.loginRefused.value)
+            assertTrue(scene.shows(appString(R.string.rating_feeling_refused)))
+            assertFalse(scene.shows(connected))
+            scene.shot("listenbrainz-turned-away")
+            scene.navigate(Routes.SETTINGS_INTEGRATIONS)
+            scene.at("ListenBrainz")
+            assertFalse(scene.shows("alice"))
+            scene.navigate(Routes.SETTINGS_INTEGRATION_LISTENBRAINZ)
+
+            listens.scrobble(song, System.currentTimeMillis())
+            scene.at(appString(R.string.scrobble_login_refused, "ListenBrainz"))
+            brainz.listenerToken = token
+            scene.tap(field)
+            scene.type(token)
+            scene.tap(appString(R.string.text_connect_listenbrainz_fd826c))
+            scene.await("the love") { brainz.feelings[FakeBrainz.TIDEWATER] == 1 }
+            scene.await("the page to say so") { scene.shows(connected) }
+            assertFalse(scene.shows(field))
+            assertFalse(listens.loginRefused.value || scene.container.ratings.accounts.value.listenBrainzRefused)
+            scene.navigate(Routes.SETTINGS_INTEGRATIONS)
+            scene.at("alice")
         }
     }
 

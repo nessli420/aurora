@@ -358,7 +358,7 @@ class DesktopContainer(
     val smartEngine = SmartPlaylistEngine(playHistory, downloadManager)
 
     val lastfm = LastfmScrobbler(settingsStore, scope, queueFile = java.io.File(paths.local, "lastfm_scrobbles.json"))
-    val listenBrainz = ListenBrainzScrobbler(settingsStore, scope, queueFile = java.io.File(paths.local, "listenbrainz_scrobbles.json"))
+    val listenBrainz = ListenBrainzScrobbler(settingsStore, scope, ListenBrainzClient(web), java.io.File(paths.local, "listenbrainz_scrobbles.json")) { ratings.listenerSignedIn() }
 
     val musicBrainzLogin = MetaBrainzAuth(settingsStore, scope, mark = null, page = ::signInPage, client = web)
     private val ratingMatcher by lazy { RatingMatcher(RatingLookup(web ?: AuroraHttp.base)) }
