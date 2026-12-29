@@ -1,0 +1,155 @@
+package com.aurora.music.data
+
+import com.google.gson.Gson
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.io.IOException
+
+class RatingsTest {
+    @get:Rule val tmp = TemporaryFolder()
+
+    private val file get() = File(tmp.root, "ratings.json")
+    private fun target(mbid: String) = RatingTarget(RatingKind.SONG, mbid, "Title $mbid", "Artist", "Album", 1999, 215, "live")
+    private fun ratings(name: String) = Ratings(tmp.newFolder(name))
+    private fun reopened() = Ratings(tmp.root).saved.value
+
+    @Test fun everythingSurvivesARestart() {
+        val ratings = Ratings(tmp.root)
+        ratings.setMatch("song|a", target("1"))
+        ratings.setMatch("album|b", RatingTarget(RatingKind.ALBUM, "2", "Album", "Artist"))
+        ratings.setStars("1", 4)
+        ratings.setFeeling("1", -1)
+        ratings.setCommunity("2", CommunityRating(4.35f, 12))
+        assertTrue(ratings.flushNow())
+        assertEquals(target("1"), Ratings(tmp.root).match("song|a"))
+        assertEquals(ratings.saved.value, reopened())
+        assertEquals(mapOf("2" to CommunityRating(4.35f, 12)), reopened().community)
+    }
+
+    @Test fun whatIsTakenBackLeavesNothingBehind() {
+        val ratings = Ratings(tmp.root)
+        ratings.setMatch("song|a", target("1")); ratings.setMatch("song|a", null)
+        ratings.setStars("1", 4); ratings.setStars("1", 0)
+        ratings.setFeeling("1", 1); ratings.setFeeling("1", 0)
+        ratings.setCommunity("1", CommunityRating(3f, 1)); ratings.setCommunity("1", null)
+        assertNull(ratings.match("song|a"))
+        assertEquals(Ratings.Saved(), ratings.saved.value)
+        assertNull(ratings.exportBackup(null))
+    }
+
+    @Test fun disconnectingForgetsOnlyWhatBelongsToThatLogin() {
+        val ratings = Ratings(tmp.root)
+        ratings.setMatch("song|a", target("1"))
+        ratings.setStars("1", 4)
+        ratings.setFeeling("1", 1)
+        ratings.forgetStars()
+        assertEquals(Ratings.Saved(mapOf("song|a" to target("1")), feelings = mapOf("1" to 1)), ratings.saved.value)
+        ratings.forgetFeelings()
+        assertTrue(ratings.flushNow())
+        assertEquals(Ratings.Saved(mapOf("song|a" to target("1"))), reopened())
+    }
+
+    @Test fun aBackupBringsMatchesAndOwnRatingsAndCanBeUndone() {
+        val old = ratings("old")
+        old.setMatch("both", target("1")); old.setMatch("old", target("2"))
+        old.setStars("1", 5); old.setStars("2", 3)
+        old.setFeeling("1", 1)
+        old.setCommunity("1", CommunityRating(2f, 9))
+        val backup = old.exportBackup(null)!!
+        assertFalse("votes" in backup)
+
+        val here = Ratings(tmp.root)
+        here.setMatch("both", target("9")); here.setMatch("here", target("3"))
+        here.setStars("1", 1); here.setStars("3", 2)
+        here.setFeeling("3", -1)
+        here.setCommunity("3", CommunityRating(4f, 7))
+        val before = here.saved.value
+        val undo = here.restoreBackup(backup)
+        val restored = Ratings.Saved(
+            mapOf("both" to target("1"), "here" to target("3"), "old" to target("2")),
+            mapOf("1" to 5, "3" to 2, "2" to 3), mapOf("3" to -1, "1" to 1), mapOf("3" to CommunityRating(4f, 7)),
+        )
+        assertEquals(restored, here.saved.value)
+        assertEquals(restored, reopened())
+
+        // the average of a song looked at since then is no reason to keep the backup
+        here.setCommunity("1", CommunityRating(3f, 4))
+        assertTrue(undo())
+        assertEquals(before.copy(community = before.community + ("1" to CommunityRating(3f, 4))), here.saved.value)
+        assertEquals(here.saved.value, reopened())
+    }
+
+    @Test fun aNewerRatingIsNotUndoneWithTheBackup() {
+        val here = Ratings(tmp.root)
+        val undo = here.restoreBackup("""{"stars":{"1":5}}""")
+        here.setStars("1", 2)
+        assertFalse(undo())
+        assertEquals(mapOf("1" to 2), here.saved.value.stars)
+    }
+
+    @Test fun aBackupThatCannotBeReadOrSavedChangesNothing() {
+        var full = false
+        val here = Ratings(tmp.root) { file, bytes -> if (full) throw IOException("disk full") else persistBackupFileAtomically(file, bytes) }
+        here.setStars("1", 4)
+        assertTrue(here.flushNow())
+        for (broken in listOf("not json", "null", "[]", """{"stars":{"1":"five"}}""")) assertThrows(broken, Exception::class.java) { here.restoreBackup(broken) }
+        full = true
+        assertThrows(IOException::class.java) { here.restoreBackup("""{"stars":{"1":5}}""") }
+        assertEquals(Ratings.Saved(stars = mapOf("1" to 4)), here.saved.value)
+        assertEquals(here.saved.value, reopened())
+    }
+
+    @Test fun anUnreadableFileIsPutAside() {
+        file.writeText("""{"stars":{"1":""")
+        val ratings = Ratings(tmp.root)
+        assertEquals(Ratings.Saved(), ratings.saved.value)
+        ratings.setStars("2", 3)
+        assertTrue(ratings.flushNow())
+        assertEquals("""{"stars":{"1":""", unreadableCopies(file).single().readText())
+        assertEquals(mapOf("2" to 3), reopened().stars)
+    }
+
+    @Test fun entriesThatMakeNoSenseAreLeftOut() {
+        file.writeText(
+            """{"matches":{"a":{"kind":"SONG","mbid":"1"},"b":{"kind":"PLANET","mbid":"2"},"c":{"kind":"SONG"},"d":null},
+            "stars":{"1":4,"2":0,"3":900,"4":null},"feelings":{"1":-1,"2":7},"community":{"1":null}}""",
+        )
+        assertEquals(Ratings.Saved(mapOf("a" to RatingTarget(RatingKind.SONG, "1", "", "")), mapOf("1" to 4), mapOf("1" to -1)), reopened())
+    }
+
+    @Test fun theOldestMatchesAndAveragesMakeRoomButNothingOfTheListenersOwn() {
+        val most = 2000
+        val full = Ratings.Saved(
+            matches = (1..most + 2).associate { "key$it" to target("$it") },
+            stars = (1..3 * most).associate { "s$it" to 5 } + ("1" to 4),
+            feelings = mapOf("2" to -1),
+            community = (1..most).associate { "$it" to CommunityRating(3f, it) },
+        )
+        file.writeText(Gson().toJson(full))
+        val ratings = Ratings(tmp.root)
+        assertEquals(full, ratings.saved.value)
+
+        ratings.setMatch("new", target("new"))
+        ratings.setCommunity("new", CommunityRating(4f, 1))
+        val now = ratings.saved.value
+        // the first two are rated, so the third is the oldest that can go
+        assertEquals(full.matches - "key3" + ("new" to target("new")), now.matches)
+        assertEquals(full.community - "1" + ("new" to CommunityRating(4f, 1)), now.community)
+        assertEquals(full.stars, now.stars)
+        assertEquals(full.feelings, now.feelings)
+
+        // a backup can't make it grow either
+        ratings.restoreBackup(Gson().toJson(Ratings.Saved(matches = (1..most).associate { "more$it" to target("m$it") })))
+        assertEquals(most + 2, ratings.saved.value.matches.size)
+        assertEquals(target("1"), ratings.match("key1"))
+        assertEquals(target("m$most"), ratings.match("more$most"))
+        assertEquals(full.stars, ratings.saved.value.stars)
+    }
+}

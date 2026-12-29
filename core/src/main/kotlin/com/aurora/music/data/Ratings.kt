@@ -1,0 +1,114 @@
+package com.aurora.music.data
+
+import com.google.gson.Gson
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import java.io.File
+
+// what songs and albums are on musicbrainz, and how the listener rated them
+class Ratings(dir: File, persist: (File, ByteArray) -> Unit = ::persistBackupFileAtomically) : BackupPart {
+    // matches by [RatingSubject.key], the rest by mbid; what isn't rated has no entry
+    data class Saved(
+        val matches: Map<String, RatingTarget> = emptyMap(),
+        val stars: Map<String, Int> = emptyMap(),
+        val feelings: Map<String, Int> = emptyMap(),
+        val community: Map<String, CommunityRating> = emptyMap(),
+    )
+
+    // the same as gson reads it, where anything can be missing
+    private class Read(val matches: Map<String, ReadTarget?>? = null, val stars: Map<String, Int?>? = null, val feelings: Map<String, Int?>? = null, val community: Map<String, CommunityRating?>? = null) {
+        fun saved() = Saved(
+            whole(matches) { it.target() },
+            whole(stars) { stars -> stars.takeIf { it in 1..5 } },
+            whole(feelings) { feeling -> feeling.takeIf { it == 1 || it == -1 } },
+            whole(community) { it },
+        )
+
+        private fun <A : Any, B : Any> whole(read: Map<String, A?>?, value: (A) -> B?): Map<String, B> =
+            read.orEmpty().entries.mapNotNull { (key, found) -> found?.let(value)?.let { key to it } }.toMap()
+    }
+
+    private class ReadTarget(val kind: RatingKind? = null, val mbid: String? = null, val title: String? = null, val artist: String? = null,
+        val album: String? = null, val year: Int = 0, val lengthSec: Int = 0, val note: String? = null) {
+        fun target() = if (kind == null || mbid.isNullOrBlank()) null
+            else RatingTarget(kind, mbid, title.orEmpty(), artist.orEmpty(), album.orEmpty(), year, lengthSec, note.orEmpty())
+    }
+
+    private val file = File(dir, "ratings.json")
+    private val writer = StoreWriter(file, persist) { json(_saved.value) }
+    private val gson = Gson()
+    private val lock = Any()
+    private val _saved = MutableStateFlow(readStoreFile(file) { gson.fromJson(it.readText(), Read::class.java)?.saved() } ?: Saved())
+    val saved: StateFlow<Saved> = _saved.asStateFlow()
+
+    fun match(key: String): RatingTarget? = _saved.value.matches[key]
+
+    fun setMatch(key: String, target: RatingTarget?) = change { it.copy(matches = it.matches.with(key, target)).limited() }
+
+    // 0 for none
+    fun setStars(mbid: String, stars: Int) = change { it.copy(stars = it.stars.with(mbid, stars.takeIf { it != 0 })) }
+
+    // 0 for neither
+    fun setFeeling(mbid: String, feeling: Int) = change { it.copy(feelings = it.feelings.with(mbid, feeling.takeIf { it != 0 })) }
+
+    // null when nobody rated it
+    fun setCommunity(mbid: String, rating: CommunityRating?) = change { it.copy(community = it.community.with(mbid, rating).newest()) }
+
+    fun forgetStars() = change { it.copy(stars = emptyMap()) }
+
+    fun forgetFeelings() = change { it.copy(feelings = emptyMap()) }
+
+    fun flushNow(): Boolean = writer.flushNow()
+
+    private fun change(next: (Saved) -> Saved) = synchronized(lock) {
+        val changed = next(_saved.value)
+        if (changed != _saved.value) {
+            _saved.value = changed
+            writer.changed()
+        }
+    }
+
+    private fun json(saved: Saved) = gson.toJson(saved).toByteArray(Charsets.UTF_8)
+
+    override val backupName = "ratings"
+
+    override fun exportBackup(device: LocalCatalog?): String? =
+        _saved.value.own().takeIf { it != Saved() }?.let { String(json(it), Charsets.UTF_8) }
+
+    override fun restoreBackup(json: String): () -> Boolean = synchronized(lock) {
+        val backup = requireNotNull(gson.fromJson(json, Read::class.java)).saved()
+        val old = _saved.value
+        val next = old.copy(matches = old.matches + backup.matches, stars = old.stars + backup.stars, feelings = old.feelings + backup.feelings).limited()
+        replace(next)
+        return {
+            synchronized(lock) {
+                val now = _saved.value
+                (now.own() == next.own()).also { if (it) replace(old.copy(community = now.community)) }
+            }
+        }
+    }
+
+    private fun replace(next: Saved) {
+        writer.replace(json(next))
+        _saved.value = next
+    }
+
+    private companion object {
+        const val MAX_KEPT = 2000
+
+        // without what everybody else thinks, which musicbrainz can tell again
+        fun Saved.own() = copy(community = emptyMap())
+
+        // the match of something rated stays, or its stars would be gone from the screen
+        fun Saved.limited() = copy(matches = matches.newest { it.mbid in stars || it.mbid in feelings })
+
+        // a changed one counts as new
+        fun <T : Any> Map<String, T>.with(key: String, value: T?): Map<String, T> = if (value == null) this - key else this - key + (key to value)
+
+        fun <T> Map<String, T>.newest(always: (T) -> Boolean = { false }): Map<String, T> {
+            val spare = filterValues { !always(it) }.keys
+            return if (spare.size <= MAX_KEPT) this else this - spare.take(spare.size - MAX_KEPT).toSet()
+        }
+    }
+}
