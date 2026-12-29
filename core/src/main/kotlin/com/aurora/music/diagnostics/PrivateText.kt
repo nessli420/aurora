@@ -15,6 +15,8 @@ class PrivateText(hidden: Collection<String> = emptyList(), private val names: B
         out = JWT.replace(out, "[token]")
         out = URL.replace(out) { address(it.value) }
         out = EMAIL.replace(out, "[email]")
+        out = METABRAINZ.replace(out, "[token]")
+        out = ANSWER.replace(out, "$1[secret]")
         out = BEARER.replace(out, "$1 [secret]")
         out = SECRET.replace(out, "$1$2[secret]")
         out = PATH.replace(out) { file(it.value) }
@@ -31,6 +33,9 @@ class PrivateText(hidden: Collection<String> = emptyList(), private val names: B
         private val URL = Regex("""\b[A-Za-z][A-Za-z0-9+.-]{1,24}://(?!\[server])(?:\[[0-9A-Fa-f:.]+])?[^\s"'<>)\]}]*""")
         private val EMAIL = Regex("""[\w.+-]+@[\w-]+(?:\.[\w-]+)+""")
         private val BEARER = Regex("""(?i)\b(bearer|basic|oauth)\s+(?!\[)[A-Za-z0-9._~+/=-]{8,}""")
+        private val METABRAINZ = Regex("""\bmeb[a-z]_[A-Za-z0-9]+""")
+        // what a sign-in page hands back, and what goes with it
+        private val ANSWER = Regex("""(?i)([?&](?:code|state)=|\b(?:client_?id|code_verifier)"?\s*[=:]\s*"?)(?!\[)[^\s,;&"'}\])]+""")
         private val SECRET = Regex(
             """(?i)\b([\w-]*(?:token|api_?key|passw(?:or)?d|secret|authorization|cookie|signature|username|user_?id|user))("?\s*[=:]\s*"?)(?!\[)[^\s,;&"'}\])]+""")
         private val PATH = Regex("""(?:\b[A-Za-z]:[\\/]|\\\\[\w.-]+\\|(?<![\w.\]])/(?:storage|sdcard|data|home|Users|mnt|media|Volumes|run|tmp|var|private|root)/)[^\n:*?"<>|]*""")
@@ -43,7 +48,7 @@ class PrivateText(hidden: Collection<String> = emptyList(), private val names: B
         // services everybody uses say nothing about anybody, an own server does
         private val SERVICES = listOf("googlevideo.com", "youtube.com", "youtu.be", "ytimg.com", "googleapis.com", "google.com", "googleusercontent.com", "ggpht.com",
             "spotify.com", "spotifycdn.com", "scdn.co", "soundcloud.com", "sndcdn.com", "apple.com", "mzstatic.com", "plex.tv", "deezer.com", "dzcdn.net",
-            "last.fm", "audioscrobbler.com", "listenbrainz.org", "musicbrainz.org", "coverartarchive.org", "archive.org", "acoustid.org", "lrclib.net", "genius.com",
+            "last.fm", "audioscrobbler.com", "listenbrainz.org", "musicbrainz.org", "metabrainz.org", "coverartarchive.org", "archive.org", "acoustid.org", "lrclib.net", "genius.com",
             "github.com", "githubusercontent.com", "discord.com", "discord.gg", "discordapp.net", "discordapp.com", "radio-browser.info", "imgur.com", "squig.link", "huggingface.co")
 
         // the words of the services' own addresses; anything else in one can be a title, a name or an id
@@ -52,7 +57,7 @@ class PrivateText(hidden: Collection<String> = emptyList(), private val names: B
             "Lyrics InstantMix universal stream Capabilities Full AuthenticateByName QuickConnect FavoriteItems PlayedItems " +
             "library sections metadata parts file all hubs photo transcode music start identity playlists resources pins children allLeaves playQueues status " +
             "login logout authorize libraries items me play session sync local progress collections authors series cover hls ping healthcheck " +
-            "tracks track albums album artists artist users user likes streams resolve recommendations audio-features token oauth2 oauth connect tracks related " +
+            "tracks track albums album artists artist users user likes streams resolve recommendations audio-features token oauth2 oauth revoke userinfo connect tracks related " +
             "2.0 1 ws recording release release-group front lookup get releases repos latest download gateway image json stations").split(' ').toHashSet()
 
         /** The service behind [host] without what only stands for one machine of it, null for a server of somebody's own. */
