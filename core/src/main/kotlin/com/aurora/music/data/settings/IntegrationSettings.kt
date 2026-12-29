@@ -33,7 +33,6 @@ interface IntegrationSettings {
     suspend fun saveListenBrainz(token: String, username: String): Preferences
     suspend fun clearListenBrainz(): Preferences
     suspend fun setListenBrainzEnabled(v: Boolean): Preferences
-    suspend fun setMusicBrainzKeys(clientId: String, secret: String): Preferences
     // these two answer false when it didn't reach the disk
     suspend fun saveMusicBrainz(account: MusicBrainzAccount, keys: Pair<String, String>? = null): Boolean
     suspend fun clearMusicBrainz(): Boolean
@@ -147,11 +146,6 @@ internal class IntegrationSettingsStore(private val dataStore: DataStore<Prefere
         p.remove(Keys.LISTENBRAINZ_TOKEN); p.remove(Keys.LISTENBRAINZ_USER)
     }
     override suspend fun setListenBrainzEnabled(v: Boolean) = dataStore.edit { it[Keys.LISTENBRAINZ_ENABLED] = v }
-
-    override suspend fun setMusicBrainzKeys(clientId: String, secret: String) = dataStore.edit { p ->
-        p[Keys.MUSICBRAINZ_CLIENT_ID] = clientId.trim()
-        p[Keys.MUSICBRAINZ_SECRET] = secret.trim()
-    }
 
     override suspend fun saveMusicBrainz(account: MusicBrainzAccount, keys: Pair<String, String>?) = account == musicBrainzIn(dataStore.edit { p ->
         keys?.let { (id, secret) -> p[Keys.MUSICBRAINZ_CLIENT_ID] = id; p[Keys.MUSICBRAINZ_SECRET] = secret }

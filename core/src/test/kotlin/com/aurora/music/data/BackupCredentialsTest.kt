@@ -95,7 +95,7 @@ class BackupCredentialsTest {
         for (part in listOf("mb-name", "mb-access", "mb-refresh", "1800000000000")) assertFalse(part, part in json || part in manager.export(1L, includeSignIns = true))
 
         store.clearMusicBrainz()
-        store.setMusicBrainzKeys("", "")
+        store.importPrefs(PrefsBackup(strings = mapOf("musicbrainz_client_id" to "", "musicbrainz_secret" to "")))
         manager.importArchive(backup.inputStream()).getOrThrow()
         assertEquals("SECRET-mb-id" to "SECRET-mb-secret", store.musicBrainzKeys.first())
         assertEquals("not signed in", MusicBrainzAccount(), store.musicBrainz.first())
