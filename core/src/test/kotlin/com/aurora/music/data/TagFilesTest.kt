@@ -8,15 +8,22 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.jaudiotagger.audio.AudioFileIO
 import org.jaudiotagger.tag.FieldKey
 import org.jaudiotagger.tag.Tag
+import org.jaudiotagger.tag.flac.FlacTag
+import org.jaudiotagger.tag.id3.ID3v24Frame
 import org.jaudiotagger.tag.id3.ID3v23Tag
 import org.jaudiotagger.tag.id3.ID3v24Tag
+import org.jaudiotagger.tag.id3.framebody.FrameBodyTXXX
+import org.jaudiotagger.tag.id3.framebody.FrameBodyUFID
 import org.jaudiotagger.tag.images.StandardArtwork
+import org.jaudiotagger.tag.mp4.Mp4Tag
+import org.jaudiotagger.tag.mp4.field.Mp4TagReverseDnsField
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -124,6 +131,30 @@ class TagFilesTest {
         assertTrue(song.inNamespace(Session.local()).onlyOnDevice())
         assertFalse(song.inNamespace(Session("https://music.example", "me", "", "token", ServerType.JELLYFIN, userId = "u1")).onlyOnDevice())
         assertFalse(song.onlyOnDevice())
+    }
+
+    // the fields as picard and beets name them, with the track of the release next to the recording
+    @Test fun theRecordingIsReadFromTheFileAndNotTheTrack() = runBlocking {
+        val recording = "5d9e8ed0-9b1a-4b0f-9b6b-0c7a0a1c2f11"
+        val track = "1f3c2f0e-6d0b-3c55-8a56-2a6b1f0f7a22"
+        fun txxx(value: String) = ID3v24Frame("TXXX").apply { body = FrameBodyTXXX(0, "MusicBrainz Release Track Id", value) }
+        val mp3 = mp3(ID3v24Tag().apply {
+            setFrame(ID3v24Frame("UFID").apply { body = FrameBodyUFID("http://musicbrainz.org", recording.toByteArray()) })
+            setFrame(txxx(track))
+        })
+        val flac = flac { (this as FlacTag).vorbisCommentTag.run { setField("MUSICBRAINZ_TRACKID", recording); setField("MUSICBRAINZ_RELEASETRACKID", track) } }
+        fun song(file: File) = Song("7", "Title", "Artist", "Album", "", 180, streamUrl = file.toURI().toString(), path = file.path)
+        for (file in listOf(mp3, flac)) assertEquals(file.extension, recording, song(file).withFileId().ratingSubject().mbid)
+        val mp4 = Mp4Tag().apply { setField(Mp4TagReverseDnsField("----:com.apple.iTunes:MusicBrainz Track Id", "com.apple.iTunes", "MusicBrainz Track Id", recording)) }
+        assertEquals(recording, mp4.getFirst(FieldKey.MUSICBRAINZ_TRACK_ID))
+
+        assertEquals("only the track is known", "", song(mp3(ID3v24Tag().apply { setFrame(txxx(track)) })).withFileId().mbid)
+        assertEquals("", song(mp3()).withFileId().mbid)
+        val part = song(flac).let { it.copy(streamUrl = CueClip(it.streamUrl, 1_000, 2_000).url) }
+        assertEquals("one track of an album file", part, part.withFileId())
+        val served = song(File("Portishead/Dummy/01.flac"))
+        assertEquals("a path on the server", served, served.withFileId())
+        assertEquals("server", song(flac).copy(mbid = "server").withFileId().mbid)
     }
 
     @Test fun aSaveAndItsRefreshOutliveThePage() = runTest {

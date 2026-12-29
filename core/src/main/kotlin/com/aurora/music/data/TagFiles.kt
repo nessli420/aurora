@@ -4,6 +4,7 @@ import com.aurora.music.model.Song
 import com.aurora.music.util.AppLog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -32,6 +33,13 @@ private val DEVICE_NAMESPACE = mergeNamespace(Session.local()) + MERGE_NAMESPACE
 // a song of a merged library that no server has, so none can change its tags
 fun Song.onlyOnDevice(): Boolean = id.startsWith(DEVICE_NAMESPACE)
 
+// a scan would have to open every file for this, so it is read once somebody asks; the parts of a cue sheet share one file
+suspend fun Song.withFileId(): Song = withContext(Dispatchers.IO) {
+    val file = File(path)
+    if (mbid.isNotEmpty() || !file.isFile || CueClip.of(streamUrl) != null) this@withFileId
+    else copy(mbid = runCatching { TagFiles.recordingId(file) }.getOrDefault(""))
+}
+
 object TagFiles {
     private const val LENGTH_TOLERANCE_SEC = 0.5
 
@@ -57,6 +65,9 @@ object TagFiles {
             trackNumber = tag.first(FieldKey.TRACK),
         )
     }
+
+    // taggers put the recording under this name; the track of the release has a field of its own
+    fun recordingId(file: File): String = AudioFileIO.read(file).tag?.first(FieldKey.MUSICBRAINZ_TRACK_ID).orEmpty()
 
     // writes only what the listener changed: the editor shows one artist and one genre, putting those back drops all others in an mp3
     fun edit(file: File, before: AudioTags, after: AudioTags, cover: Artwork? = null) {
