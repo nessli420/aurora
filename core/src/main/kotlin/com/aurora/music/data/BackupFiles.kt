@@ -42,6 +42,8 @@ private val unread = ConcurrentHashMap.newKeySet<File>()
  * "<name>.unreadable" first, because the next save would replace it with the little the store holds by then.
  */
 fun <T> readStoreFile(file: File, read: (File) -> T): T? {
+    // what another program holds for a moment gets as long as a save would wait for it
+    runCatching { retryWhileInUse { Files.newInputStream(file.toPath()).close() } }
     for (attempt in 1..2) {
         if (!file.exists()) return null
         try {
