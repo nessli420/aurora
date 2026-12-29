@@ -177,14 +177,76 @@ class RatingCenterTest {
         assertEquals(listOf(subject), lookups)
     }
 
-    @Test fun onlyACertainMatchIsSaved() = test {
+    @Test fun anUncertainAnswerCountsUntilTheNextStart() = test {
         val ratings = open()
-        for (match in listOf(RatingMatch.Unreachable, RatingMatch.Missing, RatingMatch.Unclear(listOf(song, other)))) {
+        val titles = listOf(RatingMatch.Missing, RatingMatch.Unclear(listOf(song, other))).mapIndexed { i, match -> subject.copy(title = "Song $i") to match }
+        for ((which, match) in titles) {
+            lookUp = { RatingMatch.Unreachable }
+            assertEquals(RatingMatch.Unreachable, ratings.find(which))
             lookUp = { match }
-            assertEquals(match, ratings.find(subject))
-            assertNull(ratings.known(subject))
+            repeat(3) { assertEquals(match, ratings.find(which)) }
+            assertNull(ratings.known(which))
         }
-        assertEquals(3, lookups.size)
+        assertEquals("nothing that couldn't be reached is remembered, and the rest is asked once", 4, lookups.size)
+        // the id of another source can tell more
+        lookUp = { RatingMatch.Found(song) }
+        assertEquals(RatingMatch.Found(song), ratings.find(titles[0].first.copy(mbid = "1")))
+        ratings.choose(titles[1].first, other)
+        assertEquals(RatingMatch.Found(other), ratings.find(titles[1].first))
+        ratings.kill()
+        lookUp = { RatingMatch.Missing }
+        assertEquals(RatingMatch.Missing, open().find(subject.copy(title = "Song 2")))
+        assertEquals(6, lookups.size)
+    }
+
+    @Test fun noneOfTheseIsRememberedUntilOneIsPicked() = test {
+        lookUp = { RatingMatch.Unclear(listOf(song, other)) }
+        val ratings = open()
+        ratings.find(subject)
+        ratings.center.chooseNone(subject)
+        assertEquals(RatingMatch.Missing, ratings.find(subject))
+        ratings.kill()
+        val again = open()
+        assertNull(again.known(subject))
+        assertEquals(RatingMatch.Missing, again.find(subject))
+        assertEquals(1, lookups.size)
+        again.choose(subject, other)
+        assertEquals(other, again.known(subject))
+        assertEquals(RatingMatch.Found(other), again.find(subject))
+    }
+
+    @Test fun songsWithTheSameNamesAreToldApartByTheirIds() = test {
+        val (first, second) = listOf("A", "b").map { subject.copy(title = "[untitled]", mbid = it) }
+        lookUp = { RatingMatch.Found(song.copy(mbid = it.mbid.lowercase())) }
+        val ratings = open()
+        assertEquals(RatingMatch.Found(song.copy(mbid = "a")), ratings.find(first))
+        assertNull(ratings.known(second))
+        assertEquals(RatingMatch.Found(song.copy(mbid = "b")), ratings.find(second))
+        assertEquals("a", ratings.known(first.copy(mbid = "a"))!!.mbid)
+        // a source without ids can only go by the names
+        assertEquals("a", ratings.known(first.copy(mbid = ""))!!.mbid)
+        assertEquals(2, lookups.size)
+        ratings.choose(second, other)
+        ratings.kill()
+        assertEquals(listOf("a", "other", "other"), listOf(first, second, first.copy(mbid = "")).map { open().known(it)?.mbid })
+    }
+
+    @Test fun aPickDoesNotReachAnotherSongThatHadNone() = test {
+        val (first, second) = listOf("a", "b").map { subject.copy(mbid = it) }
+        val ratings = open()
+        ratings.center.chooseNone(first); ratings.center.chooseNone(second)
+        ratings.choose(first, song)
+        assertEquals(listOf(song, null), listOf(first, second).map { ratings.known(it) })
+        assertEquals(RatingMatch.Missing, ratings.find(second))
+    }
+
+    @Test fun aPickWithoutAnIdAlsoCountsWhereTheSongHasOne() = test {
+        val ratings = open()
+        val server = subject.copy(mbid = "1")
+        ratings.find(server)
+        assertEquals(song, ratings.known(subject))
+        ratings.choose(subject, other)
+        assertEquals(other, ratings.known(server))
     }
 
     @Test fun whatThePersonPickedAlwaysWins() = test {
@@ -217,6 +279,26 @@ class RatingCenterTest {
         answer.complete(RatingMatch.Found(song))
         sheet.join()
         assertEquals(1, lookups.size)
+    }
+
+    @Test fun aLookupNobodyWaitsForAnyMoreEnds() = test {
+        val ratings = open()
+        var ended = 0
+        lookUp = { try { CompletableDeferred<RatingMatch>().await() } finally { ended++ } }
+        val menu = launch { ratings.find(subject) }
+        val same = launch { ratings.find(subject) }
+        runCurrent()
+        menu.cancelAndJoin()
+        advanceTimeBy(60_000)
+        assertEquals("somebody still waits", 0, ended)
+        same.cancelAndJoin()
+        advanceTimeBy(1_000)
+        assertEquals("the sheet may still come", 0, ended)
+        advanceTimeBy(5_000)
+        assertEquals(1, ended)
+        lookUp = { RatingMatch.Found(song) }
+        assertEquals(RatingMatch.Found(song), ratings.find(subject))
+        assertEquals(2, lookups.size)
     }
 
     @Test fun titlesWithoutLettersAreNotTakenForEachOther() = test {
@@ -585,13 +667,13 @@ class RatingCenterTest {
 
     @Test fun aNameWithADotlessIIsSomebodyElse() = test {
         login = Login("yildiz"); listens.value = listener("yildiz")
-        online = false
+        refusedTokens += "yildiz-1"
         val ratings = open()
         runCurrent()
         ratings.rate(song, 5); ratings.feel(song, 1)
+        ratings.accounts.first { it.musicBrainzRefused && it.listenBrainzRefused }
         fake.signIn("y\u0131ld\u0131z", "bob-1"); listens.value = listener("y\u0131ld\u0131z", "bob-1")
         runCurrent()
-        online = true
         assertEquals(RatingState(), ratings.now())
         ratings.rate(other, 1); ratings.feel(other, -1)
         ratings.untilSent(other)
@@ -933,15 +1015,13 @@ class RatingCenterTest {
             sent.clear(); stars.clear()
             val dir = tmp.newFolder()
             login = Login("alice")
-            online = false
+            refusedTokens += "alice-1"
             val ratings = open(dir)
             runCurrent()
             ratings.rate(song, 4)
             // her login ended, and somebody connects again
-            fake.refused.value = true
-            runCurrent()
+            ratings.accounts.first { it.musicBrainzRefused }
             fake.signIn("", "$name-2")
-            online = true
             advanceTimeBy(3_600_000)
             ratings.refresh(song)
             assertEquals(RatingAccounts(), ratings.accounts.value)
@@ -949,7 +1029,7 @@ class RatingCenterTest {
             ratings.rate(song, 1); ratings.rate(other, 1)
             if (refused) { fake.refused.value = true; runCurrent() }
             assertTrue(sent.isEmpty())
-            fake.signIn(name)
+            fake.signIn(name, "$name-3")
             runCurrent()
             ratings.rate(album, 3)
             ratings.untilSent(album); ratings.untilSent()
