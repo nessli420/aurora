@@ -144,7 +144,8 @@ class DigTest {
             DigDial.entries.forEach { dig.set(it, dials[it]) }
             dig.choose(places)
             dig.dig()
-            return wait { it.card != null && (it.ifLiked != null && it.ifDisliked != null || dials.asksSound) }
+            // there may be nothing to follow a no
+            return wait { it.card != null }
         }
 
         fun wait(until: (DigState) -> Boolean): DigState = runBlocking { withTimeout(20_000) { dig.state.first(until) } }
@@ -172,6 +173,7 @@ class DigTest {
     @Test fun aNoGoesTheOtherWayAndAYesGoesOn() {
         val w = World()
         w.digging()
+        w.wait { it.ifLiked != null && it.ifDisliked != null }
         val first = w.settled()
         assertFalse("something else is ready for a no", first.ifLiked!!.key == first.ifDisliked!!.key)
         assertNotEquals(crowd(first.card), crowd(first.ifDisliked))
@@ -188,7 +190,8 @@ class DigTest {
 
     @Test fun anAnswerCanBeTakenBack() {
         val w = World()
-        val first = w.digging()
+        w.digging()
+        val first = w.wait { it.ifLiked != null && it.ifDisliked != null }
         w.dig.answer(liked = false)
         w.wait { it.ifLiked != null }
         w.dig.undo()
