@@ -53,6 +53,12 @@ class DetailViewModel(private val container: DesktopContainer) : ViewModel() {
                 if (curKind == "playlist" && curId == id) refresh(id)
             }
         }
+        viewModelScope.launch {
+            container.repository.copiedPlaylists.collect { ids ->
+                val id = curId?.takeIf { com.aurora.music.data.stripMergeNamespace(it) in ids } ?: return@collect
+                if (curKind == "playlist") refresh(id) else if (curKind == "smart") fetch("smart", id)
+            }
+        }
         // a mark changed on the open book or show comes back in place, without the page emptying first
         viewModelScope.launch {
             container.repository.spokenChanges.collect { album ->
