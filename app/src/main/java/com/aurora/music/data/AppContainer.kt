@@ -1,6 +1,10 @@
 package com.aurora.music.data
 
 import com.aurora.music.data.remote.AudiobookshelfMediaAccess
+import com.aurora.music.data.remote.AuroraHttp
+import com.aurora.music.data.remote.MetaBrainzAuth
+import com.aurora.music.data.remote.RatingLookup
+import com.aurora.music.ui.rating.signInPage
 import kotlinx.coroutines.runBlocking
 import com.aurora.music.localization.mixName
 import kotlinx.coroutines.flow.debounce
@@ -122,7 +126,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     val tagEditor = TagEditor(appContext)
 
     val backupManager = BackupManager(settingsStore, localStore, playHistory, appContext.filesDir, appContext.cacheDir, listeningLevels, { localLibrary }) {
-        listOf(guestLikes, trackChoices, resumePoints, SavedMixes(java.io.File(appContext.filesDir, "mixes")))
+        listOf(guestLikes, trackChoices, resumePoints, SavedMixes(java.io.File(appContext.filesDir, "mixes")), ratings.saved)
     }
 
     val musicBrainz by lazy { com.aurora.music.data.remote.MusicBrainzClient(http) }
@@ -454,16 +458,15 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
         http.newBuilder().connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS).readTimeout(30, java.util.concurrent.TimeUnit.SECONDS).build()),
         java.io.File(appContext.filesDir, "listenbrainz_scrobbles.json"))
 
-    // temporary stand-in until the real sign-in is joined: signed out and always offline
-    val musicBrainzLogin: com.aurora.music.data.MusicBrainzLogin = object : com.aurora.music.data.MusicBrainzLogin {
-        override val name = kotlinx.coroutines.flow.flowOf<String?>(null)
-        override val refused = MutableStateFlow(false)
-        override suspend fun signIn(clientId: String, clientSecret: String, open: (String) -> Unit) = com.aurora.music.data.MusicBrainzSignIn.OFFLINE
-        override suspend fun signOut() = Unit
-        override suspend fun token(): String? = null
-        override suspend fun tokenRefused(token: String) = Unit
+    val musicBrainzLogin = MetaBrainzAuth(settingsStore, scope, java.io.File(appContext.noBackupFilesDir, "musicbrainz_login"),
+        MetaBrainzAuth.APP_LINK, ::signInPage)
+    private val ratingMatcher by lazy { RatingMatcher(RatingLookup(AuroraHttp.base)) }
+    val ratings by lazy {
+        RatingCenter(appContext.filesDir, scope, musicBrainzLogin, settingsStore.listenBrainz, { ratingMatcher.find(FileIds.told(it)) }, { kind, text -> ratingMatcher.search(kind, text) })
     }
     val musicBrainzConnect = com.aurora.music.ui.rating.MusicBrainzConnect(musicBrainzLogin, scope)
+    // reads its files before a menu needs them, and sends what still waits
+    init { scope.launch(Dispatchers.IO) { ratings } }
 
     val discord = DiscordRpc(appContext, settingsStore, scope)
 

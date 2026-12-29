@@ -1,0 +1,91 @@
+package com.aurora.music.ui.rating
+
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.OkHttpClient
+import okhttp3.mockwebserver.Dispatcher
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
+import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
+
+// stands in for the whole internet: musicbrainz, metabrainz and listenbrainz answer, nobody else is there
+internal class FakeBrainz : AutoCloseable {
+    @Volatile var online = true
+    @Volatile var knowsListener = true
+    // runs before a renewed login is answered
+    @Volatile var renewing: () -> Unit = {}
+    // what arrived, such as "GET musicbrainz.org/ws/2/recording/<id>"
+    val asked = CopyOnWriteArrayList<String>()
+    // stars by id, as musicbrainz has them now
+    val stars = ConcurrentHashMap<String, Int>()
+    private val server = MockWebServer().apply {
+        dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest) = answer(request)
+        }
+        start()
+    }
+
+    val web: OkHttpClient = OkHttpClient.Builder().addInterceptor { chain ->
+        if (!online) throw IOException("offline")
+        val request = chain.request()
+        val here = request.url.newBuilder().scheme("http").host("127.0.0.1").port(server.port).build()
+        chain.proceed(request.newBuilder().url(here).header("X-Site", request.url.host).build())
+    }.build()
+
+    fun ratings() = asked.filter { "brainz.org" in it }
+
+    private fun json(body: String, code: Int = 200) = MockResponse().setResponseCode(code).setHeader("Content-Type", "application/json").setBody(body)
+
+    private fun answer(request: RecordedRequest): MockResponse {
+        val url = request.requestUrl!!
+        val path = url.encodedPath
+        val body = request.body.readUtf8()
+        asked += "${request.method} ${request.getHeader("X-Site")}$path"
+        val signedIn = request.getHeader("Authorization") != null
+        return when (request.getHeader("X-Site")) {
+            "metabrainz.org" -> when (path) {
+                "/oauth2/userinfo" -> json("""{"username":"alice"}""")
+                "/oauth2/token" -> {
+                    if ("grant_type=refresh_token" in body) renewing()
+                    json("""{"access_token":"new-access","refresh_token":"new-refresh","expires_in":3600}""")
+                }
+                else -> MockResponse()
+            }
+            "api.listenbrainz.org" -> if (knowsListener) json("""{"status":"ok","feedback":[]}""") else json("""{"code":401,"error":"Invalid authorization token."}""", 401)
+            "musicbrainz.org" -> when {
+                path == "/ws/2/rating" -> {
+                    if (!signedIn) return MockResponse().setResponseCode(401)
+                    RATED.findAll(body).forEach { stars[it.groupValues[1]] = it.groupValues[2].toInt() / 20 }
+                    MockResponse().setHeader("Content-Type", "application/xml").setBody("<metadata><message><text>OK</text></message></metadata>")
+                }
+                "ratings" in url.queryParameter("inc").orEmpty() -> {
+                    val id = url.pathSegments.last()
+                    json("""{"id":"$id","rating":{"value":3.9,"votes-count":16},"user-rating":{"value":${stars[id]}}}""")
+                }
+                path == "/ws/2/recording/$TIDEWATER" -> json(TIDEWATER_FOUND)
+                path == "/ws/2/recording" -> json("""{"recordings":[${if ("Tidewater" in url.queryParameter("query").orEmpty()) TIDEWATER_FOUND else ""}]}""")
+                path == "/ws/2/release-group" -> json("""{"release-groups":[$ALBUM_FOUND]}""")
+                else -> MockResponse().setResponseCode(404)
+            }
+            else -> MockResponse().setResponseCode(404)
+        }
+    }
+
+    override fun close() = server.shutdown()
+
+    companion object {
+        const val TIDEWATER = "11111111-1111-4111-8111-111111111111"
+        const val ALBUM = "22222222-2222-4222-8222-222222222222"
+        private val RATED = Regex("""id="([^"]+)"><user-rating>(\d+)</user-rating>""")
+        private const val BY = """"artist-credit":[{"name":"Mara Quinn","artist":{"id":"a","name":"Mara Quinn"}}]"""
+        private const val ALBUM_FOUND = """{"id":"$ALBUM","title":"Low Winter Sun","primary-type":"Album","first-release-date":"2014-03-01",$BY,"releases":[{"id":"r1","title":"Low Winter Sun","status":"Official"}]}"""
+        private const val TIDEWATER_FOUND = """{"id":"$TIDEWATER","title":"Tidewater","length":10000,"first-release-date":"2014-03-01",$BY,"releases":[{"id":"r1","title":"Low Winter Sun","status":"Official","date":"2014-03-01","release-group":{"id":"$ALBUM","title":"Low Winter Sun","primary-type":"Album"}}]}"""
+
+        // the address the browser goes to after somebody agreed on [page]
+        fun agreed(page: String): String = page.toHttpUrl().let { asked ->
+            asked.queryParameter("redirect_uri")!!.toHttpUrl().newBuilder().addQueryParameter("code", "good").addQueryParameter("state", asked.queryParameter("state")).build().toString()
+        }
+    }
+}

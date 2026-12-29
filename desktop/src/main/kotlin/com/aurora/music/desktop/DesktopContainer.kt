@@ -11,6 +11,7 @@ import com.aurora.music.data.DEFAULT_SOURCE_PRIORITY
 import com.aurora.music.data.DEFAULT_SQUIG_BASE
 import com.aurora.music.data.DEFAULT_SQUIG_TARGET
 import com.aurora.music.data.DownloadManager
+import com.aurora.music.data.FileIds
 import com.aurora.music.data.LastfmScrobbler
 import com.aurora.music.data.ListenBrainzScrobbler
 import com.aurora.music.data.LocalStore
@@ -22,6 +23,8 @@ import com.aurora.music.data.PlayHistoryStore
 import com.aurora.music.data.PlaylistAutoDownloads
 import com.aurora.music.data.PlaybackReportDispatcher
 import com.aurora.music.data.QueueStore
+import com.aurora.music.data.RatingCenter
+import com.aurora.music.data.RatingMatcher
 import com.aurora.music.data.ResumePoints
 import com.aurora.music.data.ReplayGainStore
 import com.aurora.music.data.ServerType
@@ -41,6 +44,10 @@ import com.aurora.music.data.radioStream
 import com.aurora.music.data.remote.ArtistInfoClient
 import com.aurora.music.data.remote.AuroraHttp
 import com.aurora.music.data.remote.ClientInfo
+import com.aurora.music.data.remote.ListenBrainzClient
+import com.aurora.music.data.remote.MetaBrainzAuth
+import com.aurora.music.data.remote.MusicBrainzRatings
+import com.aurora.music.data.remote.RatingLookup
 import com.aurora.music.data.remote.SquigClient
 import com.aurora.music.desktop.auth.AccountAuthenticator
 import com.aurora.music.desktop.library.FolderLibrary
@@ -59,6 +66,7 @@ import com.aurora.music.localization.appString
 import com.aurora.music.localization.mixName
 import com.aurora.music.model.Song
 import com.aurora.music.playback.VisualizerController
+import com.aurora.music.ui.rating.signInPage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -87,6 +95,8 @@ import java.util.concurrent.TimeUnit
 class DesktopContainer(
     val paths: DesktopPaths = DesktopPaths.default(),
     val clientInfo: ClientInfo = desktopClientInfo,
+    // what tests put in the place of the internet
+    private val web: OkHttpClient? = null,
 ) : AutoCloseable {
 
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -99,7 +109,7 @@ class DesktopContainer(
     // every cover asks for the accounts, so they come from memory once they are read
     val serverMedia = ServerMediaAccess({ savedSessions.value.ifEmpty { settingsStore.savedSessions.first() } }) { sessionsOf(backend) }
 
-    val http: OkHttpClient by lazy { AuroraHttp.base.newBuilder().connectTimeout(10, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS)
+    val http: OkHttpClient by lazy { (web ?: AuroraHttp.base).newBuilder().connectTimeout(10, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS)
         .addInterceptor(com.aurora.music.data.remote.YouTubeServers())
         .addNetworkInterceptor(AudiobookshelfMediaAccess(::storedSessions)).addNetworkInterceptor(serverMedia)
         .build() }
@@ -150,7 +160,7 @@ class DesktopContainer(
     val tuningDrafts = com.aurora.music.data.tuning.TuningDrafts()
     var separatorsDraft: com.aurora.music.data.ArtistSeparators? = null
     val backupManager = BackupManager(settingsStore, localStore, playHistory, paths.roaming, paths.cache, listeningLevels, { folderLibrary }) {
-        listOf(guestLikes, trackChoices, resumePoints, com.aurora.music.data.SavedMixes(java.io.File(paths.local, "mixes")))
+        listOf(guestLikes, trackChoices, resumePoints, com.aurora.music.data.SavedMixes(java.io.File(paths.local, "mixes")), ratings.saved)
     }
 
     val folderLibrary = FolderLibrary(paths.library, folders = { desktopSettings.musicFolders.first() }, fileUri = ::desktopFileUri,
@@ -350,16 +360,15 @@ class DesktopContainer(
     val lastfm = LastfmScrobbler(settingsStore, scope, queueFile = java.io.File(paths.local, "lastfm_scrobbles.json"))
     val listenBrainz = ListenBrainzScrobbler(settingsStore, scope, queueFile = java.io.File(paths.local, "listenbrainz_scrobbles.json"))
 
-    // temporary stand-in until the real sign-in is joined: signed out and always offline
-    val musicBrainzLogin: com.aurora.music.data.MusicBrainzLogin = object : com.aurora.music.data.MusicBrainzLogin {
-        override val name = kotlinx.coroutines.flow.flowOf<String?>(null)
-        override val refused = MutableStateFlow(false)
-        override suspend fun signIn(clientId: String, clientSecret: String, open: (String) -> Unit) = com.aurora.music.data.MusicBrainzSignIn.OFFLINE
-        override suspend fun signOut() = Unit
-        override suspend fun token(): String? = null
-        override suspend fun tokenRefused(token: String) = Unit
+    val musicBrainzLogin = MetaBrainzAuth(settingsStore, scope, mark = null, page = ::signInPage, client = web)
+    private val ratingMatcher by lazy { RatingMatcher(RatingLookup(web ?: AuroraHttp.base)) }
+    val ratings by lazy {
+        RatingCenter(paths.local, scope, musicBrainzLogin, settingsStore.listenBrainz, { ratingMatcher.find(FileIds.told(it)) }, { kind, text -> ratingMatcher.search(kind, text) },
+            { if (web == null) MusicBrainzRatings(login = it) else MusicBrainzRatings(web, it) }, ListenBrainzClient(web))
     }
     val musicBrainzConnect = com.aurora.music.ui.rating.MusicBrainzConnect(musicBrainzLogin, scope)
+    // reads its files before a menu needs them, and sends what still waits
+    init { scope.launch(Dispatchers.IO) { ratings } }
 
     val visualizer = VisualizerController(scope)
     val volumeKeys = VolumeKeys()
@@ -680,10 +689,13 @@ class DesktopContainer(
         localStore.flushNow()
         trackChoices.flushNow()
         playHistory.flushNow()
+        ratings.flushNow()
         if (imageLoaderDelegate.isInitialized()) imageLoader.shutdown()
         if (audioCacheDelegate.isInitialized()) audioCache.close()
         if (discordDelegate.isInitialized()) discord.close()
         runCatching { mixService.close() }
+        // waits up to 5 seconds for a login that is just being renewed
+        musicBrainzLogin.close()
         scope.cancel()
     }
 }

@@ -6,7 +6,11 @@ import com.aurora.music.data.DownloadedSong
 import com.aurora.music.data.LocalBackend
 import com.aurora.music.data.LocalProfile
 import com.aurora.music.data.MergedBackend
+import com.aurora.music.data.MusicBrainzAccount
+import com.aurora.music.data.MusicBrainzSignIn
 import com.aurora.music.data.PlaybackSourceIdentity
+import com.aurora.music.data.RatingKind
+import com.aurora.music.data.RatingTarget
 import com.aurora.music.data.ServerType
 import com.aurora.music.data.Session
 import com.aurora.music.data.SubsonicBackend
@@ -17,7 +21,10 @@ import com.aurora.music.desktop.DesktopContainer
 import com.aurora.music.desktop.closeAndJoin
 import com.aurora.music.desktop.auth.AccountAuthenticator
 import com.aurora.music.desktop.audio.decode.TestAssets
+import com.aurora.music.localization.appString
 import com.aurora.music.model.Song
+import com.aurora.music.R
+import com.aurora.music.ui.rating.FakeBrainz
 import com.aurora.music.viewmodel.LibraryViewModel
 import com.google.gson.Gson
 import androidx.lifecycle.viewModelScope
@@ -26,9 +33,12 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -47,6 +57,8 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.Base64
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import javax.imageio.ImageIO
 
 class DesktopContainerTest {
@@ -55,8 +67,8 @@ class DesktopContainerTest {
     private val paths by lazy { DesktopPaths(File(temp.root, "Roaming"), File(temp.root, "Local")) }
     private val subsonic = Session("http://127.0.0.1:9", "alice", "salt", "token")
 
-    private fun container(block: suspend DesktopContainer.() -> Unit) {
-        val container = DesktopContainer(paths)
+    private fun container(web: OkHttpClient? = null, block: suspend DesktopContainer.() -> Unit) {
+        val container = DesktopContainer(paths, web = web)
         try {
             runBlocking { container.block() }
         } finally {
@@ -354,5 +366,88 @@ class DesktopContainerTest {
         assertTrue(backupManager.import(backup))
         assertEquals("Maren", settingsStore.localProfile.first().name)
         assertEquals(listOf("s1"), playHistory.snapshot().map { it.songId })
+    }
+
+    private val target = RatingTarget(RatingKind.SONG, FakeBrainz.TIDEWATER, "Tidewater", "Mara Quinn")
+    private val login = MusicBrainzAccount("alice", "access", "refresh", Long.MAX_VALUE)
+
+    @Test fun withoutALoginNothingIsAskedAndNoFileIsMade() = FakeBrainz().use { brainz ->
+        container(brainz.web) {
+            sessionReady.await { it != null }
+            assertFalse(ratings.accounts.value.any)
+            delay(1_000)
+        }
+        assertEquals(emptyList<String>(), brainz.ratings())
+        assertEquals(emptyList<String>(), listOf("ratings.json", "rating_accounts.json", "musicbrainz_stars.json", "listenbrainz_feelings.json").filter { File(paths.local, it).exists() })
+    }
+
+    @Test fun aRatingGivenOfflineIsSentAtTheNextStart() = FakeBrainz().use { brainz ->
+        brainz.online = false
+        container(brainz.web) {
+            settingsStore.saveMusicBrainz(login)
+            ratings.accounts.await { it.musicBrainz == "alice" }
+            // closed right away, so it has to be saved on the way out
+            ratings.rate(target, 4)
+        }
+        assertEquals(emptyMap<String, Int>(), brainz.stars.toMap())
+        brainz.online = true
+        container(brainz.web) {
+            withTimeout(10_000) { while (brainz.stars[target.mbid] != 4) delay(10) }
+            ratings.state(target).await { it.stars == 4 && !it.starsWaiting }
+        }
+    }
+
+    @Test fun ratingsAreInTheBackup() = FakeBrainz().use { brainz ->
+        container(brainz.web) {
+            settingsStore.saveMusicBrainz(login)
+            ratings.accounts.await { it.musicBrainz == "alice" }
+            ratings.rate(target, 4)
+            val backup = backupManager.export(1L)
+            ratings.saved.forgetStars()
+            assertTrue(backupManager.import(backup))
+            assertEquals(mapOf(target.mbid to 4), ratings.saved.saved.value.stars)
+        }
+    }
+
+    @Test fun closingWaitsForALoginThatIsBeingRenewed() = FakeBrainz().use { brainz ->
+        val asked = CountDownLatch(1)
+        brainz.renewing = { asked.countDown(); Thread.sleep(1_500) }
+        container(brainz.web) {
+            settingsStore.saveMusicBrainz(login.copy(expiresAt = 0), "id" to "secret")
+            scope.launch { musicBrainzLogin.token() }
+            withContext(Dispatchers.IO) { assertTrue(asked.await(10, TimeUnit.SECONDS)) }
+        }
+        container(brainz.web) { assertEquals("new-refresh", settingsStore.musicBrainz.first().refreshToken) }
+    }
+
+    @Test fun closingNeverWaitsLongerThanQuittingAllows() = FakeBrainz().use { brainz ->
+        val asked = CountDownLatch(1)
+        val end = CountDownLatch(1)
+        brainz.renewing = { asked.countDown(); end.await(30, TimeUnit.SECONDS) }
+        val container = DesktopContainer(paths, web = brainz.web)
+        runBlocking {
+            container.settingsStore.saveMusicBrainz(login.copy(expiresAt = 0), "id" to "secret")
+            container.scope.launch { container.musicBrainzLogin.token() }
+            withContext(Dispatchers.IO) { assertTrue(asked.await(10, TimeUnit.SECONDS)) }
+        }
+        val started = System.nanoTime()
+        container.close()
+        val took = (System.nanoTime() - started) / 1_000_000
+        end.countDown()
+        container.closeAndJoin()
+        assertTrue("$took ms", took in 4_000..6_500)
+    }
+
+    @Test fun theBrowserShowsTheTextsOfTheApp() = FakeBrainz().use { brainz ->
+        container(brainz.web) {
+            var page = ""
+            val outcome = musicBrainzLogin.signIn("id", "secret") { address ->
+                scope.launch(Dispatchers.IO) { OkHttpClient().newCall(Request.Builder().url(FakeBrainz.agreed(address)).build()).execute().use { page = it.body!!.string() } }
+            }
+            assertEquals(MusicBrainzSignIn.DONE, outcome)
+            assertEquals("alice", ratings.accounts.await { it.musicBrainz != null }.musicBrainz)
+            withTimeout(5_000) { while (page.isEmpty()) delay(10) }
+            assertTrue(page, appString(R.string.musicbrainz_page_connected) in page && appString(R.string.musicbrainz_page_connected_text) in page)
+        }
     }
 }
