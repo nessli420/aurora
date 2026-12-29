@@ -1,5 +1,6 @@
 package com.aurora.music.data
 
+import com.aurora.music.data.remote.YouTubeLookup
 import com.aurora.music.model.Album
 import com.aurora.music.model.Song
 import kotlinx.coroutines.flow.Flow
@@ -30,8 +31,16 @@ data class RatingSubject(
 
 private const val YOUTUBE_VIDEO = "aurora-yt://video/"
 
-fun Song.ratingSubject() = RatingSubject(RatingKind.SONG, title, artist, album, durationSec, mbid,
-    videoId = if (streamUrl.startsWith(YOUTUBE_VIDEO)) streamUrl.removePrefix(YOUTUBE_VIDEO).substringBefore('?') else "", partId = trackMbid,
+private val YOUTUBE_MUSIC = Session("", "", "", "", ServerType.YOUTUBE_MUSIC).typeLabel
+
+// a download has the address of its file, but still the id of its video
+private fun Song.videoId(): String {
+    if (streamUrl.startsWith(YOUTUBE_VIDEO)) return streamUrl.removePrefix(YOUTUBE_VIDEO).substringBefore('?')
+    val source = playbackSource?.takeIf { it.providerLabel.orEmpty().startsWith(YOUTUBE_MUSIC) } ?: return ""
+    return stripMergeNamespace(source.songId ?: id).takeIf(YouTubeLookup.VIDEO_ID::matches).orEmpty()
+}
+
+fun Song.ratingSubject() = RatingSubject(RatingKind.SONG, title, artist, album, durationSec, mbid, videoId(), partId = trackMbid,
     songId = if (mbid.isEmpty() && trackMbid.isEmpty()) id else "")
 
 // null for a song without an album
