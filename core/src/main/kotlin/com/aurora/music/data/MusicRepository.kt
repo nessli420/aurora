@@ -1295,6 +1295,10 @@ class MusicRepository(
 
     // an Audiobookshelf server is among the library's sources, or is all there is
     val hasSpokenSource: Boolean get() = librarySources().any { it.session.type == ServerType.AUDIOBOOKSHELF }
+    // a book or a show, as audiobookshelf has nothing else; a downloaded one knows it without its server
+    fun isSpokenAlbum(id: String): Boolean =
+        sourceFor(id)?.let { (it as? MergedBackend)?.sourceOf(id)?.first ?: it }?.session?.type == ServerType.AUDIOBOOKSHELF ||
+            downloadManager.downloads.value.values.any { it.spokenPart != null && (it.albumId == id || it.playbackSource?.albumId == id) }
     val spokenOnly: Boolean get() = librarySources().let { all -> all.isNotEmpty() && all.all { it.session.type == ServerType.AUDIOBOOKSHELF } }
 
     suspend fun setSpokenFinished(song: Song, finished: Boolean): Boolean {
