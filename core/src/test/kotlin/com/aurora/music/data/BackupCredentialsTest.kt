@@ -115,6 +115,23 @@ class BackupCredentialsTest {
         assertEquals("SECRET-discord", store.discord.first().token)
     }
 
+    @Test fun theMusicBrainzSwitchesOutliveTheLoginAndAreInEveryBackup() = runBlocking {
+        suspend fun switches() = store.musicBrainzSend.first() to store.musicBrainzAverage.first()
+        assertEquals(true to true, switches())
+        store.saveMusicBrainz(login)
+        store.setMusicBrainzSend(false)
+        store.clearMusicBrainz()
+        store.saveMusicBrainz(login, "id" to "secret")
+        assertEquals(false to true, switches())
+        for (signIns in listOf(true, false)) {
+            store.setMusicBrainzSend(false); store.setMusicBrainzAverage(false)
+            val backup = archive(signIns)
+            store.setMusicBrainzSend(true); store.setMusicBrainzAverage(true)
+            manager.importArchive(backup.inputStream()).getOrThrow()
+            assertEquals("with sign-ins: $signIns", false to false, switches())
+        }
+    }
+
     // covers and songs of a server had the login in their address, and older versions saved them that way
     private val signedCover = "https://music.example/rest/getCoverArt.view?id=1&size=600&u=alice&t=SECRET-link&s=SECRET-link&v=1.16.1&c=Aurora&f=json"
     private val signedSong = "https://jelly.example/Audio/1/universal?UserId=1&MaxStreamingBitrate=192000&ApiKey=SECRET-link"

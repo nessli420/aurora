@@ -18,6 +18,8 @@ interface IntegrationSettings {
     val listenBrainz: Flow<ListenBrainzAccount>
     val musicBrainz: Flow<MusicBrainzAccount>
     val musicBrainzKeys: Flow<Pair<String, String>>
+    val musicBrainzSend: Flow<Boolean>
+    val musicBrainzAverage: Flow<Boolean>
     val acoustIdKey: Flow<String>
     val squigBaseUrl: Flow<String>
     suspend fun setSquigBaseUrl(v: String): Preferences
@@ -36,6 +38,8 @@ interface IntegrationSettings {
     // these two answer false when it didn't reach the disk
     suspend fun saveMusicBrainz(account: MusicBrainzAccount, keys: Pair<String, String>? = null): Boolean
     suspend fun clearMusicBrainz(): Boolean
+    suspend fun setMusicBrainzSend(v: Boolean): Preferences
+    suspend fun setMusicBrainzAverage(v: Boolean): Preferences
     suspend fun saveDiscord(token: String, username: String): Preferences
     suspend fun clearDiscord(): Preferences
     suspend fun setDiscordEnabled(v: Boolean): Preferences
@@ -100,6 +104,10 @@ internal class IntegrationSettingsStore(private val dataStore: DataStore<Prefere
         (p[Keys.MUSICBRAINZ_CLIENT_ID].orEmpty()) to (p[Keys.MUSICBRAINZ_SECRET].orEmpty())
     }.distinctUntilChanged()
 
+    override val musicBrainzSend: Flow<Boolean> = dataStore.data.map { it[Keys.MUSICBRAINZ_SEND] ?: true }.distinctUntilChanged()
+
+    override val musicBrainzAverage: Flow<Boolean> = dataStore.data.map { it[Keys.MUSICBRAINZ_AVERAGE] ?: true }.distinctUntilChanged()
+
     override val acoustIdKey: Flow<String> = dataStore.data.map { it[Keys.ACOUSTID_KEY] ?: "" }.distinctUntilChanged()
 
     override val squigBaseUrl: Flow<String> = dataStore.data.map { it[Keys.SQUIG_BASE]?.takeIf { u -> u.isNotBlank() } ?: DEFAULT_SQUIG_BASE }.distinctUntilChanged()
@@ -158,6 +166,9 @@ internal class IntegrationSettingsStore(private val dataStore: DataStore<Prefere
     override suspend fun clearMusicBrainz() = MusicBrainzAccount() == musicBrainzIn(dataStore.edit { p ->
         p.remove(Keys.MUSICBRAINZ_USER); p.remove(Keys.MUSICBRAINZ_TOKEN); p.remove(Keys.MUSICBRAINZ_REFRESH_TOKEN); p.remove(Keys.MUSICBRAINZ_EXPIRES)
     })
+
+    override suspend fun setMusicBrainzSend(v: Boolean) = dataStore.edit { it[Keys.MUSICBRAINZ_SEND] = v }
+    override suspend fun setMusicBrainzAverage(v: Boolean) = dataStore.edit { it[Keys.MUSICBRAINZ_AVERAGE] = v }
 
     override suspend fun saveDiscord(token: String, username: String) = dataStore.edit { p ->
         p[Keys.DISCORD_TOKEN] = token
