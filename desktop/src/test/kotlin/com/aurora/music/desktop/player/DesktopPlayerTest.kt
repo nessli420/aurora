@@ -812,7 +812,7 @@ class DesktopPlayerTest {
         val http = OkHttpClient.Builder().addInterceptor { chain ->
             bodies += Buffer().also { chain.request().body?.writeTo(it) }.readUtf8()
             Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200).message("OK")
-                .body("{}".toResponseBody("application/json".toMediaType())).build()
+                .body("""{"status":"ok"}""".toResponseBody("application/json".toMediaType())).build()
         }.build()
         runBlocking { container.settingsStore.saveListenBrainz("token", "alice") }
         val listenBrainz = ListenBrainzScrobbler(container.settingsStore, scope, ListenBrainzClient(http))

@@ -38,6 +38,8 @@ class MusicBrainzRatings(
     private class Entity(val rating: Votes?, @SerializedName("user-rating") val userRating: Votes?)
 
     private val gson = Gson()
+    // a redirect would drop the ratings on the way; a read follows it, since that is how a merged song is found
+    private val sending = http.newBuilder().followRedirects(false).build()
 
     // musicbrainz takes all of them or none
     suspend fun send(ratings: List<PendingRating>): SubmitResult {
@@ -45,11 +47,12 @@ class MusicBrainzRatings(
         val request = request(API.newBuilder().addPathSegment("rating").addQueryParameter("client", CLIENT).build())
             .post(xml(ratings).toRequestBody("application/xml; charset=utf-8".toMediaType()))
         return try {
-            val code = signedIn(request)?.code
+            val answer = signedIn(request)
             when {
-                code == null || code == 401 -> SubmitResult.UNAUTHORIZED
-                code in 200..299 -> SubmitResult.SENT
-                code == 429 || code >= 500 -> SubmitResult.RETRY
+                answer == null || answer.code == 401 -> SubmitResult.UNAUTHORIZED
+                // any other page is from something in between, such as a sign-in to the network
+                answer.code in 200..299 && "<message" in answer.body -> SubmitResult.SENT
+                answer.code < 400 || answer.code == 429 || answer.code >= 500 -> SubmitResult.RETRY
                 else -> SubmitResult.REJECTED
             }
         } catch (e: IOException) {
@@ -81,9 +84,10 @@ class MusicBrainzRatings(
         return login.token()?.let { ask(request.header("Authorization", "Bearer $it")) }
     }
 
-    private suspend fun ask(request: Request.Builder): Answer {
+    private suspend fun ask(builder: Request.Builder): Answer {
+        val request = builder.build()
         beforeRequest()
-        return withContext(Dispatchers.IO) { http.answer(request.build()) { Answer(it.code, it.body?.string().orEmpty()) } }
+        return withContext(Dispatchers.IO) { (if (request.method == "GET") http else sending).answer(request) { Answer(it.code, it.body?.string().orEmpty()) } }
     }
 
     private fun lookup(target: RatingTarget, inc: String) = request(API.newBuilder().addPathSegment(target.kind.element).addPathSegment(target.mbid)

@@ -56,7 +56,7 @@ class ScrobbleClientsTest {
     }
 
     @Test fun listenBrainzTellsARefusedLoginFromARefusedListenAndABusyServer() = runBlocking {
-        val answers = listOf(401, 400, 429, 503, 200).map { code -> ListenBrainzClient(http { code to "{}" }).listen("token", "Artist", "Song", null, 1_800_000_000) }
+        val answers = listOf(401, 400, 429, 503, 200).map { code -> ListenBrainzClient(http { code to if (code == 200) """{"status":"ok"}""" else "{}" }).listen("token", "Artist", "Song", null, 1_800_000_000) }
         assertEquals(listOf(SubmitResult.UNAUTHORIZED, SubmitResult.REJECTED, SubmitResult.RETRY, SubmitResult.RETRY, SubmitResult.SENT), answers)
     }
 
@@ -68,7 +68,7 @@ class ScrobbleClientsTest {
             when {
                 request.url.encodedPath.endsWith("validate-token") -> 200 to """{"valid":true,"user_name":"${token.substringBefore('-')}"}"""
                 token !in accepted -> 401 to "{}"
-                else -> { sent += token + " " + Buffer().also { request.body!!.writeTo(it) }.readUtf8().substringAfter("\"track_name\":\"").substringBefore('"'); 200 to "{}" }
+                else -> { sent += token + " " + Buffer().also { request.body!!.writeTo(it) }.readUtf8().substringAfter("\"track_name\":\"").substringBefore('"'); 200 to """{"status":"ok"}""" }
             }
         })
         val settings = settings()
