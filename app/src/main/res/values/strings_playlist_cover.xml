@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_cover_choose">"Choose a cover"</string>
+    <string name="playlist_cover_add">"Add cover"</string>
+    <string name="playlist_cover_change">"Change cover"</string>
+    <string name="playlist_cover_remove">"Remove cover"</string>
+    <string name="playlist_cover_here">"Your cover stays on this device."</string>
+    <string name="playlist_cover_service">"Save to upload your cover to %1$s."</string>
+    <string name="playlist_cover_kept">"%1$s doesn't take covers from other apps, so yours stays on this device."</string>
+    <string name="playlist_cover_failed">"Couldn't upload the cover to %1$s. Check your connection or sign in again, then retry."</string>
+    <string name="playlist_cover_failed_youtube">"YouTube Music didn't take the cover. Check your connection and sign-in. Your account may also need a verified phone number."</string>
+    <string name="playlist_cover_failed_here">"Couldn't save the cover. Check that this device has free storage, then try again."</string>
+    <string name="text_choose_a_supported_image_under_100_megapixels_af6c16" formatted="false">"Choose a supported image under 100 megapixels."</string>
+    <string name="text_choose_an_image_smaller_than_20_mb_cc7669" formatted="false">"Choose an image smaller than 20 MB."</string>
+</resources>

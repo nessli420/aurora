@@ -52,8 +52,6 @@
     <string name="text_cache_50338b" formatted="false">"缓存"</string>
     <string name="text_cannot_resize_this_image_be7b26" formatted="false">"无法调整此图片的大小。"</string>
     <string name="text_ch_282ab4">"%1$d 声道"</string>
-    <string name="text_choose_a_supported_image_under_100_megapixels_af6c16" formatted="false">"请选择 1 亿像素以下的受支持图片。"</string>
-    <string name="text_choose_an_image_smaller_than_20_mb_cc7669" formatted="false">"请选择小于 20 MB 的图片。"</string>
     <string name="text_choose_an_output_device_to_use_exclusive_mode_b2a25d" formatted="false">"选择一个输出设备以使用独占模式"</string>
     <string name="text_choose_where_your_music_lives_on_this_pc_876bd8" formatted="false">"选择你的音乐在这台电脑上的位置"</string>
     <string name="text_clear_image_cache_ff7b31" formatted="false">"清除图片缓存"</string>

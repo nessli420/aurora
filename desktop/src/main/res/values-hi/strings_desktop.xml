@@ -52,8 +52,6 @@
     <string name="text_cache_50338b" formatted="false">"कैश"</string>
     <string name="text_cannot_resize_this_image_be7b26" formatted="false">"इस इमेज का आकार नहीं बदला जा सकता।"</string>
     <string name="text_ch_282ab4">"%1$d चैनल"</string>
-    <string name="text_choose_a_supported_image_under_100_megapixels_af6c16" formatted="false">"100 मेगापिक्सल से कम की कोई समर्थित इमेज चुनें।"</string>
-    <string name="text_choose_an_image_smaller_than_20_mb_cc7669" formatted="false">"20 MB से छोटी इमेज चुनें।"</string>
     <string name="text_choose_an_output_device_to_use_exclusive_mode_b2a25d" formatted="false">"एक्सक्लूसिव मोड इस्तेमाल करने के लिए कोई आउटपुट डिवाइस चुनें"</string>
     <string name="text_choose_where_your_music_lives_on_this_pc_876bd8" formatted="false">"चुनें कि इस PC पर आपका संगीत कहाँ है"</string>
     <string name="text_clear_image_cache_ff7b31" formatted="false">"इमेज कैश साफ़ करें"</string>

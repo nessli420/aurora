@@ -1,9 +1,6 @@
 package com.aurora.music.ui.collection
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -31,14 +28,12 @@ import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.outlined.PushPin
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import com.aurora.music.ui.theme.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,8 +42,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -62,7 +58,6 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
@@ -79,7 +74,6 @@ import com.aurora.music.ui.components.LocalBlockArtist
 import com.aurora.music.ui.components.LocalHiddenSongs
 import com.aurora.music.ui.components.LocalSpokenFinished
 import com.aurora.music.ui.components.LocalStartRadio
-import com.aurora.music.ui.components.NameField
 import com.aurora.music.ui.components.SpokenFinishedMenuItem
 import com.aurora.music.ui.copying.LocalPlaylistSync
 import com.aurora.music.ui.copying.rememberSyncable
@@ -90,15 +84,14 @@ import com.aurora.music.ui.playing.DetailPlaybackMenuItems
 import com.aurora.music.ui.playing.FindPlayingSongMenuItem
 import com.aurora.music.ui.playing.LocalQueuePlayback
 import com.aurora.music.ui.playlist.DeletePlaylistDialog
+import com.aurora.music.ui.playlist.PlaylistDetails
+import com.aurora.music.ui.playlist.PlaylistEditor
 import com.aurora.music.ui.screens.library.FolderEdits
 import com.aurora.music.ui.screens.library.FolderPrompt
 import com.aurora.music.ui.screens.library.FolderPromptDialog
 import com.aurora.music.ui.screens.player.LocalSongSources
 import com.aurora.music.ui.screens.player.linkIcon
-import com.aurora.music.ui.theme.TextButton
-import com.aurora.music.ui.theme.solidColors
 import com.aurora.music.util.tryLoad
-import kotlinx.coroutines.launch
 
 @Composable
 internal fun CollectionMenu(item: CollectionItem, expanded: Boolean, page: CollectionPage? = null, onOpen: ((String, String) -> Unit)? = null, onDismiss: () -> Unit) {
@@ -194,7 +187,8 @@ private fun CollectionItems(menus: CollectionMenus, item: CollectionItem, page: 
         val info = data?.info
         val own = info != null && info.editable && info.typeLabel.equals("Playlist", true)
         if (own) option(appString(R.string.text_edit_playlist_1528d5), Icons.Filled.Edit) {
-            menus.dialog = CollectionDialog.Edit(item.id, info.title, info.editableDescription.orEmpty())
+            menus.dialog = CollectionDialog.Edit(PlaylistDetails(item.id, info.title, info.editableDescription.orEmpty(), info.artUrl,
+                data?.tracks?.firstOrNull { it.artworkUrl.isNotBlank() }?.artworkUrl.orEmpty()))
         }
         if (own || item.inLibrary) option(appString(R.string.text_delete_playlist_b55b18), Icons.Filled.Delete, warning) { menus.dialog = CollectionDialog.Delete(item, page) }
     }
@@ -264,9 +258,16 @@ internal fun CollectionMenuHost(menus: CollectionMenus) {
         }
     }
     val close = { menus.dialog = null }
+    // android can close the app while its picker for a cover is in front
+    var editing by rememberSaveable(stateSaver = PlaylistDetails.Saver) { mutableStateOf<PlaylistDetails?>(null) }
+    LaunchedEffect(menus) {
+        editing?.let { if (menus.dialog == null) menus.dialog = CollectionDialog.Edit(it) }
+        snapshotFlow { (menus.dialog as? CollectionDialog.Edit)?.playlist }.collect { editing = it }
+    }
     when (val dialog = menus.dialog) {
         null -> Unit
-        is CollectionDialog.Edit -> EditPlaylistDialog(dialog.name, dialog.description, { name, description -> menus.rename(dialog.id, name, description) }, close)
+        is CollectionDialog.Edit -> PlaylistEditor(dialog.playlist, { menus.repository.coverHome(dialog.playlist.id, dialog.playlist.art) },
+            { name, description, cover -> menus.edit(dialog.playlist, name, description, cover) }, close)
         is CollectionDialog.Delete -> DeletePlaylistDialog(dialog.item.title, close) { menus.delete(dialog.item, dialog.page) }
         is CollectionDialog.Move -> FolderPromptDialog(FolderPrompt.Move(dialog.id, dialog.from), dialog.tree,
             FolderEdits({ _, _ -> false }, { _, _ -> false }, { false }, menus::move), close)
@@ -278,47 +279,4 @@ internal fun CollectionMenuHost(menus: CollectionMenus) {
                 offlineMode = connection.offline, onDismiss = close)
         }
     }
-}
-
-@Composable
-private fun EditPlaylistDialog(initialName: String, initialDesc: String, onSave: suspend (String, String) -> Boolean, onDismiss: () -> Unit) {
-    var name by remember { mutableStateOf(initialName) }
-    var desc by remember { mutableStateOf(initialDesc) }
-    var saving by remember { mutableStateOf(false) }
-    var failed by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    fun save() {
-        if (name.isBlank() || saving) return
-        saving = true
-        failed = false
-        scope.launch {
-            try {
-                if (onSave(name.trim(), desc.trim())) onDismiss() else failed = true
-            } finally {
-                saving = false
-            }
-        }
-    }
-    AlertDialog(
-        containerColor = solidColors().surfaceContainerHigh,
-        onDismissRequest = { if (!saving) onDismiss() },
-        title = { Text(appString(R.string.text_edit_playlist_1528d5), fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-        text = {
-            Column {
-                NameField(name, { name = it; failed = false }, appString(R.string.text_name_709a23), ::save, enabled = !saving)
-                Spacer(Modifier.height(10.dp))
-                OutlinedTextField(value = desc, onValueChange = { desc = it; failed = false }, label = { Text(appString(R.string.text_description_55f8eb)) }, enabled = !saving)
-                AnimatedVisibility(failed) {
-                    Text(appString(R.string.playlist_update_failed), color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = ::save, enabled = name.isNotBlank() && !saving) {
-                Text(appString(if (saving) R.string.playlist_saving else R.string.text_save_efc007))
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !saving) { Text(appString(R.string.text_cancel_77dfd2)) } },
-    )
 }

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_cover_choose">"Выбрать обложку"</string>
+    <string name="playlist_cover_add">"Добавить обложку"</string>
+    <string name="playlist_cover_change">"Изменить обложку"</string>
+    <string name="playlist_cover_remove">"Удалить обложку"</string>
+    <string name="playlist_cover_here">"Ваша обложка остаётся на этом устройстве."</string>
+    <string name="playlist_cover_service">"Сохраните, чтобы загрузить обложку в %1$s."</string>
+    <string name="playlist_cover_kept">"%1$s не принимает обложки из других приложений, поэтому ваша остаётся на этом устройстве."</string>
+    <string name="playlist_cover_failed">"Не удалось загрузить обложку в %1$s. Проверьте подключение или войдите снова и повторите попытку."</string>
+    <string name="playlist_cover_failed_youtube">"YouTube Music не принял обложку. Проверьте подключение и вход в аккаунт. Возможно, также нужно подтвердить номер телефона."</string>
+    <string name="playlist_cover_failed_here">"Не удалось сохранить обложку. Проверьте, есть ли на устройстве свободное место, и повторите попытку."</string>
+    <string name="text_choose_a_supported_image_under_100_megapixels_af6c16" formatted="false">"Выберите поддерживаемое изображение меньше 100 мегапикселей."</string>
+    <string name="text_choose_an_image_smaller_than_20_mb_cc7669" formatted="false">"Выберите изображение меньше 20 МБ."</string>
+</resources>

@@ -52,8 +52,6 @@
     <string name="text_cache_50338b" formatted="false">"Caché"</string>
     <string name="text_cannot_resize_this_image_be7b26" formatted="false">"No se puede cambiar el tamaño de esta imagen."</string>
     <string name="text_ch_282ab4">"%1$d canales"</string>
-    <string name="text_choose_a_supported_image_under_100_megapixels_af6c16" formatted="false">"Elige una imagen compatible de menos de 100 megapíxeles."</string>
-    <string name="text_choose_an_image_smaller_than_20_mb_cc7669" formatted="false">"Elige una imagen de menos de 20 MB."</string>
     <string name="text_choose_an_output_device_to_use_exclusive_mode_b2a25d" formatted="false">"Elige un dispositivo de salida para usar el modo exclusivo"</string>
     <string name="text_choose_where_your_music_lives_on_this_pc_876bd8" formatted="false">"Elige dónde está tu música en este PC"</string>
     <string name="text_clear_image_cache_ff7b31" formatted="false">"Borrar caché de imágenes"</string>

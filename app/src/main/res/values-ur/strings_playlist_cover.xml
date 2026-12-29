@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_cover_choose">"\u2067کور منتخب کریں\u2069"</string>
+    <string name="playlist_cover_add">"\u2067کور شامل کریں\u2069"</string>
+    <string name="playlist_cover_change">"\u2067کور تبدیل کریں\u2069"</string>
+    <string name="playlist_cover_remove">"\u2067کور ہٹائیں\u2069"</string>
+    <string name="playlist_cover_here">"\u2067آپ کا کور اسی ڈیوائس پر رہتا ہے۔\u2069"</string>
+    <string name="playlist_cover_service">"\u2067اپنا کور %1$s پر اپ لوڈ کرنے کے لیے محفوظ کریں۔\u2069"</string>
+    <string name="playlist_cover_kept">"\u2067%1$s دوسری ایپس سے کور نہیں لیتا، اس لیے آپ کا کور اسی ڈیوائس پر رہتا ہے۔\u2069"</string>
+    <string name="playlist_cover_failed">"\u2067کور %1$s پر اپ لوڈ نہیں ہو سکا۔ اپنا کنکشن چیک کریں یا دوبارہ سائن ان کریں، پھر دوبارہ کوشش کریں۔\u2069"</string>
+    <string name="playlist_cover_failed_youtube">"\u2067YouTube Music نے کور قبول نہیں کیا۔ اپنا کنکشن اور سائن اِن چیک کریں۔ آپ کے اکاؤنٹ کو تصدیق شدہ فون نمبر بھی درکار ہو سکتا ہے۔\u2069"</string>
+    <string name="playlist_cover_failed_here">"\u2067کور محفوظ نہیں ہو سکا۔ دیکھیں کہ اس ڈیوائس پر خالی جگہ ہے، پھر دوبارہ کوشش کریں۔\u2069"</string>
+    <string name="text_choose_a_supported_image_under_100_megapixels_af6c16" formatted="false">"\u2067100 میگا پکسل سے کم کی کوئی سپورٹ شدہ تصویر منتخب کریں۔\u2069"</string>
+    <string name="text_choose_an_image_smaller_than_20_mb_cc7669" formatted="false">"\u206720 MB سے چھوٹی تصویر منتخب کریں۔\u2069"</string>
+</resources>

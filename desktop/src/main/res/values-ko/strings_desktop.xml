@@ -52,8 +52,6 @@
     <string name="text_cache_50338b" formatted="false">"캐시"</string>
     <string name="text_cannot_resize_this_image_be7b26" formatted="false">"이 이미지의 크기를 조정할 수 없습니다."</string>
     <string name="text_ch_282ab4">"%1$d채널"</string>
-    <string name="text_choose_a_supported_image_under_100_megapixels_af6c16" formatted="false">"1억 화소 미만의 지원되는 이미지를 선택하세요."</string>
-    <string name="text_choose_an_image_smaller_than_20_mb_cc7669" formatted="false">"20 MB보다 작은 이미지를 선택하세요."</string>
     <string name="text_choose_an_output_device_to_use_exclusive_mode_b2a25d" formatted="false">"독점 모드를 사용하려면 출력 기기를 선택하세요"</string>
     <string name="text_choose_where_your_music_lives_on_this_pc_876bd8" formatted="false">"이 PC에서 음악이 있는 위치 선택"</string>
     <string name="text_clear_image_cache_ff7b31" formatted="false">"이미지 캐시 지우기"</string>

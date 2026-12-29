@@ -24,6 +24,9 @@ import com.aurora.music.model.Artist
 import com.aurora.music.model.Playlist
 import com.aurora.music.model.Song
 import com.aurora.music.ui.playing.DetailPlayback
+import com.aurora.music.ui.playlist.CoverChange
+import com.aurora.music.ui.playlist.EditProblem
+import com.aurora.music.ui.playlist.PlaylistDetails
 import com.aurora.music.util.tryLoad
 import com.aurora.music.viewmodel.SongTaps
 import kotlinx.coroutines.CoroutineScope
@@ -71,7 +74,7 @@ data class CollectionConnection(
 internal class ShownCollectionMenu(val item: CollectionItem, val anchor: Rect, val open: (String, String) -> Unit)
 
 internal sealed interface CollectionDialog {
-    class Edit(val id: String, val name: String, val description: String) : CollectionDialog
+    class Edit(val playlist: PlaylistDetails) : CollectionDialog
     class Offline(val kind: String, val id: String, val data: DetailData) : CollectionDialog
     class Move(val id: String, val from: String, val tree: PlaylistFolder) : CollectionDialog
     class Delete(val item: CollectionItem, val page: CollectionPage?) : CollectionDialog
@@ -150,10 +153,13 @@ class CollectionMenus(
 
     internal fun togglePin(item: CollectionItem, page: CollectionPage?, pinned: Boolean) = taps.load {
         // a pin keeps the page's own words, which a card may have shortened
-        val info = page?.data?.info ?: if (pinned) null
-            else tryLoad { load(item).info }.getOrNull()
+        val data = page?.data ?: if (pinned) null
+            else tryLoad { load(item) }.getOrNull()
+        val info = data?.info
+        // a cover of the listener's own is looked up as the pin shows, its file goes with the next one
+        val own = item.kind == "playlist" && repository.ownCover(item.id) != null
         settings.togglePin(Pin(id = item.id, kind = item.kind, title = info?.title ?: item.title, subtitle = info?.subtitle ?: item.subtitle,
-            coverUrl = info?.artUrl ?: item.artUrl, serverId = connection().server))
+            coverUrl = if (own) data?.tracks?.firstOrNull()?.artworkUrl.orEmpty() else info?.artUrl ?: item.artUrl, serverId = connection().server))
     }
 
     internal fun export(item: CollectionItem) = taps.load {
@@ -168,8 +174,15 @@ class CollectionMenus(
         deletions.emit(item)
     }
 
-    internal suspend fun rename(id: String, name: String, description: String): Boolean =
-        tryLoad { repository.updatePlaylist(id, name, description) }.getOrDefault(false)
+    internal suspend fun edit(was: PlaylistDetails, name: String, description: String, cover: CoverChange?): EditProblem? {
+        val words = name to description
+        if (words != was.saved) {
+            if (!tryLoad { repository.updatePlaylist(was.id, name, description) }.getOrDefault(false)) return EditProblem.DETAILS
+            was.saved = words
+        }
+        if (cover != null && !tryLoad { repository.setPlaylistCover(was.id, cover.image) }.getOrDefault(false)) return EditProblem.COVER
+        return null
+    }
 
     internal suspend fun move(id: String, folder: String): Boolean =
         tryLoad { repository.movePlaylistToFolder(id, folder) }.getOrDefault(false)
