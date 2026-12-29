@@ -108,8 +108,9 @@ class DigTest {
         val own = Source(server, owned).also { it.lists["pl-1"] = ArrayList() }
         val open = Catalogue()
         val active = library(own)
-        // called whenever the dig looks at the sources
+        // called whenever the dig looks at the sources, and whenever it asks for the time
         var looked: () -> Unit = {}
+        var asked: () -> Unit = {}
         val sources = EverySource({ active }, { looked(); listOf(server) }, { null }) { if (it.type == ServerType.YOUTUBE_MUSIC) open else uploads?.takeIf { up -> up.session.type == it.type } }
         val history = PlayHistoryStore(dir)
         val store = LocalStore(dir)
@@ -124,7 +125,7 @@ class DigTest {
             override suspend fun album(id: String) = (warm + cold + seed + elsewhere).filter { it.albumId == id }.map { it.copy(artist = "", albumId = "", artistId = "") to plays(it.id) }
             override suspend fun artist(id: String) = pages(id)
             override suspend fun versions(id: String) = others(id)
-        }, { state }, now = { time })
+        }, { state }, now = { asked(); time })
         var elsewhere = emptyList<Song>()
         var others: (String) -> List<Pair<Song, Long>> = { emptyList() }
         var pages: (String) -> MusicIndex.Page = { MusicIndex.Page(emptyList(), emptyList()) }
@@ -222,6 +223,18 @@ class DigTest {
         if (done.kept.any { it.title == "Tune w1" }) { assertEquals(setOf("mine-w1"), w.own.hearts); assertEquals(listOf("mine-w1"), w.own.lists["pl-1"]) }
         val page = runBlocking { w.repository.detail("playlist", made.id)!! }
         assertEquals("songs of any source are in it", done.kept.map { it.title }, page.tracks.map { it.title })
+    }
+
+    @Test fun aSongGoesToThePlacesItsAnswerNames() {
+        val w = World()
+        w.digging()
+        val hearts = w.place(DigPlace.Kind.LIKED, ServerType.YOUTUBE_MUSIC)
+        w.dig.choose(listOf(hearts))
+        // the places change while the answer is taken down, as they do when the new playlist gets made just then
+        val here = Thread.currentThread()
+        w.asked = { if (Thread.currentThread() === here) w.dig.choose(listOf(w.place(DigPlace.Kind.LIKED, ServerType.SUBSONIC))) }
+        w.dig.answer(liked = true)
+        assertEquals(mapOf(hearts.key to DigSaved.SAVED), w.wait { DigSaved.SAVING !in it.answers.single().saved.values }.answers.single().saved)
     }
 
     @Test fun theFirstDigEverPutsSongsWhereTheFirstOneIsFrom() {

@@ -415,9 +415,11 @@ class Dig(
     override fun answer(liked: Boolean) {
         val h = hunt ?: return
         var given: DigCard? = null
+        var places = emptyList<DigPlace>()
         _state.update { s ->
             val card = s.card ?: return
             given = card
+            places = s.chosen
             s.copy(card = if (liked) s.ifLiked else s.ifDisliked, ifLiked = null, ifDisliked = null,
                 answers = s.answers + DigAnswer(card, liked, if (liked) s.chosen.associate { it.key to DigSaved.SAVING } else emptyMap()))
         }
@@ -430,11 +432,10 @@ class Dig(
         }
         past = (past + PastAnswer(card.key, ExploreEngine.artistKey(card.song.artist), liked, now())).takeLast(REMEMBERED)
         save()
-        if (liked) keep(card, h)
+        if (liked) keep(card, places, h)
     }
 
-    private fun keep(card: DigCard, h: Hunt) {
-        val places = _state.value.chosen
+    private fun keep(card: DigCard, places: List<DigPlace>, h: Hunt) {
         val before = keeping
         keeping = background.launch {
             before?.join()
