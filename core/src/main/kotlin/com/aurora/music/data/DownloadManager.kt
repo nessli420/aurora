@@ -68,6 +68,7 @@ data class DownloadedSong(
     val year: Int = 0,
     // saved by itself, from liked songs or from an artist, so it stays when a playlist or album that lists it is removed
     val loose: Boolean? = null,
+    val mbid: String? = null,
 ) {
     fun toSong(fileUri: (String) -> String): Song = Song(
         id = id,
@@ -90,6 +91,7 @@ data class DownloadedSong(
         discNumber = discNumber,
         spokenPart = spokenPart,
         year = year,
+        mbid = mbid.orEmpty(),
         playbackSource = (playbackSource ?: PlaybackSourceIdentity()).copy(source = com.aurora.music.data.rules.RuleSource.DOWNLOAD),
     )
 }
@@ -891,6 +893,7 @@ class DownloadManager(
                 discNumber = song.discNumber,
                 spokenPart = song.spokenPart,
                 year = song.year,
+                mbid = song.mbid.ifEmpty { null },
             )
             synchronized(this) {
                 if (pendingSongs[song.id] !== pending) return Attempt.ENDED
