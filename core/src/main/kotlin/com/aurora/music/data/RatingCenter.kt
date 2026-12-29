@@ -92,6 +92,8 @@ class RatingCenter(
 
     override fun known(subject: RatingSubject): RatingTarget? = (answer(subject) as? RatingMatch.Found)?.target
 
+    override fun isMissing(subject: RatingSubject): Boolean = answer(subject) == RatingMatch.Missing
+
     private fun answer(subject: RatingSubject): RatingMatch? =
         saved.match(subject.filed)?.let { if (it.mbid == NONE) RatingMatch.Missing else RatingMatch.Found(it) } ?: unsure[subject]
 
@@ -139,8 +141,7 @@ class RatingCenter(
         (same + subject.filed + subject.names).forEach { saved.setMatch(it, target) }
     }
 
-    // none of these, which is remembered like a pick
-    fun chooseNone(subject: RatingSubject) = choose(subject, RatingTarget(subject.kind, NONE, subject.title, subject.artist, subject.album))
+    override fun chooseNone(subject: RatingSubject) = choose(subject, RatingTarget(subject.kind, NONE, subject.title, subject.artist, subject.album))
 
     override fun state(target: RatingTarget): Flow<RatingState> =
         combine(saved.saved, stars.queue.pending, feelings.queue.pending, stars.account, feelings.account) { kept, starsWaiting, feelingsWaiting, musicBrainz, listenBrainz ->

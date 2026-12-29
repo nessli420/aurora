@@ -44,12 +44,15 @@ internal class StillRatings(
 ) : SongRatings {
     override val accounts = MutableStateFlow(accounts)
     val asked = mutableListOf<String>()
+    private val none = mutableSetOf<RatingSubject>()
     private val live = HashMap<String, MutableStateFlow<RatingState>>()
 
     override fun known(subject: RatingSubject) = (found[subject] as? RatingMatch.Found)?.target.takeIf { known }
+    override fun isMissing(subject: RatingSubject) = subject in none
     override suspend fun find(subject: RatingSubject): RatingMatch { asked += "find ${subject.title}"; return found[subject] ?: CompletableDeferred<RatingMatch>().await() }
     override suspend fun search(kind: RatingKind, text: String): List<RatingTarget>? { asked += "search $text"; return results }
-    override fun choose(subject: RatingSubject, target: RatingTarget) { asked += "choose ${subject.title} ${target.mbid}" }
+    override fun choose(subject: RatingSubject, target: RatingTarget) { asked += "choose ${subject.title} ${target.mbid}"; none -= subject }
+    override fun chooseNone(subject: RatingSubject) { asked += "none ${subject.title}"; none += subject }
     fun of(mbid: String) = live.getOrPut(mbid) { MutableStateFlow(states[mbid] ?: RatingState()) }
     override fun state(target: RatingTarget): Flow<RatingState> = of(target.mbid)
     override suspend fun refresh(target: RatingTarget) { asked += "refresh ${target.mbid}" }

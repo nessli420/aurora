@@ -83,11 +83,15 @@ interface SongRatings {
 
     // only what was matched before, never asks the network
     fun known(subject: RatingSubject): RatingTarget?
+    // it isn't there or none was right, as far as that is known without the network
+    fun isMissing(subject: RatingSubject): Boolean
     suspend fun find(subject: RatingSubject): RatingMatch
 
     // null when musicbrainz can't be asked
     suspend fun search(kind: RatingKind, text: String): List<RatingTarget>?
     fun choose(subject: RatingSubject, target: RatingTarget)
+    // none of the ones it was asked about; [find] then says missing until one is chosen
+    fun chooseNone(subject: RatingSubject)
 
     fun state(target: RatingTarget): Flow<RatingState>
     // reads what the website has now, unless something still waits to be sent

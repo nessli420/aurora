@@ -335,6 +335,24 @@ class RateSheetTest {
         }
     }
 
+    @Test fun noneOfTheseIsRememberedUntilOneIsSearched() {
+        val ratings = StillRatings(found = mapOf(sample.song to RatingMatch.Unclear(sample.versions)))
+        sheet(ratings) { onNodeWithText("None Of These").performClick(); settle() }
+        assertTrue("none Tidewater" in ratings.asked)
+        ratings.asked.clear()
+        sheet(ratings) {
+            assertEquals("nothing is looked up", emptyList<String>(), ratings.asked)
+            onNodeWithText("Not On MusicBrainz").assertIsDisplayed()
+            onNodeWithText("Search By Name").performClick()
+            settle()
+            onNodeWithText("Tidewater, Pt. 2").performClick()
+            settle()
+            assertEquals("choose Tidewater s5", ratings.asked.last { "refresh" !in it })
+            press(Key.Four)
+            assertEquals(listOf("rate s5 4"), ratings.sent())
+        }
+    }
+
     @Test fun whatStandsInForAMissingNameIsNotSearchedFor() {
         for ((title, artist, name) in listOf(Triple("Low Winter Sun", "Unknown Artist", "Low Winter Sun"), Triple("Unknown Album", "Mara Quinn", "Mara Quinn"), Triple("Unknown Album", "<unknown>", ""))) {
             val album = RatingSubject(RatingKind.ALBUM, title, artist)

@@ -106,6 +106,10 @@ class LiveRatings(private val ratings: SongRatings) : SongRatings by ratings {
         ratings.choose(subject, target)
         matches++
     }
+    override fun chooseNone(subject: RatingSubject) {
+        ratings.chooseNone(subject)
+        matches++
+    }
 }
 
 // stations, episodes, chapters and mixes are no songs

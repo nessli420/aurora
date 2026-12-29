@@ -128,6 +128,7 @@ internal class MenuRatings(vararg rated: Pair<RatingSubject, Int>, private val a
     val sent = CopyOnWriteArrayList<Pair<String, Int>>()
 
     override fun known(subject: RatingSubject) = matches[subject.key]
+    override fun isMissing(subject: RatingSubject) = false
     override suspend fun find(subject: RatingSubject): RatingMatch {
         looked += subject.title
         val found = try { answer(subject) } catch (e: CancellationException) { stopped += subject.title; throw e }
@@ -136,6 +137,7 @@ internal class MenuRatings(vararg rated: Pair<RatingSubject, Int>, private val a
     }
     override suspend fun search(kind: RatingKind, text: String) = error("a menu never searches")
     override fun choose(subject: RatingSubject, target: RatingTarget) { matches[subject.key] = target }
+    override fun chooseNone(subject: RatingSubject) { matches -= subject.key }
     override fun state(target: RatingTarget) = states.getOrPut(target.mbid) { MutableStateFlow(RatingState()) }
     override suspend fun refresh(target: RatingTarget) = error("a menu never refreshes")
     override fun rate(target: RatingTarget, stars: Int) { sent += target.title to stars; state(target).value = RatingState(stars) }
@@ -585,6 +587,17 @@ class RateMenuTest {
             waitForIdle()
             assertEquals(listOf(album.title to 4), ratings.sent)
             onNodeWithContentDescription(yours(4)).assertExists()
+        }
+    }
+
+    @Test fun whatIsNoneOfTheseLeavesTheOpenPage() {
+        val ratings = LiveRatings(MenuRatings(album to 4))
+        screen(ratings, content = { Page() }) {
+            waitForIdle()
+            onNodeWithContentDescription(yours(4)).assertExists()
+            ratings.chooseNone(album)
+            waitForIdle()
+            onAllNodesWithContentDescription(yours(4)).assertCountEquals(0)
         }
     }
 

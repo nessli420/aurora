@@ -146,7 +146,12 @@ internal fun ColumnScope.RateSheet(ratings: SongRatings, accounts: RatingAccount
     val album = if (both) turned else request.song == null
     val subject = (if (album) request.album else request.song) ?: return
     val matches = remember(request) {
-        mutableStateMapOf<RatingKind, RatingMatch>().apply { listOfNotNull(request.song, request.album).forEach { one -> ratings.known(one)?.let { put(one.kind, RatingMatch.Found(it)) } } }
+        mutableStateMapOf<RatingKind, RatingMatch>().apply {
+            listOfNotNull(request.song, request.album).forEach { one ->
+                ratings.known(one)?.let { put(one.kind, RatingMatch.Found(it)) }
+                if (ratings.isMissing(one)) put(one.kind, RatingMatch.Missing)
+            }
+        }
     }
     val match = matches[subject.kind]
     LaunchedEffect(subject, match == null) { if (match == null) matches[subject.kind] = ratings.find(subject) }
@@ -179,7 +184,7 @@ internal fun ColumnScope.RateSheet(ratings: SongRatings, accounts: RatingAccount
         .verticalScroll(key(pane) { rememberScrollState() }).animateContentSize(Motion.enter()).screenEnter(pane).padding(start = Bleed, end = Bleed, bottom = 24.dp)) {
         if (choosing) key(pane) {
             VersionPicker(ratings, subject, request.artworkUrl, options.takeIf { picking == null }, target, typing = picking == true, lists, onBack = { picking = null }.takeIf { picking != null },
-                onSearch = { picking = true }, onNone = { matches[subject.kind] = RatingMatch.Missing }, kinds = { if (both && picking == null) KindSwitch(album) { turned = it } }) {
+                onSearch = { picking = true }, onNone = { ratings.chooseNone(subject); matches[subject.kind] = RatingMatch.Missing }, kinds = { if (both && picking == null) KindSwitch(album) { turned = it } }) {
                 ratings.choose(subject, it)
                 // what was given here was meant for the right version
                 if (target != null && it.mbid != target.mbid) before.remove(target.mbid)?.let { had ->

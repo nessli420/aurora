@@ -203,16 +203,30 @@ class RatingCenterTest {
         lookUp = { RatingMatch.Unclear(listOf(song, other)) }
         val ratings = open()
         ratings.find(subject)
-        ratings.center.chooseNone(subject)
+        ratings.chooseNone(subject)
         assertEquals(RatingMatch.Missing, ratings.find(subject))
         ratings.kill()
         val again = open()
         assertNull(again.known(subject))
+        assertTrue(again.isMissing(subject))
         assertEquals(RatingMatch.Missing, again.find(subject))
         assertEquals(1, lookups.size)
         again.choose(subject, other)
         assertEquals(other, again.known(subject))
+        assertFalse(again.isMissing(subject))
         assertEquals(RatingMatch.Found(other), again.find(subject))
+    }
+
+    @Test fun noneOfTheseGoesIntoABackupLikeAMatch() = test {
+        val old = open(tmp.newFolder())
+        old.chooseNone(subject)
+        val here = open()
+        here.center.saved.restoreBackup(old.center.saved.exportBackup(null)!!)
+        assertEquals(RatingMatch.Missing, here.find(subject))
+        assertNull(here.known(subject))
+        assertTrue(lookups.isEmpty())
+        here.choose(subject, song)
+        assertEquals(RatingMatch.Found(song), here.find(subject))
     }
 
     @Test fun songsWithTheSameNamesAreToldApartByTheirIds() = test {
@@ -234,7 +248,7 @@ class RatingCenterTest {
     @Test fun aPickDoesNotReachAnotherSongThatHadNone() = test {
         val (first, second) = listOf("a", "b").map { subject.copy(mbid = it) }
         val ratings = open()
-        ratings.center.chooseNone(first); ratings.center.chooseNone(second)
+        ratings.chooseNone(first); ratings.chooseNone(second)
         ratings.choose(first, song)
         assertEquals(listOf(song, null), listOf(first, second).map { ratings.known(it) })
         assertEquals(RatingMatch.Missing, ratings.find(second))
