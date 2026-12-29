@@ -2,7 +2,6 @@ package com.aurora.music.data
 
 import com.aurora.music.data.remote.ListenBrainzClient
 import com.aurora.music.data.remote.MusicBrainzRatings
-import com.google.gson.Gson
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
@@ -34,26 +33,18 @@ class RatingCenter(
     private val musicBrainz: (MusicBrainzLogin) -> MusicBrainzRatings = { MusicBrainzRatings(login = it) },
     private val listenBrainz: ListenBrainzClient = ListenBrainzClient(),
 ) : SongRatings {
-    // who was signed in last, which a backup can't say
-    private class Owners(val musicBrainz: String? = null, val listenBrainz: String? = null)
-
-    private val gson = Gson()
-    // public for the backup
-    val saved = Ratings(dir)
-    private val ownersFile = File(dir, "rating_accounts.json")
-    private val owners = readStoreFile(ownersFile) { gson.fromJson(it.readText(), Owners::class.java) } ?: Owners()
-    private val stars = Service(File(dir, "musicbrainz_stars.json"), STARS_AT_ONCE, 0..5, owners.musicBrainz, saved::setStars, saved::starsBelongTo, saved::forgetStars) { owner, items ->
+    // public for the backup; never ahead of the queues on disk, or a killed app shows a rating that is never sent
+    val saved: Ratings = Ratings(dir) { file, bytes ->
+        if (!flushQueues()) throw IOException("What waits could not be saved")
+        persistBackupFileAtomically(file, bytes)
+    }
+    private val stars: Service = Service(File(dir, "musicbrainz_stars.json"), STARS_AT_ONCE, 0..5, { saved.saved.value.musicBrainz }, saved::setStars, saved::starsBelongTo, saved::forgetStars) { owner, items ->
         musicBrainz(LoginOf(owner)).send(items)
     }
-    private val feelings = Service(File(dir, "listenbrainz_feelings.json"), 1, -1..1, owners.listenBrainz, saved::setFeeling, saved::feelingsBelongTo, saved::forgetFeelings) { owner, items ->
+    private val feelings: Service = Service(File(dir, "listenbrainz_feelings.json"), 1, -1..1, { saved.saved.value.listenBrainz }, saved::setFeeling, saved::feelingsBelongTo, saved::forgetFeelings) { owner, items ->
         val account = listener
-        if (account.username != owner) SubmitResult.UNAUTHORIZED else items.single().let { listenBrainz.feedback(account.token, it.mbid, it.value) }
+        if (!account.username.equals(owner, ignoreCase = true)) SubmitResult.UNAUTHORIZED else items.single().let { listenBrainz.feedback(account.token, it.mbid, it.value) }
     }
-    private val ownersWriter = StoreWriter(ownersFile, { file, bytes ->
-        // never ahead of the clean-up, so one that was cut short is done again at the next start
-        if (!flushRatings()) throw IOException("The ratings could not be saved")
-        persistBackupFileAtomically(file, bytes)
-    }) { gson.toJson(Owners(stars.owner, feelings.owner)).toByteArray(Charsets.UTF_8) }
 
     @Volatile private var listener = ListenBrainzAccount()
     private val lookups = ConcurrentHashMap<String, Deferred<RatingMatch>>()
@@ -64,12 +55,20 @@ class RatingCenter(
         }.stateIn(scope, SharingStarted.Eagerly, RatingAccounts(stars.account.value, feelings.account.value))
 
     init {
-        scope.launch { login.name.collectLatest(stars::follow) }
+        stars.showWaiting()
+        feelings.showWaiting()
+        scope.launch { login.name.collect(stars::follow) }
         // the same person signing in again changes nothing about the name
-        scope.launch { login.refused.collect { if (it) stars.nameless() else stars.queue.loginChanged() } }
+        scope.launch { login.refused.collect { if (!it) stars.queue.loginChanged() } }
+        // a login whose name is missing asks for it again whenever a token is wanted
+        scope.launch {
+            combine(login.name, login.refused) { name, refused -> name == "" && !refused }.distinctUntilChanged().collectLatest { nameless ->
+                while (nameless) { try { login.token() } catch (_: IOException) {}; delay(NAME_MS) }
+            }
+        }
         scope.launch {
             // switching off listens says nothing about love and hate
-            listenBrainzAccount.map { it.copy(enabled = true) }.distinctUntilChanged().collectLatest {
+            listenBrainzAccount.map { it.copy(enabled = true) }.distinctUntilChanged().collect {
                 listener = it
                 feelings.follow(it.username.takeIf { _ -> it.token.isNotBlank() })
             }
@@ -113,11 +112,11 @@ class RatingCenter(
     override suspend fun refresh(target: RatingTarget): Unit = coroutineScope {
         launch {
             stars.refresh(target.mbid) {
-                musicBrainz(LoginOf(stars.owner)).read(target)?.also { saved.setCommunity(target.mbid, it.community) }?.mine
+                musicBrainz(LoginOf(stars.owner())).read(target)?.also { saved.setCommunity(target.mbid, it.community) }?.mine
             }
         }
         if (target.kind == RatingKind.SONG) launch {
-            feelings.refresh(target.mbid) { feelings.account.value?.ifBlank { null }?.let { listenBrainz.feedbackOf(it, target.mbid) } }
+            feelings.refresh(target.mbid) { feelings.account.value?.let { listenBrainz.feedbackOf(it, target.mbid) } }
         }
     }
 
@@ -128,16 +127,16 @@ class RatingCenter(
     }
 
     // for an app that is about to close
-    fun flushNow(): Boolean = listOf(ownersWriter.flushNow(), flushRatings()).all { it }
+    fun flushNow(): Boolean = listOf(saved.flushNow(), flushQueues()).all { it }
 
-    private fun flushRatings() = listOf(saved.flushNow(), stars.queue.flushNow(), feelings.queue.flushNow()).all { it }
+    private fun flushQueues() = listOf(stars.queue.flushNow(), feelings.queue.flushNow()).all { it }
 
     // "÷" and "×" leave nothing in the key that tells them apart
     private val RatingSubject.filed: String get() = if (recordingKey(title).isBlank()) "$key|${title.trim().lowercase()}" else key
 
     // no token when somebody else signed in meanwhile, so ratings can't end up on their profile
     private inner class LoginOf(private val owner: String?) : MusicBrainzLogin by login {
-        override suspend fun token(): String? = login.token()?.takeIf { login.name.first() == owner }
+        override suspend fun token(): String? = login.token()?.takeIf { login.name.first().equals(owner, ignoreCase = true) }
     }
 
     // stars or feelings: what waits, and for whom
@@ -145,32 +144,37 @@ class RatingCenter(
         file: File,
         batch: Int,
         private val range: IntRange,
-        @Volatile var owner: String?,
+        // whose ratings are saved here
+        val owner: () -> String?,
         private val save: (String, Int) -> Unit,
         private val belongTo: (String) -> Unit,
         private val forget: () -> Unit,
         private val send: suspend (String?, List<PendingRating>) -> SubmitResult,
     ) {
-        // until the settings are read it is whoever was signed in last
-        val account = MutableStateFlow(owner?.trim())
+        // null while not connected; until the settings are read it is whoever was signed in last
+        val account = MutableStateFlow(owner())
+        // somebody is signed in, so an empty account after this is a sign-out
         @Volatile private var seen = false
-        val queue = RatingQueue(scope, file, ready = { seen && owner != null && owner == account.value }, batch = batch, send = ::deliver)
+        val queue = RatingQueue(scope, file, ready = { seen && account.value != null && account.value.equals(owner(), ignoreCase = true) }, batch = batch, send = ::deliver)
         // the newest question for each song or album, gone once its answer would be out of date
         private val asked = HashMap<String, Any>()
 
         private suspend fun deliver(items: List<PendingRating>): SubmitResult {
             saved.flushNow()
-            val owner = owner
+            val owner = owner()
             // some can be gone by now, because they were replaced or somebody else signed in
             val current = items.filter { it.value in range && it == queue.waiting(it.mbid) }
             return if (current.isEmpty()) SubmitResult.SENT else send(owner, current)
         }
 
+        // the app can have been killed before the newest ones were saved with the others
+        fun showWaiting() = queue.pending.value.values.forEach { if (owner() != null && it.value in range) save(it.mbid, it.value) }
+
         fun give(target: RatingTarget, value: Int) = synchronized(this) {
             if (value in range && account.value != null) {
                 asked -= target.mbid
-                save(target.mbid, value)
                 queue.put(PendingRating(target.kind, target.mbid, value))
+                save(target.mbid, value)
             }
         }
 
@@ -188,51 +192,29 @@ class RatingCenter(
             }
         }
 
-        suspend fun follow(name: String?) {
-            if (name == null && !seen) {
-                // maybe the settings just aren't read yet, so this only hides the ratings for now
-                account.value = null
-                delay(START_MS)
+        // [name] is null when signed out, and empty for a login that didn't tell whose it is
+        fun follow(name: String?) {
+            synchronized(this) {
+                val leaves = if (name == null) seen else name != "" && !name.equals(owner(), ignoreCase = true)
+                if (leaves) {
+                    // nobody rates until the disk knows about it
+                    account.value = null
+                    queue.clear()
+                    asked.clear()
+                    if (name == null) forget()
+                }
+                if (!name.isNullOrEmpty()) belongTo(name)
+                // a start without an account may only mean that the sign-ins can't be read, so it hides the ratings and deletes nothing
+                seen = name != null
             }
-            settle(name)
-            ownersWriter.flushNow()
+            saved.flushNow()
+            account.value = name?.ifEmpty { null }
             queue.loginChanged()
-        }
-
-        private fun settle(name: String?) = synchronized(this) {
-            val before = owner
-            // signed in without a name yet, so what is here waits until it comes
-            val unsure = name == "" && before != null
-            // it got its name later
-            val named = name != null && before == ""
-            if (!unsure && !named && !name.equals(before, ignoreCase = true)) {
-                queue.clear()
-                asked.clear()
-                // a backup can have brought some while nobody was signed in, and they wait for their owner
-                if (before != null) forget()
-            }
-            if (!name.isNullOrEmpty()) belongTo(name)
-            if (!unsure && name != before) {
-                owner = name
-                ownersWriter.changed()
-            }
-            account.value = name
-            if (name != null) seen = true
-        }
-
-        // refused before its name was known, so whoever signs in next may be somebody else
-        fun nameless() = synchronized(this) {
-            if (owner == "") {
-                owner = LOST_NAME
-                ownersWriter.changed()
-            }
         }
     }
 
     private companion object {
         const val STARS_AT_ONCE = 50
-        const val START_MS = 30_000L
-        // blank, which no real name is
-        const val LOST_NAME = " "
+        const val NAME_MS = 60_000L
     }
 }
