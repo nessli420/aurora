@@ -29,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -72,7 +73,7 @@ internal fun VersionPicker(
     ratings: SongRatings, subject: RatingSubject, artworkUrl: String, options: List<RatingTarget>?, chosen: RatingTarget?, typing: Boolean, lists: MutableMap<Pair<RatingKind, String>, List<RatingTarget>>,
     onBack: (() -> Unit)?, onSearch: () -> Unit, onNone: () -> Unit, kinds: @Composable () -> Unit, onPick: (RatingTarget) -> Unit,
 ) {
-    var name by remember { mutableStateOf(subject.named().run { listOf(title, artist) }.filter { it.isNotBlank() }.joinToString(" ")) }
+    var name by rememberSaveable { mutableStateOf(subject.named().run { listOf(title, artist) }.filter { it.isNotBlank() }.joinToString(" ")) }
     fun named() = lists[subject.kind to name.trim()]
     var found by remember { mutableStateOf(options ?: if (typing) named() else lists[subject.kind to VERSIONS]?.ifEmpty { named() }) }
     var failed by remember { mutableStateOf(false) }

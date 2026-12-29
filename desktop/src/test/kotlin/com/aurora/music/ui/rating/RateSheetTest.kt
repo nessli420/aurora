@@ -997,11 +997,17 @@ class RateSheetTest {
     }
 
     // of what android takes, as much as is needed here
-    private fun fits(value: Any): Boolean = value is Int || value is String || value is Boolean || value is MutableState<*> && value.value?.let(::fits) != false
+    private fun fits(value: Any?): Boolean = when (value) {
+        null, is Int, is Float, is String, is Boolean -> true
+        is MutableState<*> -> fits(value.value)
+        is List<*> -> value.all(::fits)
+        is HashMap<*, *> -> fits(value.keys.toList()) && fits(value.values.toList())
+        is Pair<*, *> -> fits(value.first) && fits(value.second)
+        else -> false
+    }
 
     // what android does when a phone is folded or the language changes
-    @Test fun theSheetIsStillOpenOnAScreenBuiltAnew() {
-        val ratings = StillRatings(found = matched)
+    private fun builtAnew(ratings: StillRatings, screen: SkikoComposeUiTest.(first: Boolean) -> Unit) {
         var kept: Map<String, List<Any?>>? = null
         for (first in listOf(true, false)) runSkikoComposeUiTest(size = Size(900f, 1000f)) {
             val registry = SaveableStateRegistry(kept, ::fits)
@@ -1010,20 +1016,44 @@ class RateSheetTest {
                     AuroraTheme(UiPrefs()) { RateHost(ratings, {}) { val rate = LocalRate.current; TextButton({ rate?.invoke(sample.both.copy(artworkUrl = "cover")) }) { Text("Rate") } } }
                 }
             }
-            if (first) {
-                onNodeWithText("Rate").performClick()
-                settle()
-                onNodeWithText("Album").performClick()
-            }
+            if (first) onNodeWithText("Rate").performClick()
             settle()
-            onNodeWithText("Album").assertIsSelected()
-            onNodeWithText("Mara Quinn · 2014").assertExists()
-            onNodeWithText("Song").performClick()
-            settle()
-            onNodeWithText("Low Winter Sun · 2014 · 3:13").assertExists()
-            onNodeWithText("Album").performClick()
+            screen(first)
             settle()
             kept = runOnIdle { registry.performSave() }
+            assertTrue("$kept", kept!!.values.all(::fits))
+        }
+    }
+
+    @Test fun theSheetIsStillOpenOnAScreenBuiltAnew() = builtAnew(StillRatings(found = matched)) { first ->
+        if (first) onNodeWithText("Album").performClick()
+        settle()
+        onNodeWithText("Album").assertIsSelected()
+        onNodeWithText("Mara Quinn · 2014").assertExists()
+        onNodeWithText("Song").performClick()
+        settle()
+        onNodeWithText("Low Winter Sun · 2014 · 3:13").assertExists()
+        onNodeWithText("Album").performClick()
+    }
+
+    @Test fun aSearchGoesOnAndTheRatingStillMovesOnAScreenBuiltAnew() {
+        val ratings = StillRatings(sample.everything, matched, mapOf("s1" to RatingState(2)))
+        builtAnew(ratings) { first ->
+            if (first) {
+                press(Key.Four)
+                onNodeWithText("Found on MusicBrainz as").performClick()
+                settle()
+                onNodeWithText("Search By Name").performClick()
+                settle()
+                onNode(hasSetTextAction()).performTextReplacement("tidewater orchestra")
+            } else {
+                onNode(hasSetTextAction()).assert(hasText("tidewater orchestra"))
+                assertTrue("search tidewater orchestra" in ratings.asked)
+                onNodeWithText("Tidewater, Pt. 2").performClick()
+                settle()
+                onNode(hasStateDescription("4 of 5")).assertExists()
+                assertEquals(listOf("rate s1 4", "rate s1 2", "rate s5 4"), ratings.sent())
+            }
         }
     }
 

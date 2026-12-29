@@ -175,14 +175,14 @@ internal fun ColumnScope.RateSheet(ratings: SongRatings, accounts: RatingAccount
     val match = matches[subject.kind]
     LaunchedEffect(subject, match == null) { if (match == null) matches[subject.kind] = ratings.find(subject) }
     // the picker over what was found, true once it asks for a name
-    var picking by remember(subject) { mutableStateOf<Boolean?>(null) }
+    var picking by rememberSaveable(subject) { mutableStateOf<Boolean?>(null) }
     val options = (match as? RatingMatch.Unclear)?.options
     val choosing = picking != null || options != null
     val target = (match as? RatingMatch.Found)?.target
     val state = target?.let { remember(it) { ratings.state(it) }.atOnce() } ?: RatingState()
     var read by remember(target) { mutableStateOf(false) }
     // the stars and the feeling each version had before it got others here, null where it didn't
-    val before = remember(request) { HashMap<String, Pair<Int?, Int?>>() }
+    val before = rememberSaveable(request) { HashMap<String, Pair<Int?, Int?>>() }
     // a new login can tell more
     LaunchedEffect(target, accounts.musicBrainz, accounts.listenBrainz) {
         if (target == null) return@LaunchedEffect
