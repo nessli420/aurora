@@ -22,6 +22,15 @@ class GuestLikesTest {
 
     @After fun cleanUp() { dir.deleteRecursively() }
 
+    @Test fun likesFromBeforeTheMusicBrainzIdStillLoad() = runBlocking {
+        SoundCloudBackend(guest, tracks, guestLikes = GuestLikes(dir)).setStarred("9", true, "song")
+        val file = java.io.File(dir, "guest_likes.json")
+        val old = file.readText().replace(",\"mbid\":\"\"", "")
+        assertFalse("mbid" in old)
+        file.writeText(old)
+        assertEquals("", GuestLikes(dir).of(ServerType.SOUNDCLOUD).single().ratingSubject().mbid)
+    }
+
     @Test fun aGuestLikesSongsOnThisDeviceAndKeepsThemAcrossRestarts() = runBlocking {
         val backend = SoundCloudBackend(guest, tracks, guestLikes = GuestLikes(dir))
         assertFalse(backend.signedIn)

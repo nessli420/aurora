@@ -1,6 +1,7 @@
 package com.aurora.music.data
 
 import com.aurora.music.data.remote.ServerLinks
+import com.aurora.music.model.Song
 import com.google.gson.Gson
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -55,6 +56,21 @@ class QueueStoreTest {
         store.flushNow()
         assertFalse("SECRET" in file.readText())
         assertEquals(track, QueueStore(root).get("alice")!!.tracks!!.single())
+    }
+
+    @Test fun aQueueFromBeforeTheMusicBrainzIdStillLoadsAndGrowsOnlyWithIds() {
+        file.writeText("""{"alice":{"tracks":[{"id":"s1","title":"Mysterons","artist":"Portishead","album":"Dummy","artworkUrl":"","streamUrl":"https://music.example/s1.flac",
+            "albumId":"al1","artistId":"ar1","suffix":"flac","path":"","durationSec":306,"bitrateKbps":820,"sampleRateHz":44100,"bitDepth":16,"replayGainTrack":-6.5,"replayGainAlbum":-7.0,
+            "liked":true,"explicit":false,"genre":"Trip Hop"}],"currentIndex":0,"positionSec":42,"shuffle":false,"repeat":0,"revision":3,"savedAtMs":1765000000000}}""")
+        val old = QueueStore(root).get("alice")!!
+        val song = old.tracks!!.single().toSong()
+        assertEquals(42, old.positionSec)
+        assertEquals("Mysterons" to "", song.title to song.ratingSubject().mbid)
+        assertEquals("the same song as one listed today", song, song.toSavedTrack().toSong())
+        fun written(song: Song) = QueueStore(root).run { save("alice", SavedQueue(listOf(song.toSavedTrack()))); flushNow(); file.readText() }
+        assertFalse("mbid" in written(song))
+        assertTrue("5d9e8ed0" in written(song.copy(mbid = "5d9e8ed0-9b1a-4b0f-9b6b-0c7a0a1c2f11")))
+        assertEquals("5d9e8ed0-9b1a-4b0f-9b6b-0c7a0a1c2f11", QueueStore(root).get("alice")!!.tracks!!.single().toSong().mbid)
     }
 
     @Test fun aMovedPositionWritesOnlyTheSmallFileUntilTheQueueChanges() {

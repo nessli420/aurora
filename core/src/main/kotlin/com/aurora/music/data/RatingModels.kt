@@ -24,13 +24,13 @@ data class RatingSubject(
 
 private const val YOUTUBE_VIDEO = "aurora-yt://video/"
 
-fun Song.ratingSubject() = RatingSubject(RatingKind.SONG, title, artist, album, durationSec,
+fun Song.ratingSubject() = RatingSubject(RatingKind.SONG, title, artist, album, durationSec, mbid,
     videoId = if (streamUrl.startsWith(YOUTUBE_VIDEO)) streamUrl.removePrefix(YOUTUBE_VIDEO).substringBefore('?') else "")
 
 // null for a song without an album
 fun Song.albumSubject(): RatingSubject? = if (album.isBlank()) null else RatingSubject(RatingKind.ALBUM, album, artist)
 
-fun Album.ratingSubject() = RatingSubject(RatingKind.ALBUM, title, artist)
+fun Album.ratingSubject() = RatingSubject(RatingKind.ALBUM, title, artist, mbid = mbid)
 
 // what gets rated on musicbrainz; [note] tells versions apart, such as "live" or "remix"
 data class RatingTarget(
