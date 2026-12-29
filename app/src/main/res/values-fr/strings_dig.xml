@@ -7,6 +7,8 @@
     <string name="dig_from">"À partir de %1$s"</string>
     <string name="dig_from_song">"Creuser à partir de ce morceau"</string>
     <string name="dig_from_playlist">"Creuser à partir de cette playlist"</string>
+    <string name="dig_from_album">"Creuser à partir de cet album"</string>
+    <string name="dig_from_artist">"Creuser à partir de cet artiste"</string>
     <string name="dig_pick_hint">"Choisis un morceau que tu aimes. Tu en reçois d\'autres du même genre, un par un."</string>
     <string name="dig_search">"Chercher dans toutes tes sources"</string>
     <string name="dig_yours">"Ou l\'un des tiens"</string>
@@ -16,8 +18,11 @@
     <string name="dig_measuring_list">"Écoute de quelques morceaux pour placer les repères…"</string>
     <string name="dig_marks">"Le repère sur chaque ligne montre où se situe ce morceau."</string>
     <string name="dig_marks_list">"Le repère sur chaque ligne est le milieu de cette playlist."</string>
+    <string name="dig_marks_songs">"Le repère sur chaque ligne est le milieu de ces morceaux."</string>
     <string name="dig_reading">"Lecture de la playlist…"</string>
+    <string name="dig_reading_songs">"Lecture des morceaux…"</string>
     <string name="dig_unread">"Impossible de lire cette playlist"</string>
+    <string name="dig_unread_songs">"Impossible de lire ces morceaux"</string>
     <string name="dig_preset_gems">"Perles rares"</string>
     <string name="dig_preset_same">"Même son"</string>
     <string name="dig_preset_far">"Très loin"</string>

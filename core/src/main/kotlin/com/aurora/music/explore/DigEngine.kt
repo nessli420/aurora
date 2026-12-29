@@ -20,6 +20,8 @@ class DigEngine(
     private val past: DigPast = DigPast(),
     // heard, liked, hidden or in the playlist already; they still lead to others
     private val leaveOut: (Find) -> Boolean = { false },
+    // who the album or the artist's page it starts from is by
+    lead: String? = null,
 ) {
     constructor(seed: Song, knows: (String) -> Boolean = { false }, past: DigPast = DigPast(), leaveOut: (Find) -> Boolean = { false }) : this(listOf(seed), knows, past, leaveOut)
 
@@ -65,7 +67,7 @@ class DigEngine(
         private set
     val origins: List<Find> = seeds.distinctBy(ExploreEngine::trackKey).map { Find(ExploreEngine.trackKey(it), it, ExploreEngine.artistKey(it.artist)) }
     // who is left out because the dig is meant to lead away from them; a playlist has no such artist
-    val home: String? = origins.singleOrNull()?.artist
+    val home: String? = lead ?: origins.singleOrNull()?.artist
     // a playlist is looked at from more of its songs the longer it goes on
     val roots: List<Find> get() = origins.take(ROOTS + verdicts.size / 2)
     val judged: List<Verdict> get() = verdicts
@@ -158,7 +160,7 @@ class DigEngine(
         for ((radio, place) in a.places) {
             val other = b.places[radio] ?: continue
             // everything starts next to the seed, so that says little
-            also((if (origins.none { it.key == radio }) 0.32 else if (home != null) 0.1 else 0.2) * (1 - abs(place - other)))
+            also((if (origins.none { it.key == radio }) 0.32 else if (origins.size == 1) 0.1 else 0.2) * (1 - abs(place - other)))
         }
         val one = radios[a.key]
         val two = radios[b.key]

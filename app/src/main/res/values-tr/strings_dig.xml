@@ -7,6 +7,8 @@
     <string name="dig_from">"Başlangıç: %1$s"</string>
     <string name="dig_from_song">"Bu şarkıdan başla"</string>
     <string name="dig_from_playlist">"Bu çalma listesinden başla"</string>
+    <string name="dig_from_album">"Bu albümden başla"</string>
+    <string name="dig_from_artist">"Bu sanatçıdan başla"</string>
     <string name="dig_pick_hint">"Sevdiğiniz bir şarkı seçin. Benzerleri tek tek gelir."</string>
     <string name="dig_search">"Tüm kaynaklarınızda arayın"</string>
     <string name="dig_yours">"Ya da sizinkilerden biri"</string>
@@ -16,8 +18,11 @@
     <string name="dig_measuring_list">"İşaretleri koymak için birkaç şarkısı dinleniyor…"</string>
     <string name="dig_marks">"Her çizgideki işaret bu şarkının yerini gösterir."</string>
     <string name="dig_marks_list">"Her çizgideki işaret bu çalma listesinin ortasıdır."</string>
+    <string name="dig_marks_songs">"Her çizgideki işaret bu şarkıların ortasıdır."</string>
     <string name="dig_reading">"Çalma listesi okunuyor…"</string>
+    <string name="dig_reading_songs">"Şarkılar okunuyor…"</string>
     <string name="dig_unread">"Bu çalma listesi okunamadı"</string>
+    <string name="dig_unread_songs">"Bu şarkılar okunamadı"</string>
     <string name="dig_preset_gems">"Gizli hazineler"</string>
     <string name="dig_preset_same">"Aynı ses"</string>
     <string name="dig_preset_far">"Çok uzak"</string>

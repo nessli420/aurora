@@ -7,6 +7,8 @@
     <string name="dig_from">"%1$s에서 시작"</string>
     <string name="dig_from_song">"이 곡에서 파기"</string>
     <string name="dig_from_playlist">"이 플레이리스트에서 파기"</string>
+    <string name="dig_from_album">"이 앨범에서 파기"</string>
+    <string name="dig_from_artist">"이 아티스트에서 파기"</string>
     <string name="dig_pick_hint">"좋아하는 곡을 고르세요. 비슷한 곡이 한 곡씩 나옵니다."</string>
     <string name="dig_search">"모든 소스에서 검색"</string>
     <string name="dig_yours">"또는 내 곡 중에서"</string>
@@ -16,8 +18,11 @@
     <string name="dig_measuring_list">"표시를 놓기 위해 몇 곡을 듣는 중…"</string>
     <string name="dig_marks">"각 선의 표시는 이 곡의 위치입니다."</string>
     <string name="dig_marks_list">"각 선의 표시는 이 플레이리스트의 중간입니다."</string>
+    <string name="dig_marks_songs">"각 선의 표시는 이 곡들의 중간입니다."</string>
     <string name="dig_reading">"플레이리스트를 읽는 중…"</string>
+    <string name="dig_reading_songs">"곡을 읽는 중…"</string>
     <string name="dig_unread">"이 플레이리스트를 읽을 수 없음"</string>
+    <string name="dig_unread_songs">"이 곡들을 읽을 수 없음"</string>
     <string name="dig_preset_gems">"숨은 명곡"</string>
     <string name="dig_preset_same">"같은 사운드"</string>
     <string name="dig_preset_far">"아주 멀리"</string>

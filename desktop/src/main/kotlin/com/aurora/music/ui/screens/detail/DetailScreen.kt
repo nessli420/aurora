@@ -115,6 +115,7 @@ import com.aurora.music.ui.collection.CollectionItem
 import com.aurora.music.ui.collection.CollectionMenu
 import com.aurora.music.ui.collection.CollectionPage
 import com.aurora.music.ui.explore.LocalDigList
+import com.aurora.music.ui.explore.digLabel
 import com.aurora.music.ui.explore.digList
 import com.aurora.music.ui.playing.rememberDetailPlayback
 import com.aurora.music.model.accent
@@ -316,8 +317,8 @@ fun DetailScreen(
             HeaderIcon(Icons.Filled.GraphicEq, appString(R.string.text_mix_fd7391), MaterialTheme.colorScheme.onSurface, motion, enabled = tracks.size >= 2) { mix() }
         }
         LocalDigList.current?.let { dig ->
-            digList(itemKind, collectionKey?.substringAfter(':').orEmpty(), info.title, info.artUrl)?.let { list ->
-                val label = appString(R.string.dig_from_playlist)
+            digList(itemKind, collectionKey?.substringAfter(':').orEmpty(), info.title, effectiveArt, tracks)?.let { list ->
+                val label = digLabel(list)
                 TooltipArea(tooltip = { HoverTooltip(label) }, modifier = motion, delayMillis = 400) {
                     HeaderIcon(Icons.Filled.Explore, label, MaterialTheme.colorScheme.onSurface, enabled = tracks.isNotEmpty()) { dig(list) }
                 }

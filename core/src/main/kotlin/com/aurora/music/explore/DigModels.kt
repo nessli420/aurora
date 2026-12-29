@@ -72,8 +72,11 @@ enum class DigSaved { SAVING, SAVED, NOT_THERE, FAILED }
 
 enum class DigStage { PICK, DIALS, DECK }
 
-// a playlist to start from in place of one song; [around] is what a new one with the finds is called
-data class DigList(val kind: String, val id: String, val title: String, val art: String = "", val around: String = "")
+// a playlist, an album or an artist to start from in place of one song; [around] is what a new playlist with the finds is called
+data class DigList(val kind: String, val id: String, val title: String, val art: String = "", val around: String = "") {
+    // the others are no place to put songs, so their finds go where those of a single song go
+    val isPlaylist: Boolean get() = kind != "album" && kind != "artist"
+}
 
 // a song to say yes or no to
 data class DigCard(val key: String, val song: Song, val traits: DigTraits = DigTraits(), val source: String = "",
@@ -89,7 +92,7 @@ data class DigState(
     val stage: DigStage = DigStage.PICK,
     val seed: Song? = null,
     val list: DigList? = null,
-    // the songs of the playlist are known, or can't be read
+    // the songs of the list are known, or can't be read
     val ready: Boolean = true,
     val listSize: Int = 0,
     val unread: Boolean = false,
