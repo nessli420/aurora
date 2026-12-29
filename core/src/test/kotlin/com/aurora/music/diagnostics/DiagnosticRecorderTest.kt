@@ -144,6 +144,14 @@ class DiagnosticRecorderTest {
         assertFalse(Diagnostics.records(DiagnosticArea.APP))
     }
 
+    // a packaged app comes without some classes of java
+    @Test fun startsAlsoWhenTheDeviceCannotBeDescribed() = runBlocking {
+        val recorder = DiagnosticRecorder(dir, scope, { throw NoClassDefFoundError("com/sun/management/OperatingSystemMXBean") })
+        assertTrue(recorder.start(everything, names = false))
+        recorder.stop()
+        assertTrue("# the device could not be described" in saved(recorder.save()))
+    }
+
     @Test fun watchersRunOnlyWhileRecordingAndMayBreak() = runBlocking {
         var watching = 0
         val recorder = recorder(probes = listOf(
