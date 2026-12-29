@@ -32,6 +32,13 @@
     <string name="musicbrainz_refused">"MusicBrainz no longer accepts this login. Sign in again and your waiting ratings will be sent."</string>
     <string name="musicbrainz_your_ratings">"Your Ratings"</string>
     <string name="musicbrainz_your_ratings_summary">"Opens your profile on musicbrainz.org"</string>
+    <string name="musicbrainz_send">"Send Ratings"</string>
+    <string name="musicbrainz_send_off">"New ratings wait until you turn this on"</string>
+    <string name="musicbrainz_average">"Show Average Ratings"</string>
+    <string name="musicbrainz_average_summary">"What others on MusicBrainz gave it"</string>
+    <string name="musicbrainz_ratings">"Ratings"</string>
+    <string name="musicbrainz_waiting_to_send">"Waiting To Send"</string>
+    <string name="musicbrainz_waiting_to_send_summary">"They go out by themselves"</string>
     <string name="musicbrainz_connection">"Connection"</string>
     <string name="musicbrainz_disconnect">"Disconnect MusicBrainz"</string>
     <string name="musicbrainz_disconnect_summary">"Your ratings stay on your MusicBrainz profile. Any that still wait to be sent are dropped"</string>
