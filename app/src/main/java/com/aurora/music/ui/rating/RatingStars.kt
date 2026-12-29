@@ -56,8 +56,6 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.aurora.music.R
@@ -73,9 +71,9 @@ private val Digits = listOf(Key.NumPad0, Key.NumPad1, Key.NumPad2, Key.NumPad3, 
 @Composable
 internal fun starsSaid(stars: Int): String = if (stars == 0) appString(R.string.rating_none) else appString(R.string.rating_stars, stars)
 
-// tap or slide to rate; [cell] is the space of one star, which gets narrower where five don't fit
+// tap or slide to rate; a star has 60 dp, and less where five don't fit
 @Composable
-fun RatingStars(stars: Int, onRate: (Int) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, cell: DpSize = DpSize(60.dp, 60.dp), star: Dp = 40.dp) {
+fun RatingStars(stars: Int, onRate: (Int) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     var held by remember { mutableStateOf<Int?>(null) }
     var pointed by remember { mutableIntStateOf(0) }
     var touched by remember { mutableStateOf(false) }
@@ -121,33 +119,25 @@ fun RatingStars(stars: Int, onRate: (Int) -> Unit, modifier: Modifier = Modifier
         }
     }
     val mark = if (focused) Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, MaterialTheme.shapes.medium) else Modifier
-    Row(modifier.widthIn(max = cell.width * STARS).fillMaxWidth().then(mark).then(touch).clearAndSetSemantics {
+    Row(modifier.widthIn(max = 60.dp * STARS).fillMaxWidth().then(mark).then(touch).clearAndSetSemantics {
         contentDescription = name
         stateDescription = said
         progressBarRangeInfo = ProgressBarRangeInfo(stars.toFloat(), 0f..STARS.toFloat(), STARS - 1)
         if (enabled) setProgress { onRate(it.roundToInt().coerceIn(0, STARS)); true } else disabled()
     }) {
         val shown = held ?: stars
-        repeat(STARS) { i -> Box(Modifier.weight(1f).height(cell.height), Alignment.Center) { Star(i < shown, i < pointed, star) } }
+        repeat(STARS) { i -> Box(Modifier.weight(1f).height(60.dp), Alignment.Center) { Star(i < shown, i < pointed) } }
     }
 }
 
-// the stars to look at, for menus and the album page
 @Composable
-fun SmallStars(stars: Int, modifier: Modifier = Modifier, star: Dp = 20.dp) {
-    val name = appString(R.string.rating_yours)
-    val said = starsSaid(stars)
-    Row(modifier.clearAndSetSemantics { contentDescription = name; stateDescription = said }) { repeat(STARS) { Star(it < stars, false, star) } }
-}
-
-@Composable
-private fun Star(on: Boolean, pointed: Boolean, size: Dp) {
+private fun Star(on: Boolean, pointed: Boolean) {
     val colors = MaterialTheme.colorScheme
     val fill by animateFloatAsState(if (on) 1f else 0f, Motion.state(), label = "star")
     val near by animateFloatAsState(if (pointed) 1f else 0f, Motion.state(), label = "starPointed")
-    Box(Modifier.size(size).likePop(on, Unit).graphicsLayer { scaleX = 1f + near * 0.08f; scaleY = scaleX }) {
-        Icon(Icons.Filled.StarBorder, null, Modifier.size(size).alpha(1f - fill), tint = lerp(colors.onSurfaceVariant.copy(alpha = 0.75f), colors.primary, near))
-        Icon(Icons.Filled.Star, null, Modifier.size(size).alpha(fill), tint = colors.primary)
+    Box(Modifier.size(40.dp).likePop(on, Unit).graphicsLayer { scaleX = 1f + near * 0.08f; scaleY = scaleX }) {
+        Icon(Icons.Filled.StarBorder, null, Modifier.size(40.dp).alpha(1f - fill), tint = lerp(colors.onSurfaceVariant.copy(alpha = 0.75f), colors.primary, near))
+        Icon(Icons.Filled.Star, null, Modifier.size(40.dp).alpha(fill), tint = colors.primary)
     }
 }
 

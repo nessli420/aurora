@@ -28,7 +28,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.aurora.music.data.PageLayout
@@ -141,19 +140,6 @@ class RateSheetShotsTest {
         val versions = listOf(found, found.copy(mbid = "s2", album = "حفلة بيروت", year = 2016, lengthSec = 242, note = "live"))
         shoot("arabic", Shot("3-rated", { StillRatings(sample.everything, mapOf(song to RatingMatch.Found(found)), rated) }, both), rtl = true)
         shoot("arabic", Shot("5-unclear", { StillRatings(found = mapOf(song to RatingMatch.Unclear(versions))) }, both), rtl = true)
-    }
-
-    @Test fun small() = runSkikoComposeUiTest(size = Size(440f, 160f), density = Density(2f)) {
-        setContent {
-            AuroraTheme(dark) {
-                Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).padding(12.dp)) {
-                    SmallStars(4)
-                    RatingStars(3, {}, cell = DpSize(26.dp, 32.dp), star = 20.dp)
-                }
-            }
-        }
-        waitForIdle()
-        Image.makeFromBitmap(captureToImage().asSkiaBitmap()).saveTo(File(System.getenv("AURORA_SHOTS"), "small"), "stars")
     }
 
     @Test fun picker() {
