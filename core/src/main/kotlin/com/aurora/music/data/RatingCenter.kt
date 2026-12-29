@@ -35,16 +35,18 @@ class RatingCenter(
     private val listenBrainz: ListenBrainzClient = ListenBrainzClient(),
     // while this is off the stars wait
     sendStars: Flow<Boolean> = flowOf(true),
+    // love and hate leave room for listens, which go to the same service
+    feelingPauseMs: Long = 1_000,
 ) : SongRatings {
     // public for the backup; never ahead of the queues on disk, or a killed app shows a rating that is never sent
     val saved: Ratings = Ratings(dir) { file, bytes ->
         if (!flushQueues()) throw IOException("What waits could not be saved")
         persistBackupFileAtomically(file, bytes)
     }
-    private val stars: Service = Service(File(dir, "musicbrainz_stars.json"), STARS_AT_ONCE, 0..5, { sending }, { saved.saved.value.musicBrainz }, saved::setStars, saved::starsBelongTo, saved::forgetStars) { owner, items ->
+    private val stars: Service = Service(File(dir, "musicbrainz_stars.json"), STARS_AT_ONCE, 0, 0..5, { sending }, { saved.saved.value.musicBrainz }, saved::setStars, saved::starsBelongTo, saved::forgetStars) { owner, items ->
         musicBrainz(LoginOf(owner)).send(items)
     }
-    private val feelings: Service = Service(File(dir, "listenbrainz_feelings.json"), 1, -1..1, { true }, { saved.saved.value.listenBrainz }, saved::setFeeling, saved::feelingsBelongTo, saved::forgetFeelings) { owner, items ->
+    private val feelings: Service = Service(File(dir, "listenbrainz_feelings.json"), 1, feelingPauseMs, -1..1, { true }, { saved.saved.value.listenBrainz }, saved::setFeeling, saved::feelingsBelongTo, saved::forgetFeelings) { owner, items ->
         val account = listener
         if (!samePerson(account.username, owner)) SubmitResult.UNAUTHORIZED else items.single().let { listenBrainz.feedback(account.token, it.mbid, it.value) }
     }
@@ -196,6 +198,8 @@ class RatingCenter(
     private inner class Service(
         file: File,
         batch: Int,
+        // between two requests, 0 where they have a limit of their own
+        private val pauseMs: Long,
         private val range: IntRange,
         private val wanted: () -> Boolean,
         // whose ratings are saved here
@@ -212,12 +216,15 @@ class RatingCenter(
         val queue = RatingQueue(scope, file, ready = { seen && wanted() && account.value != null && samePerson(account.value, owner()) }, batch = batch, send = ::deliver)
         // the newest question for each song or album, gone once its answer would be out of date
         private val asked = HashMap<String, Any>()
+        @Volatile private var sentAt = System.nanoTime() - pauseMs * 1_000_000
 
         private suspend fun deliver(items: List<PendingRating>): SubmitResult {
+            delay(pauseMs - (System.nanoTime() - sentAt) / 1_000_000)
             // one was replaced or somebody else signed in; leaving it out would count it as sent once it goes back to this value
             val owner = synchronized(this) { if (items.all { it == queue.waiting(it.mbid) }) owner() else return SubmitResult.RETRY }
             saved.flushNow()
             val fit = items.filter { it.value in range }
+            sentAt = System.nanoTime()
             val result = if (fit.isEmpty()) SubmitResult.SENT else send(owner, fit)
             if (result == SubmitResult.REJECTED && items.size == 1) {
                 // it isn't on the profile and never will be
