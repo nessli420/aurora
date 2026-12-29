@@ -31,21 +31,20 @@ internal class FakeMusicBrainzLogin(name: String? = null, refused: Boolean = fal
     val tries = mutableListOf<Pair<String, String>>()
     var answer = CompletableDeferred<MusicBrainzSignIn>()
     var leave = CompletableDeferred(Unit)
-    // a cancelled try keeps the port until then
-    var free = CompletableDeferred(Unit)
+    // a cancelled try only ends then, as one that waits for an answer
+    var ended = CompletableDeferred(Unit)
     var listening = 0
     var signedOut = 0
 
     override suspend fun signIn(clientId: String, clientSecret: String, open: (String) -> Unit): MusicBrainzSignIn {
-        check(listening == 0) { "the port is still taken by the last try" }
         listening++
         try {
             tries += clientId to clientSecret
             open("https://example.com/authorize?try=${tries.size}")
             return answer.await().also { if (it == MusicBrainzSignIn.DONE) { refused.value = false; name.value = "alex" } }
         } finally {
-            withContext(NonCancellable) { free.await() }
             listening--
+            withContext(NonCancellable) { ended.await() }
         }
     }
 

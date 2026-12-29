@@ -130,7 +130,8 @@ class MetaBrainzAuthTest {
     private fun agree(address: String) {
         val asked = address.toHttpUrl()
         site.challenge = asked.queryParameter("code_challenge").orEmpty()
-        scope.launch { visit(callback(asked, "code" to "good", "state" to asked.queryParameter("state"))) }
+        // cancelling cuts the page off
+        scope.launch { try { visit(callback(asked, "code" to "good", "state" to asked.queryParameter("state"))) } catch (_: IOException) {} }
     }
 
     private suspend fun signedIn(auth: MetaBrainzAuth = auth()) = auth.also { assertEquals(MusicBrainzSignIn.DONE, it.signIn("id", "mebs_secret", ::agree)) }
@@ -232,6 +233,27 @@ class MetaBrainzAuthTest {
         job.cancelAndJoin()
         assertThrows(IOException::class.java) { visit(callback(asked!!)) }
         Unit
+    }
+
+    // a code that was sent holds on until it is answered
+    @Test fun connectingAgainRightAfterCancellingWorks() = runBlocking {
+        val port = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { it.localPort }
+        val auth = auth(port = port)
+        site.delayMs = 4_000
+        repeat(3) { round ->
+            val job = scope.launch { auth.signIn("id", "mebs_secret", ::agree) }
+            until { site.forms.size == round + 1 }
+            job.cancel()
+            if (round > 0) return@repeat
+            // also for others
+            until { runCatching { ServerSocket(port, 1, InetAddress.getByName("127.0.0.1")).close() }.isSuccess }
+            assertFalse(job.isCompleted)
+        }
+        site.delayMs = 0
+        val began = System.nanoTime()
+        signedIn(auth)
+        assertTrue((System.nanoTime() - began) / 1_000_000 < 3_000)
+        assertEquals("alice", auth.name.first())
     }
 
     @Test fun aWrongKeyAndNoConnectionAreToldApart() = runBlocking {

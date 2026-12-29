@@ -186,7 +186,6 @@ class MusicBrainzSettingsTest {
             tap(R.string.musicbrainz_open_again)
             assertEquals(List(2) { "https://example.com/authorize?try=1" }, opened)
             tap(R.string.text_cancel_77dfd2)
-            // the fake fails when the next try starts before the last one has let go of the port
             tap(R.string.musicbrainz_connect)
             waitUntil(timeoutMillis = 5_000) { login.tries.size == 2 }
             tap(R.string.text_cancel_77dfd2)
@@ -219,21 +218,24 @@ class MusicBrainzSettingsTest {
         assertEquals(List(2) { "an-id" to "a-secret" }, login.tries)
     }
 
-    @Test fun aNewTryWaitsForThePortOfEveryCancelledOne() {
-        val login = FakeMusicBrainzLogin().apply { free = CompletableDeferred() }
+    @Test fun aNewTryDoesNotWaitForTheEndOfACancelledOne() {
+        val login = FakeMusicBrainzLogin().apply { ended = CompletableDeferred() }
         page(login) {
             fill()
             tap(R.string.musicbrainz_connect)
             waitUntil(timeoutMillis = 5_000) { login.listening == 1 }
-            repeat(2) {
-                tap(R.string.text_cancel_77dfd2)
-                tap(R.string.musicbrainz_connect)
-                sees(R.string.musicbrainz_waiting)
+            try {
+                repeat(2) { round ->
+                    tap(R.string.text_cancel_77dfd2)
+                    tap(R.string.musicbrainz_connect)
+                    sees(R.string.musicbrainz_waiting)
+                    waitUntil(timeoutMillis = 5_000) { login.tries.size == round + 2 && login.listening == 1 }
+                }
+            } finally {
+                login.ended.complete(Unit)
             }
-            Thread.sleep(200)
-            assertEquals(1, login.tries.size)
-            login.free.complete(Unit)
-            waitUntil(timeoutMillis = 5_000) { login.tries.size == 2 && login.listening == 1 }
+            login.answer.complete(MusicBrainzSignIn.DONE)
+            sees(R.string.musicbrainz_disconnect)
         }
     }
 

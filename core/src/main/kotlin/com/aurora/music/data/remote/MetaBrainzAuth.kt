@@ -15,8 +15,12 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.completeWith
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -76,14 +80,16 @@ class MetaBrainzAuth(
     // renewed, but the disk didn't take it yet
     private var unsaved: MusicBrainzAccount? = null
     @Volatile private var closing = false
+    // holds the port of the newest sign-in
+    @Volatile private var listening: Job? = null
 
     override val name: Flow<String?> = settings.musicBrainz.map { it.username }.distinctUntilChanged()
     override val refused: StateFlow<Boolean> = settings.musicBrainz.map { it.username != null && it.refreshToken.isEmpty() }
         .stateIn(scope, SharingStarted.Eagerly, false)
 
-    override suspend fun signIn(clientId: String, clientSecret: String, open: (String) -> Unit): MusicBrainzSignIn {
+    override suspend fun signIn(clientId: String, clientSecret: String, open: (String) -> Unit): MusicBrainzSignIn = coroutineScope {
         val keys = clientId.trim() to clientSecret.trim()
-        if (keys.first.isEmpty() || keys.second.isEmpty()) return MusicBrainzSignIn.WRONG_KEY
+        if (keys.first.isEmpty() || keys.second.isEmpty()) return@coroutineScope MusicBrainzSignIn.WRONG_KEY
         val verifier = SpotifyAuth.newVerifier()
         val state = SpotifyAuth.newVerifier()
         val answer = CompletableDeferred<HttpUrl>()
@@ -91,21 +97,34 @@ class MetaBrainzAuth(
         val shown = CompletableDeferred<Unit>()
         // the page waits for the result, so its limit is longer than the requests behind it
         val local = BoundedHttpServer({ receive(it, state, answer, result, shown) }, requestTimeoutMillis = 120_000)
+        // a cancelled one lets go of it in a moment
+        listening?.takeIf { it.isCancelled }?.join()
+        val started = CompletableDeferred<Int>()
+        // ends as soon as the sign-in is cancelled, while the answer to a code that was sent can take a minute more
+        val serving = launch(Dispatchers.IO) {
+            try {
+                started.completeWith(runCatching { local.start(InetAddress.getByName("127.0.0.1"), port) })
+                awaitCancellation()
+            } finally {
+                local.close()
+            }
+        }
+        listening = serving
         try {
             val callback = try {
-                withContext(Dispatchers.IO) { "http://localhost:${local.start(InetAddress.getByName("127.0.0.1"), port)}/" }
+                "http://localhost:${started.await()}/"
             } catch (_: IOException) {
-                return MusicBrainzSignIn.PORT_TAKEN
+                return@coroutineScope MusicBrainzSignIn.PORT_TAKEN
             }
             open(authorizeUrl(keys.first, callback, verifier, state))
-            val url = withTimeoutOrNull(waitMs) { answer.await() } ?: return MusicBrainzSignIn.TIMED_OUT
+            val url = withTimeoutOrNull(waitMs) { answer.await() } ?: return@coroutineScope MusicBrainzSignIn.TIMED_OUT
             val outcome = exchange(url.queryParameter("code"), keys, callback, verifier)
             result.complete(outcome)
             // closing the server right away would cut the page off
             withTimeoutOrNull(5_000) { shown.await(); delay(300) }
-            return outcome
+            outcome
         } finally {
-            withContext(NonCancellable + Dispatchers.IO) { local.close() }
+            serving.cancel()
         }
     }
 

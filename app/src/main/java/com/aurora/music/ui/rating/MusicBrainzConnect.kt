@@ -8,8 +8,6 @@ import com.aurora.music.data.MusicBrainzSignIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 // signs in without its page, which a narrower window or a turned tablet takes away
 class MusicBrainzConnect(val login: MusicBrainzLogin, private val scope: CoroutineScope, private val onSignedIn: () -> Unit = {}) {
@@ -26,15 +24,13 @@ class MusicBrainzConnect(val login: MusicBrainzLogin, private val scope: Corouti
 
     var last by mutableStateOf<Attempt?>(null)
         private set
-    private val port = Mutex()
 
     fun start(id: String, secret: String, open: (String) -> Unit) {
         cancel()
         val attempt = Attempt(id, secret)
         last = attempt
         attempt.job = scope.launch {
-            // the port is free again only once a cancelled try has ended
-            attempt.outcome = port.withLock { login.signIn(id, secret) { attempt.page = it; open(it) } }
+            attempt.outcome = login.signIn(id, secret) { attempt.page = it; open(it) }
             if (attempt.outcome == MusicBrainzSignIn.DONE) onSignedIn()
             attempt.waiting = false
         }
