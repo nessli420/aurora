@@ -52,7 +52,9 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.aurora.music.R
 import com.aurora.music.data.ThemeStyle
+import com.aurora.music.localization.appString
 import com.aurora.music.ui.theme.LocalUiPrefs
 import kotlin.math.PI
 import kotlin.math.cos
@@ -93,8 +95,8 @@ internal fun RatingPreview() {
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 val love = lit(LOVE)
-                Feeling(love) { PoppingIcon(Icons.Filled.Favorite, Icons.Filled.FavoriteBorder, Modifier.size(24.dp), love) }
-                Feeling { Icon(Icons.Filled.HeartBroken, null, Modifier.size(24.dp), tint = colors.onSurfaceVariant) }
+                Feeling(R.string.rating_love, FontWeight.SemiBold, love) { PoppingIcon(Icons.Filled.Favorite, Icons.Filled.FavoriteBorder, Modifier.size(20.dp), love, colors.onSurface) }
+                Feeling(R.string.rating_hate) { Icon(Icons.Filled.HeartBroken, null, Modifier.size(20.dp), tint = colors.onSurface) }
             }
         }
     }
@@ -112,20 +114,23 @@ private fun SunsetCover() {
 }
 
 @Composable
-private fun RowScope.Feeling(lit: () -> Float = { 0f }, icon: @Composable () -> Unit) {
+private fun RowScope.Feeling(name: Int, weight: FontWeight = FontWeight.Medium, lit: () -> Float = { 0f }, icon: @Composable () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val shape = MaterialTheme.shapes.medium
     Box(Modifier.weight(1f).height(48.dp), contentAlignment = Alignment.Center) {
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - lit() }.border(1.dp, colors.onSurfaceVariant.copy(alpha = 0.35f), shape))
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = lit() }.background(colors.primary.copy(alpha = 0.14f), shape)
             .border(1.5.dp, colors.primary, shape))
-        icon()
+        Row(Modifier.padding(horizontal = 4.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            icon()
+            Text(appString(name), style = MaterialTheme.typography.titleSmall, fontWeight = weight, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
 // [lit] runs 0..1 while the filled icon springs in and throws a ring and sparks
 @Composable
-private fun PoppingIcon(filled: ImageVector, outline: ImageVector, modifier: Modifier, lit: () -> Float) {
+private fun PoppingIcon(filled: ImageVector, outline: ImageVector, modifier: Modifier, lit: () -> Float, unlit: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
     val colors = MaterialTheme.colorScheme
     Box(modifier.drawBehind {
         val t = lit()
@@ -138,7 +143,7 @@ private fun PoppingIcon(filled: ImageVector, outline: ImageVector, modifier: Mod
             drawCircle(fade, 2.dp.toPx() * (1f - t), center + Offset(cos(angle), sin(angle)) * (reach * 1.25f))
         }
     }) {
-        Icon(outline, null, Modifier.fillMaxSize().graphicsLayer { alpha = 1f - lit() }, tint = colors.onSurfaceVariant)
+        Icon(outline, null, Modifier.fillMaxSize().graphicsLayer { alpha = 1f - lit() }, tint = unlit)
         Icon(filled, null, Modifier.fillMaxSize().graphicsLayer {
             val t = lit()
             val scale = 0.3f + 0.7f * Overshoot.transform(t)
