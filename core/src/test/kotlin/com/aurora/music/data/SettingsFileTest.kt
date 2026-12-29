@@ -9,9 +9,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import okio.FileHandle
 import okio.FileSystem
 import okio.ForwardingFileSystem
@@ -41,6 +45,7 @@ class SettingsFileTest {
     private class Disk : ForwardingFileSystem(FileSystem.SYSTEM) {
         val calls = mutableListOf<String>()
         @Volatile var full = false
+        @Volatile var onSync = {}
 
         override fun openReadWrite(file: Path, mustCreate: Boolean, mustExist: Boolean): FileHandle {
             if (full) throw IOException("There is not enough space on the disk")
@@ -51,7 +56,7 @@ class SettingsFileTest {
                     calls += "write"
                     handle.write(fileOffset, array, arrayOffset, byteCount)
                 }
-                override fun protectedFlush() { calls += "sync"; handle.flush() }
+                override fun protectedFlush() { calls += "sync"; onSync(); handle.flush() }
                 override fun protectedResize(size: Long) = handle.resize(size)
                 override fun protectedSize() = handle.size()
                 override fun protectedClose() = handle.close()
@@ -105,6 +110,21 @@ class SettingsFileTest {
     @Test fun theContentIsWrittenBeforeTheFileIsSynced() = runBlocking {
         settingsDataStore(file, scope, disk).edit { it[theme] = "dark" }
         assertEquals(listOf("write", "sync"), disk.calls)
+    }
+
+    // the first save and a later one, each with a listener that reads before the save is on the disk
+    @Test fun aListenerThatStartsDuringASaveSeesTheSave() = runBlocking {
+        val store = settingsDataStore(file, scope, disk)
+        for (value in listOf("dark", "light")) {
+            val seen = MutableStateFlow(emptyList<String?>())
+            disk.onSync = {
+                scope.launch { store.data.collect { settings -> seen.update { it + settings[theme] } } }
+                runBlocking { seen.first { it.isNotEmpty() } }
+            }
+            store.edit { it[theme] = value }
+            withTimeoutOrNull(5_000) { seen.first { it.last() == value } }
+            assertEquals(value, seen.value.last())
+        }
     }
 
     @Test fun aFullDiskKeepsTheOldSettingAndTellsTheListenerOnce() = runBlocking {

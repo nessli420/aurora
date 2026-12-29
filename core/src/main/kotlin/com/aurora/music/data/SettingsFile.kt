@@ -1,6 +1,8 @@
 package com.aurora.music.data
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.InterProcessCoordinator
+import androidx.datastore.core.createSingleProcessCoordinator
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.core.okio.OkioSerializer
 import androidx.datastore.core.okio.OkioStorage
@@ -10,8 +12,10 @@ import androidx.datastore.preferences.core.PreferencesSerializer
 import androidx.datastore.preferences.core.emptyPreferences
 import com.aurora.music.util.AppLog
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import okio.Buffer
 import okio.BufferedSink
 import okio.FileSystem
@@ -23,6 +27,7 @@ import java.io.File
 import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.io.IOException
+import kotlin.coroutines.CoroutineContext
 
 private const val TAG = "SettingsFile"
 
@@ -33,7 +38,9 @@ fun settingsDataStore(
     fileSystem: FileSystem = FileSystem.SYSTEM,
     serializer: OkioSerializer<Preferences> = SyncedPreferencesSerializer,
 ): DataStore<Preferences> = PreferenceDataStoreFactory.create(
-    OkioStorage(NewFileIsEmpty(fileSystem), serializer) { file.absoluteFile.toOkioPath() },
+    OkioStorage(NewFileIsEmpty(fileSystem), serializer, { path, _ -> UnfinishedSaveIsUnseen(createSingleProcessCoordinator(path.toString())) }) {
+        file.absoluteFile.toOkioPath()
+    },
     ReplaceFileCorruptionHandler { damage ->
         AppLog.w(TAG, "${file.name} is damaged, its settings start over", damage)
         runCatching { keepCopy(file, "corrupt", file.readBytes()) }
@@ -51,6 +58,18 @@ private class NewFileIsEmpty(fileSystem: FileSystem) : ForwardingFileSystem(file
         super.source(file)
     } catch (e: FileNotFoundException) {
         if (exists(file)) null else Buffer()
+    }
+}
+
+// datastore counts a save before writing it, so a listener that read the old file in between took it for the new one and missed the save
+private class UnfinishedSaveIsUnseen(private val saves: InterProcessCoordinator) : InterProcessCoordinator by saves {
+    override suspend fun <T> tryLock(block: suspend (Boolean) -> T): T =
+        saves.tryLock { alone -> if (alone) block(true) else withContext(DuringSave) { block(false) } }
+
+    override suspend fun getVersion(): Int = saves.getVersion() - if (currentCoroutineContext()[DuringSave] == null) 0 else 1
+
+    private object DuringSave : CoroutineContext.Element, CoroutineContext.Key<DuringSave> {
+        override val key get() = this
     }
 }
 
