@@ -56,6 +56,7 @@ fun IntegrationsSettingsScreen(
     onOpenAcoustId: () -> Unit = {},
     onOpenMusicBrainz: () -> Unit = {},
     musicBrainz: MusicBrainzConnect = LocalDesktopContainer.current.musicBrainzConnect,
+    ratings: RatingCenter = LocalDesktopContainer.current.ratings,
 ) {
     val store = LocalDesktopContainer.current.settingsStore
     val acoustId by store.acoustIdKey.collectAsStateWithLifecycle(initialValue = "")
@@ -78,7 +79,7 @@ fun IntegrationsSettingsScreen(
                 SettingsRowDivider()
                 IntegrationRow(Icons.Filled.Album, "ListenBrainz", appString(R.string.text_send_listens_to_your_open_music_profile_5a7b48), connectionLabel(if (listenBrainzRefused) "" else listenBrainz.token, listenBrainz.enabled, listenBrainz.username), onOpenListenBrainz)
                 SettingsRowDivider()
-                IntegrationRow(Icons.Filled.Star, "MusicBrainz", appString(R.string.musicbrainz_summary), musicBrainzStatus(musicBrainz, store), onOpenMusicBrainz)
+                IntegrationRow(Icons.Filled.Star, "MusicBrainz", appString(R.string.musicbrainz_summary), musicBrainzStatus(musicBrainz, ratings, store), onOpenMusicBrainz)
                 SettingsRowDivider()
                 IntegrationRow(Icons.Filled.Forum, "Discord", appString(R.string.text_share_your_current_track_and_artwork_11d20a), discordLabel(discord, discordUser), onOpenDiscord)
             }

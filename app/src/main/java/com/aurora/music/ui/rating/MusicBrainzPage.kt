@@ -102,7 +102,7 @@ internal fun MusicBrainzPage(connect: MusicBrainzConnect, keys: Pair<String, Str
     val read by remember(login, ratings, settings) {
         combine(login.name, settings.musicBrainzSend, settings.musicBrainzAverage, ratings.saved.saved, ratings.waitingStars, ::Connected)
     }.collectAsState(null)
-    val refused by login.refused.collectAsState()
+    val refused = refused(login, ratings)
     val now = read ?: return
     val user = now.user
     Column(Modifier.fillMaxWidth()) {
@@ -114,6 +114,11 @@ internal fun MusicBrainzPage(connect: MusicBrainzConnect, keys: Pair<String, Str
         Note(appString(R.string.musicbrainz_public))
     }
 }
+
+// musicbrainz.org can also turn away a login that metabrainz.org still renews
+@Composable
+private fun refused(login: MusicBrainzLogin, ratings: RatingCenter): Boolean =
+    login.refused.collectAsState().value || ratings.accounts.collectAsState().value.musicBrainzRefused
 
 @Composable
 private fun Steps(onOpen: (String) -> Unit) {
@@ -189,9 +194,9 @@ internal fun Ratings.Saved.rated(): Pair<Int, Int> =
 
 // what the list of integrations says next to its name
 @Composable
-internal fun musicBrainzStatus(connect: MusicBrainzConnect, settings: IntegrationSettings): String {
+internal fun musicBrainzStatus(connect: MusicBrainzConnect, ratings: RatingCenter, settings: IntegrationSettings): String {
     val name by connect.login.name.collectAsState(null)
-    val refused by connect.login.refused.collectAsState()
+    val refused = refused(connect.login, ratings)
     val send by settings.musicBrainzSend.collectAsState(true)
     val user = name.takeUnless { refused }
     return when {

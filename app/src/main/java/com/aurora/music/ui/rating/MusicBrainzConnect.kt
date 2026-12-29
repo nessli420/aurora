@@ -12,7 +12,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 // signs in without its page, which a narrower window or a turned tablet takes away
-class MusicBrainzConnect(val login: MusicBrainzLogin, private val scope: CoroutineScope) {
+class MusicBrainzConnect(val login: MusicBrainzLogin, private val scope: CoroutineScope, private val onSignedIn: () -> Unit = {}) {
     class Attempt(val id: String, val secret: String) {
         internal var job: Job? = null
         var waiting by mutableStateOf(true)
@@ -35,6 +35,7 @@ class MusicBrainzConnect(val login: MusicBrainzLogin, private val scope: Corouti
         attempt.job = scope.launch {
             // the port is free again only once a cancelled try has ended
             attempt.outcome = port.withLock { login.signIn(id, secret) { attempt.page = it; open(it) } }
+            if (attempt.outcome == MusicBrainzSignIn.DONE) onSignedIn()
             attempt.waiting = false
         }
     }

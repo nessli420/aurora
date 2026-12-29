@@ -366,7 +366,7 @@ class DesktopContainer(
         RatingCenter(paths.local, scope, musicBrainzLogin, settingsStore.listenBrainz, ratingMatcher::find, ratingMatcher::search,
             { if (web == null) MusicBrainzRatings(login = it) else MusicBrainzRatings(web, it) }, ListenBrainzClient(web), settingsStore.musicBrainzSend)
     }
-    val musicBrainzConnect = com.aurora.music.ui.rating.MusicBrainzConnect(musicBrainzLogin, scope)
+    val musicBrainzConnect = com.aurora.music.ui.rating.MusicBrainzConnect(musicBrainzLogin, scope) { ratings.signedIn() }
     // reads its files before a menu needs them, and sends what still waits
     init { scope.launch(Dispatchers.IO) { ratings } }
     init { scope.launch { if (keyringNotice.isDueAfter(settingsStore.musicBrainz)) report(appString(R.string.keyring_missing)) } }

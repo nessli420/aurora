@@ -5,6 +5,7 @@ import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.platform.UriHandler
 import com.aurora.music.R
 import com.aurora.music.data.MusicBrainzAccount
+import com.aurora.music.data.MusicBrainzSignIn
 import com.aurora.music.data.PlayerStyle
 import com.aurora.music.data.RatingKind
 import com.aurora.music.data.RatingTarget
@@ -19,6 +20,8 @@ import com.aurora.music.ui.shell.ShellFixtures
 import com.aurora.music.ui.shell.ShellPlayer
 import com.aurora.music.ui.shell.ShellScene
 import com.aurora.music.ui.testing.edt
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -31,6 +34,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import javax.imageio.ImageIO
+import kotlin.concurrent.thread
 
 // the whole app with its own rating center, matcher and clients; only the internet is a fake
 class RatingInAppTest {
@@ -265,6 +269,46 @@ class RatingInAppTest {
             scene.refocus()
             scene.await("the rating") { brainz.stars[song.mbid] == 4 }
             assertTrue((System.nanoTime() - back) / 1_000_000 < 8_000)
+        }
+    }
+
+    // here the login itself looks fine, only musicbrainz.org doesn't take it
+    @Test fun aLoginThatOnlyMusicBrainzTurnsAwayCanSignInAgainOnThePage() {
+        val song = ShellFixtures.queue[0].ratingSubject()
+        brainz.takesRatings = false
+        val browser = object : UriHandler { override fun openUri(uri: String) { thread { OkHttpClient().newCall(Request.Builder().url(FakeBrainz.agreed(uri)).build()).execute().close() } } }
+        app(ShellPlayer(ShellFixtures.playing), browser, seed = { signedIn(); ratings.choose(song, RatingTarget(RatingKind.SONG, FakeBrainz.TIDEWATER, song.title, song.artist)) }) { scene ->
+            scene.awaitRoute(Routes.HOME)
+            edt { scene.player.setExpanded(true) }
+            scene.tap(appString(R.string.text_more_4bab2d))
+            scene.tap(rate)
+            scene.tap(appString(R.string.rating_yours))
+            scene.at(appString(R.string.rating_refused))
+            scene.tap(appString(R.string.rating_connect_again))
+            scene.awaitRoute(Routes.SETTINGS_INTEGRATION_MUSICBRAINZ)
+            scene.at(appString(R.string.musicbrainz_refused))
+            assertFalse(scene.container.musicBrainzLogin.refused.value)
+            assertFalse(scene.shows(appString(R.string.text_connected_as_fc3300, "alice")))
+            assertTrue(scene.shows(appString(R.string.musicbrainz_waiting_to_send)))
+            assertFalse(scene.shows(appString(R.string.musicbrainz_waiting_to_send_summary)))
+            scene.shot("turned-away")
+            scene.navigate(Routes.SETTINGS_INTEGRATIONS)
+            scene.at("ListenBrainz")
+            assertFalse(scene.shows("alice"))
+            scene.navigate(Routes.SETTINGS_INTEGRATION_MUSICBRAINZ)
+
+            brainz.takesRatings = true
+            scene.tap(appString(R.string.musicbrainz_sign_in_again))
+            scene.await("the rating") {
+                // another test on this computer can hold it for a moment
+                if (scene.container.musicBrainzConnect.last?.outcome == MusicBrainzSignIn.PORT_TAKEN) scene.tap(appString(R.string.musicbrainz_sign_in_again))
+                brainz.stars[FakeBrainz.TIDEWATER] == 3
+            }
+            scene.await("the page to say so") { scene.shows(appString(R.string.text_connected_as_fc3300, "alice")) }
+            assertFalse(scene.shows(appString(R.string.musicbrainz_refused)))
+            assertFalse(scene.shows(appString(R.string.musicbrainz_sign_in_again)))
+            scene.navigate(Routes.SETTINGS_INTEGRATIONS)
+            scene.at("alice")
         }
     }
 }
