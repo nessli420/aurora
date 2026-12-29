@@ -18,7 +18,7 @@
     <string name="copy_presets">"Klang-Presets"</string>
     <string name="copy_presets_note">"Ohne die, die Impulsdateien verwenden"</string>
     <string name="copy_pins">"Angeheftetes"</string>
-    <string name="copy_keeps">"Bereits kopierte Playlists bekommen die Songs, die du hinzugefügt hast, und verlieren die, die du entfernt hast. Geänderte intelligente Playlists werden aktualisiert. Alles andere wird nur hinzugefügt, und nie doppelt."</string>
+    <string name="copy_keeps">"Bereits kopierte Playlists bekommen die Songs, die du hinzugefügt hast, verlieren die, die du entfernt hast, und übernehmen einen neuen Namen. Geänderte intelligente Playlists werden aktualisiert. Alles andere wird nur hinzugefügt, und nie doppelt."</string>
     <string name="copy_left_out">"Musikdateien, Konten, Einstellungen, Orte, Podcasts und Playlist-Ordner werden nicht kopiert."</string>
     <string name="copy_start_send">"Senden"</string>
     <string name="copy_start_fetch">"Holen"</string>
@@ -35,6 +35,7 @@
     <string name="copy_nothing_new">"Alles war schon vorhanden."</string>
     <string name="copy_grown">"Zu vorhandenen Playlists hinzugefügte Songs: %1$s"</string>
     <string name="copy_cut">"Aus vorhandenen Playlists entfernte Songs: %1$s"</string>
+    <string name="copy_renamed">"Umbenannte Playlists: %1$s"</string>
     <string name="copy_smart_renewed">"Aktualisierte intelligente Playlists: %1$s"</string>
     <string name="copy_unmatched">"Songs ohne Datei: %1$s"</string>
     <string name="copy_unmatched_note">"Das Zielgerät hat diese Dateien nicht. In Playlists spielt eine passende Version aus einer anderen Quelle, bis die Datei dort ist. In den Likes erscheinen sie, sobald sie da ist."</string>
