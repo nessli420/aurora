@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import com.aurora.music.localization.appString
 import com.aurora.music.R
 
@@ -163,12 +164,12 @@ fun ProcessingPresetsScreen(
             ) {
                 item {
                     OutlinedButton(onClick = { showOutputBindings = true }, enabled = !busy,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)) { Text(appString(R.string.text_output_presets_8523fd)) }
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = settingsSide())) { Text(appString(R.string.text_output_presets_8523fd)) }
                 }
                 item {
                     Text(
                         appString(R.string.text_save_eq_effects_loudness_and_output_settings_cfa9ad),
-                        Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                        Modifier.padding(horizontal = settingsSide(), vertical = 8.dp),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -177,7 +178,7 @@ fun ProcessingPresetsScreen(
                     Button(
                         onClick = { nameDialog = PresetNameDialog(PresetNameMode.SAVE) },
                         enabled = editable,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = settingsSide()),
                     ) {
                         Icon(Icons.Filled.Add, contentDescription = null)
                         Text(appString(R.string.text_save_current_settings_0eaab9), Modifier.padding(start = 8.dp))
@@ -193,42 +194,42 @@ fun ProcessingPresetsScreen(
                             }
                         },
                         enabled = editable,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = settingsSide()),
                     ) {
                         Icon(Icons.Filled.FileDownload, contentDescription = null)
                         Text(appString(R.string.text_import_preset_a72e4d), Modifier.padding(start = 8.dp))
                     }
                     Text(appString(R.string.text_imported_presets_stay_inactive_until_applied_cdd01b),
-                        Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                        Modifier.padding(horizontal = settingsSide(), vertical = 8.dp),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (busy) {
                     item {
-                        Text(busyMessage, Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+                        Text(busyMessage, Modifier.padding(horizontal = settingsSide(), vertical = 4.dp),
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
                     }
                 }
                 if (autoEqAutoSwitch) {
                     item {
                         Text(appString(R.string.text_manual_presets_pause_automatic_switching_76e93a),
-                            Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+                            Modifier.padding(horizontal = settingsSide(), vertical = 4.dp),
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 library?.error?.let { error ->
                     item {
                         SettingsGroup {
-                            Text(appString(R.string.text_presets_unavailable_d18129), Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp),
+                            Text(appString(R.string.text_presets_unavailable_d18129), Modifier.padding(start = settingsSide(), end = settingsSide(), top = 16.dp),
                                 style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.error)
-                            Text(error, Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                            Text(error, Modifier.padding(horizontal = settingsSide(), vertical = 12.dp),
                                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
                 lastAction?.takeIf { actionFailed }?.let { message ->
                     item {
-                        Text(message, Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+                        Text(message, Modifier.padding(horizontal = settingsSide(), vertical = 4.dp),
                             style = MaterialTheme.typography.bodyMedium,
                             color = if (actionFailed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
                     }
@@ -325,7 +326,7 @@ private fun ProcessingPresetCard(
 ) {
     var menuOpen by remember(preset.id) { mutableStateOf(false) }
     SettingsGroup {
-        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(start = settingsSide(), end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(preset.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
             Box {
@@ -346,18 +347,18 @@ private fun ProcessingPresetCard(
             else -> appString(R.string.text_tone_shaping_off_37d5aa)
         }
         val replayGain = when (preset.audio.replayGain) { 1 -> appString(R.string.text_track_replaygain_ddc5fd); 2 -> appString(R.string.text_album_replaygain_23ed6d); else -> appString(R.string.text_replaygain_off_d67cdc) }
-        Text("$engine · $replayGain", Modifier.padding(horizontal = 20.dp),
+        Text("$engine · $replayGain", Modifier.padding(horizontal = settingsSide()),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         val output = when {
             preset.playback.bitPerfectUsb -> appString(R.string.text_direct_usb_requested_fe8923)
             preset.playback.preferHighRes -> appString(R.string.text_android_output_hi_res_preferred_aaeb20)
             else -> appString(R.string.text_android_output_0a3516)
         }
-        Text(output, Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+        Text(output, Modifier.padding(horizontal = settingsSide(), vertical = 4.dp),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(if (preset.playback.independentOutput) appString(R.string.text_independent_output_on_other_apps_can_keep_playing_b84f60)
             else appString(R.string.text_independent_output_off_request_audio_focus_ee8c22),
-            Modifier.padding(horizontal = 20.dp),
+            Modifier.padding(horizontal = settingsSide()),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         val playback = buildList {
             add(appString(R.string.text_default_speed_3297b3, (preset.playback.defaultSpeed)))
@@ -365,11 +366,11 @@ private fun ProcessingPresetCard(
             if (preset.playback.skipSilence) add(appString(R.string.text_skip_silence_3d4da2))
             if (preset.playback.crossfadeSec > 0) add(appString(R.string.text_s_crossfade_0fa271, (preset.playback.crossfadeSec)))
         }.joinToString(" · ")
-        Text(playback, Modifier.padding(horizontal = 20.dp),
+        Text(playback, Modifier.padding(horizontal = settingsSide()),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (preset.audio.dspConvEnabled) {
             Text(appString(R.string.text_convolution_206000, (preset.audio.dspConvIrName.ifBlank { appString(R.string.text_saved_impulse_response_a5fc40) })),
-                Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+                Modifier.padding(horizontal = settingsSide(), vertical = 4.dp),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
         }

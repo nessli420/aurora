@@ -380,7 +380,7 @@ internal fun spotlightTint(artUrl: String, accent: Color = Color.Unspecified): C
 }
 
 @Composable
-internal fun Modifier.spotSurface(shape: Shape, fill: Color, outlined: Boolean = false): Modifier =
+internal fun Modifier.spotSurface(shape: Shape, fill: Color = MaterialTheme.colorScheme.surface, outlined: Boolean = false): Modifier =
     if (LocalUiPrefs.current.themeStyle != ThemeStyle.AURORA) auroraPanel(shape)
     else clip(shape).background(fill).then(if (outlined) Modifier.border(1.dp, MaterialTheme.colorScheme.surfaceContainerHigh, shape) else Modifier)
 

@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import com.aurora.music.localization.appString
 import com.aurora.music.R
 
@@ -43,7 +44,7 @@ fun DiscordLoginScreen(contentPadding: PaddingValues, onBack: () -> Unit, onToke
             appString(R.string.text_log_in_to_discord_below_aurora_reads_your_token_locally_to_set_ri_8ae4f4),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = settingsSide(), vertical = 4.dp),
         )
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),

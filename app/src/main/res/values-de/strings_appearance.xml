@@ -3,7 +3,7 @@
     <string name="appearance_themes">"Designs"</string>
     <string name="appearance_themes_summary">"Designstil, heller oder dunkler Modus und Akzentfarbe"</string>
     <string name="appearance_layouts">"Layouts"</string>
-    <string name="appearance_layouts_summary">"Anordnung von Start, Bibliothek, Leisten und Player"</string>
+    <string name="appearance_layouts_summary">"Ein Layout für die ganze App oder eines für jeden Teil"</string>
     <string name="appearance_text">"Text"</string>
     <string name="appearance_text_summary">"Schriftart und Schriftgröße"</string>
     <string name="appearance_player_summary">"Fortschrittsleiste, Cover und Miniplayer"</string>

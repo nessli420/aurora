@@ -13,6 +13,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.aurora.music.data.SettingsKeys as Keys
 import com.aurora.music.data.copying.CopyLists
 import com.aurora.music.data.remote.ServerLinks
+import com.aurora.music.data.settings.LayoutPicks
 import com.aurora.music.data.settings.AccountSettings
 import com.aurora.music.data.settings.AccountSettingsStore
 import com.aurora.music.data.settings.AppearanceSettings
@@ -102,6 +103,7 @@ class SettingsStore private constructor(
         b.booleans.forEach { (k, v) -> p[booleanPreferencesKey(k)] = v }
         b.floats.forEach { (k, v) -> p[floatPreferencesKey(k)] = v }
         b.stringSets.forEach { (k, v) -> p[stringSetPreferencesKey(k)] = v.toSet() }
+        LayoutPicks.imported(p, b.ints.keys + b.booleans.keys)
     }
 
     /** The lists another device can add to. */

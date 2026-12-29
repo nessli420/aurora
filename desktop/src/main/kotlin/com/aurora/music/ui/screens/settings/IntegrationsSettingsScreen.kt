@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.R
@@ -18,6 +19,7 @@ import androidx.compose.material.icons.outlined.Animation
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material3.*
+import com.aurora.music.ui.theme.OutlinedTextField
 import com.aurora.music.ui.theme.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -95,7 +97,7 @@ fun IntegrationsSettingsScreen(
                 appString(R.string.text_connections_are_optional_aurora_s_own_library_playback_history_an_d7c6c7),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
+                modifier = Modifier.padding(horizontal = settingsSide(), vertical = 18.dp),
             )
         }
     }
@@ -122,7 +124,7 @@ private fun AnimatedCoverSettings() {
                 if (folder != null) scope.launch { covers.setFolder(folder) }
             }
             SettingsRowDivider()
-            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = settingsSide(), vertical = 12.dp)) {
                 Text(appString(R.string.animated_covers_help), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 SettingsReveal(config.folder.isNotBlank()) {
@@ -151,7 +153,7 @@ private fun ArtworkLookupGroup() {
                 scope.launch { container.settingsStore.setArtworkLookupEnabled(it) }
             }
             SettingsRowDivider()
-            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = settingsSide(), vertical = 12.dp)) {
                 Text(appString(R.string.artwork_provider), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(appString(R.string.artwork_cache_usage, bytes / (1024.0 * 1024)),
@@ -245,7 +247,7 @@ fun LastfmIntegrationScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
         item { SettingsSectionTitle(appString(R.string.text_account_85dfa3)) }
         item { SettingsGroup { LastfmAccountControls(acct, scope, busy, status, { busy = it }, { status = it }) } }
         item { SettingsSectionTitle(appString(R.string.text_artist_replacement_rules_ff8fa3)) }
-        item { Text(appString(R.string.text_replace_an_exact_artist_credit_before_last_fm_receives_it_matchin_99a847), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) }
+        item { Text(appString(R.string.text_replace_an_exact_artist_credit_before_last_fm_receives_it_matchin_99a847), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = settingsSide(), vertical = 4.dp)) }
         item {
             SettingsGroup {
                 if (rules.isEmpty()) SettingsNavRow(Icons.Filled.SwapHoriz, appString(R.string.text_no_replacement_rules_b1f9fb), appString(R.string.text_example_ye_kanye_west_ded92b), value = appString(R.string.text_add_61cc55)) { addingRule = true }

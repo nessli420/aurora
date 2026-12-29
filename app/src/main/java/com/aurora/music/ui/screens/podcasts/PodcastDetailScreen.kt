@@ -1,7 +1,7 @@
 package com.aurora.music.ui.screens.podcasts
 
-import com.aurora.music.ui.components.CoverTopBar
-import com.aurora.music.ui.theme.isCoverLook
+import com.aurora.music.ui.components.LookTopBar
+import com.aurora.music.ui.theme.isClassicLook
 import com.aurora.music.ui.theme.pageSide
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.theme.paperClip
@@ -84,8 +84,8 @@ fun PodcastDetailScreen(
     val subscribed = subs.any { it.feedUrl == feedUrl }
     val accent = accentFor(feedUrl)
 
-    Column(Modifier.fillMaxSize().padding(top = if (isCoverLook()) 0.dp else topInset)) {
-        if (isCoverLook()) CoverTopBar(showTitle, onBack)
+    Column(Modifier.fillMaxSize().padding(top = if (isClassicLook()) topInset else 0.dp)) {
+        if (!isClassicLook()) LookTopBar(showTitle, onBack)
         else Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 Icons.AutoMirrored.Filled.ArrowBack, appString(R.string.text_back_b52b36),
@@ -99,10 +99,11 @@ fun PodcastDetailScreen(
         LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = bottom)) {
             item {
                 Row(Modifier.fillMaxWidth().padding(horizontal = pageSide(16.dp), vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Artwork(showImage, accent, Modifier.size(if (isCoverLook()) 132.dp else 96.dp), corner = 16.dp)
+                    Artwork(showImage, accent, Modifier.size(if (isClassicLook()) 96.dp else 132.dp), corner = 16.dp)
                     Spacer(Modifier.width(16.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(showTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        // the page already carries the title outside classic
+                        if (isClassicLook()) Text(showTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         author.takeIf { it.isNotBlank() }?.let {
                             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }

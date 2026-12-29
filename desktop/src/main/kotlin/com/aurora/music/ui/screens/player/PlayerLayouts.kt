@@ -62,6 +62,7 @@ internal class PlayerParts(
     val onNext: () -> Unit,
     val onOpenSignalPath: () -> Unit,
     val onShowCover: () -> Unit,
+    val onShowLyrics: () -> Unit,
     val openAlbum: (() -> Unit)?,
     val openArtist: (() -> Unit)?,
     val headerTail: @Composable () -> Unit,
@@ -72,6 +73,11 @@ internal class PlayerParts(
     val seek: @Composable () -> Unit,
     val transport: @Composable (Modifier, Color, Color, Shape) -> Unit,
     val utilities: @Composable (Dp) -> Unit,
+    val onSeek: (Float) -> Unit,
+    val comments: @Composable () -> Unit,
+    val tools: @Composable () -> Unit,
+    val volume: @Composable () -> Unit,
+    val speech: Boolean,
     val paneContent: @Composable (PlayerPane, Modifier) -> Unit,
     val paneActions: (@Composable (PlayerPane) -> Unit)?,
 )
@@ -119,6 +125,7 @@ internal fun PlayerPaneSlot(
     expanded: Boolean,
     modifier: Modifier = Modifier,
     eyebrow: Boolean = false,
+    onExpand: (() -> Unit)? = { p.showPane(pane, !expanded) },
     lead: @Composable RowScope.() -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
@@ -131,7 +138,7 @@ internal fun PlayerPaneSlot(
                 else Text(pane.label, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             p.paneActions?.invoke(pane)
-            IconButton(onClick = { p.showPane(pane, !expanded) }, modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)) {
+            if (onExpand != null) IconButton(onClick = onExpand, modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)) {
                 Icon(
                     if (expanded) Icons.Filled.CloseFullscreen else Icons.Filled.OpenInFull,
                     appString(if (expanded) R.string.video_fullscreen_exit else R.string.video_fullscreen_enter),

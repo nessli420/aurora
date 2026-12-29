@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import com.aurora.music.localization.appString
 import com.aurora.music.R
 
@@ -79,7 +80,7 @@ fun PlaybackSettingsScreen(
                         value -> scope.launch { store.setCrossfadeHeadroom(value) }
                     }
                     Text(appString(R.string.text_the_next_track_prepares_in_advance_fades_pause_with_playback_and_ed5667),
-                        Modifier.padding(horizontal = 20.dp, vertical = 8.dp), style = MaterialTheme.typography.bodySmall,
+                        Modifier.padding(horizontal = settingsSide(), vertical = 8.dp), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }

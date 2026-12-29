@@ -105,6 +105,11 @@ fun StyledDock(
             onCycleRepeat, onVolumeChange, onToggleMute, onOpenOutput, onPane, modifier, onOpenArtist, onFullscreen)
         BarStyle.DRIFT -> DriftDock(djMode, state, openPane, volume, onExpand, onTogglePlay, onPrevious, onNext, onSeek, onToggleLike, onToggleShuffle,
             onCycleRepeat, onVolumeChange, onToggleMute, onOpenOutput, onPane, modifier, onOpenArtist, onFullscreen)
+        // the bar is the page itself with a line above it
+        BarStyle.COVER -> PlaybackDock(djMode, state, openPane, volume, onExpand, onTogglePlay, onPrevious, onNext, onSeek, onToggleLike, onToggleShuffle, onCycleRepeat,
+            onVolumeChange, onToggleMute, onOpenOutput, onPane, modifier, onOpenArtist,
+            surface = Modifier.background(colors.background).drawBehind { drawRect(colors.onSurface.copy(alpha = 0.1f), size = Size(size.width, 1.dp.toPx())) }.padding(horizontal = 12.dp),
+            play = Color.Transparent, onPlay = colors.onSurface, playShape = paperSquare(CircleShape), playIcon = 38.dp, seek = colors.onSurface, onFullscreen = onFullscreen)
         else -> PlaybackDock(djMode, state, openPane, volume, onExpand, onTogglePlay, onPrevious, onNext, onSeek, onToggleLike, onToggleShuffle, onCycleRepeat,
             onVolumeChange, onToggleMute, onOpenOutput, onPane, modifier, onOpenArtist, onFullscreen = onFullscreen)
     }

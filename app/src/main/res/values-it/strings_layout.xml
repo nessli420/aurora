@@ -7,11 +7,10 @@
     <string name="layout_hint">"Come sono organizzate Home e Libreria. Classico è il layout originale."</string>
     <string name="bars_title">"Barre"</string>
     <string name="bars_hint">"Il mini player e la barra di navigazione. Classico è quello originale."</string>
-    <string name="bars_match_title">"Segui il layout"</string>
-    <string name="bars_match_hint">"Le barre seguono il layout scelto sopra."</string>
+    <string name="layout_match_title">"Segui il layout"</string>
+    <string name="layout_match_hint">"Un solo layout per tutta l\'app. Disattivalo per sceglierne uno per ogni parte."</string>
+    <string name="layout_all_hint">"Tutte le pagine, le barre e il lettore. Classico è quello originale."</string>
     <string name="search_top_result">"Risultato migliore"</string>
-    <string name="search_own_title">"Layout separato per la ricerca"</string>
-    <string name="search_own_hint">"La ricerca ha un layout proprio invece di seguire Home e Libreria."</string>
     <string name="player_volume">"Volume"</string>
     <string name="layout_detail_title">"Album, artisti e playlist"</string>
     <string name="layout_songs_title">"Elenchi di brani"</string>

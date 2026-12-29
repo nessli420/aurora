@@ -18,9 +18,10 @@ private fun variableFontFamily(
     italic: String? = null,
     weightRange: IntRange,
     opticalSize: Float? = null,
+    heaviest: Int = 900,
 ): FontFamily = FontFamily(
     buildList {
-        for (weight in 100..900 step 100) {
+        for (weight in 100..heaviest step 100) {
             val settings = buildList {
                 add(FontVariation.weight(weight.coerceIn(weightRange)))
                 opticalSize?.let { add(FontVariation.Setting("opsz", it)) }
@@ -36,6 +37,14 @@ private fun variableFontFamily(
 val DmSans: FontFamily = variableFontFamily("dm_sans.ttf", "dm_sans_italic.ttf", 100..1000, opticalSize = 14f)
 val PlusJakartaSans: FontFamily = variableFontFamily("plus_jakarta_sans.ttf", "plus_jakarta_sans_italic.ttf", 200..800)
 val Manrope: FontFamily = variableFontFamily("manrope.ttf", weightRange = 200..800)
+// cover stops at bold: without the heavier fonts, text that asks for black gets bold
+val CalmFamilies: Map<FontFamily?, FontFamily> by lazy {
+    mapOf(
+        DmSans to variableFontFamily("dm_sans.ttf", "dm_sans_italic.ttf", 100..1000, opticalSize = 14f, heaviest = 700),
+        PlusJakartaSans to variableFontFamily("plus_jakarta_sans.ttf", "plus_jakarta_sans_italic.ttf", 200..800, heaviest = 700),
+        Manrope to variableFontFamily("manrope.ttf", weightRange = 200..800, heaviest = 700),
+    )
+}
 
 // the website's own in-between weights (560, 640, 720) get exact instances of the variable fonts
 private fun exactWeights(file: String, weights: List<Int>, heaviest: Int = 1000): FontFamily = FontFamily(weights.map { weight ->

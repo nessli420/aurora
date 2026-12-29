@@ -35,7 +35,7 @@ class MixRowsShotsTest {
 
     // made for you, genre mixes, artist stations and song stations each in a row of their own, in every page layout
     @Test fun everyLayoutShowsTheFourRows() {
-        listOf(PageLayout.CLASSIC to "classic", PageLayout.SPOTLIGHT to "spotlight", PageLayout.CONSOLE to "console", PageLayout.DRIFT to "drift").forEach { (layout, label) ->
+        listOf(PageLayout.CLASSIC to "classic", PageLayout.SPOTLIGHT to "spotlight", PageLayout.CONSOLE to "console", PageLayout.DRIFT to "drift", PageLayout.COVER to "cover").forEach { (layout, label) ->
             AuditScene("$label-mix-rows", 1440, 1700, setup = { settingsStore.setPageLayout(layout) }) {
                 CompositionLocalProvider(LocalPlayer provides AuditPlayer()) {
                     Box(Modifier.fillMaxSize()) {

@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import com.aurora.music.localization.appString
 import com.aurora.music.R
 
@@ -36,7 +37,7 @@ fun UsbOutputSettings(
             SegmentedRow(appString(R.string.text_usb_mode_cce5b7), listOf(appString(R.string.text_direct_bc8152), appString(R.string.text_processed_8291b2)), prefs.usbOutputMode.ordinal) {
                 onMode(UsbOutputMode.entries[it])
             }
-            Column(Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
+            Column(Modifier.padding(horizontal = settingsSide(), vertical = 6.dp)) {
                 Text(if (prefs.usbOutputMode == UsbOutputMode.DIRECT)
                     appString(R.string.text_app_dsp_and_software_volume_are_bypassed_use_the_dac_s_volume_con_9fb536)
                 else appString(R.string.text_apply_app_processing_and_software_volume_crossfade_speed_pitch_an_1dad19),
@@ -53,7 +54,7 @@ fun UsbOutputSettings(
                     onDsdMode(UsbDsdMode.entries[it])
                 }
                 Text(appString(R.string.text_raw_dsd_requires_a_supported_dac_and_stops_if_unavailable_c1bf89),
-                    Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+                    Modifier.padding(horizontal = settingsSide(), vertical = 6.dp),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 SettingsReveal(prefs.usbDsdMode != null && prefs.usbDsdMode != UsbDsdMode.PCM) {
                     SettingsSwitchRow(Icons.Filled.Usb, appString(R.string.text_experimental_dsd_f91f90),
@@ -62,7 +63,7 @@ fun UsbOutputSettings(
                 }
             }
             SettingsReveal(prefs.usbFallbackPolicy == UsbFallbackPolicy.ANDROID) {
-                Text(appString(R.string.text_playback_may_continue_through_the_speaker_7f06f2), Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+                Text(appString(R.string.text_playback_may_continue_through_the_speaker_7f06f2), Modifier.padding(horizontal = settingsSide(), vertical = 6.dp),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

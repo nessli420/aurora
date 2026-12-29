@@ -236,6 +236,8 @@ internal object SettingsKeys {
     val UI_THEME_STYLE = intPreferencesKey("ui_theme_style")
     val UI_PAGE_LAYOUT = intPreferencesKey("ui_page_layout")
     val UI_BAR_STYLE = intPreferencesKey("ui_bar_style")
+    val UI_LAYOUT_MATCH = booleanPreferencesKey("ui_layout_match")
+    // only read, to carry over what older versions saved
     val UI_BARS_MATCH = booleanPreferencesKey("ui_bars_match_layout")
     val UI_SEARCH_OWN = booleanPreferencesKey("ui_search_own_layout")
     val UI_SEARCH_STYLE = intPreferencesKey("ui_search_style")

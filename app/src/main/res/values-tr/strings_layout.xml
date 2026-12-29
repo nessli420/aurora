@@ -7,11 +7,10 @@
     <string name="layout_hint">"Ana Sayfa ve Kitaplığın nasıl düzenlendiği. Klasik, özgün düzendir."</string>
     <string name="bars_title">"Çubuklar"</string>
     <string name="bars_hint">"Mini oynatıcı ve gezinme çubuğu. Klasik, özgün olandır."</string>
-    <string name="bars_match_title">"Düzenle eşleştir"</string>
-    <string name="bars_match_hint">"Çubuklar yukarıda seçilen düzeni izler."</string>
+    <string name="layout_match_title">"Düzenle eşleştir"</string>
+    <string name="layout_match_hint">"Tüm uygulama için tek düzen. Her bölüm için ayrı seçmek üzere kapatın."</string>
+    <string name="layout_all_hint">"Tüm sayfalar, çubuklar ve oynatıcı. Klasik, özgün olandır."</string>
     <string name="search_top_result">"En iyi sonuç"</string>
-    <string name="search_own_title">"Arama için ayrı düzen"</string>
-    <string name="search_own_hint">"Arama, ana sayfa ve kitaplığı izlemek yerine kendi düzenini kullanır."</string>
     <string name="player_volume">"Ses düzeyi"</string>
     <string name="layout_detail_title">"Albümler, sanatçılar ve çalma listeleri"</string>
     <string name="layout_songs_title">"Şarkı listeleri"</string>

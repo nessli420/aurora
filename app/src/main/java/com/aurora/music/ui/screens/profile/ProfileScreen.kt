@@ -2,7 +2,12 @@ package com.aurora.music.ui.screens.profile
 
 import com.aurora.music.ui.theme.pageSide
 import com.aurora.music.ui.components.melt
+import com.aurora.music.ui.theme.isBareLook
+import com.aurora.music.ui.theme.isClassicLook
 import com.aurora.music.ui.theme.isCoverLook
+import com.aurora.music.ui.theme.leadTint
+import com.aurora.music.ui.theme.look
+import com.aurora.music.ui.theme.lookPanel
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.R
@@ -66,7 +71,8 @@ fun ProfileScreen(
 ) {
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val initials = username.take(2).uppercase().ifBlank { appString(R.string.text_me_b4d362) }
-    val cover = isCoverLook()
+    val cover = isBareLook()
+    val look = look()
     LazyColumn(
         Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 24.dp),
@@ -75,7 +81,8 @@ fun ProfileScreen(
         item {
             Box(Modifier.fillMaxWidth().height(280.dp)) {
                 Box(
-                    if (cover) Modifier else Modifier.fillMaxWidth().height(220.dp)
+                    if (cover) Modifier else if (!isClassicLook()) Modifier.fillMaxWidth().height(220.dp).background(leadTint())
+                    else Modifier.fillMaxWidth().height(220.dp)
                         .background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.secondary, MaterialTheme.colorScheme.background))),
                 )
                 if (bannerUrl.isNotBlank()) {
@@ -118,7 +125,7 @@ fun ProfileScreen(
 
         item {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = pageSide(24.dp)),
+                Modifier.fillMaxWidth().padding(horizontal = pageSide(24.dp)).then(if (isClassicLook() || cover) Modifier else Modifier.lookPanel().padding(vertical = 14.dp)),
                 horizontalArrangement = Arrangement.SpaceEvenly,
             ) {
                 Stat("${playlists.size}", appString(R.string.text_playlists_77b69f), Modifier.weight(1f))
@@ -128,15 +135,18 @@ fun ProfileScreen(
         }
 
         item {
+            val inverse = !isClassicLook() && !isCoverLook() && !com.aurora.music.ui.theme.isPaperTheme()
+            val fill = if (inverse) MaterialTheme.colorScheme.inverseSurface else MaterialTheme.colorScheme.primary
+            val ink = if (inverse) MaterialTheme.colorScheme.inverseOnSurface else MaterialTheme.colorScheme.onPrimary
             Row(Modifier.fillMaxWidth().padding(horizontal = pageSide(24.dp))) {
                 Box(
-                    Modifier.fillMaxWidth().paperClip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.primary).pressClickable(onClick = onEditProfile ?: onOpenSettings).padding(vertical = 12.dp),
+                    Modifier.fillMaxWidth().paperClip(if (look == com.aurora.music.data.PageLayout.CONSOLE) MaterialTheme.shapes.small else RoundedCornerShape(50)).background(fill).pressClickable(onClick = onEditProfile ?: onOpenSettings).padding(vertical = 12.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.Edit, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Filled.Edit, null, tint = ink, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(if (onEditProfile != null) appString(R.string.text_edit_profile_15141e) else appString(R.string.text_settings_c7f73b), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
+                        Text(if (onEditProfile != null) appString(R.string.text_edit_profile_15141e) else appString(R.string.text_settings_c7f73b), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = ink)
                     }
                 }
             }

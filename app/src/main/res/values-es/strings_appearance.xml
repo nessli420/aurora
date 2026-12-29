@@ -3,7 +3,7 @@
     <string name="appearance_themes">"Temas"</string>
     <string name="appearance_themes_summary">"Estilo del tema, modo claro u oscuro y color de acento"</string>
     <string name="appearance_layouts">"Diseños"</string>
-    <string name="appearance_layouts_summary">"Cómo se organizan Inicio, Biblioteca, las barras y el reproductor"</string>
+    <string name="appearance_layouts_summary">"Un diseño para toda la app o uno para cada parte"</string>
     <string name="appearance_text">"Texto"</string>
     <string name="appearance_text_summary">"Tipografía y tamaño de fuente"</string>
     <string name="appearance_player_summary">"Barra de progreso, carátula y minirreproductor"</string>

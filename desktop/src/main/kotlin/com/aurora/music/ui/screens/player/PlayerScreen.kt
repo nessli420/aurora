@@ -569,9 +569,12 @@ fun PlayerScreen(
                 }
             }
         }
+        val commentTrack: @Composable () -> Unit = {
+            CommentTrack(comments.list, state.durationSec, state.positionSec, MaterialTheme.colorScheme.primary) { focusComment = it; showComments = true }
+        }
         val seek: @Composable () -> Unit = {
             val accent = MaterialTheme.colorScheme.primary
-            CommentTrack(comments.list, state.durationSec, state.positionSec, accent) { focusComment = it; showComments = true }
+            commentTrack()
             SeekBar(
                 progress = state.progress,
                 positionSec = state.positionSec.toInt(),
@@ -593,12 +596,14 @@ fun PlayerScreen(
             ) {
                 val shuffle = CollectionShuffle.from(state.shuffle, state.smartShuffle)
                 val repeat: @Composable () -> Unit = {
+                    // white marks on white controls need more than their colour to show that they are on
+                    val disc = state.repeat != RepeatMode.OFF && MaterialTheme.colorScheme.run { primary == onSurface }
                     Icon(
                         imageVector = if (state.repeat == RepeatMode.ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat,
                         contentDescription = appString(R.string.text_repeat_659eba),
                         tint = animateColorAsState(if (state.repeat != RepeatMode.OFF) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             Motion.state(), label = "repeatTint").value,
-                        modifier = Modifier.size(44.dp).paperClip(CircleShape).clickable(onClick = onCycleRepeat).pointerHoverIcon(PointerIcon.Hand).padding(8.dp),
+                        modifier = Modifier.size(44.dp).paperClip(CircleShape).background(MaterialTheme.colorScheme.onSurface.copy(alpha = if (disc) 0.18f else 0f)).clickable(onClick = onCycleRepeat).pointerHoverIcon(PointerIcon.Hand).padding(8.dp),
                     )
                 }
                 if (state.skipButtons) Icon(
@@ -626,7 +631,7 @@ fun PlayerScreen(
                         .pointerHoverIcon(PointerIcon.Hand)
                         .semantics { contentDescription = playPause },
                     contentAlignment = Alignment.Center,
-                ) { PlayPauseIcon(state.isPlaying, onPlay, Modifier.size(36.dp)) }
+                ) { PlayPauseIcon(state.isPlaying, onPlay, Modifier.size(if (ui.playerStyle == PlayerStyle.COVER) 60.dp else 36.dp)) }
                 Icon(
                     Icons.Filled.SkipNext, appString(R.string.text_next_bc9819),
                     tint = MaterialTheme.colorScheme.onSurface,
@@ -660,6 +665,13 @@ fun PlayerScreen(
                 VolumeControl(volume, onVolumeChange, onToggleMute, volumeWidth, Modifier.padding(start = 8.dp), fill = accent)
             }
         }
+        // the same two as bare icons
+        val tools: @Composable () -> Unit = {
+            if (ui.playerShowUtilities) {
+                HeaderButton(Icons.Filled.Speed, appString(R.string.text_speed_x_72da98, speedText(state.speed)), active = kotlin.math.abs(state.speed - 1f) > 0.001f, onClick = onOpenSpeedPitch)
+                HeaderButton(Icons.Filled.Bedtime, appString(R.string.text_sleep_timer_e90613), active = state.sleepTimerMinutes > 0 || state.sleepEndOfTrack, onClick = onOpenSleep)
+            }
+        }
         val speech = song.id.startsWith(com.aurora.music.ai.DJ_SPEECH_PREFIX)
         val controls: @Composable (Dp) -> Unit = { volumeWidth ->
             titles()
@@ -689,15 +701,18 @@ fun PlayerScreen(
             state = state, pane = sidePane, paneOpen = paneOpen, showPane = { pane, open -> pickedPane = pane.name; paneOpen = open },
             flat = classic && canvasPlayer == null, canvas = canvasPlayer != null, video = showVideo && video != null && state.hasVideo,
             onCollapse = onCollapse, onTogglePlay = onTogglePlay, onPrevious = onPrevious, onNext = onNext,
-            onOpenSignalPath = onOpenSignalPath, onShowCover = { showCover = true }, openAlbum = openAlbum, openArtist = openArtist,
+            onOpenSignalPath = onOpenSignalPath, onShowCover = { showCover = true }, onShowLyrics = { showLyrics = true }, openAlbum = openAlbum, openArtist = openArtist,
             headerTail = headerTail, cover = { modifier, art, tap -> if (djStage != null) djStage(modifier) else coverArt(modifier, art, tap) },
             titles = titles, like = like, chips = { if (!speech) chips() }, seek = { if (!speech) seek() }, transport = transport, utilities = utilities,
+            onSeek = onSeek, comments = commentTrack, tools = tools, speech = speech,
+            volume = { VolumeControl(volume, onVolumeChange, onToggleMute, 140.dp, fill = MaterialTheme.colorScheme.primary) },
             paneContent = paneContent, paneActions = paneActions,
         )
         when (ui.playerStyle) {
             PlayerStyle.SPOTLIGHT -> PlayerSpotlight(parts())
             PlayerStyle.CONSOLE -> PlayerConsole(parts())
             PlayerStyle.DRIFT -> PlayerDrift(parts())
+            PlayerStyle.COVER -> PlayerCover(parts())
             else ->
         Column(Modifier.fillMaxSize()) {
             header()
@@ -1053,7 +1068,7 @@ private fun formatBadge(song: com.aurora.music.model.Song): String {
 
 /** What the engine decodes this song from, watched only where the file type leaves it open. */
 @Composable
-private fun playedCodec(song: com.aurora.music.model.Song): String? {
+internal fun playedCodec(song: com.aurora.music.model.Song): String? {
     if (!suffixHidesCodec(song.suffix)) return null
     val player = LocalPlayer.current
     return remember(player, song.id) {
@@ -1064,10 +1079,11 @@ private fun playedCodec(song: com.aurora.music.model.Song): String? {
 @Composable
 private fun HeaderButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, active: Boolean = false, enabled: Boolean = true,
     onDoubleClick: (() -> Unit)? = null, onClick: () -> Unit) {
+    val disc = active && MaterialTheme.colorScheme.primary == LocalContentColor.current
     Icon(
         icon, label,
         tint = if (active) MaterialTheme.colorScheme.primary else LocalContentColor.current.copy(alpha = if (enabled) 1f else .38f),
-        modifier = Modifier.size(40.dp).paperClip(CircleShape).combinedClickable(enabled = enabled, role = Role.Button, onDoubleClick = onDoubleClick, onClick = onClick)
+        modifier = Modifier.size(40.dp).paperClip(CircleShape).background(LocalContentColor.current.copy(alpha = if (disc) 0.18f else 0f)).combinedClickable(enabled = enabled, role = Role.Button, onDoubleClick = onDoubleClick, onClick = onClick)
             .pointerHoverIcon(PointerIcon.Hand).padding(8.dp),
     )
 }

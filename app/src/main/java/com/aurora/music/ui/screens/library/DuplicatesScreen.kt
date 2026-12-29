@@ -107,7 +107,7 @@ private fun GroupCard(group: DuplicateGroup, currentSongId: String, onPlay: (Son
         Spacer(Modifier.height(8.dp))
         group.songs.forEach { s ->
             Row(
-                Modifier.fillMaxWidth().paperClip(RoundedCornerShape(12.dp)).clickable { onPlay(s) }.padding(horizontal = if (com.aurora.music.ui.theme.isCoverLook()) 0.dp else 6.dp, vertical = 6.dp),
+                Modifier.fillMaxWidth().paperClip(RoundedCornerShape(12.dp)).clickable { onPlay(s) }.padding(horizontal = if (com.aurora.music.ui.theme.isBareLook()) 0.dp else 6.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Artwork(s.artworkUrl, s.accent, Modifier.size(40.dp), corner = 10.dp)

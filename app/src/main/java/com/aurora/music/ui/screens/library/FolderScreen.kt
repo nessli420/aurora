@@ -1,8 +1,8 @@
 package com.aurora.music.ui.screens.library
 
 import com.aurora.music.ui.components.CoverIcon
-import com.aurora.music.ui.components.CoverTopBar
-import com.aurora.music.ui.theme.isCoverLook
+import com.aurora.music.ui.components.LookTopBar
+import com.aurora.music.ui.theme.isClassicLook
 import com.aurora.music.ui.theme.block
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.theme.paperClip
@@ -86,8 +86,8 @@ fun FolderScreen(
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val header = title.ifBlank { content?.title ?: appString(R.string.text_folders_19adc4) }
 
-    Column(Modifier.fillMaxSize().padding(top = if (isCoverLook()) 0.dp else topInset)) {
-        if (isCoverLook()) CoverTopBar(header, onBack) {
+    Column(Modifier.fillMaxSize().padding(top = if (isClassicLook()) topInset else 0.dp)) {
+        if (!isClassicLook()) LookTopBar(header, onBack) {
             val songs = content?.songs.orEmpty()
             if (songs.isNotEmpty()) {
                 CoverIcon(Icons.Filled.Shuffle, appString(R.string.text_shuffle_folder_681a21)) { onShufflePlay(songs) }
@@ -133,7 +133,7 @@ fun FolderScreen(
                 val listState = androidx.compose.foundation.lazy.rememberLazyListState()
                 val highlighted = com.aurora.music.ui.playing.highlightedSong(focus, content.songs, listState, onMissing = onFocusMissing)
                 LazyColumn(
-                    Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = if (isClassicLook()) 8.dp else 0.dp),
                     state = listState,
                     contentPadding = PaddingValues(bottom = bottom),
                 ) {
@@ -148,7 +148,8 @@ fun FolderScreen(
                         val s = content.songs[i]
                         SongRow(
                             s, isPlaying = s.id == currentSongId && isPlaying, isLiked = likedIds.contains(s.id),
-                            modifier = if (i == highlighted) Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.20f)) else Modifier,
+                            modifier = Modifier.padding(horizontal = if (isClassicLook()) 0.dp else com.aurora.music.ui.components.songEdge())
+                                .then(if (i == highlighted) Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.20f)) else Modifier),
                             onClick = { onPlayAll(content.songs, i) }, onToggleLike = { onToggleLike(s.id) },
                             onAddToQueue = { onAddToQueue(s) }, onPlayNext = { onPlayNext(s) },
                             onGoToAlbum = if (s.albumId.isNotBlank()) ({ onOpenDetail("album", s.albumId) }) else null,
@@ -174,7 +175,7 @@ private fun FolderRow(name: String, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .padding(horizontal = if (isClassicLook()) 8.dp else if (com.aurora.music.ui.theme.isBareLook()) 16.dp else com.aurora.music.ui.theme.pageSide(8.dp), vertical = 4.dp)
             .block(RoundedCornerShape(16.dp), MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.45f), edge = 4.dp, horizontal = 12.dp, vertical = 14.dp, press = Modifier.clickable(onClick = onClick)),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),

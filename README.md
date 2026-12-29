@@ -200,11 +200,11 @@ Under Remote in Settings you can send playlists, likes, history and statistics t
 
 ### Themes and layouts
 
-Choose between five interface styles (Aurora, Paper, Retro hi-fi, Aero and Liquid Glass) in light, dark or black, with your own accent color or Material You. On an Android phone you can also pick the Cover player, which shows the artwork from edge to edge. There are 31 visualizers, tablet layouts with side panels, and 17 languages, including Arabic and Urdu.
+Choose between five interface styles (Aurora, Paper, Retro hi-fi, Aero and Liquid Glass) in light, dark or black, with your own accent color or Material You. There are also five layouts (Classic, Spotlight, Console, Drift and Cover). Pick one for the whole app, or a different one for each part, such as the player, the album pages or the settings. There are 31 visualizers, tablet layouts with side panels, and 17 languages, including Arabic and Urdu.
 
 ### Only on Android
 
-Chromecast and DLNA, Direct USB output, Follow vocals, lyric translation, widgets, Music Haptics, Android Auto, alarms, extensions and the Cover player aren't in the desktop app.
+Chromecast and DLNA, Direct USB output, Follow vocals, lyric translation, widgets, Music Haptics, Android Auto, alarms and extensions aren't in the desktop app.
 
 ## FAQ
 

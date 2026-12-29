@@ -37,6 +37,8 @@ class PlayerShotsTest {
 
     @Test fun drift() = tour("drift", PlayerStyle.DRIFT, 300f, 522f)
 
+    @Test fun cover() = tour("cover", PlayerStyle.COVER, 970f, 860f)
+
     private fun tour(name: String, style: Int, lyricsX: Float, lyricsY: Float) {
         player("player-$name", 1440, 900) { settingsStore.setPlayerStyle(style) }.use { scene ->
             scene.shot("default", 6_000)

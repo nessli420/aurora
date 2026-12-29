@@ -130,4 +130,4 @@ class HomeScreenTest {
 
 private val HOLD_DRIFT = (72f to 165f) to (182f to 165f)
 
-private val SEARCH_BARS = listOf(PageLayout.CLASSIC to (300f to 140f), PageLayout.SPOTLIGHT to (300f to 140f), PageLayout.CONSOLE to (300f to 122f), PageLayout.DRIFT to (300f to 213f))
+private val SEARCH_BARS = listOf(PageLayout.CLASSIC to (300f to 140f), PageLayout.SPOTLIGHT to (300f to 140f), PageLayout.CONSOLE to (300f to 122f), PageLayout.DRIFT to (300f to 213f), PageLayout.COVER to (300f to 115f))

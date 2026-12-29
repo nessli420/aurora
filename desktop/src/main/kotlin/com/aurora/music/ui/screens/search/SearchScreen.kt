@@ -179,7 +179,7 @@ private val TopCardMinHeight = 240.dp
 private fun topSongs(layout: Int, wide: Boolean): Int = when (layout) {
     PageLayout.SPOTLIGHT -> 5
     PageLayout.CONSOLE -> 8
-    PageLayout.DRIFT -> 6
+    PageLayout.DRIFT, PageLayout.COVER -> 6
     else -> if (wide) 4 else 5
 }
 
@@ -352,7 +352,7 @@ fun SearchScreen(
     val pane = remember(kind, state, recentSearches) { SearchPane(kind, state, recentSearches) }
     val held = remember { arrayOfNulls<SearchPane>(1) }
     if (kind == Pane.RESULTS) held[0] = pane else if (kind != Pane.LOADING) held[0] = null
-    val layout = LocalUiPrefs.current.searchLayout
+    val layout = LocalUiPrefs.current.searchStyle
     // the arrow keys go on through what the page lists
     BoxWithConstraints(Modifier.fillMaxSize().onKeyEvent { event -> event.step?.let { focusManager.moveFocus(it) } == true }) {
     val parts = SearchParts(
@@ -378,6 +378,7 @@ fun SearchScreen(
         PageLayout.SPOTLIGHT -> return@SongPicking SearchSpotlight(parts)
         PageLayout.CONSOLE -> return@SongPicking SearchConsole(parts)
         PageLayout.DRIFT -> return@SongPicking SearchDrift(parts)
+        PageLayout.COVER -> return@SongPicking SearchCover(parts)
     }
 
     val text = rememberFieldText(state.query)

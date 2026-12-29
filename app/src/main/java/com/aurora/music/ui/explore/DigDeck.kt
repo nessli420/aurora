@@ -1,5 +1,8 @@
 package com.aurora.music.ui.explore
 
+import com.aurora.music.data.PageLayout
+import com.aurora.music.ui.theme.themedCorner
+import com.aurora.music.ui.theme.look
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
@@ -402,6 +405,9 @@ private fun Answers(state: DigState, host: ExploreHost, onAnswer: (Boolean) -> U
 }
 
 @Composable
-private fun Round(icon: ImageVector, label: String, size: Dp, fill: Color, ink: Color, enabled: Boolean, outline: Color? = null, onClick: () -> Unit) =
-    Box(Modifier.size(size).alpha(if (enabled) 1f else 0.38f).paperClip(CircleShape).background(fill).then(if (outline == null) Modifier else Modifier.border(1.dp, outline, paperSquare(CircleShape)))
+private fun Round(icon: ImageVector, label: String, size: Dp, fill: Color, ink: Color, enabled: Boolean, outline: Color? = null, onClick: () -> Unit) {
+    // console has square keys
+    val shape = if (look() == PageLayout.CONSOLE) RoundedCornerShape(themedCorner(16.dp).coerceAtMost(size / 2)) else CircleShape
+    Box(Modifier.size(size).alpha(if (enabled) 1f else 0.38f).paperClip(shape).background(fill).then(if (outline == null) Modifier else Modifier.border(1.dp, outline, paperSquare(shape)))
         .pressClickable(enabled = enabled, role = Role.Button, onClick = onClick).pointerHoverIcon(PointerIcon.Hand), contentAlignment = Alignment.Center) { Icon(icon, label, tint = ink, modifier = Modifier.size(size * 0.42f)) }
+}

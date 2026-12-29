@@ -97,12 +97,14 @@ class PlaybackDockTest {
         }
     }
 
-    @Test fun spotlightDockKeepsTheClassicControls() {
-        val rec = Recorder()
-        dock("dock-spotlight", 1440, PlayerFixtures.playing, rec, style = BarStyle.SPOTLIGHT).use { scene ->
-            assertTrue(scene.shot().distinctColors(6) > 20)
-            listOf(720f, 612f, 828f).forEach { scene.click(it, 46f) }
-            assertEquals(listOf("play", "shuffle", "repeat"), rec.events)
+    @Test fun spotlightAndCoverDocksKeepTheClassicControls() {
+        for ((name, style) in listOf("spotlight" to BarStyle.SPOTLIGHT, "cover" to BarStyle.COVER)) {
+            val rec = Recorder()
+            dock("dock-$name", 1440, PlayerFixtures.playing, rec, style = style).use { scene ->
+                assertTrue(scene.shot().distinctColors(6) > 20)
+                listOf(720f, 612f, 828f).forEach { scene.click(it, 46f) }
+                assertEquals(listOf("play", "shuffle", "repeat"), rec.events)
+            }
         }
     }
 

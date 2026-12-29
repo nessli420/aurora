@@ -1,8 +1,9 @@
 package com.aurora.music.ui.screens.podcasts
 
+import com.aurora.music.ui.theme.FilterChip
 import com.aurora.music.ui.components.CoverIcon
-import com.aurora.music.ui.components.CoverTopBar
-import com.aurora.music.ui.theme.isCoverLook
+import com.aurora.music.ui.components.LookTopBar
+import com.aurora.music.ui.theme.isClassicLook
 import com.aurora.music.ui.theme.pageSide
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.theme.paperClip
@@ -84,8 +85,8 @@ fun PodcastsScreen(
     var searchOpen by remember { mutableStateOf(state.query.isNotBlank()) }
     var query by remember { mutableStateOf(state.query) }
 
-    Column(Modifier.fillMaxSize().padding(top = if (isCoverLook()) 0.dp else topInset)) {
-        if (isCoverLook()) CoverTopBar(appString(R.string.text_podcasts_fd52b4), onBack) {
+    Column(Modifier.fillMaxSize().padding(top = if (isClassicLook()) topInset else 0.dp)) {
+        if (!isClassicLook()) LookTopBar(appString(R.string.text_podcasts_fd52b4), onBack) {
             CoverIcon(if (searchOpen) Icons.Filled.Close else Icons.Filled.Search,
                 if (searchOpen) appString(R.string.text_close_search_0906f9) else appString(R.string.text_search_podcasts_758c3a)) {
                 searchOpen = !searchOpen
@@ -137,7 +138,8 @@ fun PodcastsScreen(
                 ) {
                     items(SEED_TERMS.size) { i ->
                         val term = SEED_TERMS[i]
-                        Text(
+                        if (!isClassicLook()) FilterChip(false, { searchOpen = true; query = term; vm.search(term) }, { Text(term) }, action = true)
+                        else Text(
                             term,
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold,
@@ -200,7 +202,7 @@ internal fun SectionLabel(text: String) {
         text,
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Bold,
-        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 6.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = pageSide(20.dp), end = 12.dp, top = 12.dp, bottom = 6.dp),
     )
 }
 

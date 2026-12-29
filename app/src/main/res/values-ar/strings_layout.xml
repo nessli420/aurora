@@ -7,11 +7,10 @@
     <string name="layout_hint">"\u2067طريقة ترتيب الصفحة الرئيسية والمكتبة. الكلاسيكي هو الأصلي.\u2069"</string>
     <string name="bars_title">"\u2067الأشرطة\u2069"</string>
     <string name="bars_hint">"\u2067المشغّل المصغّر وشريط التنقل. الكلاسيكي هو الأصلي.\u2069"</string>
-    <string name="bars_match_title">"\u2067مطابقة التخطيط\u2069"</string>
-    <string name="bars_match_hint">"\u2067الأشرطة تتبع التخطيط المختار أعلاه.\u2069"</string>
+    <string name="layout_match_title">"\u2067مطابقة التخطيط\u2069"</string>
+    <string name="layout_match_hint">"\u2067تخطيط واحد للتطبيق كله. أوقفه لاختيار تخطيط لكل جزء.\u2069"</string>
+    <string name="layout_all_hint">"\u2067كل الصفحات والأشرطة والمشغّل. الكلاسيكي هو الأصلي.\u2069"</string>
     <string name="search_top_result">"\u2067أفضل نتيجة\u2069"</string>
-    <string name="search_own_title">"\u2067تخطيط منفصل للبحث\u2069"</string>
-    <string name="search_own_hint">"\u2067يحصل البحث على تخطيط خاص به بدلاً من اتباع الرئيسية والمكتبة.\u2069"</string>
     <string name="player_volume">"\u2067مستوى الصوت\u2069"</string>
     <string name="layout_detail_title">"\u2067الألبومات والفنانون وقوائم التشغيل\u2069"</string>
     <string name="layout_songs_title">"\u2067قوائم الأغاني\u2069"</string>

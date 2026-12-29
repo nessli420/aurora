@@ -7,11 +7,10 @@
     <string name="layout_hint">"Cómo se organizan Inicio y Biblioteca. Clásico es el original."</string>
     <string name="bars_title">"Barras"</string>
     <string name="bars_hint">"El minirreproductor y la barra de navegación. Clásico es el original."</string>
-    <string name="bars_match_title">"Igual que el diseño"</string>
-    <string name="bars_match_hint">"Las barras siguen el diseño elegido arriba."</string>
+    <string name="layout_match_title">"Mismo diseño"</string>
+    <string name="layout_match_hint">"Un solo diseño para toda la app. Desactívalo para elegir uno para cada parte."</string>
+    <string name="layout_all_hint">"Todas las páginas, las barras y el reproductor. Clásico es el original."</string>
     <string name="search_top_result">"Resultado principal"</string>
-    <string name="search_own_title">"Diseño propio para la búsqueda"</string>
-    <string name="search_own_hint">"La búsqueda tiene su propio diseño en lugar de seguir Inicio y Biblioteca."</string>
     <string name="player_volume">"Volumen"</string>
     <string name="layout_detail_title">"Álbumes, artistas y listas"</string>
     <string name="layout_songs_title">"Listas de canciones"</string>

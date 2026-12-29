@@ -1,5 +1,6 @@
 package com.aurora.music.ui.components
 
+import com.aurora.music.ui.theme.isClassicLook
 import com.aurora.music.ui.theme.isCoverLook
 import com.aurora.music.ui.theme.pageSide
 import com.aurora.music.localization.appString
@@ -127,8 +128,8 @@ private fun TrackGridRow(song: Song, width: Dp, height: Dp, onClick: () -> Unit)
 fun FeedTrackCard(song: Song, onClick: () -> Unit) {
     Column(Modifier.width(172.dp).clip(MaterialTheme.shapes.medium).pressClickable(onClick = onClick).padding(8.dp)) {
         Box {
-            Artwork(song.artworkUrl, song.accent, Modifier.size(156.dp), corner = if (isCoverLook()) 8.dp else 14.dp)
-            if (!isCoverLook()) Box(Modifier.align(Alignment.BottomEnd).padding(8.dp).size(34.dp).paperClip(CircleShape)
+            Artwork(song.artworkUrl, song.accent, Modifier.size(156.dp), corner = if (isClassicLook()) 14.dp else if (isCoverLook()) 8.dp else 20.dp)
+            if (isClassicLook()) Box(Modifier.align(Alignment.BottomEnd).padding(8.dp).size(34.dp).paperClip(CircleShape)
                 .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)), contentAlignment = Alignment.Center) {
                 Icon(Icons.Filled.PlayArrow, appString(R.string.text_play_5d12bd), tint = MaterialTheme.colorScheme.onSurface)
             }

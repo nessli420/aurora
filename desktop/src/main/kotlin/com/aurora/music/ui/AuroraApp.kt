@@ -1,5 +1,8 @@
 package com.aurora.music.ui
 
+import com.aurora.music.ui.theme.PartLook
+import com.aurora.music.ui.theme.AppPart
+import com.aurora.music.ui.components.PagePart
 import com.aurora.music.data.SongFocus
 import com.aurora.music.ui.playing.LocalFindPlayingSong
 import com.aurora.music.ui.playing.rememberFindPlayingSong
@@ -270,7 +273,15 @@ private fun androidx.navigation.NavGraphBuilder.composable(
     content: @Composable androidx.compose.animation.AnimatedContentScope.(androidx.navigation.NavBackStackEntry) -> Unit,
 ) = navComposable(route, arguments) { entry ->
     val shown = LocalShownEntry.current
-    Box(Modifier.graphicsLayer { alpha = if (shown == null || shown.value == entry.id) 1f else 0f }, propagateMinConstraints = true) { content(entry) }
+    Box(Modifier.graphicsLayer { alpha = if (shown == null || shown.value == entry.id) 1f else 0f }, propagateMinConstraints = true) { PagePart(partOf(route)) { content(entry) } }
+}
+
+private fun partOf(route: String): AppPart = when {
+    route == Routes.HOME || route == Routes.LIBRARY -> AppPart.MAIN
+    route == Routes.SEARCH -> AppPart.SEARCH
+    route == Routes.DETAIL || route == Routes.PODCAST_DETAIL -> AppPart.DETAIL
+    route.startsWith(Routes.SETTINGS) || route == Routes.SIGNAL_PATH -> AppPart.SETTINGS
+    else -> AppPart.OTHER
 }
 
 @OptIn(ExperimentalComposeUiApi::class)
@@ -535,11 +546,11 @@ private fun Shell(
     val panelPane = rememberPaneWidth(savedPanelWidth)
     val panelWidth = panelPane.resolve(TabletMetrics.SidePanelWidth, TabletMetrics.SidePanelMinWidth, windowLayout.maxSidePanelWidth)
     val uiPrefs = LocalUiPrefs.current
-    val bars = uiPrefs.bars
+    val bars = uiPrefs.barStyle
     val shell = windowLayout.shell(panelRequested = rail && sidePane != null && playerState.hasTrack, panelWidth = panelWidth)
         .let { if (bars == BarStyle.CONSOLE) it.copy(expandedSidebar = false) else it }
     // spotlight and console run their dock edge to edge
-    val dockGap = if (bars == BarStyle.SPOTLIGHT || bars == BarStyle.CONSOLE) 0.dp else 12.dp
+    val dockGap = if (bars == BarStyle.COVER || bars == BarStyle.SPOTLIGHT || bars == BarStyle.CONSOLE) 0.dp else 12.dp
     val libraryReloads by container.libraryReload.collectAsStateWithLifecycle()
     val exploreAvailable = remember(sessionReady, accountEpoch, libraryReloads, offlineMode) { container.repository.canExplore }
     val navLayout = remember(uiPrefs.navLayout, simpleMode, exploreAvailable) {
@@ -1243,7 +1254,7 @@ private fun Shell(
                     pins = if (drawerShown) sidebarPins else emptyList(),
                     selectedId = detailId,
                     onOpenCollection = { kind, id -> closeDrawerThen { openDetail(kind, id) } },
-                    inverse = bars == BarStyle.SPOTLIGHT,
+                    inverse = bars == BarStyle.SPOTLIGHT, soft = bars == BarStyle.COVER,
                 )
             }
         },
@@ -1275,11 +1286,11 @@ private fun Shell(
                             pins = sidebarPins,
                             selectedId = detailId,
                             onOpenCollection = { kind, id -> openDetail(kind, id) },
-                            inverse = bars == BarStyle.SPOTLIGHT,
+                            inverse = bars == BarStyle.SPOTLIGHT, soft = bars == BarStyle.COVER,
                         )
                     } else {
                         TabletNavigationRail(currentRoute, navLayout.main, { openNavItem(it) }, { openDrawer() },
-                            inverse = bars == BarStyle.SPOTLIGHT, edgeMark = bars == BarStyle.CONSOLE) {
+                            inverse = bars == BarStyle.SPOTLIGHT, edgeMark = bars == BarStyle.CONSOLE, soft = bars == BarStyle.COVER) {
                             navController.navigate(Routes.SETTINGS) { launchSingleTop = true }
                         }
                     }
@@ -1597,11 +1608,13 @@ private fun Shell(
                                             ) {
                                                 val paneVM = viewModel(key = "library-detail") { DetailViewModel(container) }
                                                 CompositionLocalProvider(LocalPageGutter provides PageMetrics.PaneGutter) {
-                                                    detailContent(null, selected[0], selected[1], paneVM, inner, { if (librarySelection == selected.joinToString(":")) librarySelection = null }, { k, i ->
-                                                        if (k in listOf("album", "artist", "playlist")) librarySelection = "$k:$i" else openDetail(k, i)
-                                                    }) {
-                                                        librarySelection = null
-                                                        openDetail(selected[0], selected[1])
+                                                    PagePart(AppPart.DETAIL) {
+                                                        detailContent(null, selected[0], selected[1], paneVM, inner, { if (librarySelection == selected.joinToString(":")) librarySelection = null }, { k, i ->
+                                                            if (k in listOf("album", "artist", "playlist")) librarySelection = "$k:$i" else openDetail(k, i)
+                                                        }) {
+                                                            librarySelection = null
+                                                            openDetail(selected[0], selected[1])
+                                                        }
                                                     }
                                                 }
                                             }
@@ -1825,14 +1838,14 @@ private fun Shell(
                         ) {
                             Row(Modifier.fillMaxHeight().padding(top = panelSpacing, bottom = inner.calculateBottomPadding())) {
                                 PaneDivider(panelPane, onSave = { scope.launch { desktopSettings.setSidePanelWidth(it) } }, fromEnd = true)
-                                NowPlayingSidePanel(
+                                PartLook(AppPart.PLAYER) { NowPlayingSidePanel(
                                     pane = sidePane ?: PlayerPane.QUEUE,
                                     onSelect = { sidePaneName = it.name },
                                     onClose = { sidePaneName = null },
                                     content = { target, modifier -> nowPlayingPane(target, modifier) },
                                     actions = { target -> nowPlayingPaneActions(target) },
                                     modifier = Modifier.width(panelWidth).fillMaxHeight().padding(end = TabletMetrics.WindowInset),
-                                )
+                                ) }
                             }
                         }
                     }
@@ -1883,7 +1896,7 @@ private fun Shell(
                             navigateTopLevel(Routes.SEARCH)
                         }
                     }
-                    LivePlayer(player, searchFor) { live -> PlayerScreen(
+                    LivePlayer(player, searchFor) { live -> PartLook(AppPart.PLAYER) { PlayerScreen(
                         state = live,
                         onOpenMix = openMix,
                         video = player.video.collectAsStateWithLifecycle().value,
@@ -1942,7 +1955,7 @@ private fun Shell(
                                 onFullscreenChange(false)
                             }
                         },
-                    ) }
+                    ) } }
                 }
             }
             // the shell's snackbar sits under the expanded player, so player messages need their own host above it

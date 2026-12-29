@@ -1,5 +1,13 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.theme.isClassicLook
+import com.aurora.music.ui.components.lookLabelStyle
+import com.aurora.music.ui.components.LookSettingRow
+import com.aurora.music.ui.components.LookSegments
+import com.aurora.music.ui.components.LookSectionTitle
+import com.aurora.music.ui.components.LookGroup
+import com.aurora.music.ui.components.LookDivider
+import com.aurora.music.ui.components.LookCell
 import com.aurora.music.ui.theme.Motion
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.selectable
@@ -35,9 +43,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
+import com.aurora.music.ui.theme.Slider
 import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Switch
+import com.aurora.music.ui.theme.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -170,6 +178,7 @@ private fun Modifier.fadeTopEdge(scrolled: () -> Boolean): Modifier =
 
 @Composable
 fun SettingsSectionTitle(title: String) {
+    if (!isClassicLook()) return LookSectionTitle(title)
     Text(
         title,
         style = MaterialTheme.typography.labelMedium,
@@ -181,6 +190,7 @@ fun SettingsSectionTitle(title: String) {
 
 @Composable
 fun SettingsGroup(content: @Composable ColumnScope.() -> Unit) {
+    if (!isClassicLook()) return LookGroup(content)
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 12.dp)
             .then(
@@ -196,6 +206,7 @@ fun SettingsGroup(content: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 fun SettingsRowDivider(inset: Dp = 72.dp) {
+    if (!isClassicLook()) return LookDivider()
     Box(
         Modifier.fillMaxWidth().padding(start = inset).height(0.7.dp)
             .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
@@ -210,7 +221,7 @@ internal fun RowScaffold(
     onClick: (() -> Unit)?,
     selected: Boolean = false,
     trailing: @Composable () -> Unit,
-) = SettingsRowScaffold(
+) = if (!isClassicLook()) LookSettingRow(icon, title, subtitle, onClick, selected, trailing = trailing) else SettingsRowScaffold(
     leading = icon?.let { { SettingsRowIcon(it) } },
     title = title, subtitle = subtitle, onClick = onClick, selected = selected, trailing = trailing,
 )
@@ -237,6 +248,7 @@ internal fun SettingsRowScaffold(
     subtitleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     trailing: @Composable () -> Unit,
 ) {
+    if (!isClassicLook()) return LookSettingRow(null, title, subtitle, onClick, selected, subtitleColor, leading, trailing)
     val dense = LocalSettingsListPane.current
     Row(
         Modifier
@@ -280,7 +292,7 @@ fun SettingsSwitchRow(icon: ImageVector? = null, title: String, subtitle: String
         else Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
-            modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+            modifier = Modifier.padding(start = if (isClassicLook()) 0.dp else 12.dp).pointerHoverIcon(PointerIcon.Hand),
             colors = SwitchDefaults.colors(
                 checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
                 checkedTrackColor = MaterialTheme.colorScheme.primary,
@@ -334,9 +346,9 @@ fun SettingsSliderRow(title: String, valueLabel: String, value: Float, range: Cl
 @Composable
 internal fun DirectSliderRow(title: String, valueLabel: String, value: Float, range: ClosedFloatingPointRange<Float>, steps: Int = 0,
     onValueChangeFinished: () -> Unit = {}, onValueChange: (Float) -> Unit) {
-    Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+    SettingsCell(8.dp) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+            Text(title, style = rowLabelStyle(), modifier = Modifier.weight(1f))
             Text(valueLabel, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Slider(
@@ -348,9 +360,16 @@ internal fun DirectSliderRow(title: String, valueLabel: String, value: Float, ra
 }
 
 @Composable
+private fun rowLabelStyle() = if (isClassicLook()) MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium) else lookLabelStyle()
+
+@Composable
+internal fun SettingsCell(vertical: Dp, content: @Composable ColumnScope.() -> Unit) =
+    if (isClassicLook()) Column(Modifier.padding(horizontal = 20.dp, vertical = vertical), content = content) else LookCell(vertical = vertical, content = content)
+
+@Composable
 fun SegmentedRow(title: String, options: List<String>, selected: Int, subtitle: String? = null, onSelect: (Int) -> Unit) {
-    Column(Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) {
-        Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
+    SettingsCell(10.dp) {
+        Text(title, style = rowLabelStyle())
         if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.size(10.dp))
         SegmentedChoice(options, selected, onSelect = onSelect)
@@ -359,6 +378,7 @@ fun SegmentedRow(title: String, options: List<String>, selected: Int, subtitle: 
 
 @Composable
 fun SegmentedChoice(options: List<String>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
+    if (!isClassicLook()) return LookSegments(options, selected, modifier.widthIn(max = 560.dp), onSelect)
     val shape = if (LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA) RoundedCornerShape(50) else MaterialTheme.shapes.small
     Row(
         modifier.fillMaxWidth().then(
@@ -404,7 +424,7 @@ fun SettingsDropdownRow(
         Box(Modifier.padding(start = 16.dp)) {
             Row(
                 Modifier.widthIn(min = 160.dp, max = 260.dp)
-                    .then(if (aurora) Modifier.clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHigh) else Modifier.auroraPanel(shape))
+                    .then(if (aurora && !isClassicLook()) Modifier.clip(shape).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)) else if (aurora) Modifier.clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHigh) else Modifier.auroraPanel(shape))
                     .padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,

@@ -3,7 +3,7 @@
     <string name="appearance_themes">"테마"</string>
     <string name="appearance_themes_summary">"테마 스타일, 라이트/다크 모드 및 강조 색상"</string>
     <string name="appearance_layouts">"레이아웃"</string>
-    <string name="appearance_layouts_summary">"홈, 보관함, 바, 플레이어의 배치"</string>
+    <string name="appearance_layouts_summary">"앱 전체에 하나 또는 부분마다 다른 레이아웃"</string>
     <string name="appearance_text">"텍스트"</string>
     <string name="appearance_text_summary">"서체 및 글꼴 크기"</string>
     <string name="appearance_player_summary">"탐색 막대, 아트워크 및 미니 플레이어"</string>

@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import com.aurora.music.localization.appString
 import com.aurora.music.R
 
@@ -56,13 +57,13 @@ fun NetworkOutputControls(
                 manager.setProcessedCast(it == 1)
             }
             Text(if (state.processedCast) appString(R.string.text_applies_aurora_s_effects_before_sending_audio_a462ad) else appString(R.string.text_the_receiver_plays_the_source_aurora_s_effects_are_bypassed_e273f5),
-                Modifier.padding(start = 20.dp, end = 20.dp, bottom = 14.dp), style = MaterialTheme.typography.bodySmall,
+                Modifier.padding(start = settingsSide(), end = settingsSide(), bottom = 14.dp), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         SettingsReveal(state.receiverName != null || state.preparing || state.error != null) {
             SettingsSectionTitle(appString(R.string.text_playback_c8e308))
             SettingsGroup {
-                Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.padding(horizontal = settingsSide(), vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     state.receiverName?.let { Text(it, style = MaterialTheme.typography.titleSmall) }
                     if (state.preparing) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -82,13 +83,13 @@ fun NetworkOutputControls(
         }
         SettingsSectionTitle(appString(R.string.text_dlna_receivers_61e7ce))
         SettingsGroup {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = settingsSide(), vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(if (state.scanning) appString(R.string.text_searching_1a6a5b) else if (state.dlna.isEmpty()) appString(R.string.text_no_receivers_found_ec71c6) else appString(R.string.text_local_network_0a1fc0),
                     style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                 TextButton(onClick = manager::scan, enabled = !state.scanning) { Text(appString(R.string.text_search_bce064)) }
             }
             state.dlna.forEach { renderer ->
-                Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(start = settingsSide(), end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(renderer.name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     TextButton(enabled = !state.preparing, onClick = { manager.connect(NetworkTarget.Dlna(renderer)); onConnected() }) { Text(appString(R.string.text_play_here_49df29)) }
                 }
@@ -98,10 +99,10 @@ fun NetworkOutputControls(
             SettingsSectionTitle(appString(R.string.text_aurora_players_373351))
             SettingsGroup {
                 Text(appString(R.string.text_copies_the_queue_before_playback_up_to_100_tracks_and_512_mb_aae54a),
-                    Modifier.padding(horizontal = 20.dp, vertical = 14.dp), style = MaterialTheme.typography.bodySmall,
+                    Modifier.padding(horizontal = settingsSide(), vertical = 14.dp), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 state.paired.forEach { renderer ->
-                    Column(Modifier.padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)) {
+                    Column(Modifier.padding(start = settingsSide(), end = 8.dp, top = 8.dp, bottom = 8.dp)) {
                         Text(renderer.name, style = MaterialTheme.typography.titleSmall)
                         Row {
                             TextButton(enabled = !state.preparing, onClick = { manager.connect(NetworkTarget.Aurora(renderer)); onConnected() }) { Text(appString(R.string.text_play_here_49df29)) }
@@ -112,7 +113,7 @@ fun NetworkOutputControls(
             }
         }
         Text(appString(R.string.text_processed_playback_uses_the_current_effects_when_each_track_start_23b137),
-            Modifier.padding(horizontal = 20.dp, vertical = 14.dp), style = MaterialTheme.typography.bodySmall,
+            Modifier.padding(horizontal = settingsSide(), vertical = 14.dp), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

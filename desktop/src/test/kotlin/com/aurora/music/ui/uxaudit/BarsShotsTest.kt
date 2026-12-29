@@ -28,6 +28,8 @@ class BarsShotsTest {
 
     @Test fun console() = tour("console", BarStyle.CONSOLE)
 
+    @Test fun cover() = tour("cover", BarStyle.COVER)
+
     @Test fun drift() {
         tour("drift", BarStyle.DRIFT)
         // the capsule's last button, which holds the controls that did not fit
@@ -38,11 +40,10 @@ class BarsShotsTest {
         }
     }
 
-    // the bar style is left on classic and follows the console page layout
+    // no bar style of its own, so it follows the console page layout
     @Test fun matchLayout() {
         shell("bars-match", 1440, 900) {
             settingsStore.setPageLayout(PageLayout.CONSOLE)
-            settingsStore.setBarsMatchLayout(true)
         }.use { it.shot("home", 6_000) }
     }
 

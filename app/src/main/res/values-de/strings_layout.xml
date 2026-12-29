@@ -7,11 +7,10 @@
     <string name="layout_hint">"Wie Start und Bibliothek angeordnet sind. Klassisch ist das Original."</string>
     <string name="bars_title">"Leisten"</string>
     <string name="bars_hint">"Der Miniplayer und die Navigationsleiste. Klassisch ist das Original."</string>
-    <string name="bars_match_title">"Layout übernehmen"</string>
-    <string name="bars_match_hint">"Die Leisten folgen dem oben gewählten Layout."</string>
+    <string name="layout_match_title">"Layout übernehmen"</string>
+    <string name="layout_match_hint">"Ein Layout für die ganze App. Schalte es aus, um für jeden Teil eines zu wählen."</string>
+    <string name="layout_all_hint">"Alle Seiten, die Leisten und der Player. Klassisch ist das Original."</string>
     <string name="search_top_result">"Top-Ergebnis"</string>
-    <string name="search_own_title">"Eigenes Layout für die Suche"</string>
-    <string name="search_own_hint">"Die Suche bekommt ein eigenes Layout, statt Start und Bibliothek zu folgen."</string>
     <string name="player_volume">"Lautstärke"</string>
     <string name="layout_detail_title">"Alben, Künstler &amp; Playlists"</string>
     <string name="layout_songs_title">"Songlisten"</string>

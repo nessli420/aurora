@@ -56,7 +56,7 @@ import org.junit.Test
 
 @OptIn(ExperimentalTestApi::class, InternalComposeUiApi::class)
 class SearchPageTest {
-    private val layouts = listOf(PageLayout.CLASSIC, PageLayout.SPOTLIGHT, PageLayout.CONSOLE, PageLayout.DRIFT)
+    private val layouts = listOf(PageLayout.CLASSIC, PageLayout.SPOTLIGHT, PageLayout.CONSOLE, PageLayout.DRIFT, PageLayout.COVER)
     private val events = mutableListOf<String>()
     private val selecting = SongSelecting()
     private var state by mutableStateOf(SearchUiState())
@@ -84,7 +84,7 @@ class SearchPageTest {
         events.clear()
         runSkikoComposeUiTest(size = Size(width, height)) {
             setContent {
-                environment.Content(UiPrefs(pageLayout = layout)) {
+                environment.Content(UiPrefs(pageLayout = layout, searchStyle = layout, songListStyle = layout)) {
                     CompositionLocalProvider(LocalSongSelecting provides selecting) {
                         val places = rememberSaveableStateHolder()
                         if (open) places.SaveableStateProvider("search") { Page() }

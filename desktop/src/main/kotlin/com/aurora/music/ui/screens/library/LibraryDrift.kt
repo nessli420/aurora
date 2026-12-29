@@ -272,7 +272,7 @@ internal fun LibraryDriftAll(
 
 // classic's right-click menu for anything that stands for a library row
 @Composable
-private fun MenuBox(row: LibRow?, actions: LibActions, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+internal fun RowMenuBox(row: LibRow?, actions: LibActions, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     var at by remember { mutableStateOf<Offset?>(null) }
     Box(modifier.then(if (row != null && row.menu) Modifier.onSecondaryPress { at = it } else Modifier)) {
         content()
@@ -285,7 +285,7 @@ private fun CollectionDisc(tile: QuickTile, actions: LibActions, modifier: Modif
     val colors = MaterialTheme.colorScheme
     val row = tile.row
     val shape = paperSquare(RoundedCornerShape(themedCorner(TileSize)))
-    MenuBox(row, actions, modifier) {
+    RowMenuBox(row, actions, modifier) {
         Column(
             Modifier.width(TileSize + 12.dp).driftLift().paperClip(MaterialTheme.shapes.medium).pressClickable(onClick = tile.onClick)
                 .pointerHoverIcon(PointerIcon.Hand).coverHover(tile.art),
@@ -321,7 +321,7 @@ private fun Crate(row: LibRow, actions: LibActions, fan: () -> Float, modifier: 
     val selected = isSelected(row)
     val chip = colors.background.copy(alpha = 0.78f)
     val more = appString(R.string.text_more_4bab2d)
-    MenuBox(row, actions, modifier) {
+    RowMenuBox(row, actions, modifier) {
         Row(
             Modifier.fillMaxWidth().height(116.dp).clip(driftShape(22.dp))
                 .background(if (selected) colors.primary.copy(alpha = 0.16f) else Color.Transparent)
@@ -360,7 +360,7 @@ private fun WallCover(row: LibRow, size: Dp, big: Boolean, actions: LibActions, 
     val active = hovered || menuOpen
     val play = appString(R.string.text_play_5d12bd)
     val more = appString(R.string.text_more_4bab2d)
-    MenuBox(row, actions) {
+    RowMenuBox(row, actions) {
         Box(
             Modifier.size(size).clip(shape).clickable(interactionSource = interaction, indication = PressScaleIndication, onClickLabel = row.title, onClick = onClick)
                 .pointerHoverIcon(PointerIcon.Hand).coverHover(row.art),
@@ -395,7 +395,7 @@ private fun WallCover(row: LibRow, size: Dp, big: Boolean, actions: LibActions, 
 @Composable
 private fun ArtistDisc(row: LibRow, actions: LibActions, modifier: Modifier, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    MenuBox(row, actions, modifier) {
+    RowMenuBox(row, actions, modifier) {
         Column(
             Modifier.width(DiscSize).paperClip(MaterialTheme.shapes.medium).pressClickable(onClick = onClick).pointerHoverIcon(PointerIcon.Hand).coverHover(row.art),
             horizontalAlignment = Alignment.CenterHorizontally,

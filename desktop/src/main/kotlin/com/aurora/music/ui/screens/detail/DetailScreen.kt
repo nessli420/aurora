@@ -1,5 +1,14 @@
 package com.aurora.music.ui.screens.detail
 
+import com.aurora.music.ui.screens.home.spotlightTint
+import com.aurora.music.ui.screens.home.FanStack
+import com.aurora.music.ui.theme.lookPanel
+import com.aurora.music.ui.theme.look
+import com.aurora.music.ui.theme.leadTint
+import com.aurora.music.ui.theme.isClassicLook
+import com.aurora.music.ui.theme.isBareLook
+import com.aurora.music.ui.theme.FilterChip
+import com.aurora.music.data.PageLayout
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.GraphicEq
 import com.aurora.music.ui.theme.paperClip
@@ -55,7 +64,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
+import com.aurora.music.ui.theme.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -303,6 +312,49 @@ fun DetailScreen(
             MaterialTheme.colorScheme.onSurfaceVariant, modifier, onClick = toggleSearch,
         )
     }
+    val mixTools: @Composable (Modifier) -> Unit = { motion ->
+        onMix?.let { mix ->
+            HeaderIcon(Icons.Filled.GraphicEq, appString(R.string.text_mix_fd7391), MaterialTheme.colorScheme.onSurface, motion, enabled = tracks.size >= 2) { mix() }
+        }
+        LocalDigList.current?.let { dig ->
+            digList(itemKind, collectionKey?.substringAfter(':').orEmpty(), info.title, effectiveArt, tracks)?.let { list ->
+                val label = digLabel(list)
+                TooltipArea(tooltip = { HoverTooltip(label) }, modifier = motion, delayMillis = 400) {
+                    HeaderIcon(Icons.Filled.Explore, label, MaterialTheme.colorScheme.onSurface, enabled = tracks.isNotEmpty()) { dig(list) }
+                }
+            }
+        }
+    }
+    val listTools: @Composable (Modifier) -> Unit = { motion ->
+        if (follow != null) com.aurora.music.ui.components.FollowButton(follow, onToggleFollow, motion.padding(end = 4.dp))
+        if (sortKey != null) Box(motion) {
+            com.aurora.music.ui.components.TrackSortButton(sortOrder, accent, enabled = tracks.size > 1,
+                choices = if (podcastShow) com.aurora.music.ui.components.PODCAST_TRACK_SORTS else com.aurora.music.data.TrackSort.entries,
+                label = { com.aurora.music.ui.components.trackSortLabel(it, podcastShow) }) { choice ->
+                sortScope.launch { sortStore.setTrackSort(sortKey, sortOrder.pick(choice)) }
+            }
+        }
+        if (canLikeItem && (itemKind == "album" || itemKind == "playlist" || (itemKind == "artist" && follow == null) || itemKind == com.aurora.music.foryou.MIX_KIND)) {
+            val likeTint by animateColorAsState(if (isItemLiked) accent else MaterialTheme.colorScheme.onSurface, Motion.state(), label = "like")
+            HeaderIcon(
+                if (isItemLiked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                appString(if (isItemLiked) R.string.text_unlike_e4fc40 else R.string.text_like_c7e02c),
+                likeTint, motion,
+                glyph = Modifier.likePop(isItemLiked, collectionKey ?: info.title),
+                onClick = onToggleItemLike,
+            )
+        }
+        if (canDownload) {
+            val allDownloaded = tracks.isNotEmpty() && tracks.all { downloadedIds.contains(it.id) }
+            val downloadTint by animateColorAsState(if (allDownloaded) accent else MaterialTheme.colorScheme.onSurfaceVariant, Motion.state(), label = "download")
+            HeaderIcon(
+                if (allDownloaded) Icons.Filled.DownloadDone else Icons.Filled.Download,
+                appString(if (allDownloaded) R.string.text_remove_downloads_cbe8be else R.string.text_download_a479c9),
+                downloadTint, motion,
+            ) { if (allDownloaded) onRemoveDownloads() else onDownloadAll() }
+        }
+        if (searchable) searchToggle(motion)
+    }
     val actionsRow: @Composable (Modifier, Boolean) -> Unit = { rowModifier, wrap ->
         ReflowingRow(if (wrap) 4.dp else 0.dp, 4.dp, rowModifier) { motion ->
             com.aurora.music.ui.components.CollectionPlayButton(playback.playButtonOrigin, playback.clickPlay, motion,
@@ -314,46 +366,9 @@ fun DetailScreen(
                     if (playback.shuffleEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                     enabled = tracks.isNotEmpty(), onClick = playback.clickShuffle)
             }
-            onMix?.let { mix ->
-                HeaderIcon(Icons.Filled.GraphicEq, appString(R.string.text_mix_fd7391), MaterialTheme.colorScheme.onSurface, motion, enabled = tracks.size >= 2) { mix() }
-            }
-            LocalDigList.current?.let { dig ->
-                digList(itemKind, collectionKey?.substringAfter(':').orEmpty(), info.title, effectiveArt, tracks)?.let { list ->
-                    val label = digLabel(list)
-                    TooltipArea(tooltip = { HoverTooltip(label) }, modifier = motion, delayMillis = 400) {
-                        HeaderIcon(Icons.Filled.Explore, label, MaterialTheme.colorScheme.onSurface, enabled = tracks.isNotEmpty()) { dig(list) }
-                    }
-                }
-            }
+            mixTools(motion)
             if (!wrap) Spacer(Modifier.weight(1f))
-            if (follow != null) com.aurora.music.ui.components.FollowButton(follow, onToggleFollow, motion.padding(end = 4.dp))
-            if (sortKey != null) Box(motion) {
-                com.aurora.music.ui.components.TrackSortButton(sortOrder, accent, enabled = tracks.size > 1,
-                    choices = if (podcastShow) com.aurora.music.ui.components.PODCAST_TRACK_SORTS else com.aurora.music.data.TrackSort.entries,
-                    label = { com.aurora.music.ui.components.trackSortLabel(it, podcastShow) }) { choice ->
-                    sortScope.launch { sortStore.setTrackSort(sortKey, sortOrder.pick(choice)) }
-                }
-            }
-            if (canLikeItem && (itemKind == "album" || itemKind == "playlist" || (itemKind == "artist" && follow == null) || itemKind == com.aurora.music.foryou.MIX_KIND)) {
-                val likeTint by animateColorAsState(if (isItemLiked) accent else MaterialTheme.colorScheme.onSurface, Motion.state(), label = "like")
-                HeaderIcon(
-                    if (isItemLiked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                    appString(if (isItemLiked) R.string.text_unlike_e4fc40 else R.string.text_like_c7e02c),
-                    likeTint, motion,
-                    glyph = Modifier.likePop(isItemLiked, collectionKey ?: info.title),
-                    onClick = onToggleItemLike,
-                )
-            }
-            if (canDownload) {
-                val allDownloaded = tracks.isNotEmpty() && tracks.all { downloadedIds.contains(it.id) }
-                val downloadTint by animateColorAsState(if (allDownloaded) accent else MaterialTheme.colorScheme.onSurfaceVariant, Motion.state(), label = "download")
-                HeaderIcon(
-                    if (allDownloaded) Icons.Filled.DownloadDone else Icons.Filled.Download,
-                    appString(if (allDownloaded) R.string.text_remove_downloads_cbe8be else R.string.text_download_a479c9),
-                    downloadTint, motion,
-                ) { if (allDownloaded) onRemoveDownloads() else onDownloadAll() }
-            }
-            if (searchable) searchToggle(motion)
+            listTools(motion)
         }
     }
     val menuButton: @Composable (Color, Modifier) -> Unit = { tint, modifier ->
@@ -440,7 +455,21 @@ fun DetailScreen(
     LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = padding) {
         item(key = "header") {
             DetailHeaderLayout(wideHeader, Modifier.bleed(gutter)) { wide ->
-                if (wide) {
+                if (!isClassicLook()) {
+                    val stacked = isSongMix && look() == PageLayout.DRIFT && !isLikedCollection
+                    DetailLookHeader(DetailHead(
+                        kind = info.typeLabel.localizedMediaType(), title = info.title, by = albumArtist.orEmpty(), onBy = onArtist, description = description.orEmpty(), facts = metaParts,
+                        artist = info.isArtist, tint = if (isLikedCollection) leadTint() else spotlightTint(tintArtwork, info.accent), enabled = tracks.isNotEmpty(), playback = playback, onBack = onBack,
+                        artwork = { modifier, corner -> if (isLikedCollection) LikedSongsArtwork(modifier, corner = corner) else Artwork(effectiveArt, info.accent, modifier, corner = corner, animated = albumCover) },
+                        stack = if (stacked) ({ cover -> FanStack(effectiveArt, info.accent, cover, { 1f }) }) else null,
+                        corner = {
+                            if (onExpand != null) FullPageButton(onExpand, tint = MaterialTheme.colorScheme.onSurface)
+                            menuButton(MaterialTheme.colorScheme.onSurface, Modifier.offset(x = 12.dp))
+                        },
+                        titled = { title -> com.aurora.music.ui.screens.player.SourcesTitle(anchors, !info.isArtist, title) },
+                        tools = { mixTools(Modifier); listTools(Modifier) },
+                    ), wide, pageHeight, gutter)
+                } else if (wide) {
                     WideDetailHeader(pageHeight, gutter, accent) { headerArt, artGap, titleStyle ->
                         Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
                             HeaderIcon(Icons.AutoMirrored.Filled.ArrowBack, appString(R.string.text_back_b52b36), MaterialTheme.colorScheme.onSurface,
@@ -544,6 +573,10 @@ fun DetailScreen(
             ReflowingRow(8.dp, 8.dp, Modifier.fillMaxWidth().padding(top = 16.dp)) { motion ->
                 (listOf<String?>(null) + genres).forEach { genre ->
                     val selected = if (genre == null) genreFilter == null else genreFilter.equals(genre, true)
+                    if (!isClassicLook()) {
+                        FilterChip(selected, { genreChoice = genre }, { Text(genre ?: appString(R.string.text_all_6a7208)) }, motion)
+                        return@forEach
+                    }
                     val chipInk by animateColorAsState(if (selected) accent else MaterialTheme.colorScheme.onSurface, Motion.state(), label = "genreInk")
                     val chipFill by animateColorAsState(if (selected) accent.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceContainerHigh, Motion.state(), label = "genreFill")
                     val chipLine by animateColorAsState(accent.copy(alpha = if (selected) 0.6f else 0f), Motion.state(), label = "genreLine")
@@ -753,7 +786,8 @@ private fun ArtistAbout(info: ArtistInfo, accent: Color, modifier: Modifier, car
         SectionHeader(appString(R.string.text_about_6b21fb), Modifier.heightIn(min = SectionHeaderHeight))
         Spacer(Modifier.height(PageMetrics.HeaderToContent))
         Column(
-            if (card) Modifier.fillMaxWidth().auroraPanel(MaterialTheme.shapes.large).padding(20.dp)
+            if (card && isClassicLook()) Modifier.fillMaxWidth().auroraPanel(MaterialTheme.shapes.large).padding(20.dp)
+            else if (card && !isBareLook()) Modifier.fillMaxWidth().lookPanel().padding(20.dp)
             else Modifier.widthIn(max = PageMetrics.ReadingMaxWidth)
         ) {
             val meta = listOf(info.country, info.yearsActive).filter { it.isNotBlank() }.joinToString("  •  ")

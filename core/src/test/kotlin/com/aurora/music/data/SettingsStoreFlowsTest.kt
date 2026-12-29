@@ -78,33 +78,71 @@ class SettingsStoreFlowsTest {
         assertEquals(setOf(AutoDownloadPlaylist("bob", "playlist")), store.autoDownloadPlaylists.first())
     }
 
-    @Test fun barsFollowTheLayoutOnlyWhileMatching() = runBlocking {
-        assertEquals(BarStyle.CLASSIC, store.uiPrefs.first().bars)
+    private suspend fun styles() = store.uiPrefs.first().run { listOf(pageLayout, barStyle, searchStyle, playerStyle, detailStyle, songListStyle, settingsStyle, otherStyle) }
+    private suspend fun saved(vararg picks: Pair<String, Int>, bars: Boolean? = null, search: Boolean? = null) = store.importPrefs(PrefsBackup(ints = picks.toMap(),
+        booleans = listOfNotNull(bars?.let { "ui_bars_match_layout" to it }, search?.let { "ui_search_own_layout" to it }).toMap()))
+
+    @Test fun oneLayoutCoversTheWholeAppFromTheStart() = runBlocking {
+        assertEquals(true, store.uiPrefs.first().matchLayout)
         store.setPageLayout(PageLayout.CONSOLE)
-        assertEquals(BarStyle.CLASSIC, store.uiPrefs.first().bars)
-        store.setBarsMatchLayout(true)
-        assertEquals(BarStyle.CONSOLE, store.uiPrefs.first().bars)
-        store.setBarStyle(BarStyle.DRIFT)
-        assertEquals(false, store.uiPrefs.first().barsMatchLayout)
-        assertEquals(BarStyle.DRIFT, store.uiPrefs.first().bars)
+        assertEquals(true, store.uiPrefs.first().matchLayout)
+        assertEquals(List(8) { PageLayout.CONSOLE }, styles())
     }
 
-    @Test fun searchFollowsTheLayoutUntilItGetsItsOwn() = runBlocking {
+    @Test fun partsStayAsTheyLookWhenTheMatchingEndsAndComeBackAfterIt() = runBlocking {
         store.setPageLayout(PageLayout.DRIFT)
-        store.setSearchStyle(PageLayout.CONSOLE)
-        assertEquals(PageLayout.DRIFT, store.uiPrefs.first().searchLayout)
-        store.setSearchOwnLayout(true)
-        assertEquals(PageLayout.CONSOLE, store.uiPrefs.first().searchLayout)
+        store.setMatchLayout(false)
+        assertEquals(List(8) { PageLayout.DRIFT }, styles())
+        store.setPlayerStyle(PlayerStyle.COVER)
+        store.setPageLayout(PageLayout.CLASSIC)
+        val mix = listOf(0, 3, 3, 4, 3, 3, 3, 3)
+        assertEquals(mix, styles())
+        store.setMatchLayout(true)
+        assertEquals(List(8) { PageLayout.CLASSIC }, styles())
+        store.setMatchLayout(false)
+        assertEquals(mix, styles())
     }
 
-    @Test fun everyPartKeepsItsOwnStyleAndFallsBackToClassic() = runBlocking {
+    @Test fun aStyleForOnePartEndsTheMatching() = runBlocking {
+        store.setPageLayout(PageLayout.SPOTLIGHT)
+        store.setSettingsStyle(PageLayout.DRIFT)
+        assertEquals(false, store.uiPrefs.first().matchLayout)
+        assertEquals(listOf(1, 1, 1, 1, 1, 1, 3, 1), styles())
+    }
+
+    @Test fun aMixOfLayoutsFromAnOlderVersionIsKept() = runBlocking {
+        saved("ui_page_layout" to 2, "ui_bar_style" to 3, "ui_search_style" to 1, "ui_player_style" to 4, bars = true)
+        assertEquals(false, store.uiPrefs.first().matchLayout)
+        val mix = listOf(2, 2, 2, 4, 0, 0, 0, 0)
+        assertEquals(mix, styles())
+        store.setPageLayout(PageLayout.DRIFT)
+        assertEquals(listOf(3) + mix.drop(1), styles())
+    }
+
+    @Test fun searchWithALayoutOfItsOwnIsKept() = runBlocking {
+        saved("ui_search_style" to 1, search = true)
+        assertEquals(listOf(0, 0, 1, 0, 0, 0, 0, 0), styles())
+    }
+
+    @Test fun anOlderVersionWithOneLayoutEverywhereMatches() = runBlocking {
+        saved("ui_page_layout" to 4, "ui_bar_style" to 1, "ui_search_style" to 1, "ui_player_style" to 4, "ui_detail_style" to 4, "ui_song_list_style" to 4,
+            "ui_settings_style" to 4, "ui_other_style" to 4, bars = true)
+        assertEquals(true, store.uiPrefs.first().matchLayout)
+        store.setMatchLayout(false)
+        assertEquals(List(8) { PageLayout.COVER }, styles())
+    }
+
+    @Test fun olderSettingsBroughtInLaterKeepTheirMix() = runBlocking {
         store.setPageLayout(PageLayout.COVER)
-        store.setDetailStyle(PageLayout.COVER)
-        store.setSettingsStyle(PageLayout.COVER)
-        store.setOtherStyle(PageLayout.DRIFT)
-        val prefs = store.uiPrefs.first()
-        assertEquals(listOf(PageLayout.COVER, PageLayout.CLASSIC, PageLayout.COVER, PageLayout.CLASSIC),
-            listOf(prefs.detailStyle, prefs.songListStyle, prefs.settingsStyle, prefs.otherStyle))
+        saved("ui_page_layout" to 2, "ui_player_style" to 1)
+        assertEquals(listOf(2, 0, 2, 1, 0, 0, 0, 0), styles())
+    }
+
+    @Test fun unknownLayoutsBecomeTheNearestKnownOne() = runBlocking {
+        store.setOtherStyle(99)
+        assertEquals(PageLayout.COVER, store.uiPrefs.first().otherStyle)
+        store.setOtherStyle(-1)
+        assertEquals(PageLayout.CLASSIC, store.uiPrefs.first().otherStyle)
     }
 
     @Test fun playerStyleDefaultsToClassicAndClampsUnknownValues() = runBlocking {

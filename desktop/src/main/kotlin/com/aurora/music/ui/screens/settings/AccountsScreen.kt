@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import com.aurora.music.localization.localizedMediaType
 import com.aurora.music.ui.theme.paperClip
 
@@ -135,7 +136,7 @@ fun AccountsScreen(
                 Text(
                     appString(R.string.text_switching_servers_stops_playback_from_the_previous_one_cbfa45),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+                    modifier = Modifier.padding(horizontal = settingsSide(), vertical = 10.dp),
                 )
             }
         }

@@ -147,7 +147,7 @@ internal fun LibrarySpotlightHeader(
                 // a narrow pane keeps the label for the chosen tab only, as classic's tabs do
                 val bare = compact && tab != filter
                 TooltipArea(tooltip = { HoverTooltip(tab.label) }, delayMillis = 400) {
-                    Box(Modifier.animateContentSize()) { SpotlightPill(tab.label, tab == filter, accent = true, icon = tabIcon(tab).takeIf { bare }) { onFilter(tab) } }
+                    Box(Modifier.animateContentSize()) { SpotlightPill(tab.label, tab == filter, icon = tabIcon(tab).takeIf { bare }) { onFilter(tab) } }
                 }
             }
             item { LibraryTabsMenu(tabs, canDownload, onTabs) }
@@ -325,10 +325,10 @@ private fun TintCard(row: LibRow, label: String, compact: Boolean, actions: LibA
                     RowMenu(row, actions, expanded = menuOpen, onDismiss = { menuOpen = false })
                 }
                 if (!isLiked) Box(
-                    Modifier.size(40.dp).paperClip(CircleShape).background(colors.primary)
+                    Modifier.size(40.dp).paperClip(CircleShape).background(colors.inverseSurface)
                         .clickable(onClickLabel = appString(R.string.text_play_5d12bd)) { actions.onPlay(row) }.pointerHoverIcon(PointerIcon.Hand),
                     contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Filled.PlayArrow, appString(R.string.text_play_5d12bd), tint = colors.onPrimary, modifier = Modifier.size(22.dp)) }
+                ) { Icon(Icons.Filled.PlayArrow, appString(R.string.text_play_5d12bd), tint = colors.inverseOnSurface, modifier = Modifier.size(22.dp)) }
             }
         }
         contextAt?.let { at ->

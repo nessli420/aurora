@@ -7,11 +7,10 @@
     <string name="layout_hint">"La façon dont Accueil et Bibliothèque sont organisés. Classique est la disposition initiale."</string>
     <string name="bars_title">"Barres"</string>
     <string name="bars_hint">"Le mini-lecteur et la barre de navigation. Classique est la disposition initiale."</string>
-    <string name="bars_match_title">"Suivre la disposition"</string>
-    <string name="bars_match_hint">"Les barres suivent la disposition choisie ci-dessus."</string>
+    <string name="layout_match_title">"Suivre la disposition"</string>
+    <string name="layout_match_hint">"Une seule disposition pour toute l\'application. Désactivez pour en choisir une par partie."</string>
+    <string name="layout_all_hint">"Toutes les pages, les barres et le lecteur. Classique est la disposition initiale."</string>
     <string name="search_top_result">"Meilleur résultat"</string>
-    <string name="search_own_title">"Disposition propre à la recherche"</string>
-    <string name="search_own_hint">"La recherche a sa propre disposition au lieu de suivre l\'accueil et la bibliothèque."</string>
     <string name="player_volume">"Volume"</string>
     <string name="layout_detail_title">"Albums, artistes et playlists"</string>
     <string name="layout_songs_title">"Listes de titres"</string>

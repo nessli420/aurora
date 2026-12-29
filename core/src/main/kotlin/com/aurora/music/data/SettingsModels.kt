@@ -306,10 +306,9 @@ data class UiPrefs(
     val themeStyle: Int = ThemeStyle.AURORA,
     val pageLayout: Int = PageLayout.CLASSIC,
     val barStyle: Int = BarStyle.CLASSIC,
-    val barsMatchLayout: Boolean = false,
-    val searchOwnLayout: Boolean = false,
+    // while this is on every part below has the page layout
+    val matchLayout: Boolean = true,
     val searchStyle: Int = PageLayout.CLASSIC,
-    // these parts come in classic and cover only
     val detailStyle: Int = PageLayout.CLASSIC,
     val songListStyle: Int = PageLayout.CLASSIC,
     val settingsStyle: Int = PageLayout.CLASSIC,
@@ -342,10 +341,7 @@ data class UiPrefs(
     val navLayout: String = "",
     val lyricsSync: Int = LyricsSync.WORD,
     val lyricsTranslate: Boolean = false,
-) {
-    val bars: Int get() = if (barsMatchLayout) pageLayout else barStyle
-    val searchLayout: Int get() = if (searchOwnLayout) searchStyle else pageLayout
-}
+)
 
 enum class TabletSetting(val default: Float, val range: ClosedFloatingPointRange<Float>) {
     DOCK(0.85f, 0.7f..1.15f),

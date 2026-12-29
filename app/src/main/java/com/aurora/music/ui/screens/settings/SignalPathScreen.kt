@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import com.aurora.music.localization.appString
 
 import com.aurora.music.R
@@ -156,7 +157,7 @@ fun SignalPathScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOpenOu
                 item {
                     Text(
                         appString(R.string.text_unknown_means_the_active_playback_path_cannot_report_that_detail_c0b60e),
-                        Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+                        Modifier.padding(horizontal = settingsSide(), vertical = 4.dp),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

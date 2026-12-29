@@ -7,11 +7,10 @@
     <string name="layout_hint">"홈과 라이브러리의 배치 방식입니다. 클래식은 기존 레이아웃입니다."</string>
     <string name="bars_title">"바"</string>
     <string name="bars_hint">"미니 플레이어와 내비게이션 바입니다. 클래식은 기존 방식입니다."</string>
-    <string name="bars_match_title">"레이아웃에 맞추기"</string>
-    <string name="bars_match_hint">"바가 위에서 선택한 레이아웃을 따릅니다."</string>
+    <string name="layout_match_title">"레이아웃에 맞추기"</string>
+    <string name="layout_match_hint">"앱 전체에 하나의 레이아웃을 사용합니다. 끄면 부분마다 고를 수 있습니다."</string>
+    <string name="layout_all_hint">"모든 페이지와 바, 플레이어입니다. 클래식은 기존 방식입니다."</string>
     <string name="search_top_result">"상위 결과"</string>
-    <string name="search_own_title">"검색 레이아웃 따로 설정"</string>
-    <string name="search_own_hint">"검색이 홈과 보관함을 따르지 않고 자체 레이아웃을 사용합니다."</string>
     <string name="player_volume">"볼륨"</string>
     <string name="layout_detail_title">"앨범, 아티스트, 플레이리스트"</string>
     <string name="layout_songs_title">"노래 목록"</string>

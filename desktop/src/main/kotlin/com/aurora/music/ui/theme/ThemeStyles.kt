@@ -136,7 +136,8 @@ fun Modifier.auroraPanel(
 ): Modifier {
     val style = LocalUiPrefs.current.themeStyle
     // a data-sheet box: a 1px ink frame on paper, plate behind the parts that float; rows inside split on hairlines
-    if (style == ThemeStyle.PAPER) return this.clip(shape)
+    // on the dark cover player the box is a dark one, as its text is white
+    if (style == ThemeStyle.PAPER && MaterialTheme.colorScheme.onBackground.luminance() <= 0.5f) return this.clip(shape)
         .background(if (emphasized) PaperTokens.plate else PaperTokens.paper)
         .border(1.dp, PaperTokens.ink, shape)
     val colors = MaterialTheme.colorScheme

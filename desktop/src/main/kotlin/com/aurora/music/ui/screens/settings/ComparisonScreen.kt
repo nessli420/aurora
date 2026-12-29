@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import com.aurora.music.localization.appString
 import com.aurora.music.R
 
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
+import com.aurora.music.ui.theme.OutlinedTextField
 import com.aurora.music.ui.theme.Motion
 import com.aurora.music.ui.theme.Switch
 import com.aurora.music.ui.theme.TextButton
@@ -92,7 +94,7 @@ fun ComparisonScreen(contentPadding: PaddingValues, onBack: () -> Unit,
     }
     Column(Modifier.fillMaxSize()) {
         SettingsTopBar(appString(R.string.text_compare_presets_b7d8ea), onBack = { model.stop(); onBack() })
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp,
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = settingsSide(), end = settingsSide(), top = 20.dp,
             bottom = contentPadding.calculateBottomPadding() + 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             if (!state.active && !state.preparing) {
                 item {

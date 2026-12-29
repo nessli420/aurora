@@ -79,8 +79,9 @@ class SearchScreenTest {
             Spots(PageLayout.SPOTLIGHT, 923f to 58f, 423f to 445f, 250f to 300f, 700f to 248f, 95f to 236f, 147f to 236f, 647f to 187f, 180f to 358f),
             Spots(PageLayout.CONSOLE, 102f to 460f, 949f to 353f, 1034f to 150f, 500f to 133f, 150f to 220f, 650f to 220f, 642f to 180f, 97f to 444f),
             Spots(PageLayout.DRIFT, 149f to 262f, 971f to 452f, 850f to 220f, 250f to 320f, 100f to 312f, 658f to 312f, 647f to 271f, 188f to 765f),
+            Spots(PageLayout.COVER, 143f to 166f, 282f to 535f, 128f to 393f, 600f to 322f, 200f to 280f, 648f to 280f, 636f to 223f, 128f to 600f),
         ).forEach { spots ->
-            val prefs = UiPrefs(pageLayout = spots.layout)
+            val prefs = UiPrefs(pageLayout = spots.layout, searchStyle = spots.layout)
             val events = mutableListOf<String>()
             fun MutableList<String>.drain(): List<String> = toList().also { clear() }
             search("search-layout-${spots.layout}-typing", SearchUiState(), prefs = prefs, events = events).use { scene ->
@@ -165,8 +166,8 @@ class SearchScreenTest {
         val plain = SearchUiState(query = "night", results = SearchResults(songs = Sample.songs), sources = sources, selectedSource = "library")
         val sung = plain.copy(results = plain.results.copy(lyricLines = mapOf("s1" to "All the lights went out at once")), filters = SearchFilters(1990..1999, lyrics = true), note = SearchNote.LYRICS_GENIUS)
         val catalogue = plain.copy(selectedSource = "discovery", filters = SearchFilters(1990..1999, 180..300), note = SearchNote.ALBUM_YEARS_ONLY, catalogue = ServerType.YOUTUBE_MUSIC)
-        for (layout in listOf(PageLayout.CLASSIC, PageLayout.SPOTLIGHT, PageLayout.CONSOLE, PageLayout.DRIFT)) for (width in listOf(1208, 700)) {
-            val prefs = UiPrefs(pageLayout = layout)
+        for (layout in listOf(PageLayout.CLASSIC, PageLayout.SPOTLIGHT, PageLayout.CONSOLE, PageLayout.DRIFT, PageLayout.COVER)) for (width in listOf(1208, 700)) {
+            val prefs = UiPrefs(pageLayout = layout, searchStyle = layout, songListStyle = layout)
             val without = search("search-filters-$layout-$width-off", plain, prefs = prefs, width = width).use { it.shot() }
             search("search-filters-$layout-$width-lyrics", sung, prefs = prefs, width = width).use { assertTrue(it.shot().differsFrom(without)) }
             search("search-filters-$layout-$width-years", catalogue, prefs = prefs, width = width).use { assertTrue(it.shot().differsFrom(without)) }

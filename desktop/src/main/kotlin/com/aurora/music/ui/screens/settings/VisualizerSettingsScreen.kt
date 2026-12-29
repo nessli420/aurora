@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.R
@@ -234,7 +235,7 @@ private fun VisualizerPreview(prefs: VisualizerPrefs, controller: VisualizerCont
 
 @Composable
 private fun Swatches(label: String, selected: Int, onPick: (Int) -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = settingsSide(), vertical = 6.dp)) {
         Text(label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
         LazyRow(
             Modifier.fillMaxWidth().padding(top = 8.dp),

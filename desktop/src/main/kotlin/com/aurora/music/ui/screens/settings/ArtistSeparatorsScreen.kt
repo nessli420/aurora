@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import com.aurora.music.localization.appString
 import com.aurora.music.R
 
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.*
+import com.aurora.music.ui.theme.OutlinedTextField
 import com.aurora.music.ui.theme.TextButton
 import com.aurora.music.ui.theme.Button
 import androidx.compose.runtime.*
@@ -60,7 +62,7 @@ fun ArtistSeparatorsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             item {
-                Column(Modifier.padding(horizontal = 20.dp)) {
+                Column(Modifier.padding(horizontal = settingsSide())) {
                     OutlinedTextField(example, { example = it.take(500) }, label = { Text(appString(R.string.text_preview_artist_tag_ed9b03)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     SettingsReveal(example.isNotBlank()) {
                         Text(draft?.split(example)?.joinToString(" · ").orEmpty(), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)
@@ -87,7 +89,7 @@ fun ArtistSeparatorsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
                 }
             }
             item {
-                Column(Modifier.padding(horizontal = 20.dp)) {
+                Column(Modifier.padding(horizontal = settingsSide())) {
                     SettingsReveal(error != null) { Text(error.orEmpty(), Modifier.padding(bottom = 8.dp), color = MaterialTheme.colorScheme.error) }
                     Button(enabled = !busy && draft != null && draft != saved, onClick = { save() }, modifier = Modifier.fillMaxWidth()) { Text(if (busy) appString(R.string.text_saving_56a228) else appString(R.string.text_save_efc007)) }
                 }

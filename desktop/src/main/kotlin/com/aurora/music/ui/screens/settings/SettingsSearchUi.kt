@@ -1,5 +1,12 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.theme.solidColors
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import com.aurora.music.ui.screens.home.spotSurface
+import com.aurora.music.ui.theme.look
+import com.aurora.music.data.PageLayout
 import androidx.compose.foundation.background
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.ui.theme.paperFrame
@@ -64,17 +71,25 @@ internal data class SettingsSearchHit(val title: String, val subtitle: String, v
 internal fun SettingsSearchField(query: String, onQuery: (String) -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val focus = LocalFocusManager.current
+    val rule = if (query.isEmpty()) colors.outline else colors.primary
     // sits outside the settings list, so it takes the list's own side padding to line up with the groups below
     androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth()) {
         val list = settingsContentPadding(maxWidth, androidx.compose.foundation.layout.PaddingValues())
         val direction = androidx.compose.ui.platform.LocalLayoutDirection.current
+        val ground = solidColors().background
         Row(
             Modifier.fillMaxWidth()
                 .padding(start = list.calculateStartPadding(direction), end = list.calculateEndPadding(direction))
                 .padding(horizontal = 12.dp, vertical = 6.dp)
                 // paper frames it in ink like the groups under it
-                .paperFrame(RoundedCornerShape(50), fallback = { background(colors.surfaceContainerHigh) })
-                .padding(start = 14.dp, end = 6.dp),
+                .then(when (look()) {
+                    PageLayout.CLASSIC -> Modifier.paperFrame(RoundedCornerShape(50), fallback = { background(colors.surfaceContainerHigh) })
+                    PageLayout.CONSOLE -> Modifier.spotSurface(MaterialTheme.shapes.small, outlined = true)
+                    PageLayout.DRIFT -> Modifier.drawBehind { drawRect(rule, Offset(0f, size.height - 2.dp.toPx()), Size(size.width, 2.dp.toPx())) }
+                    PageLayout.SPOTLIGHT -> Modifier.paperClip(RoundedCornerShape(50)).background(ground.copy(alpha = 0.55f))
+                    else -> Modifier.paperClip(RoundedCornerShape(12.dp)).background(colors.onSurface.copy(alpha = 0.08f))
+                })
+                .padding(start = if (look() == PageLayout.DRIFT) 0.dp else 14.dp, end = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(Icons.Filled.Search, null, tint = colors.onSurfaceVariant, modifier = Modifier.size(20.dp))

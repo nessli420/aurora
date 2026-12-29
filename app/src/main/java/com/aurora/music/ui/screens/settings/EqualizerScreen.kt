@@ -1,6 +1,8 @@
 package com.aurora.music.ui.screens.settings
 
-import com.aurora.music.ui.theme.isCoverLook
+import com.aurora.music.ui.components.settingsSide
+import com.aurora.music.ui.theme.isBareLook
+import com.aurora.music.ui.theme.isClassicLook
 import com.aurora.music.ui.theme.pageSide
 import com.aurora.music.localization.appPlural
 import com.aurora.music.ui.theme.paperClip
@@ -146,7 +148,7 @@ fun EqualizerScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOpenLou
                         appString(R.string.text_active_4a0251, (rack.name)), onClick = onOpenProcessingRack)
                     Text(appString(R.string.text_edit_the_active_rack_to_change_your_sound_792bcb),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+                        modifier = Modifier.padding(horizontal = settingsSide(), vertical = 8.dp))
                     TextButton(onClick = { scope.launch {
                         store.setProcessingRack(rack.copy(enabled = false)).onFailure {
                             android.widget.Toast.makeText(context, appString(R.string.text_could_not_switch_processing_mode_a22224), android.widget.Toast.LENGTH_SHORT).show()
@@ -190,7 +192,7 @@ fun EqualizerScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOpenLou
                         Text(
                             appString(R.string.text_tone_shaping_is_bypassed_choose_system_or_custom_above_to_enable_1cdd7c),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                            modifier = Modifier.padding(horizontal = settingsSide(), vertical = 8.dp),
                         )
                     }
                 }
@@ -220,9 +222,9 @@ private fun CollapsibleSection(
     title: String, icon: ImageVector, summary: String?, open: Boolean, onToggle: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Box(Modifier.padding(vertical = if (isCoverLook()) 0.dp else 5.dp)) { SettingsGroup {
-        Row(Modifier.fillMaxWidth().clickable(onClick = onToggle).padding(horizontal = pageSide(16.dp), vertical = if (isCoverLook()) 10.dp else 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (isCoverLook()) Icon(icon, null, modifier = Modifier.size(24.dp))
+    Box(Modifier.padding(vertical = if (isBareLook()) 0.dp else 5.dp)) { SettingsGroup {
+        Row(Modifier.fillMaxWidth().clickable(onClick = onToggle).padding(horizontal = if (isBareLook()) pageSide(16.dp) else 16.dp, vertical = if (isBareLook()) 10.dp else 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (!isClassicLook()) Icon(icon, null, tint = if (isBareLook()) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
             else Box(
                 Modifier.size(38.dp).paperClip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest),
                 contentAlignment = Alignment.Center,
@@ -267,7 +269,7 @@ private fun ToneEngineCard(mode: Int, onSelect: (Int) -> Unit) {
                 else -> appString(R.string.text_all_tone_shaping_bypassed_a7e684)
             },
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = if (isClassicLook()) 8.dp else settingsSide() - 12.dp, vertical = 4.dp),
         )
     } }
 }
@@ -277,7 +279,7 @@ private fun HeadroomRow(peak: Float, preamp: Float, onAuto: () -> Unit) {
     val over = peak + preamp                 // positive means the curve can clip
     val clip = over > 0.1f
     val color = if (clip) Color(0xFFFF6B6B) else MaterialTheme.colorScheme.onSurfaceVariant
-    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = settingsSide(), vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(appString(R.string.text_headroom_39deaf), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
             Text(
@@ -300,7 +302,7 @@ private fun HeadroomRow(peak: Float, preamp: Float, onAuto: () -> Unit) {
 @Composable
 private fun ConvolutionPanel(prefs: AudioPrefs, store: SettingsStore, scope: CoroutineScope, onOpenImpulses: () -> Unit) {
     Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = settingsSide(), vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(appString(R.string.text_enable_convolution_558c8c), style = MaterialTheme.typography.bodyLarge)
                 Text(
@@ -690,7 +692,7 @@ private fun TextLink(text: String, onClick: () -> Unit) {
 private fun EngineDropdown(selected: Int, onSelect: (Int) -> Unit) {
     val labels = listOf(appString(R.string.text_system_effects_d5a44a), appString(R.string.text_custom_dsp_df083c), appString(R.string.text_off_e3de5a))
     var expanded by remember { mutableStateOf(false) }
-    Column(Modifier.padding(horizontal = if (isCoverLook()) 8.dp else 20.dp, vertical = 10.dp)) {
+    Column(Modifier.padding(horizontal = if (isClassicLook()) 20.dp else settingsSide() - 12.dp, vertical = 10.dp)) {
         Text(appString(R.string.text_engine_c1f65d), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
         Spacer(Modifier.height(10.dp))
         Box {
@@ -736,7 +738,7 @@ private fun PresetChip(label: String, selected: Boolean, onClick: () -> Unit) {
 private fun BandSlider(freqHz: Int, valueMb: Int, minMb: Int, maxMb: Int, onChange: suspend (Int) -> Unit) {
     val live = rememberLiveValue(valueMb, onChange)
     val shown = live.local ?: valueMb
-    Column(Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
+    Column(Modifier.padding(horizontal = settingsSide(), vertical = 4.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(freqLabel(freqHz), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, modifier = Modifier.width(72.dp))
             Slider(
@@ -755,7 +757,7 @@ private fun BandSlider(freqHz: Int, valueMb: Int, minMb: Int, maxMb: Int, onChan
 private fun DbSliderRow(label: String, value: Float, range: ClosedFloatingPointRange<Float>, onChange: suspend (Float) -> Unit) {
     val live = rememberLiveValue(value, onChange)
     val shown = live.local ?: value
-    Column(Modifier.padding(horizontal = 20.dp, vertical = 2.dp)) {
+    Column(Modifier.padding(horizontal = settingsSide(), vertical = 2.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, modifier = Modifier.width(72.dp),
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -775,7 +777,7 @@ private fun DbSliderRow(label: String, value: Float, range: ClosedFloatingPointR
 private fun FloatSliderRow(title: String, value: Float, range: ClosedFloatingPointRange<Float>, valueText: (Float) -> String, onChange: suspend (Float) -> Unit) {
     val live = rememberLiveValue(value, onChange)
     val shown = live.local ?: value
-    Column(Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
+    Column(Modifier.padding(horizontal = settingsSide(), vertical = 6.dp)) {
         Row(Modifier.fillMaxWidth()) {
             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
             Text(valueText(shown), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -793,7 +795,7 @@ private fun FloatSliderRow(title: String, value: Float, range: ClosedFloatingPoi
 private fun EnhancerSlider(title: String, value: Int, range: IntRange, unit: String = "", onChange: suspend (Int) -> Unit) {
     val live = rememberLiveValue(value, onChange)
     val shown = live.local ?: value
-    Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+    Column(Modifier.padding(horizontal = settingsSide(), vertical = 8.dp)) {
         Row(Modifier.fillMaxWidth()) {
             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
             val pct = if (unit.isBlank()) "${(shown * 100 / (range.last.coerceAtLeast(1)))}%" else "$shown$unit"

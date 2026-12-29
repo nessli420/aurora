@@ -53,6 +53,7 @@ fun Switch(
     colors: androidx.compose.material3.SwitchColors? = null,
 ) {
     if (isPaperTheme()) PaperSwitch(checked, onCheckedChange, modifier, enabled)
+    else if (!isClassicLook()) LookSwitch(checked, onCheckedChange, modifier, enabled)
     else androidx.compose.material3.Switch(checked = checked, onCheckedChange = onCheckedChange, modifier = modifier, enabled = enabled,
         colors = colors ?: androidx.compose.material3.SwitchDefaults.colors())
 }

@@ -1,6 +1,10 @@
 package com.aurora.music.ui.components
 
+import com.aurora.music.data.PageLayout
+import com.aurora.music.ui.theme.isClassicLook
 import com.aurora.music.ui.theme.isCoverLook
+import com.aurora.music.ui.theme.isPaperTheme
+import com.aurora.music.ui.theme.look
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -60,7 +64,10 @@ fun CollectionPlayButton(
         else -> label
     }
     val pause = if (nowPlaying) appString(R.string.text_pause_781961) else null
-    val ink = onAccent(accent)
+    // the other layouts play from an inverse button; cover keeps the accent
+    val inverse = !isClassicLook() && !isCoverLook() && !isPaperTheme() && !iconOnly
+    val fill = if (inverse) MaterialTheme.colorScheme.inverseSurface else accent
+    val ink = if (inverse) MaterialTheme.colorScheme.inverseOnSurface else onAccent(accent)
     when {
         iconOnly -> Box(
             modifier.size(44.dp).paperClip(CircleShape).pressClickable(enabled, role = Role.Button, onClick = click)
@@ -77,15 +84,15 @@ fun CollectionPlayButton(
         }
         else -> Row(
             modifier
-                .paperClip(RoundedCornerShape(50))
+                .paperClip(if (inverse && look() == PageLayout.CONSOLE) MaterialTheme.shapes.small else RoundedCornerShape(50))
                 .pressClickable(enabled, onClickLabel = pause, role = Role.Button, onClick = click)
-                .background(Brush.horizontalGradient(listOf(accent, if (isCoverLook()) accent else accent.copy(alpha = 0.78f))))
+                .background(Brush.horizontalGradient(listOf(fill, if (isClassicLook()) accent.copy(alpha = 0.78f) else fill)))
                 .padding(horizontal = 24.dp, vertical = 13.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (nowPlaying) PlayingBars(ink, Modifier.size(20.dp), animated = true) else PlayPauseIcon(playing, ink, Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
-            Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = if (isCoverLook()) FontWeight.Bold else FontWeight.Black, color = ink)
+            Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = if (isClassicLook()) FontWeight.Black else FontWeight.Bold, color = ink)
         }
     }
 }

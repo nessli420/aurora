@@ -4,8 +4,12 @@ import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.foundation.layout.heightIn
-import com.aurora.music.ui.theme.coverSongs
-import com.aurora.music.ui.theme.isCoverLook
+import com.aurora.music.data.PageLayout
+import com.aurora.music.ui.theme.isBareLook
+import com.aurora.music.ui.theme.isClassicLook
+import com.aurora.music.ui.theme.lookPanel
+import com.aurora.music.ui.theme.songLook
+import com.aurora.music.ui.screens.home.spotlightTint
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.testTag
 import com.aurora.music.explore.ExploreEngine
@@ -143,12 +147,16 @@ fun SongRow(
     // an artist every row of the page shares, left out of the cover rows
     pageArtist: String? = null,
 ) {
-    val cover = coverSongs()
+    val style = songLook()
+    val look = songRowLook(style)
+    // every style but classic has the large targets and fewer marks
+    val styled = style != PageLayout.CLASSIC
+    val cover = style == PageLayout.COVER
     var menuOpen by remember(song.id, song.playbackSource?.providerId) { mutableStateOf(false) }
     var page by remember(song.id, song.playbackSource?.providerId) { mutableStateOf<SongMenuPage?>(null) }
     var showPlaylists by remember(song.id, song.playbackSource?.providerId) { mutableStateOf(false) }
-    val shape = if (cover) androidx.compose.ui.graphics.RectangleShape else if (LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA) RoundedCornerShape(14.dp) else MaterialTheme.shapes.small
-    val glass = LocalUiPrefs.current.themeStyle == ThemeStyle.GLASS && !cover
+    val shape = look.shape
+    val glass = LocalUiPrefs.current.themeStyle == ThemeStyle.GLASS && !styled
     val tablet = com.aurora.music.ui.layout.LocalWindowLayout.current.useNavigationRail
     val hiddenSongs = LocalHiddenSongs.current
     val (blockedBy, hiddenAlone) = remember(song, hiddenSongs) { hiddenSongs.blockedArtist(song) to hiddenSongs.hidesSong(song) }
@@ -168,12 +176,13 @@ fun SongRow(
         onPlaylists = { showPlaylists = true }) {
     // only tablets need the measured width so phones skip the per-row subcomposition
     val wide: @Composable (Boolean) -> Unit = { albumColumn ->
-    val target = if (tablet || cover) 48.dp else 36.dp
+    val target = if (tablet || styled) 48.dp else 36.dp
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .then(if (glass) Modifier.padding(vertical = 3.dp).glassCard(shape, if (isPlaying) MaterialTheme.colorScheme.primary else Color.Unspecified)
                 else Modifier.clip(shape))
+            .then(if (isPlaying && style == PageLayout.SPOTLIGHT) Modifier.background(spotlightTint(song.artworkUrl, song.accent)) else Modifier.playingEdge(isPlaying && style == PageLayout.CONSOLE))
             .pickedRow(pick)
             .then(if (pick == null) Modifier.clickable(enabled = !hiddenEverywhere, onClick = onClick) else Modifier.combinedClickable(
                 onLongClickLabel = appString(R.string.selection_start),
@@ -181,16 +190,17 @@ fun SongRow(
                 onLongClick = { if (pick.active) pick.stretch() else pick.toggle() },
                 onClick = { if (pick.active) pick.toggle() else onClick() },
             ))
-            .then(if (cover) Modifier.coverHairline(if (showArt) 72.dp else 52.dp, 12.dp).heightIn(min = 60.dp).padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp)
+            .then(if (styled) (if (look.line) Modifier.coverHairline(look.inset + if (showArt) look.art + 12.dp else if (cover) 40.dp else 0.dp, look.inset) else Modifier)
+                .heightIn(min = look.height).padding(start = look.inset, end = 4.dp, top = 6.dp, bottom = 6.dp)
                 else Modifier.padding(horizontal = 8.dp, vertical = if (glass) 6.dp else 8.dp)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         lead?.invoke()
         if (showArt) Box(contentAlignment = Alignment.Center, modifier = Modifier.alpha(if (greyed) 0.4f else 1f)) {
-            Artwork(song.artworkUrl, song.accent, Modifier.size(if (cover) 48.dp else 52.dp), corner = if (cover) 8.dp else 10.dp)
+            Artwork(song.artworkUrl, song.accent, Modifier.size(look.art), corner = look.corner)
             if (isPlaying) {
                 Box(
-                    Modifier.size(if (cover) 48.dp else 52.dp).paperClip(RoundedCornerShape(if (cover) 8.dp else 10.dp))
+                    Modifier.size(look.art).paperClip(RoundedCornerShape(look.corner))
                         .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.45f)),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -202,18 +212,23 @@ fun SongRow(
         Column(Modifier.weight(1f).alpha(if (greyed) 0.45f else 1f)) {
             Text(
                 song.title,
-                style = titleStyle ?: if (cover) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleSmall,
-                fontWeight = if (titleStyle == null && !cover) FontWeight.Medium else null,
-                color = if (isPlaying) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                style = titleStyle ?: look.title,
+                // on spotlight's tinted row the accent would lose its contrast
+                color = if (isPlaying && style != PageLayout.SPOTLIGHT) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            val artist = song.artist.takeUnless { cover && it == pageArtist }.orEmpty()
-            if (artist.isNotEmpty() || tag != null || song.explicit) {
-            if (!cover) Spacer(Modifier.height(2.dp))
+            val artist = song.artist.takeUnless { styled && it == pageArtist }.orEmpty()
+            val format = style == PageLayout.CONSOLE && tag == null && song.suffix.isNotBlank()
+            if (artist.isNotEmpty() || tag != null || format || song.explicit) {
+            if (!styled) Spacer(Modifier.height(2.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (tag != null) {
                     tag()
+                    Spacer(Modifier.width(6.dp))
+                }
+                if (format) {
+                    SongFormat(song)
                     Spacer(Modifier.width(6.dp))
                 }
                 if (song.explicit) {
@@ -226,7 +241,7 @@ fun SongRow(
                 }
                 Text(
                     artist,
-                    style = if (cover) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall,
+                    style = look.artist,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -237,7 +252,7 @@ fun SongRow(
         if (albumColumn) {
             Text(
                 song.album,
-                style = if (cover) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall,
+                style = look.artist,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -250,41 +265,41 @@ fun SongRow(
             Spacer(Modifier.width(6.dp))
         }
         if (song.spokenPart?.finished == true) {
-            Icon(Icons.Filled.CheckCircle, appString(R.string.spoken_finished), tint = if (cover) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+            Icon(Icons.Filled.CheckCircle, appString(R.string.spoken_finished), tint = if (styled) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
         }
         if (isDownloaded) {
-            Icon(Icons.Filled.DownloadDone, appString(R.string.text_downloaded_c61970), tint = if (cover) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+            Icon(Icons.Filled.DownloadDone, appString(R.string.text_downloaded_c61970), tint = if (styled) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
         }
-        // on a phone cover keeps the heart for liked songs; the menu and the swipe like the others
-        if (canLike && (!cover || tablet || isLiked)) {
+        // on a phone the other styles keep the heart for liked songs; the menu and the swipe like the others
+        if (canLike && (!styled || tablet || isLiked)) {
             val heart: @Composable () -> Unit = {
                 Icon(
                     imageVector = if (isLiked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
                     contentDescription = appString(if (isLiked) R.string.text_remove_from_liked_9d1568 else R.string.text_add_to_liked_b99f26).takeUnless { picking },
                     tint = if (isLiked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(if (cover && !tablet) 15.dp else if (tablet) 12.dp else 6.dp),
+                    modifier = Modifier.padding(if (styled && !tablet) 15.dp else if (tablet) 12.dp else 6.dp),
                 )
             }
             // while picking, a tap anywhere on the row picks it
             if (picking) Box(Modifier.size(target)) { heart() }
-            else LikeHeart(song, onToggleLike, Modifier.size(if (cover && !tablet) 44.dp else target).paperClip(CircleShape)) { heart() }
+            else LikeHeart(song, onToggleLike, Modifier.size(if (styled && !tablet) 44.dp else target).paperClip(CircleShape)) { heart() }
         }
-        if (!cover || tablet) Text(
+        if (look.time || tablet) Text(
             if (song.durationSec > 0) formatTime(song.durationSec) else "—",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = if (tablet) androidx.compose.ui.text.style.TextAlign.End else null,
             modifier = Modifier.padding(horizontal = 6.dp).then(if (tablet) Modifier.width(44.dp) else Modifier),
         )
-        if (picking) PickMark(pick?.picked == true, Modifier.size(if (tablet || cover) 48.dp else 32.dp).padding(if (tablet || cover) 12.dp else 4.dp))
+        if (picking) PickMark(pick?.picked == true, Modifier.size(if (tablet || styled) 48.dp else 32.dp).padding(if (tablet || styled) 12.dp else 4.dp))
         else Box {
             Icon(
-                if (cover) Icons.Rounded.MoreHoriz else Icons.Outlined.MoreVert, appString(R.string.text_more_4bab2d),
+                if (cover || style == PageLayout.DRIFT) Icons.Rounded.MoreHoriz else Icons.Outlined.MoreVert, appString(R.string.text_more_4bab2d),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(if (tablet || cover) 48.dp else 32.dp).paperClip(CircleShape).clickable { menuOpen = true }
-                    .padding(if (tablet || cover) 12.dp else 4.dp),
+                modifier = Modifier.size(if (tablet || styled) 48.dp else 32.dp).paperClip(CircleShape).clickable { menuOpen = true }
+                    .padding(if (tablet || styled) 12.dp else 4.dp),
             )
             if (menuOpen) page?.let { SongPageMenu(song, it) { page = null; menuOpen = false } }
             SongMenu(expanded = menuOpen && page == null, onDismissRequest = { menuOpen = false }) {
@@ -412,7 +427,7 @@ fun PlaylistCard(
     // set where holding the card opens its menu
     menuFor: CollectionItem? = null,
 ) {
-    if (isCoverLook()) return CoverCard(playlist.title, playlist.subtitle, playlist.coverUrl, playlist.accent, modifier.width(width).padding(horizontal = 8.dp), titleLines = titleLines, item = menuFor, onClick = onClick)
+    if (!isClassicLook()) return LookCard(playlist.title, playlist.subtitle, playlist.coverUrl, playlist.accent, width, modifier, stack = true, titleLines = titleLines, item = menuFor, onClick = onClick)
     Column(
         modifier = modifier
             .width(width)
@@ -443,8 +458,8 @@ fun PlaylistCard(
 
 @Composable
 fun AlbumCard(album: Album, onClick: () -> Unit, modifier: Modifier = Modifier, width: androidx.compose.ui.unit.Dp = 156.dp, menuFor: CollectionItem? = null) {
-    if (isCoverLook()) return CoverCard(album.title, listOf(album.coverLine(), album.year.takeIf { it > 0 }?.toString().orEmpty()).filter { it.isNotBlank() }.joinToString(" · "),
-        album.artworkUrl, MaterialTheme.colorScheme.secondary, modifier.width(width).padding(horizontal = 8.dp), item = menuFor, onClick = onClick)
+    if (!isClassicLook()) return LookCard(album.title, listOf(album.coverLine(), album.year.takeIf { it > 0 }?.toString().orEmpty()).filter { it.isNotBlank() }.joinToString(" · "),
+        album.artworkUrl, MaterialTheme.colorScheme.secondary, width, modifier, item = menuFor, onClick = onClick)
     Column(
         modifier = modifier
             .width(width)
@@ -483,7 +498,7 @@ fun AlbumCard(album: Album, onClick: () -> Unit, modifier: Modifier = Modifier, 
 
 @Composable
 fun ArtistCircle(artist: Artist, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    if (isCoverLook()) return CoverCard(artist.name, "", artist.imageUrl, MaterialTheme.colorScheme.tertiary, modifier.width(132.dp).padding(horizontal = 8.dp), circle = true, onClick = onClick)
+    if (!isClassicLook()) return LookCard(artist.name, "", artist.imageUrl, MaterialTheme.colorScheme.tertiary, 132.dp, modifier, circle = true, onClick = onClick)
     Column(
         modifier = modifier
             .width(124.dp)
@@ -507,7 +522,8 @@ fun RecentTile(playlist: Playlist, onClick: () -> Unit, modifier: Modifier = Mod
             .fillMaxWidth()
             .height(height)
             .then(
-                if (isCoverLook()) Modifier
+                if (isBareLook()) Modifier
+                else if (!isClassicLook()) Modifier.lookPanel()
                 else if (LocalUiPrefs.current.themeStyle == ThemeStyle.AURORA)
                     Modifier.paperClip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 else Modifier.auroraPanel(MaterialTheme.shapes.small)
@@ -515,7 +531,7 @@ fun RecentTile(playlist: Playlist, onClick: () -> Unit, modifier: Modifier = Mod
             .pressClickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Artwork(playlist.coverUrl, playlist.accent, Modifier.size(height), corner = if (isCoverLook()) 8.dp else 0.dp)
+        Artwork(playlist.coverUrl, playlist.accent, Modifier.size(height), corner = if (isBareLook()) 8.dp else 0.dp)
         Text(
             playlist.title,
             style = MaterialTheme.typography.titleSmall,

@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -47,7 +48,7 @@ internal fun AnimatedCoverSettings() {
             pick.launchOrTell(context, null)
         }
         SettingsRowDivider()
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = settingsSide(), vertical = 12.dp)) {
             Text(stringResource(R.string.animated_covers_help), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             SettingsReveal(config.folder.isNotBlank()) {

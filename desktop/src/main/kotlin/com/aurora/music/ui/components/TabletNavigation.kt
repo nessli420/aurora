@@ -81,12 +81,17 @@ fun TabletNavigationRail(
     onMenu: () -> Unit,
     inverse: Boolean = false,
     edgeMark: Boolean = false,
+    soft: Boolean = false,
     onSettings: () -> Unit,
 ) {
     val colors = if (inverse) NavigationRailItemDefaults.colors(
         selectedIconColor = MaterialTheme.colorScheme.inverseOnSurface,
         selectedTextColor = MaterialTheme.colorScheme.onSurface,
         indicatorColor = MaterialTheme.colorScheme.inverseSurface,
+    ) else if (soft) NavigationRailItemDefaults.colors(
+        selectedIconColor = MaterialTheme.colorScheme.onSurface,
+        selectedTextColor = MaterialTheme.colorScheme.onSurface,
+        indicatorColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .1f),
     ) else NavigationRailItemDefaults.colors(
         selectedIconColor = MaterialTheme.colorScheme.primary,
         selectedTextColor = MaterialTheme.colorScheme.primary,
@@ -146,6 +151,7 @@ fun TabletSidebar(
     selectedId: String? = null,
     onOpenCollection: (kind: String, id: String) -> Unit = { _, _ -> },
     inverse: Boolean = false,
+    soft: Boolean = false,
 ) {
     Column(
         Modifier.width(TabletMetrics.SidebarWidth).fillMaxHeight()
@@ -160,28 +166,28 @@ fun TabletSidebar(
         // lazy, so only the visible rows compose and fetch covers; no keys, ids can repeat across kinds
         LazyColumn(Modifier.weight(1f)) {
             items(layout.main) { item ->
-                SidebarItem(item.label, item.icon, currentRoute == item.route, prominent = true, inverse = inverse) { onOpen(item) }
+                SidebarItem(item.label, item.icon, currentRoute == item.route, prominent = true, inverse = inverse, soft = soft) { onOpen(item) }
             }
             if (layout.more.isNotEmpty()) item {
                 Spacer(Modifier.height(12.dp))
-                FoldableMore(layout.more, currentRoute, onOpen, inverse = inverse)
+                FoldableMore(layout.more, currentRoute, onOpen, inverse = inverse, soft = soft)
             }
             if (pins.isNotEmpty()) {
                 item { SidebarHeading(appString(R.string.text_pinned_f93121)) }
                 items(pins) { pin ->
                     CollectionItem(pin.title, pin.subtitle, pin.coverUrl, accentFor(pin.id), kind = pin.kind,
-                        selected = pin.id == selectedId) { onOpenCollection(pin.kind, pin.id) }
+                        selected = pin.id == selectedId, soft = soft) { onOpenCollection(pin.kind, pin.id) }
                 }
             }
             if (others.isNotEmpty()) {
                 item { SidebarHeading(appString(R.string.text_playlists_77b69f)) }
                 items(others) { playlist ->
                     CollectionItem(playlist.title, playlist.subtitle, playlist.coverUrl, playlist.accent, kind = "playlist",
-                        selected = playlist.id == selectedId) { onOpenCollection("playlist", playlist.id) }
+                        selected = playlist.id == selectedId, soft = soft) { onOpenCollection("playlist", playlist.id) }
                 }
             }
         }
-        SidebarItem(appString(R.string.text_settings_c7f73b), Icons.Filled.Settings, currentRoute == Routes.SETTINGS, prominent = false, inverse = inverse, onClick = onSettings)
+        SidebarItem(appString(R.string.text_settings_c7f73b), Icons.Filled.Settings, currentRoute == Routes.SETTINGS, prominent = false, inverse = inverse, soft = soft, onClick = onSettings)
     }
 }
 
@@ -199,9 +205,9 @@ private fun SidebarHeading(text: String) {
 }
 
 @Composable
-private fun CollectionItem(title: String, subtitle: String, coverUrl: String, accent: Color, kind: String, selected: Boolean, onClick: () -> Unit) {
+private fun CollectionItem(title: String, subtitle: String, coverUrl: String, accent: Color, kind: String, selected: Boolean, soft: Boolean = false, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val container by animateColorAsState(colors.primary.copy(alpha = if (selected) 0.16f else 0f), Motion.state(), label = "sidebarCollection")
+    val container by animateColorAsState(if (soft) colors.onSurface.copy(alpha = if (selected) 0.1f else 0f) else colors.primary.copy(alpha = if (selected) 0.16f else 0f), Motion.state(), label = "sidebarCollection")
     Row(
         Modifier.fillMaxWidth().padding(vertical = 1.dp).clip(MaterialTheme.shapes.medium).background(container)
             .pointerHoverIcon(PointerIcon.Hand)
@@ -213,8 +219,8 @@ private fun CollectionItem(title: String, subtitle: String, coverUrl: String, ac
         else Artwork(coverUrl, accent, Modifier.size(40.dp), corner = if (kind == "artist") 40.dp else 8.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.labelLarge, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                color = if (selected) colors.primary else colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = MaterialTheme.typography.labelLarge, fontWeight = if (soft && selected) FontWeight.SemiBold else if (selected) FontWeight.Bold else FontWeight.Medium,
+                color = if (selected && !soft) colors.primary else colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (subtitle.isNotBlank()) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -251,7 +257,7 @@ private fun ProfileHeader(username: String, server: String, avatarUrl: String, o
 }
 
 @Composable
-fun FoldableMore(items: List<NavMenuItem>, currentRoute: String?, onOpen: (NavMenuItem) -> Unit, startPadding: Dp = 16.dp, inverse: Boolean = false) {
+fun FoldableMore(items: List<NavMenuItem>, currentRoute: String?, onOpen: (NavMenuItem) -> Unit, startPadding: Dp = 16.dp, inverse: Boolean = false, soft: Boolean = false) {
     var open by rememberSaveable { mutableStateOf(items.any { it.route == currentRoute }) }
     val rotation by animateFloatAsState(if (open) 180f else 0f, Motion.state(MotionTokens.STANDARD), label = "moreChevron")
     Row(
@@ -265,29 +271,29 @@ fun FoldableMore(items: List<NavMenuItem>, currentRoute: String?, onOpen: (NavMe
     }
     AnimatedVisibility(open, enter = expandVertically(Motion.enter()) + fadeIn(Motion.enter()), exit = shrinkVertically(Motion.exit()) + fadeOut(Motion.exit())) {
         Column {
-            items.forEach { item -> SidebarItem(item.label, item.icon, currentRoute == item.route, prominent = false, compact = true, inverse = inverse) { onOpen(item) } }
+            items.forEach { item -> SidebarItem(item.label, item.icon, currentRoute == item.route, prominent = false, compact = true, inverse = inverse, soft = soft) { onOpen(item) } }
         }
     }
 }
 
 @Composable
-private fun SidebarItem(label: String, icon: ImageVector, selected: Boolean, prominent: Boolean, compact: Boolean = false, inverse: Boolean = false, onClick: () -> Unit) {
+private fun SidebarItem(label: String, icon: ImageVector, selected: Boolean, prominent: Boolean, compact: Boolean = false, inverse: Boolean = false, soft: Boolean = false, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val container by animateColorAsState(
-        if (inverse) colors.inverseSurface.copy(alpha = if (selected) 1f else 0f) else colors.primary.copy(alpha = if (selected) 0.16f else 0f), Motion.state(), label = "sidebarItem")
+        if (soft) colors.onSurface.copy(alpha = if (selected) 0.1f else 0f) else if (inverse) colors.inverseSurface.copy(alpha = if (selected) 1f else 0f) else colors.primary.copy(alpha = if (selected) 0.16f else 0f), Motion.state(), label = "sidebarItem")
     val content by animateColorAsState(
-        if (selected) (if (inverse) colors.inverseOnSurface else colors.primary) else if (prominent) colors.onSurface else colors.onSurfaceVariant, Motion.state(), label = "sidebarItemTint")
+        if (soft) colors.onSurface else if (selected) (if (inverse) colors.inverseOnSurface else colors.primary) else if (prominent) colors.onSurface else colors.onSurfaceVariant, Motion.state(), label = "sidebarItemTint")
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 1.dp).paperClip(CircleShape).background(container)
+        Modifier.fillMaxWidth().padding(vertical = 1.dp).paperClip(if (soft) MaterialTheme.shapes.small else CircleShape).background(container)
             .pointerHoverIcon(PointerIcon.Hand)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
-            .heightIn(min = when { prominent -> 52.dp; compact -> 40.dp; else -> 48.dp }).padding(horizontal = 16.dp),
+            .heightIn(min = when { compact -> 40.dp; soft -> 44.dp; prominent -> 52.dp; else -> 48.dp }).padding(horizontal = if (soft) 12.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, null, tint = content, modifier = Modifier.size(if (prominent) 24.dp else 20.dp))
+        Icon(icon, null, tint = content, modifier = Modifier.size(if (prominent) (if (soft) 22.dp else 24.dp) else 20.dp))
         Spacer(Modifier.width(14.dp))
         Text(label, style = if (prominent) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium,
-            fontWeight = if (selected || prominent) FontWeight.Bold else FontWeight.Medium, color = content,
+            fontWeight = if (soft) (if (selected) FontWeight.SemiBold else FontWeight.Normal) else if (selected || prominent) FontWeight.Bold else FontWeight.Medium, color = content,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

@@ -3,7 +3,7 @@
     <string name="appearance_themes">"Thema\'s"</string>
     <string name="appearance_themes_summary">"Themastijl, lichte of donkere modus en accentkleur"</string>
     <string name="appearance_layouts">"Indelingen"</string>
-    <string name="appearance_layouts_summary">"Hoe Start, Bibliotheek, de balken en de speler zijn ingedeeld"</string>
+    <string name="appearance_layouts_summary">"Eén indeling voor de hele app, of een per onderdeel"</string>
     <string name="appearance_text">"Tekst"</string>
     <string name="appearance_text_summary">"Lettertype en lettergrootte"</string>
     <string name="appearance_player_summary">"Voortgangsbalk, hoes en miniplayer"</string>

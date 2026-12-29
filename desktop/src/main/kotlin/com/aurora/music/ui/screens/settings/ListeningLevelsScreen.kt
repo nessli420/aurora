@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import com.aurora.music.localization.appString
 import com.aurora.music.R
 
@@ -9,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
+import com.aurora.music.ui.theme.OutlinedTextField
 import com.aurora.music.ui.theme.TextButton
 import com.aurora.music.ui.theme.OutlinedButton
 import com.aurora.music.ui.theme.Button
@@ -89,14 +91,14 @@ fun ListeningLevelsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
                     }
                 }
                 item {
-                    Text(route.route.label, Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.titleSmall)
-                    Text(appString(R.string.levels_desktop_volume), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodySmall)
+                    Text(route.route.label, Modifier.padding(horizontal = settingsSide()), style = MaterialTheme.typography.titleSmall)
+                    Text(appString(R.string.levels_desktop_volume), Modifier.padding(horizontal = settingsSide()), style = MaterialTheme.typography.bodySmall)
                     if (!bindable) Text(appString(R.string.text_play_through_an_identifiable_headphone_output_to_bind_a_calibrati_2c66fd),
-                        Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodySmall)
+                        Modifier.padding(horizontal = settingsSide()), style = MaterialTheme.typography.bodySmall)
                     Button(onClick = { editing = CalibrationEdit(null, route.route.key.orEmpty(), route.route.label) }, enabled = bindable && !busy,
-                        modifier = Modifier.padding(horizontal = 20.dp)) { Text(appString(R.string.text_add_calibration_d9508f)) }
+                        modifier = Modifier.padding(horizontal = settingsSide())) { Text(appString(R.string.text_add_calibration_d9508f)) }
                 }
-                state.error?.let { item { Text(it, Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.error) } }
+                state.error?.let { item { Text(it, Modifier.padding(horizontal = settingsSide()), color = MaterialTheme.colorScheme.error) } }
                 items(state.profiles, key = { it.id }) { profile ->
                     SettingsGroup {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -114,7 +116,7 @@ fun ListeningLevelsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
                     }
                 }
                 if (estimate is ListeningEstimate.Available) item {
-                    OutlinedButton(onClick = store::invalidateConfirmation, modifier = Modifier.padding(horizontal = 20.dp)) {
+                    OutlinedButton(onClick = store::invalidateConfirmation, modifier = Modifier.padding(horizontal = settingsSide())) {
                         Text(appString(R.string.text_hardware_settings_changed_442104))
                     }
                 }
@@ -130,7 +132,7 @@ fun ListeningLevelsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
                     }
                 }
                 items(state.history.take(60)) { entry ->
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = settingsSide(), vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(entry.profileName, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(entry.timestampMillis)),
@@ -141,7 +143,7 @@ fun ListeningLevelsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
                     }
                 }
                 if (state.history.size > 60) item {
-                    Text(appString(R.string.text_showing_the_latest_60_samples_596144), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodySmall)
+                    Text(appString(R.string.text_showing_the_latest_60_samples_596144), Modifier.padding(horizontal = settingsSide()), style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
@@ -209,7 +211,7 @@ private fun CalibrationEditor(profile: ListeningProfile?, edit: CalibrationEdit,
         Surface(Modifier.fillMaxSize(), color = com.aurora.music.ui.theme.solidColors().surface) {
             Column(Modifier.fillMaxSize()) {
                 SettingsTopBar(appString(R.string.text_headphone_calibration_6fc5b1), onDismiss)
-                LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+                LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = settingsSide(), vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     item { Text(edit.routeLabel, style = MaterialTheme.typography.titleMedium) }
                     item { CalibrationField(name, { name = it.take(80) }, appString(R.string.text_headphone_name_3e45cb)) }

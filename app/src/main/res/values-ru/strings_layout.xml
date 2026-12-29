@@ -7,11 +7,10 @@
     <string name="layout_hint">"Как устроены Главная и Медиатека. Классический — исходный макет."</string>
     <string name="bars_title">"Панели"</string>
     <string name="bars_hint">"Мини-плеер и панель навигации. Классический — исходный вариант."</string>
-    <string name="bars_match_title">"Как у макета"</string>
-    <string name="bars_match_hint">"Панели следуют макету, выбранному выше."</string>
+    <string name="layout_match_title">"Единый макет"</string>
+    <string name="layout_match_hint">"Один макет для всего приложения. Выключите, чтобы выбрать свой для каждой части."</string>
+    <string name="layout_all_hint">"Все страницы, панели и плеер. Классический — исходный вариант."</string>
     <string name="search_top_result">"Лучший результат"</string>
-    <string name="search_own_title">"Отдельный макет поиска"</string>
-    <string name="search_own_hint">"У поиска свой макет, а не тот, что у главной и медиатеки."</string>
     <string name="player_volume">"Громкость"</string>
     <string name="layout_detail_title">"Альбомы, исполнители и плейлисты"</string>
     <string name="layout_songs_title">"Списки треков"</string>

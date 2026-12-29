@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -69,7 +70,7 @@ fun NavigationMenuScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
         SettingsList(contentPadding, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             item(key = "hint") {
                 Text(appString(R.string.nav_menu_hint), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = settingsSide(), vertical = 4.dp))
             }
             section(appString(R.string.nav_section_main), NavPlacement.MAIN, layout.main, layout, simpleMode, ::save)
             section(appString(R.string.nav_section_more), NavPlacement.MORE, layout.more, layout, simpleMode, ::save)
@@ -94,7 +95,7 @@ private fun LazyListScope.section(
     item(key = "title-$placement") { SettingsSectionTitle(title) }
     if (items.isEmpty()) item(key = "empty-$placement") {
         Text(appString(R.string.nav_empty_section), style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = settingsSide(), vertical = 8.dp))
     }
     items.forEachIndexed { index, item ->
         item(key = item.id) {

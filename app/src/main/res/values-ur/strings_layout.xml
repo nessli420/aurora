@@ -7,11 +7,10 @@
     <string name="layout_hint">"\u2067ہوم اور لائبریری کی ترتیب۔ کلاسک اصل لے آؤٹ ہے۔\u2069"</string>
     <string name="bars_title">"\u2067بارز\u2069"</string>
     <string name="bars_hint">"\u2067منی پلیئر اور نیویگیشن بار۔ کلاسک اصل ہے۔\u2069"</string>
-    <string name="bars_match_title">"\u2067لے آؤٹ کے مطابق\u2069"</string>
-    <string name="bars_match_hint">"\u2067بارز اوپر منتخب کردہ لے آؤٹ کی پیروی کرتی ہیں۔\u2069"</string>
+    <string name="layout_match_title">"\u2067لے آؤٹ کے مطابق\u2069"</string>
+    <string name="layout_match_hint">"\u2067پوری ایپ کے لیے ایک لے آؤٹ۔ ہر حصے کے لیے الگ چننے کو اسے بند کریں۔\u2069"</string>
+    <string name="layout_all_hint">"\u2067ہر صفحہ، بارز اور پلیئر۔ کلاسک اصل ہے۔\u2069"</string>
     <string name="search_top_result">"\u2067بہترین نتیجہ\u2069"</string>
-    <string name="search_own_title">"\u2067تلاش کے لیے الگ لے آؤٹ\u2069"</string>
-    <string name="search_own_hint">"\u2067تلاش ہوم اور لائبریری کی پیروی کے بجائے اپنا لے آؤٹ استعمال کرتی ہے۔\u2069"</string>
     <string name="player_volume">"\u2067والیوم\u2069"</string>
     <string name="layout_detail_title">"\u2067البمز، فنکار اور پلے لسٹس\u2069"</string>
     <string name="layout_songs_title">"\u2067گانوں کی فہرستیں\u2069"</string>

@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import com.aurora.music.localization.appString
 import com.aurora.music.R
 
@@ -86,7 +87,7 @@ private fun LazyListScope.feature(icon: ImageVector, title: Int, summary: Int, o
             SettingsReveal(on) {
                 SettingsRowDivider()
                 Text(appString(R.string.merge_on_songs_from), style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 20.dp, top = 12.dp, end = 20.dp))
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = settingsSide(), top = 12.dp, end = settingsSide()))
                 types.forEach { type ->
                     SettingsSwitchRow(null, sourceLabel(type), null, type.name !in off) { show ->
                         onSources(if (show) off - type.name else off + type.name)

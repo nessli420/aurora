@@ -347,8 +347,8 @@ fun DiscordIntegrationScreen(contentPadding: PaddingValues, onBack: () -> Unit, 
 @Composable
 private fun DiscordPreview(acct: DiscordAccount) {
     val activity = when (acct.activityName) { "artist" -> appString(R.string.text_listening_to_aurora_24a92c); "song" -> appString(R.string.text_listening_to_midnight_drive_35328b); else -> appString(R.string.text_aurora_eeee9b) }
-    Surface(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), color = if (com.aurora.music.ui.theme.isCoverLook()) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh, contentColor = MaterialTheme.colorScheme.onSurface, shape = com.aurora.music.ui.theme.paperSquare(RoundedCornerShape(18.dp))) {
-        Column(Modifier.padding(if (com.aurora.music.ui.theme.isCoverLook()) 8.dp else 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Surface(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), color = if (com.aurora.music.ui.theme.isBareLook()) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh, contentColor = MaterialTheme.colorScheme.onSurface, shape = com.aurora.music.ui.theme.paperSquare(RoundedCornerShape(18.dp))) {
+        Column(Modifier.padding(if (com.aurora.music.ui.theme.isBareLook()) 8.dp else 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(42.dp).paperClip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = .18f)), contentAlignment = Alignment.Center) { Icon(Icons.Filled.Forum, null, tint = MaterialTheme.colorScheme.primary) }
                 Spacer(Modifier.width(12.dp))

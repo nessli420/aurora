@@ -1,8 +1,9 @@
 package com.aurora.music.ui.screens.stats
 
-import com.aurora.music.ui.components.CoverTopBar
+import com.aurora.music.ui.theme.blockSide
+import com.aurora.music.ui.components.LookTopBar
 import com.aurora.music.ui.theme.pageSide
-import com.aurora.music.ui.theme.isCoverLook
+import com.aurora.music.ui.theme.isClassicLook
 import com.aurora.music.ui.theme.blockInk
 import com.aurora.music.ui.theme.block
 import com.aurora.music.localization.appPlural
@@ -101,7 +102,7 @@ fun ListeningStatsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onPl
     }
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     Column(Modifier.fillMaxWidth()) {
-        if (isCoverLook()) CoverTopBar(appString(R.string.text_your_listening_recap_2d4efe), onBack)
+        if (!isClassicLook()) LookTopBar(appString(R.string.text_your_listening_recap_2d4efe), onBack)
         else Row(Modifier.fillMaxWidth().padding(top = topInset + 6.dp, start = 8.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, appString(R.string.text_back_b52b36), modifier = Modifier.size(40.dp).paperClip(CircleShape).clickable(onClick = onBack).padding(8.dp))
             Text(appString(R.string.text_your_listening_recap_2d4efe), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -125,28 +126,28 @@ fun ListeningStatsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onPl
                     }
                     TextButton(enabled = window.end <= java.time.LocalDate.now(), onClick = { window = window.move(1) }) { Text("›", style = MaterialTheme.typography.headlineMedium) }
                 }
-                Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = blockSide(16.dp), vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     StatCard("${recap.plays}", appString(R.string.text_plays_a6bc73), Modifier.weight(1f))
                     StatCard("${recap.minutes + if (window.period == RecapPeriod.ALL) earlierMs / 60_000 else 0}", appString(R.string.text_minutes_092f99), Modifier.weight(1f))
                     StatCard("${recap.artists.size}", appString(R.string.text_artists_1528d8), Modifier.weight(1f))
                 }
-                Text(appString(R.string.text_plays_count_after_30_seconds_or_half_of_a_shorter_song_private_se_333c7b), Modifier.padding(horizontal = 16.dp, vertical = 6.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (recap.estimated) Text(appString(R.string.text_older_plays_use_estimated_listening_time_from_track_lengths_768fa0), Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (recap.unknownTime > 0) Text(appString(R.string.history_import_stats_unknown), Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (window.period == RecapPeriod.ALL) Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(appString(R.string.text_plays_count_after_30_seconds_or_half_of_a_shorter_song_private_se_333c7b), Modifier.padding(horizontal = pageSide(16.dp), vertical = 6.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (recap.estimated) Text(appString(R.string.text_older_plays_use_estimated_listening_time_from_track_lengths_768fa0), Modifier.padding(horizontal = pageSide(16.dp)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (recap.unknownTime > 0) Text(appString(R.string.history_import_stats_unknown), Modifier.padding(horizontal = pageSide(16.dp)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (window.period == RecapPeriod.ALL) Row(Modifier.fillMaxWidth().padding(start = pageSide(16.dp), end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (earlierMs > 0) Text(appString(R.string.earlier_listening_included, listeningDuration(earlierMs), listeningDuration(recap.millis)), Modifier.weight(1f),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     TextButton({ editingEarlier = true }) { Text(appString(if (earlierMs > 0) R.string.text_edit_530164 else R.string.earlier_listening_add)) }
                 }
                 if (RecapStories.isOpen(window) && (recap.plays > 0 || recap.millis > 0)) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).block(RoundedCornerShape(18.dp), Brush.linearGradient(listOf(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.tertiaryContainer)), edge = 4.dp, horizontal = 16.dp, vertical = 16.dp, press = Modifier.pressClickable { playingStory = true }), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.PlayArrow, null, tint = if (isCoverLook()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimaryContainer)
+                    Row(Modifier.fillMaxWidth().padding(horizontal = blockSide(16.dp), vertical = 8.dp).block(RoundedCornerShape(18.dp), Brush.linearGradient(listOf(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.tertiaryContainer)), edge = 4.dp, horizontal = 16.dp, vertical = 16.dp, press = Modifier.pressClickable { playingStory = true }), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.PlayArrow, null, tint = if (!isClassicLook()) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimaryContainer)
                         Text(appString(R.string.story_play, window.label), Modifier.weight(1f).padding(start = 12.dp), style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold, color = blockInk(MaterialTheme.colorScheme.onPrimaryContainer), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 if (onOpenInsights != null && insights.enabled) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).block(RoundedCornerShape(18.dp), MaterialTheme.colorScheme.primaryContainer, edge = 4.dp, horizontal = 16.dp, vertical = 16.dp, press = Modifier.pressClickable { onOpenInsights(window) }),
+                    Row(Modifier.fillMaxWidth().padding(horizontal = blockSide(16.dp), vertical = 8.dp).block(RoundedCornerShape(18.dp), MaterialTheme.colorScheme.primaryContainer, edge = 4.dp, horizontal = 16.dp, vertical = 16.dp, press = Modifier.pressClickable { onOpenInsights(window) }),
                         verticalAlignment = Alignment.CenterVertically) {
                         Text(appString(R.string.insights_open_period), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold, color = blockInk(MaterialTheme.colorScheme.onPrimaryContainer))
@@ -158,23 +159,23 @@ fun ListeningStatsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onPl
             else {
                 item { RecapInsights(recap, previous) }
                 item {
-                    Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = blockSide(16.dp), vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         StatCard("${recap.songs.size}", appString(R.string.text_unique_songs_5af512), Modifier.weight(1f))
                         StatCard("${recap.albums.size}", appString(R.string.text_albums_4c45e7), Modifier.weight(1f))
                         StatCard("${recap.activeDays}", appString(R.string.text_active_days_340f3c), Modifier.weight(1f))
                     }
                     if (window.period != RecapPeriod.DAY) {
-                        Text(appString(R.string.text_busiest_day_min_per_active_day_8cd6fd, recap.busiestDay?.let { dayText(it) }.orEmpty(), (recap.minutes / recap.activeDays.coerceAtLeast(1))), Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodyMedium)
+                        Text(appString(R.string.text_busiest_day_min_per_active_day_8cd6fd, recap.busiestDay?.let { dayText(it) }.orEmpty(), (recap.minutes / recap.activeDays.coerceAtLeast(1))), Modifier.padding(horizontal = pageSide(16.dp)), style = MaterialTheme.typography.bodyMedium)
                     }
                     ListeningClock(recap.hourly.map { (it / 1000).coerceAtMost(Int.MAX_VALUE.toLong()).toInt() }.toIntArray())
-                    Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.padding(horizontal = pageSide(16.dp)), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         StatChip(!byMinutes, appString(R.string.text_most_played_14202e)) { byMinutes = false }
                         StatChip(byMinutes, appString(R.string.text_most_minutes_0d8b47)) { byMinutes = true }
                     }
                 }
                 listOf(appString(R.string.text_top_artists_4920f8) to recap.artists, appString(R.string.text_top_songs_ad7864) to recap.songs, appString(R.string.text_top_albums_4dfdc0) to recap.albums).forEachIndexed { kind, (title, ranks) ->
                     val sorted = if (byMinutes) ranks.sortedByDescending { it.millis } else ranks
-                    item { SectionHeader(title, Modifier.padding(16.dp)) }
+                    item { SectionHeader(title, Modifier.padding(horizontal = pageSide(16.dp), vertical = 16.dp)) }
                     items(sorted.take(if (window.period == RecapPeriod.DAY) 5 else 20).size) { index ->
                         val r = sorted[index]
                         RankRow(index + 1, RankedItem(r.id, r.name, appString(R.string.text_min_plays_a8ae99, (r.millis / 60_000), (r.plays)) + if (kind == 0) "" else " · ${r.artist}", r.artwork, r.plays), kind == 0) {
@@ -232,7 +233,7 @@ private fun EarlierListeningDialog(earlierMs: Long, onDismiss: () -> Unit, onSav
 @Composable
 private fun StreakCard(current: Int, longest: Int) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+        Modifier.fillMaxWidth().padding(horizontal = blockSide(16.dp), vertical = 6.dp)
             .block(RoundedCornerShape(18.dp), MaterialTheme.colorScheme.surfaceContainerHigh, edge = 4.dp, horizontal = 16.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -249,7 +250,7 @@ private fun StreakCard(current: Int, longest: Int) {
 private fun ListeningClock(byHour: IntArray) {
     val max = (byHour.maxOrNull() ?: 0).coerceAtLeast(1)
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+        Modifier.fillMaxWidth().padding(horizontal = blockSide(16.dp), vertical = 6.dp)
             .block(RoundedCornerShape(18.dp), MaterialTheme.colorScheme.surfaceContainerHigh, edge = 4.dp, horizontal = 16.dp, vertical = 16.dp),
     ) {
         Text(appString(R.string.text_listening_clock_ec2eb4), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
@@ -274,7 +275,7 @@ private fun ListeningClock(byHour: IntArray) {
 
 @Composable
 private fun StatCard(value: String, label: String, modifier: Modifier) {
-    Column(modifier.block(RoundedCornerShape(18.dp), MaterialTheme.colorScheme.surfaceContainerHigh, edge = 4.dp, horizontal = 8.dp, vertical = 16.dp), horizontalAlignment = if (isCoverLook()) Alignment.Start else Alignment.CenterHorizontally) {
+    Column(modifier.block(RoundedCornerShape(18.dp), MaterialTheme.colorScheme.surfaceContainerHigh, edge = 4.dp, horizontal = 8.dp, vertical = 16.dp), horizontalAlignment = if (!isClassicLook()) Alignment.Start else Alignment.CenterHorizontally) {
         Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, color = blockInk(MaterialTheme.colorScheme.primary), maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }

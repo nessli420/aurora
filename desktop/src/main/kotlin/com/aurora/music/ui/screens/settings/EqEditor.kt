@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import kotlinx.coroutines.launch
 import com.aurora.music.ui.components.chipScroll
 import com.aurora.music.ui.components.wheelScrollsHorizontally
@@ -45,8 +46,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.aurora.music.ui.theme.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
+import com.aurora.music.ui.theme.OutlinedTextField
+import com.aurora.music.ui.theme.Slider
 import com.aurora.music.ui.theme.Switch
 import androidx.compose.material3.Text
 import com.aurora.music.ui.theme.TextButton
@@ -335,7 +336,7 @@ private fun SimpleControls(layout: GraphicLayout, layoutIndex: Int, gains: List<
 
 @Composable
 private fun SliderCountRow(count: Int, onCount: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(start = settingsSide(), end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(appString(R.string.eq_slider_count), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         IconButton(onClick = { onCount(count - 1) }, enabled = count > DspCoeffBuilder.MIN_GRAPHIC,
             modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)) {
@@ -435,7 +436,7 @@ private fun BandTab(number: Int, active: Boolean, enabled: Boolean, onClick: () 
 private fun BandControls(index: Int, band: ParamBand, onChange: (ParamBand) -> Unit, onEditCustom: () -> Unit) {
     val type = band.filterType
     var menu by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = settingsSide(), vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) {
             OutlinedButton(onClick = { menu = true }, modifier = Modifier.fillMaxWidth().pointerHoverIcon(PointerIcon.Hand)) {
                 Text(appString(R.string.text_filter_4a5de1, type.label), Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -478,7 +479,7 @@ private fun ParamControl(label: String, value: Float, allowed: ClosedFloatingPoi
     var text by remember { mutableStateOf(format(value)) }
     // the field keeps what is typed while it has the focus, so the slider and the buttons fill it in themselves
     fun set(next: Float) { text = format(next); onChange(next) }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = settingsSide(), vertical = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
             NumberField(text, { text = it }, value, allowed, format) { onChange(round(it)) }
@@ -506,7 +507,7 @@ private fun NumberField(text: String, onText: (String) -> Unit, value: Float, al
 }
 
 @Composable
-private fun Hint(text: String) = Text(text, Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+private fun Hint(text: String) = Text(text, Modifier.padding(horizontal = settingsSide(), vertical = 6.dp),
     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 private fun response(band: DspBand, sampleRate: Int): FloatArray {

@@ -1,5 +1,6 @@
 package com.aurora.music.ui.screens.settings
 
+import com.aurora.music.ui.components.settingsSide
 import com.aurora.music.localization.appString
 import com.aurora.music.R
 
@@ -12,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import com.aurora.music.ui.theme.OutlinedTextField
 import com.aurora.music.ui.theme.TextButton
 import com.aurora.music.ui.theme.OutlinedButton
 import com.aurora.music.ui.theme.Button
@@ -198,7 +200,7 @@ fun TuningProjectsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOp
                 if (selectedId != null) safelyLeave(::closeProject) else if (!busy) onBack()
             }
             AudioSection(busy) {
-                Text(workingText, Modifier.padding(horizontal = 20.dp, vertical = 6.dp), style = MaterialTheme.typography.bodySmall)
+                Text(workingText, Modifier.padding(horizontal = settingsSide(), vertical = 6.dp), style = MaterialTheme.typography.bodySmall)
                 LinearProgressIndicator(Modifier.fillMaxWidth())
             }
             loadError?.let { message ->
@@ -215,7 +217,7 @@ fun TuningProjectsScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOp
                 LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 24.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     item {
-                        Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(Modifier.padding(horizontal = settingsSide()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(onClick = { create = true }, enabled = !busy && loadError == null, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Filled.Add, null); Text(appString(R.string.text_new_tuning_project_97a69f), Modifier.padding(start = 8.dp)) }
                             OutlinedButton(onClick = { runCatching { importProject() }
                                 .onFailure { notify(appString(R.string.text_no_file_picker_is_available_fb12a4)) } }, enabled = !busy && loadError == null, modifier = Modifier.fillMaxWidth()) { Text(appString(R.string.text_import_project_json_4f2253)) }
@@ -318,7 +320,7 @@ private fun TuningProjectCard(project: TuningProject, unsaved: Boolean, enabled:
     onRename: () -> Unit, onDelete: () -> Unit, onExport: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     SettingsGroup {
-        Row(Modifier.fillMaxWidth().pointerHoverIcon(PointerIcon.Hand).pressClickable(enabled = enabled, onClick = onOpen).padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().pointerHoverIcon(PointerIcon.Hand).pressClickable(enabled = enabled, onClick = onOpen).padding(start = settingsSide(), end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(vertical = 16.dp)) {
                 Text(project.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(project.inputSummary(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -347,7 +349,7 @@ private fun TuningProjectEditor(project: TuningProject, dirty: Boolean, enabled:
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             SettingsGroup {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = settingsSide(), vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(if (dirty) appString(R.string.text_unsaved_changes_292672) else appString(R.string.text_project_saved_3a58a0), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
                     TextButton(onClick = onSave, enabled = enabled && dirty) { Text(appString(R.string.text_save_project_2dd802)) }
                 }
@@ -363,7 +365,7 @@ private fun TuningProjectEditor(project: TuningProject, dirty: Boolean, enabled:
         items(TuningMeasurementSlot.entries) { slot ->
             val curve = project.curve(slot)
             SettingsGroup {
-                Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.padding(horizontal = settingsSide(), vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(slot.label, style = MaterialTheme.typography.titleMedium)
                     Text(curve?.let { appString(R.string.text_points_ee82a2, (it.name), (it.points.size), (eqFrequency(it.points.first().frequencyHz)), (eqFrequency(it.points.last().frequencyHz))) }
                         ?: if (slot == TuningMeasurementSlot.TARGET) appString(R.string.text_flat_relative_target_0_db_1f020f) else appString(R.string.text_no_measurement_imported_1dca9a), style = MaterialTheme.typography.bodySmall)
@@ -381,7 +383,7 @@ private fun TuningProjectEditor(project: TuningProject, dirty: Boolean, enabled:
         item {
             SettingsSectionTitle(appString(R.string.text_fit_correction_7446db))
             SettingsGroup {
-                Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.padding(horizontal = settingsSide(), vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(project.config.channelMode.label(), style = MaterialTheme.typography.titleMedium)
                     Text(appString(R.string.text_total_bands_boost_db_cut_db_2d77f8, (project.config.bandBudget), (eqFrequency(project.config.sampleRate.toDouble())), (eqFrequency(project.config.minFrequencyHz)), (eqFrequency(project.config.maxFrequencyHz)), (eqNumber(project.config.maxBoostDb)), (eqNumber(project.config.maxCutDb))),
                         style = MaterialTheme.typography.bodySmall)
@@ -409,14 +411,14 @@ private fun TuningProjectEditor(project: TuningProject, dirty: Boolean, enabled:
             item { TuningFitResultCard(fit) }
             item {
                 Button(onClick = onReview, enabled = enabled && (fit.preampDb < 0f || fit.channels.any { it.bands.isNotEmpty() } || fit.config.hasChannelAlignment),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)) { Text(appString(R.string.text_review_append_to_rack_8cbb43)) }
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = settingsSide())) { Text(appString(R.string.text_review_append_to_rack_8cbb43)) }
                 if (fit.preampDb >= 0f && fit.channels.all { it.bands.isEmpty() } && !fit.config.hasChannelAlignment) TuningDescription(appString(R.string.text_no_correction_needed_within_these_limits_0fdcba))
             }
         }
         item {
             SettingsSectionTitle(appString(R.string.text_project_files_playback_3c21f3))
             SettingsGroup {
-                Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.padding(horizontal = settingsSide(), vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = onExport, enabled = enabled, modifier = Modifier.fillMaxWidth()) { Text(appString(R.string.text_save_export_project_json_9f2b2c)) }
                     OutlinedButton(onClick = onOpenRack, enabled = enabled, modifier = Modifier.fillMaxWidth()) { Text(appString(R.string.text_open_processing_rack_728e5d)) }
                     if (canRevert) OutlinedButton(onClick = onRevert, enabled = enabled, modifier = Modifier.fillMaxWidth()) { Text(appString(R.string.text_undo_last_rack_append_babadf)) }
@@ -436,7 +438,7 @@ private fun TuningFitResultCard(fit: TuningFitResult) {
         TuningPlotCurve(appString(R.string.text_target_61ad50), channel.targetDb.toDoubleArray()), TuningPlotCurve(appString(R.string.text_fitted_eq_3bc5ee), channel.fittedDb.toDoubleArray()),
         TuningPlotCurve(appString(R.string.text_predicted_a49225), channel.predictedDb.toDoubleArray())) }
     SettingsGroup {
-        Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(horizontal = settingsSide(), vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             TuningChoiceRow(appString(R.string.text_displayed_channel_2ae515), fit.channels.map { it.channel.name.channelLabel() }, selected) { selected = it }
             Text(appString(R.string.text_rms_fitting_error_db_fc001a, (eqNumber(channel.errorBeforeDb)), (eqNumber(channel.errorAfterDb))), style = MaterialTheme.typography.titleSmall)
             Text(appString(R.string.text_peaking_filters_coverage_550db0, (channel.bands.size), (eqFrequency(fit.minFrequencyHz)), (eqFrequency(fit.maxFrequencyHz))),
@@ -445,7 +447,7 @@ private fun TuningFitResultCard(fit: TuningFitResult) {
             Text(appString(R.string.text_preamp_covers_this_fit_only_other_stages_may_add_gain_7864ec), style = MaterialTheme.typography.bodySmall)
         }
         TuningCurveChart(frequencies, curves, appString(R.string.text_eq_response_only_preamp_trim_and_delay_are_separate_3441df))
-        Column(Modifier.padding(horizontal = 20.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Column(Modifier.padding(horizontal = settingsSide(), vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             TextButton(onClick = { details = !details }) { Text(if (details) appString(R.string.text_hide_fit_details_1c2734) else appString(R.string.text_fit_details_generated_filters_e9ff9a)) }
             AudioSection(details, spacing = 5.dp) {
                 Text(appString(R.string.text_measured_target_level_offsets_640c07, (eqDb(fit.measuredNormalizationDb)), (eqDb(fit.targetNormalizationDb))), style = MaterialTheme.typography.bodySmall)
@@ -509,7 +511,7 @@ private fun TuningNotesDialog(initial: String, onDismiss: () -> Unit, onSave: (S
 }
 
 @Composable
-private fun TuningDescription(text: String) = Text(text, Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+private fun TuningDescription(text: String) = Text(text, Modifier.padding(horizontal = settingsSide(), vertical = 10.dp),
     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 private fun TuningProject.curve(slot: TuningMeasurementSlot): MeasurementCurve? = when (slot) {
