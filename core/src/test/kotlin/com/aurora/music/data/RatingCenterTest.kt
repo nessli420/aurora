@@ -367,6 +367,63 @@ class RatingCenterTest {
         second.kill()
     }
 
+    private fun SongRatings.on(album: RatingSubject) = known(album)?.mbid
+
+    @Test fun anAlbumOfASongIsKnownOnThePageOfWhoeverMadeIt() = test {
+        val ratings = open()
+        lookUp = { RatingMatch.Unclear(listOf(soundtrack)) }
+        ratings.find(ofSong)
+        ratings.choose(ofSong, soundtrack)
+        assertEquals(listOf("soundtrack", null, null), listOf("Various Artists", "Artist", "Somebody").map { ratings.on(page.copy(artist = it)) })
+        // one was wrong, and so was the other
+        ratings.choose(ofSong, soundtrack.copy(mbid = "another"))
+        assertEquals("another", ratings.on(page.copy(artist = "Various Artists")))
+        // the second of two finds the album of both
+        val both = page.copy(title = "Duets", artist = "First & Second")
+        lookUp = { RatingMatch.Found(album.copy(mbid = "both", title = "Duets", artist = "First & Second")) }
+        ratings.find(both.copy(artist = "Second", ofSong = true))
+        assertEquals("both", ratings.on(both))
+        ratings.kill()
+        assertEquals(listOf("another", "both"), open().let { again -> listOf(page.copy(artist = "Various Artists"), both).map { again.on(it) } })
+    }
+
+    @Test fun aPageWithAMatchOfItsOwnKeepsIt() = test {
+        val ratings = open()
+        val various = page.copy(artist = "Various Artists")
+        ratings.choose(various, second)
+        ratings.choose(ofSong, soundtrack)
+        assertEquals(listOf("second", "soundtrack"), listOf(various, ofSong).map { ratings.on(it) })
+        ratings.chooseNone(various)
+        ratings.choose(ofSong, soundtrack.copy(mbid = "another"))
+        assertTrue(ratings.isMissing(various))
+    }
+
+    @Test fun greatestHitsOfOneArtistNeverHaveTheStarsOfAnothers() = test {
+        val ratings = open()
+        val (tides, foxgloves) = listOf("The Tides", "The Foxgloves").map { page.copy(title = "Greatest Hits", artist = it) }
+        fun hits(of: RatingSubject) = RatingTarget(RatingKind.ALBUM, "hits of ${of.artist}", "Greatest Hits", of.artist)
+        fun pages() = listOf(tides, foxgloves).map { ratings.on(it) }
+        lookUp = { RatingMatch.Found(hits(it)) }
+        ratings.find(tides.copy(ofSong = true))
+        ratings.rate(hits(tides), 5)
+        assertEquals(listOf("hits of The Tides", null), pages())
+        // picked for a song by the others, also when it was a slip
+        ratings.choose(foxgloves.copy(ofSong = true), hits(tides))
+        assertEquals(listOf("hits of The Tides", null), pages())
+        ratings.choose(foxgloves.copy(ofSong = true), hits(foxgloves))
+        assertEquals(listOf("hits of The Tides", "hits of The Foxgloves"), pages())
+        assertEquals(listOf(5, 0), listOf(tides, foxgloves).map { ratings.now(ratings.known(it)!!).stars })
+    }
+
+    @Test fun anArtistInAnotherScriptIsStillTheOneOfTheSong() = test {
+        val ratings = open()
+        val script = album.copy(artist = "\u041a\u0438\u043d\u043e")
+        lookUp = { RatingMatch.Unclear(listOf(script, second)) }
+        ratings.find(ofSong)
+        ratings.choose(ofSong, script)
+        assertEquals(listOf("album", "album"), listOf(page, page.copy(artist = script.artist)).map { ratings.on(it) })
+    }
+
     @Test fun songsWithTheSameNamesAreToldApartByTheirIds() = test {
         val (first, second) = listOf("A", "b").map { subject.copy(title = "[untitled]", mbid = it) }
         lookUp = { RatingMatch.Found(song.copy(mbid = it.mbid.lowercase())) }

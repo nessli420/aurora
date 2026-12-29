@@ -133,7 +133,7 @@ class RatingCenter(
         when (match) {
             is RatingMatch.Found -> {
                 saved.setMatch(subject.filed, match.target)
-                if (kept(subject.byName) == null) saved.setMatch(subject.names, match.target)
+                listOf(subject.byName, subject.by(match.target)).forEach { if (kept(it) == null) saved.setMatch(it.names, match.target) }
             }
             RatingMatch.Unreachable -> Unit
             else -> unsure[subject] = match
@@ -151,17 +151,19 @@ class RatingCenter(
 
     override fun choose(subject: RatingSubject, target: RatingTarget) = synchronized(lookups) {
         val before = known(subject)
-        val names = subject.names
-        val sources = setOf(names, subject.loose)
+        // a name in another script counts where the lookup offered it for this artist
+        val own = artistsMatch(target.artist, subject.artist) || !byMany(target.artist) && target in (unsure[subject] as? RatingMatch.Unclear)?.options.orEmpty()
+        val pages = when {
+            !subject.ofSong -> listOf(subject.byName)
+            target.mbid == NONE -> emptyList()
+            // an album of that name by the song's own artist is still what that page is about
+            else -> listOfNotNull(subject.byName.takeIf { own }, subject.by(target))
+        }
+        val sources = pages.flatMap { listOf(it.names, it.loose) }.toSet()
         // sources that had the same match follow
         val same = saved.saved.value.matches.filter { (key, match) -> match == before && (key in sources || key.substringBeforeLast('|') in sources) }.keys
-        val others = when {
-            !subject.ofSong -> same + names
-            // the artist's own album of that name is still what its page is about
-            target.mbid == NONE || byMany(target.artist) && !byMany(subject.artist) -> emptySet()
-            else -> if (kept(subject.byName) == null) same + names else same
-        }
-        (others + subject.filed).forEach { saved.setMatch(it, target) }
+        val names = pages.filter { !subject.ofSong || kept(it) == null }.map { it.names }
+        (same + names + subject.filed).forEach { saved.setMatch(it, target) }
     }
 
     override fun chooseNone(subject: RatingSubject) = choose(subject, RatingTarget(subject.kind, NONE, subject.title, subject.artist, subject.album))
@@ -256,6 +258,9 @@ class RatingCenter(
 
     // known by its names only
     private val RatingSubject.byName: RatingSubject get() = copy(mbid = "", ofSong = false)
+
+    // the page of an album that a song led to is filed under whoever made it
+    private fun RatingSubject.by(target: RatingTarget): RatingSubject = byName.let { if (ofSong && target.artist.isNotBlank()) it.copy(artist = target.artist) else it }
 
     // an album can have several songs called "intro", which only their ids tell apart
     private val RatingSubject.filed: String get() = if (ofSong) "$names|song" else if (mbid.isBlank()) names else "$names|${mbid.trim().lowercase()}"

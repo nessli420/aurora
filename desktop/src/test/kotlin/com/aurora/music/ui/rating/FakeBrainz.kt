@@ -90,7 +90,7 @@ internal class FakeBrainz : AutoCloseable {
                 path == "/ws/2/recording/$TIDEWATER" -> json(TIDEWATER_FOUND)
                 path in INTERLUDES.map { "/ws/2/recording/$it" } -> json("""{"id":"${url.pathSegments.last()}","title":"Interlude","length":10000,$BY}""")
                 path == "/ws/2/recording" -> json("""{"recordings":[${if ("Tidewater" in url.queryParameter("query").orEmpty()) TIDEWATER_FOUND else ""}]}""")
-                path == "/ws/2/release-group" -> json("""{"release-groups":[$ALBUM_FOUND]}""")
+                path == "/ws/2/release-group" -> json("""{"release-groups":[${if ("Harbour Nights" in url.queryParameter("query").orEmpty()) SOUNDTRACK_FOUND else ALBUM_FOUND}]}""")
                 else -> MockResponse().setResponseCode(404)
             }
             else -> MockResponse().setResponseCode(404)
@@ -102,12 +102,14 @@ internal class FakeBrainz : AutoCloseable {
     companion object {
         const val TIDEWATER = "11111111-1111-4111-8111-111111111111"
         const val ALBUM = "22222222-2222-4222-8222-222222222222"
+        const val SOUNDTRACK = "55555555-5555-4555-8555-555555555555"
         val INTERLUDES = listOf("33333333-3333-4333-8333-333333333333", "44444444-4444-4444-8444-444444444444")
         private val RATED = Regex("""id="([^"]+)"><user-rating>(\d+)</user-rating>""")
         private val FELT = Regex(""""recording_mbid":"([^"]+)","score":(-?\d+)""")
         private val LISTENED = Regex(""""track_name":"([^"]+)"""")
         private const val BY = """"artist-credit":[{"name":"Mara Quinn","artist":{"id":"a","name":"Mara Quinn"}}]"""
         private const val ALBUM_FOUND = """{"id":"$ALBUM","title":"Low Winter Sun","primary-type":"Album","first-release-date":"2014-03-01",$BY,"releases":[{"id":"r1","title":"Low Winter Sun","status":"Official"}]}"""
+        private const val SOUNDTRACK_FOUND = """{"id":"$SOUNDTRACK","title":"Harbour Nights","primary-type":"Album","secondary-types":["Soundtrack"],"first-release-date":"2016-03-01","artist-credit":[{"name":"Various Artists"}],"releases":[{"id":"r2","title":"Harbour Nights","status":"Official"}]}"""
         private const val TIDEWATER_FOUND = """{"id":"$TIDEWATER","title":"Tidewater","length":10000,"first-release-date":"2014-03-01",$BY,"releases":[{"id":"r1","title":"Low Winter Sun","status":"Official","date":"2014-03-01","release-group":{"id":"$ALBUM","title":"Low Winter Sun","primary-type":"Album"}}]}"""
 
         // the address the browser goes to after somebody agreed on [page]

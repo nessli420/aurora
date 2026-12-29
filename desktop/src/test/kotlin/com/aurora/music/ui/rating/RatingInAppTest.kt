@@ -100,6 +100,32 @@ class RatingInAppTest {
         }
     }
 
+    @Test fun aSoundtrackRatedFromOneOfItsSongsHasItsStarsOnThePageBehind() {
+        val folder = temp.newFolder("Music")
+        for ((title, artist) in listOf("Tidewater" to "Mara Quinn", "Slack Water" to "Kestrel & Vane")) File(folder, "$title.flac").writeBytes(taggedFlac(TestAssets.file("lowbits-24.flac").readBytes(),
+            listOf("TITLE=$title", "ARTIST=$artist", "ALBUM=Harbour Nights", "ALBUMARTIST=Various Artists", "MUSICBRAINZ_TRACKID=${FakeBrainz.TIDEWATER}"), ByteArray(0)))
+        app(seed = { signedIn(); desktopSettings.addMusicFolder(folder.path); folderLibrary.refresh() }) { scene ->
+            scene.awaitRoute(Routes.HOME)
+            scene.await("the library") { scene.container.folderLibrary.songs.size == 2 }
+            edt { scene.nav.navigate(Routes.detail("album", scene.container.folderLibrary.songs.first().albumId)) }
+            scene.awaitRoute(Routes.DETAIL)
+            scene.tap("Tidewater", PointerButton.Secondary)
+            scene.tap(rate)
+            scene.tap(appString(R.string.text_album_dfb4c9))
+            // musicbrainz lists it under nobody who sings on it, so it asks, and takes no second click of a double click
+            scene.at("Harbour Nights \u00b7 2016")
+            scene.settle(800)
+            scene.tap("Harbour Nights \u00b7 2016")
+            scene.tap(appString(R.string.rating_yours))
+            scene.await("the rating of the album") { brainz.stars[FakeBrainz.SOUNDTRACK] == 3 }
+            scene.await("nothing waiting") { scene.shows(appString(R.string.rating_saved)) }
+            scene.click(4f, 4f)
+            scene.await("the stars on the page") { scene.shows(appString(R.string.rate_menu_yours, 3)) }
+            assertFalse(scene.shows(appString(R.string.rating_yours)))
+            scene.shot("soundtrack")
+        }
+    }
+
     @Test fun aSignedOutAppHasNoRateAndAsksNobody() = music().let { folder ->
         app(seed = { desktopSettings.addMusicFolder(folder.path); folderLibrary.refresh() }) { scene ->
             scene.awaitRoute(Routes.HOME)
