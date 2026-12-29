@@ -92,7 +92,7 @@ class RateSheetShotsTest {
         }
     }
 
-    private fun shoot(to: String, shot: Shot, prefs: UiPrefs = UiPrefs(themeMode = ThemeMode.DARK), phone: Boolean = true, font: Float = 1f, rtl: Boolean = false, then: SkikoComposeUiTest.() -> Unit = {}) {
+    private fun shoot(to: String, shot: Shot, prefs: UiPrefs = UiPrefs(themeMode = ThemeMode.DARK), phone: Boolean = true, font: Float = 1f, rtl: Boolean = false, average: Boolean = true, then: SkikoComposeUiTest.() -> Unit = {}) {
         val (width, height) = if (phone) 412 to 915 else 900 to 760
         val scale = 1.5f
         runSkikoComposeUiTest(size = Size(width * scale, height * scale), density = Density(scale)) {
@@ -100,8 +100,8 @@ class RateSheetShotsTest {
             setContent {
                 CompositionLocalProvider(LocalWindowLayout provides WindowLayout(width, height), LocalDensity provides Density(scale, font), LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
                     AuroraTheme(prefs) {
-                        if (phone) PartLook(AppPart.OTHER) { Phone { Column(Modifier.heightIn(max = (height * .86f).dp).padding(horizontal = 20.dp)) { RateSheet(ratings, ratings.accounts.value, shot.request) {} } } }
-                        else RateHost(ratings, {}) {
+                        if (phone) PartLook(AppPart.OTHER) { Phone { Column(Modifier.heightIn(max = (height * .86f).dp).padding(horizontal = 20.dp)) { RateSheet(ratings, ratings.accounts.value, shot.request, average) {} } } }
+                        else RateHost(ratings, {}, average) {
                             val rate = LocalRate.current
                             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
                             LaunchedEffect(Unit) { rate?.invoke(shot.request) }
@@ -130,6 +130,7 @@ class RateSheetShotsTest {
     }
     @Test fun layouts() = layouts.forEach { (name, look) -> shots.forEach { shoot(name, it, dark.copy(otherStyle = look)) } }
     @Test fun layoutsLight() = layouts.forEach { (name, look) -> shots.filter { it.name in setOf("3-rated", "5-unclear") }.forEach { shoot("$name-light", it, light.copy(otherStyle = look)); shoot("$name-desktop", it, dark.copy(otherStyle = look), phone = false) } }
+    @Test fun withoutTheAverage() = Shot("14-no-average", of(sample.everything)).let { shoot("phone-dark", it, average = false); shoot("desktop-light", it, light, phone = false, average = false) }
     @Test fun large() = shots.forEach { shoot("large", it, font = 2f) }
 
     @Test fun arabic() {

@@ -1177,7 +1177,8 @@ private fun Shell(
     // the sidebar lists playlists too, wherever one was renamed, moved or deleted
     LaunchedEffect(container) { container.repository.playlistChanges.collect { playlistsVersion++ } }
     CompositionLocalProvider(com.aurora.music.ui.components.LocalPagesOpened provides pagesOpened) {
-    RateHost(remember(container) { LiveRatings(container.ratings) }, onConnect = { service ->
+    val showAverage by store.musicBrainzAverage.collectAsStateWithLifecycle(initialValue = true)
+    RateHost(remember(container) { LiveRatings(container.ratings) }, average = showAverage, onConnect = { service ->
         uncoverPages()
         relatedSong = null
         player.setExpanded(false)

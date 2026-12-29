@@ -121,9 +121,9 @@ enum class RatingService { MUSICBRAINZ, LISTENBRAINZ }
 // as long as windows waits for a second click
 private const val DOUBLE_CLICK_MS = 500L
 
-// goes around the whole app; [onConnect] opens the page where that service is signed in
+// goes around the whole app; [onConnect] opens the page where that service is signed in, [average] shows what others gave
 @Composable
-fun RateHost(ratings: SongRatings?, onConnect: (RatingService) -> Unit, content: @Composable () -> Unit) {
+fun RateHost(ratings: SongRatings?, onConnect: (RatingService) -> Unit, average: Boolean = true, content: @Composable () -> Unit) {
     val accounts by remember(ratings) { ratings?.accounts ?: MutableStateFlow(RatingAccounts()) }.collectAsState()
     var open by remember { mutableStateOf<RateRequest?>(null) }
     val rate = remember { { request: RateRequest -> open = request } }
@@ -133,13 +133,13 @@ fun RateHost(ratings: SongRatings?, onConnect: (RatingService) -> Unit, content:
         content()
         val request = open
         if (ratings != null && request != null && accounts.any) PartLook(AppPart.OTHER) {
-            PlaylistPickerFrame(busy = false, onDismiss = { open = null }) { RateSheet(ratings, accounts, request) { open = null; onConnect(it) } }
+            PlaylistPickerFrame(busy = false, onDismiss = { open = null }) { RateSheet(ratings, accounts, request, average) { open = null; onConnect(it) } }
         }
     }
 }
 
 @Composable
-internal fun ColumnScope.RateSheet(ratings: SongRatings, accounts: RatingAccounts, request: RateRequest, onConnect: (RatingService) -> Unit) {
+internal fun ColumnScope.RateSheet(ratings: SongRatings, accounts: RatingAccounts, request: RateRequest, average: Boolean = true, onConnect: (RatingService) -> Unit) {
     // listenbrainz only knows songs
     val both = request.song != null && request.album != null && accounts.musicBrainz != null
     var turned by remember(request) { mutableStateOf(false) }
@@ -199,7 +199,7 @@ internal fun ColumnScope.RateSheet(ratings: SongRatings, accounts: RatingAccount
                     SheetActions(appString(R.string.rating_search) to { picking = true })
                 }
                 RatingMatch.Unreachable -> Unreachable { matches.remove(subject.kind) }
-                else -> Rating(accounts, subject, target, state, looking = !read, rate, feel, onChange = { picking = false }, onConnect)
+                else -> Rating(accounts, subject, target, state, average, looking = !read, rate, feel, onChange = { picking = false }, onConnect)
             }
         }
     }
@@ -207,7 +207,7 @@ internal fun ColumnScope.RateSheet(ratings: SongRatings, accounts: RatingAccount
 
 // [target] is null while it is looked up, with everything in the place it will have
 @Composable
-private fun ColumnScope.Rating(accounts: RatingAccounts, subject: RatingSubject, target: RatingTarget?, state: RatingState, looking: Boolean, onRate: (Int) -> Unit, onFeel: (Int) -> Unit, onChange: () -> Unit, onConnect: (RatingService) -> Unit) {
+private fun ColumnScope.Rating(accounts: RatingAccounts, subject: RatingSubject, target: RatingTarget?, state: RatingState, average: Boolean, looking: Boolean, onRate: (Int) -> Unit, onFeel: (Int) -> Unit, onChange: () -> Unit, onConnect: (RatingService) -> Unit) {
     val stars = accounts.musicBrainz != null
     val dim by animateFloatAsState(if (target == null) 0.4f else 1f, Motion.state(), label = "looking")
     if (stars) {
@@ -253,7 +253,8 @@ private fun ColumnScope.Rating(accounts: RatingAccounts, subject: RatingSubject,
         }
     }
     RateCard(target?.title, target?.line(subject.artist), eyebrow = appString(R.string.rating_found_as), label = appString(R.string.rating_change), onClick = onChange.takeIf { target != null })
-    if (stars) Community(state.community, looking) else RateCard(appString(R.string.rating_connect), appString(R.string.rating_connect_hint)) { onConnect(RatingService.MUSICBRAINZ) }
+    if (!stars) RateCard(appString(R.string.rating_connect), appString(R.string.rating_connect_hint)) { onConnect(RatingService.MUSICBRAINZ) }
+    else if (average) Community(state.community, looking)
 }
 
 @Composable

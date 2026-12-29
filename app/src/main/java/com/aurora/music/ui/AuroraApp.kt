@@ -1223,7 +1223,8 @@ fun AuroraApp() {
             message = ::confirm,
         )
     }
-    RateHost(remember(container) { LiveRatings(container.ratings) }, onConnect = { service ->
+    val showAverage by container.settingsStore.musicBrainzAverage.collectAsStateWithLifecycle(initialValue = true)
+    RateHost(remember(container) { LiveRatings(container.ratings) }, average = showAverage, onConnect = { service ->
         showMix = false
         leaveSheets { navController.navigate(if (service == RatingService.MUSICBRAINZ) Routes.SETTINGS_INTEGRATION_MUSICBRAINZ else Routes.SETTINGS_INTEGRATION_LISTENBRAINZ) { launchSingleTop = true } }
     }) {

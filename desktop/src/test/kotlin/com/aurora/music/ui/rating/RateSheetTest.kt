@@ -98,11 +98,11 @@ class RateSheetTest {
     }
 
     // the sheet by itself at the bottom of a phone
-    private fun phone(ratings: StillRatings, width: Int = 412, font: Float = 1f, block: SkikoComposeUiTest.() -> Unit) = runSkikoComposeUiTest(size = Size(width.toFloat(), 915f)) {
+    private fun phone(ratings: StillRatings, width: Int = 412, font: Float = 1f, average: Boolean = true, block: SkikoComposeUiTest.() -> Unit) = runSkikoComposeUiTest(size = Size(width.toFloat(), 915f)) {
         setContent {
             CompositionLocalProvider(LocalWindowLayout provides WindowLayout(width, 915), LocalDensity provides Density(1f, font)) {
                 AuroraTheme(UiPrefs()) {
-                    Box(Modifier.fillMaxSize().padding(horizontal = 20.dp), Alignment.BottomCenter) { Column { RateSheet(ratings, ratings.accounts.collectAsState().value, sample.both) { connected += it } } }
+                    Box(Modifier.fillMaxSize().padding(horizontal = 20.dp), Alignment.BottomCenter) { Column { RateSheet(ratings, ratings.accounts.collectAsState().value, sample.both, average) { connected += it } } }
                 }
             }
         }
@@ -650,6 +650,22 @@ class RateSheetTest {
             ratings.results = null
             search("tidew")
             onNode(hasText("Couldn't reach MusicBrainz") and spoken).assertExists()
+        }
+    }
+
+    // the sheet stands at the bottom, so its stars come down by what is left out
+    @Test fun withoutTheAverageItsPlaceIsGoneToo() {
+        val states = mapOf("s1" to RatingState(4, community = sample.community))
+        for (found in listOf(matched, emptyMap())) {
+            fun top(average: Boolean) = StillRatings(found = found, states = states).let { ratings ->
+                var top = 0f
+                phone(ratings, average = average) {
+                    onAllNodesWithText("average", substring = true).assertCountEquals(if (average && found.isNotEmpty()) 1 else 0)
+                    top = stars().fetchSemanticsNode().boundsInRoot.top
+                }
+                top
+            }
+            assertTrue(top(false) - top(true) > 30)
         }
     }
 
