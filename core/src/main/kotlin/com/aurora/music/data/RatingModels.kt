@@ -1,0 +1,115 @@
+package com.aurora.music.data
+
+import com.aurora.music.model.Album
+import com.aurora.music.model.Song
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+
+// a recording or a release group on musicbrainz
+enum class RatingKind { SONG, ALBUM }
+
+// a song or album as aurora knows it; for an album [title] is its name and [album] stays empty
+data class RatingSubject(
+    val kind: RatingKind,
+    val title: String,
+    val artist: String,
+    val album: String = "",
+    val durationSec: Int = 0,
+    val mbid: String = "",
+    val videoId: String = "",
+) {
+    // without the source, so the same song from another account shares its match
+    val key: String get() = listOf(kind.name.lowercase(), artistKey(leadCredit(artist)), recordingKey(title), recordingKey(album)).joinToString("|")
+}
+
+private const val YOUTUBE_VIDEO = "aurora-yt://video/"
+
+fun Song.ratingSubject() = RatingSubject(RatingKind.SONG, title, artist, album, durationSec,
+    videoId = if (streamUrl.startsWith(YOUTUBE_VIDEO)) streamUrl.removePrefix(YOUTUBE_VIDEO).substringBefore('?') else "")
+
+// null for a song without an album
+fun Song.albumSubject(): RatingSubject? = if (album.isBlank()) null else RatingSubject(RatingKind.ALBUM, album, artist)
+
+fun Album.ratingSubject() = RatingSubject(RatingKind.ALBUM, title, artist)
+
+// what gets rated on musicbrainz; [note] tells versions apart, such as "live" or "remix"
+data class RatingTarget(
+    val kind: RatingKind,
+    val mbid: String,
+    val title: String,
+    val artist: String,
+    val album: String = "",
+    val year: Int = 0,
+    val lengthSec: Int = 0,
+    val note: String = "",
+)
+
+sealed interface RatingMatch {
+    data class Found(val target: RatingTarget) : RatingMatch
+    // best guess first
+    data class Unclear(val options: List<RatingTarget>) : RatingMatch
+    data object Missing : RatingMatch
+    // offline or busy, which says nothing about the song
+    data object Unreachable : RatingMatch
+}
+
+// [value] is 0 to 5 stars for musicbrainz, and 1 love, -1 hate, 0 neither for listenbrainz
+data class PendingRating(val kind: RatingKind, val mbid: String, val value: Int)
+
+// [average] is in stars
+data class CommunityRating(val average: Float, val votes: Int)
+
+data class RatingState(
+    val stars: Int = 0,
+    val feeling: Int = 0,
+    val starsWaiting: Boolean = false,
+    val feelingWaiting: Boolean = false,
+    val community: CommunityRating? = null,
+)
+
+// a name is null while that service isn't connected
+data class RatingAccounts(
+    val musicBrainz: String? = null,
+    val listenBrainz: String? = null,
+    val musicBrainzRefused: Boolean = false,
+    val listenBrainzRefused: Boolean = false,
+) {
+    val any: Boolean get() = musicBrainz != null || listenBrainz != null
+}
+
+// all the screens need; the network, the queue and the files stay behind it
+interface SongRatings {
+    val accounts: StateFlow<RatingAccounts>
+
+    // only what was matched before, never asks the network
+    fun known(subject: RatingSubject): RatingTarget?
+    suspend fun find(subject: RatingSubject): RatingMatch
+
+    // null when musicbrainz can't be asked
+    suspend fun search(kind: RatingKind, text: String): List<RatingTarget>?
+    fun choose(subject: RatingSubject, target: RatingTarget)
+
+    fun state(target: RatingTarget): Flow<RatingState>
+    // reads what the website has now, unless something still waits to be sent
+    suspend fun refresh(target: RatingTarget)
+    fun rate(target: RatingTarget, stars: Int)
+    fun feel(target: RatingTarget, feeling: Int)
+}
+
+enum class MusicBrainzSignIn { DONE, REFUSED, WRONG_KEY, PORT_TAKEN, TIMED_OUT, OFFLINE }
+
+// the login behind the stars, so a sign-in server could take the place of the own key later
+interface MusicBrainzLogin {
+    // null while signed out
+    val name: Flow<String?>
+    val refused: StateFlow<Boolean>
+
+    // [open] shows the page in the browser
+    suspend fun signIn(clientId: String, clientSecret: String, open: (String) -> Unit): MusicBrainzSignIn
+    suspend fun signOut()
+
+    // one that still works, renewed when needed; null when signed out or refused, throws IOException when offline
+    suspend fun token(): String?
+    // musicbrainz turned [token] away before its time
+    suspend fun tokenRefused(token: String)
+}
