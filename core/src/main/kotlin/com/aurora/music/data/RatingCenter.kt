@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -32,21 +33,25 @@ class RatingCenter(
     private val searchFor: suspend (RatingKind, String) -> List<RatingTarget>?,
     private val musicBrainz: (MusicBrainzLogin) -> MusicBrainzRatings = { MusicBrainzRatings(login = it) },
     private val listenBrainz: ListenBrainzClient = ListenBrainzClient(),
+    // while this is off the stars wait
+    sendStars: Flow<Boolean> = flowOf(true),
 ) : SongRatings {
     // public for the backup; never ahead of the queues on disk, or a killed app shows a rating that is never sent
     val saved: Ratings = Ratings(dir) { file, bytes ->
         if (!flushQueues()) throw IOException("What waits could not be saved")
         persistBackupFileAtomically(file, bytes)
     }
-    private val stars: Service = Service(File(dir, "musicbrainz_stars.json"), STARS_AT_ONCE, 0..5, { saved.saved.value.musicBrainz }, saved::setStars, saved::starsBelongTo, saved::forgetStars) { owner, items ->
+    private val stars: Service = Service(File(dir, "musicbrainz_stars.json"), STARS_AT_ONCE, 0..5, { sending }, { saved.saved.value.musicBrainz }, saved::setStars, saved::starsBelongTo, saved::forgetStars) { owner, items ->
         musicBrainz(LoginOf(owner)).send(items)
     }
-    private val feelings: Service = Service(File(dir, "listenbrainz_feelings.json"), 1, -1..1, { saved.saved.value.listenBrainz }, saved::setFeeling, saved::feelingsBelongTo, saved::forgetFeelings) { owner, items ->
+    private val feelings: Service = Service(File(dir, "listenbrainz_feelings.json"), 1, -1..1, { true }, { saved.saved.value.listenBrainz }, saved::setFeeling, saved::feelingsBelongTo, saved::forgetFeelings) { owner, items ->
         val account = listener
         if (!account.username.equals(owner, ignoreCase = true)) SubmitResult.UNAUTHORIZED else items.single().let { listenBrainz.feedback(account.token, it.mbid, it.value) }
     }
 
     @Volatile private var listener = ListenBrainzAccount()
+    // off until the setting is read
+    @Volatile private var sending = false
     private val lookups = ConcurrentHashMap<String, Deferred<RatingMatch>>()
 
     override val accounts: StateFlow<RatingAccounts> =
@@ -54,9 +59,13 @@ class RatingCenter(
             RatingAccounts(musicBrainz, listenBrainz, musicBrainz != null && (refused || starsRefused), listenBrainz != null && feelingsRefused)
         }.stateIn(scope, SharingStarted.Eagerly, RatingAccounts(stars.account.value, feelings.account.value))
 
+    // for the settings page
+    val waitingStars: Flow<Int> = combine(stars.queue.pending, stars.account) { waiting, name -> if (name == null) 0 else waiting.size }.distinctUntilChanged()
+
     init {
         stars.showWaiting()
         feelings.showWaiting()
+        scope.launch { sendStars.distinctUntilChanged().collect { sending = it; stars.queue.flush() } }
         scope.launch { login.name.collect(stars::follow) }
         // the same person signing in again changes nothing about the name
         scope.launch { login.refused.collect { if (!it) stars.queue.loginChanged() } }
@@ -126,6 +135,12 @@ class RatingCenter(
         if (target.kind == RatingKind.SONG) feelings.give(target, feeling)
     }
 
+    // for a connection that is back
+    fun flush() {
+        stars.queue.flush()
+        feelings.queue.flush()
+    }
+
     // for an app that is about to close
     fun flushNow(): Boolean = listOf(saved.flushNow(), flushQueues()).all { it }
 
@@ -144,6 +159,7 @@ class RatingCenter(
         file: File,
         batch: Int,
         private val range: IntRange,
+        private val wanted: () -> Boolean,
         // whose ratings are saved here
         val owner: () -> String?,
         private val save: (String, Int) -> Unit,
@@ -155,7 +171,7 @@ class RatingCenter(
         val account = MutableStateFlow(owner())
         // somebody is signed in, so an empty account after this is a sign-out
         @Volatile private var seen = false
-        val queue = RatingQueue(scope, file, ready = { seen && account.value != null && account.value.equals(owner(), ignoreCase = true) }, batch = batch, send = ::deliver)
+        val queue = RatingQueue(scope, file, ready = { seen && wanted() && account.value != null && account.value.equals(owner(), ignoreCase = true) }, batch = batch, send = ::deliver)
         // the newest question for each song or album, gone once its answer would be out of date
         private val asked = HashMap<String, Any>()
 

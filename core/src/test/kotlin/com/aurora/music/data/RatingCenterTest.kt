@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import okhttp3.mockwebserver.Dispatcher
@@ -135,6 +136,8 @@ class RatingCenterTest {
     private fun listener(name: String, token: String = "$name-1") = ListenBrainzAccount(token, name)
     private val lookups = CopyOnWriteArrayList<RatingSubject>()
     private var lookUp: suspend (RatingSubject) -> RatingMatch = { RatingMatch.Found(song) }
+    private val sendStars = MutableStateFlow(true)
+    @Volatile private var tries = 0
 
     // one start of the app
     private class Run(val center: RatingCenter, private val job: Job) : SongRatings by center {
@@ -144,7 +147,7 @@ class RatingCenterTest {
     private fun TestScope.open(dir: File = tmp.root): Run {
         val job = SupervisorJob(backgroundScope.coroutineContext.job)
         return Run(RatingCenter(dir, CoroutineScope(backgroundScope.coroutineContext + job), login, listener, { lookups += it; lookUp(it) },
-            { kind, text -> if (online) listOf(song.copy(kind = kind, title = text)) else null }, { MusicBrainzRatings(http, it) {} }, ListenBrainzClient(http)), job)
+            { kind, text -> if (online) listOf(song.copy(kind = kind, title = text)) else null }, { MusicBrainzRatings(http, it) { tries++ } }, ListenBrainzClient(http), sendStars), job)
     }
 
     private fun test(body: suspend TestScope.() -> Unit) = runTest(timeout = 5.minutes, testBody = body)
@@ -278,6 +281,48 @@ class RatingCenterTest {
         busy = false
         ratings.untilSent()
         assertEquals(listOf("alice song=4"), sent)
+    }
+
+    @Test fun aConnectionThatIsBackEndsTheWait() = test {
+        online = false
+        listens.value = listener("alice")
+        val ratings = open()
+        runCurrent()
+        ratings.rate(song, 4); ratings.feel(song, 1)
+        advanceTimeBy(20 * 60_000)
+        online = true
+        val from = currentTime
+        ratings.center.flush()
+        ratings.untilSent()
+        assertTrue("${currentTime - from} ms", currentTime - from < 5_000)
+        assertEquals(setOf("alice song=4", "alice song:1"), sent.toSet())
+    }
+
+    @Test fun starsWaitWhileSendingIsOff() = test {
+        listens.value = listener("alice")
+        sendStars.value = false
+        val ratings = open()
+        runCurrent()
+        assertEquals(0, ratings.center.waitingStars.first())
+        ratings.rate(song, 4); ratings.rate(other, 1); ratings.rate(other, 2); ratings.feel(song, 1)
+        ratings.until { !it.feelingWaiting }
+        ratings.center.flush()
+        advanceTimeBy(3_600_000)
+        assertEquals(RatingState(4, 1, starsWaiting = true), ratings.now())
+        assertEquals(2, ratings.center.waitingStars.first())
+        assertEquals(0, tries)
+        sendStars.value = true
+        ratings.untilSent(); ratings.untilSent(other)
+        assertEquals(listOf("alice song:1", "alice song=4 other=2"), sent)
+        assertEquals(0, ratings.center.waitingStars.first())
+        // nobody else's number either
+        sendStars.value = false
+        runCurrent()
+        ratings.rate(song, 1)
+        assertEquals(1, ratings.center.waitingStars.first())
+        fake.name.value = ""
+        runCurrent()
+        assertEquals(0, ratings.center.waitingStars.first())
     }
 
     @Test fun noneTakesARatingBack() = test {
@@ -670,69 +715,59 @@ class RatingCenterTest {
         }
     }
 
-    // a folder with something in it can't be replaced by a file
-    private fun block(name: String) = File(tmp.root, name).apply { delete(); File(this, "in the way").mkdirs() }
-
-    @Test fun nobodyElseOwnsWhatCouldNotBeCleanedUp() = test {
-        offlineRatings()
-        val before = File(tmp.root, "ratings.json").readText()
-        val ratings = open()
-        runCurrent()
-        val inTheWay = block("musicbrainz_stars.json")
-        fake.signIn("bob")
-        runCurrent()
-        assertEquals("bob", ratings.accounts.value.musicBrainz)
-        assertFalse(ratings.center.flushNow())
-        assertEquals(before, File(tmp.root, "ratings.json").readText())
-        inTheWay.deleteRecursively()
-        assertTrue(ratings.center.flushNow())
-        assertTrue("bob" in File(tmp.root, "ratings.json").readText())
-    }
-
     @Test fun aDiskThatWasFullAtTheSignInCostsNothingLater() = test {
         for (before in listOf(null, "alice")) {
-            sent.clear()
-            tmp.root.listFiles()!!.forEach { it.deleteRecursively() }
+            sent.clear(); stars.clear()
             online = false
             login = Login(before)
-            val ratings = open()
+            val dir = tmp.newFolder()
+            val ratings = open(dir)
             runCurrent()
-            val inTheWay = block("ratings.json")
+            ratings.center.flushNow()
+            // nothing can be written to a folder that isn't there
+            val away = File(tmp.root, "away $before")
+            assertTrue(dir.renameTo(away))
             fake.signIn("bob")
             runCurrent()
             ratings.rate(song, 4)
             assertFalse(ratings.center.flushNow())
-            inTheWay.deleteRecursively()
+            assertTrue(away.renameTo(dir))
             ratings.rate(other, 2)
             ratings.kill()
             online = true
-            val again = open()
+            val again = open(dir)
             assertEquals(RatingState(4, starsWaiting = true), again.now())
             again.untilSent(); again.untilSent(other)
             assertEquals(mapOf("bob song" to 4, "bob other" to 2), stars.toMap())
             again.kill()
-            stars.clear()
         }
     }
 
-    // killed between the two files of a rating
-
-    @Test fun aRatingIsNeverSavedBeforeItIsKnownToWait() = test {
-        listens.value = listener("alice")
+    // a killed app would show it as given, or give what waits to the next person
+    @Test fun nothingIsSavedBeforeTheQueuesAre() = test {
         online = false
+        sendStars.value = false
         val ratings = open()
         runCurrent()
         assertTrue(ratings.center.flushNow())
-        for ((target, queue) in listOf(song, other).zip(QUEUES)) {
-            val inTheWay = block(queue)
-            ratings.rate(target, 4); ratings.feel(target, 1)
-            assertFalse(ratings.center.flushNow())
-            assertFalse(queue, target.mbid in File(tmp.root, "ratings.json").readText())
-            inTheWay.deleteRecursively()
-            assertTrue(ratings.center.flushNow())
-            assertTrue(queue, target.mbid in File(tmp.root, "ratings.json").readText())
-        }
+        val file = File(tmp.root, "ratings.json")
+        val before = file.readText()
+        // a folder with something in it can't be replaced by a file
+        val inTheWay = File(tmp.root, QUEUES[0]).apply { delete(); File(this, "in the way").mkdirs() }
+        ratings.rate(song, 4)
+        assertFalse(ratings.center.saved.flushNow())
+        assertEquals(before, file.readText())
+        fake.signIn("bob")
+        runCurrent()
+        assertEquals("bob", ratings.accounts.value.musicBrainz)
+        assertEquals(before, file.readText())
+        inTheWay.deleteRecursively()
+        assertTrue(ratings.center.saved.flushNow())
+        assertTrue("bob" in file.readText())
+        assertEquals("[]", File(tmp.root, QUEUES[0]).readText())
     }
+
+    // killed between the two files of a rating
 
     @Test fun whatOnlyTheQueueStillKnowsIsShownAndStays() = test {
         listens.value = listener("alice")
