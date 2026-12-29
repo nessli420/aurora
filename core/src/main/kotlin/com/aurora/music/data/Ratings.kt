@@ -14,15 +14,20 @@ class Ratings(dir: File, persist: (File, ByteArray) -> Unit = ::persistBackupFil
         val stars: Map<String, Int> = emptyMap(),
         val feelings: Map<String, Int> = emptyMap(),
         val community: Map<String, CommunityRating> = emptyMap(),
+        // whose stars and feelings these are, null while nobody signed in
+        val musicBrainz: String? = null,
+        val listenBrainz: String? = null,
     )
 
     // the same as gson reads it, where anything can be missing
-    private class Read(val matches: Map<String, ReadTarget?>? = null, val stars: Map<String, Int?>? = null, val feelings: Map<String, Int?>? = null, val community: Map<String, CommunityRating?>? = null) {
+    private class Read(val matches: Map<String, ReadTarget?>? = null, val stars: Map<String, Int?>? = null, val feelings: Map<String, Int?>? = null, val community: Map<String, CommunityRating?>? = null,
+        val musicBrainz: String? = null, val listenBrainz: String? = null) {
         fun saved() = Saved(
             whole(matches) { it.target() },
             whole(stars) { stars -> stars.takeIf { it in 0..5 } },
             whole(feelings) { feeling -> feeling.takeIf { it in -1..1 } },
             whole(community) { it },
+            musicBrainz, listenBrainz,
         )
 
         private fun <A : Any, B : Any> whole(read: Map<String, A?>?, value: (A) -> B?): Map<String, B> =
@@ -55,9 +60,14 @@ class Ratings(dir: File, persist: (File, ByteArray) -> Unit = ::persistBackupFil
     // null when nobody rated it
     fun setCommunity(mbid: String, rating: CommunityRating?) = change { it.copy(community = it.community.with(mbid, rating).newest()) }
 
-    fun forgetStars() = change { it.copy(stars = emptyMap()) }
+    // [name] signed in, so stars that came from somebody else's backup go
+    fun starsBelongTo(name: String) = change { it.copy(stars = if (it.musicBrainz.allows(name)) it.stars else emptyMap(), musicBrainz = name) }
 
-    fun forgetFeelings() = change { it.copy(feelings = emptyMap()) }
+    fun feelingsBelongTo(name: String) = change { it.copy(feelings = if (it.listenBrainz.allows(name)) it.feelings else emptyMap(), listenBrainz = name) }
+
+    fun forgetStars() = change { it.copy(stars = emptyMap(), musicBrainz = null) }
+
+    fun forgetFeelings() = change { it.copy(feelings = emptyMap(), listenBrainz = null) }
 
     fun flushNow(): Boolean = writer.flushNow()
 
@@ -74,16 +84,20 @@ class Ratings(dir: File, persist: (File, ByteArray) -> Unit = ::persistBackupFil
     override val backupName = "ratings"
 
     override fun exportBackup(device: LocalCatalog?): String? =
-        _saved.value.own().takeIf { it != Saved() }?.let { String(json(it), Charsets.UTF_8) }
+        _saved.value.own().takeIf { it.copy(musicBrainz = null, listenBrainz = null) != Saved() }?.let { String(json(it), Charsets.UTF_8) }
 
     // what was rated or taken back here is newer than the backup, so it stays
     override fun restoreBackup(json: String): () -> Boolean = synchronized(lock) {
         val backup = requireNotNull(gson.fromJson(json, Read::class.java)).saved()
         val old = _saved.value
+        val stars = takes(old.musicBrainz, old.stars, backup.musicBrainz)
+        val feelings = takes(old.listenBrainz, old.feelings, backup.listenBrainz)
         val next = old.copy(
             matches = old.matches + backup.matches.filterKeys { key -> old.matches[key]?.let { old.rated(it) } != true },
-            stars = backup.stars + old.stars,
-            feelings = backup.feelings + old.feelings,
+            stars = if (stars) backup.stars + old.stars else old.stars,
+            feelings = if (feelings) backup.feelings + old.feelings else old.feelings,
+            musicBrainz = if (stars) backup.musicBrainz else old.musicBrainz,
+            listenBrainz = if (feelings) backup.listenBrainz else old.listenBrainz,
         ).limited()
         replace(next)
         return {
@@ -112,6 +126,11 @@ class Ratings(dir: File, persist: (File, ByteArray) -> Unit = ::persistBackupFil
 
         // taking one back is remembered, or an older backup would bring it again
         fun Map<String, Int>.withRating(mbid: String, value: Int) = with(mbid, value.takeIf { it != 0 || mbid in this })
+
+        fun String?.allows(name: String) = this == null || equals(name, ignoreCase = true)
+
+        // somebody else's stay out; while nobody is signed in here they wait for that name
+        fun takes(owner: String?, here: Map<String, Int>, from: String?) = owner.equals(from, ignoreCase = true) || owner == null && here.isEmpty()
 
         // a changed one counts as new
         fun <T : Any> Map<String, T>.with(key: String, value: T?): Map<String, T> = if (value == null) this - key else this - key + (key to value)

@@ -113,6 +113,61 @@ class RatingsTest {
         assertEquals(mapOf("1" to 0), single.saved.value.stars)
     }
 
+    @Test fun aBackupOfSomebodyElseBringsOnlyTheirMatches() {
+        val anna = ratings("anna")
+        anna.starsBelongTo("anna"); anna.feelingsBelongTo("anna_lb")
+        anna.setMatch("x", target("x")); anna.setMatch("y", target("y"))
+        anna.setStars("x", 1); anna.setStars("y", 1)
+        anna.setFeeling("x", -1)
+        val backup = anna.exportBackup(null)!!
+
+        val ben = ratings("ben")
+        ben.starsBelongTo("ben"); ben.feelingsBelongTo("ben")
+        ben.setStars("x", 5)
+        ben.restoreBackup(backup)
+        assertEquals(Ratings.Saved(anna.saved.value.matches, mapOf("x" to 5), musicBrainz = "ben", listenBrainz = "ben"), ben.saved.value)
+
+        // her own new phone, with another spelling of one name and somebody else on the other service
+        val phone = ratings("phone")
+        phone.starsBelongTo("Anna"); phone.feelingsBelongTo("ben")
+        phone.restoreBackup(backup)
+        assertEquals(anna.saved.value.stars, phone.saved.value.stars)
+        assertEquals(emptyMap<String, Int>(), phone.saved.value.feelings)
+    }
+
+    @Test fun aBackupFromBeforeTheSignInWaitsForItsOwner() {
+        val anna = ratings("anna")
+        anna.starsBelongTo("anna"); anna.feelingsBelongTo("anna")
+        anna.setMatch("x", target("x")); anna.setStars("x", 1); anna.setFeeling("x", -1)
+        val backup = anna.exportBackup(null)!!
+        for (name in listOf("anna", "ben")) {
+            val dir = tmp.newFolder("for $name")
+            Ratings(dir).restoreBackup(backup)
+            val here = Ratings(dir)
+            assertEquals(anna.saved.value, here.saved.value)
+            here.starsBelongTo(name); here.feelingsBelongTo(name)
+            assertTrue(here.flushNow())
+            val kept = if (name == "anna") anna.saved.value else Ratings.Saved(anna.saved.value.matches, musicBrainz = "ben", listenBrainz = "ben")
+            assertEquals(kept, Ratings(dir).saved.value)
+            // the next one to sign in is asked for again
+            here.forgetStars(); here.forgetFeelings()
+            assertEquals(Ratings.Saved(anna.saved.value.matches), here.saved.value)
+        }
+
+        // rated here before the name was known, so it can't be told whose the backup is
+        val nameless = ratings("nameless")
+        nameless.setStars("y", 3)
+        nameless.restoreBackup(backup)
+        nameless.starsBelongTo("ben")
+        assertEquals(mapOf("y" to 3), nameless.saved.value.stars)
+    }
+
+    @Test fun aNameAloneIsNothingToBackUp() {
+        val ratings = Ratings(tmp.root)
+        ratings.starsBelongTo("anna"); ratings.feelingsBelongTo("anna")
+        assertNull(ratings.exportBackup(null))
+    }
+
     @Test fun aNewerRatingIsNotUndoneWithTheBackup() {
         val here = Ratings(tmp.root)
         val undo = here.restoreBackup("""{"stars":{"1":5}}""")
