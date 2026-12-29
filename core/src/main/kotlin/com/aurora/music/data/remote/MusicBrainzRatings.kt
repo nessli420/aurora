@@ -25,8 +25,8 @@ import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
 
-// [mine] is in stars, 0 when not rated and null when unknown
-data class RatingReading(val mine: Int?, val community: CommunityRating?)
+// [mine] is in stars, 0 when not rated and null when unknown; [mbid] is another one than asked for after a merge
+data class RatingReading(val mine: Int?, val community: CommunityRating?, val mbid: String)
 
 class MusicBrainzRatings(
     private val http: OkHttpClient = AuroraHttp.base.newBuilder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(30, TimeUnit.SECONDS).build(),
@@ -38,7 +38,7 @@ class MusicBrainzRatings(
     private class Answer(val code: Int, val body: String)
     // both values are 0 to 5, null without a rating
     private class Votes(val value: Float?, @SerializedName("votes-count") val votes: Int?)
-    private class Entity(val rating: Votes?, @SerializedName("user-rating") val userRating: Votes?)
+    private class Entity(val id: String?, val rating: Votes?, @SerializedName("user-rating") val userRating: Votes?)
 
     private val gson = Gson()
     // a redirect would drop the ratings on the way; a read follows it, since that is how a merged song is found
@@ -65,7 +65,7 @@ class MusicBrainzRatings(
     // null when musicbrainz can't be asked
     suspend fun read(target: RatingTarget): RatingReading? = try {
         val answer = signedIn(lookup(target, "ratings+user-ratings"))?.takeIf { it.code != 401 } ?: ask(lookup(target, "ratings"))
-        if (answer.code in 200..299) gson.fromJson(answer.body, Entity::class.java)?.let(::reading) else null
+        if (answer.code in 200..299) gson.fromJson(answer.body, Entity::class.java)?.let { reading(it, target.mbid) } else null
     } catch (e: IOException) {
         null
     } catch (e: JsonParseException) {
@@ -75,10 +75,11 @@ class MusicBrainzRatings(
         null
     }
 
-    private fun reading(entity: Entity) = RatingReading(
+    private fun reading(entity: Entity, asked: String) = RatingReading(
         // any points at all are at least one star, since 0 would mean not rated
         mine = entity.userRating?.let { val stars = it.value ?: 0f; if (stars == 0f) 0 else stars.roundToInt().coerceAtLeast(1) },
         community = entity.rating?.let { all -> all.value?.takeIf { it in 0f..5f }?.let { CommunityRating(it, all.votes ?: 0) } }?.takeIf { it.votes > 0 },
+        mbid = entity.id ?: asked,
     )
 
     // null when there is no login to ask with

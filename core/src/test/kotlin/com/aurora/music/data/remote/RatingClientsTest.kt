@@ -185,24 +185,24 @@ class RatingClientsTest {
     // the shape of the real answers, where both ratings are 0 to 5
     @Test fun readsMyRatingAndEveryonesInOneRequest() = runBlocking {
         answer(200, """{"disambiguation":"","rating":{"value":4.55,"votes-count":90},"user-rating":{"value":4},"id":"$ALBUM","title":"OK Computer"}""")
-        assertEquals(RatingReading(4, CommunityRating(4.55f, 90)), musicBrainz().read(album))
+        assertEquals(RatingReading(4, CommunityRating(4.55f, 90), ALBUM), musicBrainz().read(album))
         val request = next()
         assertEquals("GET /ws/2/release-group/$ALBUM?inc=ratings+user-ratings&fmt=json HTTP/1.1", request.requestLine)
         assertEquals("Bearer first", request.getHeader("Authorization"))
     }
 
     // musicbrainz sends whoever asks for the old id on to the new one
-    @Test fun aMergedSongIsStillRead() = runBlocking {
+    @Test fun aMergedSongIsReadUnderItsNewId() = runBlocking {
         redirect(301, "/ws/2/recording/$OTHER?inc=ratings+user-ratings&fmt=json")
         answer(200, """{"id":"$OTHER","rating":{"value":4.4,"votes-count":42},"user-rating":{"value":4}}""")
-        assertEquals(RatingReading(4, CommunityRating(4.4f, 42)), musicBrainz().read(song))
+        assertEquals(RatingReading(4, CommunityRating(4.4f, 42), OTHER), musicBrainz().read(song))
         assertTrue(next().path!!.startsWith("/ws/2/recording/$SONG?"))
         assertEquals("Bearer first", next().getHeader("Authorization"))
     }
 
     @Test fun notRatedIsNotUnknown() = runBlocking {
         answer(200, """{"rating":{"value":4.4,"votes-count":42},"user-rating":{"value":null},"id":"$SONG"}""")
-        assertEquals(RatingReading(0, CommunityRating(4.4f, 42)), musicBrainz().read(song))
+        assertEquals(RatingReading(0, CommunityRating(4.4f, 42), SONG), musicBrainz().read(song))
         assertTrue(next().path!!.startsWith("/ws/2/recording/$SONG?"))
     }
 
@@ -210,20 +210,20 @@ class RatingClientsTest {
     @Test fun aFewPointsAreARatingToo() = runBlocking {
         for ((value, stars) in listOf("0.05" to 1, "0.25" to 1, "0.45" to 1, "1.45" to 1, "2.5" to 3, "5" to 5, "0" to 0, "null" to 0)) {
             answer(200, """{"user-rating":{"value":$value}}""")
-            assertEquals(value, RatingReading(stars, null), musicBrainz().read(song))
+            assertEquals(value, RatingReading(stars, null, SONG), musicBrainz().read(song))
         }
     }
 
     @Test fun nobodyRatedItShowsNoAverage() = runBlocking {
         answer(200, """{"rating":{"value":null,"votes-count":0},"user-rating":{"value":null}}""")
-        assertEquals(RatingReading(0, null), musicBrainz().read(song))
+        assertEquals(RatingReading(0, null, SONG), musicBrainz().read(song))
         answer(200, """{"rating":{"value":0,"votes-count":0},"user-rating":{"value":5}}""")
-        assertEquals(RatingReading(5, null), musicBrainz().read(song))
+        assertEquals(RatingReading(5, null, SONG), musicBrainz().read(song))
     }
 
     @Test fun withoutALoginTheAverageIsStillThere() = runBlocking {
         answer(200, """{"rating":{"value":4.4,"votes-count":42}}""")
-        assertEquals(RatingReading(null, CommunityRating(4.4f, 42)), musicBrainz(Login(null)).read(song))
+        assertEquals(RatingReading(null, CommunityRating(4.4f, 42), SONG), musicBrainz(Login(null)).read(song))
         val request = next()
         assertEquals("/ws/2/recording/$SONG?inc=ratings&fmt=json", request.path)
         assertNull(request.getHeader("Authorization"))
@@ -231,7 +231,7 @@ class RatingClientsTest {
 
     @Test fun aRefusedLoginStillLeavesTheAverage() = runBlocking {
         answer(401); answer(401); answer(200, """{"rating":{"value":4.4,"votes-count":42}}""")
-        assertEquals(RatingReading(null, CommunityRating(4.4f, 42)), musicBrainz().read(song))
+        assertEquals(RatingReading(null, CommunityRating(4.4f, 42), SONG), musicBrainz().read(song))
         next(); next()
         assertNull(next().getHeader("Authorization"))
         assertEquals(3, turns)
@@ -241,7 +241,7 @@ class RatingClientsTest {
         val busy = """{"error":"The MusicBrainz web server is currently busy. Please try again later."}"""
         fun busy(code: Int) = server.enqueue(MockResponse().setResponseCode(code).setHeader("Retry-After", "1").setBody(busy))
         busy(503); busy(429); answer(200, """{"rating":{"value":4.4,"votes-count":42},"user-rating":{"value":4}}""")
-        assertEquals(RatingReading(4, CommunityRating(4.4f, 42)), musicBrainz().read(song))
+        assertEquals(RatingReading(4, CommunityRating(4.4f, 42), SONG), musicBrainz().read(song))
         assertEquals("every try waits for its turn", 3, turns)
         repeat(3) { assertEquals("Bearer first", next().getHeader("Authorization")) }
 
@@ -268,7 +268,7 @@ class RatingClientsTest {
         }
         for (value in listOf("NaN", "Infinity", "-1", "88")) {
             answer(200, """{"rating":{"value":$value,"votes-count":42},"user-rating":{"value":4}}""")
-            assertEquals(value, RatingReading(4, null), musicBrainz().read(song))
+            assertEquals(value, RatingReading(4, null, SONG), musicBrainz().read(song))
         }
     }
 
