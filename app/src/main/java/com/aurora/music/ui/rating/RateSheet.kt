@@ -197,10 +197,11 @@ internal fun ColumnScope.RateSheet(ratings: SongRatings, accounts: RatingAccount
     LaunchedEffect(inside) { if (!inside) focus.requestFocus() }
     val keys = back.then(if (choosing || accounts.musicBrainz == null) Modifier else Modifier.ratingKeys(rate))
     val pane = if (choosing) subject to picking else null
-    // the second click of a double click must not land on what took the place of the first
-    var ready by remember { mutableStateOf<Any?>(pane) }
-    LaunchedEffect(pane) { if (ready != pane) { delay(DOUBLE_CLICK_MS); ready = pane } }
-    val calm = Modifier.pointerInput(pane) { awaitPointerEventScope { while (true) { val event = awaitPointerEvent(PointerEventPass.Initial); if (ready != pane) event.changes.forEach { it.consume() } } } }
+    // the second click of a double click must not land on what took the place of the first, also when that was the menu
+    val place = listOf(album, picking, match.takeIf { target == null })
+    var ready by remember { mutableStateOf<Any?>(null) }
+    LaunchedEffect(place) { delay(DOUBLE_CLICK_MS); ready = place }
+    val calm = Modifier.pointerInput(place) { awaitPointerEventScope { while (true) { val event = awaitPointerEvent(PointerEventPass.Initial); if (ready != place) event.changes.forEach { it.consume() } } } }
     Column(Modifier.weight(1f, fill = false).bleed().then(calm).then(keys).onFocusChanged { inside = it.hasFocus }.focusRequester(focus).focusTarget()
         .verticalScroll(key(pane) { rememberScrollState() }).animateContentSize(Motion.enter()).screenEnter(pane).padding(start = Bleed, end = Bleed, bottom = 24.dp)) {
         if (choosing) key(pane) {

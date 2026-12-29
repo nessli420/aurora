@@ -67,8 +67,8 @@ class RatingInAppTest {
         while (!check()) { if (System.currentTimeMillis() > until) error("$what never came, shown: ${labels().map { it.first }}, asked: ${brainz.asked}"); settle(100) }
     }
 
-    // the newest layer comes last, so a dialog wins over the page below it
-    private fun ShellScene.at(text: String): Offset { await(text) { shows(text) }; settle(300); return labels().last { it.first == text }.second }
+    // the newest layer comes last, so a dialog wins over the page below it; it takes no clicks for the first half second
+    private fun ShellScene.at(text: String): Offset { await(text) { shows(text) }; settle(600); return labels().last { it.first == text }.second }
     private fun ShellScene.tap(text: String, button: PointerButton = PointerButton.Primary) = at(text).let { click(it.x, it.y, button) }
 
     @Test fun fromTheMenuOfASongToTheStarsOnTheAlbumPage() = music().let { folder ->

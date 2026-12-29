@@ -1,6 +1,7 @@
 package com.aurora.music.ui.rating
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -29,6 +30,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.ViewConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -54,6 +56,7 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
@@ -138,6 +141,15 @@ class RateSheetTest {
     private fun SkikoComposeUiTest.change(to: String) { onNodeWithText("Found on MusicBrainz as").performClick(); settle(); onNodeWithText(to).performClick(); settle() }
     private fun SkikoComposeUiTest.stars() = onNodeWithContentDescription("Your rating")
     private fun SkikoComposeUiTest.press(key: Key) { onNode(isDialog()).performKeyInput { pressKey(key) }; waitForIdle() }
+    private fun SkikoComposeUiTest.click(spot: Offset) { val dialog = onNode(isDialog()).fetchSemanticsNode().boundsInRoot.topLeft; onNode(isDialog()).performMouseInput { click(spot - dialog) } }
+    private fun SkikoComposeUiTest.clickTwice(spot: Offset, first: () -> Unit = { click(spot) }) {
+        mainClock.autoAdvance = false
+        first()
+        mainClock.advanceTimeBy(200)
+        click(spot)
+        mainClock.autoAdvance = true
+        settle()
+    }
     private fun StillRatings.sent() = asked.filter { it.startsWith("rate") || it.startsWith("feel") }
 
     // white on white, and a picked half like the other one
@@ -349,7 +361,7 @@ class RateSheetTest {
             onAllNodesWithText("Connect Again")[1].performClick()
             waitForIdle()
             onNodeWithText("Rate").performClick()
-            waitForIdle()
+            settle()
             onAllNodesWithText("Connect Again")[0].performClick()
             waitForIdle()
             assertEquals(listOf(RatingService.LISTENBRAINZ, RatingService.MUSICBRAINZ), connected)
@@ -548,19 +560,50 @@ class RateSheetTest {
         for (request in listOf(sample.both, RateRequest(sample.song, null))) for (row in listOf("Low Winter Sun · 2014", "Live in Galway · 2016", "Harbour Lights · 2015", "Early Tapes · 2012")) for (aside in listOf(-60f, 0f, 60f)) {
             val ratings = StillRatings(found = mapOf(sample.song to RatingMatch.Unclear(sample.versions)))
             sheet(ratings, request) {
-                val dialog = onNode(isDialog()).fetchSemanticsNode().boundsInRoot.topLeft
-                val spot = onNodeWithText(row).fetchSemanticsNode().boundsInRoot.center + Offset(aside, 0f) - dialog
-                mainClock.autoAdvance = false
-                onNode(isDialog()).performMouseInput { click(spot) }
-                mainClock.advanceTimeBy(200)
-                onNode(isDialog()).performMouseInput { click(spot) }
-                mainClock.autoAdvance = true
-                settle()
+                clickTwice(onNodeWithText(row).fetchSemanticsNode().boundsInRoot.center + Offset(aside, 0f))
                 assertEquals("$row, $aside", listOf("find Tidewater", "choose Tidewater", "refresh"), ratings.asked.map { it.substringBeforeLast(" s") })
                 stars().performClick()
                 waitForIdle()
                 assertEquals(1, ratings.sent().size)
             }
+        }
+    }
+
+    // the song isn't there, so the album brings the stars to where the switch was
+    @Test fun aDoubleClickOnAlbumRatesNothing() {
+        for (accounts in listOf(sample.stars, sample.everything)) for (aside in -90..90 step 30) {
+            val ratings = StillRatings(accounts, mapOf(sample.song to RatingMatch.Missing, sample.album to RatingMatch.Found(sample.albumTarget)))
+            sheet(ratings) {
+                clickTwice(onNodeWithText("Album").fetchSemanticsNode().boundsInRoot.center + Offset(aside.toFloat(), 0f))
+                onNodeWithText("Album").assertIsSelected()
+                assertEquals("$aside aside", emptyList<String>(), ratings.sent())
+                stars().performClick()
+                waitForIdle()
+                assertEquals(listOf("rate a1 3"), ratings.sent())
+            }
+        }
+    }
+
+    // the menu can lie where the sheet has its stars
+    @Test fun aDoubleClickOnRateInTheMenuRatesNothing() {
+        val ratings = StillRatings(found = matched, known = true)
+        runSkikoComposeUiTest(size = Size(900f, 1000f)) {
+            setContent {
+                CompositionLocalProvider(LocalWindowLayout provides WindowLayout(900, 1000)) {
+                    AuroraTheme(UiPrefs()) { RateHost(ratings, {}) { val rate = LocalRate.current; Box(Modifier.fillMaxSize().testTag("menu").clickable { rate?.invoke(sample.both) }) } }
+                }
+            }
+            onNodeWithTag("menu").performClick()
+            settle()
+            val star = stars().fetchSemanticsNode().boundsInRoot.center
+            press(Key.Escape)
+            onAllNodes(isDialog()).assertCountEquals(0)
+            clickTwice(star) { onNodeWithTag("menu").performMouseInput { click(star) } }
+            onNode(isDialog()).assertExists()
+            assertEquals(emptyList<String>(), ratings.sent())
+            stars().performClick()
+            waitForIdle()
+            assertEquals(listOf("rate s1 3"), ratings.sent())
         }
     }
 
