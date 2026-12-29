@@ -62,6 +62,11 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -97,6 +102,7 @@ import com.aurora.music.data.ThemeStyle
 import com.aurora.music.localization.appPlural
 import com.aurora.music.localization.appString
 import com.aurora.music.ui.components.Artwork
+import com.aurora.music.ui.components.PickerBack
 import com.aurora.music.ui.components.PlaylistPickerFrame
 import com.aurora.music.ui.components.formatTime
 import com.aurora.music.ui.explore.bigText
@@ -179,11 +185,15 @@ internal fun ColumnScope.RateSheet(ratings: SongRatings, accounts: RatingAccount
     val feel = { feeling: Int -> if (target != null) { before.getOrPut(target.mbid) { state }; ratings.feel(target, feeling) } }
     val lists = remember(request) { HashMap<Pair<RatingKind, String>, List<RatingTarget>>() }
 
+    PickerBack(picking != null) { picking = null }
+    // before a field takes it, which only lets go of the cursor then
+    val back = Modifier.onPreviewKeyEvent { (picking != null && it.key == Key.Back).also { mine -> if (mine && it.type == KeyEventType.KeyUp) picking = null } }
+
     // a button that goes away takes the focus with it, and the keys need it
     val focus = remember { FocusRequester() }
     var inside by remember { mutableStateOf(false) }
     LaunchedEffect(inside) { if (!inside) focus.requestFocus() }
-    val keys = if (choosing || accounts.musicBrainz == null) Modifier else Modifier.ratingKeys(rate)
+    val keys = back.then(if (choosing || accounts.musicBrainz == null) Modifier else Modifier.ratingKeys(rate))
     val pane = if (choosing) subject to picking else null
     // the second click of a double click must not land on what took the place of the first
     var ready by remember { mutableStateOf<Any?>(pane) }

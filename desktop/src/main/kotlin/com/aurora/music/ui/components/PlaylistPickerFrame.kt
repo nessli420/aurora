@@ -12,7 +12,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -39,3 +41,8 @@ internal fun PlaylistPickerFrame(busy: Boolean, onDismiss: () -> Unit, sides: Dp
         }
     }
 }
+
+// goes one step back instead of closing the frame
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+internal fun PickerBack(enabled: Boolean, onBack: () -> Unit) = BackHandler(enabled, onBack)

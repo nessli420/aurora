@@ -13,7 +13,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.backhandler.LocalBackGestureDispatcher
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.key.Key
@@ -62,6 +64,10 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.aurora.music.data.RatingAccounts
 import com.aurora.music.data.RatingKind
 import com.aurora.music.data.RatingMatch
@@ -70,24 +76,29 @@ import com.aurora.music.data.RatingSubject
 import com.aurora.music.data.RatingTarget
 import com.aurora.music.data.SongRatings
 import com.aurora.music.data.UiPrefs
+import com.aurora.music.desktop.ui.BackDispatcher
 import com.aurora.music.ui.layout.LocalWindowLayout
 import com.aurora.music.ui.layout.WindowLayout
 import com.aurora.music.ui.theme.AuroraTheme
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.update
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-@OptIn(ExperimentalTestApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
 class RateSheetTest {
     private val sample = RatingSample
     private val matched = mapOf(sample.song to RatingMatch.Found(sample.songTarget), sample.album to RatingMatch.Found(sample.albumTarget))
     private val connected = mutableListOf<RatingService>()
+    private val dispatcher = BackDispatcher()
+    private val shown = object : LifecycleOwner { override val lifecycle = LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.RESUMED } }
 
     private fun sheet(ratings: SongRatings, request: RateRequest = sample.both, direction: LayoutDirection = LayoutDirection.Ltr, height: Int = 1000, block: SkikoComposeUiTest.() -> Unit) = runSkikoComposeUiTest(size = Size(900f, height.toFloat())) {
         setContent {
-            CompositionLocalProvider(LocalWindowLayout provides WindowLayout(900, height), LocalLayoutDirection provides direction) {
+            CompositionLocalProvider(LocalWindowLayout provides WindowLayout(900, height), LocalLayoutDirection provides direction,
+                LocalLifecycleOwner provides shown, LocalBackGestureDispatcher provides dispatcher) {
                 AuroraTheme(UiPrefs()) {
                     RateHost(ratings, { connected += it }) {
                         val rate = LocalRate.current
@@ -527,6 +538,37 @@ class RateSheetTest {
                 waitForIdle()
                 press(Key.Four)
                 assertEquals(listOf("rate s1 4"), ratings.sent())
+            }
+        }
+    }
+
+    // the system's back button is a key on android, and alt and the left arrow lead to the dispatcher on a computer
+    @Test fun goingBackDoesTheSameAsTheArrow() {
+        for ((name, back) in mapOf<String, SkikoComposeUiTest.() -> Unit>("key" to { press(Key.Back) }, "dispatcher" to { runOnIdle { assertTrue(dispatcher.back()) } })) {
+            sheet(StillRatings(found = matched)) {
+                onNodeWithText("Found on MusicBrainz as").performClick()
+                settle()
+                back()
+                settle()
+                stars().assertExists(name)
+                onNodeWithText("Found on MusicBrainz as").performClick()
+                settle()
+                onNodeWithText("Search By Name").performClick()
+                settle()
+                onNode(hasSetTextAction()).performClick().assertIsFocused()
+                back()
+                settle()
+                stars().assertExists(name)
+                assertFalse("$name, with nothing to go back to", dispatcher.back())
+            }
+            // asked which one it is, the list is the first step
+            sheet(StillRatings(found = mapOf(sample.song to RatingMatch.Unclear(sample.versions)))) {
+                assertFalse(name, dispatcher.back())
+                onNodeWithText("Search By Name").performClick()
+                settle()
+                back()
+                settle()
+                onNodeWithText("Which Version Is It?").assertExists(name)
             }
         }
     }
