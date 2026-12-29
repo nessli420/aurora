@@ -18,7 +18,9 @@ import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 
-internal object CoverSearchRateLimit {
+internal val CoverSearchRateLimit = RateLimit()
+
+internal class RateLimit(private val now: () -> Long = { System.nanoTime() / 1_000_000 }) {
     private val lock = Mutex()
     private var last = 0L
     private val urgentOnes = MutableStateFlow(emptyList<Any>())
@@ -32,8 +34,8 @@ internal object CoverSearchRateLimit {
                 urgentOnes.first { it.lastOrNull() === mine }
                 lock.withLock {
                     if (urgentOnes.value.lastOrNull() === mine) {
-                        delay((1100 - (System.nanoTime() / 1_000_000 - last)).coerceAtLeast(0))
-                        last = System.nanoTime() / 1_000_000
+                        delay((1100 - (now() - last)).coerceAtLeast(0))
+                        last = now()
                         return
                     }
                 }
