@@ -8,7 +8,7 @@ import java.io.File
 
 // what songs and albums are on musicbrainz, and how the listener rated them
 class Ratings(dir: File, persist: (File, ByteArray) -> Unit = ::persistBackupFileAtomically) : BackupPart {
-    // matches by [RatingSubject.key], the rest by mbid; what isn't rated has no entry
+    // matches by [RatingSubject.key], the rest by mbid; 0 is a rating that was taken back
     data class Saved(
         val matches: Map<String, RatingTarget> = emptyMap(),
         val stars: Map<String, Int> = emptyMap(),
@@ -20,8 +20,8 @@ class Ratings(dir: File, persist: (File, ByteArray) -> Unit = ::persistBackupFil
     private class Read(val matches: Map<String, ReadTarget?>? = null, val stars: Map<String, Int?>? = null, val feelings: Map<String, Int?>? = null, val community: Map<String, CommunityRating?>? = null) {
         fun saved() = Saved(
             whole(matches) { it.target() },
-            whole(stars) { stars -> stars.takeIf { it in 1..5 } },
-            whole(feelings) { feeling -> feeling.takeIf { it == 1 || it == -1 } },
+            whole(stars) { stars -> stars.takeIf { it in 0..5 } },
+            whole(feelings) { feeling -> feeling.takeIf { it in -1..1 } },
             whole(community) { it },
         )
 
@@ -47,10 +47,10 @@ class Ratings(dir: File, persist: (File, ByteArray) -> Unit = ::persistBackupFil
     fun setMatch(key: String, target: RatingTarget?) = change { it.copy(matches = it.matches.with(key, target)).limited() }
 
     // 0 for none
-    fun setStars(mbid: String, stars: Int) = change { it.copy(stars = it.stars.with(mbid, stars.takeIf { it != 0 })) }
+    fun setStars(mbid: String, stars: Int) = change { it.copy(stars = it.stars.withRating(mbid, stars)) }
 
     // 0 for neither
-    fun setFeeling(mbid: String, feeling: Int) = change { it.copy(feelings = it.feelings.with(mbid, feeling.takeIf { it != 0 })) }
+    fun setFeeling(mbid: String, feeling: Int) = change { it.copy(feelings = it.feelings.withRating(mbid, feeling)) }
 
     // null when nobody rated it
     fun setCommunity(mbid: String, rating: CommunityRating?) = change { it.copy(community = it.community.with(mbid, rating).newest()) }
@@ -76,10 +76,15 @@ class Ratings(dir: File, persist: (File, ByteArray) -> Unit = ::persistBackupFil
     override fun exportBackup(device: LocalCatalog?): String? =
         _saved.value.own().takeIf { it != Saved() }?.let { String(json(it), Charsets.UTF_8) }
 
+    // what was rated or taken back here is newer than the backup, so it stays
     override fun restoreBackup(json: String): () -> Boolean = synchronized(lock) {
         val backup = requireNotNull(gson.fromJson(json, Read::class.java)).saved()
         val old = _saved.value
-        val next = old.copy(matches = old.matches + backup.matches, stars = old.stars + backup.stars, feelings = old.feelings + backup.feelings).limited()
+        val next = old.copy(
+            matches = old.matches + backup.matches.filterKeys { key -> old.matches[key]?.let { old.rated(it) } != true },
+            stars = backup.stars + old.stars,
+            feelings = backup.feelings + old.feelings,
+        ).limited()
         replace(next)
         return {
             synchronized(lock) {
@@ -101,7 +106,12 @@ class Ratings(dir: File, persist: (File, ByteArray) -> Unit = ::persistBackupFil
         fun Saved.own() = copy(community = emptyMap())
 
         // the match of something rated stays, or its stars would be gone from the screen
-        fun Saved.limited() = copy(matches = matches.newest { it.mbid in stars || it.mbid in feelings })
+        fun Saved.limited() = copy(matches = matches.newest { rated(it) })
+
+        fun Saved.rated(target: RatingTarget) = target.mbid in stars || target.mbid in feelings
+
+        // taking one back is remembered, or an older backup would bring it again
+        fun Map<String, Int>.withRating(mbid: String, value: Int) = with(mbid, value.takeIf { it != 0 || mbid in this })
 
         // a changed one counts as new
         fun <T : Any> Map<String, T>.with(key: String, value: T?): Map<String, T> = if (value == null) this - key else this - key + (key to value)
