@@ -66,6 +66,21 @@ class RatingQueueTest {
         assertEquals(0L, currentTime)
     }
 
+    @Test fun oneThatMustWaitLeavesTheOthersAlone() = runTest {
+        var held = setOf("a", "c")
+        val requests = ArrayList<List<PendingRating>>()
+        val q = RatingQueue(backgroundScope, file, batch = 1, held = { it in held }) { requests += it; SubmitResult.SENT }
+        listOf("a", "b", "c", "d").forEach { q.put(song(it, 3)) }
+        runCurrent()
+        assertEquals(listOf("b", "d"), requests.flatten().map { it.mbid })
+        q.drop("c")
+        held = emptySet()
+        q.flush()
+        runCurrent()
+        assertEquals(listOf("b", "d", "a"), requests.flatten().map { it.mbid })
+        assertEquals(0, q.size)
+    }
+
     @Test fun aNewerRatingReplacesTheWaitingOne() = runTest {
         var connected = false
         val requests = ArrayList<List<PendingRating>>()
