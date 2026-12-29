@@ -118,7 +118,9 @@ private fun VersionRow(target: RatingTarget, subject: RatingSubject, chosen: Boo
         .heightIn(min = 68.dp).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 14.dp), Arrangement.spacedBy(2.dp)) {
             Text(first, style = type.bodyLarge, maxLines = lines, overflow = TextOverflow.Ellipsis)
-            Text(joined(target.artist.takeUnless { named }, made.takeUnless { it == first }, target.version(), if (same) appString(R.string.rating_same_length) else null),
+            val about = joined(target.artist.takeUnless { named }, made.takeUnless { it == first }, target.version())
+            val alike = if (same) appString(R.string.rating_same_length) else ""
+            if (about.isNotEmpty() || same) Text(if (about.isEmpty()) alike.replaceFirstChar { it.uppercase() } else joined(about, alike),
                 style = type.bodyMedium, color = colors.onSurfaceVariant, maxLines = lines + 1, overflow = TextOverflow.Ellipsis)
         }
         if (chosen) Icon(Icons.Filled.Check, null, Modifier.padding(end = 8.dp).size(20.dp), tint = colors.primary)
@@ -126,12 +128,12 @@ private fun VersionRow(target: RatingTarget, subject: RatingSubject, chosen: Boo
     }
 }
 
-// musicbrainz only says what sets a version apart, in english
-private fun RatingTarget.version(): String? = when (note.trim().lowercase()) {
-    "" -> if (kind == RatingKind.ALBUM) appString(R.string.text_album_dfb4c9) else if (album.isNotBlank()) appString(R.string.rating_version_album) else null
-    "live" -> appString(R.string.rating_version_live)
-    "remix" -> appString(R.string.rating_version_remix)
-    "demo" -> appString(R.string.rating_version_demo)
-    "single" -> appString(R.string.text_single_dd1186)
-    else -> note.trim().replaceFirstChar { it.uppercase() }
+private val Kinds = mapOf("live" to R.string.rating_version_live, "remix" to R.string.rating_version_remix, "demo" to R.string.rating_version_demo, "ep" to R.string.rating_version_ep, "dj-mix" to R.string.rating_version_mix,
+    "single" to R.string.text_single_dd1186, "compilation" to R.string.text_compilation_aad755, "soundtrack" to R.string.text_soundtrack_5ea1bb, "video" to R.string.text_video_bc17c1)
+
+// musicbrainz only says what sets a version apart, in english, as a list of kinds or in somebody's own words
+private fun RatingTarget.version(): String? {
+    if (note.isBlank()) return if (kind == RatingKind.ALBUM) appString(R.string.text_album_dfb4c9) else null
+    val kinds = note.split(',').map { Kinds[it.trim().lowercase()] ?: return note.trim().replaceFirstChar { first -> first.uppercase() } }
+    return kinds.joinToString(", ") { appString(it) }
 }
