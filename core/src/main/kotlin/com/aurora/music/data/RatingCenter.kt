@@ -210,12 +210,20 @@ class RatingCenter(
     // musicbrainz put [from] together with [to]; all at once, as the sheet can close at any moment. [there] is what [listener] has for the new id on listenbrainz, null when it can't tell
     private fun move(kind: RatingKind, from: String, to: String, listener: String?, there: Int?): Unit = synchronized(stars) { synchronized(feelings) {
         if (idOf(from) == to) return
-        val feeling = saved.saved.value.feelings[from]
-        val waits = feelings.queue.waiting(from) != null && !feelings.unread(from)
+        val had = feelings.before()[from]
+        val now = saved.saved.value.feelings[from] ?: 0
+        val waits = feelings.queue.waiting(from) != null && had == null
         val kept = there.takeIf { feelings.account.value == listener }
         // a love or hate that listenbrainz can't tell now would be lost, so the old id stays until it can; one that still waits is newer anyway
-        if (kept == null && !waits && (listener != null || (feeling ?: 0) != 0)) return
-        val given = feeling != null && (feeling != 0 || waits)
+        if (kept == null && !waits && (listener != null || now != 0)) return
+        // what the open sheet gave is newer than both, so it comes off first and goes on top of them again
+        if (had != null) {
+            feelings.queue.drop(from)
+            saved.setFeeling(from, had.back(now) ?: now)
+            feelings.note(from, null)
+        }
+        val feeling = saved.saved.value.feelings[from]
+        val given = had != null || feeling != null && (feeling != 0 || waits)
         merged.replaceAll { _, id -> if (id == from) to else id }
         merged -= to
         merged[from] = to
@@ -226,6 +234,10 @@ class RatingCenter(
         // listenbrainz keeps both ids apart, so love and hate are given to the new one and taken from the old one
         if (feelings.queue.waiting(to) == null) {
             if (feeling != null && feeling != 0 && kept == 0) feelings.put(kind, to, feeling) else if (kept != null) saved.setFeeling(to, kept)
+        }
+        if (had != null && now != 0 && !had.undone(now)) {
+            feelings.note(to, had.copy(there = saved.saved.value.feelings[to] ?: 0))
+            feelings.put(kind, to, now)
         }
         if (given) feelings.put(kind, from, 0)
     } }
@@ -290,8 +302,8 @@ class RatingCenter(
         private val values: () -> Map<String, Int>,
         private val save: (String, Int?) -> Unit,
         // of what the open sheet gave others
-        private val before: () -> Map<String, Before>,
-        private val note: (String, Before?) -> Unit,
+        val before: () -> Map<String, Before>,
+        val note: (String, Before?) -> Unit,
         private val belongTo: (String) -> Unit,
         private val forget: () -> Unit,
         private val send: suspend (String?, List<PendingRating>) -> SubmitResult,

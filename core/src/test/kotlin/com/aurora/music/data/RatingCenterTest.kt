@@ -1912,6 +1912,38 @@ class RatingCenterTest {
         }
     }
 
+    // listenbrainz still has something else for each id
+    @Test fun aWrongVersionThatWasMergedKeepsTheFeelingOfItsNewId() = test {
+        listens.value = listener("alice")
+        // what the old and the new id have, what is given, and what the new id has afterwards
+        for ((old, new, given, left) in listOf(listOf(-1, 1, -1, 1), listOf(-1, 1, 1, 1), listOf(1, -1, 1, -1), listOf(0, -1, 1, -1), listOf(-1, 0, 1, -1))) {
+            for (seen in listOf(false, true)) for (sends in listOf(true, false)) {
+                feelings.clear(); merged.clear(); refusedTokens.clear()
+                fake.signIn("alice"); listens.value = listener("alice")
+                feelings["alice song"] = old; feelings["alice new"] = new
+                merge()
+                val ratings = sheet(tmp.newFolder())
+                if (!sends) refusedTokens += "alice-1"
+                val hold = Held(if (seen) "ws/2/recording" else "recording").also { held = it }
+                val reading = launch { ratings.refresh(song) }
+                hold.answered.await()
+                if (seen) ratings.until { it.feeling == old }
+                val what = "$old $new $given seen=$seen sends=$sends"
+                val gives = !seen || given != old
+                if (gives) ratings.feel(song, given)
+                held = null
+                hold.go.complete(Unit); reading.join()
+                assertEquals("$what is still shown", if (gives) given else new, ratings.now(moved).feeling)
+                refusedTokens.clear(); listens.value = listener("alice", "alice-${if (sends) 1 else 2}")
+                ratings.correct(moved, third)
+                ratings.refresh(third)
+                ratings.allSent()
+                assertEquals(what, listOf(0, left, if (gives) given else null), listOf("song", "new", "third").map { feelings["alice $it"] })
+                ratings.kill()
+            }
+        }
+    }
+
     // the website puts the wrong and the right one together
     @Test fun aVersionThatIsTheSameSongByNowKeepsWhatWasGiven() = test {
         listens.value = listener("alice")
