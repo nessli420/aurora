@@ -5,6 +5,9 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -18,10 +21,26 @@ import kotlin.math.abs
 internal object CoverSearchRateLimit {
     private val lock = Mutex()
     private var last = 0L
-    suspend fun awaitTurn() = lock.withLock {
-        val now = System.nanoTime() / 1_000_000
-        delay((1100 - (now - last)).coerceAtLeast(0))
-        last = System.nanoTime() / 1_000_000
+    private val urgentOnes = MutableStateFlow(emptyList<Any>())
+
+    // [urgent] is for what somebody looks at right now: before all others, the newest first
+    suspend fun awaitTurn(urgent: Boolean = false) {
+        val mine = if (urgent) Any() else null
+        if (mine != null) urgentOnes.update { it + mine }
+        try {
+            while (true) {
+                urgentOnes.first { it.lastOrNull() === mine }
+                lock.withLock {
+                    if (urgentOnes.value.lastOrNull() === mine) {
+                        delay((1100 - (System.nanoTime() / 1_000_000 - last)).coerceAtLeast(0))
+                        last = System.nanoTime() / 1_000_000
+                        return
+                    }
+                }
+            }
+        } finally {
+            if (mine != null) urgentOnes.update { it - mine }
+        }
     }
 }
 

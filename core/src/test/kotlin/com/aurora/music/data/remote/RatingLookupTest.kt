@@ -5,6 +5,10 @@ import com.aurora.music.data.RatingMatch
 import com.aurora.music.data.RatingMatcher
 import com.aurora.music.data.RatingSubject
 import com.aurora.music.data.artwork.CoverArtClient
+import com.aurora.music.data.artwork.CoverSearchRateLimit
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okhttp3.HttpUrl
 import okhttp3.mockwebserver.Dispatcher
@@ -153,5 +157,16 @@ class RatingLookupTest {
         find(RatingSubject(RatingKind.SONG, """Say "Hi" \ OR *""", """A"B""", durationSec = 100))
         val query = asked.first().queryParameter("query")!!
         assertTrue(query, query.startsWith("""recording:"Say \"Hi\" \\ OR *" AND artist:"A\"B" AND dur:[92000 TO 108000]"""))
+    }
+
+    @Test fun aLookupGoesBeforeCoversAndTheNewestBeforeTheOthers() = runBlocking {
+        val order = mutableListOf<String>()
+        CoverSearchRateLimit.awaitTurn()
+        val all = listOf("cover" to false, "next cover" to false, "lookup" to true, "newer lookup" to true).map { (name, urgent) ->
+            launch(start = CoroutineStart.UNDISPATCHED) { CoverSearchRateLimit.awaitTurn(urgent); order += name }
+        }
+        all.joinAll()
+        assertEquals(listOf("newer lookup", "lookup"), order - setOf("cover", "next cover"))
+        assertEquals("next cover", order.last())
     }
 }
