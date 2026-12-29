@@ -158,6 +158,12 @@ class RatingLookupTest {
         assertEquals(emptyList<Any>(), runBlocking { matcher.search(RatingKind.SONG, " ") })
     }
 
+    @Test fun typingLiveAlsoFindsWhatOnlySaysSoBesideItsTitle() {
+        answer = { json("""{"recordings":[${recording("rec")}]}""") }
+        runBlocking { matcher.search(RatingKind.SONG, "harbor Live") }
+        assertEquals("""(recording:"harbor" OR artist:"harbor") AND (recording:"Live" OR artist:"Live" OR comment:live OR secondarytype:live) AND NOT video:true""", asked.single().queryParameter("query"))
+    }
+
     @Test fun quotesAndSlashesStayInsideTheirPhrase() {
         answer = { json("""{"recordings":[]}""") }
         find(RatingSubject(RatingKind.SONG, """Say "Hi" \ OR *""", """A"B""", durationSec = 100))

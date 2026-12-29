@@ -116,12 +116,13 @@ internal fun wideQuery(subject: RatingSubject): String {
     return listOfNotNull(either(titled("recording", title)), either(by), "NOT video:true").joinToString(" AND ")
 }
 
-// every word has to be in the title or the artist
+// every word has to be in the title or the artist, but a live version mostly says so beside its title
 internal fun typedQuery(kind: RatingKind, text: String): String {
     val field = if (kind == RatingKind.SONG) "recording" else "releasegroup"
     val words = text.trim().split(Regex("\\s+")).let { all -> all.filter { recordingKey(it).isNotBlank() }.ifEmpty { all } }
-    val found = words.joinToString(" AND ") { "($field:${quoted(it)} OR artist:${quoted(it)})" }
-    return if (kind == RatingKind.ALBUM) found else "$found AND NOT video:true" + if (words.any { it.equals("live", ignoreCase = true) }) "" else " AND $NO_LIVE"
+    fun live(word: String) = kind == RatingKind.SONG && word.equals("live", ignoreCase = true)
+    val found = words.joinToString(" AND ") { "($field:${quoted(it)} OR artist:${quoted(it)}${if (live(it)) " OR comment:live OR secondarytype:live" else ""})" }
+    return if (kind == RatingKind.ALBUM) found else "$found AND NOT video:true" + if (words.any(::live)) "" else " AND $NO_LIVE"
 }
 
 internal fun looseQuery(kind: RatingKind, text: String): String {
