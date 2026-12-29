@@ -110,11 +110,15 @@ class RatingInAppTest {
 
     @Test fun aRefusedLoginLeadsFromThePlayerToThePageThatStillHasTheKey() {
         val player = ShellPlayer(ShellFixtures.playing.copy(expanded = true))
-        app(player, seed = { signedIn(refreshToken = "") }) { scene ->
+        app(player, seed = {
+            signedIn(refreshToken = "")
+            ratings.choose(ShellFixtures.queue[0].ratingSubject(), RatingTarget(RatingKind.SONG, FakeBrainz.TIDEWATER, "Midnight Bloom", "Lunar Tide"))
+        }) { scene ->
             scene.tap(appString(R.string.text_more_4bab2d))
             scene.tap(rate)
             scene.shot("over-the-player")
-            scene.tap(appString(R.string.rating_refused))
+            scene.at(appString(R.string.rating_refused))
+            scene.tap(appString(R.string.rating_connect_again))
             scene.awaitRoute(Routes.SETTINGS_INTEGRATION_MUSICBRAINZ)
             assertFalse(player.state.value.expanded)
             scene.await("the saved key") { scene.shows("saved-id") }
@@ -131,7 +135,8 @@ class RatingInAppTest {
             scene.tap(appString(R.string.text_more_4bab2d))
             scene.tap(rate)
             scene.tap(appString(R.string.rating_love))
-            scene.tap(appString(R.string.rating_feeling_refused))
+            scene.at(appString(R.string.rating_feeling_refused))
+            scene.tap(appString(R.string.rating_connect_again))
             scene.awaitRoute(Routes.SETTINGS_INTEGRATION_LISTENBRAINZ)
         }
     }
