@@ -235,19 +235,6 @@ class RatingCenterTest {
         assertEquals(RatingMatch.Found(song), here.find(subject))
     }
 
-    // it would take "none" for a song, so it must not find one where it looks
-    @Test fun anOlderAuroraReadsTheFileAndLooksUpWhatHasNone() = test {
-        val ratings = open()
-        val server = subject.copy(mbid = "1")
-        ratings.chooseNone(subject); ratings.chooseNone(server)
-        ratings.choose(guest, song)
-        assertTrue(ratings.center.flushNow())
-        val saved = JsonParser.parseString(File(tmp.root, "ratings.json").readText()).asJsonObject["matches"].asJsonObject
-        assertEquals(3, saved.size())
-        for (one in saved.entrySet()) assertTrue("$one", one.value.asJsonObject.keySet().containsAll(listOf("kind", "mbid", "title", "artist", "album")))
-        for (key in listOf(subject.key, "${subject.key}|1")) assertFalse(key, saved.has(key))
-    }
-
     private val guest = subject.copy(title = "Song (feat. Ann Lee)")
 
     @Test fun aMatchIsNotUsedForAnotherVersion() = test {
@@ -275,34 +262,6 @@ class RatingCenterTest {
         assertEquals(album, ratings.known(RatingSubject(RatingKind.ALBUM, "Album", "Artist")))
     }
 
-    @Test fun matchesFromBeforeTheVersionsWereToldApartCountWhereTheyFit() = test {
-        val bird = RatingSubject(RatingKind.SONG, "バード", "Artist")
-        fun target(mbid: String, title: String = "Song", artist: String = "Artist") = RatingTarget(RatingKind.SONG, mbid, title, artist)
-        suspend fun with(saved: Map<String, RatingTarget>, check: suspend (Run) -> Unit) = tmp.newFolder().let { dir ->
-            Ratings(dir).run { saved.forEach(::setMatch); setStars("1", 4); starsBelongTo("alice"); flushNow() }
-            open(dir).let { check(it); it.kill() }
-        }
-        with(mapOf(subject.key to target("1"))) {
-            assertEquals("1", it.known(subject)!!.mbid)
-            assertEquals(4, it.now(it.known(subject)!!).stars)
-            assertEquals(null, it.known(guest))
-        }
-        with(mapOf(subject.key to target("1", artist = "Artist feat. Ann Lee"))) { assertEquals(listOf(null, "1"), listOf(subject, guest).map { one -> it.known(one)?.mbid }) }
-        with(mapOf(bird.key to target("1", "バード"))) { assertEquals(listOf("1", null), listOf(bird, bird.copy(title = "ハート")).map { one -> it.known(one)?.mbid }) }
-        // the same id is always the same song, whatever it is called
-        with(mapOf("${subject.key}|a" to target("1", "Another Name"), "${subject.key}|b" to target("1", "Another Name"))) {
-            assertEquals("1", it.known(guest.copy(mbid = "A"))!!.mbid)
-            it.choose(subject.copy(mbid = "a"), other)
-            assertEquals("sources that had the same match still follow", listOf(other, other), listOf("a", "b").map { id -> it.known(subject.copy(mbid = id)) })
-        }
-        assertTrue(lookups.isEmpty())
-        // what a page or a song without an id has from then is not replaced by a lookup for another source
-        for (source in listOf(subject.copy(mbid = "new here") to subject, ofSong to page)) with(mapOf(source.second.key to target("1").copy(kind = source.second.kind, title = source.second.title))) {
-            it.find(source.first)
-            assertEquals("1", it.known(source.second)!!.mbid)
-        }
-    }
-
     // an album only known from a song by the same artist
 
     private val page = RatingSubject(RatingKind.ALBUM, "Album", "Artist")
@@ -328,12 +287,13 @@ class RatingCenterTest {
         ratings.find(page)
         assertNull(ratings.known(ofSong))
         assertTrue(ratings.find(ofSong) is RatingMatch.Unclear)
-        for ((pick, now) in listOf(soundtrack to soundtrack, null to null, second to second)) {
+        for (pick in listOf(soundtrack, null)) {
             if (pick == null) ratings.chooseNone(ofSong) else ratings.choose(ofSong, pick)
-            assertEquals("the page keeps its own", listOf(album, now), listOf(page, ofSong).map { ratings.known(it) })
+            assertEquals("the page keeps its own", listOf(album, pick), listOf(page, ofSong).map { ratings.known(it) })
         }
+        ratings.choose(ofSong, second)
         ratings.kill()
-        assertEquals(listOf(album, second), open().let { again -> listOf(page, ofSong).map { again.known(it) } })
+        assertEquals("one by the artist of the page is what was only found for it", listOf(second, second), open().let { again -> listOf(page, ofSong).map { again.known(it) } })
     }
 
     @Test fun aSoundtrackPickedForASongIsNotTheAlbumOfItsArtist() = test {
@@ -460,9 +420,9 @@ class RatingCenterTest {
         ratings.find(green)
         ratings.kill()
         val again = open()
-        assertEquals(listOf("group of blue", "group of green", "group of blue"), listOf(blue, green, page).map { again.on(it) })
+        assertEquals("its name can be either", listOf("group of blue", "group of green", null), listOf(blue, green, page).map { again.on(it) })
         again.choose(page, second)
-        assertEquals("the one it was follows", listOf("second", "group of green", "second"), listOf(blue, green, page).map { again.on(it) })
+        assertEquals(listOf("group of blue", "group of green", "second"), listOf(blue, green, page).map { again.on(it) })
     }
 
     // the page names the release its server has, and a song or a long list only the album on that server
@@ -518,7 +478,7 @@ class RatingCenterTest {
         assertEquals(listOf("soundtrack", null), listOf(various, various.copy(itemId = "8")).map { ratings.on(it) })
         ratings.choose(various, second)
         ratings.choose(song, soundtrack.copy(mbid = "another"))
-        assertEquals("the page keeps its own", "second", ratings.on(various))
+        assertEquals("it is the same album", "another", ratings.on(various))
     }
 
     @Test fun songsWithTheSameNamesAreToldApartByTheirIds() = test {
@@ -529,12 +489,11 @@ class RatingCenterTest {
         assertNull(ratings.known(second))
         assertEquals(RatingMatch.Found(song.copy(mbid = "b")), ratings.find(second))
         assertEquals("a", ratings.known(first.copy(mbid = "a"))!!.mbid)
-        // a source without ids can only go by the names
-        assertEquals("a", ratings.known(first.copy(mbid = ""))!!.mbid)
+        assertNull("a source without ids can't tell which of them it has", ratings.known(first.copy(mbid = "")))
         assertEquals(2, lookups.size)
         ratings.choose(second, other)
         ratings.kill()
-        assertEquals(listOf("a", "other", "other"), listOf(first, second, first.copy(mbid = "")).map { open().known(it)?.mbid })
+        assertEquals(listOf("a", "other", null), listOf(first, second, first.copy(mbid = "")).map { open().known(it)?.mbid })
     }
 
     @Test fun aPickDoesNotReachAnotherSongThatHadNone() = test {
@@ -553,6 +512,117 @@ class RatingCenterTest {
         assertEquals(song, ratings.known(subject))
         ratings.choose(subject, other)
         assertEquals(other, ratings.known(server))
+    }
+
+    // lists that leave the ids out, or a library without tags: only the item on the server tells two of one name apart
+
+    private fun SongRatings.says(what: RatingSubject) = if (isMissing(what)) "none" else known(what)?.mbid
+    private fun group(of: String) = album.copy(mbid = "group of $of", releases = setOf("$of release"))
+    private val listed = page.copy(itemId = "7")
+    private val tagged = listed.copy(partId = "release")
+
+    @Test fun twoAlbumsOfOneNameOnAServerEachHaveTheirOwn() = test {
+        lookUp = { RatingMatch.Unclear(listOf(group("blue"), group("green"))) }
+        val (blue, green) = listOf("1", "2").map { page.copy(itemId = it) }
+        val ratings = open(); runCurrent()
+        ratings.chooseNone(blue)
+        assertNull(ratings.says(green))
+        ratings.find(blue); ratings.choose(blue, group("blue")); ratings.rate(group("blue"), 5)
+        assertNull("the other one is asked about", ratings.says(green))
+        assertTrue(ratings.find(green) is RatingMatch.Unclear)
+        for (pick in listOf("green", "another")) {
+            ratings.choose(green, group(pick))
+            assertEquals(listOf("group of blue", "group of $pick"), listOf(blue, green).map { ratings.says(it) })
+        }
+        assertEquals(5, ratings.now(ratings.known(blue)!!).stars)
+    }
+
+    @Test fun twoSongsOfOneNameInAListAreLookedUpEachForItself() = test {
+        val (first, second) = listOf("1", "2").map { subject.copy(title = "Interlude", itemId = it) }
+        lookUp = { RatingMatch.Found(song.copy(mbid = "recording ${it.itemId}")) }
+        val ratings = open()
+        ratings.find(first)
+        assertEquals(RatingMatch.Found(song.copy(mbid = "recording 2")), ratings.find(second))
+        assertEquals(listOf("recording 1", "recording 2"), listOf(first, second).map { ratings.says(it) })
+    }
+
+    // a single and the album it is from, of which a song or a list only gives the name
+    @Test fun theIdOfAPageBeatsWhatWasOnlyFoundByItsName() = test {
+        fun listed(mbid: String) = RatingCandidate(RatingKind.ALBUM, mbid, "Lover", "Artist", listOf("Artist"), listOf("Lover"), setOf("$mbid release"), types = setOf(mbid), releases = listOf(CandidateRelease("Lover", setOf(mbid))))
+        val groups = listOf(listed("album"), listed("single"))
+        lookUp = { s -> groups.firstOrNull { s.partId in it.partIds }?.let { RatingMatch.Found(it.target()) } ?: rankRatings(s, groups) }
+        val single = page.copy(title = "Lover", partId = "single release", itemId = "7")
+        for (first in listOf(single.copy(partId = "", ofSong = true), single.copy(partId = ""), single)) {
+            val ratings = open(tmp.newFolder())
+            ratings.find(first); ratings.find(single)
+            assertEquals("$first", listOf("single", "single"), listOf(first, single).map { ratings.says(it) })
+        }
+    }
+
+    @Test fun anAlbumByManyIsOneAlbumOnItsPageAndForAllItsSongs() = test {
+        val various = tagged.copy(artist = "Various Artists")
+        val (one, two) = listOf("One", "Two").map { listed.copy(artist = it, ofSong = true) }
+        lookUp = { RatingMatch.Unclear(listOf(soundtrack, second)) }
+        val ratings = open()
+        ratings.find(one); ratings.choose(one, soundtrack)
+        ratings.find(two)
+        assertEquals("nobody is asked again", 1, lookups.size)
+        assertEquals(List(3) { "soundtrack" }, listOf(one, two, various).map { ratings.says(it) })
+        ratings.choose(various, soundtrack.copy(mbid = "right"))
+        assertEquals(List(3) { "right" }, listOf(one, two, various).map { ratings.says(it) })
+    }
+
+    @Test fun whatIsSaidAboutTheAlbumOfASongCountsOnItsPageAndInLists() = test {
+        lookUp = { RatingMatch.Found(album) }
+        val ofIt = listed.copy(ofSong = true)
+        val ratings = open()
+        ratings.find(tagged)
+        ratings.chooseNone(ofIt)
+        assertEquals(List(3) { "none" }, listOf(ofIt, listed, tagged).map { ratings.says(it) })
+        ratings.choose(ofIt, soundtrack)
+        assertEquals(List(3) { "soundtrack" }, listOf(ofIt, listed, tagged).map { ratings.says(it) })
+        ratings.chooseNone(tagged)
+        ratings.choose(listed, album)
+        ratings.kill()
+        assertEquals("also after none on the page", List(3) { "album" }, open().let { again -> listOf(ofIt, listed, tagged).map { again.says(it) } })
+    }
+
+    @Test fun anOlderBackupLeavesWhatWasPickedSinceAlone() = test {
+        lookUp = { RatingMatch.Found(album) }
+        val old = open(tmp.newFolder())
+        old.find(tagged)
+        val backup = old.center.saved.exportBackup(null)!!
+        for (rated in listOf(true, false)) {
+            val here = open(tmp.newFolder()); runCurrent()
+            here.choose(listed, second)
+            if (rated) here.rate(second, 5)
+            here.center.saved.restoreBackup(backup)
+            assertEquals(listOf("second", "second"), listOf(listed, tagged).map { here.says(it) })
+        }
+        // what was only found here makes room for what was picked there
+        old.choose(tagged, second)
+        val here = open(tmp.newFolder())
+        here.find(listed)
+        here.center.saved.restoreBackup(old.center.saved.exportBackup(null)!!)
+        assertEquals(listOf("second", "second"), listOf(listed, tagged).map { here.says(it) })
+    }
+
+    // a song that a server has twice, once in a list without ids
+    @Test fun aPickGoesWithTheIdAndLeavesWhatWasPickedForTheOtherOne() = test {
+        val (first, second) = listOf("1", "2").map { subject.copy(mbid = "a", itemId = it) }
+        val ratings = open()
+        ratings.find(first)
+        ratings.choose(second, other)
+        assertEquals(List(3) { "other" }, listOf(first, first.copy(mbid = ""), second).map { ratings.says(it) })
+        ratings.choose(first.copy(mbid = ""), song)
+        assertEquals(listOf("song", "song", "other"), listOf(first, first.copy(mbid = ""), second).map { ratings.says(it) })
+    }
+
+    @Test fun whileMusicBrainzIsAwayANameSaysNothingAboutAnId() = test {
+        lookUp = { RatingMatch.Unreachable }
+        val ratings = open()
+        ratings.choose(listed, album)
+        assertEquals(RatingMatch.Unreachable, ratings.find(page.copy(partId = "other release", itemId = "elsewhere/1")))
     }
 
     @Test fun whatThePersonPickedAlwaysWins() = test {
@@ -1546,7 +1616,7 @@ class RatingCenterTest {
         assertEquals(waiting, ratings.now())
         fake.signOut(); listens.value = ListenBrainzAccount()
         runCurrent()
-        assertEquals(Ratings.Saved(matches = ratings.center.saved.saved.value.matches), ratings.center.saved.saved.value)
+        assertEquals(Ratings.Saved(matched = ratings.center.saved.saved.value.matched), ratings.center.saved.saved.value)
         ratings.kill()
         assertEquals(listOf("[]", "[]"), QUEUES.map { File(tmp.root, it).readText() })
     }

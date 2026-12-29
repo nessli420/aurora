@@ -8,9 +8,9 @@ import java.io.File
 
 // what songs and albums are on musicbrainz, and how the listener rated them
 class Ratings(dir: File, persist: (File, ByteArray) -> Unit = ::persistBackupFileAtomically) : BackupPart {
-    // matches by [RatingSubject.key], the rest by mbid; 0 is a rating that was taken back
+    // [matched] by title, the rest by mbid; 0 is a rating that was taken back
     data class Saved(
-        val matches: Map<String, RatingTarget> = emptyMap(),
+        val matched: Map<String, List<Matched>> = emptyMap(),
         val stars: Map<String, Int> = emptyMap(),
         val feelings: Map<String, Int> = emptyMap(),
         val community: Map<String, CommunityRating> = emptyMap(),
@@ -20,10 +20,10 @@ class Ratings(dir: File, persist: (File, ByteArray) -> Unit = ::persistBackupFil
     )
 
     // the same as gson reads it, where anything can be missing
-    private class Read(val matches: Map<String, ReadTarget?>? = null, val stars: Map<String, Int?>? = null, val feelings: Map<String, Int?>? = null, val community: Map<String, CommunityRating?>? = null,
+    private class Read(val matched: Map<String, List<ReadMatched?>?>? = null, val stars: Map<String, Int?>? = null, val feelings: Map<String, Int?>? = null, val community: Map<String, CommunityRating?>? = null,
         val musicBrainz: String? = null, val listenBrainz: String? = null) {
         fun saved() = Saved(
-            whole(matches) { it.target() },
+            whole(matched) { all -> all.mapNotNull { it?.matched() }.ifEmpty { null } },
             whole(stars) { stars -> stars.takeIf { it in 0..5 } },
             whole(feelings) { feeling -> feeling.takeIf { it in -1..1 } },
             whole(community) { it },
@@ -32,6 +32,10 @@ class Ratings(dir: File, persist: (File, ByteArray) -> Unit = ::persistBackupFil
 
         private fun <A : Any, B : Any> whole(read: Map<String, A?>?, value: (A) -> B?): Map<String, B> =
             read.orEmpty().entries.mapNotNull { (key, found) -> found?.let(value)?.let { key to it } }.toMap()
+    }
+
+    private class ReadMatched(val target: ReadTarget? = null, val picked: Boolean = false, val ids: Set<String>? = null, val place: String? = null, val names: Set<String>? = null) {
+        fun matched() = target?.target()?.let { Matched(it, picked, ids.orEmpty(), place, names.orEmpty()) }
     }
 
     private class ReadTarget(val kind: RatingKind? = null, val mbid: String? = null, val title: String? = null, val artist: String? = null,
@@ -47,9 +51,10 @@ class Ratings(dir: File, persist: (File, ByteArray) -> Unit = ::persistBackupFil
     private val _saved = MutableStateFlow(readStoreFile(file) { gson.fromJson(it.readText(), Read::class.java)?.saved() } ?: Saved())
     val saved: StateFlow<Saved> = _saved.asStateFlow()
 
-    fun match(key: String): RatingTarget? = _saved.value.matches[key]
+    internal fun known(seen: Seen, asked: Boolean = false): Matched? = _saved.value.matched.known(seen, asked)
 
-    fun setMatch(key: String, target: RatingTarget?) = change { it.copy(matches = it.matches.with(key, target)).limited() }
+    internal fun setMatch(seen: Seen, target: RatingTarget, picked: Boolean = false, offered: Boolean = false) =
+        change { it.copy(matched = it.matched.with(seen, target, picked, offered)).limited() }
 
     // 0 for none
     fun setStars(mbid: String, stars: Int) = change { it.copy(stars = it.stars.withRating(mbid, stars)) }
@@ -62,7 +67,7 @@ class Ratings(dir: File, persist: (File, ByteArray) -> Unit = ::persistBackupFil
 
     // musicbrainz has [from] as [to] now, which keeps a rating of its own
     fun move(from: String, to: String) = change { it.copy(
-        matches = it.matches.mapValues { (_, match) -> if (match.mbid == from) match.copy(mbid = to) else match },
+        matched = it.matched.mapValues { (_, all) -> all.map { one -> if (one.target.mbid == from) one.copy(target = one.target.copy(mbid = to)) else one } },
         stars = it.stars.moved(from, to), feelings = it.feelings.moved(from, to), community = it.community - from,
     ) }
 
@@ -102,7 +107,7 @@ class Ratings(dir: File, persist: (File, ByteArray) -> Unit = ::persistBackupFil
         val stars = takes(old.musicBrainz, old.stars, backup.musicBrainz)
         val feelings = takes(old.listenBrainz, old.feelings, backup.listenBrainz)
         val next = old.copy(
-            matches = old.matches + backup.matches.filterKeys { key -> old.matches[key]?.let { old.rated(it) } != true },
+            matched = old.matched.restored(backup.matched) { old.rated(it) },
             stars = if (stars) backup.stars + old.stars else old.stars,
             feelings = if (feelings) backup.feelings + old.feelings else old.feelings,
             musicBrainz = if (stars) backup.musicBrainz else old.musicBrainz,
@@ -132,7 +137,7 @@ class Ratings(dir: File, persist: (File, ByteArray) -> Unit = ::persistBackupFil
         fun Saved.withoutStars() = copy(stars = emptyMap(), community = community.mapValues { it.value.copy(mine = null) })
 
         // the match of something rated stays, or its stars would be gone from the screen
-        fun Saved.limited() = copy(matches = matches.newest { rated(it) })
+        fun Saved.limited() = copy(matched = matched.newest { all -> all.any { rated(it.target) } })
 
         fun Saved.rated(target: RatingTarget) = target.mbid in stars || target.mbid in feelings
 

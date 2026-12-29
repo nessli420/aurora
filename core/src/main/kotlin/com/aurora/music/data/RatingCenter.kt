@@ -97,27 +97,15 @@ class RatingCenter(
     override fun isMissing(subject: RatingSubject): Boolean = answer(subject) == RatingMatch.Missing
 
     private fun answer(subject: RatingSubject): RatingMatch? =
-        kept(subject)?.let { if (it.mbid == NONE) RatingMatch.Missing else RatingMatch.Found(it) } ?: unsure[subject]
+        saved.known(seen(subject))?.target?.let { if (it.mbid == NO_MATCH) RatingMatch.Missing else RatingMatch.Found(it) } ?: unsure[subject]
 
-    private fun kept(subject: RatingSubject): RatingTarget? = subject.own.firstNotNullOfOrNull(saved::match) ?: when {
-        // another one can have the same names, and a lookup tells which it is
-        subject.ofSong -> null
-        subject.id.isNotEmpty() -> saved.match("${subject.loose}|${subject.id}") ?: if (subject.kind == RatingKind.ALBUM) listed(subject) else null
-        subject.itemId.isNotEmpty() -> kept(subject.byName)
-        // the rest was filed before the key told versions apart, so without an id it only counts when its own names tell the same version
-        else -> saved.match(subject.loose)?.takeIf { versionKey(it.kind, it.title, it.artist) == subject.version }
-    }
-
-    // found under other names or from another source, but musicbrainz lists it with this release group or release
-    private fun listed(album: RatingSubject) = saved.saved.value.matches.values.firstOrNull {
-        it.kind == RatingKind.ALBUM && (it.mbid.equals(album.mbid.trim(), ignoreCase = true) || album.partId.trim().lowercase() in it.releases)
-    }
+    private fun seen(subject: RatingSubject) = Seen(subject, "")
 
     // goes on for a moment when the menu that asked is closed, so the sheet it opened gets the same answer
     override suspend fun find(subject: RatingSubject): RatingMatch {
         val lookup = synchronized(lookups) {
             answer(subject)?.let { return it }
-            (lookups[subject]?.takeIf { it.match.isActive } ?: Lookup(scope.async { keep(subject, lookUp(subject)) }).also { lookups[subject] = it }).also { it.waiting++ }
+            (lookups[subject]?.takeIf { it.match.isActive } ?: Lookup(scope.async { look(subject) }).also { lookups[subject] = it }).also { it.waiting++ }
         }
         try {
             return lookup.match.await()
@@ -134,15 +122,18 @@ class RatingCenter(
         }
     }
 
-    // what was picked meanwhile wins
-    private fun keep(subject: RatingSubject, match: RatingMatch): RatingMatch = synchronized(lookups) {
-        answer(subject)?.let { return it }
-        when (match) {
-            is RatingMatch.Found -> file(subject.own + pages(subject, match.target, offered = true).flatMap(::free), match.target)
-            RatingMatch.Unreachable -> Unit
-            else -> unsure[subject] = match
+    private suspend fun look(subject: RatingSubject): RatingMatch {
+        val seen = seen(subject)
+        val match = if (saved.known(seen, asked = seen.ids.isEmpty()) == null) lookUp(subject) else null
+        return synchronized(lookups) {
+            // what was picked meanwhile wins
+            answer(subject)?.let { return it }
+            if (match is RatingMatch.Unclear || match == RatingMatch.Missing) unsure[subject] = match
+            // the names only count when an id led nowhere
+            val target = saved.known(seen, asked = match !is RatingMatch.Found && match != RatingMatch.Unreachable)?.target ?: (match as? RatingMatch.Found)?.target
+            if (target != null) saved.setMatch(seen, target, offered = match is RatingMatch.Found)
+            answer(subject) ?: RatingMatch.Unreachable
         }
-        match
     }
 
     override suspend fun search(kind: RatingKind, text: String): List<RatingTarget>? = searchFor(kind, text)
@@ -154,29 +145,10 @@ class RatingCenter(
     }
 
     override fun choose(subject: RatingSubject, target: RatingTarget) = synchronized(lookups) {
-        val before = known(subject)
-        val pages = pages(subject, target, offered = target in (unsure[subject] as? RatingMatch.Unclear)?.options.orEmpty())
-        val sources = pages.flatMap { listOf(it.names, it.loose) }.toSet()
-        // sources that had the same match follow
-        val same = saved.saved.value.matches.filter { (key, match) -> match.mbid == before?.mbid && (key in sources || key.substringBeforeLast('|') in sources) }.keys
-        file(subject.own + same + if (subject.ofSong) pages.flatMap(::free) else listOf(subject.names), target)
+        saved.setMatch(seen(subject), target, picked = true, offered = (unsure[subject] as? RatingMatch.Unclear)?.options.orEmpty().any { it.mbid == target.mbid })
     }
 
-    // the pages a match is for; an artist in another script is still the one of the song where the lookup [offered] it
-    private fun pages(subject: RatingSubject, target: RatingTarget, offered: Boolean): List<RatingSubject> = when {
-        !subject.ofSong -> listOf(subject)
-        target.mbid == NONE -> emptyList()
-        else -> listOfNotNull(subject.copy(artist = target.artist.ifBlank { subject.artist }), subject.takeIf { offered && !byMany(target.artist) && !artistsMatch(target.artist, it.artist) })
-    }
-
-    // where a page has no match of its own yet
-    private fun free(page: RatingSubject) = listOfNotNull(page.item?.takeIf { saved.match(it) == null }, page.names.takeIf { kept(page.byName) == null })
-
-    // a well-known album has more than a hundred releases, and one place for them is enough
-    private fun file(keys: Collection<String>, target: RatingTarget) =
-        keys.distinct().forEachIndexed { i, key -> saved.setMatch(key, if (i == 0) target else target.copy(releases = emptySet())) }
-
-    override fun chooseNone(subject: RatingSubject) = choose(subject, RatingTarget(subject.kind, NONE, subject.title, subject.artist, subject.album))
+    override fun chooseNone(subject: RatingSubject) = choose(subject, RatingTarget(subject.kind, NO_MATCH, subject.title, subject.artist, subject.album))
 
     override fun state(target: RatingTarget): Flow<RatingState> =
         combine(saved.saved, stars.queue.pending, feelings.queue.pending, stars.account, feelings.account) { kept, starsWaiting, feelingsWaiting, musicBrainz, listenBrainz ->
@@ -260,23 +232,6 @@ class RatingCenter(
     fun flushNow(): Boolean = listOf(saved.flushNow(), flushQueues()).all { it }
 
     private fun flushQueues() = listOf(stars.queue.flushNow(), feelings.queue.flushNow()).all { it }
-
-    // "÷" and "×" leave nothing in the key that tells them apart
-    private val RatingSubject.loose: String get() = if (recordingKey(title).isBlank()) "$key|${title.trim().lowercase()}" else key
-
-    private val RatingSubject.version: String get() = versionKey(kind, title, artist)
-
-    private val RatingSubject.names: String get() = "$loose|$version"
-
-    // known by its names only
-    private val RatingSubject.byName: RatingSubject get() = copy(mbid = "", partId = "", itemId = "", ofSong = false)
-
-    private val RatingSubject.id: String get() = mbid.ifBlank { partId }.trim().lowercase()
-
-    private val RatingSubject.item: String? get() = if (itemId.isEmpty()) null else "$names|${stripMergeNamespace(itemId)}"
-
-    // an album can have several songs called "intro", which only their ids tell apart
-    private val RatingSubject.own: List<String> get() = listOfNotNull(if (id.isEmpty()) null else "$names|$id", item).ifEmpty { listOf(if (ofSong) "$names|song" else names) }
 
     // no token when somebody else signed in meanwhile, so ratings can't end up on their profile
     private inner class LoginOf(private val owner: String?) : MusicBrainzLogin by login {
@@ -391,8 +346,6 @@ class RatingCenter(
         const val STARS_AT_ONCE = 50
         const val NAME_MS = 60_000L
         const val LINGER_MS = 2_000L
-        // in place of an id
-        const val NONE = "none"
 
         // ignoring the case would also take a dotless i for the other one
         fun samePerson(one: String?, other: String?) = one?.lowercase() == other?.lowercase()

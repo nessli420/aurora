@@ -202,7 +202,7 @@ private fun YourRatings(user: String, now: Connected, refused: Boolean, onOpen: 
 
 // songs and albums; one that was found under several names counts once
 internal fun Ratings.Saved.rated(): Pair<Int, Int> =
-    matches.values.distinctBy { it.mbid }.filter { (stars[it.mbid] ?: 0) > 0 }.partition { it.kind == RatingKind.SONG }.let { (songs, albums) -> songs.size to albums.size }
+    matched.values.flatten().map { it.target }.distinctBy { it.mbid }.filter { (stars[it.mbid] ?: 0) > 0 }.partition { it.kind == RatingKind.SONG }.let { (songs, albums) -> songs.size to albums.size }
 
 // what the list of integrations says next to its name
 @Composable

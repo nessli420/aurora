@@ -8,6 +8,7 @@ import com.aurora.music.data.MusicBrainzSignIn
 import com.aurora.music.data.RatingCenter
 import com.aurora.music.data.RatingKind
 import com.aurora.music.data.RatingMatch
+import com.aurora.music.data.RatingSubject
 import com.aurora.music.data.RatingTarget
 import com.aurora.music.ui.auth.AccountEnvironment
 import kotlinx.coroutines.CompletableDeferred
@@ -67,7 +68,7 @@ internal fun AccountEnvironment.ratings(login: MusicBrainzLogin) =
 internal fun RatingCenter.have(songs: Int, albums: Int) = listOf(RatingKind.SONG to songs, RatingKind.ALBUM to albums).forEach { (kind, count) ->
     repeat(count) { i ->
         val target = RatingTarget(kind, "$kind-$i", "$i", "Mara Quinn")
-        listOf("one", "two").forEach { saved.setMatch("$it-${target.mbid}", target) }
+        listOf("one", "two").forEach { choose(RatingSubject(kind, "$it ${target.mbid}", target.artist), target) }
         saved.setStars(target.mbid, 1 + i % 5)
     }
 }

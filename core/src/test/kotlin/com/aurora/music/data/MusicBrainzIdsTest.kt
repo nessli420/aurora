@@ -210,8 +210,11 @@ class MusicBrainzIdsTest {
             val song = page.tracks.single()
             val album = source.allAlbums().single().copy(mbid = page.info.mbid, releaseMbid = page.info.releaseMbid)
             for (listed in listOf(source.allAlbums().single().ratingSubject(), source.librarySongs(10).single().albumSubject()!!)) rating(source, { group("live", "live release", "Dummy", "Portishead") }) { ratings ->
-                assertEquals("live", (ratings.find(listed) as RatingMatch.Found).target.mbid)
-                assertEquals("live", ratings.known(album.ratingSubject().copy(itemId = song.albumId))?.mbid)
+                val live = (ratings.find(listed) as RatingMatch.Found).target
+                val onPage = album.ratingSubject().copy(itemId = song.albumId)
+                assertEquals("its release group is another one", listOf("live", null), listOf(live, ratings.known(onPage)).map { it?.mbid })
+                ratings.choose(listed, live)
+                assertEquals("live", ratings.known(onPage)?.mbid)
             }
             rating(source, { "" }) { ratings ->
                 val listed = source.librarySongs(10).single().ratingSubject()

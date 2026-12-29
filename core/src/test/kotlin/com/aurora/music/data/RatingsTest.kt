@@ -18,12 +18,17 @@ class RatingsTest {
     private val file get() = File(tmp.root, "ratings.json")
     private fun target(mbid: String) = RatingTarget(RatingKind.SONG, mbid, "Title $mbid", "Artist", "Album", 1999, 215, "live")
     private fun ratings(name: String) = Ratings(tmp.newFolder(name))
+    private fun seen(title: String) = Seen(RatingSubject(RatingKind.SONG, title, "Artist"))
+    private fun Ratings.setMatch(title: String, target: RatingTarget) = setMatch(seen(title), target)
+    private fun Ratings.match(title: String) = known(seen(title))?.target
+    // as they are saved for songs that only have a title
+    private fun matched(vararg targets: Pair<String, RatingTarget>) = targets.fold(emptyMap<String, List<Matched>>()) { all, (title, target) -> all.with(seen(title), target, picked = false, offered = false) }
     private fun reopened() = Ratings(tmp.root).saved.value
 
     @Test fun everythingSurvivesARestart() {
         val ratings = Ratings(tmp.root)
         ratings.setMatch("song|a", target("1"))
-        ratings.setMatch("album|b", RatingTarget(RatingKind.ALBUM, "2", "Album", "Artist"))
+        ratings.setMatch(Seen(RatingSubject(RatingKind.ALBUM, "b", "Artist", mbid = "2", itemId = "7"), "server"), RatingTarget(RatingKind.ALBUM, "2", "Album", "Artist", releases = setOf("3")), picked = true)
         ratings.setStars("1", 4)
         ratings.setFeeling("1", -1)
         ratings.setCommunity("2", CommunityRating(4.35f, 12))
@@ -35,10 +40,8 @@ class RatingsTest {
 
     @Test fun onlyARatingThatWasTakenBackIsRemembered() {
         val ratings = Ratings(tmp.root)
-        ratings.setMatch("song|a", target("1")); ratings.setMatch("song|a", null)
         ratings.setCommunity("1", CommunityRating(3f, 1)); ratings.setCommunity("1", null)
         ratings.setStars("1", 0); ratings.setFeeling("1", 0)
-        assertNull(ratings.match("song|a"))
         assertEquals(Ratings.Saved(), ratings.saved.value)
         assertNull(ratings.exportBackup(null))
 
@@ -55,7 +58,7 @@ class RatingsTest {
         ratings.setCommunity("1", CommunityRating(3f, 1))
         ratings.move("1", "3")
         val moved = target("1").copy(mbid = "3")
-        assertEquals(Ratings.Saved(mapOf("a" to moved, "b" to target("2"), "c" to moved), mapOf("2" to 3, "3" to 4), mapOf("3" to 1)), ratings.saved.value)
+        assertEquals(Ratings.Saved(matched("a" to moved, "b" to target("2"), "c" to moved), mapOf("2" to 3, "3" to 4), mapOf("3" to 1)), ratings.saved.value)
         // what the other one has counts, unless it was only taken back
         ratings.move("2", "3")
         assertEquals(mapOf("3" to 4), ratings.saved.value.stars)
@@ -63,7 +66,7 @@ class RatingsTest {
         ratings.move("3", "4")
         assertTrue(ratings.flushNow())
         assertEquals(mapOf("4" to 1), reopened().feelings)
-        assertEquals(setOf("4"), reopened().matches.values.map { it.mbid }.toSet())
+        assertEquals(setOf("4"), reopened().matched.values.flatten().map { it.target.mbid }.toSet())
     }
 
     @Test fun disconnectingForgetsOnlyWhatBelongsToThatLogin() {
@@ -72,10 +75,10 @@ class RatingsTest {
         ratings.setStars("1", 4)
         ratings.setFeeling("1", 1)
         ratings.forgetStars()
-        assertEquals(Ratings.Saved(mapOf("song|a" to target("1")), feelings = mapOf("1" to 1)), ratings.saved.value)
+        assertEquals(Ratings.Saved(matched("song|a" to target("1")), feelings = mapOf("1" to 1)), ratings.saved.value)
         ratings.forgetFeelings()
         assertTrue(ratings.flushNow())
-        assertEquals(Ratings.Saved(mapOf("song|a" to target("1"))), reopened())
+        assertEquals(Ratings.Saved(matched("song|a" to target("1"))), reopened())
     }
 
     @Test fun aBackupBringsMatchesAndOwnRatingsAndCanBeUndone() {
@@ -95,7 +98,7 @@ class RatingsTest {
         val before = here.saved.value
         val undo = here.restoreBackup(backup)
         val restored = Ratings.Saved(
-            mapOf("both" to target("1"), "here" to target("3"), "old" to target("2")),
+            matched("both" to target("1"), "here" to target("3"), "old" to target("2")),
             mapOf("1" to 1, "3" to 2, "2" to 3), mapOf("3" to -1, "1" to 1), mapOf("3" to CommunityRating(4f, 7)),
         )
         assertEquals(restored, here.saved.value)
@@ -143,7 +146,7 @@ class RatingsTest {
         ben.starsBelongTo("ben"); ben.feelingsBelongTo("ben")
         ben.setStars("x", 5)
         ben.restoreBackup(backup)
-        assertEquals(Ratings.Saved(anna.saved.value.matches, mapOf("x" to 5), musicBrainz = "ben", listenBrainz = "ben"), ben.saved.value)
+        assertEquals(Ratings.Saved(anna.saved.value.matched, mapOf("x" to 5), musicBrainz = "ben", listenBrainz = "ben"), ben.saved.value)
 
         // her own new phone, with another spelling of one name and somebody else on the other service
         val phone = ratings("phone")
@@ -165,11 +168,11 @@ class RatingsTest {
             assertEquals(anna.saved.value, here.saved.value)
             here.starsBelongTo(name); here.feelingsBelongTo(name)
             assertTrue(here.flushNow())
-            val kept = if (name == "anna") anna.saved.value else Ratings.Saved(anna.saved.value.matches, musicBrainz = "ben", listenBrainz = "ben")
+            val kept = if (name == "anna") anna.saved.value else Ratings.Saved(anna.saved.value.matched, musicBrainz = "ben", listenBrainz = "ben")
             assertEquals(kept, Ratings(dir).saved.value)
             // the next one to sign in is asked for again
             here.forgetStars(); here.forgetFeelings()
-            assertEquals(Ratings.Saved(anna.saved.value.matches), here.saved.value)
+            assertEquals(Ratings.Saved(anna.saved.value.matched), here.saved.value)
         }
 
         // rated here before the name was known, so it can't be told whose the backup is
@@ -237,16 +240,17 @@ class RatingsTest {
 
     @Test fun entriesThatMakeNoSenseAreLeftOut() {
         file.writeText(
-            """{"matches":{"a":{"kind":"SONG","mbid":"1"},"b":{"kind":"PLANET","mbid":"2"},"c":{"kind":"SONG"},"d":null},
+            """{"matched":{"a":[{"target":{"kind":"SONG","mbid":"1"}},{"target":{"kind":"PLANET","mbid":"2"}},null,{}],"b":[{"target":{"kind":"SONG"}}],"c":[null],"d":null},
             "stars":{"1":4,"2":0,"3":900,"4":null,"5":-1},"feelings":{"1":-1,"2":7},"community":{"1":null}}""",
         )
-        assertEquals(Ratings.Saved(mapOf("a" to RatingTarget(RatingKind.SONG, "1", "", "")), mapOf("1" to 4, "2" to 0), mapOf("1" to -1)), reopened())
+        assertEquals(Ratings.Saved(mapOf("a" to listOf(Matched(RatingTarget(RatingKind.SONG, "1", "", "")))), mapOf("1" to 4, "2" to 0), mapOf("1" to -1)), reopened())
     }
 
     @Test fun theOldestMatchesAndAveragesMakeRoomButNothingOfTheListenersOwn() {
         val most = 2000
+        fun many(prefix: String, count: Int, mbid: (Int) -> String) = (1..count).associate { i -> matched("$prefix$i" to target(mbid(i))).entries.single().toPair() }
         val full = Ratings.Saved(
-            matches = (1..most + 2).associate { "key$it" to target("$it") },
+            matched = many("key", most + 2) { "$it" },
             stars = (1..3 * most).associate { "s$it" to 5 } + ("1" to 4),
             feelings = mapOf("2" to -1),
             community = (1..most).associate { "$it" to CommunityRating(3f, it) },
@@ -259,14 +263,14 @@ class RatingsTest {
         ratings.setCommunity("new", CommunityRating(4f, 1))
         val now = ratings.saved.value
         // the first two are rated, so the third is the oldest that can go
-        assertEquals(full.matches - "key3" + ("new" to target("new")), now.matches)
+        assertEquals(full.matched - matched("key3" to target("3")).keys + matched("new" to target("new")), now.matched)
         assertEquals(full.community - "1" + ("new" to CommunityRating(4f, 1)), now.community)
         assertEquals(full.stars, now.stars)
         assertEquals(full.feelings, now.feelings)
 
         // a backup can't make it grow either
-        ratings.restoreBackup(Gson().toJson(Ratings.Saved(matches = (1..most).associate { "more$it" to target("m$it") })))
-        assertEquals(most + 2, ratings.saved.value.matches.size)
+        ratings.restoreBackup(Gson().toJson(Ratings.Saved(matched = many("more", most) { "m$it" })))
+        assertEquals(most + 2, ratings.saved.value.matched.size)
         assertEquals(target("1"), ratings.match("key1"))
         assertEquals(target("m$most"), ratings.match("more$most"))
         assertEquals(full.stars, ratings.saved.value.stars)
