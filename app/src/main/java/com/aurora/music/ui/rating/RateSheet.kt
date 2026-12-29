@@ -195,11 +195,11 @@ internal fun ColumnScope.RateSheet(ratings: SongRatings, accounts: RatingAccount
             VersionPicker(ratings, subject, request.artworkUrl, options.takeIf { picking == null }, target, typing = picking == true, lists, onBack = { picking = null }.takeIf { picking != null },
                 onSearch = { picking = true }, onNone = { ratings.chooseNone(subject); matches[subject.kind] = RatingMatch.Missing }, kinds = { if (both && picking == null) KindSwitch(album) { turned = it } }) {
                 ratings.choose(subject, it)
-                // what was given here was meant for the right version
+                // what was given here was meant for the right version, which goes last as both can be one song by now
                 if (target != null && it.mbid != target.mbid) before.remove(target.mbid)?.let { had ->
                     before[it.mbid] = RatingState()
-                    if (state.stars > 0 && state.stars != had.stars) { ratings.rate(it, state.stars); ratings.rate(target, had.stars) }
-                    if (state.feeling != 0 && state.feeling != had.feeling) { ratings.feel(it, state.feeling); ratings.feel(target, had.feeling) }
+                    if (state.stars > 0 && state.stars != had.stars) { ratings.rate(target, had.stars); ratings.rate(it, state.stars) }
+                    if (state.feeling != 0 && state.feeling != had.feeling) { ratings.feel(target, had.feeling); ratings.feel(it, state.feeling) }
                 }
                 matches[subject.kind] = RatingMatch.Found(it)
                 picking = null

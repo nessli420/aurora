@@ -392,7 +392,7 @@ class RateSheetTest {
             onNodeWithText("Low Winter Sun · 2014").assertIsSelected()
             onNodeWithText("Early Tapes · 2012").performClick()
             settle()
-            assertEquals("what was given here still moves on", listOf("rate s1 4", "rate s4 4", "rate s9 2"), still.sent())
+            assertEquals("what was given here still moves on", listOf("rate s1 4", "rate s9 2", "rate s4 4"), still.sent())
         }
     }
 
@@ -563,12 +563,28 @@ class RateSheetTest {
             press(Key.Four)
             onNodeWithText("Love").performClick()
             change("Early Tapes · 2012")
-            assertEquals(listOf("rate s4 4", "rate s1 2", "feel s4 1", "feel s1 0"), ratings.sent().drop(2))
+            assertEquals(listOf("rate s1 2", "rate s4 4", "feel s1 0", "feel s4 1"), ratings.sent().drop(2))
             onNode(hasStateDescription("4 of 5")).assertExists()
             onNodeWithText("Love").assertIsSelected()
             // and on to the next one
             change("Live in Galway · 2016")
-            assertEquals(listOf("rate s2 4", "rate s4 0", "feel s2 1", "feel s4 0"), ratings.sent().drop(6))
+            assertEquals(listOf("rate s4 0", "rate s2 4", "feel s4 0", "feel s2 1"), ratings.sent().drop(6))
+        }
+    }
+
+    // as when musicbrainz put both together and couldn't be asked about it yet
+    @Test fun aVersionThatIsTheSameSongByNowKeepsWhatWasGiven() {
+        val still = StillRatings(sample.everything, matched, mapOf("s1" to RatingState(2)), sample.versions)
+        var profile = RatingState(2)
+        val ratings = object : SongRatings by still {
+            override fun rate(target: RatingTarget, stars: Int) { still.rate(target, stars); profile = profile.copy(stars = stars) }
+            override fun feel(target: RatingTarget, feeling: Int) { still.feel(target, feeling); profile = profile.copy(feeling = feeling) }
+        }
+        sheet(ratings) {
+            press(Key.Four)
+            onNodeWithText("Love").performClick()
+            change("Early Tapes · 2012")
+            assertEquals(RatingState(4, 1), profile)
         }
     }
 
