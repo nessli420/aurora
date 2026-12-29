@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import com.aurora.music.data.HomeData
 import com.aurora.music.data.HomeFeedItem
 import com.aurora.music.data.HomeFeedSection
+import com.aurora.music.data.MusicRepository
 import com.aurora.music.data.PageLayout
 import com.aurora.music.data.UiPrefs
 import com.aurora.music.data.accountKey
@@ -36,8 +37,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The menu as the app builds it, telling [done] what it was asked to do. */
-internal fun testMenus(container: DesktopContainer, done: MutableList<String> = mutableListOf()) = CollectionMenus(
-    container.repository, container.settingsStore, container.follows, container.scope, SongTaps(container.scope) { done += "failed" },
+internal fun testMenus(container: DesktopContainer, done: MutableList<String> = mutableListOf(), repository: MusicRepository = container.repository) = CollectionMenus(
+    repository, container.settingsStore, container.follows, container.scope, SongTaps(container.scope) { done += "failed" },
     connection = { CollectionConnection(container.backend?.session?.server.orEmpty(), container.backend?.session?.accountKey(), offline = false, keepsDownloads = true) },
     likedIds = { emptySet() },
     play = { kind, id, songs, total, shuffle -> done += "play $kind $id ${songs.size}/$total $shuffle" },
@@ -51,9 +52,9 @@ internal fun testMenus(container: DesktopContainer, done: MutableList<String> = 
 
 /** [content] with the menus of the app around it. */
 @Composable
-internal fun WithMenus(done: MutableList<String> = mutableListOf(), content: @Composable () -> Unit) {
+internal fun WithMenus(done: MutableList<String> = mutableListOf(), repository: MusicRepository? = null, content: @Composable () -> Unit) {
     val container = LocalDesktopContainer.current
-    val menus = remember { testMenus(container, done) }
+    val menus = remember { testMenus(container, done, repository ?: container.repository) }
     CompositionLocalProvider(LocalCollectionMenus provides menus) {
         content()
         CollectionMenuHost(menus)

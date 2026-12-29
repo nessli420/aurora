@@ -96,7 +96,8 @@ class RateShotsTest {
                 settle()
             }
             if (star > 0) at(R.string.rate_menu_rate).last().let { row ->
-                scene.input { sendPointerEvent(PointerEventType.Move, Offset(row.x + 13 + star * 26, row.y)) }
+                // the stars light up once the pointer moves over the row
+                scene.input { for (x in listOf(0, 13 + star * 26)) sendPointerEvent(PointerEventType.Move, Offset(row.x + x, row.y)) }
             }
             settle(300)
             scene.frame(32).saveTo(File(System.getenv("AURORA_SHOTS"), "rating"), name)

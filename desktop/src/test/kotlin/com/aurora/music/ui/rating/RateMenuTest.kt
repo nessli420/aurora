@@ -2,11 +2,13 @@ package com.aurora.music.ui.rating
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.InternalComposeUiApi
@@ -46,6 +48,16 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.aurora.music.R
+import com.aurora.music.data.DOWNLOADED_ALBUM
+import com.aurora.music.data.DetailData
+import com.aurora.music.data.DownloadManager
+import com.aurora.music.data.DownloadRow
+import com.aurora.music.data.DownloadedLibrary
+import com.aurora.music.data.DownloadedSong
+import com.aurora.music.data.MERGE_NAMESPACE_SEP
+import com.aurora.music.data.MediaBackend
+import com.aurora.music.data.MergedBackend
+import com.aurora.music.data.MusicRepository
 import com.aurora.music.data.PageLayout
 import com.aurora.music.data.PlayerStyle
 import com.aurora.music.data.RatingAccounts
@@ -54,11 +66,15 @@ import com.aurora.music.data.RatingMatch
 import com.aurora.music.data.RatingState
 import com.aurora.music.data.RatingSubject
 import com.aurora.music.data.RatingTarget
+import com.aurora.music.data.ServerType
+import com.aurora.music.data.Session
 import com.aurora.music.data.SongRatings
 import com.aurora.music.data.UiPrefs
+import com.aurora.music.data.mergeNamespace
 import com.aurora.music.data.ratingSubject
 import com.aurora.music.desktop.ui.LocalPlayer
 import com.aurora.music.localization.appString
+import com.aurora.music.model.LibraryFilter
 import com.aurora.music.model.Song
 import com.aurora.music.model.SpokenPart
 import com.aurora.music.ui.auth.AccountEnvironment
@@ -76,19 +92,31 @@ import com.aurora.music.ui.playlist.SelectionController
 import com.aurora.music.ui.playlist.SongPicking
 import com.aurora.music.ui.playlist.SongSelecting
 import com.aurora.music.ui.screens.detail.DetailScreen
+import com.aurora.music.ui.screens.library.LibraryScreen
 import com.aurora.music.ui.screens.player.PlayerScreen
 import com.aurora.music.ui.shell.ShellPlayer
 import com.aurora.music.ui.theme.AppPart
 import com.aurora.music.ui.theme.PartLook
 import com.aurora.music.viewmodel.DetailUiState
+import com.google.gson.Gson
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.io.IOException
+import java.lang.reflect.Proxy
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
 
 // keeps matches and stars in memory and writes down what it was asked for
 internal class MenuRatings(vararg rated: Pair<RatingSubject, Int>, private val answer: suspend (RatingSubject) -> RatingMatch = { RatingMatch.Missing }) : SongRatings {
@@ -120,17 +148,18 @@ internal class MenuRatings(vararg rated: Pair<RatingSubject, Int>, private val a
 
 @OptIn(ExperimentalTestApi::class, InternalComposeUiApi::class)
 class RateMenuTest {
+    @get:Rule val folder = TemporaryFolder()
     private val song = Samples.songs[0]
     private val rate = appString(R.string.rate_menu_rate)
     private val opened = mutableListOf<RateRequest>()
     private val found: suspend (RatingSubject) -> RatingMatch = { RatingMatch.Found(MenuRatings.target(it)) }
 
-    private fun screen(ratings: SongRatings, connected: Boolean = true, prefs: UiPrefs = UiPrefs(), width: Float = 1180f, content: @Composable () -> Unit, test: ComposeUiTest.() -> Unit) =
+    private fun screen(ratings: SongRatings, connected: Boolean = true, prefs: UiPrefs = UiPrefs(), width: Float = 1180f, height: Float = 900f, repository: MusicRepository? = null, content: @Composable () -> Unit, test: ComposeUiTest.() -> Unit) =
         AccountEnvironment().use { environment ->
-            runSkikoComposeUiTest(size = Size(width, 900f)) {
+            runSkikoComposeUiTest(size = Size(width, height)) {
                 setContent {
                     environment.Content(prefs) {
-                        CompositionLocalProvider(LocalSongRatings provides ratings, LocalRate provides if (connected) ({ opened += it }) else null) { WithMenus { content() } }
+                        CompositionLocalProvider(LocalSongRatings provides ratings, LocalRate provides if (connected) ({ opened += it }) else null) { WithMenus(repository = repository) { content() } }
                     }
                 }
                 test()
@@ -147,7 +176,15 @@ class RateMenuTest {
 
     private fun ComposeUiTest.row() = onAllNodesWithText(rate).onLast()
     // the stars sit at the end of the row, 26 dp each and 12 dp from its edge
-    private fun ComposeUiTest.star(n: Int) = row().performMouseInput { click(Offset(width - 12f - (5 - n) * 26f - 13f, height / 2f)) }
+    private fun ComposeUiTest.star(n: Int) = row().performMouseInput { moveTo(Offset(60f, height / 2f)); click(Offset(width - 12f - (5 - n) * 26f - 13f, height / 2f)) }
+    private fun ComposeUiTest.matched(ratings: SongRatings, subject: RatingSubject) {
+        waitUntil(timeoutMillis = 5_000) { ratings.known(subject) != null }
+        waitForIdle()
+    }
+    private fun ComposeUiTest.focused(open: ComposeUiTest.() -> Unit = { menu() }) {
+        open()
+        while (runCatching { row().assert(SemanticsMatcher.expectValue(SemanticsProperties.Focused, true)) }.isFailure) press(Key.DirectionDown)
+    }
     private fun ComposeUiTest.press(key: Key, char: Int = 0) {
         listOf(KeyEventType.KeyDown, KeyEventType.KeyUp).forEach { onAllNodes(isRoot()).onLast().performKeyPress(KeyEvent(key, it, codePoint = char)) }
         waitForIdle()
@@ -203,6 +240,7 @@ class RateMenuTest {
         val ratings = MenuRatings(answer = found)
         songs(ratings) {
             menu()
+            matched(ratings, song.ratingSubject())
             star(5)
             assertEquals(listOf(song.title), ratings.looked)
             assertEquals(listOf(song.title to 5), ratings.sent)
@@ -229,7 +267,7 @@ class RateMenuTest {
             assertEquals("a list alone asks for nothing", emptyList<String>(), ratings.looked)
             menu()
             row().performMouseInput { moveTo(Offset(20f, 20f)); moveTo(Offset(width - 40f, 20f)) }
-            waitForIdle()
+            waitUntil(timeoutMillis = 5_000) { ratings.looked.isNotEmpty() }
             assertEquals(listOf(song.title), ratings.looked)
             assertEquals(emptyList<String>(), ratings.stopped)
             press(Key.Escape)
@@ -241,7 +279,6 @@ class RateMenuTest {
     @Test fun keysRateToo() {
         val ratings = MenuRatings(song.ratingSubject() to 2)
         songs(ratings) {
-            fun focused() { menu(); while (runCatching { row().assert(SemanticsMatcher.expectValue(SemanticsProperties.Focused, true)) }.isFailure) press(Key.DirectionDown) }
             focused(); press(Key.Three, '3'.code)
             focused(); press(Key.DirectionRight); press(Key.DirectionRight); press(Key.Enter)
             focused(); press(Key.DirectionLeft); press(Key.Enter)
@@ -253,11 +290,93 @@ class RateMenuTest {
         }
     }
 
+    @Test fun aMenuThatIsGoneAtOnceLooksNothingUp() {
+        val ratings = MenuRatings { awaitCancellation() }
+        songs(ratings) {
+            mainClock.autoAdvance = false
+            onNodeWithText(song.title).performMouseInput { rightClick() }
+            mainClock.advanceTimeBy(250)
+            row().assertExists()
+            press(Key.Escape)
+            mainClock.advanceTimeBy(2_000)
+            assertEquals(emptyList<String>(), ratings.looked)
+        }
+    }
+
+    @Test fun aSecondClickOnTheThreeDotsRatesNothingThoughAStarLiesThere() {
+        val ratings = MenuRatings(song.ratingSubject() to 0)
+        var top by mutableStateOf(0)
+        // too low for the menu to fit below the button or above it
+        screen(ratings, height = 560f, content = {
+            // a new row each time, as the second click can open something else from the last one
+            key(top) { SongRow(song, false, false, onClick = {}, onToggleLike = {}, onPlayNext = {}, onAddToQueue = {}, onDownload = {}, onGoToAlbum = {}, onGoToArtist = {}, modifier = Modifier.padding(top = top.dp)) }
+        }) {
+            fun dots() {
+                onNodeWithText(song.title).performMouseInput { moveTo(center) }
+                waitForIdle()
+                onAllNodesWithContentDescription(appString(R.string.text_more_4bab2d)).onFirst().performMouseInput { click() }
+                waitForIdle()
+            }
+            val hit = (0..480 step 24).filter { y ->
+                top = y
+                dots()
+                val before = opened.size
+                onAllNodes(isRoot()).onFirst().performMouseInput { click(currentPosition) }
+                waitForIdle()
+                assertEquals("the row at $y", emptyList<Pair<String, Int>>(), ratings.sent)
+                opened.size > before
+            }
+            assertTrue("no row had its button under the stars", hit.isNotEmpty())
+
+            top = hit.first()
+            opened.clear()
+            focused { dots() }
+            press(Key.Enter)
+            assertEquals("the resting pointer picked no star", 1, opened.size)
+            assertEquals(emptyList<Pair<String, Int>>(), ratings.sent)
+            focused { dots() }
+            press(Key.DirectionRight); press(Key.DirectionRight); press(Key.Enter)
+            assertEquals("but the keys do", listOf(song.title to 2), ratings.sent)
+        }
+    }
+
+    @Test fun aRowThatSlidesUnderARestingPointerRatesNothing() {
+        val ratings = MenuRatings(song.ratingSubject() to 0)
+        var above by mutableStateOf(0)
+        screen(ratings, content = { Column(Modifier.width(300.dp).padding(top = above.dp)) { RateMenuItem(song) {} } }) {
+            row().performMouseInput { moveTo(Offset(width - 25f, 40f)) }
+            above = 20
+            waitForIdle()
+            onAllNodes(isRoot()).onFirst().performMouseInput { click(currentPosition) }
+            assertEquals(1, opened.size)
+            assertEquals(emptyList<Pair<String, Int>>(), ratings.sent)
+        }
+    }
+
+    @Test fun shortcutsPassTheStarsByAndTheKeysSayWhatTheyPick() {
+        val ratings = MenuRatings(song.ratingSubject() to 2)
+        songs(ratings) {
+            focused()
+            for (key in listOf(Key.DirectionRight, Key.DirectionLeft)) for (held in 0..3) {
+                val event = KeyEvent(key, KeyEventType.KeyDown, isCtrlPressed = held == 0, isMetaPressed = held == 1, isAltPressed = held == 2, isShiftPressed = held == 3)
+                assertFalse("$event", onAllNodes(isRoot()).onLast().performKeyPress(event))
+            }
+            waitForIdle()
+            row().assert(hasStateDescription(appString(R.string.rate_menu_stars, 2)))
+            press(Key.DirectionRight)
+            row().assert(hasStateDescription(appString(R.string.rate_menu_stars, 3)))
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo, ProgressBarRangeInfo(3f, 0f..5f, 4)))
+            // some keyboards need shift for a digit
+            onAllNodes(isRoot()).onLast().performKeyPress(KeyEvent(Key.Four, KeyEventType.KeyDown, codePoint = '4'.code, isShiftPressed = true))
+            assertEquals(listOf(song.title to 4), ratings.sent)
+        }
+    }
+
     @Test fun rightToLeftCountsFromTheRight() {
         val ratings = MenuRatings(song.ratingSubject() to 1)
         screen(ratings, content = { CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { SongRow(song, false, false, onClick = {}, onToggleLike = {}) } }) {
             menu()
-            row().performMouseInput { click(Offset(12f + 13f, height / 2f)) }
+            row().performMouseInput { moveTo(center); click(Offset(12f + 13f, height / 2f)) }
             assertEquals(listOf(song.title to 5), ratings.sent)
         }
     }
@@ -310,6 +429,7 @@ class RateMenuTest {
             screen(ratings, content = { CollectionMenu(item, expanded = true) {} }) { waitForIdle(); test() }
         val ratings = MenuRatings(answer = found)
         menuOf(album.asCollection(), ratings) {
+            matched(ratings, album.ratingSubject())
             star(3)
             assertEquals(listOf(album.title), ratings.looked)
             assertEquals(listOf(album.title to 3), ratings.sent)
@@ -317,14 +437,96 @@ class RateMenuTest {
             assertEquals(listOf(RateRequest(null, album.ratingSubject(), album.artworkUrl)), opened)
         }
         listOf("playlist", "artist", "smart", "liked").forEach { kind -> menuOf(CollectionItem(kind, "x", "X")) { onAllNodesWithText(rate).assertCountEquals(0) } }
-        // a pin keeps the words of the page, year and all
-        val pinned = MenuRatings(album.ratingSubject() to 5)
-        menuOf(CollectionItem("album", album.id, album.title, "${album.artist} • 2023"), pinned) { row().assert(hasStateDescription(appString(R.string.rate_menu_stars, 5))) }
+    }
+
+    private fun session(type: ServerType) = Session("https://$type.invalid", "Listener", "", "token", type, "listener")
+    // a source that has only pages, which can wait or fail
+    private fun source(type: ServerType, page: () -> DetailData = { error("nothing asks for a page") }) =
+        Proxy.newProxyInstance(MediaBackend::class.java.classLoader, arrayOf(MediaBackend::class.java)) { _, method, _ ->
+            when {
+                method.name == "getSession" -> session(type)
+                method.name == "detail" -> page()
+                method.returnType == Boolean::class.java -> false
+                else -> null
+            }
+        } as MediaBackend
+    private fun library(backend: MediaBackend) = MusicRepository({ backend }, DownloadManager(folder.newFolder(), { it }, { null }))
+    private val waits = SemanticsMatcher.keyIsDefined(SemanticsProperties.Disabled)
+    private fun ComposeUiTest.pin() = onNodeWithText(appString(R.string.text_pin_to_library_7b01e2)).fetchSemanticsNode().positionInWindow.y
+
+    @Test fun anAlbumWithoutItsArtistAsksItsPageAndMovesNothing() {
+        val answer = CountDownLatch(1)
+        val page = Samples.albumDetail.copy(info = Samples.albumDetail.info.copy(subtitle = "Album • 2024"))
+        val item = CollectionItem("album", "a0", "Nocturne", "Album • 2024")
+        screen(MenuRatings(album to 5), repository = library(source(ServerType.YOUTUBE_MUSIC) { answer.await(); page }), content = { CollectionMenu(item, expanded = true) {} }) {
+            waitForIdle()
+            row().assert(waits)
+            val before = pin()
+            answer.countDown()
+            waitUntil(timeoutMillis = 5_000) { onAllNodes(hasStateDescription(appString(R.string.rate_menu_stars, 5))).fetchSemanticsNodes().isNotEmpty() }
+            assertEquals(before, pin(), 0f)
+            row().performMouseInput { click(Offset(60f, height / 2f)) }
+            assertEquals(listOf(album), opened.map { it.album })
+        }
+        // a list that has the year where others name the artist
+        val yearly = Samples.albums[0].copy(artist = "2024").asCollection()
+        val ratings = MenuRatings(answer = found)
+        screen(ratings, repository = library(source(ServerType.YOUTUBE_MUSIC) { throw IOException("offline") }), content = { CollectionMenu(yearly, expanded = true) {} }) {
+            waitForIdle()
+            row().assert(waits)
+            mainClock.advanceTimeBy(1_000)
+            assertEquals("nobody is known to have made it", emptyList<String>(), ratings.looked)
+        }
+    }
+
+    @Test fun booksNextToTheMusicNeitherHoldRateUpNorHaveIt() = runBlocking {
+        val merged = MergedBackend(listOf(source(ServerType.SUBSONIC), source(ServerType.AUDIOBOOKSHELF)), session(ServerType.SUBSONIC))
+        fun of(type: ServerType) = Samples.albums[0].copy(id = mergeNamespace(session(type)) + MERGE_NAMESPACE_SEP + "a0").asCollection()
+        val ratings = MenuRatings(album to 1)
+        screen(ratings, repository = library(merged), content = { CollectionMenu(of(ServerType.SUBSONIC), expanded = true) {} }) {
+            waitForIdle()
+            star(4)
+            assertEquals(listOf("Nocturne" to 4), ratings.sent)
+        }
+        val saved = folder.newFolder()
+        val chapter = File(saved, "server/c.audio").apply { parentFile.mkdirs(); writeText("audio") }
+        File(saved, "index.json").writeText(Gson().toJson(listOf(DownloadedSong("c", "Chapter", "Author", "The Book", "book", "", 60, chapter.path, "", spokenPart = SpokenPart("book")))))
+        val downloads = DownloadManager(saved, { it }, { null })
+        val leftOut = MusicRepository({ null }, downloads, serversLeftOut = { true })
+        val offline = MusicRepository({ null }, downloads, offlineProvider = { true })
+        assertEquals("The Book", leftOut.downloadedLibrary().collections.single().title)
+        for ((repository, book) in listOf(library(merged) to of(ServerType.AUDIOBOOKSHELF), leftOut to CollectionItem("album", "book", "The Book", "Author"),
+            leftOut to CollectionItem(DOWNLOADED_ALBUM, "book", "The Book", "Author"), offline to offline.allAlbums().single().asCollection())) screen(ratings, repository = repository, content = { CollectionMenu(book, expanded = true) {} }) {
+            waitForIdle()
+            pin()
+            onAllNodesWithText(rate).assertCountEquals(0)
+        }
+    }
+
+    @Test fun theLibraryRatesAlbumsUnderTheirArtistWhateverTheirLineSays() {
+        val state = Samples.library(LibraryFilter.ALL)
+        val saved = state.copy(filter = LibraryFilter.DOWNLOADED, downloads = DownloadedLibrary(state.songs.take(4), listOf(DownloadRow("a0", "album", "Nocturne", "Lunar Tide • 2024", "", 0xFF000000, saved = 4, total = 11))))
+        for ((shown, layout) in listOf(state to PageLayout.SPOTLIGHT, state.copy(filter = LibraryFilter.ALBUMS) to PageLayout.CLASSIC, saved to PageLayout.CLASSIC)) {
+            opened.clear()
+            screen(MenuRatings(album to 5), prefs = UiPrefs(pageLayout = layout), repository = library(source(ServerType.SUBSONIC) { Samples.albumDetail }), content = {
+                LibraryScreen(contentPadding = PaddingValues(), state = shown, username = "Mara", likedIds = emptySet(), currentSongId = "", isPlaying = false,
+                    onFilter = {}, onSort = {}, onToggleLayout = {}, onOpenDrawer = {}, onPlayAll = { _, _ -> }, onAddToQueue = {}, onPlayNext = {}, onToggleLike = {}, onOpenDetail = { _, _ -> },
+                    downloadedIds = emptySet(), onDownload = {}, onRemoveDownload = {}, onOpenSearch = {}, onCreatePlaylist = { _, _, _ -> true }, onCreateSmart = {}, onImportM3u = {},
+                    onOpenFolders = {}, onPlayCollection = { _, _ -> }, onShuffleCollection = { _, _ -> })
+            }) {
+                waitForIdle()
+                if (shown === saved) { onNodeWithText(appString(R.string.downloaded_collections_tab)).performClick(); waitForIdle() }
+                onAllNodesWithText("Nocturne").onFirst().performMouseInput { rightClick() }
+                waitUntil(timeoutMillis = 5_000) { onAllNodes(hasStateDescription(appString(R.string.rate_menu_stars, 5))).fetchSemanticsNodes().isNotEmpty() }
+                row().performMouseInput { click(Offset(60f, height / 2f)) }
+                assertEquals("${shown.filter} in layout $layout", listOf(album), opened.map { it.album })
+            }
+        }
     }
 
     @Composable
-    private fun Page(data: com.aurora.music.data.DetailData = Samples.albumDetail, kind: String = "album") = DetailScreen(
-        contentPadding = PaddingValues(), state = DetailUiState(loading = false, data = data), likedIds = emptySet(), currentSongId = "", isPlaying = false,
+    private fun Page(data: DetailData? = Samples.albumDetail, kind: String = "album") = DetailScreen(
+        contentPadding = PaddingValues(), state = DetailUiState(loading = data == null, data = data), likedIds = emptySet(), currentSongId = "", isPlaying = false,
         onBack = {}, onPlayAll = { _, _ -> }, onShufflePlay = {}, onAddToQueue = {}, onPlayNext = {}, onToggleLike = {}, onOpenDetail = { _, _ -> },
         itemKind = kind, isItemLiked = false, onToggleItemLike = {}, downloadedIds = emptySet(), onDownload = {}, onRemoveDownload = {},
         onDownloadAll = {}, onRemoveDownloads = {}, collectionKey = "$kind:a0",
@@ -360,11 +562,25 @@ class RateMenuTest {
         none(MenuRatings(album to 4)) { Page(Samples.albumDetail.copy(tracks = Samples.albumDetail.tracks.map { it.copy(spokenPart = SpokenPart("book")) })) }
     }
 
+    @Test fun aRatedAlbumsPageHasItsStarsFromTheFirstFrame() {
+        val memory = MenuRatings(album to 4)
+        // joined from several parts, as the real ones are
+        val ratings = object : SongRatings by memory { override fun state(target: RatingTarget) = combine(memory.state(target), flowOf(Unit)) { state, _ -> state } }
+        var data by mutableStateOf<DetailData?>(null)
+        screen(ratings, content = { Page(data) }) {
+            waitForIdle()
+            mainClock.autoAdvance = false
+            data = Samples.albumDetail
+            while (onAllNodesWithText("Nocturne").fetchSemanticsNodes().isEmpty()) mainClock.advanceTimeByFrame()
+            onNodeWithContentDescription(yours(4)).assertExists()
+        }
+    }
+
     @Test fun ratingAnAlbumFromItsMenuShowsOnThePageBehind() {
         val ratings = MenuRatings(answer = found)
         screen(LiveRatings(ratings), content = { Page() }) {
             onAllNodesWithContentDescription(appString(R.string.text_more_4bab2d)).onFirst().performClick()
-            waitForIdle()
+            matched(ratings, album)
             star(4)
             waitForIdle()
             assertEquals(listOf(album.title to 4), ratings.sent)
@@ -389,8 +605,14 @@ class RateMenuTest {
                 onAllNodesWithContentDescription(appString(R.string.text_more_4bab2d)).onFirst().performClick()
                 waitForIdle()
                 row().assert(hasStateDescription(appString(R.string.rate_menu_stars, 3)))
+                state = state.copy(current = state.current.copy(id = "next", title = "The next one"))
+                waitForIdle()
+                assertTrue("style $style: the menu goes with its song", onAllNodesWithText(rate).fetchSemanticsNodes().isEmpty())
                 state = state.copy(current = state.current.copy(id = "radio:1"))
                 waitForIdle()
+                onAllNodesWithContentDescription(appString(R.string.text_more_4bab2d)).onFirst().performClick()
+                waitForIdle()
+                onNodeWithText(appString(R.string.text_visualizer_7177c7)).assertExists()
                 assertTrue("style $style", onAllNodesWithText(rate).fetchSemanticsNodes().isEmpty())
             }
         }
