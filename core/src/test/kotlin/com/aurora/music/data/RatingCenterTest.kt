@@ -358,6 +358,22 @@ class RatingCenterTest {
         assertEquals(setOf("alice song:1", "alice other:-1"), sent.filter { ':' in it }.toSet())
     }
 
+    @Test fun loveAndHateLeaveRoomForListens() = test {
+        listens.value = listener("alice")
+        val ratings = open()
+        runCurrent()
+        ratings.feel(song, 1)
+        ratings.untilSent()
+        assertEquals("the first one goes out at once", 0, currentTime)
+        val from = System.nanoTime()
+        val more = List(5) { song.copy(mbid = "s$it") }
+        more.forEach { ratings.feel(it, 1) }
+        more.forEach { ratings.untilSent(it) }
+        val took = currentTime + (System.nanoTime() - from) / 1_000_000
+        assertTrue("$took ms", took >= 4_000)
+        assertEquals(6, sent.size)
+    }
+
     @Test fun aBusyServiceIsAskedAgain() = test {
         busy = true
         val ratings = open()
@@ -718,7 +734,7 @@ class RatingCenterTest {
         }
         listens.value = listener("alice")
         val job = SupervisorJob()
-        val ratings = RatingCenter(tmp.root, CoroutineScope(Dispatchers.Default + job), login, listener, lookUp, { _, _ -> null }, { MusicBrainzRatings(http, it) {} }, ListenBrainzClient(http))
+        val ratings = RatingCenter(tmp.root, CoroutineScope(Dispatchers.Default + job), login, listener, lookUp, { _, _ -> null }, { MusicBrainzRatings(http, it) {} }, ListenBrainzClient(http), feelingPauseMs = 0)
         repeat(150) { round ->
             val alice = round % 2 == 0
             val name = if (alice) "alice" else "bob"
