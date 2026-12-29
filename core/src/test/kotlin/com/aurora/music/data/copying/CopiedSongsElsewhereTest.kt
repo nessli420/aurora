@@ -36,7 +36,7 @@ class CopiedSongsElsewhereTest {
     private val navidrome = Session("https://music.example", "alice", "salt", "token")
     private val jellyfin: MediaBackend = JellyfinBackend(JellyfinClient(jelly, testClientInfo), { 0 }, { it })
     private val lent = Song("7", "On the server", "Singer", "Record", jellyfin.coverArtUrl("7"), 180, albumId = "70", artistId = "71", suffix = "flac",
-        bitrateKbps = 900, streamUrl = jellyfin.streamUrl("7", 0, true), playbackSource = jellyfin.playbackSourceIdentity(Song("7", "", "", "", "", 0))).inNamespace(jelly)
+        bitrateKbps = 900, streamUrl = jellyfin.streamUrl("7", 0, true), playbackSource = jellyfin.playbackSourceIdentity(Song("7", "", "", "", "", 0)), mbid = "recording").inNamespace(jelly)
 
     private val shared = song("p1", "Both have it")
     private val alone = song("p2", "Only on the phone", seconds = 215)
@@ -71,6 +71,7 @@ class CopiedSongsElsewhereTest {
         }
         assertEquals("nobody here can open that cover", "", server.artworkUrl)
         assertEquals("", server.suffix)
+        assertEquals("it is still the same recording", lent.mbid, server.mbid)
 
         // the playlist still holds the songs themselves, so the phone gets nothing back
         assertEquals(lent.id, list.trackIds!!.last())

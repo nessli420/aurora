@@ -27,7 +27,7 @@ object StandIn {
         if (song.spokenPart != null || song.playbackSource?.providerLabel.orEmpty().startsWith(BOOKS)) return null
         val cover = ArtworkUrls.original(song.artworkUrl)
         return matched(Song(song.id, song.title, song.artist, song.album, song.artworkUrl.takeIf { !ServerLinks.needsLogin(cover) || opens(cover, accounts) }.orEmpty(),
-            song.durationSec, explicit = song.explicit, accentArgb = song.accentArgb, genre = song.genre))
+            song.durationSec, explicit = song.explicit, accentArgb = song.accentArgb, genre = song.genre, mbid = song.mbid))
     }
 
     /** The song that waits as [id] for its [file]. */
