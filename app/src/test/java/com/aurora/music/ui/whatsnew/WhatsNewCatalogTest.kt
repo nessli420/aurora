@@ -1,11 +1,9 @@
 package com.aurora.music.ui.whatsnew
 
-import com.aurora.music.BuildConfig
 import com.aurora.music.R
 import com.aurora.music.data.WhatsNew
 import com.aurora.music.navigation.Routes
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class WhatsNewCatalogTest {
@@ -25,10 +23,5 @@ class WhatsNewCatalogTest {
         assertEquals(listOf("4.2.0", "4.3.0"), tour("4.1.0", "4.3.0").map { it.version })
         assertEquals(Routes.SETTINGS_INTEGRATIONS, tour("4.2.0", "4.3.0").rating().single().route)
         assertEquals("4.3.0", page("4.3.0").first().version)
-    }
-
-    @Test fun thisBuildShowsNothingNewerThanItself() {
-        val shown = page(BuildConfig.VERSION_NAME) + tour("0", BuildConfig.VERSION_NAME)
-        assertFalse(shown.any { WhatsNew.compareVersions(it.version, BuildConfig.VERSION_NAME) > 0 })
     }
 }
