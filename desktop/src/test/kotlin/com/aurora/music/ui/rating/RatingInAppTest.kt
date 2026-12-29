@@ -133,6 +133,12 @@ class RatingInAppTest {
             scene.await("the stars on the page") { scene.shows(appString(R.string.rate_menu_yours, 3)) }
             assertFalse(scene.shows(appString(R.string.rating_yours)))
             scene.shot("soundtrack")
+            // a song by somebody else is on the same album, so nobody is asked again
+            scene.tap("Slack Water", PointerButton.Secondary)
+            scene.tap(rate)
+            scene.tap(appString(R.string.text_album_dfb4c9))
+            scene.await("the album of the other song") { scene.shows(appString(R.string.rating_saved)) }
+            assertFalse(scene.shows(appString(R.string.rating_which)))
         }
     }
 
