@@ -241,6 +241,7 @@ internal fun CopyOutcome(result: CopyResult, done: Boolean) {
         }
         if (result.grownSongs > 0) Note(appString(R.string.copy_grown, number(result.grownSongs)))
         if (result.cutSongs > 0) Note(appString(R.string.copy_cut, number(result.cutSongs)))
+        if (result.renamed > 0) Note(appString(R.string.copy_renamed, number(result.renamed)))
         if (result.renewedSmart > 0) Note(appString(R.string.copy_smart_renewed, number(result.renewedSmart)))
         if (result.playsWithoutFile > 0) Note(appString(R.string.copy_plays_without_file, number(result.playsWithoutFile)))
         if (result.playsLeftOut > 0) Note(appString(R.string.copy_plays_left_out, number(result.playsLeftOut)))

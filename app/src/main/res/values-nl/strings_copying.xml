@@ -18,7 +18,7 @@
     <string name="copy_presets">"Geluidspresets"</string>
     <string name="copy_presets_note">"Zonder die met impulsbestanden"</string>
     <string name="copy_pins">"Vastgezette items"</string>
-    <string name="copy_keeps">"Playlists die al eens gekopieerd zijn, krijgen de nummers die je hebt toegevoegd en raken de nummers kwijt die je hebt verwijderd. Gewijzigde slimme playlists worden bijgewerkt. Al het andere wordt alleen toegevoegd, en nooit dubbel."</string>
+    <string name="copy_keeps">"Playlists die al eens gekopieerd zijn, krijgen de nummers die je hebt toegevoegd, raken de nummers kwijt die je hebt verwijderd en nemen een nieuwe naam over. Gewijzigde slimme playlists worden bijgewerkt. Al het andere wordt alleen toegevoegd, en nooit dubbel."</string>
     <string name="copy_left_out">"Muziekbestanden, accounts, instellingen, plaatsen, podcasts en playlistmappen worden niet gekopieerd."</string>
     <string name="copy_start_send">"Sturen"</string>
     <string name="copy_start_fetch">"Ophalen"</string>
@@ -35,6 +35,7 @@
     <string name="copy_nothing_new">"Alles stond er al."</string>
     <string name="copy_grown">"Nummers toegevoegd aan playlists die er al waren: %1$s"</string>
     <string name="copy_cut">"Nummers verwijderd uit playlists die er al waren: %1$s"</string>
+    <string name="copy_renamed">"Playlists met een nieuwe naam: %1$s"</string>
     <string name="copy_smart_renewed">"Slimme playlists bijgewerkt: %1$s"</string>
     <string name="copy_unmatched">"Nummers zonder bestand: %1$s"</string>
     <string name="copy_unmatched_note">"Het apparaat waar ze heen gingen heeft deze bestanden niet. In playlists speelt een passende versie uit een andere bron tot het bestand er is. In je likes verschijnen ze zodra het er is."</string>

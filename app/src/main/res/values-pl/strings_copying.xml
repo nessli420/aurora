@@ -18,7 +18,7 @@
     <string name="copy_presets">"Presety dźwięku"</string>
     <string name="copy_presets_note">"Bez tych, które używają plików impulsów"</string>
     <string name="copy_pins">"Przypięte"</string>
-    <string name="copy_keeps">"Playlisty skopiowane wcześniej otrzymują dodane utwory i tracą usunięte, a zmienione inteligentne playlisty są aktualizowane. Wszystko inne jest tylko dodawane, nigdy podwójnie."</string>
+    <string name="copy_keeps">"Playlisty skopiowane wcześniej otrzymują dodane utwory, tracą usunięte i przejmują nową nazwę, a zmienione inteligentne playlisty są aktualizowane. Wszystko inne jest tylko dodawane, nigdy podwójnie."</string>
     <string name="copy_left_out">"Pliki muzyczne, konta, ustawienia, miejsca, podcasty i foldery playlist nie są kopiowane."</string>
     <string name="copy_start_send">"Wyślij"</string>
     <string name="copy_start_fetch">"Pobierz"</string>
@@ -35,6 +35,7 @@
     <string name="copy_nothing_new">"Wszystko już tam było."</string>
     <string name="copy_grown">"Utwory dodane do istniejących playlist: %1$s"</string>
     <string name="copy_cut">"Utwory usunięte z istniejących playlist: %1$s"</string>
+    <string name="copy_renamed">"Playlisty ze zmienioną nazwą: %1$s"</string>
     <string name="copy_smart_renewed">"Zaktualizowane inteligentne playlisty: %1$s"</string>
     <string name="copy_unmatched">"Utwory bez pliku: %1$s"</string>
     <string name="copy_unmatched_note">"Urządzenie docelowe nie ma tych plików. W playlistach gra pasująca wersja z innego źródła, dopóki plik się tam nie pojawi. W polubieniach pokażą się, gdy już będzie."</string>
