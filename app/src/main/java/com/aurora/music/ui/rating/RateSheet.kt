@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.HeartBroken
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -332,9 +333,11 @@ private fun KindSwitch(album: Boolean, onPick: (Boolean) -> Unit) {
     }) {
         names.forEachIndexed { i, name ->
             val on = album == (i == 1)
-            Box(Modifier.weight(1f).clip(shape).selectable(on, role = Role.Tab) { onPick(i == 1) }.pointerHoverIcon(PointerIcon.Hand).heightIn(min = 48.dp).padding(horizontal = 8.dp), Alignment.Center) {
-                Text(name, style = MaterialTheme.typography.titleSmall, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
-                    color = lerp(colors.onSurfaceVariant, colors.inverseOnSurface, if (i == 1) at else 1f - at), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // a press and the focus are drawn in it too, and the usual colour can't be seen on the picked half
+            CompositionLocalProvider(LocalContentColor provides lerp(colors.onSurfaceVariant, colors.inverseOnSurface, if (i == 1) at else 1f - at)) {
+                Box(Modifier.weight(1f).clip(shape).selectable(on, role = Role.Tab) { onPick(i == 1) }.pointerHoverIcon(PointerIcon.Hand).heightIn(min = 48.dp).padding(horizontal = 8.dp), Alignment.Center) {
+                    Text(name, style = MaterialTheme.typography.titleSmall, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
     }

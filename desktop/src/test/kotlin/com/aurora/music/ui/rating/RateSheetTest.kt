@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.CompositionLocalProvider
@@ -61,6 +62,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performKeyInput
@@ -96,7 +98,9 @@ import com.aurora.music.desktop.ui.BackDispatcher
 import com.aurora.music.ui.layout.LocalWindowLayout
 import com.aurora.music.ui.layout.WindowLayout
 import com.aurora.music.ui.testing.EdtScene
+import com.aurora.music.ui.theme.AppPart
 import com.aurora.music.ui.theme.AuroraTheme
+import com.aurora.music.ui.theme.PartLook
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.update
 import org.jetbrains.skia.EncodedImageFormat
@@ -104,6 +108,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
 
 @OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
 class RateSheetTest {
@@ -803,6 +808,23 @@ class RateSheetTest {
             onNodeWithText("Album").requestFocus()
             press(Key.Enter)
             onNodeWithText("Album").assertIsSelected().assertIsFocused()
+        }
+    }
+
+    @Test fun theKeyboardIsSeenOnThePickedHalfOfTheSwitch() {
+        for (look in PageLayout.CLASSIC..PageLayout.COVER) for (mode in listOf(ThemeMode.LIGHT, ThemeMode.DARK)) runSkikoComposeUiTest(size = Size(500f, 900f)) {
+            val ratings = StillRatings(found = matched)
+            setContent { AuroraTheme(UiPrefs(themeMode = mode, otherStyle = look)) { PartLook(AppPart.OTHER) { Surface { Column { RateSheet(ratings, sample.stars, sample.both) {} } } } } }
+            settle()
+            // the ground beside the word, where nothing else is drawn
+            fun ground() = onNodeWithText("Song").fetchSemanticsNode().boundsInRoot.let { captureToImage().toPixelMap()[it.center.x.toInt(), it.top.toInt() + 9] }
+            val before = ground()
+            onRoot().performKeyInput { pressKey(Key.Tab) }
+            settle()
+            onNodeWithText("Song").assertIsSelected().assertIsFocused()
+            val after = ground()
+            val change = maxOf(abs(after.red - before.red), abs(after.green - before.green), abs(after.blue - before.blue))
+            assertTrue("layout $look, mode $mode: $change", change > 0.05f)
         }
     }
 
