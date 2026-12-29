@@ -67,11 +67,11 @@ class Ratings(dir: File, persist: (File, ByteArray) -> Unit = ::persistBackupFil
     ) }
 
     // [name] signed in, so stars that came from somebody else's backup go
-    fun starsBelongTo(name: String) = change { it.copy(stars = if (it.musicBrainz.allows(name)) it.stars else emptyMap(), musicBrainz = name) }
+    fun starsBelongTo(name: String) = change { (if (it.musicBrainz.allows(name)) it else it.withoutStars()).copy(musicBrainz = name) }
 
     fun feelingsBelongTo(name: String) = change { it.copy(feelings = if (it.listenBrainz.allows(name)) it.feelings else emptyMap(), listenBrainz = name) }
 
-    fun forgetStars() = change { it.copy(stars = emptyMap(), musicBrainz = null) }.also { forgetCopies() }
+    fun forgetStars() = change { it.withoutStars().copy(musicBrainz = null) }.also { forgetCopies() }
 
     fun forgetFeelings() = change { it.copy(feelings = emptyMap(), listenBrainz = null) }.also { forgetCopies() }
 
@@ -127,6 +127,9 @@ class Ratings(dir: File, persist: (File, ByteArray) -> Unit = ::persistBackupFil
 
         // without what everybody else thinks, which musicbrainz can tell again
         fun Saved.own() = copy(community = emptyMap())
+
+        // an average can still hold one of them, but nobody here knows it any more
+        fun Saved.withoutStars() = copy(stars = emptyMap(), community = community.mapValues { it.value.copy(mine = null) })
 
         // the match of something rated stays, or its stars would be gone from the screen
         fun Saved.limited() = copy(matches = matches.newest { rated(it) })

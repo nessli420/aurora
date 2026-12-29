@@ -58,8 +58,16 @@ sealed interface RatingMatch {
 // [value] is 0 to 5 stars for musicbrainz, and 1 love, -1 hate, 0 neither for listenbrainz
 data class PendingRating(val kind: RatingKind, val mbid: String, val value: Int)
 
-// [average] is in stars
-data class CommunityRating(val average: Float, val votes: Int)
+// [average] is in stars; [mine] is the listener's own rating in it, null when that isn't known
+data class CommunityRating(val average: Float, val votes: Int, val mine: Int? = null) {
+    // as it is once [stars] has arrived, since the website is only asked when a sheet opens; null when nobody else rated it
+    fun with(stars: Int): CommunityRating? {
+        if (mine == null || mine == stars) return copy(mine = null)
+        val others = if (mine > 0) votes - 1 else votes
+        val all = if (stars > 0) others + 1 else others
+        return if (all < 1) null else CommunityRating(((average * votes - mine + stars) / all).coerceIn(0f, 5f), all)
+    }
+}
 
 data class RatingState(
     val stars: Int = 0,

@@ -171,12 +171,13 @@ class RatingCenter(
             val mbid = idOf(target.mbid)
             val star = starsWaiting[mbid].takeIf { musicBrainz != null }
             val feeling = feelingsWaiting[mbid].takeIf { listenBrainz != null }
+            val stars = if (musicBrainz == null) 0 else star?.value ?: kept.stars[mbid] ?: 0
             RatingState(
-                stars = if (musicBrainz == null) 0 else star?.value ?: kept.stars[mbid] ?: 0,
+                stars = stars,
                 feeling = if (listenBrainz == null) 0 else feeling?.value ?: kept.feelings[mbid] ?: 0,
                 starsWaiting = star != null,
                 feelingWaiting = feeling != null,
-                community = kept.community[mbid],
+                community = kept.community[mbid]?.let { if (musicBrainz == null) it.copy(mine = null) else it.with(stars) },
             )
         }.distinctUntilChanged()
 
@@ -192,7 +193,7 @@ class RatingCenter(
                     val listener = feelings.account.value.takeIf { song }
                     move(target.kind, mbid, read.mbid, listener, listener?.takeIf { told }?.let { listenBrainz.feedbackOf(it, read.mbid) })
                 }
-                saved.setCommunity(idOf(mbid), read.community)
+                saved.setCommunity(idOf(mbid), read.community?.copy(mine = read.mine))
             }?.mine
         }
     }

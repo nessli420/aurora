@@ -38,6 +38,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.io.IOException
+import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.time.Duration.Companion.minutes
@@ -698,6 +699,49 @@ class RatingCenterTest {
         ratings.refresh(song)
         assertEquals(RatingState(), ratings.now())
         assertTrue(sent.isEmpty())
+    }
+
+    // the website is only asked when a sheet opens
+    @Test fun theAverageCountsWhatIsGivenHereAtOnce() = test {
+        suspend fun SongRatings.shows() = now().community?.let { "%.2f of %d".format(Locale.ROOT, it.average, it.votes) }
+        average["song"] = CommunityRating(3f, 3)
+        val ratings = open()
+        runCurrent()
+        ratings.rate(other, 4)
+        assertNull("nobody asked about this one", ratings.now(other).community)
+        ratings.refresh(song)
+        assertEquals("3.00 of 3", ratings.shows())
+        online = false
+        ratings.rate(song, 5)
+        assertEquals("3.50 of 4", ratings.shows())
+        ratings.rate(song, 1)
+        assertEquals("another one of the same person", "2.50 of 4", ratings.shows())
+        ratings.rate(song, 0)
+        assertEquals("3.00 of 3", ratings.shows())
+        ratings.rate(song, 5)
+        online = true
+        ratings.center.flush()
+        ratings.untilSent()
+        average["song"] = CommunityRating(3.5f, 4)
+        ratings.refresh(song)
+        assertEquals("it is in there by now", "3.50 of 4", ratings.shows())
+        ratings.kill()
+
+        val again = open()
+        runCurrent()
+        assertEquals("3.50 of 4", again.shows())
+        again.rate(song, 0)
+        assertEquals("3.00 of 3", again.shows())
+        again.untilSent()
+        average["song"] = CommunityRating(5f, 1); stars["alice song"] = 5
+        again.refresh(song)
+        again.rate(song, 0)
+        assertNull("nobody else rated it", again.shows())
+        again.rate(song, 5)
+        fake.signIn("bob")
+        runCurrent()
+        assertEquals("that one is not theirs", "5.00 of 1", again.shows())
+        again.kill()
     }
 
     @Test fun everyonesRatingComesWithoutALogin() = test {
@@ -1545,14 +1589,14 @@ class RatingCenterTest {
         online = false
         first.rate(target, 3); first.rate(target, 4); first.feel(target, 1)
         first.rate(album, 5)
-        assertEquals(RatingState(4, 1, true, true, CommunityRating(3.5f, 4)), first.now(target))
+        assertEquals(RatingState(4, 1, true, true, CommunityRating(3.6f, 5)), first.now(target))
         first.kill()
 
         val second = open()
         runCurrent()
         assertEquals(target, (second.find(subject) as RatingMatch.Found).target)
         second.refresh(target)
-        assertEquals(RatingState(4, 1, true, true, CommunityRating(3.5f, 4)), second.now(target))
+        assertEquals(RatingState(4, 1, true, true, CommunityRating(3.6f, 5)), second.now(target))
         assertTrue(sent.isEmpty())
         online = true
         second.untilSent(target); second.untilSent(album)
