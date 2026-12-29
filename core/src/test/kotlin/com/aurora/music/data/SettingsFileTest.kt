@@ -167,6 +167,7 @@ class SettingsFileTest {
         assertTrue(store.migrateProcessingRack().isFailure)
         assertTrue(store.setOutputRatePolicy(OutputRatePolicy(fixedRate = 44_100)).isFailure)
         assertThrows(IOException::class.java) { runBlocking { store.setLocalProfile(LocalProfile(name = "Mara")) } }
+        assertThrows(IOException::class.java) { runBlocking { store.setMusicBrainzTry("an-id" to "a-secret") } }
         assertEquals(0, told)
     }
 

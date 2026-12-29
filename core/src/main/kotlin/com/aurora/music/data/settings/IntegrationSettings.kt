@@ -53,7 +53,7 @@ interface IntegrationSettings {
     suspend fun setDiscordAppId(v: String): Preferences
 }
 
-internal class IntegrationSettingsStore(private val dataStore: DataStore<Preferences>) : IntegrationSettings {
+internal class IntegrationSettingsStore(private val dataStore: DataStore<Preferences>, private val strict: DataStore<Preferences>) : IntegrationSettings {
     override val discord: Flow<DiscordAccount> = dataStore.data.map { p ->
         DiscordAccount(
             token = p[Keys.DISCORD_TOKEN].orEmpty(),
@@ -108,7 +108,7 @@ internal class IntegrationSettingsStore(private val dataStore: DataStore<Prefere
     }.distinctUntilChanged()
 
     override val musicBrainzTry: Flow<Pair<String, String>?> = dataStore.data.map { p -> p[Keys.MUSICBRAINZ_TRY]?.split('\n', limit = 2)?.let { it.first() to it.last() } }.distinctUntilChanged()
-    override suspend fun setMusicBrainzTry(keys: Pair<String, String>?) = dataStore.edit { p ->
+    override suspend fun setMusicBrainzTry(keys: Pair<String, String>?) = strict.edit { p ->
         if (keys == null) p.remove(Keys.MUSICBRAINZ_TRY) else p[Keys.MUSICBRAINZ_TRY] = keys.first + "\n" + keys.second
     }
 
