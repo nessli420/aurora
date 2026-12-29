@@ -11,6 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
@@ -21,6 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.LocalBackGestureDispatcher
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -71,6 +74,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.aurora.music.data.PageLayout
 import com.aurora.music.data.RatingAccounts
 import com.aurora.music.data.RatingKind
 import com.aurora.music.data.RatingMatch
@@ -78,6 +82,8 @@ import com.aurora.music.data.RatingState
 import com.aurora.music.data.RatingSubject
 import com.aurora.music.data.RatingTarget
 import com.aurora.music.data.SongRatings
+import com.aurora.music.data.ThemeMode
+import com.aurora.music.data.ThemeStyle
 import com.aurora.music.data.UiPrefs
 import com.aurora.music.desktop.ui.BackDispatcher
 import com.aurora.music.ui.layout.LocalWindowLayout
@@ -133,6 +139,33 @@ class RateSheetTest {
     private fun SkikoComposeUiTest.stars() = onNodeWithContentDescription("Your rating")
     private fun SkikoComposeUiTest.press(key: Key) { onNode(isDialog()).performKeyInput { pressKey(key) }; waitForIdle() }
     private fun StillRatings.sent() = asked.filter { it.startsWith("rate") || it.startsWith("feel") }
+
+    // white on white, and a picked half like the other one
+    @Test fun aSeeThroughWindowLeavesTheSheetAsItIs() {
+        val accounts = StillRatings(sample.everything, matched, mapOf("s1" to RatingState(4, 1, community = sample.community)), known = true)
+        fun shot(prefs: UiPrefs, seeThrough: Boolean): PixelMap {
+            lateinit var shot: PixelMap
+            runSkikoComposeUiTest(size = Size(900f, 1000f)) {
+                setContent {
+                    CompositionLocalProvider(LocalWindowLayout provides WindowLayout(900, 1000)) {
+                        AuroraTheme(prefs, translucent = seeThrough) { RateHost(accounts, {}) { val rate = LocalRate.current; LaunchedEffect(Unit) { rate?.invoke(sample.both) } } }
+                    }
+                }
+                settle()
+                // from the switch to the last line, with a little of the ground beside them
+                val top = onNodeWithText("Song").fetchSemanticsNode().boundsInRoot.top.toInt() - 8
+                val end = onNodeWithText("3.9 average from 16 ratings").fetchSemanticsNode().boundsInRoot.bottom.toInt() + 8
+                shot = captureToImage().toPixelMap(230, top, 440, end - top)
+            }
+            return shot
+        }
+        val looks = (PageLayout.CLASSIC..PageLayout.COVER).map { UiPrefs(otherStyle = it) } + listOf(ThemeStyle.GLASS, ThemeStyle.RETRO, ThemeStyle.AERO).map { UiPrefs(themeStyle = it) }
+        for (look in looks) for (mode in listOf(ThemeMode.LIGHT, ThemeMode.DARK)) {
+            val prefs = look.copy(themeMode = mode)
+            val (solid, clear) = shot(prefs, false) to shot(prefs, true)
+            assertEquals("layout ${prefs.otherStyle}, theme ${prefs.themeStyle}, mode $mode", 0, (0 until solid.width).sumOf { x -> (0 until solid.height).count { y -> solid[x, y] != clear[x, y] } })
+        }
+    }
 
     @Test fun nothingToRateWithoutALogin() = runSkikoComposeUiTest {
         val ratings = StillRatings(RatingAccounts())

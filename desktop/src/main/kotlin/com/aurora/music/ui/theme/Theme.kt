@@ -116,6 +116,19 @@ val LocalSolidColors = staticCompositionLocalOf<ColorScheme?> { null }
 @Composable
 fun solidColors(): ColorScheme = LocalSolidColors.current ?: MaterialTheme.colorScheme
 
+// for what stands on a solid ground, where the thinned colours can't be seen; the accent stays, as the player has one of its own
+@Composable
+internal fun OnSolid(content: @Composable () -> Unit) {
+    val solid = LocalSolidColors.current
+    if (solid == null || !LocalGlass.current) return content()
+    val colors = MaterialTheme.colorScheme
+    val filled = remember(colors, solid) {
+        colors.copy(background = solid.background, surface = solid.surface, surfaceContainerLowest = solid.surfaceContainerLowest, surfaceContainerLow = solid.surfaceContainerLow,
+            surfaceContainer = solid.surfaceContainer, surfaceContainerHigh = solid.surfaceContainerHigh, surfaceContainerHighest = solid.surfaceContainerHighest)
+    }
+    MaterialTheme(filled) { CompositionLocalProvider(LocalGlass provides false, content = content) }
+}
+
 @Composable
 fun Modifier.glassEdge(shape: Shape): Modifier = if (!LocalGlass.current || !LocalGlassLook.current.edges) this else
     border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.28f), Color.White.copy(alpha = 0.05f))), shape)

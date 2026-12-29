@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.aurora.music.ui.layout.LocalWindowLayout
+import com.aurora.music.ui.theme.OnSolid
 import com.aurora.music.ui.theme.paperSquare
 import com.aurora.music.ui.theme.solidColors
 import com.aurora.music.ui.theme.themedCorner
@@ -37,7 +38,7 @@ internal fun PlaylistPickerFrame(busy: Boolean, onDismiss: () -> Unit, sides: Dp
     Dialog(onDismissRequest = { if (!busy) onDismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(shape = paperSquare(RoundedCornerShape(themedCorner(28.dp))), color = solidColors().surface, tonalElevation = 0.dp,
             modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth().padding(24.dp)) {
-            Column(Modifier.fillMaxWidth().heightIn(max = maxHeight).padding(start = sides, end = sides, top = 24.dp), content = content)
+            OnSolid { Column(Modifier.fillMaxWidth().heightIn(max = maxHeight).padding(start = sides, end = sides, top = 24.dp), content = content) }
         }
     }
 }
