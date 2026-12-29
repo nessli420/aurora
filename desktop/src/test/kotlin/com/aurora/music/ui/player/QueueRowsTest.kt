@@ -1,6 +1,7 @@
 package com.aurora.music.ui.player
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -12,6 +13,9 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import com.aurora.music.R
 import com.aurora.music.data.RadioNowPlaying
@@ -20,6 +24,10 @@ import com.aurora.music.desktop.player.shown
 import com.aurora.music.localization.appString
 import com.aurora.music.model.Song
 import com.aurora.music.ui.auth.AccountEnvironment
+import com.aurora.music.ui.rating.LocalRate
+import com.aurora.music.ui.rating.LocalSongRatings
+import com.aurora.music.ui.rating.MenuRatings
+import com.aurora.music.ui.rating.RateRequest
 import com.aurora.music.ui.screens.player.QueueContent
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -28,6 +36,9 @@ import org.junit.Test
 class QueueRowsTest {
     private val moves = mutableListOf<Pair<Int, Int>>()
     private var editable by mutableStateOf(true)
+    private val ratings = MenuRatings()
+    private val rated = mutableListOf<RateRequest>()
+    private var connected by mutableStateOf(true)
     private val up = appString(R.string.nav_move_up)
     private val down = appString(R.string.nav_move_down)
 
@@ -35,8 +46,10 @@ class QueueRowsTest {
         runSkikoComposeUiTest(size = Size(480f, 900f)) {
             setContent {
                 environment.Content {
-                    QueueContent(songs, playing, true, onJump = {}, onRemove = {}, onMove = { from, to -> moves += from to to },
-                        editable = editable, modifier = Modifier.fillMaxSize(), heard = heard)
+                    CompositionLocalProvider(LocalSongRatings provides ratings, LocalRate provides { request: RateRequest -> rated += request; Unit }.takeIf { connected }) {
+                        QueueContent(songs, playing, true, onJump = {}, onRemove = {}, onMove = { from, to -> moves += from to to },
+                            editable = editable, modifier = Modifier.fillMaxSize(), heard = heard)
+                    }
                 }
             }
             test()
@@ -56,6 +69,19 @@ class QueueRowsTest {
         runOnIdle { editable = false }
         waitForIdle()
         assertEquals(emptyList<String>(), actions("Gravity").map { it.label })
+    }
+
+    @Test fun theMenuOfASongRatesItOnceAServiceIsConnected() = queue(PlayerFixtures.queue, 1) {
+        val rate = appString(R.string.rate_menu_rate)
+        onNodeWithText("Gravity").performMouseInput { rightClick() }
+        onNodeWithText(rate).performClick()
+        assertEquals("Gravity", rated.single().song!!.title)
+        // the menu is gone
+        onNodeWithText(rate).assertDoesNotExist()
+        connected = false
+        onNodeWithText("Gravity").performMouseInput { rightClick() }
+        onNodeWithText(appString(R.string.text_play_5d12bd)).assertExists()
+        onNodeWithText(rate).assertDoesNotExist()
     }
 
     @Test fun aStationIsListedWithTheSongItPlays() {

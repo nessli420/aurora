@@ -32,6 +32,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aurora.music.data.*
 import com.aurora.music.data.remote.LastfmException
+import com.aurora.music.ui.rating.MusicBrainzConnect
+import com.aurora.music.ui.rating.MusicBrainzPage
+import com.aurora.music.ui.rating.musicBrainzStatus
 import com.aurora.music.desktop.ui.LocalDesktopContainer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
@@ -51,6 +54,9 @@ fun IntegrationsSettingsScreen(
     onOpenArtistInfo: () -> Unit,
     onOpenDiscord: () -> Unit = {},
     onOpenAcoustId: () -> Unit = {},
+    onOpenMusicBrainz: () -> Unit = {},
+    musicBrainz: MusicBrainzConnect = LocalDesktopContainer.current.musicBrainzConnect,
+    ratings: RatingCenter = LocalDesktopContainer.current.ratings,
 ) {
     val store = LocalDesktopContainer.current.settingsStore
     val acoustId by store.acoustIdKey.collectAsStateWithLifecycle(initialValue = "")
@@ -63,7 +69,8 @@ fun IntegrationsSettingsScreen(
     val lastfm by store.lastfm.collectAsStateWithLifecycle(initialValue = LastfmAccount())
     val listenBrainz by store.listenBrainz.collectAsStateWithLifecycle(initialValue = ListenBrainzAccount())
     val lastfmRefused by LocalDesktopContainer.current.lastfm.loginRefused.collectAsStateWithLifecycle()
-    val listenBrainzRefused by LocalDesktopContainer.current.listenBrainz.loginRefused.collectAsStateWithLifecycle()
+    val listensRefused by LocalDesktopContainer.current.listenBrainz.loginRefused.collectAsStateWithLifecycle()
+    val rated by ratings.accounts.collectAsStateWithLifecycle()
 
     SettingsPage(appString(R.string.text_integrations_a7881c), contentPadding, onBack) {
         item { SettingsSectionTitle(appString(R.string.text_listening_sharing_ecf6a1)) }
@@ -71,7 +78,9 @@ fun IntegrationsSettingsScreen(
             SettingsGroup {
                 IntegrationRow(Icons.Filled.Headset, "Last.fm", appString(R.string.text_scrobble_your_listening_history_e444aa), connectionLabel(if (lastfmRefused) "" else lastfm.sessionKey, lastfm.enabled, lastfm.username), onOpenLastfm)
                 SettingsRowDivider()
-                IntegrationRow(Icons.Filled.Album, "ListenBrainz", appString(R.string.text_send_listens_to_your_open_music_profile_5a7b48), connectionLabel(if (listenBrainzRefused) "" else listenBrainz.token, listenBrainz.enabled, listenBrainz.username), onOpenListenBrainz)
+                IntegrationRow(Icons.Filled.Album, "ListenBrainz", appString(R.string.text_send_listens_to_your_open_music_profile_5a7b48), connectionLabel(if (listensRefused || rated.listenBrainzRefused) "" else listenBrainz.token, listenBrainz.enabled, listenBrainz.username), onOpenListenBrainz)
+                SettingsRowDivider()
+                IntegrationRow(Icons.Filled.Star, "MusicBrainz", appString(R.string.musicbrainz_summary), musicBrainzStatus(musicBrainz, ratings, store), onOpenMusicBrainz)
                 SettingsRowDivider()
                 IntegrationRow(Icons.Filled.Forum, "Discord", appString(R.string.text_share_your_current_track_and_artwork_11d20a), discordLabel(discord, discordUser), onOpenDiscord)
             }
@@ -357,12 +366,15 @@ fun ListenBrainzIntegrationScreen(contentPadding: PaddingValues, onBack: () -> U
     var token by remember { mutableStateOf("") }
     var status by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
-    val refused by container.listenBrainz.loginRefused.collectAsStateWithLifecycle()
+    val listensRefused by container.listenBrainz.loginRefused.collectAsStateWithLifecycle()
+    val rated by container.ratings.accounts.collectAsStateWithLifecycle()
+    // love and hate can be turned away before any listen is
+    val refused = listensRefused || rated.listenBrainzRefused
     SettingsPage("ListenBrainz", contentPadding, onBack) {
         item {
             SettingsGroup {
                 if (acct.token.isNotBlank()) {
-                    SettingsSwitchRow(Icons.Filled.Album, appString(R.string.text_scrobbling_772be3), accountSummary(refused, "ListenBrainz", acct.username), acct.enabled) { scope.launch { container.settingsStore.setListenBrainzEnabled(it) } }
+                    SettingsSwitchRow(Icons.Filled.Album, appString(R.string.text_scrobbling_772be3), if (refused && !listensRefused) appString(R.string.rating_feeling_refused) else accountSummary(refused, "ListenBrainz", acct.username), acct.enabled) { scope.launch { container.settingsStore.setListenBrainzEnabled(it) } }
                     SettingsRowDivider()
                     SettingsNavRow(Icons.Filled.LinkOff, appString(R.string.text_disconnect_listenbrainz_2a6c2c), value = appString(R.string.text_remove_e96390)) { scope.launch { container.listenBrainz.disconnect() } }
                     if (refused) SettingsRowDivider()
@@ -376,6 +388,16 @@ fun ListenBrainzIntegrationScreen(contentPadding: PaddingValues, onBack: () -> U
                 }
             }
         }
+        item { PrivacyNote(appString(R.string.musicbrainz_love_hate)) }
+    }
+}
+
+@Composable
+fun MusicBrainzIntegrationScreen(contentPadding: PaddingValues, onBack: () -> Unit, connect: MusicBrainzConnect = LocalDesktopContainer.current.musicBrainzConnect, keys: Pair<String, String> = "" to "", ratings: RatingCenter = LocalDesktopContainer.current.ratings) {
+    val store = LocalDesktopContainer.current.settingsStore
+    val uriHandler = LocalUriHandler.current
+    SettingsPage("MusicBrainz", contentPadding, onBack) {
+        item { MusicBrainzPage(connect, keys, ratings, store, contentPadding.calculateBottomPadding()) { runCatching { uriHandler.openUri(it) } } }
     }
 }
 

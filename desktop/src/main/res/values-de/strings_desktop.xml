@@ -129,4 +129,5 @@
     <string name="whats_new_folder_refresh" formatted="false">"Songs, die du in einen Musikordner kopierst, erscheinen, sobald du zum Fenster zurückkehrst."</string>
     <string name="whats_new_drive_freeze" formatted="false">"Das Fenster friert nicht mehr ein, wenn das Laufwerk eines Musikordners nicht antwortet."</string>
     <string name="keyring_missing" formatted="false">"Aurora erreicht keinen Schlüsselbund des Systems und vergisst diese Anmeldung beim Schließen. Installiere oder entsperre GNOME Keyring oder KWallet, um angemeldet zu bleiben."</string>
+    <string name="link_not_opened" formatted="false">"Aurora kann hier keinen Browser öffnen. Die Adresse ist kopiert, du kannst sie also selbst in einen einfügen."</string>
 </resources>

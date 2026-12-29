@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -57,7 +56,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.round
 import com.aurora.music.R
 import com.aurora.music.data.LibraryTabs
 import com.aurora.music.data.Pin
@@ -67,6 +65,7 @@ import com.aurora.music.model.LibraryFilter
 import com.aurora.music.model.LibraryLayout
 import com.aurora.music.model.LibrarySort
 import com.aurora.music.model.label
+import com.aurora.music.ui.components.AtPointer
 import com.aurora.music.ui.components.EmptyState
 import com.aurora.music.ui.components.Eyebrow
 import com.aurora.music.ui.components.HoverTooltip
@@ -332,7 +331,7 @@ private fun TintCard(row: LibRow, label: String, compact: Boolean, actions: LibA
             }
         }
         contextAt?.let { at ->
-            Box(Modifier.offset { at.round() }) { ContextMenu(row, actions, onDismiss = { contextAt = null }) }
+            AtPointer(at) { ContextMenu(row, actions, onDismiss = { contextAt = null }) }
         }
     }
 }

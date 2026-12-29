@@ -108,6 +108,7 @@ import com.aurora.music.ui.theme.Motion
 import com.aurora.music.ui.theme.OutlinedButton
 import com.aurora.music.ui.theme.TextButton
 import com.aurora.music.ui.theme.LocalUiPrefs
+import com.aurora.music.ui.theme.joinedLetters
 import com.aurora.music.ui.theme.paperClip
 import com.aurora.music.ui.theme.paperSquare
 import com.aurora.music.util.MotionTokens
@@ -456,7 +457,7 @@ private fun Label(text: String, active: Boolean, order: Int, big: Boolean = fals
 
 @Composable
 private fun Big(text: String, active: Boolean, order: Int, size: TextUnit = 46.sp, color: Color = LocalStory.current.ink, modifier: Modifier = Modifier) =
-    Text(text, modifier.reveal(active, order), style = MaterialTheme.typography.displayMedium.copy(fontSize = size, lineHeight = size * 1.05f, letterSpacing = (-.5).sp),
+    Text(text, modifier.reveal(active, order), style = MaterialTheme.typography.displayMedium.copy(fontSize = size, lineHeight = size * 1.05f, letterSpacing = if (joinedLetters()) 0.sp else (-.5).sp),
         fontWeight = FontWeight.Black, color = color, maxLines = 3, overflow = TextOverflow.Ellipsis)
 
 @Composable

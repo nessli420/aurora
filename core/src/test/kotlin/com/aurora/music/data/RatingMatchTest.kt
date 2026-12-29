@@ -1,6 +1,7 @@
 package com.aurora.music.data
 
 import com.aurora.music.data.remote.RatingLookup
+import com.aurora.music.model.Song
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
@@ -28,7 +29,19 @@ class RatingMatchTest {
             assertEquals("1a67e215", rankRatings(subject, all).found())
         val target = (rankRatings(song("Blinding Lights", "The Weeknd", "After Hours", 200), all) as RatingMatch.Found).target
         assertEquals(listOf("Blinding Lights", "The Weeknd", "After Hours", ""), listOf(target.title, target.artist, target.album, target.note))
-        assertEquals(2019, target.year)
+        // the song came out a year before the album
+        assertEquals(2020, target.year)
+    }
+
+    @Test fun onlyAnAlbumThatIsListedIsNamedAndWithItsOwnYear() {
+        val listed = made("a").copy(year = 1999, releases = listOf(CandidateRelease("Low Water (Deluxe)", setOf("album"), year = 2004), CandidateRelease("Low Water", setOf("album"), year = 2002),
+            CandidateRelease("Harbor Lights", setOf("single"), year = 1999), CandidateRelease("Hits", setOf("album", "compilation"))))
+        fun shown(album: String) = listed.target(album).let { it.album to it.year }
+        assertEquals("Low Water" to 2002, shown("low water"))
+        assertEquals("Harbor Lights" to 1999, shown("Harbor Lights"))
+        assertEquals("an album without a year has none", "Hits" to 0, shown("Hits"))
+        assertEquals("only the file says so", "Low Water" to 2002, shown("Car Mix"))
+        assertEquals("" to 1999, listed.copy(releases = emptyList()).target("Car Mix").let { it.album to it.year })
     }
 
     @Test fun aWantedRemixIsThatRemix() {
@@ -234,6 +247,21 @@ class RatingMatchTest {
         // the artist's own album of that name is still the likely one
         assertEquals("own", (rankRatings(rated("Ghostbusters", "Ray Parker, Jr."), listOf(soundtrack, single.copy(mbid = "own", types = setOf("album")))) as RatingMatch.Found).target.mbid)
         assertEquals("""(releasegroup:"Ghostbusters" OR release:"Ghostbusters") AND (artist:"Ray Parker" OR artist:"Jr." OR artist:"Various Artists")""", narrowQuery(rated("Ghostbusters", "Ray Parker, Jr.")))
+    }
+
+    @Test fun aSongDoesNotTellWhichOfTwoAlbumsItIsOn() {
+        val own = group("own", "Ray Parker, Jr.", title = "Ghostbusters")
+        val soundtrack = group("soundtrack", "Various Artists", 25, setOf("album", "soundtrack"), "Ghostbusters")
+        val page = rated("Ghostbusters", "Ray Parker, Jr.")
+        val ofSong = Song("1", "Ghostbusters", "Ray Parker, Jr.", "Ghostbusters", "", 240).albumSubject()!!
+        assertEquals("own", (rankRatings(page, listOf(soundtrack, own)) as RatingMatch.Found).target.mbid)
+        assertEquals(listOf("own", "soundtrack"), rankRatings(ofSong, listOf(soundtrack, own)).options().map { it.mbid })
+        assertEquals(setOf("own", "soundtrack"), rankRatings(ofSong, listOf(soundtrack.copy(types = setOf("album", "live")), own)).options().map { it.mbid }.toSet())
+        // with one of them there is nothing to ask, and a single, a bootleg or another album is none
+        for (rest in listOf(emptyList(), listOf(soundtrack.copy(types = setOf("single"))), listOf(soundtrack.copy(title = "Ghostbusters (Karaoke)")),
+            listOf(soundtrack.copy(releases = listOf(CandidateRelease("Ghostbusters", official = false))))))
+            assertEquals("$rest", "own", (rankRatings(ofSong, rest + own) as RatingMatch.Found).target.mbid)
+        assertEquals("soundtrack", (rankRatings(ofSong.copy(artist = "Various Artists"), listOf(soundtrack, own)) as RatingMatch.Found).target.mbid)
     }
 
     @Test fun marksThatMakeAnotherWordAreKept() {

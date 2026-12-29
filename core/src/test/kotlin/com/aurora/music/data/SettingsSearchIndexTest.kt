@@ -30,7 +30,7 @@ class SettingsSearchIndexTest {
     }
 
     // the pages of one app, with those both apps share
-    private fun pages(path: String) = listOf(path, SHARED).flatMap { File(root, it).listFiles { f -> f.extension == "kt" && f.name != "SettingsSearchIndex.kt" }.orEmpty().toList() }
+    private fun pages(path: String) = (SHARED + path).flatMap { File(root, it).listFiles { f -> f.extension == "kt" && f.name != "SettingsSearchIndex.kt" }.orEmpty().toList() }
 
     private fun check(path: String) {
         val dir = File(root, path)
@@ -59,7 +59,7 @@ class SettingsSearchIndexTest {
     private companion object {
         const val ANDROID = "app/src/main/java/com/aurora/music/ui/screens/settings"
         const val DESKTOP = "desktop/src/main/kotlin/com/aurora/music/ui/screens/settings"
-        const val SHARED = "app/src/main/java/com/aurora/music/ui/diagnostics"
+        val SHARED = listOf("app/src/main/java/com/aurora/music/ui/diagnostics", "app/src/main/java/com/aurora/music/ui/rating")
         val ENTRY = Regex("""\be\(R\.string\.(\w+),""")
         val PAGE_SWITCH = Regex("""SettingsSwitchRow\(.*, (\w+)\) \{ \1 = it \}""")
         val SKIPPED = setOf("SettingsComponents.kt", "SettingsDestinations.kt", "SettingsSearchIndex.kt")

@@ -134,4 +134,5 @@
     <string name="whats_new_folder_refresh" formatted="false">"Треки, скопированные в папку с музыкой, появляются, когда вы возвращаетесь в окно."</string>
     <string name="whats_new_drive_freeze" formatted="false">"Окно больше не зависает, когда диск с папкой музыки не отвечает."</string>
     <string name="keyring_missing" formatted="false">"Aurora не может получить доступ к системной связке ключей и забудет этот вход после закрытия. Чтобы оставаться в аккаунте, установите или разблокируйте GNOME Keyring или KWallet."</string>
+    <string name="link_not_opened" formatted="false">"Aurora не может открыть здесь браузер. Адрес скопирован, вставьте его в браузер сами."</string>
 </resources>

@@ -33,12 +33,13 @@ class MusicBrainzRatings(
     private val login: MusicBrainzLogin,
     // it is often too busy for a moment
     private val waitsMs: List<Long> = listOf(1000, 1000, 1500, 1500, 2000),
-    private val beforeRequest: suspend () -> Unit = { CoverSearchRateLimit.awaitTurn() },
+    // what is read is on the screen, what is sent can wait
+    private val beforeRequest: suspend (urgent: Boolean) -> Unit = { CoverSearchRateLimit.awaitTurn(it) },
 ) {
     private class Answer(val code: Int, val body: String)
     // both values are 0 to 5, null without a rating
     private class Votes(val value: Float?, @SerializedName("votes-count") val votes: Int?)
-    private class Entity(val id: String?, val rating: Votes?, @SerializedName("user-rating") val userRating: Votes?)
+    private class Entity(val id: String?, val rating: Votes?, @SerializedName("user-rating") val userRating: Votes?, val error: String?)
 
     private val gson = Gson()
     // a redirect would drop the ratings on the way; a read follows it, since that is how a merged song is found
@@ -65,7 +66,14 @@ class MusicBrainzRatings(
     // null when musicbrainz can't be asked
     suspend fun read(target: RatingTarget): RatingReading? = try {
         val answer = signedIn(lookup(target, "ratings+user-ratings"))?.takeIf { it.code != 401 } ?: ask(lookup(target, "ratings"))
-        if (answer.code in 200..299) gson.fromJson(answer.body, Entity::class.java)?.let { reading(it, target.mbid) } else null
+        val entity = gson.fromJson(answer.body, Entity::class.java)
+        when {
+            entity == null -> null
+            answer.code in 200..299 -> reading(entity, target.mbid)
+            // musicbrainz itself says that it is gone, and what was given to it with it
+            answer.code == 404 && entity.error != null -> RatingReading(0, null, target.mbid)
+            else -> null
+        }
     } catch (e: IOException) {
         null
     } catch (e: JsonParseException) {
@@ -79,7 +87,7 @@ class MusicBrainzRatings(
         // any points at all are at least one star, since 0 would mean not rated
         mine = entity.userRating?.let { val stars = it.value ?: 0f; if (stars == 0f) 0 else stars.roundToInt().coerceAtLeast(1) },
         community = entity.rating?.let { all -> all.value?.takeIf { it in 0f..5f }?.let { CommunityRating(it, all.votes ?: 0) } }?.takeIf { it.votes > 0 },
-        mbid = entity.id ?: asked,
+        mbid = entity.id?.takeUnless { it.equals(asked, ignoreCase = true) } ?: asked,
     )
 
     // null when there is no login to ask with
@@ -97,7 +105,7 @@ class MusicBrainzRatings(
         // the queue does the waiting for what is sent
         val waits = (if (reads) waitsMs else emptyList()).iterator()
         while (true) {
-            beforeRequest()
+            beforeRequest(reads)
             val answer = withContext(Dispatchers.IO) { (if (reads) http else sending).answer(request) { Answer(it.code, it.body?.string().orEmpty()) } }
             if (answer.code != 429 && answer.code < 500 || !waits.hasNext()) return answer
             delay(waits.next())

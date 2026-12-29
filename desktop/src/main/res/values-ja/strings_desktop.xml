@@ -129,4 +129,5 @@
     <string name="whats_new_folder_refresh" formatted="false">"音楽フォルダにコピーした曲は、ウィンドウに戻ると表示されます。"</string>
     <string name="whats_new_drive_freeze" formatted="false">"音楽フォルダのドライブが応答しなくても、ウィンドウが固まらなくなりました。"</string>
     <string name="keyring_missing" formatted="false">"システムのキーリングを利用できないため、Auroraを閉じるとこのログインは失われます。ログインを維持するには、GNOME KeyringまたはKWalletをインストールするかロックを解除してください。"</string>
+    <string name="link_not_opened" formatted="false">"Auroraはここでブラウザを開けません。アドレスをコピーしたので、ご自分でブラウザに貼り付けてください。"</string>
 </resources>

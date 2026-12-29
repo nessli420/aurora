@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import com.aurora.music.R
 import com.aurora.music.data.Pin
 import com.aurora.music.data.PlaylistFolder
+import com.aurora.music.data.ratingSubject
 import com.aurora.music.localization.appPlural
 import com.aurora.music.localization.appString
 import com.aurora.music.localization.localizedMediaType
@@ -238,7 +239,7 @@ private fun interleave(playlists: Int, albums: Int, artists: Int): IntArray {
 internal fun albumRow(album: Album, albumLabel: String): LibRow {
     val label = album.typeLabel.localizedMediaType()
     return LibRow(album.title, "$label · ${album.artist}", album.artworkUrl, accentFor(album.id), album.id, "album",
-        badge = if (label == albumLabel) "" else label)
+        badge = if (label == albumLabel) "" else label, creator = album.artist, rated = album.ratingSubject())
 }
 
 internal fun artistRow(artist: Artist, label: String) = LibRow(artist.name, label, artist.imageUrl, accentFor(artist.id), artist.id, "artist", circle = true)

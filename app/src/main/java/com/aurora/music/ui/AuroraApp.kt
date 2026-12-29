@@ -5,6 +5,9 @@ import com.aurora.music.ui.playing.LocalFindPlayingSong
 import com.aurora.music.ui.playing.rememberFindPlayingSong
 import com.aurora.music.ui.playing.showSongIn
 import com.aurora.music.ui.playing.songFocus
+import com.aurora.music.ui.rating.LiveRatings
+import com.aurora.music.ui.rating.RateHost
+import com.aurora.music.ui.rating.RatingService
 
 import androidx.compose.material.icons.outlined.Check
 import com.aurora.music.ui.theme.paperClip
@@ -1048,6 +1051,7 @@ fun AuroraApp() {
                         onOpenLyrics = { nav.navigate(Routes.SETTINGS_INTEGRATION_LYRICS) },
                         onOpenLastfm = { nav.navigate(Routes.SETTINGS_INTEGRATION_LASTFM) },
                         onOpenListenBrainz = { nav.navigate(Routes.SETTINGS_INTEGRATION_LISTENBRAINZ) },
+                        onOpenMusicBrainz = { nav.navigate(Routes.SETTINGS_INTEGRATION_MUSICBRAINZ) },
                         onOpenDiscord = { nav.navigate(Routes.SETTINGS_INTEGRATION_DISCORD) },
                         onOpenArtistInfo = { nav.navigate(Routes.SETTINGS_INTEGRATION_ARTIST_INFO) },
                         onOpenAcoustId = { nav.navigate(Routes.SETTINGS_INTEGRATION_ACOUSTID) },
@@ -1062,6 +1066,10 @@ fun AuroraApp() {
                 }
                 composable(Routes.SETTINGS_INTEGRATION_LISTENBRAINZ) {
                     com.aurora.music.ui.screens.settings.ListenBrainzIntegrationScreen(padding) { nav.popBackStack() }
+                }
+                composable(Routes.SETTINGS_INTEGRATION_MUSICBRAINZ) {
+                    val keys by container.settingsStore.musicBrainzKeys.collectAsStateWithLifecycle(initialValue = "" to "")
+                    com.aurora.music.ui.screens.settings.MusicBrainzIntegrationScreen(padding, onBack = { nav.popBackStack() }, keys = keys)
                 }
                 composable(Routes.SETTINGS_INTEGRATION_DISCORD) {
                     com.aurora.music.ui.screens.settings.DiscordIntegrationScreen(
@@ -1218,6 +1226,11 @@ fun AuroraApp() {
             message = ::confirm,
         )
     }
+    val showAverage by container.settingsStore.musicBrainzAverage.collectAsStateWithLifecycle(initialValue = true)
+    RateHost(remember(container) { LiveRatings(container.ratings) }, average = showAverage, onConnect = { service ->
+        showMix = false
+        leaveSheets { navController.navigate(if (service == RatingService.MUSICBRAINZ) Routes.SETTINGS_INTEGRATION_MUSICBRAINZ else Routes.SETTINGS_INTEGRATION_LISTENBRAINZ) { launchSingleTop = true } }
+    }) {
     androidx.compose.runtime.CompositionLocalProvider(
         LocalShownEntry provides androidx.compose.runtime.rememberUpdatedState(backStackEntry?.id),
         com.aurora.music.ui.playlist.LocalSongSelecting provides selection.selecting,
@@ -2260,6 +2273,7 @@ fun AuroraApp() {
     if (starPrompt && whatsNew == null && onboarding.phase == SetupPhase.HIDDEN && sessionReady == true && currentRoute != Routes.SIGN_IN) {
         androidx.compose.runtime.LaunchedEffect(Unit) { container.settingsStore.setStarPromptSeen() }
         com.aurora.music.ui.components.StarPrompt(onClose = { starPrompt = false })
+    }
     }
 }
 

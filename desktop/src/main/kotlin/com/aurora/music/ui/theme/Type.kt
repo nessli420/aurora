@@ -47,7 +47,7 @@ fun auroraTypography(scale: Float = 1f, style: Int = ThemeStyle.AURORA, typeface
         },
         fontSize = (size * s).sp, lineHeight = (line * s).sp,
         letterSpacing = when {
-            style == ThemeStyle.RETRO -> 0f
+            style == ThemeStyle.RETRO || joinedLetters() -> 0f
             paper && mono -> 0.01f * size
             paper && size >= 19f -> -0.018f * size
             paper -> 0f

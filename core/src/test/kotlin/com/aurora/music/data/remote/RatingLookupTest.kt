@@ -107,6 +107,8 @@ class RatingLookupTest {
         answer = { json(recording(id)) }
         assertEquals(id, found(find(song.copy(mbid = id, videoId = "abc"))))
         assertEquals(listOf("recording/$id"), paths)
+        // the file can say anything
+        assertEquals("Low Water" to 2004, (find(song.copy(mbid = id, album = "Car Mix")) as RatingMatch.Found).target.run { album to year })
     }
 
     @Test fun anIdThatIsGoneGoesOnToTheSearch() {
@@ -128,12 +130,33 @@ class RatingLookupTest {
         assertEquals("group", found(find(RatingSubject(RatingKind.ALBUM, "Low Tide", "The Tides", mbid = id))))
     }
 
+    @Test fun aTrackOrReleaseIsNeverAskedForAsARecordingOrGroup() {
+        val track = id.replace("0a1b", "1f3c")
+        val answered = """{"recordings":[${recording("other")},{"id":"track's","title":"Harbour Lights","releases":[{"title":"Low Water","media":[{"track":[{"id":"$track","title":"Harbour Lights"}]}]}]}]}"""
+        answer = { if (it.queryParameter("query")?.startsWith("tid:$track OR (recording:") == true) json(answered) else MockResponse().setResponseCode(404) }
+        assertEquals("track's", found(find(song.copy(partId = track))))
+        assertEquals(listOf("recording"), paths)
+        // the recording goes first, and the track still counts once that is gone
+        asked.clear()
+        assertEquals("track's", found(find(song.copy(mbid = id, partId = track.uppercase()))))
+        assertEquals(listOf("recording/$id", "recording"), paths)
+        asked.clear()
+        answer = { if (it.queryParameter("query")?.startsWith("reid:$track OR ((") == true) json("""{"release-groups":[{"id":"group","title":"Low Water","releases":[{"id":"$track"}]}]}""") else MockResponse().setResponseCode(404) }
+        val album = (find(RatingSubject(RatingKind.ALBUM, "Low Tide", "The Tides", partId = track)) as RatingMatch.Found).target
+        assertEquals("a page that names another release can tell it is this one", "group" to setOf(track), album.mbid to album.releases)
+        assertEquals(listOf("release-group"), paths)
+        // what isn't an id is never sent as one
+        asked.clear()
+        find(song.copy(partId = "12 OR 3"))
+        assertTrue(asked.none { "tid:" in it.queryParameter("query").orEmpty() })
+    }
+
     private fun linked(video: Boolean) = """{"url-count":1,"urls":[{"relations":[{"recording":{"id":"linked","title":"Harbor Lights","length":262000,"video":$video}}]}]}"""
 
     @Test fun aYouTubeLinkNamesTheRecording() {
         answer = { json(linked(false)) }
         val target = (find(song.copy(videoId = "a_b-c")) as RatingMatch.Found).target
-        assertEquals(listOf("linked", "The Tides", "Low Water"), listOf(target.mbid, target.artist, target.album))
+        assertEquals("this answer names no album", listOf("linked", "The Tides", ""), listOf(target.mbid, target.artist, target.album))
         assertEquals(listOf("https://www.youtube.com/watch?v=a_b-c", "https://music.youtube.com/watch?v=a_b-c"), asked.single().queryParameterValues("resource"))
     }
 
@@ -156,6 +179,12 @@ class RatingLookupTest {
         assertEquals("""(recording:"harbor" OR artist:"harbor") AND (recording:"\"tides\"" OR artist:"\"tides\"") AND NOT video:true AND NOT comment:live""", asked[0].queryParameter("query"))
         assertEquals("""recording:"harbor" OR artist:"harbor" OR recording:"\"tides\"" OR artist:"\"tides\""""", asked[1].queryParameter("query"))
         assertEquals(emptyList<Any>(), runBlocking { matcher.search(RatingKind.SONG, " ") })
+    }
+
+    @Test fun typingLiveAlsoFindsWhatOnlySaysSoBesideItsTitle() {
+        answer = { json("""{"recordings":[${recording("rec")}]}""") }
+        runBlocking { matcher.search(RatingKind.SONG, "harbor Live") }
+        assertEquals("""(recording:"harbor" OR artist:"harbor") AND (recording:"Live" OR artist:"Live" OR comment:live OR secondarytype:live) AND NOT video:true""", asked.single().queryParameter("query"))
     }
 
     @Test fun quotesAndSlashesStayInsideTheirPhrase() {

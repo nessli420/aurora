@@ -9,9 +9,11 @@ import com.aurora.music.data.ServerType
 import com.aurora.music.data.artistsMatch
 import com.aurora.music.data.isImportedSongId
 import com.aurora.music.data.persistBackupFileAtomically
+import com.aurora.music.data.readStoreFile
 import com.aurora.music.data.recordingTitlesMatch
 import com.aurora.music.data.remote.MusicIndex
 import com.aurora.music.data.remote.ServerLinks
+import com.aurora.music.data.unreadableCopies
 import com.aurora.music.foryou.MixClock
 import com.aurora.music.model.Song
 import com.aurora.music.util.AppLog
@@ -91,7 +93,6 @@ class Dig(
     private var listing: Job? = null
     private var knowing: Pair<String, Deferred<Known>>? = null
     @Volatile private var past = emptyList<PastAnswer>()
-    private val loading = background.async { load() }
     private val inPlaylists = ConcurrentHashMap<String, Set<String>>()
     // one song after the other, in the order they were liked
     private var keeping: Job? = null
@@ -107,6 +108,8 @@ class Dig(
     @Volatile private var listArtists = emptySet<String>()
     // who an album or an artist's page is by
     @Volatile private var lead: String? = null
+    // after the fields it fills, which would be emptied again otherwise
+    private val loading = background.async { load() }
 
     private class PastAnswer(val song: String?, val artist: String?, val liked: Boolean, val at: Long)
     private class SavedPlace(val kind: String?, val source: String?, val id: String?, val title: String?, val label: String?, val art: String?)
@@ -118,33 +121,41 @@ class Dig(
     }
 
     private fun load() {
-        val kept = runCatching { file?.takeIf { it.exists() }?.readText()?.let { gson.fromJson(it, Kept::class.java) } }.getOrNull() ?: return
-        past = kept.answers.orEmpty().filter { it.song != null && it.artist != null }
+        val from = file ?: return
+        fun read(it: File) = gson.fromJson(it.readText(), Kept::class.java)
+        // something held these at an earlier start, and what was saved since began without them
+        val earlier = unreadableCopies(from).mapNotNull { copy -> runCatching { read(copy) }.getOrNull()?.let { copy to it } }
+        val all = earlier.map { it.second } + listOfNotNull(readStoreFile(from, ::read))
+        val kept = all.firstOrNull() ?: return
+        past = all.flatMap { it.answers.orEmpty() }.filter { it.song != null && it.artist != null }.distinctBy { it.song to it.at }.takeLast(REMEMBERED)
         val places = kept.places.orEmpty().mapNotNull { p ->
             DigPlace(DigPlace.Kind.entries.firstOrNull { it.name == p.kind } ?: return@mapNotNull null, p.source.orEmpty(), p.id.orEmpty(), p.title.orEmpty(), p.label.orEmpty(), p.art.orEmpty())
         }
         usualPlaces = places
         _state.update { it.copy(dials = DigDials(kept.similarity ?: DigDials().similarity, kept.popularity, kept.energy, kept.vocals, kept.tempo), chosen = if (it.list?.isPlaylist == true) it.chosen else it.chosen.ifEmpty { places }) }
+        if (earlier.isNotEmpty() && write(from)) earlier.forEach { it.first.delete() }
     }
 
     private fun save() {
         val target = file ?: return
-        background.launch {
-            saving.withLock {
-                val s = _state.value
-                val d = s.dials
-                val kept = Kept(d.similarity, d.popularity, d.energy, d.vocals, d.tempo, usualPlaces.map { SavedPlace(it.kind.name, it.source, it.id, it.title, it.label, it.art) }, past)
-                runCatching {
-                    target.parentFile?.mkdirs()
-                    persistBackupFileAtomically(target, gson.toJson(kept).toByteArray())
-                }
-            }
-        }
+        // nothing goes over what is still being read
+        background.launch { loading.await(); saving.withLock { write(target) } }
+    }
+
+    private fun write(target: File): Boolean {
+        val s = _state.value
+        val d = s.dials
+        val kept = Kept(d.similarity, d.popularity, d.energy, d.vocals, d.tempo, usualPlaces.map { SavedPlace(it.kind.name, it.source, it.id, it.title, it.label, it.art) }, past)
+        return runCatching {
+            target.parentFile?.mkdirs()
+            persistBackupFileAtomically(target, gson.toJson(kept).toByteArray())
+        }.isSuccess
     }
 
     // the plays are gone, and with them what was learned here
     fun clear() {
         past = emptyList()
+        file?.let(::unreadableCopies).orEmpty().forEach { it.delete() }
         recheck()
         _state.update { DigState(dials = it.dials, chosen = usualPlaces) }
         save()
@@ -291,13 +302,15 @@ class Dig(
 
     // what is chosen has to be there, and nothing chosen yet becomes the usual
     @Synchronized private fun settle() {
+        // the update can run twice, and sets this itself
+        val lookedAt = placesLookedAt
         _state.update { s ->
             val places = s.places ?: return
             val there = places.associateBy { it.key }
             fun List<DigPlace>.still() = mapNotNull { if (it.kind == DigPlace.Kind.NEW) it else there[it.key] }
             val chosen = when {
                 s.list?.isPlaylist == true -> if (placesPicked) s.chosen else defaultsFor(s.list, places, there)
-                placesLookedAt -> s.chosen
+                lookedAt -> s.chosen
                 else -> s.chosen.still().ifEmpty { listOfNotNull(usual(s.seed?.id ?: s.list?.id.orEmpty(), places)) }.also { usualPlaces = it; placesLookedAt = true }
             }
             s.copy(chosen = chosen)
@@ -411,9 +424,11 @@ class Dig(
     override fun answer(liked: Boolean) {
         val h = hunt ?: return
         var given: DigCard? = null
+        var places = emptyList<DigPlace>()
         _state.update { s ->
             val card = s.card ?: return
             given = card
+            places = s.chosen
             s.copy(card = if (liked) s.ifLiked else s.ifDisliked, ifLiked = null, ifDisliked = null,
                 answers = s.answers + DigAnswer(card, liked, if (liked) s.chosen.associate { it.key to DigSaved.SAVING } else emptyMap()))
         }
@@ -426,11 +441,10 @@ class Dig(
         }
         past = (past + PastAnswer(card.key, ExploreEngine.artistKey(card.song.artist), liked, now())).takeLast(REMEMBERED)
         save()
-        if (liked) keep(card, h)
+        if (liked) keep(card, places, h)
     }
 
-    private fun keep(card: DigCard, h: Hunt) {
-        val places = _state.value.chosen
+    private fun keep(card: DigCard, places: List<DigPlace>, h: Hunt) {
         val before = keeping
         keeping = background.launch {
             before?.join()
@@ -679,7 +693,8 @@ class Dig(
                 var counted: Counted? = null
                 work(scope, { counted = count(find) }) {
                     counts--
-                    counted?.let { it.on(find); refused = if (it.answered) 0 else refused + 1 }
+                    // one that comes after the comparison knows less
+                    counted?.let { if (!find.compared) it.on(find); refused = if (it.answered) 0 else refused + 1 }
                 }
             }
             for (find in plan.versions.take(if (plan.enough) 1 else SHOWN * 2)) {

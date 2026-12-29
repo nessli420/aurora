@@ -1,6 +1,10 @@
 package com.aurora.music.data
 
 import com.aurora.music.data.remote.AudiobookshelfMediaAccess
+import com.aurora.music.data.remote.AuroraHttp
+import com.aurora.music.data.remote.MetaBrainzAuth
+import com.aurora.music.data.remote.RatingLookup
+import com.aurora.music.ui.rating.signInPage
 import kotlinx.coroutines.runBlocking
 import com.aurora.music.localization.mixName
 import kotlinx.coroutines.flow.debounce
@@ -122,7 +126,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     val tagEditor = TagEditor(appContext)
 
     val backupManager = BackupManager(settingsStore, localStore, playHistory, appContext.filesDir, appContext.cacheDir, listeningLevels, { localLibrary }) {
-        listOf(guestLikes, trackChoices, resumePoints, SavedMixes(java.io.File(appContext.filesDir, "mixes")))
+        listOf(guestLikes, trackChoices, resumePoints, SavedMixes(java.io.File(appContext.filesDir, "mixes")), ratings.saved)
     }
 
     val musicBrainz by lazy { com.aurora.music.data.remote.MusicBrainzClient(http) }
@@ -452,7 +456,19 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
 
     val listenBrainz = ListenBrainzScrobbler(settingsStore, scope, com.aurora.music.data.remote.ListenBrainzClient(
         http.newBuilder().connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS).readTimeout(30, java.util.concurrent.TimeUnit.SECONDS).build()),
-        java.io.File(appContext.filesDir, "listenbrainz_scrobbles.json"))
+        java.io.File(appContext.filesDir, "listenbrainz_scrobbles.json")) { ratings.listenerSignedIn() }
+
+    val musicBrainzLogin = MetaBrainzAuth(settingsStore, scope, java.io.File(appContext.noBackupFilesDir, "musicbrainz_login"),
+        MetaBrainzAuth.APP_LINK, ::signInPage)
+    private val ratingMatcher by lazy { RatingMatcher(RatingLookup(AuroraHttp.base)) }
+    val ratings by lazy {
+        RatingCenter(appContext.filesDir, scope, musicBrainzLogin, settingsStore.listenBrainz,
+            { ratingMatcher.find(it) }, ratingMatcher::search, sendStars = settingsStore.musicBrainzSend,
+            serverIds = { repository.withServerIds(it) }, serverOf = { everySource.serverOf(it) }, device = localLibrary)
+    }
+    val musicBrainzConnect = com.aurora.music.ui.rating.MusicBrainzConnect(musicBrainzLogin, scope, settingsStore) { ratings.signedIn() }
+    // reads its files before a menu needs them, and sends what still waits
+    init { scope.launch(Dispatchers.IO) { ratings } }
 
     val discord = DiscordRpc(appContext, settingsStore, scope)
 
@@ -859,6 +875,8 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
             }
         }
         scope.launch { runCatching { finishTagEdits() } }
+        // by itself a waiting rating is tried again only after up to five minutes
+        scope.launch { connection.collect { if (it?.online == true) ratings.flush() } }
         scope.launch {
             settingsStore.alarmPrefs.distinctUntilChanged().collect { com.aurora.music.playback.AlarmScheduler.apply(appContext, it) }
         }

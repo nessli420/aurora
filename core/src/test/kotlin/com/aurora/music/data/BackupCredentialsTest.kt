@@ -33,7 +33,7 @@ class BackupCredentialsTest {
         "acoustid_key" to "SECRET-acoustid", "lastfm_sk" to "SECRET-lastfm-sk", "lastfm_api_key" to "SECRET-lastfm-key",
         "lastfm_secret" to "SECRET-lastfm-secret", "lastfm_pending_token" to "SECRET-lastfm-pending",
         "listenbrainz_token" to "SECRET-listenbrainz", "discord_token" to "SECRET-discord",
-        "musicbrainz_client_id" to "SECRET-mb-id", "musicbrainz_secret" to "SECRET-mb-secret",
+        "musicbrainz_client_id" to "SECRET-mb-id", "musicbrainz_secret" to "SECRET-mb-secret", "musicbrainz_try" to "SECRET-mb-try",
     )
     private val login = MusicBrainzAccount("SECRET-mb-name", "SECRET-mb-access", "SECRET-mb-refresh", 1_800_000_000_000)
 
@@ -92,7 +92,7 @@ class BackupCredentialsTest {
         val backup = archive(includeSignIns = true)
         val json = json(backup)
         assertTrue("SECRET-mb-id" in json && "SECRET-mb-secret" in json)
-        for (part in listOf("mb-name", "mb-access", "mb-refresh", "1800000000000")) assertFalse(part, part in json || part in manager.export(1L, includeSignIns = true))
+        for (part in listOf("mb-name", "mb-access", "mb-refresh", "1800000000000", "mb-try")) assertFalse(part, part in json || part in manager.export(1L, includeSignIns = true))
 
         store.clearMusicBrainz()
         store.importPrefs(PrefsBackup(strings = mapOf("musicbrainz_client_id" to "", "musicbrainz_secret" to "")))
@@ -113,6 +113,23 @@ class BackupCredentialsTest {
             assertEquals("DEVICE-id" to "DEVICE-secret", store.musicBrainzKeys.first())
         }
         assertEquals("SECRET-discord", store.discord.first().token)
+    }
+
+    @Test fun theMusicBrainzSwitchesOutliveTheLoginAndAreInEveryBackup() = runBlocking {
+        suspend fun switches() = store.musicBrainzSend.first() to store.musicBrainzAverage.first()
+        assertEquals(true to true, switches())
+        store.saveMusicBrainz(login)
+        store.setMusicBrainzSend(false)
+        store.clearMusicBrainz()
+        store.saveMusicBrainz(login, "id" to "secret")
+        assertEquals(false to true, switches())
+        for (signIns in listOf(true, false)) {
+            store.setMusicBrainzSend(false); store.setMusicBrainzAverage(false)
+            val backup = archive(signIns)
+            store.setMusicBrainzSend(true); store.setMusicBrainzAverage(true)
+            manager.importArchive(backup.inputStream()).getOrThrow()
+            assertEquals("with sign-ins: $signIns", false to false, switches())
+        }
     }
 
     // covers and songs of a server had the login in their address, and older versions saved them that way

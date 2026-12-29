@@ -75,5 +75,6 @@ internal fun songOf(item: MediaItem): Song {
         playbackSource = PresetContextPublisher.source(source),
         playbackCollection = PresetContextPublisher.collection(extras),
         spokenPart = extras.spokenPart(),
+        mbid = extras.getString("aurora.mbid").orEmpty(),
     )
 }

@@ -14,9 +14,13 @@ import com.aurora.music.data.MusicRepository
 import com.aurora.music.data.Pin
 import com.aurora.music.data.PlaylistFolder
 import com.aurora.music.data.QueueOrigin
+import com.aurora.music.data.RatingKind
+import com.aurora.music.data.RatingSubject
 import com.aurora.music.data.SettingsStore
 import com.aurora.music.data.TrackSortOrder
+import com.aurora.music.data.albumArtist
 import com.aurora.music.data.albumArtistId
+import com.aurora.music.data.ratingSubject
 import com.aurora.music.localization.appPlural
 import com.aurora.music.localization.appString
 import com.aurora.music.model.Album
@@ -24,6 +28,7 @@ import com.aurora.music.model.Artist
 import com.aurora.music.model.Playlist
 import com.aurora.music.model.Song
 import com.aurora.music.ui.playing.DetailPlayback
+import com.aurora.music.ui.rating.canBeRated
 import com.aurora.music.util.tryLoad
 import com.aurora.music.viewmodel.SongTaps
 import kotlinx.coroutines.CoroutineScope
@@ -43,9 +48,11 @@ data class CollectionItem(
     val artUrl: String = "",
     // listed in the library, so it can be taken out of it without knowing who made it
     val inLibrary: Boolean = false,
+    // what an album is rated as; null when only its page knows who made it
+    val rated: RatingSubject? = null,
 )
 
-fun Album.asCollection() = CollectionItem("album", id, title, artist, artworkUrl)
+fun Album.asCollection() = CollectionItem("album", id, title, artist, artworkUrl, rated = ratingSubject())
 fun Playlist.asCollection(kind: String = "playlist") = CollectionItem(kind, id, title, subtitle, coverUrl)
 
 /** What the item's own page already loaded and does on its own; the menu asks for it itself anywhere else. */
@@ -177,5 +184,9 @@ class CollectionMenus(
 
 /** null while the album has no artist page to go to, as when several artists share it */
 internal fun DetailData.artistId(): String? = albumArtistId(info.subtitle.substringBefore(" • "), tracks)
+
+/** null for a book or a show, which only their songs tell from an album */
+internal fun DetailData.ratingSubject(): RatingSubject? = tracks.firstOrNull()?.takeIf { it.canBeRated() }
+    ?.let { RatingSubject(RatingKind.ALBUM, info.title, albumArtist(), mbid = info.mbid, partId = info.releaseMbid, itemId = it.albumId) }
 
 val LocalCollectionMenus = staticCompositionLocalOf<CollectionMenus?> { null }

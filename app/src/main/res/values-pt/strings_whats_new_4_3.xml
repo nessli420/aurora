@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_rating_title">"Avalie músicas e álbuns"</string>
+    <string name="whats_new_rating_body">"Escolha Avaliar no menu de uma música ou de um álbum para dar de uma a cinco estrelas no MusicBrainz, uma enciclopédia musical online e gratuita. Você também pode marcar músicas como “Amo” ou “Odeio” no site irmão, o ListenBrainz. A opção Avaliar aparece quando você conecta uma das duas contas em Integrações, nos Ajustes."</string>
+</resources>

@@ -584,6 +584,17 @@ class PlexBackendTest {
         }
     }
 
+    @Test fun anAlbumsYearIsNoPartOfItsArtist() = runBlocking {
+        Fixture().use { fixture ->
+            fixture.respond = { request -> when (request.requestUrl!!.encodedPath) {
+                "/library/metadata/20" -> page(listOf("""{"ratingKey":"20","type":"album","title":"Album","parentTitle":"Artist","year":2001}"""))
+                "/library/metadata/20/children" -> page(listOf(track("101"), track("102")))
+                else -> MockResponse().setResponseCode(404)
+            } }
+            assertEquals("Artist", backend(fixture).detail("album", "20")!!.albumArtist())
+        }
+    }
+
     @Test fun likedListingUsesPlexInclusiveRatingFilterAndChecksReturnedRatings() = runBlocking {
         Fixture().use { fixture ->
             fixture.respond = { request -> if (request.requestUrl!!.encodedPath == "/library/sections")

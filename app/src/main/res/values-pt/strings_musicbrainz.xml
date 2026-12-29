@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="musicbrainz_summary">"Avalie músicas e álbuns com estrelas"</string>
+    <string name="musicbrainz_get_key">"Criar uma chave"</string>
+    <string name="musicbrainz_why">"O MusicBrainz não permite que apps venham com uma chave compartilhada, então você cria a sua: um ID e um segredo. É grátis e você só faz isso uma vez. É preciso ter uma conta do MusicBrainz."</string>
+    <string name="musicbrainz_create">"Criar um aplicativo"</string>
+    <string name="musicbrainz_create_summary">"Abre o metabrainz.org no seu navegador"</string>
+    <string name="musicbrainz_fill_in">"Preencher o formulário"</string>
+    <!-- 1 and 2 are the names of fields on an english page -->
+    <string name="musicbrainz_fill_in_summary">"%1$s e %2$s podem ser qualquer coisa"</string>
+    <!-- 1 is the name of a field on an english page, the web address stands below -->
+    <string name="musicbrainz_redirect">"Copiar para o campo %1$s"</string>
+    <string name="musicbrainz_copy_keys">"Copiar o ID e o segredo"</string>
+    <string name="musicbrainz_copy_keys_summary">"Os dois ficam no metabrainz.org depois que o aplicativo é salvo. Antes de copiar o segredo, toque no ícone de olho para mostrá-lo"</string>
+    <string name="musicbrainz_client_secret">"Segredo do cliente"</string>
+    <string name="musicbrainz_connect">"Conectar MusicBrainz"</string>
+    <string name="musicbrainz_connect_summary">"Abre seu navegador"</string>
+    <string name="musicbrainz_sign_in_again">"Entrar de novo"</string>
+    <string name="musicbrainz_waiting">"Aguardando seu navegador"</string>
+    <string name="musicbrainz_open_again">"Abrir a página de novo"</string>
+    <string name="musicbrainz_open_again_summary">"Caso a aba tenha sido fechada"</string>
+    <!-- 1 is the name of a field on an english page, 2 is a web address -->
+    <string name="musicbrainz_waiting_note">"Se a página mostrar um erro, cancele, confira o ID e verifique se o campo %1$s no metabrainz.org está exatamente assim:\n%2$s"</string>
+    <string name="musicbrainz_keys_missing">"Digite primeiro o ID do cliente e o segredo do cliente."</string>
+    <string name="musicbrainz_secret_hidden">"Esse segredo só tem asteriscos. No metabrainz.org, toque no ícone de olho ao lado do segredo para mostrá-lo e copie-o de novo."</string>
+    <string name="musicbrainz_not_allowed">"O MusicBrainz não deu acesso ao Aurora. Conecte de novo e permita o acesso no navegador."</string>
+    <string name="musicbrainz_wrong_key">"O MusicBrainz não reconhece este ID e este segredo. No metabrainz.org, toque no ícone de olho para mostrar o segredo e copie os dois de novo."</string>
+    <!-- 1 is a port number -->
+    <string name="musicbrainz_port_taken">"Outro programa está usando a porta %1$s, necessária para o login. Feche esse programa e conecte de novo."</string>
+    <string name="musicbrainz_timed_out">"O navegador não respondeu a tempo. Conecte de novo para abrir uma nova página."</string>
+    <string name="musicbrainz_offline">"Não foi possível conectar ao MusicBrainz. Verifique sua conexão e tente de novo."</string>
+    <string name="musicbrainz_refused">"O MusicBrainz não aceita mais este login. Entre de novo e as avaliações pendentes serão enviadas."</string>
+    <string name="musicbrainz_your_ratings">"Suas avaliações"</string>
+    <string name="musicbrainz_your_ratings_summary">"Abre seu perfil no musicbrainz.org"</string>
+    <string name="musicbrainz_send">"Enviar avaliações"</string>
+    <string name="musicbrainz_send_off">"Novas avaliações esperam até você ativar isto"</string>
+    <string name="musicbrainz_average">"Mostrar média das avaliações"</string>
+    <string name="musicbrainz_average_summary">"Como outras pessoas avaliaram no MusicBrainz"</string>
+    <string name="musicbrainz_ratings">"Avaliações"</string>
+    <string name="musicbrainz_waiting_to_send">"Aguardando envio"</string>
+    <string name="musicbrainz_waiting_to_send_summary">"São enviadas automaticamente"</string>
+    <string name="musicbrainz_connection">"Conexão"</string>
+    <string name="musicbrainz_disconnect">"Desconectar MusicBrainz"</string>
+    <string name="musicbrainz_disconnect_summary">"Suas avaliações continuam no seu perfil do MusicBrainz. As que ainda aguardam envio são descartadas"</string>
+    <string name="musicbrainz_public">"As avaliações são públicas no seu perfil do MusicBrainz, a menos que você desative isso lá."</string>
+    <string name="musicbrainz_love_hate">"Este login também serve para salvar as músicas que você ama ou odeia."</string>
+    <!-- the page in the browser after signing in -->
+    <string name="musicbrainz_page_almost">"Quase pronto"</string>
+    <string name="musicbrainz_page_almost_text">"Volte ao Aurora para terminar de conectar ao MusicBrainz."</string>
+    <string name="musicbrainz_page_connected">"Conectado ao MusicBrainz"</string>
+    <string name="musicbrainz_page_connected_text">"Você pode fechar esta página e voltar ao Aurora."</string>
+    <string name="musicbrainz_page_failed">"Não conectado"</string>
+    <string name="musicbrainz_page_failed_text">"O Aurora não conseguiu se conectar à sua conta do MusicBrainz. Volte ao Aurora e tente de novo."</string>
+    <string name="musicbrainz_page_open">"Abrir o Aurora"</string>
+</resources>

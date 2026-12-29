@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_rating_title">"Şarkılara ve albümlere puan ver"</string>
+    <string name="whats_new_rating_body">"Bir şarkının veya albümün menüsünde Puan ver'i seçerek ona ücretsiz çevrimiçi müzik ansiklopedisi MusicBrainz'de bir ile beş arasında yıldız ver. Kardeş sitesi ListenBrainz'de ise şarkıları Bayıldım veya Nefret ettim olarak işaretleyebilirsin. Puan ver seçeneği, Ayarlar'daki Entegrasyonlar bölümünden bu hesaplardan birini bağladığında görünür."</string>
+</resources>

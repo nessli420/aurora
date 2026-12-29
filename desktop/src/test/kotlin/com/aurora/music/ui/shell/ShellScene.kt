@@ -8,6 +8,9 @@ import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerButtons
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
@@ -24,6 +27,7 @@ import com.aurora.music.desktop.ui.AuroraRoot
 import com.aurora.music.desktop.ui.Shortcut
 import com.aurora.music.model.Song
 import com.aurora.music.ui.AuroraApp
+import com.aurora.music.ui.rating.FakeClipboard
 import com.aurora.music.ui.testing.EdtScene
 import com.aurora.music.ui.testing.edt
 import com.aurora.music.ui.testing.saveTo
@@ -118,12 +122,15 @@ internal class ShellScene(
     val player: ShellPlayer = ShellPlayer(),
     width: Int = 1440,
     height: Int = 900,
+    web: okhttp3.OkHttpClient? = null,
+    browser: UriHandler? = null,
     seed: suspend DesktopContainer.() -> Unit = {},
 ) : AutoCloseable {
     private val root = Files.createTempDirectory("aurora-shell").toFile()
-    val container = DesktopContainer(DesktopPaths(File(root, "Roaming"), File(root, "Local")))
+    val container = DesktopContainer(DesktopPaths(File(root, "Roaming"), File(root, "Local")), web = web)
     val shortcuts = MutableSharedFlow<Shortcut>(extraBufferCapacity = 8)
     var fullscreen by mutableStateOf(false)
+    val clipboard = FakeClipboard()
     lateinit var nav: NavHostController
         private set
     private val lifecycle = object : LifecycleOwner {
@@ -144,7 +151,7 @@ internal class ShellScene(
         ui = EdtScene(width, height) {
             val controller = rememberNavController()
             nav = controller
-            CompositionLocalProvider(LocalLifecycleOwner provides lifecycle) {
+            CompositionLocalProvider(LocalLifecycleOwner provides lifecycle, LocalClipboardManager provides clipboard, LocalUriHandler provides (browser ?: LocalUriHandler.current)) {
                 AuroraRoot(container, player) {
                     AuroraApp(navController = controller, shortcuts = shortcuts, fullscreen = fullscreen, onFullscreenChange = { fullscreen = it })
                 }
@@ -173,7 +180,7 @@ internal class ShellScene(
     }
 
     fun click(x: Float, y: Float, button: PointerButton = PointerButton.Primary) {
-        val pressed = if (button == PointerButton.Back) PointerButtons(isBackPressed = true) else PointerButtons(isPrimaryPressed = true)
+        val pressed = PointerButtons(isPrimaryPressed = button == PointerButton.Primary, isSecondaryPressed = button == PointerButton.Secondary, isBackPressed = button == PointerButton.Back)
         ui.click(x, y, button, pressed)
         settle(400)
     }

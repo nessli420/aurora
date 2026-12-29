@@ -1,9 +1,17 @@
 package com.aurora.music.desktop.library
 
+import com.aurora.music.data.EverySource
+import com.aurora.music.data.ListenBrainzAccount
 import com.aurora.music.data.LocalBackend
 import com.aurora.music.data.LocalStore
+import com.aurora.music.data.RatingCenter
+import com.aurora.music.data.RatingKind
+import com.aurora.music.data.RatingMatch
+import com.aurora.music.data.RatingTarget
 import com.aurora.music.data.ServerType
 import com.aurora.music.data.Session
+import com.aurora.music.data.albumSubject
+import com.aurora.music.data.ratingSubject
 import com.aurora.music.desktop.audio.decode.DecoderInterruptedException
 import com.aurora.music.desktop.audio.decode.FfmpegDecoder
 import com.aurora.music.desktop.audio.decode.TestAssets
@@ -14,6 +22,7 @@ import com.aurora.music.desktop.platform.HostPlatform
 import com.aurora.music.desktop.platform.desktopFileUri
 import com.aurora.music.desktop.platform.openDesktopUri
 import com.aurora.music.desktop.platform.pathKey
+import com.aurora.music.ui.rating.FakeMusicBrainzLogin
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +30,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.job
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
@@ -296,6 +306,22 @@ class FolderLibraryTest {
         assertTrue(old.renameTo(File(temp.root, "Away")))
         library.refresh()
         assertEquals(6, library.songs.size)
+    }
+
+    @Test fun aMovedFileKeepsTheVersionPickedForItsRating() = runBlocking {
+        val library = library(music)
+        library.ensureLoaded()
+        val everything = EverySource({ LocalBackend(library, LocalStore(temp.newFolder()), Session.local()) }, { emptyList() }, { null }, { null })
+        val ratings = RatingCenter(temp.newFolder(), scope, FakeMusicBrainzLogin(), flowOf(ListenBrainzAccount()), { RatingMatch.Missing }, { _, _ -> null }, serverOf = everything::serverOf, device = library)
+        fun first() = library.songs.single { it.title == "First" }
+        val before = first()
+        val picked = listOf(RatingKind.SONG, RatingKind.ALBUM).map { RatingTarget(it, "$it", "Picked", "Aurora") }
+        fun known() = first().let { listOf(it.ratingSubject(), it.albumSubject()!!) }.map(ratings::known)
+        first().let { listOf(it.ratingSubject(), it.albumSubject()!!) }.zip(picked).forEach { (subject, target) -> ratings.choose(subject, target) }
+        assertTrue(File(music, "Low Bits").renameTo(File(music, "High Bits")))
+        library.refresh()
+        assertTrue(first().id != before.id)
+        assertEquals(picked, known())
     }
 
     @Test fun aLinkToAnEmptiedFolderLosesItsTracksThereToo() = runBlocking {

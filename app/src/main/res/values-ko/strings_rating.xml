@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rating_yours">"내 별점"</string>
+    <string name="rating_stars">"5점 만점에 %1$d점"</string>
+    <string name="rating_none">"별점 없음"</string>
+    <string name="rating_hint">"탭하거나 밀어서 별점을 주세요"</string>
+    <string name="rating_saved">"MusicBrainz에 저장됨"</string>
+    <string name="rating_waiting">"MusicBrainz 전송 대기 중"</string>
+    <string name="rating_remove">"별점 제거"</string>
+    <string name="rating_looking">"MusicBrainz에서 찾는 중"</string>
+    <string name="rating_love">"최고예요"</string>
+    <string name="rating_hate">"별로예요"</string>
+    <string name="rating_feeling_hint">"ListenBrainz에 ‘최고예요’나 ‘별로예요’ 표시"</string>
+    <string name="rating_loved">"ListenBrainz에 ‘최고예요’ 표시함"</string>
+    <string name="rating_hated">"ListenBrainz에 ‘별로예요’ 표시함"</string>
+    <string name="rating_feeling_waiting">"ListenBrainz 전송 대기 중"</string>
+    <string name="rating_found_as">"MusicBrainz에서 찾은 항목"</string>
+    <string name="rating_change">"다른 버전 선택"</string>
+    <string name="rating_average">"평균 %1$.1f점(%2$s)"</string>
+    <plurals name="rating_count">
+        <item quantity="other">평가 %1$d개</item>
+    </plurals>
+    <string name="rating_refused">"MusicBrainz에서 로그아웃됨"</string>
+    <string name="rating_feeling_refused">"ListenBrainz에서 로그아웃됨"</string>
+    <string name="rating_connect_again">"다시 연결"</string>
+    <string name="rating_missing">"MusicBrainz에 없음"</string>
+    <string name="rating_missing_song">"MusicBrainz에 등록된 곡에만 별점을 줄 수 있습니다. 편집본이나 업로드 음원은 없을 때가 많습니다."</string>
+    <string name="rating_missing_feeling">"MusicBrainz에 등록된 곡에만 ‘최고예요’나 ‘별로예요’를 표시할 수 있습니다. 편집본이나 업로드 음원은 없을 때가 많습니다."</string>
+    <string name="rating_missing_album">"MusicBrainz에 등록된 앨범에만 별점을 줄 수 있습니다. 믹스테이프나 플레이리스트는 없을 때가 많습니다."</string>
+    <string name="rating_unreachable">"MusicBrainz에 연결할 수 없습니다"</string>
+    <string name="rating_unreachable_hint">"오프라인이거나 지금 MusicBrainz가 혼잡합니다."</string>
+    <string name="rating_which">"어떤 버전인가요?"</string>
+    <string name="rating_which_hint">"MusicBrainz에 “%1$s” 항목이 여러 개 있습니다."</string>
+    <string name="rating_same_length">"내 곡과 길이가 같음"</string>
+    <string name="rating_version_live">"라이브"</string>
+    <string name="rating_version_remix">"리믹스"</string>
+    <string name="rating_version_demo">"데모"</string>
+    <string name="rating_version_ep">"EP"</string>
+    <string name="rating_version_mix">"DJ 믹스"</string>
+    <string name="rating_search">"이름으로 검색"</string>
+    <string name="rating_search_label">"제목 및 아티스트"</string>
+    <string name="rating_search_none">"결과가 없습니다. 검색어를 줄이거나 다른 철자로 검색해 보세요."</string>
+    <string name="rating_none_of_these">"이 중에 없음"</string>
+</resources>

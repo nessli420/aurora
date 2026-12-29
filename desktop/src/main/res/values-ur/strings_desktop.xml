@@ -129,4 +129,5 @@
     <string name="whats_new_folder_refresh" formatted="false">"\u2067موسیقی کے فولڈر میں کاپی کیے گئے گانے ونڈو پر واپس آتے ہی نظر آتے ہیں۔\u2069"</string>
     <string name="whats_new_drive_freeze" formatted="false">"\u2067موسیقی کے فولڈر کی ڈرائیو جواب نہ دے تو ونڈو اب نہیں رکتی۔\u2069"</string>
     <string name="keyring_missing" formatted="false">"\u2067Aurora سسٹم کی رنگ تک نہیں پہنچ سکتا، اس لیے بند ہونے پر یہ سائن ان بھول جائے گا۔ سائن ان رہنے کے لیے GNOME Keyring یا KWallet انسٹال یا ان لاک کریں۔\u2069"</string>
+    <string name="link_not_opened" formatted="false">"\u2067Aurora یہاں براؤزر نہیں کھول سکتا۔ پتہ کاپی ہو گیا ہے، اس لیے آپ اسے خود کسی براؤزر میں پیسٹ کر سکتے ہیں۔\u2069"</string>
 </resources>

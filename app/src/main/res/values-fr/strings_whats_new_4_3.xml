@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_rating_title">"Noter titres et albums"</string>
+    <string name="whats_new_rating_body">"Choisissez Noter dans le menu d\'un titre ou d\'un album pour lui donner une à cinq étoiles sur MusicBrainz, une encyclopédie musicale en ligne et gratuite. Vous pouvez aussi marquer des titres « J\'adore » ou « Je déteste » sur son site frère, ListenBrainz. Noter apparaît dès que vous connectez l\'un des deux comptes sous Intégrations dans les réglages."</string>
+</resources>

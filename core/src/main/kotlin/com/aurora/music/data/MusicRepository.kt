@@ -831,6 +831,16 @@ class MusicRepository(
         owner.songFor(id)?.let { tag(it, owner) }
     }
 
+    // for a song that is about to be looked up
+    suspend fun withServerIds(subject: RatingSubject): RatingSubject {
+        if (offline || subject.kind != RatingKind.SONG || subject.itemId.isEmpty() || subject.mbid.isNotEmpty() || subject.partId.isNotEmpty()) return subject
+        val id = backendSongId(subject.itemId) ?: return subject
+        val song = tryLoad { withTimeoutOrNull(IDS_MS) { sourceFor(id)?.songWithIds(id) } }.getOrNull() ?: return subject
+        // a queue outlives its account, and another server can have a different song under the same id
+        if (song.title != subject.title || song.artist != subject.artist) return subject
+        return subject.copy(mbid = song.mbid, partId = song.trackMbid)
+    }
+
     /**
      * Songs as another device knows them, looked up here; null for one that isn't. One library can be merged and the other a single source,
      * and the same server can have another address there, so ids that name no source of this one are tried with each.
@@ -1297,6 +1307,10 @@ class MusicRepository(
 
     // an Audiobookshelf server is among the library's sources, or is all there is
     val hasSpokenSource: Boolean get() = librarySources().any { it.session.type == ServerType.AUDIOBOOKSHELF }
+    // a book or a show, as audiobookshelf has nothing else; a downloaded one knows it without its server
+    fun isSpokenAlbum(id: String): Boolean =
+        sourceFor(id)?.let { (it as? MergedBackend)?.sourceOf(id)?.first ?: it }?.session?.type == ServerType.AUDIOBOOKSHELF ||
+            downloadManager.downloads.value.values.any { it.spokenPart != null && (it.albumId == id || it.playbackSource?.albumId == id) }
     val spokenOnly: Boolean get() = librarySources().let { all -> all.isNotEmpty() && all.all { it.session.type == ServerType.AUDIOBOOKSHELF } }
 
     suspend fun setSpokenFinished(song: Song, finished: Boolean): Boolean {
@@ -1494,6 +1508,7 @@ class MusicRepository(
 
     private companion object {
         const val PROBE_MS = 5_000L
+        const val IDS_MS = 3_000L
         const val FIND_MS = 90_000L
         const val PING_MS = 8_000L
         const val PAGE_TRIES = 3

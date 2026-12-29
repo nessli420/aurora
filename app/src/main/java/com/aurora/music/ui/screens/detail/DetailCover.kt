@@ -68,6 +68,7 @@ internal class CoverDetail(
     val artist: Boolean,
     // the name under an album opens the artist when there is one to open
     val onSubtitle: (() -> Unit)?,
+    val stars: (@Composable (centered: Boolean) -> Unit)? = null,
 )
 
 // artwork from edge to edge, melting into the page above its title like the cover player
@@ -147,6 +148,7 @@ private fun ColumnScope.Texts(info: CoverDetail, centered: Boolean, title: @Comp
         modifier = if (info.onSubtitle != null) Modifier.paperClip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = info.onSubtitle)
             .heightIn(min = 40.dp).padding(horizontal = if (centered) 12.dp else 0.dp, vertical = 6.dp) else Modifier.padding(top = 2.dp))
     if (info.meta.isNotBlank()) Text(info.meta, style = type.bodyMedium, color = colors.onSurfaceVariant, textAlign = align, modifier = Modifier.padding(top = 2.dp))
+    info.stars?.invoke(centered)
     if (info.description.isNotBlank()) Text(info.description, style = type.bodyMedium, color = colors.onSurfaceVariant, textAlign = align,
         maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 520.dp).padding(top = 8.dp))
 }

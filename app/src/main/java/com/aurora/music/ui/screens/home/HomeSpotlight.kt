@@ -82,7 +82,9 @@ import com.aurora.music.data.HomeData
 import com.aurora.music.data.HomeFeedItem
 import com.aurora.music.data.HomeSection
 import com.aurora.music.data.ThemeStyle
+import com.aurora.music.data.RatingSubject
 import com.aurora.music.data.starredQueue
+import com.aurora.music.data.ratingSubject
 import com.aurora.music.foryou.GeneratedMix
 import com.aurora.music.foryou.MIX_COVER_PREFIX
 import com.aurora.music.foryou.MIX_KIND
@@ -129,10 +131,12 @@ private const val ENTRANCE_MS = MotionTokens.EMPHASIZED + 2 * RISE_GAP_MS
 
 private val ShelfWidths = listOf(168.dp, 144.dp)
 
-internal class Hero(val kind: String, val id: String, val label: String, val title: String, val subtitle: String, val meta: String, val art: String, val accent: Color)
+internal class Hero(val kind: String, val id: String, val label: String, val title: String, val subtitle: String, val meta: String, val art: String, val accent: Color,
+    // what an album is rated as
+    val rated: RatingSubject? = null)
 
 // an artist or a song can lead a page too, and they have menus of their own
-internal fun Hero.asCollection(): CollectionItem? = if (kind == "album" || kind == "playlist") CollectionItem(kind, id, title, subtitle, art) else null
+internal fun Hero.asCollection(): CollectionItem? = if (kind == "album" || kind == "playlist") CollectionItem(kind, id, title, subtitle, art, rated = rated) else null
 
 @Composable
 internal fun HomeSpotlight(
@@ -350,7 +354,7 @@ internal fun heroesOf(data: HomeData): List<Hero> {
 
 private fun Album.hero(label: String) = Hero("album", id, label, title, artist,
     listOfNotNull(year.takeIf { it > 0 }?.toString(), songCount.takeIf { it > 0 }?.let { appPlural(R.plurals.track_count, it) }).joinToString(" · "),
-    artworkUrl, accentFor(id))
+    artworkUrl, accentFor(id), ratingSubject())
 
 // one clock for a page's entrance; blocks that scroll away and come back find it finished
 @Composable

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rating_yours">"Puanınız"</string>
+    <string name="rating_stars">"5 üzerinden %1$d"</string>
+    <string name="rating_none">"Puan verilmedi"</string>
+    <string name="rating_hint">"Puan vermek için dokunun veya kaydırın"</string>
+    <string name="rating_saved">"MusicBrainz\'e kaydedildi"</string>
+    <string name="rating_waiting">"MusicBrainz bekleniyor"</string>
+    <string name="rating_remove">"Puanı kaldır"</string>
+    <string name="rating_looking">"MusicBrainz\'de aranıyor"</string>
+    <string name="rating_love">"Bayıldım"</string>
+    <string name="rating_hate">"Nefret ettim"</string>
+    <string name="rating_feeling_hint">"Tepkinizi ListenBrainz\'e kaydedin"</string>
+    <string name="rating_loved">"“Bayıldım” ListenBrainz\'e kaydedildi"</string>
+    <string name="rating_hated">"“Nefret ettim” ListenBrainz\'e kaydedildi"</string>
+    <string name="rating_feeling_waiting">"ListenBrainz bekleniyor"</string>
+    <string name="rating_found_as">"MusicBrainz\'de bulunan eşleşme"</string>
+    <string name="rating_change">"Başka bir sürüm seç"</string>
+    <string name="rating_average">"Ortalama %1$.1f (%2$s)"</string>
+    <plurals name="rating_count">
+        <item quantity="one">%1$d oy</item>
+        <item quantity="other">%1$d oy</item>
+    </plurals>
+    <string name="rating_refused">"MusicBrainz oturumu kapandı"</string>
+    <string name="rating_feeling_refused">"ListenBrainz oturumu kapandı"</string>
+    <string name="rating_connect_again">"Yeniden bağlan"</string>
+    <string name="rating_missing">"MusicBrainz\'de yok"</string>
+    <string name="rating_missing_song">"Yalnızca orada kayıtlı şarkılara puan verilebilir. Edit\'ler ve kullanıcı yüklemeleri çoğu zaman bulunmaz."</string>
+    <string name="rating_missing_feeling">"Yalnızca orada kayıtlı şarkılara tepki verilebilir. Edit\'ler ve kullanıcı yüklemeleri çoğu zaman bulunmaz."</string>
+    <string name="rating_missing_album">"Yalnızca orada kayıtlı albümlere puan verilebilir. Mixtape\'ler ve çalma listeleri çoğu zaman bulunmaz."</string>
+    <string name="rating_unreachable">"MusicBrainz\'e ulaşılamadı"</string>
+    <string name="rating_unreachable_hint">"Çevrimdışısınız ya da site şu anda meşgul."</string>
+    <string name="rating_which">"Bu hangi sürüm?"</string>
+    <string name="rating_which_hint">"MusicBrainz\'de birden fazla “%1$s” var."</string>
+    <string name="rating_same_length">"süresi sizinkiyle aynı"</string>
+    <string name="rating_version_live">"Canlı"</string>
+    <string name="rating_version_remix">"Remix"</string>
+    <string name="rating_version_demo">"Demo"</string>
+    <string name="rating_version_ep">"EP"</string>
+    <string name="rating_version_mix">"DJ miksi"</string>
+    <string name="rating_search">"Ada göre ara"</string>
+    <string name="rating_search_label">"Başlık ve sanatçı"</string>
+    <string name="rating_search_none">"Sonuç bulunamadı. Daha az sözcük veya farklı bir yazım deneyin."</string>
+    <string name="rating_none_of_these">"Hiçbiri"</string>
+</resources>

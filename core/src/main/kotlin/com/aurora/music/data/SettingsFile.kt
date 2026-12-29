@@ -1,6 +1,10 @@
 package com.aurora.music.data
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.InterProcessCoordinator
+import androidx.datastore.core.Storage
+import androidx.datastore.core.StorageConnection
+import androidx.datastore.core.WriteScope
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.core.okio.OkioSerializer
 import androidx.datastore.core.okio.OkioStorage
@@ -33,7 +37,7 @@ fun settingsDataStore(
     fileSystem: FileSystem = FileSystem.SYSTEM,
     serializer: OkioSerializer<Preferences> = SyncedPreferencesSerializer,
 ): DataStore<Preferences> = PreferenceDataStoreFactory.create(
-    OkioStorage(NewFileIsEmpty(fileSystem), serializer) { file.absoluteFile.toOkioPath() },
+    SavedBeforeShown(OkioStorage(NewFileIsEmpty(fileSystem), serializer) { file.absoluteFile.toOkioPath() }),
     ReplaceFileCorruptionHandler { damage ->
         AppLog.w(TAG, "${file.name} is damaged, its settings start over", damage)
         runCatching { keepCopy(file, "corrupt", file.readBytes()) }
@@ -51,6 +55,27 @@ private class NewFileIsEmpty(fileSystem: FileSystem) : ForwardingFileSystem(file
         super.source(file)
     } catch (e: FileNotFoundException) {
         if (exists(file)) null else Buffer()
+    }
+}
+
+// datastore counts and shows a save before it replaces the file, so a listener could miss one and one that failed looked saved
+private class SavedBeforeShown(private val storage: Storage<Preferences>) : Storage<Preferences> {
+    override fun createConnection(): StorageConnection<Preferences> = Connection(storage.createConnection())
+
+    private class Connection(private val file: StorageConnection<Preferences>) : StorageConnection<Preferences> by file {
+        private val saves = file.coordinator
+        override val coordinator = object : InterProcessCoordinator by saves {
+            override suspend fun incrementAndGetVersion(): Int = saves.getVersion() + 1
+        }
+
+        override suspend fun writeScope(block: suspend WriteScope<Preferences>.() -> Unit) = block(object : WriteScope<Preferences> {
+            override suspend fun readData(): Preferences = file.readScope { readData() }
+            override suspend fun writeData(value: Preferences) {
+                file.writeScope { writeData(value) }
+                saves.incrementAndGetVersion()
+            }
+            override fun close() = Unit
+        })
     }
 }
 

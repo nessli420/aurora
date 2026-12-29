@@ -14,6 +14,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import okhttp3.Dns
+import okhttp3.FormBody
 import okhttp3.Request
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -25,6 +27,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.net.InetAddress
 
 class DiagnosticSourcesTest {
     @get:Rule val temp = TemporaryFolder()
@@ -44,8 +47,26 @@ class DiagnosticSourcesTest {
         val text = counts.recent.joinToString("\n")
         assertEquals(text, 2, counts.events)
         assertEquals("a refusal stands out", 1, counts.warnings)
-        assertTrue(text, "GET http://[server]/rest/ping.view: 200 in" in text && "GET http://[server]/…: 403 in" in text)
+        assertTrue(text, "GET http://[server]/rest/ping.view 200 in" in text && "GET http://[server]/… 403 in" in text)
         for (left in listOf("hush", "u=me", "localhost", "127.0.0.1", "private")) assertFalse("$left in $text", left in text)
+    }
+
+    @Test fun whatASignInWasAnsweredStaysReadable() = runBlocking {
+        val server = MockWebServer().apply { repeat(2) { enqueue(MockResponse().setResponseCode(400)) }; start() }
+        val http = AuroraHttp.base.newBuilder().dns(object : Dns { override fun lookup(hostname: String) = listOf(InetAddress.getLoopbackAddress()) }).build()
+        val recorder = DiagnosticRecorder(File(temp.root, "d"), scope)
+        recorder.start(setOf(DiagnosticArea.NETWORK), false)
+        fun ask(host: String) = runCatching { http.newCall(Request.Builder().url("http://$host:${server.port}/oauth2/token").post(FormBody.Builder().add("code", "hush").build()).build()).execute().close() }
+        ask("metabrainz.org")
+        ask("home.example.org")
+        server.shutdown()
+        http.connectionPool.evictAll()
+        ask("metabrainz.org")
+        recorder.stop()
+        val text = recorder.state.value.counts.recent.joinToString("\n")
+        for (line in listOf("POST http://metabrainz.org/oauth2/token 400 in", "POST http://[server]/oauth2/token 400 in", "no connection for POST http://metabrainz.org/oauth2/token (java", "POST http://metabrainz.org/oauth2/token failed after"))
+            assertTrue("$line is not in $text", line in text)
+        assertFalse(text, "hush" in text)
     }
 
     @Test fun settingsNeverCarryALogin() = runBlocking {

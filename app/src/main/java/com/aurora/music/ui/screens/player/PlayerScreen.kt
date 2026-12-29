@@ -428,8 +428,9 @@ fun PlayerScreen(
             }
         }
         val moreMenu: @Composable () -> Unit = {
-            var showMenu by remember { mutableStateOf(false) }
-            var page by remember { mutableStateOf<SongMenuPage?>(null) }
+            // closes with its song, so nothing picked in it goes to the next one
+            var showMenu by remember(song.id) { mutableStateOf(false) }
+            var page by remember(song.id) { mutableStateOf<SongMenuPage?>(null) }
             Box {
                 Icon(
                     if (onCover) Icons.Filled.MoreHoriz else Icons.Filled.MoreVert, appString(R.string.text_more_4bab2d),
@@ -472,6 +473,7 @@ fun PlayerScreen(
                             text = { Text(appString(R.string.spoken_chapters)) },
                             onClick = { showMenu = false; showChapters = true },
                         )
+                        if (state.hasTrack && !state.isLive) com.aurora.music.ui.rating.SongRateItem(song) { showMenu = false }
                         DropdownMenuItem(text = { Text(appString(R.string.text_mix_studio_668363)) }, onClick = { showMenu = false; onOpenMix() }, leadingIcon = { Icon(Icons.Filled.GraphicEq, null) })
                         DropdownMenuItem(
                             text = { Text(appString(R.string.text_visualizer_7177c7)) },

@@ -101,6 +101,8 @@ interface MediaBackend {
     suspend fun starredCount(): Int
     suspend fun starredIds(): Set<String>
     suspend fun songFor(id: String): Song?
+    // the song with the musicbrainz ids that its lists leave out; null where they never do
+    suspend fun songWithIds(id: String): Song? = null
     suspend fun search(query: String): SearchResults
     suspend fun scrobble(id: String)
     suspend fun reportPlayback(report: PlaybackReport) {

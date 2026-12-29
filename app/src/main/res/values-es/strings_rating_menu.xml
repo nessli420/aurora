@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rate_menu_rate">"Valorar"</string>
+    <string name="rate_menu_stars">"%1$d de 5 estrellas"</string>
+    <string name="rate_menu_yours">"Tu valoración: %1$d de 5 estrellas"</string>
+</resources>

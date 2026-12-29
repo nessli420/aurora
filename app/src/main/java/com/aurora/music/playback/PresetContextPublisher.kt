@@ -32,6 +32,7 @@ object PresetContextPublisher {
         source?.providerLabel?.let { putString(PREFIX + "providerLabel", it.take(512)) }
         source?.source?.let { putString(PREFIX + "source", it.name) }
         source?.albumId?.takeIf(albumPattern::matches)?.let { putString(PREFIX + "album", it) }
+        song.mbid.takeIf { it.isNotEmpty() }?.let { putString("aurora.mbid", it) }
         song.genre.takeIf { it.isNotBlank() }?.let { putStringArrayList(PREFIX + "genres", arrayListOf(it.take(512))) }
         song.suffix.takeIf(containerPattern::matches)?.let { putString(PREFIX + "container", it) }
         song.playbackCollection?.id?.takeIf(playlistPattern::matches)?.let { putString(PREFIX + "playlist", it) }

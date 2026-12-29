@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_rating_title">"为歌曲和专辑评分"</string>
+    <string name="whats_new_rating_body">"在歌曲或专辑的菜单中选择“评分”，即可在免费的在线音乐百科 MusicBrainz 上给出一到五星。你还可以在其姊妹网站 ListenBrainz 上将歌曲标为“超爱”或“讨厌”。在设置的“集成”中连接其中任一账号后，“评分”就会出现。"</string>
+</resources>

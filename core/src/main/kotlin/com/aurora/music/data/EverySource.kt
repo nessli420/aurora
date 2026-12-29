@@ -92,6 +92,15 @@ class EverySource(
         return if (key.isEmpty()) sources.singleOrNull { it.inLibrary } else sources.firstOrNull { it.key == key }
     }
 
+    // the server an id is from, the same for all accounts on it; null for one that can't be told, as in the lists made from downloads
+    fun serverOf(id: String): String? {
+        val library = active()?.takeIf { !id.startsWith("cached:") && !id.startsWith("album:") } ?: return null
+        val key = id.substringBefore(MERGE_NAMESPACE_SEP, "")
+        val held = (library as? MergedBackend)?.sources?.map { it.session } ?: listOf(library.session)
+        val session = if (key.isEmpty()) held.singleOrNull() else (held + saved() + Session.local() + OPEN_CATALOGUES.map { Session.guest(it, "Guest") }).firstOrNull { mergeNamespace(it) == key }
+        return session?.let { if (it.type == ServerType.LOCAL) ON_DEVICE else sha256Hex("${it.type}|${it.server}").take(16) } ?: key.ifEmpty { null }
+    }
+
     private companion object {
         val OPEN_CATALOGUES = ServerType.entries.filter { it.supportsGuest }
     }

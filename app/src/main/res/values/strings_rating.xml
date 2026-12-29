@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rating_yours">"Your rating"</string>
+    <string name="rating_stars">"%1$d of 5"</string>
+    <string name="rating_none">"Not rated"</string>
+    <string name="rating_hint">"Tap or slide to rate"</string>
+    <string name="rating_saved">"Saved to MusicBrainz"</string>
+    <string name="rating_waiting">"Waiting for MusicBrainz"</string>
+    <string name="rating_remove">"Remove Rating"</string>
+    <string name="rating_looking">"Finding it on MusicBrainz"</string>
+    <string name="rating_love">"Love"</string>
+    <string name="rating_hate">"Hate"</string>
+    <string name="rating_feeling_hint">"Love or hate it on ListenBrainz"</string>
+    <string name="rating_loved">"Loved on ListenBrainz"</string>
+    <string name="rating_hated">"Hated on ListenBrainz"</string>
+    <string name="rating_feeling_waiting">"Waiting for ListenBrainz"</string>
+    <string name="rating_found_as">"Found on MusicBrainz as"</string>
+    <string name="rating_change">"Choose Another Version"</string>
+    <string name="rating_average">"%1$.1f average from %2$s"</string>
+    <plurals name="rating_count">
+        <item quantity="one">%1$d rating</item>
+        <item quantity="other">%1$d ratings</item>
+    </plurals>
+    <string name="rating_refused">"Signed out of MusicBrainz"</string>
+    <string name="rating_feeling_refused">"Signed out of ListenBrainz"</string>
+    <string name="rating_connect_again">"Connect Again"</string>
+    <string name="rating_missing">"Not On MusicBrainz"</string>
+    <string name="rating_missing_song">"Only songs listed there can be rated. Edits and uploads are often missing."</string>
+    <string name="rating_missing_feeling">"Only songs listed there can be loved or hated. Edits and uploads are often missing."</string>
+    <string name="rating_missing_album">"Only albums listed there can be rated. Mixtapes and playlists are often missing."</string>
+    <string name="rating_unreachable">"Couldn\'t reach MusicBrainz"</string>
+    <string name="rating_unreachable_hint">"You\'re offline, or it\'s busy right now."</string>
+    <string name="rating_which">"Which Version Is It?"</string>
+    <string name="rating_which_hint">"MusicBrainz lists more than one “%1$s”."</string>
+    <string name="rating_same_length">"same length as yours"</string>
+    <string name="rating_version_live">"Live"</string>
+    <string name="rating_version_remix">"Remix"</string>
+    <string name="rating_version_demo">"Demo"</string>
+    <string name="rating_version_ep">"EP"</string>
+    <string name="rating_version_mix">"DJ Mix"</string>
+    <string name="rating_search">"Search By Name"</string>
+    <string name="rating_search_label">"Title And Artist"</string>
+    <string name="rating_search_none">"Nothing found. Try fewer words or another spelling."</string>
+    <string name="rating_none_of_these">"None Of These"</string>
+</resources>

@@ -120,7 +120,7 @@ internal object Samples {
 
     val albumDetail = DetailData(
         DetailInfo("Nocturne", "Lunar Tide • 2024 • 11 tracks", art(0), accents[0], isArtist = false, songCount = 11, typeLabel = "Album"),
-        songs.take(11).map { it.copy(album = "Nocturne", artist = "Lunar Tide") },
+        songs.take(11).map { it.copy(album = "Nocturne", artist = "Lunar Tide", albumId = albums[0].id) },
     )
 
     val artistDetail = DetailData(

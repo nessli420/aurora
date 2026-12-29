@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="musicbrainz_summary">"Оценивать треки и альбомы звёздами"</string>
+    <string name="musicbrainz_get_key">"Получить ключ"</string>
+    <string name="musicbrainz_why">"MusicBrainz не позволяет приложениям использовать общий ключ, поэтому нужно создать свой: Client ID и Client Secret. Это бесплатно и делается только один раз. Понадобится аккаунт MusicBrainz."</string>
+    <string name="musicbrainz_create">"Создать приложение"</string>
+    <string name="musicbrainz_create_summary">"Откроется metabrainz.org в браузере"</string>
+    <string name="musicbrainz_fill_in">"Заполнить форму"</string>
+    <!-- 1 and 2 are the names of fields on an english page -->
+    <string name="musicbrainz_fill_in_summary">"В полях %1$s и %2$s можно указать что угодно"</string>
+    <!-- 1 is the name of a field on an english page, the web address stands below -->
+    <string name="musicbrainz_redirect">"Скопировать в поле %1$s"</string>
+    <string name="musicbrainz_copy_keys">"Скопировать Client ID и Client Secret"</string>
+    <string name="musicbrainz_copy_keys_summary">"Оба появятся на metabrainz.org, когда приложение будет сохранено. Чтобы увидеть Client Secret перед копированием, нажмите там на значок глаза"</string>
+    <string name="musicbrainz_client_secret">"Client Secret"</string>
+    <string name="musicbrainz_connect">"Подключить MusicBrainz"</string>
+    <string name="musicbrainz_connect_summary">"Откроется браузер"</string>
+    <string name="musicbrainz_sign_in_again">"Войти снова"</string>
+    <string name="musicbrainz_waiting">"Ожидаем ответа браузера"</string>
+    <string name="musicbrainz_open_again">"Открыть страницу снова"</string>
+    <string name="musicbrainz_open_again_summary">"Если вкладка была закрыта"</string>
+    <!-- 1 is the name of a field on an english page, 2 is a web address -->
+    <string name="musicbrainz_waiting_note">"Если на странице появилась ошибка, нажмите «Отмена», проверьте Client ID и убедитесь, что в поле %1$s на metabrainz.org указано в точности это:\n%2$s"</string>
+    <string name="musicbrainz_keys_missing">"Сначала введите Client ID и Client Secret."</string>
+    <string name="musicbrainz_secret_hidden">"Вместо Client Secret вставлены одни звёздочки. На metabrainz.org нажмите на значок глаза рядом с ним и скопируйте Client Secret ещё раз."</string>
+    <string name="musicbrainz_not_allowed">"MusicBrainz не предоставил Aurora доступ. Подключитесь снова и разрешите доступ в браузере."</string>
+    <string name="musicbrainz_wrong_key">"MusicBrainz не знает таких Client ID и Client Secret. На metabrainz.org нажмите на значок глаза, чтобы показать Client Secret, и скопируйте оба ещё раз."</string>
+    <!-- 1 is a port number -->
+    <string name="musicbrainz_port_taken">"Порт %1$s, который нужен для входа, занят другой программой. Закройте её и подключитесь снова."</string>
+    <string name="musicbrainz_timed_out">"Браузер не ответил вовремя. Подключитесь снова, чтобы открыть новую страницу."</string>
+    <string name="musicbrainz_offline">"Не удалось связаться с MusicBrainz. Проверьте подключение и попробуйте ещё раз."</string>
+    <string name="musicbrainz_refused">"MusicBrainz больше не принимает этот вход. Войдите снова, и ожидающие оценки будут отправлены."</string>
+    <string name="musicbrainz_your_ratings">"Ваши оценки"</string>
+    <string name="musicbrainz_your_ratings_summary">"Откроется ваш профиль на musicbrainz.org"</string>
+    <string name="musicbrainz_send">"Отправлять оценки"</string>
+    <string name="musicbrainz_send_off">"Новые оценки будут ждать, пока вы это не включите"</string>
+    <string name="musicbrainz_average">"Показывать средние оценки"</string>
+    <string name="musicbrainz_average_summary">"Как оценили другие в MusicBrainz"</string>
+    <string name="musicbrainz_ratings">"Оценки"</string>
+    <string name="musicbrainz_waiting_to_send">"Ожидают отправки"</string>
+    <string name="musicbrainz_waiting_to_send_summary">"Отправятся автоматически"</string>
+    <string name="musicbrainz_connection">"Подключение"</string>
+    <string name="musicbrainz_disconnect">"Отключить MusicBrainz"</string>
+    <string name="musicbrainz_disconnect_summary">"Ваши оценки останутся в профиле MusicBrainz. Те, что ещё не отправлены, будут удалены"</string>
+    <string name="musicbrainz_public">"Оценки видны всем в вашем профиле MusicBrainz, если не отключить это там."</string>
+    <string name="musicbrainz_love_hate">"В этот аккаунт также сохраняются ваши отметки «Обожаю» и «Ненавижу»."</string>
+    <!-- the page in the browser after signing in -->
+    <string name="musicbrainz_page_almost">"Почти готово"</string>
+    <string name="musicbrainz_page_almost_text">"Вернитесь в Aurora, чтобы завершить подключение к MusicBrainz."</string>
+    <string name="musicbrainz_page_connected">"MusicBrainz подключён"</string>
+    <string name="musicbrainz_page_connected_text">"Можете закрыть эту страницу и вернуться в Aurora."</string>
+    <string name="musicbrainz_page_failed">"Не подключено"</string>
+    <string name="musicbrainz_page_failed_text">"Aurora не удалось подключиться к вашему аккаунту MusicBrainz. Вернитесь в Aurora и попробуйте ещё раз."</string>
+    <string name="musicbrainz_page_open">"Открыть Aurora"</string>
+</resources>

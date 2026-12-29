@@ -243,15 +243,16 @@ internal fun LookSegments(options: List<String>, selected: Int, modifier: Modifi
             val active = i == selected
             val on by animateFloatAsState(if (active) 1f else 0f, Motion.state(), label = "lookSegment")
             val ink by animateColorAsState(if (!active) colors.onSurfaceVariant else if (spotlight) colors.inverseOnSurface else colors.onSurface, Motion.state(), label = "lookSegmentInk")
-            Box(
+            // a press and the focus are drawn in it too
+            CompositionLocalProvider(LocalContentColor provides ink) { Box(
                 Modifier.weight(1f).paperClip(if (spotlight) CircleShape else RoundedCornerShape(if (console) 6.dp else 9.dp)).background(picked.copy(alpha = picked.alpha * on))
                     .then(if (console) Modifier.drawBehind { drawRect(mark, Offset(0f, size.height - 2.dp.toPx()), Size(size.width, 2.dp.toPx()), alpha = on) } else Modifier)
                     .pointerHoverIcon(PointerIcon.Hand).selectable(active, role = Role.Tab) { onSelect(i) }.heightIn(min = 42.dp).padding(horizontal = 4.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 // five names side by side need the smaller label on a phone
-                Text(option, style = if (options.size > 4) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+                Text(option, style = if (options.size > 4) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            } }
         }
     }
 }

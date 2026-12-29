@@ -8,6 +8,9 @@ import com.aurora.music.ui.playing.LocalFindPlayingSong
 import com.aurora.music.ui.playing.rememberFindPlayingSong
 import com.aurora.music.ui.playing.showSongIn
 import com.aurora.music.ui.playing.songFocus
+import com.aurora.music.ui.rating.LiveRatings
+import com.aurora.music.ui.rating.RateHost
+import com.aurora.music.ui.rating.RatingService
 
 import androidx.compose.animation.AnimatedVisibility
 import com.aurora.music.ui.theme.paperClip
@@ -394,7 +397,7 @@ private fun Shell(
         val mixSaves = container.madeForYou.saved.map { appString(if (it) R.string.foryou_saved else R.string.foryou_removed) }
         merge(container.sourceErrors.onEach { sourceError = it }, player.messages, mixSaves, connect?.messages ?: kotlinx.coroutines.flow.emptyFlow()).collect { message ->
             if (snackbarHostState.currentSnackbarData == null) snackbarHostState.showSnackbar(message,
-                duration = if (message == appString(R.string.keyring_missing)) androidx.compose.material3.SnackbarDuration.Long else androidx.compose.material3.SnackbarDuration.Short)
+                duration = if (message == appString(R.string.keyring_missing) || message == appString(R.string.link_not_opened)) androidx.compose.material3.SnackbarDuration.Long else androidx.compose.material3.SnackbarDuration.Short)
         }
     }
     val scope = rememberCoroutineScope()
@@ -507,8 +510,11 @@ private fun Shell(
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, player) {
         val observer = LifecycleEventObserver { _, event ->
-            // the desktop isn't told when a connection is back, so downloads that lost theirs are tried again here
-            if (event == Lifecycle.Event.ON_RESUME) container.downloadManager.resumeDownloads()
+            // the desktop isn't told when a connection is back, so downloads and ratings that lost theirs are tried again here
+            if (event == Lifecycle.Event.ON_RESUME) {
+                container.downloadManager.resumeDownloads()
+                container.scope.launch { container.ratings.flush() }
+            }
             val now = System.nanoTime()
             if (event == Lifecycle.Event.ON_RESUME && likesResumeDue(likesPulledAt, now, container.sessionReady.value, container.offline.value)) {
                 likesPulledAt = now
@@ -716,8 +722,10 @@ private fun Shell(
     // a tap jumps, a held key scrubs at a steady rate; repeats arrive faster than the engine reports the new position,
     // so they step on from the last target, and the engine gets at most one seek per interval with the latest target
     val keySeek = remember { object { var target = 0f; var at = 0L; var sentAt = 0L; var song = ""; var pending: kotlinx.coroutines.Job? = null } }
+    var pagesOpened by remember { mutableIntStateOf(0) }
     // these lie over the pages, so a page opened by its shortcut would stay out of sight
     fun uncoverPages() {
+        pagesOpened++
         showMix = false
         showShortcuts = false
         if (whatsNew != null && !whatsNewTrying) closeWhatsNew()
@@ -1018,6 +1026,7 @@ private fun Shell(
                 onOpenLyrics = { nav.navigate(Routes.SETTINGS_INTEGRATION_LYRICS) },
                 onOpenLastfm = { nav.navigate(Routes.SETTINGS_INTEGRATION_LASTFM) },
                 onOpenListenBrainz = { nav.navigate(Routes.SETTINGS_INTEGRATION_LISTENBRAINZ) },
+                onOpenMusicBrainz = { nav.navigate(Routes.SETTINGS_INTEGRATION_MUSICBRAINZ) },
                 onOpenArtistInfo = { nav.navigate(Routes.SETTINGS_INTEGRATION_ARTIST_INFO) },
                 onOpenDiscord = { nav.navigate(Routes.SETTINGS_INTEGRATION_DISCORD) },
                 onOpenAcoustId = { nav.navigate(Routes.SETTINGS_INTEGRATION_ACOUSTID) },
@@ -1049,6 +1058,10 @@ private fun Shell(
         composable(Routes.SETTINGS_INTEGRATION_LYRICS) { LyricsIntegrationScreen(padding, pop) }
         composable(Routes.SETTINGS_INTEGRATION_LASTFM) { LastfmIntegrationScreen(padding, pop) }
         composable(Routes.SETTINGS_INTEGRATION_LISTENBRAINZ) { ListenBrainzIntegrationScreen(padding, pop) }
+        composable(Routes.SETTINGS_INTEGRATION_MUSICBRAINZ) {
+            val keys by store.musicBrainzKeys.collectAsStateWithLifecycle(initialValue = "" to "")
+            com.aurora.music.ui.screens.settings.MusicBrainzIntegrationScreen(padding, pop, keys = keys)
+        }
         composable(Routes.SETTINGS_INTEGRATION_ARTIST_INFO) { ArtistInfoIntegrationScreen(padding, pop) }
         Routes.APPEARANCE_PAGES.forEach { route ->
             composable(route) { AppearanceScreen(padding, onBack = pop, page = route, onOpen = { nav.navigate(it) }) }
@@ -1165,6 +1178,15 @@ private fun Shell(
     }
     // the sidebar lists playlists too, wherever one was renamed, moved or deleted
     LaunchedEffect(container) { container.repository.playlistChanges.collect { playlistsVersion++ } }
+    CompositionLocalProvider(com.aurora.music.ui.components.LocalPagesOpened provides pagesOpened) {
+    val showAverage by store.musicBrainzAverage.collectAsStateWithLifecycle(initialValue = true)
+    RateHost(remember(container) { LiveRatings(container.ratings) }, average = showAverage, onConnect = { service ->
+        uncoverPages()
+        relatedSong = null
+        player.setExpanded(false)
+        showVisualizer = false
+        navController.navigate(if (service == RatingService.MUSICBRAINZ) Routes.SETTINGS_INTEGRATION_MUSICBRAINZ else Routes.SETTINGS_INTEGRATION_LISTENBRAINZ) { launchSingleTop = true }
+    }) {
     CompositionLocalProvider(
         LocalShownEntry provides androidx.compose.runtime.rememberUpdatedState(backStackEntry?.id),
         com.aurora.music.ui.playlist.LocalSongSelecting provides selection.selecting,
@@ -2048,6 +2070,8 @@ private fun Shell(
             onEndOfTrack = { player.setSleepEndOfTrack() },
             onDismiss = { showSleep = false },
         )
+    }
+    }
     }
 }
 

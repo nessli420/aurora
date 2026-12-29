@@ -4,7 +4,7 @@ import androidx.datastore.preferences.core.Preferences
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 
-private val MUSICBRAINZ_LOGIN = with(SettingsKeys) { listOf(MUSICBRAINZ_USER, MUSICBRAINZ_TOKEN, MUSICBRAINZ_REFRESH_TOKEN, MUSICBRAINZ_EXPIRES) }
+private val MUSICBRAINZ_LOGIN = with(SettingsKeys) { listOf(MUSICBRAINZ_USER, MUSICBRAINZ_TOKEN, MUSICBRAINZ_REFRESH_TOKEN, MUSICBRAINZ_EXPIRES, MUSICBRAINZ_TRY) }
 private val MUSICBRAINZ_KEYS = with(SettingsKeys) { listOf(MUSICBRAINZ_CLIENT_ID, MUSICBRAINZ_SECRET) } + MUSICBRAINZ_LOGIN
 
 // two devices with one refresh token sign each other out, so it never leaves this one

@@ -15,10 +15,21 @@ fun albumArtistId(artist: String, tracks: List<Song>): String? {
     return most(known)?.takeIf { it.value * 2 > tracks.size }?.key
 }
 
+// the artist most songs of an album name first, with those songs
+private fun mostCredited(tracks: List<Song>) = tracks.groupBy { leadCredit(it.artist) }.filterKeys { it.isNotBlank() }.maxByOrNull { it.value.size }
+
+// who made an album: the page's line, unless it has "album • 2020" where others name the artist
+fun DetailData.albumArtist(): String {
+    val named = info.subtitle.split(" • ", " · ").first().trim()
+    if (tracks.any { artistsMatch(it.artist, named) } || artistKey(named) == "various artists") return named
+    val songs = mostCredited(tracks)?.value.orEmpty()
+    val nobody = named.isBlank() || named.equals(info.typeLabel, true) || named.toIntOrNull() != null
+    return if (nobody || songs.size * 2 > tracks.size) songs.groupingBy { it.artist }.eachCount().maxByOrNull { it.value }?.key.orEmpty() else named
+}
+
 /** the same album on another source: same title and artist, and never the single for the album that shares its name */
 internal suspend fun findAlbumTwin(source: MediaBackend, album: DetailData): Album? {
-    val lead = album.tracks.map { leadCredit(it.artist) }.filter { it.isNotBlank() }.groupingBy { it }.eachCount().maxByOrNull { it.value }
-        ?.takeIf { it.value * 2 > album.tracks.size }?.key
+    val lead = mostCredited(album.tracks)?.takeIf { it.value.size * 2 > album.tracks.size }?.key
     // some sources put "album • 2020" where others name the artist
     val named = album.info.subtitle.substringBefore(" • ").takeIf { name -> name.isNotBlank() && album.tracks.any { artistsMatch(it.artist, name) } }
     val artists = listOfNotNull(named, lead).ifEmpty { return null }

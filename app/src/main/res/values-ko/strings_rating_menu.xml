@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rate_menu_rate">"별점 주기"</string>
+    <string name="rate_menu_stars">"별 5개 중 %1$d개"</string>
+    <string name="rate_menu_yours">"내 별점, 별 5개 중 %1$d개"</string>
+</resources>

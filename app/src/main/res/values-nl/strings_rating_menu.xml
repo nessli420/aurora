@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rate_menu_rate">"Beoordelen"</string>
+    <string name="rate_menu_stars">"%1$d van 5 sterren"</string>
+    <string name="rate_menu_yours">"Je beoordeling, %1$d van 5 sterren"</string>
+</resources>

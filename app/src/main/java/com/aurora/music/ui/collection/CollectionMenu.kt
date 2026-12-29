@@ -49,6 +49,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -90,6 +91,11 @@ import com.aurora.music.ui.playing.DetailPlaybackMenuItems
 import com.aurora.music.ui.playing.FindPlayingSongMenuItem
 import com.aurora.music.ui.playing.LocalQueuePlayback
 import com.aurora.music.ui.playlist.DeletePlaylistDialog
+import com.aurora.music.ui.rating.LocalRate
+import com.aurora.music.ui.rating.LocalSongRatings
+import com.aurora.music.ui.rating.RateMenuItem
+import com.aurora.music.ui.rating.RateRequest
+import com.aurora.music.ui.rating.takesStars
 import com.aurora.music.ui.screens.library.FolderEdits
 import com.aurora.music.ui.screens.library.FolderPrompt
 import com.aurora.music.ui.screens.library.FolderPromptDialog
@@ -116,8 +122,13 @@ private fun CollectionItems(menus: CollectionMenus, item: CollectionItem, page: 
     val kind = item.kind
     val connection = menus.connection()
     val playlist = kind == "playlist"
-    // only the playlist itself tells whether it can be edited and where it is filed, and only a book whether it is finished
-    val asks = playlist || kind == "album" && LocalSpokenFinished.current != null && menus.repository.hasSpokenSource
+    val album = kind == "album" || kind == DOWNLOADED_ALBUM
+    // some lists leave the artist out or have the year in its place
+    val named = item.rated?.takeIf { it.artist.isNotBlank() && it.artist.toIntOrNull() == null }
+    // love and hate are only for songs
+    val rates = album && LocalRate.current != null && LocalSongRatings.current?.takesStars() == true && remember(item.id) { !menus.repository.isSpokenAlbum(item.id) }
+    // only its page tells whether a playlist can be edited and where it is filed, whether a book is finished, and who made a pinned album
+    val asks = playlist || kind == "album" && LocalSpokenFinished.current != null && menus.repository.hasSpokenSource || rates && named == null
     val data by produceState(page?.data, item.id, page?.data) { if (page == null && asks) value = tryLoad { menus.repository.detail(kind, item.id) }.getOrNull() }
     val tree by produceState<PlaylistFolder?>(null, item.id) {
         if (playlist && menus.repository.supportsPlaylistFolders()) value = tryLoad { menus.repository.playlistFolders() }.getOrNull()
@@ -149,7 +160,7 @@ private fun CollectionItems(menus: CollectionMenus, item: CollectionItem, page: 
         option(appString(R.string.discovery_start_radio), Icons.Filled.Radio, enabled = enabled) { menus.startRadio(item, page, start) }
     }
     digList(kind, item.id, item.title, item.artUrl, page?.tracks ?: data?.tracks.orEmpty())?.let { ExploreItems(it, enabled, onDismiss = onDismiss) }
-    if (kind == "album" || kind == DOWNLOADED_ALBUM) {
+    if (album) {
         val known = remember(page?.data) { page == null || page.data.artistId() != null }
         if (known) option(appString(R.string.text_go_to_artist_d8f70c), Icons.Filled.Person) { menus.openArtist(item, page, onOpen) }
     }
@@ -166,6 +177,12 @@ private fun CollectionItems(menus: CollectionMenus, item: CollectionItem, page: 
         option(appString(if (liked) R.string.text_unlike_e4fc40 else R.string.text_like_c7e02c), if (liked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder) {
             menus.toggleLike(item.id, kind)
         }
+    }
+    if (rates) {
+        val from = page?.data ?: data
+        val rated = remember(item, from) { named ?: from?.ratingSubject() }
+        // keeps its place until the page is there, so no row moves under the pointer
+        if (rated != null || from == null) RateMenuItem(remember(rated) { rated?.let { RateRequest(null, it, item.artUrl) } }, onDismiss)
     }
     if (LocalSongSources.current != null && menus.repository.linksCollection(kind, item.id)) DropdownMenuItem(
         text = { Text(appString(R.string.song_menu_copy_link)) }, leadingIcon = { Icon(Icons.Filled.Link, null) }, onClick = onLink)
@@ -258,7 +275,7 @@ internal fun CollectionMenuHost(menus: CollectionMenus) {
     Box(Modifier.size(0.dp).onGloballyPositioned { origin = it.positionInWindow() }) {
         menus.shown?.let { shown ->
             val size = with(LocalDensity.current) { shown.anchor.size.toDpSize() }
-            Box(Modifier.offset { (shown.anchor.topLeft - origin).round() }.wrapContentSize(Alignment.TopStart, unbounded = true).size(size)) {
+            Box(Modifier.offset { (shown.anchor.topLeft - origin).round() }.wrapContentSize(AbsoluteAlignment.TopLeft, unbounded = true).size(size)) {
                 CollectionMenu(shown.item, expanded = true, onOpen = shown.open) { menus.shown = null }
             }
         }

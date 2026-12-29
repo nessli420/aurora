@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_rating_title">"曲やアルバムを評価"</string>
+    <string name="whats_new_rating_body">"曲やアルバムのメニューで「評価」を選ぶと、無料のオンライン音楽百科事典 MusicBrainz で星 1 つから 5 つまでの評価を付けられます。姉妹サイトの ListenBrainz では、曲を「大好き」や「大嫌い」にすることもできます。設定の「連携」でどちらかのアカウントを接続すると、「評価」が表示されます。"</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rate_menu_rate">"评分"</string>
+    <string name="rate_menu_stars">"%1$d 星，满分 5 星"</string>
+    <string name="rate_menu_yours">"你的评分：%1$d 星，满分 5 星"</string>
+</resources>

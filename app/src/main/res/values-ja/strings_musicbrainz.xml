@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="musicbrainz_summary">"曲やアルバムを星で評価"</string>
+    <string name="musicbrainz_get_key">"キーを取得"</string>
+    <string name="musicbrainz_why">"MusicBrainz では、アプリに共有のキーを組み込むことができません。そのため、自分用のキーとして ID とシークレットを作成します。無料で、一度だけで済みます。MusicBrainz のアカウントが必要です。"</string>
+    <string name="musicbrainz_create">"アプリケーションを作成"</string>
+    <string name="musicbrainz_create_summary">"ブラウザで metabrainz.org を開きます"</string>
+    <string name="musicbrainz_fill_in">"フォームに入力"</string>
+    <!-- 1 and 2 are the names of fields on an english page -->
+    <string name="musicbrainz_fill_in_summary">"%1$s と %2$s は何でも構いません"</string>
+    <!-- 1 is the name of a field on an english page, the web address stands below -->
+    <string name="musicbrainz_redirect">"これを %1$s にコピー"</string>
+    <string name="musicbrainz_copy_keys">"ID とシークレットをコピー"</string>
+    <string name="musicbrainz_copy_keys_summary">"アプリケーションを保存すると、metabrainz.org に両方が表示されます。シークレットは、そこにある目のアイコンを押して表示してからコピーしてください"</string>
+    <string name="musicbrainz_client_secret">"クライアントシークレット"</string>
+    <string name="musicbrainz_connect">"MusicBrainz を接続"</string>
+    <string name="musicbrainz_connect_summary">"ブラウザを開きます"</string>
+    <string name="musicbrainz_sign_in_again">"もう一度サインイン"</string>
+    <string name="musicbrainz_waiting">"ブラウザでの操作を待っています"</string>
+    <string name="musicbrainz_open_again">"ページをもう一度開く"</string>
+    <string name="musicbrainz_open_again_summary">"タブを閉じてしまった場合に"</string>
+    <!-- 1 is the name of a field on an english page, 2 is a web address -->
+    <string name="musicbrainz_waiting_note">"ページにエラーが表示されたら、キャンセルして ID を確認し、metabrainz.org の %1$s が次とまったく同じになっているか確かめてください：\n%2$s"</string>
+    <string name="musicbrainz_keys_missing">"先にクライアント ID とクライアントシークレットを入力してください。"</string>
+    <string name="musicbrainz_secret_hidden">"入力されたシークレットはアスタリスクだけです。metabrainz.org でシークレットの横にある目のアイコンを押して表示し、もう一度コピーしてください。"</string>
+    <string name="musicbrainz_not_allowed">"MusicBrainz が Aurora にアクセスを許可しませんでした。もう一度接続して、ブラウザで許可してください。"</string>
+    <string name="musicbrainz_wrong_key">"MusicBrainz でこの ID とシークレットを確認できませんでした。metabrainz.org で目のアイコンを押してシークレットを表示し、両方をもう一度コピーしてください。"</string>
+    <!-- 1 is a port number -->
+    <string name="musicbrainz_port_taken">"サインインに必要なポート %1$s を別のプログラムが使用しています。そのプログラムを終了してから、もう一度接続してください。"</string>
+    <string name="musicbrainz_timed_out">"時間内にブラウザから応答がありませんでした。もう一度接続すると、新しいページが開きます。"</string>
+    <string name="musicbrainz_offline">"MusicBrainz に接続できませんでした。接続を確認して、もう一度お試しください。"</string>
+    <string name="musicbrainz_refused">"MusicBrainz はこのログインを受け付けなくなりました。もう一度サインインすると、待機中の評価が送信されます。"</string>
+    <string name="musicbrainz_your_ratings">"あなたの評価"</string>
+    <string name="musicbrainz_your_ratings_summary">"musicbrainz.org のプロフィールを開きます"</string>
+    <string name="musicbrainz_send">"評価を送信"</string>
+    <string name="musicbrainz_send_off">"オンにするまで、新しい評価は送信されずに待機します"</string>
+    <string name="musicbrainz_average">"平均評価を表示"</string>
+    <string name="musicbrainz_average_summary">"MusicBrainz のほかのユーザーによる評価"</string>
+    <string name="musicbrainz_ratings">"評価"</string>
+    <string name="musicbrainz_waiting_to_send">"送信待ち"</string>
+    <string name="musicbrainz_waiting_to_send_summary">"自動的に送信されます"</string>
+    <string name="musicbrainz_connection">"接続の管理"</string>
+    <string name="musicbrainz_disconnect">"MusicBrainz の接続を解除"</string>
+    <string name="musicbrainz_disconnect_summary">"評価は MusicBrainz のプロフィールに残ります。まだ送信されていない評価は破棄されます"</string>
+    <string name="musicbrainz_public">"評価は MusicBrainz のプロフィールで公開されます。公開したくない場合は、MusicBrainz の設定でオフにしてください。"</string>
+    <string name="musicbrainz_love_hate">"このログインで、「大好き」「大嫌い」にした曲も保存されます。"</string>
+    <!-- the page in the browser after signing in -->
+    <string name="musicbrainz_page_almost">"あと少しです"</string>
+    <string name="musicbrainz_page_almost_text">"Aurora に戻って、MusicBrainz への接続を完了してください。"</string>
+    <string name="musicbrainz_page_connected">"MusicBrainz に接続しました"</string>
+    <string name="musicbrainz_page_connected_text">"このページを閉じて、Aurora に戻ってください。"</string>
+    <string name="musicbrainz_page_failed">"接続できませんでした"</string>
+    <string name="musicbrainz_page_failed_text">"Aurora を MusicBrainz アカウントに接続できませんでした。Aurora に戻って、もう一度お試しください。"</string>
+    <string name="musicbrainz_page_open">"Aurora を開く"</string>
+</resources>

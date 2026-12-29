@@ -23,11 +23,6 @@ class RatingMatcher(private val lookup: RatingLookup = RatingLookup()) {
         null
     }
 
-    private fun RatingSubject.named(): RatingSubject {
-        fun known(name: String) = name.takeUnless { it in StandIn.UNKNOWN || it == "Unknown Album" }.orEmpty()
-        return copy(artist = known(artist), album = known(album), title = if (kind == RatingKind.ALBUM) known(title) else title)
-    }
-
     private suspend fun byId(subject: RatingSubject): RatingMatch? =
         if (subject.hasId) lookup.byId(subject.kind, subject.mbid)?.takeIf { !it.video }?.let { RatingMatch.Found(it.target(subject.album)) } else null
 
@@ -46,10 +41,11 @@ class RatingMatcher(private val lookup: RatingLookup = RatingLookup()) {
         val parts = subject.title.split(" - ", " \u2013 ", limit = 2)
         val upload = if (parts.size == 2 && subject.kind == RatingKind.SONG) subject.copy(artist = parts[0], title = parts[1]) else null
         val song = if (upload != null && (subject.artist.isBlank() || artistsMatch(upload.artist, subject.artist))) upload.copy(artist = subject.artist.ifBlank { upload.artist }) else subject
-        // servers also send the id of a track or of one release, which only the search knows
-        val part = if (song.hasId) "${if (song.kind == RatingKind.SONG) "tid" else "reid"}:${song.mbid.lowercase()}" else null
+        // only the search knows the id of a track or of one release, which some servers send as the song's own
+        val id = listOf(song.partId, song.mbid).firstOrNull(MBID::matches)?.lowercase()
+        val part = if (id != null) "${if (song.kind == RatingKind.SONG) "tid" else "reid"}:$id" else null
         val found = lookup.search(song.kind, narrowQuery(song).let { if (part != null) "$part OR ($it)" else it })
-        found.firstOrNull { part != null && song.mbid.lowercase() in it.partIds }?.let { return RatingMatch.Found(it.target(song.album)) }
+        found.firstOrNull { id != null && id in it.partIds }?.let { return RatingMatch.Found(it.target(song.album)) }
         rankRatings(song, found).let { if (it != RatingMatch.Missing) return it }
         rankRatings(song, lookup.search(song.kind, wideQuery(song))).let { if (it != RatingMatch.Missing) return it }
         val other = (if (song == subject) upload else subject.takeIf { it.artist != song.artist }) ?: return RatingMatch.Missing
@@ -59,6 +55,12 @@ class RatingMatcher(private val lookup: RatingLookup = RatingLookup()) {
     private companion object {
         const val PATIENCE_MS = 25_000L
     }
+}
+
+// without the words that stand in for a missing name
+fun RatingSubject.named(): RatingSubject {
+    fun known(name: String) = name.takeUnless { it in StandIn.UNKNOWN || it == "Unknown Album" }.orEmpty()
+    return copy(artist = known(artist), album = known(album), title = if (kind == RatingKind.ALBUM) known(title) else title)
 }
 
 private val MBID = Regex("[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}")
@@ -115,12 +117,13 @@ internal fun wideQuery(subject: RatingSubject): String {
     return listOfNotNull(either(titled("recording", title)), either(by), "NOT video:true").joinToString(" AND ")
 }
 
-// every word has to be in the title or the artist
+// every word has to be in the title or the artist, but a live version mostly says so beside its title
 internal fun typedQuery(kind: RatingKind, text: String): String {
     val field = if (kind == RatingKind.SONG) "recording" else "releasegroup"
     val words = text.trim().split(Regex("\\s+")).let { all -> all.filter { recordingKey(it).isNotBlank() }.ifEmpty { all } }
-    val found = words.joinToString(" AND ") { "($field:${quoted(it)} OR artist:${quoted(it)})" }
-    return if (kind == RatingKind.ALBUM) found else "$found AND NOT video:true" + if (words.any { it.equals("live", ignoreCase = true) }) "" else " AND $NO_LIVE"
+    fun live(word: String) = kind == RatingKind.SONG && word.equals("live", ignoreCase = true)
+    val found = words.joinToString(" AND ") { "($field:${quoted(it)} OR artist:${quoted(it)}${if (live(it)) " OR comment:live OR secondarytype:live" else ""})" }
+    return if (kind == RatingKind.ALBUM) found else "$found AND NOT video:true" + if (words.any(::live)) "" else " AND $NO_LIVE"
 }
 
 internal fun looseQuery(kind: RatingKind, text: String): String {

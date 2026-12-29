@@ -48,14 +48,14 @@ import androidx.compose.material.icons.outlined.Hub
 import androidx.compose.material.icons.outlined.Speaker
 import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.FastRewind
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Forward10
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.material.icons.rounded.Replay10
 import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -297,7 +297,7 @@ private fun Titles(p: PlayerParts) {
             SongTitles(state.current, style, style.copy(fontWeight = FontWeight.Normal), p.openAlbum, p.openArtist, titleWeight = FontWeight.SemiBold)
         }
         if (LocalCanLike.current(state.current.id)) LikeHeart(state.current, p.onToggleLike, Modifier.size(48.dp).clip(CircleShape)) {
-            Icon(if (state.isCurrentLiked) Icons.Rounded.Star else Icons.Rounded.StarBorder, appString(R.string.text_like_c7e02c),
+            Icon(if (state.isCurrentLiked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, appString(R.string.text_like_c7e02c),
                 Modifier.size(26.dp).likePop(state.isCurrentLiked, state.current.id), Color.White)
         }
         p.moreMenu()
