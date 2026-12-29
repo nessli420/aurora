@@ -9,12 +9,17 @@ import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
+import okhttp3.mockwebserver.SocketPolicy
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import java.util.concurrent.CopyOnWriteArrayList
 
 // servers also send tracks and releases, which look the same but can't be rated
 class MusicBrainzIdsTest {
+    @get:Rule val folder = TemporaryFolder()
     private val recording = "5d9e8ed0-9b1a-4b0f-9b6b-0c7a0a1c2f11"
     private val track = "1f3c2f0e-6d0b-3c55-8a56-2a6b1f0f7a22"
     private val release = "76df3287-6cda-33eb-8e9a-044b5e15ffdd"
@@ -26,7 +31,9 @@ class MusicBrainzIdsTest {
             server.dispatcher = object : Dispatcher() {
                 override fun dispatch(request: RecordedRequest): MockResponse {
                     seen += request.requestUrl!!
-                    return MockResponse().setHeader("Content-Type", "application/json").setBody(answer(request.requestUrl!!))
+                    val body = answer(request.requestUrl!!)
+                    if (body == SILENT) return MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE)
+                    return MockResponse().setHeader("Content-Type", "application/json").setBody(body)
                 }
             }
             val session = Session(server.url("/").toString().trimEnd('/'), "listener", "salt", "token", type, "user-id")
@@ -68,7 +75,7 @@ class MusicBrainzIdsTest {
         else """{"Items":[${jellyfinSong("new", """$shared,"MusicBrainzRecording":"$recording"""")},${jellyfinSong("old", shared)},${jellyfinSong("untagged", "")}]}"""
     }) { source, _ ->
         val page = source.detail("album", "al1")!!
-        assertEquals(listOf(recording, "", ""), page.tracks.map { it.ratingSubject().mbid })
+        assertEquals(listOf(recording to track, "" to track, "" to ""), page.tracks.map { it.ratingSubject().run { mbid to partId } })
         assertEquals(group to release, page.info.run { mbid to releaseMbid })
     }
 
@@ -86,4 +93,51 @@ class MusicBrainzIdsTest {
         source.collectionTracks("album", "al1")
         assertEquals(1, asked())
     }
+
+    private fun repository(source: MediaBackend, offline: Boolean = false) =
+        MusicRepository({ source }, DownloadManager(folder.newFolder(), { "file://$it" }, { null }), offlineProvider = { offline })
+
+    // the list leaves the ids out, the song on its own has them
+    private fun aJellyfinLibrary(alone: String, block: suspend (MediaBackend, List<HttpUrl>) -> Unit) =
+        serve(ServerType.JELLYFIN, { if (it.encodedPath.endsWith("/s1")) alone else """{"Items":[${jellyfinSong("s1", "")}]}""" }, block)
+
+    @Test fun aSongOfTheJellyfinLibraryGetsItsIdsOnceItIsLookedUp() {
+        for ((ids, expected) in listOf(""""MusicBrainzTrack":"$track","MusicBrainzRecording":"$recording"""" to (recording to track), """"MusicBrainzTrack":"$track"""" to ("" to track), "" to ("" to "")))
+            aJellyfinLibrary(jellyfinSong("s1", ids)) { source, seen ->
+                for (library in listOf(source, MergedBackend(listOf(source), source.session))) {
+                    val repository = repository(library)
+                    val song = repository.librarySongs(10).single()
+                    val listed = seen.size
+                    val subject = song.ratingSubject()
+                    val told = repository.withServerIds(subject)
+                    assertEquals(expected, told.mbid to told.partId)
+                    assertEquals(subject, told.copy(mbid = "", partId = ""))
+                    assertEquals(listOf("/Users/user-id/Items/s1"), seen.drop(listed).map { it.encodedPath })
+                    assertEquals(subject, repository(library, offline = true).withServerIds(subject))
+                }
+            }
+    }
+
+    @Test fun anotherSongUnderTheSameIdTellsNothing() = aJellyfinLibrary(jellyfinSong("s1", """"MusicBrainzRecording":"$recording"""")) { source, _ ->
+        val subject = repository(source).librarySongs(10).single().ratingSubject()
+        for (other in listOf(subject.copy(title = "Sour Times"), subject.copy(artist = "Somebody"), subject.copy(songId = "")))
+            assertEquals(other, repository(source).withServerIds(other))
+    }
+
+    @Test fun aServerThatDoesNotAnswerHoldsTheLookupUpForSecondsOnly() = aJellyfinLibrary(SILENT) { source, _ ->
+        val subject = repository(source).librarySongs(10).single().ratingSubject()
+        val started = System.nanoTime()
+        assertEquals(subject, repository(source).withServerIds(subject))
+        assertTrue((System.nanoTime() - started) / 1_000_000 in 1_000..6_000)
+    }
+
+    @Test fun aServerWhoseListsHaveTheIdsIsNotAskedAgain() = serve(ServerType.SUBSONIC, {
+        """{"subsonic-response":{"status":"ok","version":"1.16.1","album":$navidromeAlbum}}"""
+    }) { source, seen ->
+        val untagged = source.detail("album", "al1")!!.tracks.last().ratingSubject()
+        assertEquals(untagged, repository(source).withServerIds(untagged))
+        assertEquals(1, seen.size)
+    }
+
+    private companion object { const val SILENT = "silent" }
 }

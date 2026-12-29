@@ -8,20 +8,29 @@ import com.aurora.music.data.MusicBrainzAccount
 import com.aurora.music.data.MusicBrainzSignIn
 import com.aurora.music.data.PlayerStyle
 import com.aurora.music.data.RatingKind
+import com.aurora.music.data.RatingMatch
 import com.aurora.music.data.RatingTarget
+import com.aurora.music.data.ServerType
+import com.aurora.music.data.Session
 import com.aurora.music.data.ratingSubject
 import com.aurora.music.desktop.DesktopContainer
 import com.aurora.music.desktop.audio.decode.TestAssets
 import com.aurora.music.desktop.audio.decode.taggedFlac
 import com.aurora.music.desktop.ui.Shortcut
 import com.aurora.music.localization.appString
+import com.aurora.music.model.Song
 import com.aurora.music.navigation.Routes
 import com.aurora.music.ui.shell.ShellFixtures
 import com.aurora.music.ui.shell.ShellPlayer
 import com.aurora.music.ui.shell.ShellScene
 import com.aurora.music.ui.testing.edt
+import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.mockwebserver.Dispatcher
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -33,6 +42,7 @@ import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import javax.imageio.ImageIO
 import kotlin.concurrent.thread
@@ -123,6 +133,28 @@ class RatingInAppTest {
             scene.await("the stars on the page") { scene.shows(appString(R.string.rate_menu_yours, 3)) }
             assertFalse(scene.shows(appString(R.string.rating_yours)))
             scene.shot("soundtrack")
+        }
+    }
+
+    // its long lists have no ids, the song on its own has
+    @Test fun aSongOfJellyfinIsFoundByTheIdItsServerTells() = MockWebServer().use { jellyfin ->
+        val asked = CopyOnWriteArrayList<String>()
+        jellyfin.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.requestUrl!!.encodedPath
+                asked += path
+                return MockResponse().setHeader("Content-Type", "application/json").setBody(if (path != "/Users/user/Items/s1") """{"Items":[],"TotalRecordCount":0}"""
+                    else """{"Id":"s1","Name":"Slack Water","Artists":["Mara Quinn"],"Type":"Audio","ProviderIds":{"MusicBrainzRecording":"${FakeBrainz.TIDEWATER}"}}""")
+            }
+        }
+        val account = Session(jellyfin.url("/").toString().trimEnd('/'), "alice", "", "token", ServerType.JELLYFIN, "user")
+        app(seed = { signedIn(); applySession(account) }) { scene ->
+            scene.awaitRoute(Routes.HOME)
+            val song = Song("s1", "Slack Water", "Mara Quinn", "Low Winter Sun", "", 10).ratingSubject()
+            assertEquals(FakeBrainz.TIDEWATER, (runBlocking { scene.container.ratings.find(song) } as RatingMatch.Found).target.mbid)
+            assertEquals(listOf("GET musicbrainz.org/ws/2/recording/${FakeBrainz.TIDEWATER}"), brainz.ratings())
+            runBlocking { scene.container.ratings.find(song) }
+            assertEquals("the server is asked once", 1, asked.count { it.endsWith("/s1") })
         }
     }
 

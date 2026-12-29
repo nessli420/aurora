@@ -21,6 +21,8 @@ data class RatingSubject(
     val ofSong: Boolean = false,
     // a track of the song or a release of the album, which musicbrainz can only search for
     val partId: String = "",
+    // for asking its server, as not every list has the ids
+    val songId: String = "",
 ) {
     // without the source, so the same song from another account shares its match
     val key: String get() = listOf(kind.name.lowercase(), artistKey(leadCredit(artist)), recordingKey(title), recordingKey(album)).joinToString("|")
@@ -29,7 +31,8 @@ data class RatingSubject(
 private const val YOUTUBE_VIDEO = "aurora-yt://video/"
 
 fun Song.ratingSubject() = RatingSubject(RatingKind.SONG, title, artist, album, durationSec, mbid,
-    videoId = if (streamUrl.startsWith(YOUTUBE_VIDEO)) streamUrl.removePrefix(YOUTUBE_VIDEO).substringBefore('?') else "")
+    videoId = if (streamUrl.startsWith(YOUTUBE_VIDEO)) streamUrl.removePrefix(YOUTUBE_VIDEO).substringBefore('?') else "", partId = trackMbid,
+    songId = if (mbid.isEmpty() && trackMbid.isEmpty()) id else "")
 
 // null for a song without an album
 fun Song.albumSubject(): RatingSubject? = if (album.isBlank()) null else RatingSubject(RatingKind.ALBUM, album, artist, ofSong = true)

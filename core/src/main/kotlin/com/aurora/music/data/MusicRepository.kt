@@ -831,6 +831,16 @@ class MusicRepository(
         owner.songFor(id)?.let { tag(it, owner) }
     }
 
+    // for a song that is about to be looked up
+    suspend fun withServerIds(subject: RatingSubject): RatingSubject {
+        if (offline || subject.songId.isEmpty()) return subject
+        val id = backendSongId(subject.songId) ?: return subject
+        val song = tryLoad { withTimeoutOrNull(IDS_MS) { sourceFor(id)?.songWithIds(id) } }.getOrNull() ?: return subject
+        // a queue outlives its account, and another server can have a different song under the same id
+        if (song.title != subject.title || song.artist != subject.artist) return subject
+        return subject.copy(mbid = song.mbid, partId = song.trackMbid)
+    }
+
     /**
      * Songs as another device knows them, looked up here; null for one that isn't. One library can be merged and the other a single source,
      * and the same server can have another address there, so ids that name no source of this one are tried with each.
@@ -1496,6 +1506,7 @@ class MusicRepository(
 
     private companion object {
         const val PROBE_MS = 5_000L
+        const val IDS_MS = 3_000L
         const val FIND_MS = 90_000L
         const val PING_MS = 8_000L
         const val PAGE_TRIES = 3

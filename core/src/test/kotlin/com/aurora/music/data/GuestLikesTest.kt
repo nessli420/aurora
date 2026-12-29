@@ -25,10 +25,10 @@ class GuestLikesTest {
     @Test fun likesFromBeforeTheMusicBrainzIdStillLoad() = runBlocking {
         SoundCloudBackend(guest, tracks, guestLikes = GuestLikes(dir)).setStarred("9", true, "song")
         val file = java.io.File(dir, "guest_likes.json")
-        val old = file.readText().replace(",\"mbid\":\"\"", "")
-        assertFalse("mbid" in old)
+        val old = file.readText().replace(Regex(",\"(mbid|trackMbid)\":\"\""), "")
+        assertFalse(old.contains("mbid", ignoreCase = true))
         file.writeText(old)
-        assertEquals("", GuestLikes(dir).of(ServerType.SOUNDCLOUD).single().ratingSubject().mbid)
+        GuestLikes(dir).of(ServerType.SOUNDCLOUD).single().ratingSubject().let { assertEquals("" to "", it.mbid to it.partId) }
     }
 
     @Test fun aGuestLikesSongsOnThisDeviceAndKeepsThemAcrossRestarts() = runBlocking {

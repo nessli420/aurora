@@ -363,7 +363,8 @@ class DesktopContainer(
     val musicBrainzLogin = MetaBrainzAuth(settingsStore, scope, mark = null, page = ::signInPage, client = web)
     private val ratingMatcher by lazy { RatingMatcher(RatingLookup(web ?: AuroraHttp.base)) }
     val ratings by lazy {
-        RatingCenter(paths.local, scope, musicBrainzLogin, settingsStore.listenBrainz, ratingMatcher::find, ratingMatcher::search,
+        RatingCenter(paths.local, scope, musicBrainzLogin, settingsStore.listenBrainz,
+            { ratingMatcher.find(repository.withServerIds(it)) }, ratingMatcher::search,
             { if (web == null) MusicBrainzRatings(login = it) else MusicBrainzRatings(web, it) }, ListenBrainzClient(web), settingsStore.musicBrainzSend)
     }
     val musicBrainzConnect = com.aurora.music.ui.rating.MusicBrainzConnect(musicBrainzLogin, scope, settingsStore) { ratings.signedIn() }
