@@ -206,6 +206,14 @@ class RatingClientsTest {
         assertTrue(next().path!!.startsWith("/ws/2/recording/$SONG?"))
     }
 
+    // other programs can give any points from 0 to 100, which come back as points * 5 / 100
+    @Test fun aFewPointsAreARatingToo() = runBlocking {
+        for ((value, stars) in listOf("0.05" to 1, "0.25" to 1, "0.45" to 1, "1.45" to 1, "2.5" to 3, "5" to 5, "0" to 0, "null" to 0)) {
+            answer(200, """{"user-rating":{"value":$value}}""")
+            assertEquals(value, RatingReading(stars, null), musicBrainz().read(song))
+        }
+    }
+
     @Test fun nobodyRatedItShowsNoAverage() = runBlocking {
         answer(200, """{"rating":{"value":null,"votes-count":0},"user-rating":{"value":null}}""")
         assertEquals(RatingReading(0, null), musicBrainz().read(song))
