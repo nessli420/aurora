@@ -24,10 +24,14 @@ data class MbRecording(
     val score: Int? = 0,
     @SerializedName("artist-credit") val artistCredit: List<MbArtistCredit>? = emptyList(),
     val releases: List<MbRelease>? = emptyList(),
+    val disambiguation: String? = "",
+    val video: Boolean? = false,
+    @SerializedName("first-release-date") val firstReleaseDate: String? = "",
 )
 
 data class MbArtistCredit(val name: String? = "", val joinphrase: String? = "", val artist: MbArtist? = null)
-data class MbArtist(val id: String? = "", val name: String? = "")
+data class MbArtist(val id: String? = "", val name: String? = "", val aliases: List<MbArtistAlias>? = emptyList())
+data class MbArtistAlias(val name: String? = "")
 
 data class MbRelease(
     val id: String? = "",
@@ -35,11 +39,22 @@ data class MbRelease(
     val date: String? = "",
     @SerializedName("release-group") val releaseGroup: MbReleaseGroup? = null,
     val media: List<MbMedia>? = emptyList(),
+    val status: String? = "",
 )
 
-data class MbReleaseGroup(val id: String? = "", @SerializedName("primary-type") val primaryType: String? = "")
+data class MbReleaseGroup(
+    val id: String? = "",
+    @SerializedName("primary-type") val primaryType: String? = "",
+    @SerializedName("secondary-types") val secondaryTypes: List<String>? = emptyList(),
+    val title: String? = "",
+    val count: Int? = 0,
+    val disambiguation: String? = "",
+    @SerializedName("first-release-date") val firstReleaseDate: String? = "",
+    @SerializedName("artist-credit") val artistCredit: List<MbArtistCredit>? = emptyList(),
+    val releases: List<MbRelease>? = emptyList(),
+)
 data class MbMedia(val position: Int? = null, val track: List<MbTrack>? = emptyList())
-data class MbTrack(val number: String? = "", val title: String? = "")
+data class MbTrack(val number: String? = "", val title: String? = "", val id: String? = "")
 
 interface MusicBrainzApi {
     @GET("ws/2/recording")
