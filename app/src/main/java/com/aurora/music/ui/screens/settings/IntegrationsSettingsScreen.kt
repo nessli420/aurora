@@ -321,7 +321,12 @@ fun MusicBrainzIntegrationScreen(contentPadding: PaddingValues, onBack: () -> Un
     val store = appContainer().settingsStore
     val ctx = LocalContext.current
     SettingsPage("MusicBrainz", contentPadding, onBack) {
-        item { MusicBrainzPage(connect, keys, ratings, store) { openUrl(ctx, it) } }
+        item {
+            MusicBrainzPage(connect, keys, ratings, store) {
+                if (connect.last?.waiting == true) SignInService.start(ctx)
+                openUrl(ctx, it)
+            }
+        }
     }
 }
 

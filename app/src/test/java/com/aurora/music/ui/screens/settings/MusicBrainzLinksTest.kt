@@ -10,11 +10,18 @@ import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
 class MusicBrainzLinksTest {
+    private fun manifest(tag: String) = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File("src/main/AndroidManifest.xml")).getElementsByTagName(tag)
+        .let { nodes -> (0 until nodes.length).map { nodes.item(it) as Element } }
+
     // a website can open these, so a new one needs a look at what the app does with it
     @Test fun onlyTheTwoSignInsComeBackFromTheBrowser() {
-        val nodes = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File("src/main/AndroidManifest.xml")).getElementsByTagName("data")
-        val links = (0 until nodes.length).map { nodes.item(it) as Element }
-        assertEquals(setOf("aurora://spotify", "aurora://musicbrainz"), links.map { "${it.getAttribute("android:scheme")}://${it.getAttribute("android:host")}" }.toSet())
+        assertEquals(setOf("aurora://spotify", "aurora://musicbrainz"), manifest("data").map { "${it.getAttribute("android:scheme")}://${it.getAttribute("android:host")}" }.toSet())
+    }
+
+    // android ends an app whose service lacks one of the two
+    @Test fun theSignInMayStayAwakeBehindTheBrowser() {
+        assertEquals("dataSync", manifest("service").single { it.getAttribute("android:name") == ".data.SignInService" }.getAttribute("android:foregroundServiceType"))
+        assertTrue(manifest("uses-permission").any { it.getAttribute("android:name") == "android.permission.FOREGROUND_SERVICE_DATA_SYNC" })
     }
 
     @Test fun theSearchOpensThePageItself() {
