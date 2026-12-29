@@ -59,7 +59,7 @@ class OfflineDeviceLibraryTest {
     private val library by lazy { MergedBackend(listOf(unreachable, LocalBackend(files, store, device)), server) }
 
     private fun repository(songs: List<Pair<String, String>> = listOf("${onServer}s1" to "Saved", "${onServer}s2" to "Loved"), liked: Set<String> = setOf("${onServer}s2"),
-        lossless: String = "", library: MediaBackend = this.library): MusicRepository {
+        lossless: String = "", library: MediaBackend = this.library, covers: PlaylistCovers? = null): MusicRepository {
         val dir = folder.newFolder()
         val saved = songs.mapIndexed { i, (id, title) ->
             val from = if (id.startsWith(onSecond)) second else server
@@ -68,7 +68,18 @@ class OfflineDeviceLibraryTest {
                 playbackSource = PlaybackSourceIdentity.fromSession(from, "record"), liked = id in liked, suffix = if (id == lossless) "flac" else "mp3")
         }
         File(dir, "index.json").writeText(Gson().toJson(saved))
-        return MusicRepository({ library }, DownloadManager(dir, { "file://$it" }, { null }), offlineProvider = { true })
+        return MusicRepository({ library }, DownloadManager(dir, { "file://$it" }, { null }), offlineProvider = { true }, playlistCovers = covers)
+    }
+
+    @Test fun aPlaylistOfThisDeviceCanGetACoverWithoutAConnection() = runBlocking {
+        val covers = PlaylistCovers(folder.newFolder(), { "file://$it" })
+        val repository = repository(covers = covers)
+        assertEquals(CoverHome(), repository.coverHome("${onDevice}local-pl-1"))
+        assertNull("one on a server waits for it", repository.coverHome("${onServer}p"))
+        val picture = CoverImage(byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 1))
+        assertTrue(repository.setPlaylistCover("${onDevice}local-pl-1", picture))
+        assertTrue(repository.ownCover("${onDevice}local-pl-1")!!.startsWith("file://"))
+        assertTrue(!repository.setPlaylistCover("${onServer}p", picture))
     }
 
     @Test fun theDevicesOwnMusicIsListedBesideTheDownloads() = runBlocking {

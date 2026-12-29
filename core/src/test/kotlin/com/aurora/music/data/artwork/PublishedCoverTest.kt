@@ -23,7 +23,7 @@ class PublishedCoverTest {
         override fun isPlaceholder(bytes: ByteArray) = true
     }
 
-    private fun repository(offline: () -> Boolean = { false }) = ArtworkRepository(temp.root, { error("not a local cover") }, Placeholders,
+    private fun repository(offline: () -> Boolean = { false }, open: (String) -> java.io.InputStream? = { error("not a local cover") }) = ArtworkRepository(temp.root, open, Placeholders,
         offline = offline, enabled = { true }, separators = { ArtistSeparators() },
         client = CoverArtClient(OkHttpClient.Builder().addInterceptor { error("no lookup without an artist") }.build(), beforeRequest = {}), http = OkHttpClient())
 
@@ -61,12 +61,23 @@ class PublishedCoverTest {
         for (link in listOf("file:///data/data/com.aurora.music/files/queue_state.json", "content://media/external/audio/albumart/1", "https://alice:key@host/a.jpg", ""))
             assertNull(link, ArtworkUrls.decode(address(link)))
         assertNull(ArtworkUrls.decode("content://${ArtworkUrls.AUTHORITY}/v2/%%%"))
+        val name = "a".repeat(64)
+        for (link in listOf("file:///data/files/playlist_covers/../$name.jpg", "file:///data/files/playlist_covers/$name.json", "file:///data/files/$name.jpg", "file:///data/playlist_covers/a/$name.jpg"))
+            assertNull(link, ArtworkUrls.decode(address(link)))
+    }
+
+    @Test fun anotherAppCanReadTheCoverOfAPlaylist() = runBlocking {
+        val cover = "file:///data/user/0/com.aurora.music.debug/files/playlist_covers/${"0f".repeat(32)}.jpg"
+        val published = ArtworkUrls.published(cover)
+        assertTrue(published, published.startsWith("content://") && ArtworkUrls.isArtwork(published))
+        assertEquals(cover, ArtworkUrls.original(published))
+        assertEquals("read $cover", repository({ true }) { "read $it".byteInputStream() }.open(ArtworkUrls.decode(published)!!) { it.readText() })
     }
 
     @Test fun aWebCoverIsFetchedOnceAndNeverLookedUp() = runBlocking {
         MockWebServer().use { server ->
             var offline = false
-            val repository = repository { offline }
+            val repository = repository({ offline })
             suspend fun open(path: String) = repository.open(ArtworkUrls.decode(ArtworkUrls.published(server.url(path).toString()))!!) { it.readText() }
             server.enqueue(MockResponse().setBody("first"))
             server.enqueue(MockResponse().setBody("second"))
