@@ -464,7 +464,7 @@ class AppContainer(context: Context, private val hasVisibleActivity: () -> Boole
     val ratings by lazy {
         RatingCenter(appContext.filesDir, scope, musicBrainzLogin, settingsStore.listenBrainz,
             { ratingMatcher.find(it) }, ratingMatcher::search, sendStars = settingsStore.musicBrainzSend,
-            serverIds = { repository.withServerIds(it) }, serverOf = { everySource.serverOf(it) })
+            serverIds = { repository.withServerIds(it) }, serverOf = { everySource.serverOf(it) }, device = localLibrary)
     }
     val musicBrainzConnect = com.aurora.music.ui.rating.MusicBrainzConnect(musicBrainzLogin, scope, settingsStore) { ratings.signedIn() }
     // reads its files before a menu needs them, and sends what still waits

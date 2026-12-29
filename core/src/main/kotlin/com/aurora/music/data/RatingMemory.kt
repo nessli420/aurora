@@ -30,10 +30,13 @@ private const val OF_SONG = "of"
 // the page of whoever made the album that a song led to
 private const val MADE_BY = "by"
 
+// the server of the files on this device
+internal const val ON_DEVICE = "device"
+
 private fun serverIn(place: String) = place.substringBefore(' ')
 
 // a song or album the way one source has it; [server] is null when it can't be told
-internal class Seen(private val subject: RatingSubject, server: String? = null) {
+internal class Seen(private val subject: RatingSubject, server: String? = null, private val device: LocalCatalog? = null) {
     // all of one title are kept together
     val title = "${subject.kind}|${recordingKey(subject.title).ifBlank { subject.title.trim().lowercase() }}"
     val ids: Set<String> = listOf(subject.mbid, subject.partId).map { it.trim().lowercase() }.filter { it.isNotEmpty() }.toSet()
@@ -42,7 +45,7 @@ internal class Seen(private val subject: RatingSubject, server: String? = null) 
     val nameOnly = !onServer && ids.isEmpty()
     val place: String? = if (onServer) "$server ${stripMergeNamespace(subject.itemId)}" else name.takeIf { nameOnly }
     // some servers leave the ids out of their lists
-    val canTellMore = onServer && ids.isEmpty() && subject.kind == RatingKind.SONG
+    val canTellMore = onServer && server != ON_DEVICE && ids.isEmpty() && subject.kind == RatingKind.SONG
     // an album that only a song names can be by somebody else, so it doesn't take that of a page
     val sharedBy = if (subject.ofSong) setOf(name) else setOf(name, named(MADE_BY))
 
@@ -53,6 +56,14 @@ internal class Seen(private val subject: RatingSubject, server: String? = null) 
         name, named(MADE_BY, target.artist.ifBlank { subject.artist }),
         named(MADE_BY).takeIf { offered && !byMany(target.artist) && !artistsMatch(target.artist, subject.artist) },
     )
+
+    // a file has another number once it is moved or on another device, where the old one can be another file's
+    fun isGone(one: Matched): Boolean {
+        if (one.place == null || serverIn(one.place) != ON_DEVICE || device?.isLoaded == false) return false
+        val id = one.place.substringAfter(' ')
+        val there = if (subject.kind == RatingKind.SONG) device?.song(id)?.ratingSubject() else device?.albums?.firstOrNull { it.id == id }?.ratingSubject()
+        return there == null || Seen(there).title != title
+    }
 
     // servers know the release group of an album or one release of it
     fun isExactly(target: RatingTarget, ids: Set<String>) = target.kind == subject.kind && (target.mbid.lowercase() in ids || ids.any(target.releases::contains))
@@ -84,8 +95,9 @@ private fun Matched.isMeantFor(seen: Seen) = ids.isNotEmpty() || names.any { ser
 // what others of that name have, while nothing tells two of them apart
 private fun List<Matched>.shared(seen: Seen): Matched? {
     val named = filter { it.names.any(seen.sharedBy::contains) }
-    if (named.any { it.byPlace(seen.place) == false || it.byId(seen.ids) == false }) return null
-    val sure = named.filter { it.picked || it.ids.isNotEmpty() }.ifEmpty { named }
+    if (named.any { it.byPlace(seen.place) == false && !seen.isGone(it) || it.byId(seen.ids) == false }) return null
+    // what was picked for a file before it moved says more than what other sources have
+    val sure = named.filter { it.picked && it.byPlace(seen.place) == false }.ifEmpty { named.filter { it.picked || it.ids.isNotEmpty() } }.ifEmpty { named }
     return if (sure.distinctBy { it.target.mbid }.size == 1) sure.maxBy { it.picked } else null
 }
 
@@ -95,8 +107,8 @@ internal fun Matches.with(seen: Seen, target: RatingTarget, picked: Boolean, off
     val own = alike.own(seen)
     val ids = seen.ids + own?.ids.orEmpty()
     val shown = known(seen)?.target?.mbid
-    // a mere name can only mean the ones that show the same
-    val same = alike.filter { it.isSame(ids, seen.place) || (seen.nameOnly || it.nameOnly) && it.target.mbid == shown && it.names.any(seen.sharedBy::contains) }
+    // a mere name or a file that is gone can only mean the ones that show the same
+    val same = alike.filter { it.isSame(ids, seen.place) || (seen.nameOnly || it.nameOnly || it.byPlace(seen.place) == false && seen.isGone(it)) && it.target.mbid == shown && it.names.any(seen.sharedBy::contains) }
     val sure = picked || same.any { it.picked }
     // who made it goes with the match
     fun Matched?.names() = this?.names.orEmpty().filterTo(HashSet()) { serverIn(it) != MADE_BY }

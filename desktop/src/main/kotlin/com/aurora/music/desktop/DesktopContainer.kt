@@ -366,7 +366,7 @@ class DesktopContainer(
         RatingCenter(paths.local, scope, musicBrainzLogin, settingsStore.listenBrainz,
             { ratingMatcher.find(it) }, ratingMatcher::search,
             { if (web == null) MusicBrainzRatings(login = it) else MusicBrainzRatings(web, it) }, ListenBrainzClient(web), settingsStore.musicBrainzSend,
-            serverIds = { repository.withServerIds(it) }, serverOf = { everySource.serverOf(it) })
+            serverIds = { repository.withServerIds(it) }, serverOf = { everySource.serverOf(it) }, device = folderLibrary)
     }
     val musicBrainzConnect = com.aurora.music.ui.rating.MusicBrainzConnect(musicBrainzLogin, scope, settingsStore) { ratings.signedIn() }
     // reads its files before a menu needs them, and sends what still waits

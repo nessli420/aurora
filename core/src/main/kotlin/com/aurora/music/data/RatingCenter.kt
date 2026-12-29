@@ -42,6 +42,8 @@ class RatingCenter(
     private val serverIds: suspend (RatingSubject) -> RatingSubject = { it },
     // the server that the id of a song or album is from, null when it can't be told
     private val serverOf: (String) -> String? = { "" },
+    // tells which files are still there
+    private val device: LocalCatalog? = null,
 ) : SongRatings {
     // public for the backup; never ahead of the queues on disk, or a killed app shows a rating that is never sent
     val saved: Ratings = Ratings(dir) { file, bytes ->
@@ -106,7 +108,7 @@ class RatingCenter(
     private fun answer(subject: RatingSubject): RatingMatch? =
         saved.known(seen(subject))?.target?.let { if (it.mbid == NO_MATCH) RatingMatch.Missing else RatingMatch.Found(it) } ?: unsure[subject]?.let(::current)
 
-    private fun seen(subject: RatingSubject) = Seen(subject, subject.itemId.takeIf { it.isNotEmpty() }?.let(serverOf))
+    private fun seen(subject: RatingSubject) = Seen(subject, subject.itemId.takeIf { it.isNotEmpty() }?.let(serverOf), device)
 
     // goes on for a moment when the menu that asked is closed, so the sheet it opened gets the same answer
     override suspend fun find(subject: RatingSubject): RatingMatch {

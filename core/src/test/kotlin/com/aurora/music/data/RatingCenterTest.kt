@@ -3,6 +3,8 @@ package com.aurora.music.data
 import com.aurora.music.data.remote.AuroraHttp
 import com.aurora.music.data.remote.ListenBrainzClient
 import com.aurora.music.data.remote.MusicBrainzRatings
+import com.aurora.music.model.Album
+import com.aurora.music.model.Song
 import com.google.gson.JsonParser
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -152,8 +154,21 @@ class RatingCenterTest {
     private var serverIds: suspend (RatingSubject) -> RatingSubject = { it }
     // all on one server, or on the one before the slash
     private var serverOf: (String) -> String? = { it.substringBefore('/', "") }
+    private val files = Files()
     private val sendStars = MutableStateFlow(true)
     @Volatile private var tries = 0
+
+    private class Files : LocalCatalog by NoDeviceFiles {
+        override var songs = emptyList<Song>()
+        override var albums = emptyList<Album>()
+        override var isLoaded = true
+        override fun song(id: String) = songs.firstOrNull { it.id == id }
+        // what is there now, by number and title
+        fun are(vararg now: Pair<String, String>) {
+            songs = now.map { (id, title) -> Song(id, title, "Artist", "Album", "", 200) }
+            albums = now.map { (id, title) -> Album(id, title, "Artist", "", 1999, 1) }
+        }
+    }
 
     // one start of the app
     private class Run(val center: RatingCenter, private val job: Job) : SongRatings by center {
@@ -163,7 +178,7 @@ class RatingCenterTest {
     private fun TestScope.open(dir: File = tmp.root): Run {
         val job = SupervisorJob(backgroundScope.coroutineContext.job)
         return Run(RatingCenter(dir, CoroutineScope(backgroundScope.coroutineContext + job), login, listener, { lookups += it; lookUp(it) },
-            { kind, text -> if (online) listOf(song.copy(kind = kind, title = text)) else null }, { MusicBrainzRatings(http, it) { tries++ } }, ListenBrainzClient(http), sendStars, serverIds = { serverIds(it) }, serverOf = { serverOf(it) }), job)
+            { kind, text -> if (online) listOf(song.copy(kind = kind, title = text)) else null }, { MusicBrainzRatings(http, it) { tries++ } }, ListenBrainzClient(http), sendStars, serverIds = { serverIds(it) }, serverOf = { serverOf(it) }, device = files), job)
     }
 
     private fun test(body: suspend TestScope.() -> Unit) = runTest(timeout = 5.minutes, testBody = body)
@@ -700,6 +715,55 @@ class RatingCenterTest {
         val there = subject.copy(itemId = "two/1")
         ratings.find(there)
         assertEquals(listOf("song", "other", "other"), (picked + there).map { ratings.says(it) })
+    }
+
+    // a file has another number after it moved and on every other device
+
+    @Test fun aFileKeepsWhatWasPickedWhereverItGoes() = test {
+        serverOf = { it.substringBefore('/', ON_DEVICE) }
+        for ((what, right, wrong) in listOf(Triple(subject, song, other), Triple(page, album, second), Triple(page.copy(ofSong = true), album, second))) {
+            fun at(id: String) = what.copy(itemId = id)
+            files.are("1" to what.title)
+            val ratings = open(tmp.newFolder())
+            ratings.choose(at("1"), wrong)
+            assertNull("both are there", ratings.says(at("2")))
+            files.are("2" to what.title)
+            assertEquals(wrong.mbid, ratings.says(at("2")))
+            // a server has its own
+            ratings.choose(at("server/2"), right)
+            assertEquals(listOf(wrong.mbid, right.mbid), listOf("2", "server/2").map { ratings.says(at(it)) })
+            // put right there, and moved again
+            ratings.choose(at("2"), right)
+            files.are("3" to what.title)
+            assertEquals(right.mbid, ratings.says(at("3")))
+            ratings.chooseNone(at("3"))
+            val backup = ratings.center.saved.exportBackup(null)!!
+            // where the old number is another file's
+            files.are("3" to "Something Else", "4" to what.title)
+            val there = open(tmp.newFolder())
+            there.center.saved.restoreBackup(backup)
+            assertEquals(RatingMatch.Missing, there.find(at("4")))
+        }
+        assertEquals(0, lookups.size)
+    }
+
+    @Test fun twoFilesOfOneNameEachKeepTheirOwn() = test {
+        serverOf = { ON_DEVICE }
+        val (first, second, third) = listOf("1", "2", "3").map { subject.copy(itemId = it) }
+        val ratings = open()
+        files.are("1" to "Song", "2" to "Song")
+        ratings.choose(first, song); ratings.choose(second, other)
+        files.are("3" to "Song")
+        assertNull("it can be either", ratings.says(third))
+        lookUp = { RatingMatch.Unclear(listOf(song, other)) }
+        assertTrue(ratings.find(third) is RatingMatch.Unclear)
+        // a card that is back
+        files.are("1" to "Song", "2" to "Song", "3" to "Song")
+        ratings.choose(third, song.copy(mbid = "third"))
+        assertEquals(listOf("song", "other", "third"), listOf(first, second, third).map { ratings.says(it) })
+        // nothing is gone before the files were read
+        files.are(); files.isLoaded = false
+        assertNull(ratings.says(subject.copy(itemId = "4")))
     }
 
     @Test fun whileMusicBrainzIsAwayANameSaysNothingAboutAnId() = test {

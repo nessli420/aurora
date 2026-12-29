@@ -207,6 +207,8 @@ class MusicBrainzIdsTest {
         assertEquals("a library of one source leaves its name out", merged.serverOf(anna("1")), of(sources[0]).serverOf("1"))
         assertTrue(merged.serverOf(anna("1")) != merged.serverOf(elsewhere("1")))
         assertEquals("no server has these", List(2) { null }, listOf(merged.serverOf("1"), of(sources[0]).serverOf("cached:1")))
+        val device = LocalBackend(NoDeviceFiles, LocalStore(folder.newFolder()), Session.local())
+        assertEquals("a file is one in and out of the library", List(2) { ON_DEVICE }, listOf(of(device).serverOf("1"), merged.serverOf("${mergeNamespace(device.session)}${MERGE_NAMESPACE_SEP}1")))
 
         val scope = CoroutineScope(Dispatchers.Default)
         try {
