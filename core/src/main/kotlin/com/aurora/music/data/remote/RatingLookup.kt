@@ -31,7 +31,7 @@ class RatingLookup(
     private val server: HttpUrl = "https://musicbrainz.org/".toHttpUrl(),
     // most answers can be "busy" for a while, and it asks for a second in between
     private val waitsMs: List<Long> = listOf(1000, 1000, 1500, 1500, 2000, 2000, 3000, 3000, 4000),
-    private val beforeRequest: suspend () -> Unit = { CoverSearchRateLimit.awaitTurn() },
+    private val beforeRequest: suspend () -> Unit = { CoverSearchRateLimit.awaitTurn(urgent = true) },
 ) {
     private val http = base.newBuilder().connectTimeout(8, TimeUnit.SECONDS).readTimeout(10, TimeUnit.SECONDS).build()
     private val gson = Gson()
