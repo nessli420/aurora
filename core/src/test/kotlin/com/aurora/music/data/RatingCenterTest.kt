@@ -800,6 +800,29 @@ class RatingCenterTest {
         ratings.accounts.first { !it.musicBrainzRefused }
     }
 
+    // metabrainz.org gives out a new token and musicbrainz.org turns that away too
+    @Test fun signingInAgainCountsAlsoWhenTheLoginItselfWasNeverRefused() = test {
+        login = object : MusicBrainzLogin by Login("alice") {
+            override suspend fun token() = "alice-1"
+            override suspend fun tokenRefused(token: String) = Unit
+        }
+        val ratings = open()
+        runCurrent()
+        refusedTokens += "alice-1"
+        ratings.rate(song, 5)
+        ratings.accounts.first { it.musicBrainzRefused }
+        assertFalse(login.refused.value)
+        // while they are switched off nothing is sent that would tell
+        sendStars.value = false
+        refusedTokens.clear()
+        ratings.center.signedIn()
+        ratings.accounts.first { !it.musicBrainzRefused }
+        assertTrue(sent.isEmpty())
+        sendStars.value = true
+        ratings.untilSent()
+        assertEquals(listOf("alice song=5"), sent)
+    }
+
     @Test fun openingTheSheetTriesARefusedLoginOnceMore() = test {
         listens.value = listener("alice")
         val ratings = open()
