@@ -84,13 +84,17 @@ import com.aurora.music.ui.theme.Motion
 import com.aurora.music.ui.theme.look
 import com.aurora.music.ui.theme.paperClip
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 private const val STARS = 5
+private const val LOOK_AFTER_MS = 400L
 
 // lets an open page notice a match that is saved after it asked
 class LiveRatings(private val ratings: SongRatings) : SongRatings by ratings {
@@ -122,6 +126,8 @@ internal fun RateMenuItem(request: RateRequest?, close: () -> Unit, pointer: Boo
     var looking by remember(ratings, subject) { mutableStateOf(target == null) }
     LaunchedEffect(ratings, subject) {
         if (!looking || subject == null) return@LaunchedEffect
+        // a menu opened for something else is mostly gone by then
+        delay(LOOK_AFTER_MS)
         target = (withContext(Dispatchers.Default) { ratings.find(subject) } as? RatingMatch.Found)?.target
         looking = false
     }
@@ -251,6 +257,10 @@ private fun Stars(lit: Int, cell: Dp, modifier: Modifier = Modifier, ink: Color 
 private fun SongRatings.takesStars() = accounts.collectAsState().value.musicBrainz != null
 
 @Composable
-private fun SongRatings.starsOf(target: RatingTarget?): Int = remember(this, target) {
-    if (target == null) flowOf(0) else state(target).map { it.stars }.distinctUntilChanged()
-}.collectAsState(0).value
+private fun SongRatings.starsOf(target: RatingTarget?): Int {
+    val flow = remember(this, target) { if (target == null) flowOf(0) else state(target).map { it.stars }.distinctUntilChanged() }
+    // read at once from memory, so a page isn't laid out without its stars first
+    var stars by remember(flow) { mutableIntStateOf(runBlocking { flow.first() }) }
+    LaunchedEffect(flow) { flow.collect { stars = it } }
+    return stars
+}
