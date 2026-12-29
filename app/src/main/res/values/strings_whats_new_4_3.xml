@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="whats_new_rating_title">"Rate Songs And Albums"</string>
-    <string name="whats_new_rating_body">"Give songs and albums up to five stars, saved to your own MusicBrainz account. You can also love or hate a song on ListenBrainz. Connect an account first, under Integrations in Settings."</string>
+    <string name="whats_new_rating_body">"Choose Rate in the menu of a song or album to give it one to five stars on MusicBrainz, a free online music encyclopedia. You can also love or hate songs on its sister site, ListenBrainz. Rate appears once you connect either account under Integrations in Settings."</string>
 </resources>
