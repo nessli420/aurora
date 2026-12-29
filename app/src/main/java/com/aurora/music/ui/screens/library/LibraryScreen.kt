@@ -119,6 +119,8 @@ import com.aurora.music.model.Playlist
 import com.aurora.music.model.Song
 import com.aurora.music.ui.artwork.LikedSongsArtwork
 import com.aurora.music.data.Pin
+import com.aurora.music.data.RatingKind
+import com.aurora.music.data.RatingSubject
 import com.aurora.music.ui.collection.CollectionItem
 import com.aurora.music.ui.collection.CollectionMenu
 import com.aurora.music.ui.collection.asCollection
@@ -196,7 +198,9 @@ internal class LibActions(
 )
 
 // listed here, so it can be deleted from here too
-internal fun LibRow.asCollection() = CollectionItem(kind, id, title, subtitle, art, inLibrary = true)
+internal fun LibRow.asCollection() = CollectionItem(kind, id, title, subtitle, art, inLibrary = true,
+    // an album's line begins with its kind here
+    rated = if (kind == "album" && creator.isNotBlank()) RatingSubject(RatingKind.ALBUM, title, creator) else null)
 internal fun Pin.asCollection() = CollectionItem(kind, id, title, subtitle, coverUrl)
 
 @Composable

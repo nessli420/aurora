@@ -89,6 +89,9 @@ import com.aurora.music.ui.playing.DetailPlaybackMenuItems
 import com.aurora.music.ui.playing.FindPlayingSongMenuItem
 import com.aurora.music.ui.playing.LocalQueuePlayback
 import com.aurora.music.ui.playlist.DeletePlaylistDialog
+import com.aurora.music.ui.rating.LocalRate
+import com.aurora.music.ui.rating.RateMenuItem
+import com.aurora.music.ui.rating.RateRequest
 import com.aurora.music.ui.screens.library.FolderEdits
 import com.aurora.music.ui.screens.library.FolderPrompt
 import com.aurora.music.ui.screens.library.FolderPromptDialog
@@ -115,8 +118,9 @@ private fun CollectionItems(menus: CollectionMenus, item: CollectionItem, page: 
     val kind = item.kind
     val connection = menus.connection()
     val playlist = kind == "playlist"
+    val album = kind == "album" || kind == DOWNLOADED_ALBUM
     // only the playlist itself tells whether it can be edited and where it is filed, and only a book whether it is finished
-    val asks = playlist || kind == "album" && LocalSpokenFinished.current != null && menus.repository.hasSpokenSource
+    val asks = playlist || menus.repository.hasSpokenSource && (kind == "album" && LocalSpokenFinished.current != null || album && LocalRate.current != null)
     val data by produceState(page?.data, item.id, page?.data) { if (page == null && asks) value = tryLoad { menus.repository.detail(kind, item.id) }.getOrNull() }
     val tree by produceState<PlaylistFolder?>(null, item.id) {
         if (playlist && menus.repository.supportsPlaylistFolders()) value = tryLoad { menus.repository.playlistFolders() }.getOrNull()
@@ -150,7 +154,7 @@ private fun CollectionItems(menus: CollectionMenus, item: CollectionItem, page: 
     val dig = LocalDigList.current
     val digFrom = digList(kind, item.id, item.title, item.artUrl, page?.tracks ?: data?.tracks.orEmpty())
     if (dig != null && digFrom != null) option(digLabel(digFrom), Icons.Filled.Explore, enabled = enabled) { dig(digFrom) }
-    if (kind == "album" || kind == DOWNLOADED_ALBUM) {
+    if (album) {
         val known = remember(page?.data) { page == null || page.data.artistId() != null }
         if (known) option(appString(R.string.text_go_to_artist_d8f70c), Icons.Filled.Person) { menus.openArtist(item, page, onOpen) }
     }
@@ -167,6 +171,11 @@ private fun CollectionItems(menus: CollectionMenus, item: CollectionItem, page: 
         option(appString(if (liked) R.string.text_unlike_e4fc40 else R.string.text_like_c7e02c), if (liked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder) {
             menus.toggleLike(item.id, kind)
         }
+    }
+    if (album) {
+        val from = page?.data ?: data
+        val rated = remember(item, from, asks) { if (from != null) from.ratingSubject() else if (asks) null else item.ratingSubject() }
+        if (rated != null) RateMenuItem(remember(rated) { RateRequest(null, rated, item.artUrl) }, onDismiss)
     }
     if (LocalSongSources.current != null && menus.repository.linksCollection(kind, item.id)) DropdownMenuItem(
         text = { Text(appString(R.string.song_menu_copy_link)) }, leadingIcon = { Icon(Icons.Filled.Link, null) }, onClick = onLink)
