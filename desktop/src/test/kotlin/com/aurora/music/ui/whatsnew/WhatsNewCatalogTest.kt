@@ -26,7 +26,7 @@ class WhatsNewCatalogTest {
     }
 
     @Test fun ratingShowsAfterTheUpdate() {
-        for (lastSeen in listOf(null, "4.1.0", "4.2.0")) assertEquals(Routes.SETTINGS_INTEGRATIONS, tour(lastSeen, "4.3.0").rating().single().route)
+        for (lastSeen in listOf(null, "4.1.0", "4.2.0")) assertEquals(Routes.SETTINGS_INTEGRATION_MUSICBRAINZ, tour(lastSeen, "4.3.0").rating().single().route)
         assertEquals("4.3.0", page("4.3.0").first().version)
     }
 
@@ -50,7 +50,7 @@ class WhatsNewCatalogTest {
         }
     }
 
-    @Test fun tryItOpensIntegrations() {
+    @Test fun tryItOpensTheMusicBrainzPage() {
         ShellScene("whats-new-rating", seed = { applySession(authenticator.local()) }).use { scene ->
             scene.awaitRoute(Routes.HOME)
             WhatsNewLauncher.open("4.3.0")
@@ -59,7 +59,8 @@ class WhatsNewCatalogTest {
             scene.settle(1_000)
             assertTrue(scene.shows(appString(R.string.whats_new_rating_body)))
             scene.click(appString(R.string.whats_new_try))
-            scene.awaitRoute(Routes.SETTINGS_INTEGRATIONS)
+            scene.awaitRoute(Routes.SETTINGS_INTEGRATION_MUSICBRAINZ)
+            assertTrue(scene.shows(appString(R.string.musicbrainz_connect)))
             assertTrue(scene.shows(appString(R.string.whats_new_resume)))
         }
     }

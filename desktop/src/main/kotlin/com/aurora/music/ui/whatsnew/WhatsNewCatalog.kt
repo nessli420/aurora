@@ -55,7 +55,7 @@ object WhatsNewCatalog {
             features = listOf(
                 // rate shows in the menus only once an account is connected, so this opens the place to do that
                 WhatsNewFeature(Icons.Filled.Star, R.string.whats_new_rating_title, R.string.whats_new_rating_body,
-                    Routes.SETTINGS_INTEGRATIONS) { RatingPreview() },
+                    Routes.SETTINGS_INTEGRATION_MUSICBRAINZ) { RatingPreview() },
             ),
         ),
         WhatsNewRelease(
