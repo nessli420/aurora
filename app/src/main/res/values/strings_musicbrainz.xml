@@ -37,4 +37,12 @@
     <string name="musicbrainz_disconnect_summary">"Your ratings stay on your MusicBrainz profile. Any that still wait to be sent are dropped"</string>
     <string name="musicbrainz_public">"Ratings are public on your MusicBrainz profile unless you turn that off there."</string>
     <string name="musicbrainz_love_hate">"This login also saves the songs you love or hate."</string>
+    <!-- the page in the browser after signing in -->
+    <string name="musicbrainz_page_almost">"Almost done"</string>
+    <string name="musicbrainz_page_almost_text">"Go back to Aurora to finish connecting to MusicBrainz."</string>
+    <string name="musicbrainz_page_connected">"Connected to MusicBrainz"</string>
+    <string name="musicbrainz_page_connected_text">"You can close this page and go back to Aurora."</string>
+    <string name="musicbrainz_page_failed">"Not connected"</string>
+    <string name="musicbrainz_page_failed_text">"Aurora couldn't connect to your MusicBrainz account. Go back to Aurora and try again."</string>
+    <string name="musicbrainz_page_open">"Open Aurora"</string>
 </resources>
