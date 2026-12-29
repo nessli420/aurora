@@ -208,13 +208,16 @@ internal fun RateMenuItem(request: RateRequest?, close: () -> Unit, pointer: Boo
     )
 }
 
-// the stars to go under an album's name, from what is saved only; null while it isn't rated
+// the stars to go under an album's name, only for a match that is saved; null while it isn't rated
 @Composable
 internal fun albumStars(album: RatingSubject?, artworkUrl: String): (@Composable (centered: Boolean) -> Unit)? {
     val open = LocalRate.current ?: return null
     val ratings = LocalSongRatings.current ?: return null
     val target by remember(ratings, album) { derivedStateOf { album?.let(ratings::known) } }
-    val stars = ratings.starsOf(target.takeIf { ratings.takesStars() })
+    val rated = target.takeIf { ratings.takesStars() }
+    val stars = ratings.starsOf(rated)
+    // a new login knows only what is on the website
+    LaunchedEffect(ratings, rated, stars == 0) { if (rated != null && stars == 0 && !ratings.accounts.value.musicBrainzRefused) ratings.refresh(rated) }
     if (stars == 0) return null
     return { centered -> AlbumStars(stars, centered) { open(RateRequest(null, album, artworkUrl)) } }
 }

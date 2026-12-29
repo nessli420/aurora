@@ -139,7 +139,10 @@ internal class MenuRatings(vararg rated: Pair<RatingSubject, Int>, private val a
     override fun choose(subject: RatingSubject, target: RatingTarget) { matches[subject.key] = target }
     override fun chooseNone(subject: RatingSubject) { matches -= subject.key }
     override fun state(target: RatingTarget) = states.getOrPut(target.mbid) { MutableStateFlow(RatingState()) }
-    override suspend fun refresh(target: RatingTarget) = error("a menu never refreshes")
+    // what the website has, by title
+    val website = ConcurrentHashMap<String, Int>()
+    val read = CopyOnWriteArrayList<String>()
+    override suspend fun refresh(target: RatingTarget) { read += target.title; website[target.title]?.let { state(target).value = RatingState(it) } }
     override fun rate(target: RatingTarget, stars: Int) { sent += target.title to stars; state(target).value = RatingState(stars) }
     override fun feel(target: RatingTarget, feeling: Int) = error("a menu has no love or hate")
 
@@ -564,6 +567,29 @@ class RateMenuTest {
         none(MenuRatings(album to 4).apply { accounts.value = RatingAccounts(listenBrainz = "alex") })
         none(MenuRatings(album to 4)) { Page(kind = "playlist") }
         none(MenuRatings(album to 4)) { Page(Samples.albumDetail.copy(tracks = Samples.albumDetail.tracks.map { it.copy(spokenPart = SpokenPart("book")) })) }
+    }
+
+    // disconnecting forgets them here, and the match stays
+    @Test fun afterANewLoginTheAlbumPageReadsItsStarsAgain() {
+        val ratings = MenuRatings(album to 0).apply { website[album.title] = 4; accounts.value = RatingAccounts(musicBrainz = "alex", musicBrainzRefused = true) }
+        var there by mutableStateOf(true)
+        screen(ratings, content = { if (there) Page() }) {
+            waitForIdle()
+            assertEquals("a login that ended reads nothing", emptyList<String>(), ratings.read)
+            ratings.accounts.value = RatingAccounts()
+            waitForIdle()
+            ratings.accounts.value = RatingAccounts(musicBrainz = "alex")
+            waitForIdle()
+            onNodeWithContentDescription(yours(4)).assertExists()
+            there = false
+            waitForIdle()
+            there = true
+            waitForIdle()
+            assertEquals("known by now", listOf(album.title), ratings.read)
+        }
+        val menu = MenuRatings(song.ratingSubject() to 0)
+        songs(menu) { menu(); row().assertExists() }
+        assertEquals("a menu reads nothing", emptyList<String>(), menu.read)
     }
 
     @Test fun aRatedAlbumsPageHasItsStarsFromTheFirstFrame() {
